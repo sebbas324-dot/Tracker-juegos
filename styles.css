@@ -217,10 +217,11 @@ img, svg, video, canvas {
     .header-version-pill {
       display: inline-flex;
       align-items: center;
-      padding: 0.1rem 0.4rem;
+      gap: 0.2rem;
+      padding: 0.12rem 0.44rem;
       border-radius: 999px;
-      background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(212, 138, 23, 0.10));
-      border: 1px solid rgba(252, 211, 77, 0.34);
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.24), rgba(212, 138, 23, 0.12));
+      border: 1px solid rgba(252, 211, 77, 0.38);
       color: #FDE68A;
       font-family: 'Inter', system-ui, sans-serif;
       font-size: 9px;
@@ -228,7 +229,16 @@ img, svg, video, canvas {
       line-height: 1.15;
       letter-spacing: 0.02em;
       font-variant-numeric: tabular-nums;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 6px -2px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+      transition: transform 0.13s ease, background 0.16s ease, border-color 0.16s ease;
+    }
+    .header-version-pill:hover {
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.36), rgba(212, 138, 23, 0.20));
+      border-color: rgba(253, 224, 71, 0.62);
+    }
+    .header-version-pill:active {
+      transform: scale(0.93);
     }
     .header-glass-btn {
       width: 34px !important;
@@ -2849,3 +2859,427 @@ html.dark .form-dots-pill {
   box-shadow: 0 0 12px -2px var(--chip-glow, rgba(255, 255, 255, 0.45)), inset 0 1px 0 rgba(255, 255, 255, 0.36);
 }
 .text-amber-200\/90 { color: rgba(253, 230, 138, 0.9); }
+
+/* === Ludoteca v4.1 — Recuento de Valoraciones (Escala Dorada), Sala de Trofeos Premium & Notas de Versión === */
+@keyframes goldShimmerSweep {
+  0%   { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+  18%  { opacity: 0.55; }
+  42%  { transform: translateX(240%) skewX(-22deg); opacity: 0; }
+  100% { transform: translateX(240%) skewX(-22deg); opacity: 0; }
+}
+
+.rating-tier-card {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  text-align: left;
+  border-radius: 1.2rem;
+  padding: 0.78rem 0.85rem;
+  border: 1px solid var(--rt-border, rgba(212, 138, 23, 0.18));
+  background: var(--rt-bg, #FFFFFF);
+  box-shadow: var(--rt-shadow, 0 2px 10px -4px rgba(18, 36, 30, 0.08));
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.rating-tier-card:active {
+  transform: scale(0.985);
+}
+
+/* 5.0 Obra maestra: oro rico con destello diagonal sutil */
+.rating-tier-card.rt-50 {
+  --rt-bg: linear-gradient(135deg, #FFF7CC 0%, #FDE68A 46%, #FCD34D 100%);
+  --rt-border: rgba(217, 119, 6, 0.56);
+  --rt-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 10px 26px -10px rgba(217, 119, 6, 0.48), 0 0 0 1px rgba(245, 158, 11, 0.22);
+}
+.rating-tier-card.rt-50::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 46%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.62) 50%, transparent 100%);
+  pointer-events: none;
+  animation: goldShimmerSweep 4.8s ease-in-out infinite;
+}
+html.dark .rating-tier-card.rt-50 {
+  --rt-bg: linear-gradient(135deg, rgba(245, 158, 11, 0.28) 0%, rgba(217, 119, 6, 0.18) 54%, rgba(180, 83, 9, 0.24) 100%);
+  --rt-border: rgba(251, 191, 36, 0.56);
+  --rt-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.24), 0 12px 26px -10px rgba(245, 158, 11, 0.35), 0 0 18px -6px rgba(251, 191, 36, 0.26);
+}
+html.dark .rating-tier-card.rt-50::after {
+  background: linear-gradient(90deg, transparent 0%, rgba(254, 240, 138, 0.22) 50%, transparent 100%);
+}
+
+/* 4.5 Imprescindible: dorado cálido satinado */
+.rating-tier-card.rt-45 {
+  --rt-bg: linear-gradient(135deg, #FFFBEB 0%, #FEF0B8 58%, #FDE28A 100%);
+  --rt-border: rgba(217, 119, 6, 0.38);
+  --rt-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 6px 18px -10px rgba(217, 119, 6, 0.32);
+}
+html.dark .rating-tier-card.rt-45 {
+  --rt-bg: linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(217, 119, 6, 0.10) 100%);
+  --rt-border: rgba(251, 191, 36, 0.34);
+}
+
+/* 4.0 Gran juego: ámbar miel suave */
+.rating-tier-card.rt-40 {
+  --rt-bg: linear-gradient(135deg, #FFFDF2 0%, #FEF5D2 100%);
+  --rt-border: rgba(217, 119, 6, 0.26);
+  --rt-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 4px 14px -10px rgba(217, 119, 6, 0.22);
+}
+html.dark .rating-tier-card.rt-40 {
+  --rt-bg: linear-gradient(135deg, rgba(245, 158, 11, 0.13) 0%, rgba(26, 38, 34, 0.86) 100%);
+  --rt-border: rgba(251, 191, 36, 0.24);
+}
+
+/* 3.5 Muy bueno: amarillo dorado claro */
+.rating-tier-card.rt-35 {
+  --rt-bg: linear-gradient(135deg, #FFFDF7 0%, #FEF9E2 100%);
+  --rt-border: rgba(234, 179, 8, 0.24);
+}
+html.dark .rating-tier-card.rt-35 {
+  --rt-bg: linear-gradient(135deg, rgba(234, 179, 8, 0.09) 0%, rgba(26, 38, 34, 0.90) 100%);
+  --rt-border: rgba(250, 204, 21, 0.19);
+}
+
+/* 3.0 Entretenido: amarillo pastel muy suave */
+.rating-tier-card.rt-30 {
+  --rt-bg: linear-gradient(135deg, #FFFFFF 0%, #FFFCEB 100%);
+  --rt-border: rgba(234, 179, 8, 0.18);
+}
+html.dark .rating-tier-card.rt-30 {
+  --rt-bg: linear-gradient(135deg, rgba(250, 204, 21, 0.06) 0%, rgba(26, 38, 34, 0.94) 100%);
+  --rt-border: rgba(250, 204, 21, 0.14);
+}
+
+/* 2.5 Correcto y <= 2.0: crema pálido a neutro */
+.rating-tier-card.rt-25 {
+  --rt-bg: linear-gradient(135deg, #FFFFFF 0%, #FCF9EE 100%);
+  --rt-border: rgba(20, 36, 30, 0.10);
+}
+html.dark .rating-tier-card.rt-25 {
+  --rt-bg: linear-gradient(135deg, rgba(254, 240, 138, 0.035) 0%, rgba(26, 38, 34, 0.96) 100%);
+  --rt-border: rgba(255, 255, 255, 0.10);
+}
+.rating-tier-card.rt-low {
+  --rt-bg: #FFFFFF;
+  --rt-border: rgba(20, 36, 30, 0.085);
+}
+html.dark .rating-tier-card.rt-low {
+  --rt-bg: #1A2622;
+  --rt-border: rgba(255, 255, 255, 0.08);
+}
+
+.rating-score-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.24rem 0.55rem;
+  border-radius: 0.72rem;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.rating-score-badge.rt-50 {
+  background: linear-gradient(135deg, #B45309 0%, #D97706 50%, #F59E0B 100%);
+  color: #FFFBEB;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 4px 12px -3px rgba(217, 119, 6, 0.65);
+}
+.rating-score-badge.rt-45 {
+  background: linear-gradient(135deg, #D97706, #F59E0B);
+  color: #FFFBEB;
+  box-shadow: 0 3px 10px -4px rgba(217, 119, 6, 0.45);
+}
+.rating-score-badge.rt-40 {
+  background: rgba(245, 158, 11, 0.22);
+  color: #92400E;
+  border: 1px solid rgba(217, 119, 6, 0.28);
+}
+html.dark .rating-score-badge.rt-40 {
+  background: rgba(251, 191, 36, 0.22);
+  color: #FDE68A;
+}
+.rating-score-badge.rt-35 {
+  background: rgba(234, 179, 8, 0.17);
+  color: #854D0E;
+}
+html.dark .rating-score-badge.rt-35 {
+  background: rgba(250, 204, 21, 0.16);
+  color: #FEF08A;
+}
+.rating-score-badge.rt-30,
+.rating-score-badge.rt-25 {
+  background: rgba(234, 179, 8, 0.11);
+  color: #713F12;
+}
+html.dark .rating-score-badge.rt-30,
+html.dark .rating-score-badge.rt-25 {
+  background: rgba(254, 240, 138, 0.11);
+  color: #FEF9C3;
+}
+.rating-score-badge.rt-low {
+  background: rgba(20, 36, 30, 0.07);
+  color: #6D685F;
+}
+html.dark .rating-score-badge.rt-low {
+  background: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.rating-group-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.rating-group-pill.rt-50 {
+  background: linear-gradient(135deg, #B45309, #F59E0B);
+  color: #FFFBEB;
+  box-shadow: 0 3px 10px -3px rgba(217, 119, 6, 0.52);
+}
+.rating-group-pill.rt-45 {
+  background: rgba(245, 158, 11, 0.22);
+  color: #92400E;
+}
+html.dark .rating-group-pill.rt-45 {
+  background: rgba(251, 191, 36, 0.22);
+  color: #FDE68A;
+}
+.rating-group-pill.rt-40 {
+  background: rgba(245, 158, 11, 0.15);
+  color: #92400E;
+}
+html.dark .rating-group-pill.rt-40 {
+  background: rgba(251, 191, 36, 0.15);
+  color: #FCD34D;
+}
+.rating-group-pill.rt-35,
+.rating-group-pill.rt-30 {
+  background: rgba(234, 179, 8, 0.12);
+  color: #854D0E;
+}
+html.dark .rating-group-pill.rt-35,
+html.dark .rating-group-pill.rt-30 {
+  background: rgba(250, 204, 21, 0.12);
+  color: #FEF08A;
+}
+.rating-group-pill.rt-25,
+.rating-group-pill.rt-low {
+  background: rgba(20, 36, 30, 0.065);
+  color: #6D685F;
+}
+html.dark .rating-group-pill.rt-25,
+html.dark .rating-group-pill.rt-low {
+  background: rgba(255, 255, 255, 0.09);
+  color: rgba(255, 255, 255, 0.68);
+}
+
+/* === Sala de Trofeos & Insignias Premium (v4.1) === */
+.trophy-hall-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 72% 58% at 50% 4%, rgba(251, 191, 36, 0.28) 0%, transparent 64%),
+    radial-gradient(ellipse 48% 42% at 10% 90%, rgba(52, 211, 153, 0.15) 0%, transparent 60%),
+    linear-gradient(155deg, #091813 0%, #11271F 48%, #281B09 100%);
+  border: 1px solid rgba(252, 211, 77, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 20px 42px -16px rgba(6, 15, 12, 0.72);
+}
+html.dark .trophy-hall-hero {
+  background:
+    radial-gradient(ellipse 72% 58% at 50% 4%, rgba(251, 191, 36, 0.24) 0%, transparent 64%),
+    radial-gradient(ellipse 48% 42% at 10% 90%, rgba(52, 211, 153, 0.12) 0%, transparent 60%),
+    linear-gradient(155deg, #06110D 0%, #0D1F18 48%, #1E1407 100%);
+}
+
+.trophy-plaque {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.35rem;
+  padding: 0.88rem 0.92rem;
+  border: 1px solid var(--tp-border, rgba(20, 36, 30, 0.08));
+  background: var(--tp-bg, #FFFFFF);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 10px 26px -14px rgba(18, 36, 30, 0.16);
+}
+.trophy-plaque::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 3.5px;
+  border-radius: 0 4px 4px 0;
+  background: var(--tp-rail, #F59E0B);
+  pointer-events: none;
+}
+html.dark .trophy-plaque {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 14px 30px -14px rgba(0, 0, 0, 0.65);
+}
+
+.trophy-plaque.tp-gold {
+  --tp-bg: linear-gradient(135deg, rgba(255, 251, 235, 0.96) 0%, #FFFFFF 58%, rgba(254, 243, 199, 0.42) 100%);
+  --tp-border: rgba(245, 158, 11, 0.34);
+  --tp-rail: linear-gradient(180deg, #FDE047, #D97706);
+  --tp-glow: rgba(245, 158, 11, 0.32);
+}
+html.dark .trophy-plaque.tp-gold {
+  --tp-bg: linear-gradient(135deg, rgba(245, 158, 11, 0.13) 0%, #111A17 55%, rgba(217, 119, 6, 0.08) 100%);
+  --tp-border: rgba(251, 191, 36, 0.28);
+}
+
+.trophy-plaque.tp-platinum {
+  --tp-bg: linear-gradient(135deg, rgba(248, 250, 252, 0.98) 0%, #FFFFFF 60%, rgba(226, 232, 240, 0.42) 100%);
+  --tp-border: rgba(148, 163, 184, 0.42);
+  --tp-rail: linear-gradient(180deg, #E2E8F0, #64748B);
+  --tp-glow: rgba(148, 163, 184, 0.30);
+}
+html.dark .trophy-plaque.tp-platinum {
+  --tp-bg: linear-gradient(135deg, rgba(148, 163, 184, 0.13) 0%, #111A17 58%, rgba(100, 116, 139, 0.08) 100%);
+  --tp-border: rgba(148, 163, 184, 0.28);
+}
+
+.trophy-plaque.tp-emerald {
+  --tp-bg: linear-gradient(135deg, rgba(236, 253, 245, 0.92) 0%, #FFFFFF 60%, rgba(209, 250, 229, 0.35) 100%);
+  --tp-border: rgba(16, 185, 129, 0.32);
+  --tp-rail: linear-gradient(180deg, #34D399, #047857);
+  --tp-glow: rgba(16, 185, 129, 0.28);
+}
+html.dark .trophy-plaque.tp-emerald {
+  --tp-bg: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, #111A17 58%, rgba(5, 150, 105, 0.07) 100%);
+  --tp-border: rgba(52, 211, 153, 0.26);
+}
+
+.trophy-plaque.tp-ruby {
+  --tp-bg: linear-gradient(135deg, rgba(255, 241, 242, 0.92) 0%, #FFFFFF 60%, rgba(255, 228, 230, 0.36) 100%);
+  --tp-border: rgba(244, 63, 94, 0.30);
+  --tp-rail: linear-gradient(180deg, #FB7185, #BE123C);
+  --tp-glow: rgba(244, 63, 94, 0.26);
+}
+html.dark .trophy-plaque.tp-ruby {
+  --tp-bg: linear-gradient(135deg, rgba(244, 63, 94, 0.12) 0%, #111A17 58%, rgba(190, 18, 60, 0.07) 100%);
+  --tp-border: rgba(251, 113, 133, 0.26);
+}
+
+.trophy-plaque.tp-sapphire {
+  --tp-bg: linear-gradient(135deg, rgba(239, 246, 255, 0.94) 0%, #FFFFFF 60%, rgba(219, 234, 254, 0.38) 100%);
+  --tp-border: rgba(59, 130, 246, 0.30);
+  --tp-rail: linear-gradient(180deg, #60A5FA, #1D4ED8);
+  --tp-glow: rgba(59, 130, 246, 0.26);
+}
+html.dark .trophy-plaque.tp-sapphire {
+  --tp-bg: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, #111A17 58%, rgba(29, 78, 216, 0.07) 100%);
+  --tp-border: rgba(96, 165, 250, 0.26);
+}
+
+.trophy-plaque.tp-amethyst {
+  --tp-bg: linear-gradient(135deg, rgba(245, 243, 255, 0.94) 0%, #FFFFFF 60%, rgba(237, 233, 254, 0.38) 100%);
+  --tp-border: rgba(139, 92, 246, 0.30);
+  --tp-rail: linear-gradient(180deg, #A78BFA, #6D28D9);
+  --tp-glow: rgba(139, 92, 246, 0.26);
+}
+html.dark .trophy-plaque.tp-amethyst {
+  --tp-bg: linear-gradient(135deg, rgba(139, 92, 246, 0.12) 0%, #111A17 58%, rgba(109, 40, 217, 0.07) 100%);
+  --tp-border: rgba(167, 139, 250, 0.26);
+}
+
+.trophy-medal-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 1rem;
+  background: radial-gradient(circle at 50% 45%, var(--tp-glow, rgba(245, 158, 11, 0.28)) 0%, transparent 72%);
+  flex-shrink: 0;
+}
+.trophy-section-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(20, 36, 30, 0.12), transparent);
+}
+html.dark .trophy-section-line {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), transparent);
+}
+
+.avatar-stack {
+  display: inline-flex;
+  align-items: center;
+}
+.avatar-stack > span + span {
+  margin-left: -6px;
+}
+
+/* === Notas de la Versión / Changelog (v4.1) === */
+.changelog-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.45rem;
+  border-radius: 0.45rem;
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+.changelog-tag.is-new {
+  background: rgba(34, 117, 84, 0.14);
+  color: #1B6346;
+}
+html.dark .changelog-tag.is-new {
+  background: rgba(52, 211, 153, 0.18);
+  color: #6EE7B7;
+}
+.changelog-tag.is-visual {
+  background: rgba(217, 119, 6, 0.15);
+  color: #B45309;
+}
+html.dark .changelog-tag.is-visual {
+  background: rgba(251, 191, 36, 0.18);
+  color: #FDE68A;
+}
+.changelog-tag.is-fix {
+  background: rgba(37, 99, 235, 0.13);
+  color: #1D4ED8;
+}
+html.dark .changelog-tag.is-fix {
+  background: rgba(96, 165, 250, 0.18);
+  color: #BFDBFE;
+}
+.text-amber-500 { color: #f59e0b; }
+.text-amber-800\/60 { color: rgba(146, 64, 14, 0.6); }
+.text-amber-200\/80 { color: rgba(253, 230, 138, 0.8); }
+.border-amber-700\/15 { border-color: rgba(180, 83, 9, 0.15); }
+.border-amber-300\/75 { border-color: rgba(252, 211, 77, 0.75); }
+.border-amber-400\/25 { border-color: rgba(251, 191, 36, 0.25); }
+.border-slate-400\/25 { border-color: rgba(148, 163, 184, 0.25); }
+.border-emerald-400\/25 { border-color: rgba(52, 211, 153, 0.25); }
+.border-rose-400\/25 { border-color: rgba(251, 113, 133, 0.25); }
+.border-blue-400\/25 { border-color: rgba(96, 165, 250, 0.25); }
+.border-violet-400\/25 { border-color: rgba(167, 139, 250, 0.25); }
+.ring-amber-300\/75 { --tw-ring-color: rgba(252, 211, 77, 0.75); }
+.ring-amber-300\/60 { --tw-ring-color: rgba(252, 211, 77, 0.60); }
+html.dark .dark\:ring-\[\#111A17\] { --tw-ring-color: #111A17; }
+html.dark .dark\:text-amber-200\/80 { color: rgba(253, 230, 138, 0.8); }
+html.dark .dark\:text-amber-200\/60 { color: rgba(253, 230, 138, 0.6); }
+html.dark .dark\:border-amber-200\/15 { border-color: rgba(253, 230, 138, 0.15); }
+.leading-snug { line-height: 1.375; }
+.hover\:opacity-90:hover { opacity: 0.9; }
+.hover\:border-amber-500\/45:hover { border-color: rgba(245, 158, 11, 0.45); }
+.bg-white\/\[0\.06\] { background-color: rgba(255, 255, 255, 0.06); }
+.text-white\/40 { color: rgba(255, 255, 255, 0.4); }
+.text-white\/45 { color: rgba(255, 255, 255, 0.45); }
