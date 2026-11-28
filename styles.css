@@ -3283,3 +3283,149 @@ html.dark .dark\:border-amber-200\/15 { border-color: rgba(253, 230, 138, 0.15);
 .bg-white\/\[0\.06\] { background-color: rgba(255, 255, 255, 0.06); }
 .text-white\/40 { color: rgba(255, 255, 255, 0.4); }
 .text-white\/45 { color: rgba(255, 255, 255, 0.45); }
+
+/* === Ludoteca v4.2 — Pulido Insignias, Distribución Valoraciones & Acabado Premium en Registrar === */
+.whitespace-nowrap { white-space: nowrap; }
+.avatar-stack.is-badge > span + span {
+  margin-left: -4px;
+}
+
+/* Barra de distribución de notas en Recuento de Valoraciones */
+.rating-dist-track {
+  display: flex;
+  width: 100%;
+  height: 0.42rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 1.5px;
+}
+.rating-dist-seg {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Acabado premium sutil para Registrar (sin cambiar estructura) */
+.carousel-pill {
+  background-color: #FFFFFF;
+  border: 1px solid rgba(20, 36, 30, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 2px 8px -3px rgba(18, 36, 30, 0.09);
+}
+.carousel-pill-accent {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 999px 999px 0 0;
+  opacity: 0.48;
+  pointer-events: none;
+}
+.carousel-pill-active {
+  outline: none !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    0 0 0 2px #F5F1E8,
+    0 0 0 4px var(--pill-accent, #227554),
+    0 8px 18px -6px rgba(10, 24, 18, 0.42) !important;
+}
+html.dark .carousel-pill-active {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 0 2px #080E0C,
+    0 0 0 4px var(--pill-accent, #34D399),
+    0 10px 20px -6px rgba(0, 0, 0, 0.68) !important;
+}
+
+.log-hdr-btn {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.24) 0%, rgba(0, 0, 0, 0.14) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.log-hdr-btn:hover {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.34) 0%, rgba(0, 0, 0, 0.22) 100%);
+}
+
+.log-quick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  padding: 0.2rem 0.6rem 0.2rem 0.24rem;
+  border-radius: 999px;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(20, 36, 30, 0.085);
+  box-shadow: 0 1px 3px rgba(18, 36, 30, 0.05);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #181715;
+  transition: transform 0.13s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.log-quick-chip:hover {
+  border-color: var(--chip-col, #227554);
+  box-shadow: 0 2px 7px -2px rgba(18, 36, 30, 0.12);
+}
+html.dark .log-quick-chip {
+  background-color: #1A2622;
+  border-color: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.log-player-row {
+  position: relative;
+  overflow: hidden;
+  padding: 0.5rem;
+  border-radius: 1.05rem;
+  background-color: rgba(244, 240, 232, 0.56);
+  border: 1px solid rgba(20, 36, 30, 0.068);
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+html.dark .log-player-row {
+  background-color: rgba(26, 38, 34, 0.72);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+.log-player-row.has-player::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--pl-accent, #227554);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.log-player-row.is-winner {
+  background: linear-gradient(95deg, rgba(254, 243, 199, 0.72) 0%, rgba(255, 251, 235, 0.55) 55%, rgba(244, 240, 232, 0.45) 100%);
+  border-color: rgba(212, 138, 23, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 4px 12px -6px rgba(212, 138, 23, 0.28);
+}
+html.dark .log-player-row.is-winner {
+  background: linear-gradient(95deg, rgba(245, 158, 11, 0.16) 0%, rgba(26, 38, 34, 0.85) 65%);
+  border-color: rgba(251, 191, 36, 0.36);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.log-extras-box {
+  padding: 0.85rem;
+  border-radius: 1.1rem;
+  background-color: rgba(244, 240, 232, 0.55);
+  border: 1px solid rgba(20, 36, 30, 0.065);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+html.dark .log-extras-box {
+  background-color: rgba(26, 38, 34, 0.72);
+  border-color: rgba(255, 255, 255, 0.085);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.log-card-banner {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+.bg-amber-200\/70 { background-color: rgba(253, 230, 138, 0.7); }
+.bg-white\/30 { background-color: rgba(255, 255, 255, 0.3); }
+html.dark .dark\:border-white\/14 { border-color: rgba(255, 255, 255, 0.14); }

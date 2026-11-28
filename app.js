@@ -4,7 +4,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v4.1';
+const APP_VERSION = 'v4.2';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -3778,8 +3778,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v42 (Auto-actualización + Network-First en app)
-const CACHE_NAME = 'ludoteca-offline-v42';
+  return `// Ludoteca — Service Worker Offline v43 (Auto-actualización + Network-First en app)
+const CACHE_NAME = 'ludoteca-offline-v43';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -4132,6 +4132,17 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v4.2',
+    date: 'Nov 2026',
+    headline: 'Pulido de Insignias, Valoraciones con distribución visual y toque premium en Registrar',
+    items: [
+      { tag: 'Mejora', cls: 'is-fix', title: 'Medallero General cuadrado al detalle', desc: 'Alineación en una sola línea para cifras de dos dígitos en el podio (★ 14 oro) y transparencia en el reparto total cuando hay insignias compartidas por empate.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Insignias con círculos de iniciales limpios', desc: 'Los titulares se muestran solo con sus círculos de color e iniciales (sin nombres recortados) dejando todo el espacio libre para la descripción.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Cabecera inteligente en Recuento de Valoraciones', desc: 'Sustituye la media global por tus juegos Top 4+ ★, tu juego #1 destacado y una barra visual con la distribución de notas de la colección.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Acabado premium en Registrar', desc: 'Carrusel con doble aro luminoso y acento inferior, chips rápidos con avatares, acento de color por jugador y botones de cristal en portada.' },
+    ],
+  },
   {
     version: 'v4.1',
     date: 'Nov 2026',
@@ -4602,8 +4613,8 @@ function renderWinModeBlockHtml(game) {
   const heading = game.winModeLabel || 'Forma de victoria';
 
   return `
-    <div class="p-3.5 rounded-2xl bg-canvas/80 dark:bg-surfaceDarkAlt border border-[#EAE3D7] dark:border-white/10 space-y-2.5">
-      <div class="text-[11px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/55">${esc(heading)}</div>
+    <div class="log-extras-box space-y-2.5">
+      <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">${esc(heading)}</div>
       <div class="flex flex-wrap gap-1.5">
         ${game.winModes.map((opt) => {
           const active = activeWm === opt;
@@ -4611,10 +4622,10 @@ function renderWinModeBlockHtml(game) {
             <button type="button" data-action="set-win-mode" data-val="${esc(opt)}"
               class="btn-tap px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
                 active
-                  ? 'text-white border-transparent shadow-xs'
-                  : 'bg-white dark:bg-surfaceDark text-ink dark:text-white/80 border-[#DFD8CB] dark:border-white/15'
+                  ? 'text-white border-transparent shadow-sm'
+                  : 'bg-white dark:bg-surfaceDark text-ink dark:text-white/80 border-black/[0.08] dark:border-white/14'
               }"
-              style="${active ? `background:${game.color};` : ''}">
+              style="${active ? `background:linear-gradient(135deg, ${game.color}, ${game.color2 || game.color});` : ''}">
               ${esc(opt)}
             </button>
           `;
@@ -4789,9 +4800,11 @@ function renderLogTab() {
         }"
         style="${active
           ? `background: linear-gradient(145deg, ${g.color}, ${g.color2 || g.color}); --pill-accent: ${g.color};`
-          : ''}"
+          : `background-image: radial-gradient(circle at 12% 10%, ${g.color}12 0%, transparent 62%);`}"
       >
-        ${active ? `<div class="cover-watermark">${gameIconSvg(g.icon, 'w-14 h-14')}</div>` : ''}
+        ${active
+          ? `<div class="cover-watermark">${gameIconSvg(g.icon, 'w-14 h-14')}</div>`
+          : `<span class="carousel-pill-accent" style="background:${g.color};"></span>`}
         <div class="flex items-center justify-between gap-1 relative z-10">
           <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${active ? 'bg-white/20 border border-white/20 text-white' : ''}"
             style="${!active ? `background:${g.color}16; color:${g.color}; box-shadow: inset 0 0 0 1px ${g.color}24;` : ''}">
@@ -4855,9 +4868,10 @@ function renderLogTab() {
       <span class="text-[10.5px] font-bold uppercase tracking-wider text-inkMuted/80 dark:text-white/45 shrink-0">Rápido:</span>
       ${availableChips.map((name) => `
         <button type="button" data-action="quick-fill-player" data-name="${esc(name)}"
-          class="btn-tap shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-canvas dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 text-xs font-semibold text-ink dark:text-white/85 hover:border-emeraldBrand">
-          <span>+ ${esc(name)}</span>
-          <span class="w-2 h-2 rounded-full shrink-0" style="background:${getPlayerColor(name)};"></span>
+          class="btn-tap log-quick-chip shrink-0" style="--chip-col:${getPlayerColor(name)};">
+          ${renderPlayerAvatarHtml(name, 'w-5 h-5 text-[8.5px] ring-1 ring-white/25')}
+          <span>${esc(name)}</span>
+          <span class="text-[10px] font-extrabold text-inkMuted/70 dark:text-white/45">+</span>
         </button>
       `).join('')}
     </div>
@@ -4869,12 +4883,11 @@ function renderLogTab() {
     const isCoop = effScoring === 'coop';
     const showTfmCorp = game.extraType === 'tfm';
 
+    const hasFilledName = Boolean((pl.name || '').trim());
+    const plAccentCol = hasFilledName ? getPlayerColor(pl.name) : '';
     return `
-      <div class="p-2 rounded-2xl transition-all border ${
-        pl.winner && !isCoop
-          ? 'bg-gradient-to-r from-amber-50/90 via-canvas/70 to-canvas/50 dark:from-amber-500/12 dark:via-surfaceDarkAlt dark:to-surfaceDarkAlt border-goldBrand/50 shadow-xs'
-          : 'bg-canvas/70 dark:bg-surfaceDarkAlt/80 border-black/[0.06] dark:border-white/[0.08]'
-      }">
+      <div class="log-player-row ${pl.winner && !isCoop ? 'is-winner' : ''} ${hasFilledName ? 'has-player' : ''}"
+        style="${hasFilledName ? `--pl-accent:${plAccentCol};` : ''}">
         <div class="flex items-center gap-2">
           ${!isCoop ? `
             <button type="button" data-action="toggle-player-winner" data-idx="${idx}"
@@ -5018,7 +5031,7 @@ function renderLogTab() {
     <!-- Tarjeta Principal de Registro -->
     <div class="card-pro rounded-[26px] overflow-hidden anim-in ${draft.editingMatchId ? 'ring-2 ring-amber-400/60' : ''}">
       <!-- Cabecera con textura, marca de agua y degradado del juego -->
-      <div class="cover-sheen px-4 py-4 text-white flex items-center justify-between gap-3"
+      <div class="cover-sheen log-card-banner px-4 py-4 text-white flex items-center justify-between gap-2.5"
         style="background: linear-gradient(125deg, ${game.color}, ${game.color2 || game.color});">
         <div class="cover-watermark">${gameIconSvg(game.icon, 'w-20 h-20')}</div>
         <div class="flex items-center gap-3 min-w-0 relative z-10">
@@ -5027,21 +5040,21 @@ function renderLogTab() {
           </div>
           <div class="min-w-0">
             <div class="font-display text-base font-extrabold leading-tight truncate">${esc(game.name)}</div>
-            <div class="text-[11px] text-white/80 truncate mt-0.5">${esc(game.tagline || 'Registro rápido de partida')}</div>
+            <div class="text-[11px] text-white/82 truncate mt-0.5">${esc(game.tagline || 'Registro rápido de partida')}</div>
           </div>
         </div>
         <div class="flex items-center gap-1.5 relative z-10 shrink-0">
           <button type="button" data-action="toggle-favorite-game" data-game-id="${esc(game.id)}"
-            class="btn-tap w-8 h-8 rounded-xl bg-black/18 hover:bg-black/30 border border-white/15 flex items-center justify-center ${isGameFavoriteFor(game, activeShelfProf.key) ? 'text-amber-300' : 'text-white/75'}"
+            class="btn-tap log-hdr-btn w-8 h-8 rounded-full flex items-center justify-center ${isGameFavoriteFor(game, activeShelfProf.key) ? 'text-amber-300' : 'text-white/80'}"
             title="${isGameFavoriteFor(game, activeShelfProf.key) ? `Quitar de favoritos (${esc(activeShelfProf.name)})` : `Añadir a favoritos (${esc(activeShelfProf.name)})`}" aria-label="Favorito">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${isGameFavoriteFor(game, activeShelfProf.key) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${isGameFavoriteFor(game, activeShelfProf.key) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
           </button>
           <button type="button" data-action="open-game-sheet" data-game-id="${esc(game.id)}"
-            class="btn-tap w-8 h-8 rounded-xl bg-black/18 hover:bg-black/30 border border-white/15 flex items-center justify-center text-white/90"
+            class="btn-tap log-hdr-btn w-8 h-8 rounded-full flex items-center justify-center text-white/90"
             title="Chuleta de reglas y valoración" aria-label="Reglas de ${esc(game.name)}">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
           </button>
-          <button type="button" data-action="clear-draft" class="btn-tap px-2.5 py-1.5 rounded-xl bg-black/18 hover:bg-black/28 border border-white/15 text-[11px] font-bold">
+          <button type="button" data-action="clear-draft" class="btn-tap log-hdr-btn h-8 px-2.5 rounded-full text-[11px] font-bold">
             Limpiar
           </button>
         </div>
@@ -10896,9 +10909,15 @@ function renderBadgeCardHtml(badge, uid) {
   }[badge.tier] || 'bg-black/8 text-ink';
 
   const holdersArr = Array.isArray(badge.holders) ? badge.holders.filter(Boolean) : [];
+  const holderNamesText = formatHolderNames(badge.holders);
   const holdersAvatarsHtml = holdersArr.length > 0
-    ? `<span class="avatar-stack shrink-0">${holdersArr.slice(0, 3).map((nm) => renderPlayerAvatarHtml(nm, 'w-5 h-5 text-[8.5px] ring-1 ring-white dark:ring-[#111A17]')).join('')}</span>`
-    : `<span class="w-2 h-2 rounded-full bg-goldBrand shrink-0"></span>`;
+    ? `<button type="button" data-action="toast-vs-duel" data-msg="${esc(`${badge.title}: ${holderNamesText}`)}"
+        class="btn-tap inline-flex items-center shrink-0" title="${esc(holderNamesText)}" aria-label="${esc(holderNamesText)}">
+        <span class="avatar-stack is-badge">
+          ${holdersArr.slice(0, 5).map((nm) => renderPlayerAvatarHtml(nm, 'w-6 h-6 text-[9.5px] ring-1 ring-white dark:ring-[#111A17]')).join('')}
+        </span>
+      </button>`
+    : `<span class="text-[11px] font-extrabold text-ink dark:text-white shrink-0">${esc(holderNamesText)}</span>`;
 
   return `
     <article class="trophy-plaque ${tierClass} flex items-center gap-3 anim-in">
@@ -10913,12 +10932,9 @@ function renderBadgeCardHtml(badge, uid) {
           </div>
           <span class="shrink-0 px-2 py-0.5 rounded-lg text-[10.5px] font-extrabold tabular-nums ${pillTone}">${esc(badge.metric)}</span>
         </div>
-        <div class="mt-2.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
-          <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-ink dark:text-white min-w-0">
-            ${holdersAvatarsHtml}
-            <span class="truncate">${esc(formatHolderNames(badge.holders))}</span>
-          </span>
-          <span class="text-[10px] font-semibold text-inkMuted dark:text-white/45 truncate shrink-0 max-w-[130px]">${esc(badge.detail)}</span>
+        <div class="mt-2.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2.5">
+          ${holdersAvatarsHtml}
+          <span class="text-[10.5px] font-semibold text-inkMuted dark:text-white/50 truncate text-right min-w-0 flex-1">${esc(badge.detail)}</span>
         </div>
       </div>
     </article>
@@ -12273,11 +12289,10 @@ function renderStatsTab() {
                     <span class="font-display ${pos === 1 ? 'text-2xl text-amber-300' : 'text-xl text-white'} font-extrabold tabular-nums leading-none">${row.total}</span>
                     <span class="text-[9.5px] font-bold text-white/55">med.</span>
                   </div>
-                  <div class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold tabular-nums ${pos === 1 ? 'bg-amber-400/22 text-amber-200 border border-amber-300/35' : 'bg-white/10 text-white/80'}">
-                    <span style="color:${pos === 1 ? '#FDE047' : pDark};">★ ${row.gold} Oro</span>
-                    <span class="text-white/40">·</span>
-                    <span>${pct}%</span>
+                  <div class="mt-1.5 inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold tabular-nums whitespace-nowrap ${pos === 1 ? 'bg-amber-400/22 text-amber-200 border border-amber-300/35' : 'bg-white/10 text-white/80'}">
+                    <span style="color:${pos === 1 ? '#FDE047' : pDark};">★ ${row.gold} oro</span>
                   </div>
+                  <div class="mt-1 text-[9.5px] font-bold text-white/50 tabular-nums whitespace-nowrap">${pct}% del reparto</div>
                 </div>
               `;
             }).join('')}
@@ -12350,8 +12365,8 @@ function renderStatsTab() {
             <div class="mt-3.5 relative z-10">
               <div class="vs-dom-track">${barSegsHtml}</div>
               <div class="mt-1.5 flex items-center justify-between gap-2 text-[10.5px] text-white/70 tabular-nums">
-                <span class="truncate">Reparto de medallas en mesa</span>
-                <span class="font-bold text-amber-200 shrink-0">${totalGolds} de Oro en juego</span>
+                <span class="truncate">${totalAssigned > badgesData.totalBadgesCount ? `${totalAssigned} otorgadas (incl. empates)` : `${totalAssigned} medallas repartidas`}</span>
+                <span class="font-bold text-amber-200 shrink-0">${totalGolds} de Oro</span>
               </div>
             </div>
           ` : ''}
@@ -14742,10 +14757,14 @@ function openRatingsOverviewModal(initialScope = 'all') {
       games: rated.filter((x) => getRatingBucketStep(x.score) === step),
     })).filter((grp) => grp.games.length > 0);
 
-    const overallAvg = rated.length > 0
-      ? formatAverageRating(rated.reduce((s, x) => s + x.score, 0) / rated.length)
-      : '—';
     const masterpiecesCount = rated.filter((x) => x.score >= 4.95).length;
+    const highTierCount = rated.filter((x) => x.score >= 3.95).length;
+    const midTierCount = rated.filter((x) => x.score >= 2.95 && x.score < 3.95).length;
+    const lowTierCount = rated.filter((x) => x.score < 2.95).length;
+    const fourTo45Count = Math.max(0, highTierCount - masterpiecesCount);
+    const ratedPct = games.length > 0 ? Math.round((rated.length / games.length) * 100) : 0;
+    const topItem = rated[0] || null;
+    const topTies = topItem ? rated.filter((x) => Math.abs(x.score - topItem.score) < 0.05).length - 1 : 0;
 
     const groupsHtml = groups.length > 0 ? groups.map((grp) => `
       <div class="space-y-2">
@@ -14852,26 +14871,48 @@ function openRatingsOverviewModal(initialScope = 'all') {
     const bodyHtml = `
       <div class="space-y-4">
         <!-- Resumen superior -->
-        <div class="trophy-hall-hero cover-sheen rounded-[22px] p-3.5 text-white">
+        <div class="trophy-hall-hero cover-sheen rounded-[22px] p-4 text-white">
           <div class="flex items-center justify-between gap-3 relative z-10">
             <div class="min-w-0">
-              <div class="text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-amber-300/90">
-                ${isMedia ? 'Nota media del grupo' : `Notas de ${esc(activeProf?.name || '')}`}
+              <div class="flex items-center gap-1.5">
+                <span class="text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-amber-300/90 truncate">
+                  ${isMedia ? 'Catálogo valorado' : `Notas de ${esc(activeProf?.name || '')}`}
+                </span>
+                <span class="px-1.5 py-0.5 rounded-md bg-white/12 text-[9px] font-extrabold text-emerald-200 tabular-nums shrink-0">${ratedPct}%</span>
               </div>
-              <div class="font-display text-base font-extrabold leading-tight mt-0.5 tabular-nums">
+              <div class="font-display text-base font-extrabold leading-tight mt-1 tabular-nums">
                 ${rated.length} de ${games.length} juegos valorados
               </div>
-              ${masterpiecesCount > 0 ? `
-                <div class="text-[11px] font-semibold text-amber-200 mt-1 tabular-nums">
-                  ★ ${masterpiecesCount} ${masterpiecesCount === 1 ? 'Obra maestra (5.0)' : 'Obras maestras (5.0)'}
+              ${topItem ? `
+                <div class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-200 mt-1.5 max-w-full">
+                  ${gameIconSvg('crown', 'w-3 h-3 text-amber-300 shrink-0')}
+                  <span class="truncate">#1 ${esc(topItem.g.name)}${topTies > 0 ? ` y +${topTies}` : ''}</span>
+                  <span class="tabular-nums text-amber-300 font-extrabold shrink-0">(${isMedia ? formatAverageRating(topItem.score) : formatStarRating(topItem.score)})</span>
                 </div>
               ` : ''}
             </div>
             <div class="hero-stat-plaque is-gold">
-              <div class="font-display text-xl font-extrabold text-amber-300 tabular-nums leading-none">${overallAvg}</div>
-              <div class="text-[9px] font-bold uppercase tracking-wider text-white/60 mt-1">Media</div>
+              <div class="font-display text-xl font-extrabold text-amber-300 tabular-nums leading-none">${highTierCount}</div>
+              <div class="text-[9px] font-bold uppercase tracking-wider text-amber-100/80 mt-1 whitespace-nowrap">Top 4+ ★</div>
             </div>
           </div>
+
+          ${rated.length > 0 ? `
+            <div class="mt-3 pt-2.5 border-t border-white/10 space-y-1.5 relative z-10">
+              <div class="rating-dist-track">
+                ${masterpiecesCount > 0 ? `<div class="rating-dist-seg" style="width:${(masterpiecesCount / rated.length) * 100}%; background: linear-gradient(90deg, #F59E0B, #FDE047);" title="5.0 Obra maestra: ${masterpiecesCount}"></div>` : ''}
+                ${fourTo45Count > 0 ? `<div class="rating-dist-seg" style="width:${(fourTo45Count / rated.length) * 100}%; background: #FBBF24;" title="4.0–4.5: ${fourTo45Count}"></div>` : ''}
+                ${midTierCount > 0 ? `<div class="rating-dist-seg" style="width:${(midTierCount / rated.length) * 100}%; background: rgba(254, 240, 138, 0.52);" title="3.0–3.5: ${midTierCount}"></div>` : ''}
+                ${lowTierCount > 0 ? `<div class="rating-dist-seg" style="width:${(lowTierCount / rated.length) * 100}%; background: rgba(255, 255, 255, 0.22);" title="Menos de 3.0: ${lowTierCount}"></div>` : ''}
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[9.5px] font-bold text-white/65 tabular-nums flex-wrap">
+                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>5.0: <strong class="text-amber-200">${masterpiecesCount}</strong></span>
+                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>4+: <strong class="text-white">${fourTo45Count}</strong></span>
+                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-200/70"></span>3+: <strong class="text-white/90">${midTierCount}</strong></span>
+                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-white/30"></span>&lt;3: <strong class="text-white/80">${lowTierCount}</strong></span>
+              </div>
+            </div>
+          ` : ''}
         </div>
 
         <!-- Filtro Media / Perfiles -->
