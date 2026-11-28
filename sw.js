@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v44 (Auto-actualización + Network-First en app)
-const CACHE_NAME = 'ludoteca-offline-v44';
+// Ludoteca — Service Worker Offline v46 (Auto-actualización + Network-First en app)
+const CACHE_NAME = 'ludoteca-offline-v46';
 const PRECACHE_URLS = [
   './',
   './index.html',

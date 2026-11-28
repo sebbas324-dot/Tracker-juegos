@@ -3549,3 +3549,93 @@ button.podium-slot {
 }
 .ring-amber-300\/65 { --tw-ring-color: rgba(252, 211, 77, 0.65); }
 .py-5 { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+
+/* === Ludoteca v4.5 — Insignias de Cambio de Puesto en Historial === */
+.rank-change-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  margin-top: 0.22rem;
+  padding: 0.13rem 0.42rem;
+  border-radius: 0.45rem;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rank-change-pill.is-leader {
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(217, 119, 6, 0.34);
+  color: #B45309;
+}
+html.dark .rank-change-pill.is-leader {
+  background: rgba(251, 191, 36, 0.18);
+  border-color: rgba(252, 211, 77, 0.34);
+  color: #FDE68A;
+}
+.rank-change-pill.is-up {
+  background: rgba(34, 117, 84, 0.12);
+  border: 1px solid rgba(34, 117, 84, 0.26);
+  color: #1B6346;
+}
+html.dark .rank-change-pill.is-up {
+  background: rgba(52, 211, 153, 0.15);
+  border-color: rgba(52, 211, 153, 0.28);
+  color: #6EE7B7;
+}
+.rank-change-pill.is-down {
+  background: rgba(208, 78, 54, 0.11);
+  border: 1px solid rgba(208, 78, 54, 0.24);
+  color: #B83D28;
+}
+html.dark .rank-change-pill.is-down {
+  background: rgba(251, 113, 133, 0.14);
+  border-color: rgba(251, 113, 133, 0.26);
+  color: #FDA4AF;
+}
+.rank-change-arrow {
+  font-size: 7.5px;
+  line-height: 1;
+}
+.rank-change-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.42rem 0.65rem;
+  border-radius: 0.78rem;
+  font-size: 11px;
+  font-weight: 700;
+}
+.rank-change-banner.is-leader {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(217, 119, 6, 0.28);
+  color: #92400E;
+}
+html.dark .rank-change-banner.is-leader {
+  background: rgba(251, 191, 36, 0.14);
+  border-color: rgba(252, 211, 77, 0.28);
+  color: #FDE68A;
+}
+.rank-change-banner.is-up {
+  background: rgba(34, 117, 84, 0.09);
+  border: 1px solid rgba(34, 117, 84, 0.20);
+  color: #1B6346;
+}
+html.dark .rank-change-banner.is-up {
+  background: rgba(52, 211, 153, 0.12);
+  border-color: rgba(52, 211, 153, 0.24);
+  color: #6EE7B7;
+}
+.rank-change-banner.is-down {
+  background: rgba(208, 78, 54, 0.09);
+  border: 1px solid rgba(208, 78, 54, 0.20);
+  color: #B83D28;
+}
+html.dark .rank-change-banner.is-down {
+  background: rgba(251, 113, 133, 0.12);
+  border-color: rgba(251, 113, 133, 0.24);
+  color: #FDA4AF;
+}

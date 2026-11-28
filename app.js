@@ -4,7 +4,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v4.3';
+const APP_VERSION = 'v4.5';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -3780,8 +3780,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v44 (Auto-actualización + Network-First en app)
-const CACHE_NAME = 'ludoteca-offline-v44';
+  return `// Ludoteca — Service Worker Offline v46 (Auto-actualización + Network-First en app)
+const CACHE_NAME = 'ludoteca-offline-v46';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -4134,6 +4134,15 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v4.5',
+    date: 'Nov 2026',
+    headline: 'Indicador de cambio de puesto en el Historial',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Subidas y bajadas de puesto por partida', desc: 'En el historial por jugador y en la ficha del Ranking ahora aparece una insignia con el nuevo puesto (▲ #1, ▲ #2, ▼ #2…) justo en las partidas donde adelantas o pierdes posición.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Transición exacta al desplegar y limpieza de etiquetas', desc: 'Al tocar una fila con cambio de puesto ves el salto exacto (ej. #2 → #1), y se elimina el texto duplicado "Mesa de 3 · Mesa de 3" en partidas grupales.' },
+    ],
+  },
   {
     version: 'v4.3',
     date: 'Nov 2026',
@@ -7812,6 +7821,27 @@ function getRatingTierInfo(points) {
   return              { label: 'En remontada',  cls: 'tier-climb',      color: '#FB7185' };
 }
 
+function getRankTransitionInfo(rankBefore, rankAfter) {
+  const prev = Number(rankBefore) || 0;
+  const next = Number(rankAfter) || 0;
+  if (!prev || !next || prev === next) return null;
+  const promoted = next < prev;
+  return { prev, next, promoted, becameLeader: promoted && next === 1 };
+}
+
+function renderRankChangeBadgeHtml(rankBefore, rankAfter) {
+  const tr = getRankTransitionInfo(rankBefore, rankAfter);
+  if (!tr) return '';
+  const arrow = tr.promoted ? '▲' : '▼';
+  const toneCls = tr.becameLeader ? 'is-leader' : (tr.promoted ? 'is-up' : 'is-down');
+  const titleTxt = tr.becameLeader
+    ? `Sube al liderato: #${tr.prev} → #1`
+    : (tr.promoted
+      ? `Sube de puesto: #${tr.prev} → #${tr.next}`
+      : `Baja de puesto: #${tr.prev} → #${tr.next}`);
+  return `<span class="rank-change-pill ${toneCls}" title="${esc(titleTxt)}"><span class="rank-change-arrow" aria-hidden="true">${arrow}</span><span>#${tr.next}</span></span>`;
+}
+
 function computeRatingSystem(matches, options = {}) {
   const START_PTS = 500;
   const K_BASE = 32;
@@ -7822,11 +7852,24 @@ function computeRatingSystem(matches, options = {}) {
   const includeTimeline = options.includeTimeline !== false;
   const includeByMatch = options.includeByMatch !== false;
 
+  const MIN_CALIBRATED = 3;
+  const sortByRating = (a, b) =>
+    (b.points - a.points) || (b.wins - a.wins) || (b.ratedPlays - a.ratedPlays) || a.name.localeCompare(b.name, 'es');
+
   const chrono = [...(matches || [])].sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
   const stateByKey = {};
   const byMatch = {};
   const timeline = [];
   let ratedMatchCount = 0;
+
+  const computeRankSnapshot = () => {
+    const active = Object.values(stateByKey).filter((x) => x.ratedPlays > 0).sort(sortByRating);
+    const hasCal = active.some((x) => x.ratedPlays >= MIN_CALIBRATED);
+    const ranked = hasCal ? active.filter((x) => x.ratedPlays >= MIN_CALIBRATED) : active;
+    const map = {};
+    ranked.forEach((p, idx) => { map[p.key] = idx + 1; });
+    return map;
+  };
 
   const ensurePlayer = (name) => {
     const clean = String(name || '').trim() || 'Jugador';
@@ -7977,6 +8020,8 @@ function computeRatingSystem(matches, options = {}) {
     byMatch[m.id] = {};
     const stepRatings = {};
     const stepDeltas = {};
+    const rankBeforeMap = computeRankSnapshot();
+    const createdEntries = [];
 
     participants.forEach((p) => {
       const st = stateByKey[p.key];
@@ -8063,7 +8108,10 @@ function computeRatingSystem(matches, options = {}) {
           oppSummary,
           marginTag,
           numPlayers: N,
+          rankBefore: rankBeforeMap[p.key] ?? null,
+          rankAfter: null,
         };
+        createdEntries.push({ key: p.key, entry });
         if (MAX_HISTORY > 0) {
           st.history.push(entry);
           if (st.history.length > MAX_HISTORY) st.history.shift();
@@ -8072,6 +8120,13 @@ function computeRatingSystem(matches, options = {}) {
       }
       stepDeltas[p.key] = appliedDelta;
     });
+
+    if (createdEntries.length > 0) {
+      const rankAfterMap = computeRankSnapshot();
+      createdEntries.forEach(({ key, entry }) => {
+        entry.rankAfter = rankAfterMap[key] ?? null;
+      });
+    }
 
     // Marca al líder tras cada partida (solo entre jugadores calibrados >= 3P cuando los hay)
     if (ratedMatchCount >= 2) {
@@ -8102,11 +8157,7 @@ function computeRatingSystem(matches, options = {}) {
     }
   });
 
-  const sortByRating = (a, b) =>
-    (b.points - a.points) || (b.wins - a.wins) || (b.ratedPlays - a.ratedPlays) || a.name.localeCompare(b.name, 'es');
-
   const allSorted = Object.values(stateByKey).sort(sortByRating);
-  const MIN_CALIBRATED = 3;
   const hasCalibrated = allSorted.some((p) => p.ratedPlays >= MIN_CALIBRATED);
   const calibratedPlayers = hasCalibrated ? allSorted.filter((p) => p.ratedPlays >= MIN_CALIBRATED) : allSorted;
   const calibratingPlayers = hasCalibrated ? allSorted.filter((p) => p.ratedPlays < MIN_CALIBRATED) : [];
@@ -8446,8 +8497,9 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all') {
             ${slice.map((h) => {
               const gObj = getGameById(h.gameId);
               const deltaCls = h.delta > 0 ? 'is-pos' : h.delta < 0 ? 'is-neg' : 'is-flat';
+              const rankBadgeHtml = renderRankChangeBadgeHtml(h.rankBefore, h.rankAfter);
               const tags = [h.weightLabel];
-              if (h.marginTag) tags.push(h.marginTag);
+              if (h.marginTag && !String(h.oppSummary || '').startsWith(h.marginTag)) tags.push(h.marginTag);
               return `
                 <div class="hairline-row flex items-center justify-between gap-2.5">
                   <div class="flex items-center gap-2.5 min-w-0">
@@ -8464,9 +8516,10 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all') {
                       </div>
                     </div>
                   </div>
-                  <div class="text-right shrink-0">
+                  <div class="flex flex-col items-end shrink-0">
                     <span class="rating-delta-chip ${deltaCls}">${esc(formatRatingDelta(h.delta, h.hitCap))}</span>
-                    <div class="text-[10px] font-bold text-inkMuted dark:text-white/50 tabular-nums mt-0.5">${formatRatingNote(h.after)}</div>
+                    <div class="text-[10px] font-bold text-inkMuted dark:text-white/50 tabular-nums mt-0.5 whitespace-nowrap">${formatRatingNote(h.before)} → <strong class="text-ink dark:text-white">${formatRatingNote(h.after)}</strong></div>
+                    ${rankBadgeHtml}
                   </div>
                 </div>
               `;
@@ -8869,10 +8922,12 @@ function buildHistoryDynamicHtml() {
             const oppTxt = oppNames.length === 0
               ? 'Solitario'
               : (oppNames.length === 1 ? `vs ${oppNames[0]}` : `Mesa de ${oppNames.length + 1}`);
+            const rankTr = rInfo ? getRankTransitionInfo(rInfo.rankBefore, rInfo.rankAfter) : null;
+            const rankBadgeHtml = rInfo ? renderRankChangeBadgeHtml(rInfo.rankBefore, rInfo.rankAfter) : '';
             const subParts = [formatDisplayDate(m.date, m.createdAtMs)];
             if (rInfo?.weightLabel) subParts.push(rInfo.weightLabel);
-            if (rInfo?.marginTag) subParts.push(rInfo.marginTag);
-            else if (m.extraLabel) subParts.push(m.extraLabel);
+            if (rInfo?.marginTag && rInfo.marginTag !== oppTxt) subParts.push(rInfo.marginTag);
+            else if (!rInfo?.marginTag && m.extraLabel) subParts.push(m.extraLabel);
             subParts.push(oppTxt);
 
             return `
@@ -8895,17 +8950,24 @@ function buildHistoryDynamicHtml() {
                         </div>
                       </div>
                     </div>
-                    <div class="text-right shrink-0">
+                    <div class="flex flex-col items-end shrink-0">
                       <span class="rating-delta-chip is-lg ${dCls}">${esc(dTxt)}</span>
-                      <div class="text-[10px] font-bold text-inkMuted dark:text-white/50 tabular-nums mt-0.5">
+                      <div class="text-[10px] font-bold text-inkMuted dark:text-white/50 tabular-nums mt-0.5 whitespace-nowrap">
                         ${rInfo ? `${formatRatingNote(rInfo.before)} → <strong class="text-ink dark:text-white">${formatRatingNote(rInfo.after)}</strong>` : 'Sin rating'}
                       </div>
+                      ${rankBadgeHtml}
                     </div>
                   </div>
                 </button>
 
                 ${isExp ? `
                   <div class="ledger-row-expand space-y-2.5 anim-in">
+                    ${rankTr ? `
+                      <div class="rank-change-banner ${rankTr.becameLeader ? 'is-leader' : (rankTr.promoted ? 'is-up' : 'is-down')}">
+                        <span class="truncate">${rankTr.becameLeader ? '▲ Sube al liderato' : (rankTr.promoted ? '▲ Sube de puesto' : '▼ Baja de puesto')}</span>
+                        <span class="shrink-0 font-extrabold tabular-nums whitespace-nowrap">#${rankTr.prev} → #${rankTr.next}</span>
+                      </div>
+                    ` : ''}
                     <div class="flex flex-wrap gap-1.5">
                       ${(m.players || []).map((pl) => {
                         const plR = globalRatings.byMatch[m.id]?.[normName(pl.name)] || null;
