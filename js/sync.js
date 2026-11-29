@@ -170,26 +170,69 @@ async function flushOfflineQueue() {
     .filter((m) => m.pendingSync)
     .sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
 
-  for (const m of pendingMatches) {
-    if (m.pendingReplaceId) {
-      await fetchSheetsJson(url, {
+  const supportsBatchV22 = (Number(syncState.serverVersion) || 0) >= 2.2;
+
+  if (supportsBatchV22 && pendingMatches.length >= 2) {
+    try {
+      const batchItems = pendingMatches.map((m) => {
+        const cleanPayload = { ...m };
+        const replaceId = m.pendingReplaceId || '';
+        delete cleanPayload.pendingSync;
+        delete cleanPayload.pendingReplaceId;
+        cleanPayload.source = 'sheets';
+        return { replaceId, match: cleanPayload };
+      });
+      const res = await fetchSheetsJson(url, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'delete', pin: pin || '', partidaId: m.pendingReplaceId }),
+        body: JSON.stringify({ action: 'batchUpdateMatches', pin: pin || '', items: batchItems }),
       });
+      if (res && res.batchSaved) {
+        const idMap = res.idMap || {};
+        pendingMatches.forEach((m) => {
+          m.id = String(idMap[m.id] || m.id);
+          m.source = 'sheets';
+          delete m.pendingSync;
+          delete m.pendingReplaceId;
+        });
+        saveHistoryLocal();
+        return { uploaded: pendingMatches.length, deleted, remaining: getPendingSyncCount() };
+      }
+    } catch (batchErr) {
+      console.warn('Fallback subida individual:', batchErr);
     }
+  }
+
+  for (const m of pendingMatches) {
     const cleanPayload = { ...m };
+    const replaceId = m.pendingReplaceId || '';
     delete cleanPayload.pendingSync;
     delete cleanPayload.pendingReplaceId;
     cleanPayload.source = 'sheets';
 
-    const res = await fetchSheetsJson(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'save', pin: pin || '', match: cleanPayload }),
-    });
+    if (supportsBatchV22 && replaceId) {
+      const res = await fetchSheetsJson(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'upsert', pin: pin || '', replaceId, match: cleanPayload }),
+      });
+      m.id = String(res.partidaId || m.id);
+    } else {
+      if (replaceId) {
+        await fetchSheetsJson(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete', pin: pin || '', partidaId: replaceId }),
+        });
+      }
+      const res = await fetchSheetsJson(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'save', pin: pin || '', match: cleanPayload }),
+      });
+      m.id = String(res.partidaId || m.id);
+    }
 
-    m.id = String(res.partidaId || m.id);
     m.source = 'sheets';
     delete m.pendingSync;
     delete m.pendingReplaceId;
@@ -396,7 +439,7 @@ async function pushCatalogToSheets({ silent = false, skipPreMerge = false } = {}
 function getAppsScriptV2Template() {
   const currentPin = syncState.pin || getSavedPin() || '';
   return `// =========================================================================
-// LUDOTECA — GOOGLE APPS SCRIPT v2.1 (FUSIÓN SEGURA MULTI-MÓVIL POR PERFIL)
+// LUDOTECA — GOOGLE APPS SCRIPT v2.2 (UPSERT ATÓMICO, LOTES Y FUSIÓN MULTI-MÓVIL)
 // =========================================================================
 const SECRET_PIN = "${currentPin.replace(/"/g, '\\"')}";
 const SHEET_MATCHES = "Partidas";
@@ -537,7 +580,7 @@ function doGet(e) {
       });
     }
 
-    return jsonOut({ ok: true, version: 2.1, rows: rows, catalog: readCatalog(ss) });
+    return jsonOut({ ok: true, version: 2.2, rows: rows, catalog: readCatalog(ss) });
   } catch (err) {
     return jsonOut({ ok: false, error: "Error leyendo Sheets: " + (err && err.message ? err.message : String(err)) });
   }
@@ -685,7 +728,7 @@ function doPost(e) {
 
       return jsonOut({
         ok: true,
-        version: 2.1,
+        version: 2.2,
         catalogSaved: true,
         updatedAtMs: ts,
         catalog: { games: mergedGames, deletedGameIds: deletedList, playerProfiles: mergedProfiles, updatedAtMs: ts }
@@ -694,40 +737,82 @@ function doPost(e) {
 
     const sh = ensureSheet(ss, SHEET_MATCHES, MATCH_HEADERS);
 
+    const deleteMatchRowsByIds = function(idSet) {
+      if (!idSet || Object.keys(idSet).length === 0 || sh.getLastRow() <= 1) return;
+      const ids = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
+      for (var i = ids.length - 1; i >= 0; i--) {
+        if (idSet[String(ids[i][0]).trim()]) sh.deleteRow(i + 2);
+      }
+    };
+
+    const buildRowsForMatch = function(m) {
+      var partidaId = String((m && m.id) || ("lud_" + Date.now()));
+      var players = Array.isArray(m && m.players) ? m.players : [];
+      var metaStr = JSON.stringify((m && m.meta) || {});
+      var rows = players.map(function(p, idx) {
+        return [
+          partidaId, (m && m.date) || "", Number(m && m.createdAtMs) || Date.now(), (m && m.gameId) || "custom",
+          (m && m.gameName) || "Juego", (m && m.scoringType) || "points", Number(m && m.duration) || 0,
+          (m && m.extraLabel) || "", (m && m.winnerLabel) || "", m && m.topScore !== null && m.topScore !== undefined ? m.topScore : "",
+          Number(p.rank) || (idx + 1), p.name || "Jugador", p.score !== null && p.score !== undefined ? p.score : "",
+          p.tag || "", (m && m.notes) || "", metaStr
+        ];
+      });
+      return { partidaId: partidaId, rows: rows };
+    };
+
     if (action === "delete") {
       const targetId = String(body.partidaId || "").trim();
-      if (targetId && sh.getLastRow() > 1) {
-        const ids = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
-        for (var i = ids.length - 1; i >= 0; i--) {
-          if (String(ids[i][0]).trim() === targetId) sh.deleteRow(i + 2);
-        }
+      if (targetId) {
+        var delMap = {};
+        delMap[targetId] = true;
+        deleteMatchRowsByIds(delMap);
         rebuildStatsSheet(ss, sh);
       }
-      return jsonOut({ ok: true, deletedId: targetId });
+      return jsonOut({ ok: true, version: 2.2, deletedId: targetId });
     }
 
-    // action === "save"
-    const m = body.match || {};
-    const partidaId = String(m.id || ("lud_" + Date.now()));
-    const players = Array.isArray(m.players) ? m.players : [];
-    const metaStr = JSON.stringify(m.meta || {});
-    const newRows = players.map(function(p, idx) {
-      return [
-        partidaId, m.date || "", Number(m.createdAtMs) || Date.now(), m.gameId || "custom",
-        m.gameName || "Juego", m.scoringType || "points", Number(m.duration) || 0,
-        m.extraLabel || "", m.winnerLabel || "", m.topScore !== null && m.topScore !== undefined ? m.topScore : "",
-        Number(p.rank) || (idx + 1), p.name || "Jugador", p.score !== null && p.score !== undefined ? p.score : "",
-        p.tag || "", m.notes || "", metaStr
-      ];
-    });
+    if (action === "batchUpdateMatches") {
+      const items = Array.isArray(body.items) ? body.items : [];
+      const delMap = {};
+      const allNewRows = [];
+      const idMap = {};
+      items.forEach(function(it) {
+        if (!it || !it.match) return;
+        var built = buildRowsForMatch(it.match);
+        var repId = String(it.replaceId || built.partidaId || "").trim();
+        if (repId) delMap[repId] = true;
+        if (built.partidaId) delMap[built.partidaId] = true;
+        idMap[String(it.match.id || built.partidaId)] = built.partidaId;
+        built.rows.forEach(function(r) { allNewRows.push(r); });
+      });
+      deleteMatchRowsByIds(delMap);
+      if (allNewRows.length > 0) {
+        const startRow = sh.getLastRow() + 1;
+        sh.getRange(startRow, 2, allNewRows.length, 1).setNumberFormat("@");
+        sh.getRange(startRow, 1, allNewRows.length, MATCH_HEADERS.length).setValues(allNewRows);
+      }
+      rebuildStatsSheet(ss, sh);
+      return jsonOut({ ok: true, version: 2.2, batchSaved: true, count: items.length, idMap: idMap });
+    }
 
-    if (newRows.length > 0) {
+    // action === "upsert" o "save" (si trae replaceId, reemplaza atómicamente en 1 petición)
+    const m = body.match || {};
+    const built = buildRowsForMatch(m);
+    const replaceId = String(body.replaceId || (action === "upsert" ? built.partidaId : "")).trim();
+    if (replaceId) {
+      var upDel = {};
+      upDel[replaceId] = true;
+      upDel[built.partidaId] = true;
+      deleteMatchRowsByIds(upDel);
+    }
+    if (built.rows.length > 0) {
       const startRow = sh.getLastRow() + 1;
-      sh.getRange(startRow, 2, newRows.length, 1).setNumberFormat("@");
-      sh.getRange(startRow, 1, newRows.length, MATCH_HEADERS.length).setValues(newRows);
+      sh.getRange(startRow, 2, built.rows.length, 1).setNumberFormat("@");
+      sh.getRange(startRow, 1, built.rows.length, MATCH_HEADERS.length).setValues(built.rows);
       rebuildStatsSheet(ss, sh);
     }
-    return jsonOut({ ok: true, partidaId: partidaId });
+    return jsonOut({ ok: true, version: 2.2, partidaId: built.partidaId });
   } catch (err) {
     return jsonOut({ ok: false, error: "Error guardando en Sheets: " + (err && err.message ? err.message : String(err)) });
   } finally {
@@ -778,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v53 (Fase 3: Temporadas Trimestrales + Palmarés)
-const CACHE_NAME = 'ludoteca-offline-v53';
+  return `// Ludoteca — Service Worker Offline v54 (v5.3: Rango de Mesa, Stats limpio, Modales con Volver y Apps Script v2.2)
+const CACHE_NAME = 'ludoteca-offline-v54';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -788,8 +873,12 @@ const PRECACHE_URLS = [
   './js/core.js',
   './js/sync.js',
   './js/rating.js',
+  './js/views-log.js',
+  './js/views-history.js',
+  './js/views-shelf.js',
   './js/views-main.js',
   './js/views-stats.js',
+  './js/table-tools.js',
   './js/scorers.js',
   './js/share.js',
   './manifest.json',
@@ -1004,7 +1093,7 @@ function openAppsScriptV2Modal() {
     </div>
   `;
   openModal({
-    title: 'Google Apps Script v2.1',
+    title: 'Google Apps Script v2.2',
     subtitle: 'Sincroniza partidas, catálogo de juegos, reglas y perfiles',
     bodyHtml,
     actions: [
@@ -1139,6 +1228,17 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v5.3',
+    date: 'Nov 2026',
+    headline: 'Nuevo Rango de Mesa, Stats más limpio, navegación ← en modales y Apps Script v2.2',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Rango de Mesa (8 niveles con progreso claro)', desc: 'Sustituye el confuso Índice H por una escalera de 8 rangos (de Novato de Mesa a Leyenda de Mesa) basada en tus partidas, con barra de progreso, colección estrenada y modal con todos los rangos.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Stats podado y Sin estrenar con nota media real', desc: 'Se eliminan las tarjetas redundantes (Clasificación Detallada y Victorias vs Partidas), y en Polvo en la estantería → Sin estrenar ahora se muestra la nota media del grupo con opción de ver todos.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Botón ← Volver en modales y búsqueda sin saltos', desc: 'Al navegar entre modales (Palmarés → Radiografía, Recuento → Valorar, Utilidades → Reglas) puedes volver atrás en 1 toque; y buscar en Registrar o Ludoteca ya no pierde el foco.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Arquitectura modular y Apps Script v2.2 por lotes', desc: 'Las vistas se dividen en módulos ligeros (con Utilidades de Mesa en carga diferida) y Apps Script v2.2 añade guardado atómico y actualización por lotes para veladas y renombrados.' },
+    ],
+  },
   {
     version: 'v5.2',
     date: 'Nov 2026',
@@ -1433,7 +1533,7 @@ function openSyncSettingsModal() {
             </div>
           </div>
           <button type="button" id="btn-open-as-v2" class="btn-tap shrink-0 px-2.5 py-1.5 rounded-xl bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[11px] font-extrabold">
-            Apps Script v2.1
+            Apps Script v2.2
           </button>
         </div>
         ${syncState.connected ? `

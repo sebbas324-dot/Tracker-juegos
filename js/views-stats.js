@@ -488,13 +488,18 @@ function buildShelfDustInnerHtml() {
   const dustyData = computeShelfDustRanking();
   if (dustyData.played.length === 0 && dustyData.unplayed.length === 0) return '';
   const showDustyTab = uiState.dustyTab === 'unplayed' && dustyData.unplayed.length > 0 ? 'unplayed' : 'dusty';
-  const dustyRows = (showDustyTab === 'unplayed' ? dustyData.unplayed : dustyData.played).slice(0, 6);
+  const fullRows = showDustyTab === 'unplayed' ? dustyData.unplayed : dustyData.played;
+  const isExpanded = Boolean(uiState.dustyExpanded);
+  const dustyRows = isExpanded ? fullRows : fullRows.slice(0, 6);
+  const shelfProfiles = showDustyTab === 'unplayed' ? getShelfProfileCandidates() : [];
 
   return `
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
         <h3 class="font-display text-sm font-extrabold text-ink dark:text-white">Polvo en la estantería</h3>
-        <p class="text-[11px] text-inkMuted dark:text-white/55">Juegos que llevan más tiempo esperando salir a mesa</p>
+        <p class="text-[11px] text-inkMuted dark:text-white/55">
+          ${showDustyTab === 'unplayed' ? 'Ordenados por nota media del grupo' : 'Juegos que llevan más tiempo esperando salir a mesa'}
+        </p>
       </div>
       <div class="seg-control bg-canvas dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12" data-seg-id="dusty-tab">
         <span class="seg-thumb ${showDustyTab === 'unplayed' ? 'seg-thumb-amber' : 'seg-thumb-pine'}"></span>
@@ -511,10 +516,18 @@ function buildShelfDustInnerHtml() {
 
     <div class="hairline-list stagger-list">
       ${dustyRows.map((item) => {
-        const gRating = getGameRatingFor(item.game);
-        const gFav = isGameFavoriteFor(item.game);
+        const avgInfo = getGameAverageRating(item.game);
+        const avgLabel = avgInfo.count > 0 ? formatAverageRating(avgInfo.avg) : '';
+        const gFavAny = isGameFavoriteByAny(item.game);
+        const raterDetails = showDustyTab === 'unplayed' && avgInfo.count > 0
+          ? shelfProfiles
+              .map((sp) => ({ name: sp.name, val: getGameRatingFor(item.game, sp.key) }))
+              .filter((r) => r.val > 0)
+              .map((r) => `${r.name} ★${formatStarRating(r.val)}`)
+              .join(' · ')
+          : '';
         const pillTone = item.days === null
-          ? (gFav ? 'is-warm' : 'is-mild')
+          ? (avgInfo.avg >= 4.0 || gFavAny ? 'is-warm' : 'is-mild')
           : item.days === 0
             ? 'is-fresh'
             : item.days < 7
@@ -523,7 +536,7 @@ function buildShelfDustInnerHtml() {
                 ? 'is-warm'
                 : 'is-hot';
         const pillText = item.days === null
-          ? (gRating ? `★ ${formatStarRating(gRating)} · Estrenar` : 'Sin estrenar')
+          ? (avgLabel ? `★ ${avgLabel}${avgInfo.count > 1 ? ` (${avgInfo.count})` : ''} · Estrenar` : 'Sin notas · Estrenar')
           : formatDustyLabel(item.days);
         return `
         <div class="hairline-row flex items-center justify-between gap-2.5">
@@ -534,7 +547,7 @@ function buildShelfDustInnerHtml() {
             <div class="min-w-0">
               <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(item.game.name)}</div>
               <div class="mt-0.5 flex items-center gap-1.5 flex-wrap tabular-nums">
-                <span class="dust-pill ${pillTone}">${esc(pillText)}</span>
+                <span class="dust-pill ${pillTone}" ${raterDetails ? `title="Media del grupo: ${esc(raterDetails)}"` : ''}>${esc(pillText)}</span>
                 ${item.days !== null ? `<span class="text-[10.5px] font-semibold text-inkMuted dark:text-white/50">${item.plays} ${item.plays === 1 ? 'partida' : 'partidas'}</span>` : ''}
               </div>
             </div>
@@ -547,6 +560,15 @@ function buildShelfDustInnerHtml() {
       `;
       }).join('')}
     </div>
+
+    ${fullRows.length > 6 ? `
+      <div class="pt-1 text-center">
+        <button type="button" data-action="toggle-dusty-expand"
+          class="btn-tap px-3.5 py-1.5 rounded-xl bg-canvas dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10 text-[11px] font-extrabold text-inkMuted dark:text-white/75 hover:text-ink dark:hover:text-white tabular-nums">
+          ${isExpanded ? 'Ver menos' : `Ver todos (${fullRows.length})`}
+        </button>
+      </div>
+    ` : ''}
   `;
 }
 
@@ -2276,22 +2298,6 @@ function renderStatsTab() {
     </div>
   ` : '';
 
-  const playersBarCardHtml = leaderboard.length > 0 && pCtx.mode !== 'single' ? `
-    <div class="card-pro rounded-[24px] p-5 anim-in">
-      <div class="flex items-center justify-between gap-2 mb-3">
-        <div>
-          <h3 class="font-display text-sm font-extrabold text-ink dark:text-white">
-            ${isDirectDuel ? 'Duelos ganados vs Partidas juntos' : 'Victorias vs Partidas por Jugador'}
-          </h3>
-          <p class="text-[11px] text-inkMuted dark:text-white/55">Comparativa visual del rendimiento en mesa</p>
-        </div>
-      </div>
-      <div class="relative w-full" style="height:${Math.max(145, Math.min(340, leaderboard.slice(0, 8).length * 42 + 48))}px;">
-        <canvas id="chart-players-bar"></canvas>
-      </div>
-    </div>
-  ` : '';
-
   const extraChartCardHtml = extraChartConfig ? `
     <div class="card-pro rounded-[24px] p-5 anim-in">
       <h3 class="font-display text-sm font-extrabold text-ink dark:text-white mb-3">${esc(extraChartConfig.title)}</h3>
@@ -2301,107 +2307,70 @@ function renderStatsTab() {
     </div>
   ` : '';
 
-  // Índice H didáctico (solo cuando vemos toda la ludoteca)
-  const hIndexData = uiState.statsFilterGame === 'all' ? computeHIndex(subset) : null;
-  const hIndexCardHtml = (() => {
-    if (!hIndexData) return '';
-    const { h, nextH, playsNeeded, gamesAtNextH, ladderSlots, levelLabel } = hIndexData;
-    const totalTargetPlays = nextH * nextH;
-    const currentProgressPlays = ladderSlots.reduce((sum, s) => sum + Math.min(s.count, nextH), 0);
-    const progressPct = Math.min(100, Math.round((currentProgressPlays / Math.max(1, totalTargetPlays)) * 100));
-
-    // Si la escalera es muy larga (>6), resumimos los completados y mostramos los pendientes clave
-    const readySlots = ladderSlots.filter((s) => s.ready);
-    const pendingSlots = ladderSlots.filter((s) => !s.ready);
-    const compactReadySummary = ladderSlots.length > 6 && readySlots.length > 2;
-    const visibleSlots = compactReadySummary ? pendingSlots.slice(0, 5) : ladderSlots;
+  // Rango de Mesa / Nivel de Jugón (solo cuando vemos toda la ludoteca)
+  const gamerRankData = uiState.statsFilterGame === 'all' ? computeGamerRank(subset) : null;
+  const gamerRankCardHtml = (() => {
+    if (!gamerRankData) return '';
+    const r = gamerRankData;
+    const t = r.tier;
+    const progressMsg = r.isMaxRank
+      ? 'Has alcanzado el rango máximo de la ludoteca'
+      : (r.remainingPlays === 1
+          ? `Falta 1 partida para ${r.nextTier.title}`
+          : `Faltan ${r.remainingPlays} partidas para ${r.nextTier.title}`);
 
     return `
-      <div class="card-pro rounded-[24px] p-5 anim-in space-y-3.5">
-        <!-- Cabecera + Nivel -->
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <div class="text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-inkMuted dark:text-white/55">Equilibrio de Ludoteca · Índice H</div>
-            <div class="mt-1 flex items-center gap-2.5 flex-wrap">
-              <span class="font-display text-3xl font-extrabold text-ink dark:text-white tabular-nums leading-none">H = ${h}</span>
-              <span class="px-2.5 py-1 rounded-xl bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[11px] font-extrabold">
-                ${esc(levelLabel)}
-              </span>
+      <div class="card-pro gamer-rank-card rounded-[24px] p-4 sm:p-5 anim-in space-y-3.5" style="--gr-accent:${t.accent};">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="gamer-rank-emblem" style="background: linear-gradient(135deg, ${t.accent}, ${t.accent2});">
+              ${gameIconSvg(t.icon, 'w-5 h-5 text-white')}
+            </span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-extrabold uppercase tracking-[0.12em] text-inkMuted dark:text-white/50">Rango de Mesa</span>
+                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold tabular-nums text-white" style="background:${t.accent};">Nv. ${r.level}</span>
+              </div>
+              <h3 class="font-display text-base sm:text-lg font-extrabold text-ink dark:text-white leading-tight truncate mt-0.5">${esc(r.title)}</h3>
+              <p class="text-[11px] text-inkMuted dark:text-white/55 truncate mt-0.5">${esc(r.tagline)}</p>
             </div>
           </div>
-          <span class="shrink-0 px-2.5 py-1 rounded-xl bg-violet-500/12 border border-violet-500/20 text-violet-700 dark:text-violet-300 text-[11px] font-extrabold tabular-nums">
-            Meta H = ${nextH}
-          </span>
+
+          <button type="button" data-action="open-gamer-ranks"
+            class="btn-tap shrink-0 px-2.5 py-1.5 rounded-xl bg-canvas dark:bg-surfaceDarkAlt border border-black/[0.07] dark:border-white/10 text-[11px] font-extrabold text-ink dark:text-white hover:border-emeraldBrand">
+            Rangos ›
+          </button>
         </div>
 
-        <!-- Explicación clara en 1 frase -->
-        <p class="text-xs leading-relaxed text-inkMuted dark:text-white/70">
-          ${h > 0
-            ? `Significa que tienes <strong class="text-ink dark:text-white">${h} ${h === 1 ? 'juego distinto' : 'juegos distintos'}</strong> a los que has jugado al menos <strong class="text-ink dark:text-white">${h} ${h === 1 ? 'vez' : 'veces'}</strong> cada uno. Premia jugar variado y repetir tus juegos.`
-            : `Mide tu equilibrio entre <strong class="text-ink dark:text-white">variedad y constancia</strong>: registra tu primera partida para subir a <strong class="text-ink dark:text-white">H = 1</strong>.`}
-        </p>
+        <!-- Barra limpia de progreso al siguiente rango -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2 text-[11px]">
+            <span class="font-bold text-ink dark:text-white/85 truncate">${esc(progressMsg)}</span>
+            <span class="shrink-0 font-extrabold tabular-nums" style="color:${t.accent};">
+              ${r.isMaxRank ? `${r.totalPlays} p.` : `${r.totalPlays} / ${r.nextTier.minPlays}`}
+            </span>
+          </div>
+          <div class="gamer-rank-track">
+            <div class="gamer-rank-fill" style="width:${r.progressPct}%; background: linear-gradient(90deg, ${t.accent}, ${t.accent2});"></div>
+          </div>
+        </div>
 
-        <!-- Escalera visual hacia el siguiente nivel -->
-        <div class="p-3.5 rounded-2xl bg-canvas/80 dark:bg-surfaceDarkAlt border border-black/[0.05] dark:border-white/[0.07] space-y-3">
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between gap-2 text-[11px]">
-              <span class="font-bold text-ink dark:text-white">
-                Para subir a H = ${nextH}: <span class="font-medium text-inkMuted dark:text-white/65">${nextH} juegos × ${nextH} partidas</span>
-              </span>
-              <span class="shrink-0 font-extrabold text-violet-700 dark:text-violet-300 tabular-nums">
-                ${playsNeeded === 1 ? 'Falta 1 partida' : `Faltan ${playsNeeded} partidas`}
-              </span>
-            </div>
-            <div class="h-1.5 w-full rounded-full bg-black/[0.07] dark:bg-white/10 overflow-hidden">
-              <div class="h-full rounded-full bg-gradient-to-r from-emeraldBrand to-violet-500 transition-all duration-500"
-                style="width:${progressPct}%"></div>
+        <!-- 3 micro-indicadores de dominio de ludoteca -->
+        <div class="grid grid-cols-3 gap-2 pt-0.5">
+          <div class="gamer-rank-stat">
+            <div class="text-[9.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/50 truncate">Estrenados</div>
+            <div class="font-display text-xs sm:text-sm font-extrabold text-ink dark:text-white tabular-nums mt-0.5">
+              ${r.uniquePlayed}/${r.totalCollection} <span class="text-[10px] font-bold text-emeraldBrand dark:text-emerald-400">(${r.collectionPct}%)</span>
             </div>
           </div>
-
-          ${compactReadySummary ? `
-            <div class="px-2.5 py-2 rounded-xl bg-emeraldBrand/10 border border-emeraldBrand/20 text-[11px] font-bold text-emeraldBrand dark:text-emerald-300 flex items-center justify-between gap-2">
-              <span>✓ ${readySlots.length} de ${nextH} juegos ya tienen ≥${nextH} partidas</span>
-              <span class="tabular-nums opacity-85">Listos</span>
-            </div>
-          ` : ''}
-
-          <div class="space-y-2">
-            ${visibleSlots.map((slot) => {
-              const slotPct = Math.min(100, Math.round((slot.count / Math.max(1, slot.target)) * 100));
-              const dotColor = slot.game ? slot.game.color : '#94A3B8';
-              return `
-                <div class="p-2.5 rounded-xl bg-white dark:bg-surfaceDark border border-black/[0.05] dark:border-white/[0.07] space-y-1.5">
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 min-w-0">
-                      <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${dotColor};"></span>
-                      <span class="text-xs font-bold ${slot.game ? 'text-ink dark:text-white' : 'text-inkMuted dark:text-white/55 italic'} truncate">
-                        ${slot.game ? esc(slot.game.name) : `Juego #${slot.slotNum} (elige cualquiera de tu estantería)`}
-                      </span>
-                    </div>
-                    ${slot.ready ? `
-                      <span class="shrink-0 px-2 py-0.5 rounded-lg bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300 text-[10.5px] font-extrabold tabular-nums">
-                        ✓ ${slot.count} partidas
-                      </span>
-                    ` : `
-                      <span class="shrink-0 px-2 py-0.5 rounded-lg bg-amber-500/14 text-amber-800 dark:text-amber-300 text-[10.5px] font-extrabold tabular-nums">
-                        ${slot.count}/${slot.target} · ${slot.missing === 1 ? 'Falta 1' : `Faltan ${slot.missing}`}
-                      </span>
-                    `}
-                  </div>
-                  <div class="h-1 w-full rounded-full bg-black/[0.06] dark:bg-white/10 overflow-hidden">
-                    <div class="h-full rounded-full transition-all duration-500"
-                      style="width:${slotPct}%; background:${slot.ready ? '#227554' : dotColor};"></div>
-                  </div>
-                </div>
-              `;
-            }).join('')}
+          <div class="gamer-rank-stat">
+            <div class="text-[9.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/50 truncate">Tiempo</div>
+            <div class="font-display text-xs sm:text-sm font-extrabold text-ink dark:text-white tabular-nums mt-0.5">${r.totalHours}h</div>
           </div>
-
-          <p class="text-[10.5px] leading-relaxed text-inkMuted dark:text-white/55">
-            ${gamesAtNextH > 0
-              ? `Solo cuentan las partidas que sumes en los juegos pendientes; jugar más a los que ya tienen <strong class="text-emeraldBrand dark:text-emerald-300">✓</strong> no sube el índice.`
-              : `Juega a los juegos de arriba hasta llegar a ${nextH} partidas en cada uno para subir de nivel.`}
-          </p>
+          <div class="gamer-rank-stat">
+            <div class="text-[9.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/50 truncate">Dominados</div>
+            <div class="font-display text-xs sm:text-sm font-extrabold text-ink dark:text-white tabular-nums mt-0.5">${r.masteredGames} <span class="text-[10px] font-semibold text-inkMuted dark:text-white/50">(3+p)</span></div>
+          </div>
         </div>
       </div>
     `;
@@ -2669,10 +2638,11 @@ function renderStatsTab() {
             </span>
             ${selectedGameObj ? `<span class="text-[11px] font-bold text-white/80 truncate">${esc(selectedGameObj.name)}</span>` : ''}
           </div>
-          ${hIndexData ? `
-            <span class="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10.5px] font-extrabold text-emerald-200 tabular-nums shrink-0">
-              H = ${hIndexData.h} · ${esc(hIndexData.levelLabel)}
-            </span>
+          ${gamerRankData ? `
+            <button type="button" data-action="open-gamer-ranks"
+              class="btn-tap px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-[10.5px] font-extrabold text-emerald-200 tabular-nums shrink-0">
+              Nv. ${gamerRankData.level} · ${esc(gamerRankData.title)}
+            </button>
           ` : `
             <span class="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10.5px] font-bold text-white/80 tabular-nums shrink-0">
               ${totalPlays} ${totalPlays === 1 ? 'partida' : 'partidas'}
@@ -2843,10 +2813,11 @@ function renderStatsTab() {
             </span>
             ${selectedGameObj ? `<span class="text-[11px] font-bold text-white/85 truncate">${esc(selectedGameObj.name)}</span>` : ''}
           </div>
-          ${hIndexData ? `
-            <span class="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10.5px] font-extrabold text-emerald-200 tabular-nums shrink-0">
-              H = ${hIndexData.h} · ${esc(hIndexData.levelLabel)}
-            </span>
+          ${gamerRankData ? `
+            <button type="button" data-action="open-gamer-ranks"
+              class="btn-tap px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-[10.5px] font-extrabold text-emerald-200 tabular-nums shrink-0">
+              Nv. ${gamerRankData.level} · ${esc(gamerRankData.title)}
+            </button>
           ` : `
             <span class="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10.5px] font-bold text-white/85 tabular-nums shrink-0">
               ${totalPlays} ${totalPlays === 1 ? 'partida' : 'partidas'}
@@ -2963,68 +2934,18 @@ function renderStatsTab() {
     <!-- Vitrina destacada de insignias -->
     ${badgesTeaserHtml}
 
-    <!-- Sección de Gráficas Interactivas y Analítica de Jugón -->
+    <!-- Sección de Gráficas Interactivas y Analítica -->
     <div class="space-y-4 stagger-list">
+      ${gamerRankCardHtml}
       ${donutCardHtml}
-      ${hIndexCardHtml}
       ${heatmapCardHtml}
       ${scoreLineCardHtml}
       ${recentPointsCardHtml}
-      ${playersBarCardHtml}
       ${extraChartCardHtml}
       ${monthlyCardHtml}
       ${shelfDustCardHtml}
     </div>
 
-    <!-- Ranking Detallado de Jugadores -->
-    <div class="card-pro rounded-[24px] p-5 anim-in">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="font-display text-sm font-extrabold text-ink dark:text-white">
-          ${pCtx.mode === 'vs' ? 'Comparativa Detallada' : pCtx.mode === 'single' ? `Resumen de ${esc(pCtx.playerA)}` : 'Clasificación Detallada'}
-        </h3>
-        <span class="text-[11px] font-semibold text-inkMuted dark:text-white/55">${isDirectDuel ? 'Duelos y % éxito' : (isPureCoopFilter ? 'Victorias y % éxito' : 'Nota y % éxito')}</span>
-      </div>
-      <div class="hairline-list">
-        ${leaderboard.map((st, idx) => `
-          <div class="hairline-row">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-7 h-7 rounded-xl flex items-center justify-center font-display font-extrabold text-xs shrink-0 ${
-                  idx === 0
-                    ? 'bg-gradient-to-br from-amber-300 to-amber-500 text-[#142620] shadow-xs'
-                    : idx === 1
-                      ? 'bg-gradient-to-br from-slate-200 to-slate-400 text-slate-900'
-                      : idx === 2
-                        ? 'bg-gradient-to-br from-amber-600 to-amber-800 text-amber-50'
-                        : 'bg-black/[0.06] dark:bg-white/10 text-inkMuted dark:text-white/65'
-                }">#${idx + 1}</span>
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    ${renderPlayerAvatarHtml(st.name, 'w-5 h-5 text-[9px]')}
-                    <span class="text-sm font-extrabold text-ink dark:text-white truncate">${esc(st.name)}</span>
-                    ${st.ratingInfo && !isDirectDuel ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold tabular-nums shrink-0">${st.ratingInfo.note}</span>` : ''}
-                  </div>
-                  <div class="text-[11px] text-inkMuted dark:text-white/55 truncate">
-                    ${st.wins}V / ${st.effectivePlays}P${!st.coopOnly && st.coopPlays > 0 ? ` (+${st.coopPlays} coop)` : ''}${st.avg !== null && uiState.statsFilterGame !== 'all' ? ` · Media ${st.avg}` : (st.favGame ? ` · Top: ${esc(st.favGame)}` : '')}
-                  </div>
-                </div>
-              </div>
-              <div class="text-right shrink-0">
-                <div class="font-display text-base font-extrabold text-emeraldBrand dark:text-emerald-400 tabular-nums">${st.winRate}%</div>
-                ${uiState.statsFilterGame !== 'all' ? (
-                  selectedGameObj?.id === 'oceanos_de_papel' && st.specialRecord
-                    ? `<div class="text-[10px] font-bold text-goldBrand">★ ${esc(st.specialRecord)}${Number.isFinite(st.bestScore) ? ` · ${st.bestScore}` : ''}</div>`
-                    : (Number.isFinite(st.bestScore) ? `<div class="text-[10px] text-inkMuted dark:text-white/55">${isLowestWinsFilter ? 'Mín' : 'Máx'} ${st.bestScore}</div>` : '')
-                ) : ''}
-              </div>
-            </div>
-            <div class="mt-2 h-1.5 w-full rounded-full bg-black/8 dark:bg-white/10 overflow-hidden">
-              <div class="h-full rounded-full transition-all duration-500" style="width:${st.winRate}%; background:${getPlayerColor(st.name)};"></div>
-            </div>
-          </div>
-        `).join('')}
-      </div>
-    </div>
     </div>
   `;
 
@@ -3373,76 +3294,6 @@ function mountStatsCharts({ sortedGamesData, chronologicalScored, recentPointsGa
         activeChartInstances.push(ch);
       }
     });
-  }
-
-  // 3. Barras horizontales apiladas: Victorias vs Otras partidas por jugador
-  const plCanvas = document.getElementById('chart-players-bar');
-  if (plCanvas && leaderboard.length > 0) {
-    const topPl = leaderboard.slice(0, 8);
-    const ch = new Chart(plCanvas, {
-      type: 'bar',
-      data: {
-        labels: topPl.map((p) => p.name),
-        datasets: [
-          {
-            label: 'Victorias',
-            data: topPl.map((p) => p.wins),
-            backgroundColor: topPl.map((p) => getPlayerColor(p.name)),
-            borderRadius: 6,
-            barThickness: 18,
-          },
-          {
-            label: 'Otras partidas',
-            data: topPl.map((p) => Math.max(0, (p.effectivePlays ?? p.plays) - p.wins)),
-            backgroundColor: isDark ? 'rgba(255,255,255,0.16)' : '#E5DEC9',
-            borderRadius: 6,
-            barThickness: 18,
-          },
-        ],
-      },
-      options: {
-        indexAxis: 'y',
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: {
-            position: 'bottom',
-            labels: {
-              color: textColor,
-              usePointStyle: true,
-              boxWidth: 8,
-              padding: 12,
-              font: { family: 'Inter, sans-serif', size: 11, weight: '600' },
-            },
-          },
-          tooltip: {
-            ...commonTooltip,
-            callbacks: {
-              afterBody: (items) => {
-                const idx = items[0]?.dataIndex;
-                if (idx === undefined) return '';
-                const st = topPl[idx];
-                return `Tasa de victoria: ${st.winRate}% (${st.wins}/${st.effectivePlays ?? st.plays})`;
-              },
-            },
-          },
-        },
-        scales: {
-          x: {
-            stacked: true,
-            beginAtZero: true,
-            grid: { color: gridColor },
-            ticks: { color: textColor, precision: 0, font: { size: 11 } },
-          },
-          y: {
-            stacked: true,
-            grid: { display: false },
-            ticks: { color: textColor, font: { size: 12, weight: '700' } },
-          },
-        },
-      },
-    });
-    activeChartInstances.push(ch);
   }
 
   // 4. Gráfica extra por juego (Splendor Duel / LOTR Duel / Terraforming Mars)

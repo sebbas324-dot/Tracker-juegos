@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v5.2';
+const APP_VERSION = 'v5.3';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -720,6 +720,7 @@ let uiState = {
   heatmapScope: '12m', // '12m' | 'YYYY'
   heatmapSelectedDate: '',
   dustyTab: 'dusty', // 'dusty' | 'unplayed'
+  dustyExpanded: false,
 };
 
 let tableToolsState = {
@@ -1863,8 +1864,63 @@ function triggerMilestoneCelebration(msg) {
   launchCelebrationSparkles();
 }
 
-function openModal({ title, subtitle = '', bodyHtml, actions = [] }) {
+let modalNavStack = [];
+let currentModalRestoreFn = null;
+let _restoringFromModalStack = false;
+
+function ensureModalBackButton() {
+  let btn = document.getElementById('modal-back-btn');
+  if (btn) return btn;
+  const titleEl = document.getElementById('modal-title');
+  const titleContainer = titleEl?.parentElement;
+  const headerBar = titleContainer?.parentElement;
+  if (!headerBar || !titleContainer) return null;
+
+  btn = document.createElement('button');
+  btn.id = 'modal-back-btn';
+  btn.type = 'button';
+  btn.className = 'modal-back-btn btn-tap hidden';
+  btn.title = 'Volver al panel anterior';
+  btn.setAttribute('aria-label', 'Volver');
+  btn.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>`;
+  btn.addEventListener('click', () => popModalHistory());
+  headerBar.insertBefore(btn, titleContainer);
+  return btn;
+}
+
+function pushCurrentModalToStack(restoreFn) {
+  if (typeof restoreFn === 'function') {
+    modalNavStack.push(restoreFn);
+  }
+}
+
+function popModalHistory() {
+  if (modalNavStack.length === 0) {
+    closeModal();
+    return;
+  }
+  const restore = modalNavStack.pop();
+  _restoringFromModalStack = true;
+  try {
+    if (typeof restore === 'function') restore();
+  } finally {
+    _restoringFromModalStack = false;
+  }
+}
+
+function openModal({ title, subtitle = '', bodyHtml, actions = [], onRestore = null, resetStack = false }) {
   const backdrop = document.getElementById('modal-backdrop');
+  const wasClosed = backdrop.classList.contains('hidden');
+  if ((wasClosed || resetStack) && !_restoringFromModalStack) {
+    modalNavStack = [];
+  }
+  currentModalRestoreFn = typeof onRestore === 'function' ? onRestore : null;
+
+  const backBtn = ensureModalBackButton();
+  if (backBtn) {
+    backBtn.classList.toggle('hidden', modalNavStack.length === 0);
+  }
+
   document.getElementById('modal-title').textContent = title;
   const subEl = document.getElementById('modal-subtitle');
   if (subtitle) {
@@ -1908,6 +1964,11 @@ function openModal({ title, subtitle = '', bodyHtml, actions = [] }) {
 }
 
 function closeModal() {
+  modalNavStack = [];
+  currentModalRestoreFn = null;
+  const backBtn = document.getElementById('modal-back-btn');
+  if (backBtn) backBtn.classList.add('hidden');
+
   const backdrop = document.getElementById('modal-backdrop');
   const card = document.getElementById('modal-card');
   if (card) {

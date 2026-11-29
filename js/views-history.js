@@ -1,0 +1,1190 @@
+// Ludoteca v5.3 — Módulo Historial, Veladas Manuales y Sesiones de Día
+// =========================================================================
+// 11. TAB 2: HISTORIAL CON FILTROS Y TARJETAS EXPANDIBLES
+// =========================================================================
+function getHistoryProfileCandidates(globalRatings) {
+  const map = new Map();
+  getAllPlayersWithCounts().forEach((p) => {
+    const key = normName(p.name);
+    if (!key || map.has(key)) return;
+    const rSt = globalRatings?.byKey?.[key] || null;
+    map.set(key, {
+      key,
+      name: p.name,
+      plays: p.count,
+      note: rSt ? rSt.note : '',
+      points: rSt ? rSt.points : null,
+      rank: rSt ? rSt.rank : null,
+    });
+  });
+  return Array.from(map.values());
+}
+
+function buildHistoryTimelineGroups(list) {
+  const groups = [];
+  const veladaMap = new Map();
+
+  (list || []).forEach((m) => {
+    const vId = m.meta?.veladaId ? String(m.meta.veladaId) : '';
+    if (vId) {
+      if (!veladaMap.has(vId)) {
+        const grp = {
+          kind: 'velada',
+          id: vId,
+          name: String(m.meta?.veladaName || 'Velada'),
+          matches: [],
+        };
+        veladaMap.set(vId, grp);
+        groups.push(grp);
+      }
+      veladaMap.get(vId).matches.push(m);
+      return;
+    }
+
+    const iso = normalizeDateToISO(m.date, m.createdAtMs);
+    const prev = groups[groups.length - 1];
+    if (prev && prev.kind === 'day' && prev.dateIso === iso) {
+      prev.matches.push(m);
+    } else {
+      groups.push({ kind: 'day', dateIso: iso, matches: [m] });
+    }
+  });
+  return groups;
+}
+
+function formatVeladaDateSpan(matches) {
+  const dates = [...new Set((matches || []).map((m) => normalizeDateToISO(m.date, m.createdAtMs)))].sort();
+  if (dates.length === 0) return '';
+  if (dates.length === 1) return formatSessionDateLabel(dates[0], { shortWeekday: true });
+  return `${formatSessionDateLabel(dates[0], { shortWeekday: true })} – ${formatSessionDateLabel(dates[dates.length - 1], { shortWeekday: true })}`;
+}
+
+function computeSessionMvp(sessionMatches) {
+  const winsByKey = {};
+  let compMatches = 0;
+  let coopMatches = 0;
+  let coopWins = 0;
+
+  sessionMatches.forEach((m) => {
+    if (getMatchScoringType(m) === 'coop') {
+      coopMatches += 1;
+      if (m.meta?.coopWon) coopWins += 1;
+      return;
+    }
+    if ((m.players || []).length < 2) return;
+    compMatches += 1;
+    (m.players || []).forEach((p) => {
+      if (!p.winner) return;
+      const nm = String(p.name || '').trim();
+      const k = normName(nm);
+      if (!k) return;
+      if (!winsByKey[k]) winsByKey[k] = { key: k, name: nm, wins: 0 };
+      winsByKey[k].wins += 1;
+    });
+  });
+
+  const ranked = Object.values(winsByKey).sort((a, b) => b.wins - a.wins);
+  if (ranked.length > 0) {
+    const topWins = ranked[0].wins;
+    const leaders = ranked.filter((x) => x.wins === topWins);
+    if (leaders.length === 1) {
+      return { kind: 'mvp', name: leaders[0].name, wins: topWins };
+    }
+    return { kind: 'tie', names: leaders.map((x) => x.name), wins: topWins };
+  }
+  if (coopMatches > 0 && compMatches === 0) {
+    return { kind: 'coop', wins: coopWins, total: coopMatches };
+  }
+  return null;
+}
+
+function syncUpdatedVeladaMatchesToSheets(changedMatches) {
+  if (!Array.isArray(changedMatches) || changedMatches.length === 0) return;
+  const hasSheetsUrl = Boolean(syncState.apiUrl || getSavedSheetsUrl());
+  if (hasSheetsUrl) {
+    changedMatches.forEach((m) => {
+      if (m.source === 'sheets' && !m.pendingReplaceId) {
+        m.pendingReplaceId = m.id;
+      }
+      m.pendingSync = true;
+    });
+  }
+  saveHistoryLocal();
+  renderSyncBadge();
+  if (syncState.connected && syncState.apiUrl) {
+    syncFromSheets({ silent: true });
+  }
+}
+
+function openStartVeladaModal() {
+  const presets = ['Noche de juegos', 'Tarde de mesa', 'Con amigos', 'Fin de semana', 'Maratón'];
+  const defaultName = `Velada · ${formatSessionDateLabel(todayISO(), { shortWeekday: true })}`;
+
+  const bodyHtml = `
+    <div class="space-y-3.5">
+      <div>
+        <label for="start-velada-name" class="block text-xs font-bold text-ink dark:text-white mb-1.5">Nombre de la velada</label>
+        <input id="start-velada-name" type="text" maxlength="44" value="" placeholder="${esc(defaultName)}"
+          class="w-full h-11 input-pro rounded-xl px-3.5 text-sm font-semibold text-ink dark:text-white outline-none" />
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Sugerencias rápidas</div>
+        <div class="flex flex-wrap gap-1.5">
+          ${presets.map((p) => `
+            <button type="button" data-sv-preset="${esc(p)}"
+              class="btn-tap px-2.5 py-1.5 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 text-xs font-bold text-ink dark:text-white/85 hover:border-emeraldBrand">
+              ${esc(p)}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      <p class="text-[11px] text-inkMuted dark:text-white/60 leading-relaxed">
+        Todas las partidas que guardes a partir de ahora se agruparán automáticamente en esta velada (incluso si pasáis de medianoche) hasta que pulses <strong>Finalizar</strong>.
+      </p>
+    </div>
+  `;
+
+  openModal({
+    title: 'Iniciar Velada',
+    subtitle: 'Agrupa automáticamente las partidas de esta sesión',
+    bodyHtml,
+    actions: [
+      { label: 'Cancelar' },
+      {
+        label: 'Iniciar velada',
+        className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+        onClick: () => {
+          const inp = document.getElementById('start-velada-name');
+          const cleanName = (inp?.value || '').trim() || defaultName;
+          activeVelada = {
+            id: 'vel_' + Date.now().toString(36),
+            name: cleanName,
+            startedAtMs: Date.now(),
+          };
+          saveActiveVeladaLocal();
+          renderLogTab();
+          showToast(`Velada iniciada: ${cleanName}`, 'success');
+        },
+      },
+    ],
+  });
+
+  const bodyEl = document.getElementById('modal-body');
+  const inp = document.getElementById('start-velada-name');
+  if (inp) setTimeout(() => inp.focus(), 40);
+  bodyEl.onclick = (e) => {
+    const btn = e.target.closest('[data-sv-preset]');
+    if (!btn) return;
+    if (inp) {
+      inp.value = btn.dataset.svPreset || '';
+      inp.focus();
+    }
+  };
+}
+
+function finishActiveVelada() {
+  if (!activeVelada) return;
+  const finished = activeVelada;
+  const count = matchHistory.filter((m) => m.meta?.veladaId === finished.id).length;
+  activeVelada = null;
+  saveActiveVeladaLocal();
+  renderActiveTab();
+  showToast(
+    count > 0
+      ? `Velada "${finished.name}" cerrada (${count} ${count === 1 ? 'partida' : 'partidas'})`
+      : `Velada "${finished.name}" finalizada`,
+    'success'
+  );
+}
+
+function openVeladaEditorModal(existingVeladaId = null) {
+  const isEdit = Boolean(existingVeladaId);
+  const isEditingActive = Boolean(isEdit && activeVelada && activeVelada.id === existingVeladaId);
+
+  const initialMatches = isEdit
+    ? matchHistory.filter((m) => m.meta?.veladaId === existingVeladaId)
+    : [];
+  let veladaName = isEdit
+    ? (isEditingActive ? activeVelada.name : (initialMatches[0]?.meta?.veladaName || 'Velada'))
+    : '';
+  const selectedIds = new Set(initialMatches.map((m) => m.id));
+  let searchFilter = '';
+
+  const presets = ['Noche de juegos', 'Tarde de mesa', 'Con amigos', 'Fin de semana'];
+
+  // Días recientes con 2+ partidas sin velada (para seleccionar toda una noche en 1 toque)
+  const dayBucketsMap = new Map();
+  matchHistory.forEach((m) => {
+    if (m.meta?.veladaId && m.meta.veladaId !== existingVeladaId) return;
+    const iso = normalizeDateToISO(m.date, m.createdAtMs);
+    if (!dayBucketsMap.has(iso)) dayBucketsMap.set(iso, []);
+    dayBucketsMap.get(iso).push(m);
+  });
+  const quickDayPicks = Array.from(dayBucketsMap.entries())
+    .filter(([, list]) => list.length >= 2)
+    .slice(0, 5);
+
+  const buildChecklistHtml = () => {
+    const q = searchFilter.trim().toLowerCase();
+    const candidates = matchHistory.filter((m) => {
+      if (!q) return true;
+      const blob = `${m.gameName} ${formatDisplayDate(m.date, m.createdAtMs)} ${(m.players || []).map((p) => p.name).join(' ')} ${m.meta?.veladaName || ''}`.toLowerCase();
+      return blob.includes(q);
+    });
+
+    const ordered = [
+      ...candidates.filter((m) => selectedIds.has(m.id)),
+      ...candidates.filter((m) => !selectedIds.has(m.id)),
+    ].slice(0, 45);
+
+    if (ordered.length === 0) {
+      return `<div class="p-5 text-center text-xs text-inkMuted dark:text-white/55">No hay partidas que coincidan.</div>`;
+    }
+
+    return ordered.map((m) => {
+      const g = getGameById(m.gameId);
+      const checked = selectedIds.has(m.id);
+      const otherVelada = m.meta?.veladaId && m.meta.veladaId !== existingVeladaId ? (m.meta.veladaName || 'Otra velada') : '';
+      const pNames = (m.players || []).map((p) => p.name).join(', ');
+      return `
+        <button type="button" data-ve="toggle-match" data-id="${esc(m.id)}"
+          class="velada-pick-row btn-tap ${checked ? 'is-checked' : ''}">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="velada-check-box">
+              ${checked ? `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+            </span>
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${g.color};"></span>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(m.gameName)}</div>
+              <div class="text-[10px] text-inkMuted dark:text-white/55 truncate tabular-nums">
+                ${esc(formatDisplayDate(m.date, m.createdAtMs))}${pNames ? ` · ${esc(pNames)}` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-col items-end shrink-0 gap-0.5">
+            ${m.winnerLabel ? `<span class="text-[10px] font-bold text-ink dark:text-white/80 max-w-[92px] truncate">★ ${esc(m.winnerLabel)}</span>` : ''}
+            ${otherVelada ? `<span class="text-[9px] font-bold text-amber-700 dark:text-amber-300 max-w-[92px] truncate">En: ${esc(otherVelada)}</span>` : ''}
+          </div>
+        </button>
+      `;
+    }).join('');
+  };
+
+  const renderModal = () => {
+    const bodyHtml = `
+      <div class="space-y-3.5">
+        <div>
+          <label for="ve-name-input" class="block text-xs font-bold text-ink dark:text-white mb-1.5">Nombre de la velada</label>
+          <input id="ve-name-input" type="text" maxlength="44" value="${esc(veladaName)}" placeholder="Ej. Noche en casa, Cumple de..."
+            class="w-full h-10 input-pro rounded-xl px-3 text-xs sm:text-sm font-semibold text-ink dark:text-white outline-none" />
+        </div>
+
+        ${!isEdit ? `
+          <div class="flex flex-wrap gap-1.5">
+            ${presets.map((p) => `
+              <button type="button" data-ve="preset" data-val="${esc(p)}"
+                class="btn-tap px-2.5 py-1 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 text-[11px] font-bold text-ink dark:text-white/80 hover:border-emeraldBrand">
+                ${esc(p)}
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        ${quickDayPicks.length > 0 ? `
+          <div class="space-y-1.5">
+            <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Añadir un día completo en 1 toque</div>
+            <div class="scroll-strip no-scrollbar">
+              ${quickDayPicks.map(([iso, list]) => {
+                const allPicked = list.every((m) => selectedIds.has(m.id));
+                return `
+                  <button type="button" data-ve="pick-day" data-iso="${esc(iso)}"
+                    class="btn-tap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                      allPicked
+                        ? 'bg-emeraldBrand text-white border-transparent'
+                        : 'pill-chip text-ink dark:text-white/80'
+                    }">
+                    ${allPicked ? '✓ ' : '+ '}${esc(formatSessionDateLabel(iso, { shortWeekday: true }))} (${list.length})
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2 px-0.5">
+            <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Partidas incluidas</span>
+            <span id="ve-count-pill" class="px-2 py-0.5 rounded-lg bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300 text-[10.5px] font-extrabold tabular-nums">
+              ${selectedIds.size} ${selectedIds.size === 1 ? 'seleccionada' : 'seleccionadas'}
+            </span>
+          </div>
+
+          ${matchHistory.length > 8 ? `
+            <input id="ve-search-input" type="search" value="${esc(searchFilter)}" placeholder="Buscar partida por juego, fecha o jugador..."
+              class="w-full h-9 input-pro rounded-xl px-3 text-xs text-ink dark:text-white outline-none" />
+          ` : ''}
+
+          <div id="velada-match-list" class="space-y-1.5 max-h-[250px] overflow-y-auto pr-0.5">
+            ${buildChecklistHtml()}
+          </div>
+        </div>
+      </div>
+    `;
+
+    const actions = [];
+    if (isEdit) {
+      actions.push({
+        label: 'Disolver',
+        className: 'btn-tap px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-coralBrand/12 text-coralBrand border border-coralBrand/25',
+        onClick: () => {
+          const changed = [];
+          matchHistory.forEach((m) => {
+            if (m.meta?.veladaId === existingVeladaId) {
+              delete m.meta.veladaId;
+              delete m.meta.veladaName;
+              changed.push(m);
+            }
+          });
+          if (activeVelada && activeVelada.id === existingVeladaId) {
+            activeVelada = null;
+            saveActiveVeladaLocal();
+          }
+          syncUpdatedVeladaMatchesToSheets(changed);
+          renderActiveTab();
+          showToast('Velada disuelta (las partidas se conservan)', 'neutral');
+        },
+      });
+    } else {
+      actions.push({ label: 'Cancelar' });
+    }
+
+    actions.push({
+      label: isEdit ? 'Guardar velada' : 'Crear velada',
+      className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+      keepOpen: true,
+      onClick: () => {
+        const nameInp = document.getElementById('ve-name-input');
+        const finalName = (nameInp?.value ?? veladaName).trim() || 'Noche de juegos';
+        if (!isEditingActive && selectedIds.size === 0) {
+          showToast('Selecciona al menos una partida para la velada', 'neutral');
+          return;
+        }
+        const targetId = isEdit ? existingVeladaId : ('vel_' + Date.now().toString(36));
+        const changed = [];
+
+        matchHistory.forEach((m) => {
+          const wasInThis = m.meta?.veladaId === targetId;
+          const shouldBeIn = selectedIds.has(m.id);
+          if (shouldBeIn) {
+            if (!m.meta || typeof m.meta !== 'object') m.meta = {};
+            if (m.meta.veladaId !== targetId || m.meta.veladaName !== finalName) {
+              m.meta.veladaId = targetId;
+              m.meta.veladaName = finalName;
+              changed.push(m);
+            }
+          } else if (wasInThis) {
+            delete m.meta.veladaId;
+            delete m.meta.veladaName;
+            changed.push(m);
+          }
+        });
+
+        if (isEditingActive) {
+          activeVelada.name = finalName;
+          saveActiveVeladaLocal();
+        }
+
+        syncUpdatedVeladaMatchesToSheets(changed);
+        closeModal();
+        renderActiveTab();
+        showToast(
+          isEdit ? `Velada "${finalName}" actualizada` : `Velada "${finalName}" creada (${selectedIds.size}p)`,
+          'success'
+        );
+      },
+    });
+
+    openModal({
+      title: isEdit ? 'Editar Velada' : 'Nueva Velada',
+      subtitle: 'Agrupa partidas bajo un mismo evento (incluso tras medianoche)',
+      bodyHtml,
+      actions,
+    });
+
+    const bodyEl = document.getElementById('modal-body');
+    const nameInp = document.getElementById('ve-name-input');
+    const searchInp = document.getElementById('ve-search-input');
+
+    if (nameInp) {
+      nameInp.addEventListener('input', (e) => { veladaName = e.target.value; });
+    }
+    if (searchInp) {
+      searchInp.addEventListener('input', (e) => {
+        searchFilter = e.target.value;
+        const listEl = document.getElementById('velada-match-list');
+        if (listEl) listEl.innerHTML = buildChecklistHtml();
+      });
+    }
+
+    bodyEl.onclick = (e) => {
+      const btn = e.target.closest('[data-ve]');
+      if (!btn) return;
+      const act = btn.dataset.ve;
+      if (act === 'preset') {
+        veladaName = btn.dataset.val || '';
+        if (nameInp) nameInp.value = veladaName;
+      } else if (act === 'pick-day') {
+        const iso = btn.dataset.iso || '';
+        const list = dayBucketsMap.get(iso) || [];
+        const allPicked = list.every((m) => selectedIds.has(m.id));
+        list.forEach((m) => {
+          if (allPicked) selectedIds.delete(m.id);
+          else selectedIds.add(m.id);
+        });
+        if (!veladaName.trim()) {
+          veladaName = `Velada · ${formatSessionDateLabel(iso, { shortWeekday: true })}`;
+        }
+        renderModal();
+      } else if (act === 'toggle-match') {
+        const mid = btn.dataset.id;
+        if (selectedIds.has(mid)) selectedIds.delete(mid);
+        else selectedIds.add(mid);
+        const listEl = document.getElementById('velada-match-list');
+        if (listEl) listEl.innerHTML = buildChecklistHtml();
+        const cntEl = document.getElementById('ve-count-pill');
+        if (cntEl) cntEl.textContent = `${selectedIds.size} ${selectedIds.size === 1 ? 'seleccionada' : 'seleccionadas'}`;
+      }
+    };
+  };
+
+  renderModal();
+}
+
+function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, hideDate = false, showVeladaBadge = false } = {}) {
+  const g = getGameById(m.gameId);
+  const outerCls = nestedInGroup
+    ? 'session-match-item overflow-hidden'
+    : 'card-pro rounded-[22px] overflow-hidden anim-in';
+
+  return `
+    <article class="${outerCls}">
+      <div class="flex">
+        <div class="w-1.5 shrink-0" style="background: linear-gradient(180deg, ${g.color}, ${g.color2 || g.color});"></div>
+        <div class="flex-1 p-3.5 sm:p-4 min-w-0">
+          <!-- Cabecera a ancho completo -->
+          <div class="flex items-start gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border" style="background:${g.color}14; border-color:${g.color}28; color:${g.color};">
+              ${gameIconSvg(g.icon, 'w-5 h-5')}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-display text-[15px] font-extrabold text-ink dark:text-white leading-tight">${esc(m.gameName)}</h3>
+                <div class="flex items-center gap-1 shrink-0">
+                  ${m.topScore !== null ? `<span class="px-2 py-0.5 rounded-lg bg-amber-500/14 border border-amber-500/20 text-amber-800 dark:text-amber-300 text-[11px] font-extrabold tabular-nums">${m.topScore} pts</span>` : ''}
+                  ${m.pendingSync ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-[9.5px] font-extrabold uppercase tracking-wider">Pendiente</span>` : ''}
+                </div>
+              </div>
+              <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-inkMuted dark:text-white/60">
+                ${!hideDate
+                  ? `<span class="font-semibold tabular-nums" style="white-space:nowrap;">${esc(formatDisplayDate(m.date, m.createdAtMs))}${m.duration ? ` · ${m.duration} min` : ''}</span>`
+                  : (m.duration ? `<span class="font-semibold tabular-nums" style="white-space:nowrap;">${m.duration} min</span>` : '')}
+                ${showVeladaBadge && m.meta?.veladaId ? `
+                  <button type="button" data-action="edit-velada" data-velada-id="${esc(m.meta.veladaId)}" class="velada-tag-pill btn-tap">
+                    <span>🌙 ${esc(m.meta.veladaName || 'Velada')}</span>
+                  </button>
+                ` : ''}
+                ${m.extraLabel ? `<span class="px-2 py-0.5 rounded-lg bg-black/[0.045] dark:bg-white/[0.08] text-[10.5px] font-semibold text-inkMuted dark:text-white/70">${esc(m.extraLabel)}</span>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <!-- Jugadores -->
+          <div class="mt-3 pt-2.5 border-t border-black/[0.05] dark:border-white/[0.06] flex flex-wrap gap-1.5">
+            ${(m.players || []).map((pl) => {
+              const rInfo = globalRatings.byMatch[m.id]?.[normName(pl.name)] || null;
+              const dCls = rInfo ? (rInfo.delta > 0 ? 'is-pos' : rInfo.delta < 0 ? 'is-neg' : 'is-flat') : '';
+              const dTxt = rInfo ? (rInfo.hitCap && rInfo.delta === 0 ? '+0' : (rInfo.delta > 0 ? `+${rInfo.delta}` : `${rInfo.delta}`)) : '';
+              const dTitle = rInfo ? `Rating: ${formatRatingNote(rInfo.before)} → ${formatRatingNote(rInfo.after)} (${formatRatingDelta(rInfo.delta, rInfo.hitCap)} pts)` : '';
+              return `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs border ${
+                pl.winner
+                  ? 'bg-gradient-to-r from-amber-50 to-amber-50/40 dark:from-amber-500/15 dark:to-amber-500/5 border-amber-400/40 text-ink dark:text-white font-bold'
+                  : 'bg-canvas/75 dark:bg-surfaceDarkAlt border-black/[0.06] dark:border-white/[0.08] text-ink dark:text-white/85 font-medium'
+              }">
+                ${pl.winner
+                  ? `<svg class="w-3.5 h-3.5 text-goldBrand shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17 5 7l5 4 2-6 2 6 5-4 2 10H3Z"/></svg>`
+                  : `<span class="text-[10px] font-bold text-inkMuted/70 dark:text-white/40">#${pl.rank || ''}</span>`}
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${getPlayerColor(pl.name)};"></span>
+                <span>${esc(pl.name)}</span>
+                ${pl.score !== null && pl.score !== undefined ? `<strong class="tabular-nums text-emeraldBrand dark:text-emerald-400">${pl.score}</strong>` : ''}
+                ${rInfo ? `<span class="rating-delta-chip ${dCls}" title="${esc(dTitle)}">${dTxt}</span>` : ''}
+                ${pl.tag ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-black/[0.05] dark:bg-white/10 text-inkMuted dark:text-white/60">${esc(pl.tag)}</span>` : ''}
+              </span>
+            `;
+            }).join('')}
+          </div>
+
+          ${Array.isArray(m.meta?.breakdown) && m.meta.breakdown.length > 0 ? `
+            <div class="mt-2.5">
+              <button type="button" data-action="view-harmonies-breakdown" data-id="${esc(m.id)}"
+                class="btn-tap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold" style="background:${g.color}18; color:${g.color};">
+                Ver desglose por categorías →
+              </button>
+            </div>
+          ` : ''}
+          ${m.notes ? `<p class="mt-2.5 text-xs text-inkMuted dark:text-white/60 italic bg-canvas/60 dark:bg-surfaceDarkAlt/60 rounded-xl px-3 py-2 border-l-2 border-emeraldBrand/45">${esc(m.notes)}</p>` : ''}
+
+          <!-- Barra de acciones inferior ligera sin cajas -->
+          <div class="mt-2.5 pt-2 border-t border-black/[0.05] dark:border-white/[0.06] grid grid-cols-4 gap-1">
+            <button type="button" data-action="share-match-png" data-id="${esc(m.id)}"
+              class="btn-tap history-action-btn is-blue" title="Exportar tarjeta PNG" aria-label="Compartir PNG">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>
+              </svg>
+              <span>PNG</span>
+            </button>
+            <button type="button" data-action="edit-match" data-id="${esc(m.id)}"
+              class="btn-tap history-action-btn is-amber" title="Editar partida" aria-label="Editar partida">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+              </svg>
+              <span>Editar</span>
+            </button>
+            <button type="button" data-action="rematch-match" data-id="${esc(m.id)}"
+              class="btn-tap history-action-btn is-emerald" title="Revancha (cargar juego y jugadores)" aria-label="Revancha">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+              </svg>
+              <span>Repetir</span>
+            </button>
+            <button type="button" data-action="delete-match" data-id="${esc(m.id)}"
+              class="btn-tap history-action-btn is-danger" title="Eliminar partida" aria-label="Eliminar">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              </svg>
+              <span>Borrar</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function buildHistoryDynamicHtml() {
+  const globalRatings = computeRatingSystem(matchHistory, { includeTimeline: false, maxHistory: 0 });
+  const rawProfKey = normName(uiState.historyProfileKey);
+  const isAllMode = !rawProfKey || rawProfKey === SHELF_HOME_KEY;
+  const activePlayerKey = isAllMode ? null : rawProfKey;
+  const isGroupedMode = uiState.historyGroupMode !== 'flat';
+
+  const playerBaseMatches = activePlayerKey
+    ? matchHistory.filter((m) => (m.players || []).some((p) => normName(p.name) === activePlayerKey))
+    : matchHistory;
+
+  const usedGameIds = [...new Set(playerBaseMatches.map((m) => m.gameId))];
+  if (uiState.historyFilterGame !== 'all' && !usedGameIds.includes(uiState.historyFilterGame)) {
+    uiState.historyFilterGame = 'all';
+  }
+
+  const filtered = playerBaseMatches.filter((m) => {
+    if (uiState.historyFilterGame !== 'all' && m.gameId !== uiState.historyFilterGame) return false;
+    if (uiState.historySearch.trim()) {
+      const q = uiState.historySearch.trim().toLowerCase();
+      const blob = `${m.gameName} ${m.winnerLabel} ${m.extraLabel} ${m.notes} ${m.meta?.veladaName || ''} ${(m.players || []).map((p) => `${p.name} ${p.tag}`).join(' ')}`.toLowerCase();
+      if (!blob.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const limit = Math.max(30, Number(uiState.historyLimit) || 30);
+  const visibleSlice = filtered.slice(0, limit);
+  const remaining = Math.max(0, filtered.length - visibleSlice.length);
+
+  const allGroups = buildHistoryTimelineGroups(filtered);
+  const veladasCount = allGroups.filter((g) => g.kind === 'velada').length;
+  const multiDayCount = allGroups.filter((g) => g.kind === 'day' && g.matches.length >= 2).length;
+  const hasAnyGroups = veladasCount > 0 || multiDayCount > 0;
+  const visibleGroups = buildHistoryTimelineGroups(visibleSlice);
+
+  const filterChips = usedGameIds.length > 0 ? `
+    <div class="scroll-strip no-scrollbar">
+      <button type="button" data-action="filter-history-game" data-val="all"
+        class="btn-tap shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border ${uiState.historyFilterGame === 'all' ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent shadow-xs' : 'pill-chip text-ink dark:text-white/80'}">
+        Todos (${playerBaseMatches.length})
+      </button>
+      ${usedGameIds.map((gid) => {
+        const g = getGameById(gid);
+        const active = uiState.historyFilterGame === gid;
+        return `
+          <button type="button" data-action="filter-history-game" data-val="${esc(gid)}"
+            class="btn-tap shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1.5 ${active ? 'text-white border-transparent shadow-xs' : 'pill-chip text-ink dark:text-white/80'}"
+            style="${active ? `background:${g.color};` : ''}">
+            <span class="w-2 h-2 rounded-full" style="background:${active ? '#fff' : g.color}"></span>
+            <span>${esc(g.name)}</span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+  ` : '';
+
+  const toolbarHtml = matchHistory.length > 0 ? `
+    <div class="flex items-center justify-between gap-2 px-0.5">
+      <button type="button" data-action="create-velada"
+        class="btn-tap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-pine dark:bg-emeraldBrand text-white text-[11px] font-extrabold shadow-xs shrink-0">
+        <svg class="w-3 h-3 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <span>+ Velada</span>
+        ${veladasCount > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-white/18 text-[9.5px] tabular-nums leading-none">${veladasCount}</span>` : ''}
+      </button>
+
+      ${hasAnyGroups ? `
+        <div class="seg-control bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 shrink-0" data-seg-id="history-group-mode">
+          <span class="seg-thumb seg-thumb-pine"></span>
+          <button type="button" data-action="set-history-group-mode" data-val="sessions" data-seg-active="${isGroupedMode ? 'true' : 'false'}"
+            class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold ${isGroupedMode ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
+            Días
+          </button>
+          <button type="button" data-action="set-history-group-mode" data-val="flat" data-seg-active="${!isGroupedMode ? 'true' : 'false'}"
+            class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold ${!isGroupedMode ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
+            Lista
+          </button>
+        </div>
+      ` : ''}
+    </div>
+  ` : '';
+
+  // ==================== VISTA INDIVIDUAL: REGISTRO DE GANANCIA / PÉRDIDA DEL JUGADOR ====================
+  if (activePlayerKey) {
+    const rSt = globalRatings.byKey[activePlayerKey] || null;
+    const samplePlayer = playerBaseMatches
+      .flatMap((m) => m.players || [])
+      .find((p) => normName(p.name) === activePlayerKey);
+    const displayName = rSt?.name || samplePlayer?.name || playerProfiles[activePlayerKey]?.name || activePlayerKey;
+    const tierInfo = rSt ? getRatingTierInfo(rSt.points) : null;
+
+    let viewWins = 0;
+    let viewNetDelta = 0;
+    let viewRatedCount = 0;
+    filtered.forEach((m) => {
+      const me = (m.players || []).find((p) => normName(p.name) === activePlayerKey);
+      if (me?.winner) viewWins += 1;
+      const rInfo = globalRatings.byMatch[m.id]?.[activePlayerKey];
+      if (rInfo) {
+        viewNetDelta += rInfo.delta;
+        viewRatedCount += 1;
+      }
+    });
+    const viewWr = filtered.length > 0 ? Math.round((viewWins / filtered.length) * 100) : 0;
+    const netLabel = viewRatedCount > 0
+      ? `${viewNetDelta > 0 ? '+' : ''}${viewNetDelta} pts`
+      : 'Sin rating';
+    const netColor = viewRatedCount === 0
+      ? 'text-white/65'
+      : (viewNetDelta > 0 ? 'text-emerald-300' : viewNetDelta < 0 ? 'text-rose-300' : 'text-white/80');
+    const gameScopeObj = uiState.historyFilterGame !== 'all' ? getGameById(uiState.historyFilterGame) : null;
+
+    const playerHeroHtml = `
+      <div class="ranking-arena-hero cover-sheen rounded-[24px] p-4 text-white border border-white/10 anim-in">
+        <div class="flex items-center justify-between gap-3 relative z-10">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="podium-avatar-glow" style="--glow-col:${getPlayerColor(displayName)};">
+              ${renderPlayerAvatarHtml(displayName, 'w-11 h-11 text-sm ring-2 ring-white/25 relative z-10')}
+            </span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-display text-base font-extrabold truncate">${esc(displayName)}</span>
+                ${rSt?.rank ? `<span class="px-1.5 py-0.5 rounded-lg bg-white/12 border border-white/15 text-[10px] font-extrabold tabular-nums">#${rSt.rank}</span>` : ''}
+                ${tierInfo ? `<span class="tier-pill is-on-dark" style="color:${tierInfo.color};">${esc(tierInfo.label)}</span>` : ''}
+                ${rSt && rSt.currentStreak >= 2 ? renderStreakPillHtml(rSt.currentStreak, { onDark: true }) : ''}
+              </div>
+              <div class="text-[11px] text-white/70 truncate mt-0.5">
+                ${gameScopeObj ? `Registro en ${esc(gameScopeObj.name)}` : 'Historial de ganancias y pérdidas por partida'}
+              </div>
+            </div>
+          </div>
+          ${rSt ? `
+            <button type="button" data-action="open-player-rating-detail" data-key="${esc(activePlayerKey)}"
+              class="btn-tap px-3 py-1.5 rounded-2xl bg-black/30 hover:bg-black/40 border border-white/15 text-center shrink-0" title="Abrir Radiografía completa">
+              <div class="font-display text-xl font-extrabold text-amber-300 tabular-nums leading-none">${rSt.note}</div>
+              <div class="text-[9.5px] font-bold text-white/60 tabular-nums mt-0.5">${rSt.points} pts</div>
+            </button>
+          ` : ''}
+        </div>
+
+        <div class="mt-3 league-pulse-grid relative z-10">
+          <div class="league-pulse-item">
+            <div class="text-[9px] font-bold uppercase tracking-wider text-white/50 truncate">Partidas</div>
+            <div class="text-xs font-extrabold text-white tabular-nums mt-0.5">${filtered.length} ${filtered.length === 1 ? 'jugada' : 'jugadas'}</div>
+          </div>
+          <div class="league-pulse-item">
+            <div class="text-[9px] font-bold uppercase tracking-wider text-white/50 truncate">Victorias</div>
+            <div class="text-xs font-extrabold text-amber-200 tabular-nums mt-0.5">${viewWins}V · ${viewWr}%</div>
+          </div>
+          <div class="league-pulse-item">
+            <div class="text-[9px] font-bold uppercase tracking-wider text-white/50 truncate">Balance Elo</div>
+            <div class="text-xs font-extrabold ${netColor} tabular-nums mt-0.5">${netLabel}</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const renderLedgerRowHtml = (m) => {
+      const g = getGameById(m.gameId);
+      const me = (m.players || []).find((p) => normName(p.name) === activePlayerKey);
+      const rInfo = globalRatings.byMatch[m.id]?.[activePlayerKey] || null;
+      const isExp = uiState.expandedHistoryLedgerId === m.id;
+      const dCls = rInfo ? (rInfo.delta > 0 ? 'is-pos' : rInfo.delta < 0 ? 'is-neg' : 'is-flat') : 'is-flat';
+      const dTxt = rInfo ? formatRatingDelta(rInfo.delta, rInfo.hitCap) : (getMatchScoringType(m) === 'coop' ? 'Coop' : 'Solo');
+      const oppNames = (m.players || []).filter((p) => normName(p.name) !== activePlayerKey).map((p) => p.name);
+      const oppTxt = oppNames.length === 0
+        ? 'Solitario'
+        : (oppNames.length === 1 ? `vs ${oppNames[0]}` : `Mesa de ${oppNames.length + 1}`);
+      const rankTr = rInfo ? getRankTransitionInfo(rInfo.rankBefore, rInfo.rankAfter) : null;
+      const rankBadgeHtml = rInfo ? renderRankChangeBadgeHtml(rInfo.rankBefore, rInfo.rankAfter) : '';
+      const subParts = [formatDisplayDate(m.date, m.createdAtMs)];
+      if (rInfo?.weightLabel) subParts.push(rInfo.weightLabel);
+      if (rInfo?.marginTag && rInfo.marginTag !== oppTxt) subParts.push(rInfo.marginTag);
+      else if (!rInfo?.marginTag && m.extraLabel) subParts.push(m.extraLabel);
+      subParts.push(oppTxt);
+
+      return `
+        <div class="hairline-row">
+          <button type="button" data-action="toggle-ledger-match" data-id="${esc(m.id)}" class="ledger-row-btn">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border" style="background:${g.color}15; border-color:${g.color}28; color:${g.color};">
+                  ${gameIconSvg(g.icon, 'w-4 h-4')}
+                </span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    ${me?.winner ? `<svg class="w-3.5 h-3.5 text-goldBrand shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17 5 7l5 4 2-6 2 6 5-4 2 10H3Z"/></svg>` : ''}
+                    <span class="text-xs sm:text-sm font-extrabold text-ink dark:text-white truncate">${esc(m.gameName)}</span>
+                    ${me?.score !== null && me?.score !== undefined ? `<span class="text-[11px] font-extrabold text-emeraldBrand dark:text-emerald-400 tabular-nums shrink-0">${me.score} pts</span>` : ''}
+                    ${m.pendingSync ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[9px] font-extrabold uppercase shrink-0">Pend.</span>` : ''}
+                  </div>
+                  <div class="text-[10.5px] text-inkMuted dark:text-white/55 truncate mt-0.5">
+                    ${esc(subParts.join(' · '))}
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-col items-end shrink-0">
+                <span class="rating-delta-chip is-lg ${dCls}">${esc(dTxt)}</span>
+                <div class="text-[10px] font-bold text-inkMuted dark:text-white/50 tabular-nums mt-0.5 whitespace-nowrap">
+                  ${rInfo ? `${formatRatingNote(rInfo.before)} → <strong class="text-ink dark:text-white">${formatRatingNote(rInfo.after)}</strong>` : 'Sin rating'}
+                </div>
+                ${rankBadgeHtml}
+              </div>
+            </div>
+          </button>
+
+          ${isExp ? `
+            <div class="ledger-row-expand space-y-2.5 anim-in">
+              ${rankTr ? `
+                <div class="rank-change-banner ${rankTr.becameLeader ? 'is-leader' : (rankTr.promoted ? 'is-up' : 'is-down')}">
+                  <span class="truncate">${rankTr.becameLeader ? '▲ Sube al liderato' : (rankTr.promoted ? '▲ Sube de puesto' : '▼ Baja de puesto')}</span>
+                  <span class="shrink-0 font-extrabold tabular-nums whitespace-nowrap">#${rankTr.prev} → #${rankTr.next}</span>
+                </div>
+              ` : ''}
+              <div class="flex flex-wrap gap-1.5">
+                ${(m.players || []).map((pl) => {
+                  const plR = globalRatings.byMatch[m.id]?.[normName(pl.name)] || null;
+                  const plCls = plR ? (plR.delta > 0 ? 'is-pos' : plR.delta < 0 ? 'is-neg' : 'is-flat') : '';
+                  const plTxt = plR ? (plR.delta > 0 ? `+${plR.delta}` : `${plR.delta}`) : '';
+                  return `
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] border ${
+                      pl.winner
+                        ? 'bg-amber-50/80 dark:bg-amber-500/12 border-amber-400/40 text-ink dark:text-white font-bold'
+                        : 'bg-canvas/75 dark:bg-surfaceDarkAlt border-black/[0.06] dark:border-white/[0.08] text-ink dark:text-white/80 font-medium'
+                    }">
+                      <span class="w-2 h-2 rounded-full shrink-0" style="background:${getPlayerColor(pl.name)};"></span>
+                      <span>${esc(pl.name)}</span>
+                      ${pl.score !== null && pl.score !== undefined ? `<strong class="tabular-nums text-emeraldBrand dark:text-emerald-400">${pl.score}</strong>` : ''}
+                      ${plR ? `<span class="rating-delta-chip ${plCls}">${plTxt}</span>` : ''}
+                    </span>
+                  `;
+                }).join('')}
+              </div>
+              ${Array.isArray(m.meta?.breakdown) && m.meta.breakdown.length > 0 ? `
+                <button type="button" data-action="view-harmonies-breakdown" data-id="${esc(m.id)}"
+                  class="btn-tap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold" style="background:${g.color}18; color:${g.color};">
+                  Ver desglose por categorías →
+                </button>
+              ` : ''}
+              ${m.notes ? `<p class="text-[11px] text-inkMuted dark:text-white/60 italic bg-canvas/60 dark:bg-surfaceDarkAlt/60 rounded-xl px-2.5 py-1.5 border-l-2 border-emeraldBrand/45">${esc(m.notes)}</p>` : ''}
+              <div class="grid grid-cols-4 gap-1 pt-0.5">
+                <button type="button" data-action="share-match-png" data-id="${esc(m.id)}" class="btn-tap history-action-btn is-blue">
+                  <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                  <span>PNG</span>
+                </button>
+                <button type="button" data-action="edit-match" data-id="${esc(m.id)}" class="btn-tap history-action-btn is-amber">
+                  <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                  <span>Editar</span>
+                </button>
+                <button type="button" data-action="rematch-match" data-id="${esc(m.id)}" class="btn-tap history-action-btn is-emerald">
+                  <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                  <span>Repetir</span>
+                </button>
+                <button type="button" data-action="delete-match" data-id="${esc(m.id)}" class="btn-tap history-action-btn is-danger">
+                  <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  <span>Borrar</span>
+                </button>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    };
+
+    const calcPlayerGroupSummary = (matches) => {
+      let sWins = 0, sLosses = 0, sNet = 0, sRated = 0;
+      matches.forEach((m) => {
+        const me = (m.players || []).find((p) => normName(p.name) === activePlayerKey);
+        if (me?.winner) sWins += 1;
+        else sLosses += 1;
+        const ri = globalRatings.byMatch[m.id]?.[activePlayerKey];
+        if (ri) { sNet += ri.delta; sRated += 1; }
+      });
+      const sCls = sRated === 0 ? 'is-flat' : (sNet > 0 ? 'is-pos' : sNet < 0 ? 'is-neg' : 'is-flat');
+      const sTxt = sRated > 0 ? `${sNet > 0 ? '+' : ''}${sNet} pts` : `${matches.length}p`;
+      return { sWins, sLosses, sNet, sRated, sCls, sTxt };
+    };
+
+    const ledgerContentHtml = isGroupedMode
+      ? visibleGroups.map((grp) => {
+          if (grp.kind === 'velada') {
+            const sm = calcPlayerGroupSummary(grp.matches);
+            return `
+              <div class="ledger-velada-sep">
+                <div class="flex items-center gap-1.5 min-w-0 text-[10.5px]">
+                  <span class="px-1.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-300/35 text-amber-200 text-[9px] font-extrabold uppercase tracking-wider shrink-0">Velada</span>
+                  <span class="font-extrabold text-white truncate">${esc(grp.name)}</span>
+                  <span class="font-semibold text-white/65 tabular-nums shrink-0">· ${sm.sWins}V–${sm.sLosses}D</span>
+                </div>
+                <span class="podium-delta ${sm.sCls} shrink-0">${esc(sm.sTxt)}</span>
+              </div>
+              ${grp.matches.map(renderLedgerRowHtml).join('')}
+            `;
+          }
+          if (grp.matches.length < 2) {
+            return renderLedgerRowHtml(grp.matches[0]);
+          }
+          const sm = calcPlayerGroupSummary(grp.matches);
+          return `
+            <div class="ledger-session-sep">
+              <div class="flex items-center gap-1.5 min-w-0 text-[10.5px]">
+                <span class="font-extrabold text-ink dark:text-white truncate">${esc(formatSessionDateLabel(grp.dateIso, { shortWeekday: true }))}</span>
+                <span class="font-semibold text-inkMuted dark:text-white/55 tabular-nums shrink-0">· ${grp.matches.length}p · ${sm.sWins}V–${sm.sLosses}D</span>
+              </div>
+              <span class="rating-delta-chip ${sm.sCls} shrink-0">${esc(sm.sTxt)}</span>
+            </div>
+            ${grp.matches.map(renderLedgerRowHtml).join('')}
+          `;
+        }).join('')
+      : visibleSlice.map(renderLedgerRowHtml).join('');
+
+    const ledgerRowsHtml = visibleSlice.length > 0 ? `
+      <div class="card-pro rounded-[24px] px-3.5 py-2 anim-in">
+        <div class="flex items-center justify-between gap-2 pb-2 mb-0.5 border-b border-black/[0.05] dark:border-white/[0.06] px-0.5">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Registro de partidas</span>
+          <span class="text-[10.5px] font-semibold text-inkMuted dark:text-white/50">Toca una fila para acciones</span>
+        </div>
+        <div class="hairline-list">
+          ${ledgerContentHtml}
+        </div>
+      </div>
+    ` : `
+      <div class="card-pro rounded-[24px] border-dashed p-8 text-center anim-in">
+        <p class="text-xs font-semibold text-inkMuted dark:text-white/60">
+          Ninguna partida de ${esc(displayName)} coincide con este filtro.
+        </p>
+      </div>
+    `;
+
+    const loadMoreHtml = remaining > 0 ? `
+      <div class="pt-1 text-center">
+        <button type="button" data-action="load-more-history"
+          class="btn-tap w-full sm:w-auto px-5 py-2.5 rounded-2xl card-pro hover:border-emeraldBrand/45 text-xs font-extrabold text-ink dark:text-white tabular-nums">
+          Cargar más partidas (${remaining} ${remaining === 1 ? 'restante' : 'restantes'})
+        </button>
+      </div>
+    ` : '';
+
+    return `
+      ${playerHeroHtml}
+      ${filterChips}
+      ${toolbarHtml}
+      ${ledgerRowsHtml}
+      ${loadMoreHtml}
+    `;
+  }
+
+  // ==================== VISTA INICIO (TODOS): VELADAS MANUALES + DÍAS DISCRETOS ====================
+  const renderManualVeladaCardHtml = (grp) => {
+    const isCollapsed = Boolean(uiState.collapsedVeladaIds?.[grp.id]);
+    const isLive = Boolean(activeVelada && activeVelada.id === grp.id);
+    const totalMins = grp.matches.reduce((sum, m) => sum + (Number(m.duration) || 0), 0);
+    const durText = formatSessionDuration(totalMins);
+    const dateSpan = formatVeladaDateSpan(grp.matches);
+    const uniquePlayers = new Set();
+    grp.matches.forEach((m) => (m.players || []).forEach((p) => { const k = normName(p.name); if (k) uniquePlayers.add(k); }));
+    const mvp = computeSessionMvp(grp.matches);
+
+    let mvpHtml = '';
+    if (mvp?.kind === 'mvp') {
+      mvpHtml = `
+        <span class="session-mvp-pill" title="MVP de la velada: ${esc(mvp.name)} (${mvp.wins}V)">
+          ${renderPlayerAvatarHtml(mvp.name, 'w-5 h-5 text-[8.5px] ring-1 ring-amber-300/60')}
+          <span class="truncate">${esc(mvp.name)}</span>
+          <span class="text-amber-300 tabular-nums shrink-0">${mvp.wins}V</span>
+        </span>
+      `;
+    } else if (mvp?.kind === 'tie') {
+      mvpHtml = `
+        <span class="session-mvp-pill is-neutral" title="Empate en victorias (${mvp.names.join(', ')})">
+          <span class="truncate">Empate · ${mvp.wins}V</span>
+        </span>
+      `;
+    } else if (mvp?.kind === 'coop') {
+      mvpHtml = `
+        <span class="session-mvp-pill is-neutral">
+          <span>Equipo · ${mvp.wins}/${mvp.total}</span>
+        </span>
+      `;
+    }
+
+    const collapsedGamesPreview = isCollapsed ? `
+      <div class="mt-2 pt-2 border-t border-white/10 flex flex-wrap items-center gap-1.5">
+        ${grp.matches.slice(0, 6).map((m) => {
+          const g = getGameById(m.gameId);
+          return `
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/10 text-[10px] font-bold text-white/85">
+              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${g.color};"></span>
+              <span class="truncate max-w-[130px]">${esc(getCompactGameName(g))}</span>
+            </span>
+          `;
+        }).join('')}
+        ${grp.matches.length > 6 ? `<span class="text-[10px] font-bold text-white/60">+${grp.matches.length - 6}</span>` : ''}
+      </div>
+    ` : '';
+
+    return `
+      <section class="session-group-card anim-in">
+        <div class="velada-hdr-wrap">
+          <button type="button" data-action="toggle-velada-collapse" data-velada-id="${esc(grp.id)}" class="velada-hdr-main btn-tap">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-300/35 text-[9px] font-extrabold uppercase tracking-[0.12em] text-amber-200 shrink-0">
+                ${isLive ? `<span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>` : ''}
+                <span>Velada</span>
+              </span>
+              <span class="font-display text-sm font-extrabold text-white truncate">${esc(grp.name)}</span>
+            </div>
+            <div class="text-[11px] font-semibold text-white/70 tabular-nums mt-1 truncate">
+              ${esc(dateSpan)} · ${grp.matches.length} ${grp.matches.length === 1 ? 'partida' : 'partidas'}${durText ? ` · ${durText}` : ''}${uniquePlayers.size >= 3 ? ` · ${uniquePlayers.size} jug.` : ''}
+            </div>
+            ${collapsedGamesPreview}
+          </button>
+
+          <div class="velada-hdr-actions">
+            ${mvpHtml}
+            <button type="button" data-action="edit-velada" data-velada-id="${esc(grp.id)}"
+              class="btn-tap w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/85 shrink-0"
+              title="Editar velada" aria-label="Editar velada">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            </button>
+            <button type="button" data-action="toggle-velada-collapse" data-velada-id="${esc(grp.id)}"
+              class="btn-tap w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/80 shrink-0"
+              aria-label="Desplegar o plegar velada">
+              <svg class="w-3.5 h-3.5 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${isCollapsed ? '0deg' : '180deg'});">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        ${!isCollapsed ? `
+          <div class="session-body space-y-2">
+            ${grp.matches.map((m) => renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup: true, hideDate: false, showVeladaBadge: false })).join('')}
+          </div>
+        ` : ''}
+      </section>
+    `;
+  };
+
+  const renderDaySessionCardHtml = (grp) => {
+    const isCollapsed = Boolean(uiState.collapsedSessionDates?.[grp.dateIso]);
+    const totalMins = grp.matches.reduce((sum, m) => sum + (Number(m.duration) || 0), 0);
+    const durText = formatSessionDuration(totalMins);
+
+    return `
+      <section class="day-session-card anim-in">
+        <button type="button" data-action="toggle-session-collapse" data-date="${esc(grp.dateIso)}"
+          class="day-session-hdr btn-tap ${isCollapsed ? 'is-collapsed' : ''}">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full bg-emeraldBrand shrink-0"></span>
+            <span class="font-display text-xs font-extrabold text-ink dark:text-white truncate">
+              ${esc(formatSessionDateLabel(grp.dateIso))}
+            </span>
+            <span class="text-[11px] font-semibold text-inkMuted dark:text-white/55 tabular-nums shrink-0">
+              · ${grp.matches.length} partidas${durText ? ` · ${durText}` : ''}
+            </span>
+          </div>
+          <svg class="w-3.5 h-3.5 text-inkMuted dark:text-white/50 shrink-0 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${isCollapsed ? '0deg' : '180deg'});">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+
+        ${!isCollapsed ? `
+          <div class="day-session-body space-y-2">
+            ${grp.matches.map((m) => renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup: true, hideDate: true, showVeladaBadge: false })).join('')}
+          </div>
+        ` : ''}
+      </section>
+    `;
+  };
+
+  const cardsHtml = visibleSlice.length > 0
+    ? (isGroupedMode
+        ? visibleGroups.map((grp) => {
+            if (grp.kind === 'velada') return renderManualVeladaCardHtml(grp);
+            if (grp.matches.length >= 2) return renderDaySessionCardHtml(grp);
+            return renderHistoryMatchCardHtml(grp.matches[0], globalRatings, { nestedInGroup: false, hideDate: false, showVeladaBadge: false });
+          }).join('')
+        : visibleSlice.map((m) => renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup: false, hideDate: false, showVeladaBadge: true })).join(''))
+    : `
+      <div class="card-pro rounded-[26px] border-dashed p-9 text-center anim-in">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-canvas dark:bg-surfaceDarkAlt flex items-center justify-center text-inkMuted dark:text-white/50 mb-3">
+          ${gameIconSvg('dice', 'w-6 h-6')}
+        </div>
+        <h3 class="font-display text-base font-extrabold text-ink dark:text-white">${matchHistory.length === 0 ? 'Aún no hay partidas registradas' : 'Ninguna partida coincide con el filtro'}</h3>
+        <p class="text-xs text-inkMuted dark:text-white/60 mt-1 max-w-xs mx-auto leading-relaxed">
+          ${matchHistory.length === 0 ? 'Registra tu primera partida en menos de 10 segundos y empezarán a aparecer aquí tus estadísticas e insignias.' : 'Prueba a cambiar el juego seleccionado o limpia el buscador.'}
+        </p>
+        ${matchHistory.length === 0 ? `<button type="button" data-nav="log" class="btn-tap btn-primary-pro mt-4 px-4 py-2.5 rounded-xl text-white text-xs font-bold">Registrar primera partida</button>` : ''}
+      </div>
+    `;
+
+  const loadMoreHtml = remaining > 0 ? `
+    <div class="pt-1 text-center">
+      <button type="button" data-action="load-more-history"
+        class="btn-tap w-full sm:w-auto px-5 py-2.5 rounded-2xl card-pro hover:border-emeraldBrand/45 text-xs font-extrabold text-ink dark:text-white tabular-nums">
+        Cargar más partidas (${remaining} ${remaining === 1 ? 'restante' : 'restantes'})
+      </button>
+    </div>
+  ` : '';
+
+  return `
+    ${filterChips}
+    ${toolbarHtml}
+    <div class="space-y-3 stagger-list">${cardsHtml}</div>
+    ${loadMoreHtml}
+  `;
+}
+
+function updateHistoryDynamicRegion() {
+  const region = document.getElementById('history-dynamic-region');
+  if (region) {
+    region.innerHTML = buildHistoryDynamicHtml();
+    requestAnimationFrame(syncSegmentedControls);
+  } else {
+    renderHistoryTab();
+  }
+}
+
+function renderHistoryTab() {
+  const container = document.getElementById('view-history');
+
+  const pendingCount = getPendingSyncCount();
+  const hasSheetsUrl = Boolean(syncState.apiUrl || getSavedSheetsUrl());
+  const syncBar = pendingCount > 0 && hasSheetsUrl
+    ? `
+      <div class="px-3.5 py-2.5 rounded-2xl bg-amber-500/14 border border-amber-500/35 flex items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200 font-semibold">
+        <span class="flex items-center gap-2 min-w-0">
+          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
+          <span class="truncate">${pendingCount} ${pendingCount === 1 ? 'cambio pendiente' : 'cambios pendientes'} de subir a Sheets</span>
+        </span>
+        <button type="button" data-action="refresh-sheets" ${syncState.isLoading ? 'disabled' : ''}
+          class="btn-tap shrink-0 px-2.5 py-1 rounded-xl bg-amber-600 text-white font-bold text-[11px] flex items-center gap-1 shadow-2xs">
+          <svg class="w-3.5 h-3.5 ${syncState.isLoading ? 'spin-fast' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          <span>${syncState.isLoading ? 'Subiendo' : 'Subir ahora'}</span>
+        </button>
+      </div>
+    `
+    : syncState.connected
+      ? `
+        <div class="px-3.5 py-2.5 rounded-2xl bg-emeraldBrand/10 border border-emeraldBrand/20 flex items-center justify-between gap-2 text-xs text-emeraldBrand dark:text-emerald-300 font-semibold">
+          <span class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emeraldBrand shadow-[0_0_6px_rgba(34,117,84,0.7)]"></span>
+            <span>Sincronizado con Sheets · ${matchHistory.length} ${matchHistory.length === 1 ? 'partida' : 'partidas'}</span>
+          </span>
+          <button type="button" data-action="refresh-sheets" ${syncState.isLoading ? 'disabled' : ''}
+            class="btn-tap px-2.5 py-1 rounded-xl bg-white dark:bg-surfaceDark border border-emeraldBrand/25 font-bold text-[11px] flex items-center gap-1 shadow-2xs">
+            <svg class="w-3.5 h-3.5 ${syncState.isLoading ? 'spin-fast' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+            <span>${syncState.isLoading ? 'Cargando' : 'Recargar'}</span>
+          </button>
+        </div>
+      `
+      : '';
+
+  const historyRatings = matchHistory.length > 0
+    ? computeRatingSystem(matchHistory, { includeTimeline: false, includeByMatch: false, maxHistory: 0 })
+    : null;
+  const histProfiles = matchHistory.length > 0 ? getHistoryProfileCandidates(historyRatings) : [];
+  const activeHistKey = normName(uiState.historyProfileKey);
+  if (activeHistKey && activeHistKey !== SHELF_HOME_KEY && !histProfiles.some((p) => p.key === activeHistKey)) {
+    uiState.historyProfileKey = SHELF_HOME_KEY;
+  }
+  const isHistHome = !normName(uiState.historyProfileKey) || normName(uiState.historyProfileKey) === SHELF_HOME_KEY;
+
+  const profileStripHtml = histProfiles.length > 0 ? `
+    <div class="scroll-strip no-scrollbar">
+      <button type="button" data-action="set-history-profile" data-key="${SHELF_HOME_KEY}"
+        class="profile-chip is-icon-only btn-tap shrink-0 ${isHistHome ? 'is-active' : ''}"
+        title="Historial general (todas las partidas)" aria-label="Historial general">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"/>
+        </svg>
+      </button>
+      ${histProfiles.map((prof) => {
+        const isAct = !isHistHome && prof.key === normName(uiState.historyProfileKey);
+        return `
+          <button type="button" data-action="set-history-profile" data-key="${esc(prof.key)}"
+            class="profile-chip btn-tap shrink-0 ${isAct ? 'is-active' : ''}">
+            ${renderPlayerAvatarHtml(prof.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
+            <span>${esc(prof.name)}</span>
+            ${prof.note ? `<span class="text-[10px] font-extrabold tabular-nums ${isAct ? 'text-amber-300' : 'text-goldBrand'}">${prof.note}</span>` : ''}
+          </button>
+        `;
+      }).join('')}
+    </div>
+  ` : '';
+
+  container.innerHTML = `
+    ${syncBar}
+    ${profileStripHtml}
+    ${matchHistory.length > 0 ? `
+      <div class="relative">
+        <svg class="w-4 h-4 text-inkMuted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="history-search-input" type="search" value="${esc(uiState.historySearch)}" placeholder="${isHistHome ? 'Buscar por jugador, juego, velada, nota...' : 'Filtrar partidas por juego, rival, velada...'}"
+          class="w-full h-11 pl-10 pr-4 card-pro focus:border-emeraldBrand rounded-2xl text-xs sm:text-sm text-ink dark:text-white outline-none" />
+      </div>
+    ` : ''}
+    <div id="history-dynamic-region" class="space-y-4">
+      ${buildHistoryDynamicHtml()}
+    </div>
+  `;
+
+  requestAnimationFrame(syncSegmentedControls);
+
+  const searchEl = document.getElementById('history-search-input');
+  if (searchEl) {
+    searchEl.addEventListener('input', (e) => {
+      uiState.historySearch = e.target.value;
+      uiState.historyLimit = 30;
+      updateHistoryDynamicRegion();
+    });
+  }
+}
+
+

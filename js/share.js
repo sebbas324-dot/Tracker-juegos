@@ -343,13 +343,13 @@ function buildRecapCardCanvas({ title, subtitle, matches, playerCtx = null }) {
   const totalMins = matches.reduce((s, m) => s + (Number(m.duration) || 0), 0);
   const totalHours = (totalMins / 60).toFixed(1);
   const uniqueGames = new Set(matches.map((m) => m.gameId)).size;
-  const hData = computeHIndex(matches);
+  const rankData = computeGamerRank(matches);
 
   const kpis = [
     { label: 'PARTIDAS', val: String(totalPlays), accent: '#34D399' },
     { label: 'HORAS EN MESA', val: `${totalHours}h`, accent: '#60A5FA' },
     { label: 'JUEGOS', val: String(uniqueGames), accent: '#FBBF24' },
-    { label: 'ÍNDICE H', val: `H = ${hData.h}`, accent: '#C084FC' },
+    { label: 'RANGO', val: `Nv. ${rankData.level}`, accent: '#C084FC' },
   ];
 
   const cardW = (W - 148 - 36) / 4;

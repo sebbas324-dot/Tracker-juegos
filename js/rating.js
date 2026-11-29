@@ -1427,6 +1427,7 @@ function openSeasonsPalmaresModal(filterGameId = 'all') {
       closeModal();
       ensureStatsAndRun('renderStatsTab');
     } else if (act === 'open-player') {
+      pushCurrentModalToStack(() => openSeasonsPalmaresModal(filterGameId));
       openPlayerRatingDetailModal(btn.dataset.key || '', filterGameId, 'all');
     }
   };
@@ -1622,6 +1623,158 @@ function mountRankingChart(ratingData, highlightedKeys = null) {
 // =========================================================================
 // 11B. ANALÍTICA AVANZADA (ÍNDICE H, HEATMAP ANUAL, POLVO) Y TARJETAS PNG
 // =========================================================================
+
+// =========================================================================
+// SISTEMA DE RANGO DE MESA / NIVEL DE JUGÓN (8 RANGOS CLAROS — v5.3)
+// =========================================================================
+const GAMER_RANK_TIERS = [
+  { level: 1, minPlays: 0,   title: 'Novato de Mesa',      tagline: 'Primeras tiradas y estreno de caja',     accent: '#64748B', accent2: '#475569', pillBg: 'rgba(100,116,139,0.14)', pillText: '#475569', icon: 'dice' },
+  { level: 2, minPlays: 5,   title: 'Aprendiz de Tablero', tagline: 'Ya dominas las reglas básicas',          accent: '#0D9488', accent2: '#0F766E', pillBg: 'rgba(13,148,136,0.14)',  pillText: '#0F766E', icon: 'meeple' },
+  { level: 3, minPlays: 12,  title: 'Explorador',          tagline: 'Abriendo cajas con ritmo constante',     accent: '#227554', accent2: '#14533A', pillBg: 'rgba(34,117,84,0.14)',   pillText: '#1B6346', icon: 'compass' },
+  { level: 4, minPlays: 25,  title: 'Jugón Habitual',      tagline: 'La mesa ya es plan fijo de la semana',   accent: '#2563EB', accent2: '#1D4ED8', pillBg: 'rgba(37,99,235,0.14)',   pillText: '#1D4ED8', icon: 'cards' },
+  { level: 5, minPlays: 45,  title: 'Estratega de Mesa',   tagline: 'Lees jugadas con varios turnos vista',   accent: '#7C3AED', accent2: '#5B21B6', pillBg: 'rgba(124,58,237,0.14)',  pillText: '#6D28D9', icon: 'hex' },
+  { level: 6, minPlays: 75,  title: 'Veterano del Dado',   tagline: 'Curtido en duelos, combos y remontadas', accent: '#D97706', accent2: '#B45309', pillBg: 'rgba(217,119,6,0.16)',   pillText: '#B45309', icon: 'sword' },
+  { level: 7, minPlays: 120, title: 'Maestro de Ludoteca', tagline: 'Referente absoluto en cualquier caja',   accent: '#E11D48', accent2: '#9F1239', pillBg: 'rgba(225,29,72,0.15)',   pillText: '#BE123C', icon: 'gem' },
+  { level: 8, minPlays: 180, title: 'Leyenda de Mesa',     tagline: 'Salón de la fama de tu ludoteca',        accent: '#F59E0B', accent2: '#B45309', pillBg: 'rgba(245,158,11,0.20)',  pillText: '#92400E', icon: 'crown' },
+];
+
+function computeGamerRank(matches) {
+  return memoizedCompute(`gamerRank:${dataVersion}:${games.length}:${getMatchesMemoKey(matches)}`, () => _computeGamerRankCore(matches));
+}
+
+function _computeGamerRankCore(matches) {
+  const list = Array.isArray(matches) ? matches : [];
+  const totalPlays = list.length;
+  const totalMins = list.reduce((s, m) => s + (Number(m.duration) || 0), 0);
+  const totalHours = Number((totalMins / 60).toFixed(1));
+
+  const countsByGame = {};
+  list.forEach((m) => {
+    countsByGame[m.gameId] = (countsByGame[m.gameId] || 0) + 1;
+  });
+  const uniquePlayed = Object.keys(countsByGame).length;
+  const totalCollection = Math.max(uniquePlayed, games.length || 0);
+  const collectionPct = totalCollection > 0 ? Math.min(100, Math.round((uniquePlayed / totalCollection) * 100)) : 0;
+  const masteredGames = Object.values(countsByGame).filter((c) => c >= 3).length;
+
+  let currentIdx = 0;
+  for (let i = 0; i < GAMER_RANK_TIERS.length; i++) {
+    if (totalPlays >= GAMER_RANK_TIERS[i].minPlays) currentIdx = i;
+    else break;
+  }
+
+  const current = GAMER_RANK_TIERS[currentIdx];
+  const next = GAMER_RANK_TIERS[currentIdx + 1] || null;
+  const isMaxRank = !next;
+  const remainingPlays = next ? Math.max(0, next.minPlays - totalPlays) : 0;
+  const span = next ? Math.max(1, next.minPlays - current.minPlays) : 1;
+  const progressInTier = next ? Math.max(0, totalPlays - current.minPlays) : 1;
+  const progressPct = isMaxRank ? 100 : Math.min(100, Math.max(4, Math.round((progressInTier / span) * 100)));
+
+  return {
+    level: current.level,
+    title: current.title,
+    tagline: current.tagline,
+    tier: current,
+    nextTier: next,
+    isMaxRank,
+    totalPlays,
+    totalHours,
+    uniquePlayed,
+    totalCollection,
+    collectionPct,
+    masteredGames,
+    remainingPlays,
+    progressPct,
+    tiers: GAMER_RANK_TIERS,
+  };
+}
+
+function openGamerRanksModal(matches = matchHistory, scopeLabel = 'Toda la ludoteca') {
+  const rank = computeGamerRank(matches);
+  const t = rank.tier;
+
+  const bodyHtml = `
+    <div class="space-y-4">
+      <div class="ranking-arena-hero cover-sheen rounded-[22px] p-4 text-white border border-white/10">
+        <div class="flex items-center justify-between gap-3 relative z-10">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="gamer-rank-emblem is-lg" style="background: linear-gradient(135deg, ${t.accent}, ${t.accent2});">
+              ${gameIconSvg(t.icon, 'w-6 h-6 text-white')}
+            </span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-md bg-white/15 border border-white/20 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">Nv. ${rank.level}</span>
+                <span class="text-[10.5px] font-semibold text-white/65 truncate">${esc(scopeLabel)}</span>
+              </div>
+              <div class="font-display text-lg font-extrabold leading-tight truncate mt-0.5">${esc(rank.title)}</div>
+              <div class="text-[11px] text-white/70 truncate mt-0.5">${esc(rank.tagline)}</div>
+            </div>
+          </div>
+          <div class="hero-stat-plaque is-gold shrink-0">
+            <div class="font-display text-xl font-extrabold text-amber-300 tabular-nums leading-none">${rank.totalPlays}</div>
+            <div class="text-[9px] font-bold uppercase tracking-wider text-amber-100/80 mt-1">Partidas</div>
+          </div>
+        </div>
+
+        <div class="mt-3.5 relative z-10 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-bold">
+            <span class="text-white/80">${rank.isMaxRank ? '¡Rango máximo alcanzado!' : `Próximo: ${esc(rank.nextTier.title)}`}</span>
+            <span class="text-amber-300 tabular-nums">${rank.isMaxRank ? '100%' : `${rank.totalPlays} / ${rank.nextTier.minPlays}`}</span>
+          </div>
+          <div class="gamer-rank-track is-on-dark">
+            <div class="gamer-rank-fill" style="width:${rank.progressPct}%; background: linear-gradient(90deg, ${t.accent}, #FBBF24);"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">
+          Escalera de Rangos (${rank.tiers.length} niveles)
+        </div>
+        <div class="space-y-2">
+          ${rank.tiers.map((tier) => {
+            const unlocked = rank.totalPlays >= tier.minPlays;
+            const isCurrent = tier.level === rank.level;
+            const missing = Math.max(0, tier.minPlays - rank.totalPlays);
+            return `
+              <div class="gamer-tier-row ${isCurrent ? 'is-current' : (unlocked ? 'is-unlocked' : 'is-locked')}">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white"
+                    style="background:${unlocked ? `linear-gradient(135deg, ${tier.accent}, ${tier.accent2})` : 'rgba(148,163,184,0.22)'}; color:${unlocked ? '#FFFFFF' : 'rgba(100,116,139,0.75)'};">
+                    ${gameIconSvg(tier.icon, 'w-4 h-4')}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-xs sm:text-sm font-extrabold text-ink dark:text-white truncate">${esc(tier.title)}</span>
+                      <span class="text-[10px] font-extrabold text-inkMuted dark:text-white/50 tabular-nums shrink-0">Nv. ${tier.level}</span>
+                    </div>
+                    <div class="text-[10.5px] text-inkMuted dark:text-white/55 truncate mt-0.5">${esc(tier.tagline)}</div>
+                  </div>
+                </div>
+                <div class="shrink-0 text-right tabular-nums">
+                  ${isCurrent
+                    ? `<span class="px-2 py-0.5 rounded-lg bg-emeraldBrand text-white text-[10px] font-extrabold">Actual</span>`
+                    : unlocked
+                      ? `<span class="px-2 py-0.5 rounded-lg bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[10px] font-extrabold">✓ ${tier.minPlays}+p</span>`
+                      : `<span class="px-2 py-0.5 rounded-lg bg-black/[0.05] dark:bg-white/10 text-inkMuted dark:text-white/55 text-[10px] font-bold">Faltan ${missing}</span>`}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  openModal({
+    title: 'Rangos de Mesa',
+    subtitle: 'Progresión por partidas jugadas en tu ludoteca',
+    bodyHtml,
+    actions: [{ label: 'Cerrar', className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white' }],
+  });
+}
+
 function computeHIndex(matches) {
   return memoizedCompute(`hindex:${dataVersion}:${getMatchesMemoKey(matches)}`, () => _computeHIndexCore(matches));
 }
@@ -1771,16 +1924,17 @@ function _computeShelfDustRankingCore() {
   const unplayed = [];
   games.forEach((g) => {
     const gMatches = matchHistory.filter((m) => m.gameId === g.id);
+    const avgInfo = getGameAverageRating(g);
     if (gMatches.length === 0) {
-      unplayed.push({ game: g, plays: 0, days: null, lastDate: null });
+      unplayed.push({ game: g, plays: 0, days: null, lastDate: null, avgRating: avgInfo.avg, avgCount: avgInfo.count });
     } else {
       const days = getDaysSinceLastPlay(g.id);
       const lastDate = getLatestPlayDateISO(g.id) || gMatches[0].date;
-      played.push({ game: g, plays: gMatches.length, days: days ?? 0, lastDate });
+      played.push({ game: g, plays: gMatches.length, days: days ?? 0, lastDate, avgRating: avgInfo.avg, avgCount: avgInfo.count });
     }
   });
   played.sort((a, b) => (b.days - a.days) || (a.plays - b.plays));
-  unplayed.sort((a, b) => (getGameRatingFor(b.game) - getGameRatingFor(a.game)) || a.game.name.localeCompare(b.game.name, 'es'));
+  unplayed.sort((a, b) => (b.avgRating - a.avgRating) || (b.avgCount - a.avgCount) || a.game.name.localeCompare(b.game.name, 'es'));
   return { played, unplayed };
 }
 
