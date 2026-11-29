@@ -120,6 +120,9 @@ function _computeRatingSystemCore(matches, options = {}) {
   const MAX_HISTORY = options.maxHistory !== undefined ? Math.max(0, Number(options.maxHistory) || 0) : 15;
   const includeTimeline = options.includeTimeline !== false;
   const includeByMatch = options.includeByMatch !== false;
+  const initialPointsByKey = options.initialPointsByKey || null;
+  const prevSeasonEndByKey = options.prevSeasonEndByKey || null;
+  const seasonMeta = options.seasonMeta || null;
 
   const MIN_CALIBRATED = 3;
   const sortByRating = (a, b) =>
@@ -144,12 +147,22 @@ function _computeRatingSystemCore(matches, options = {}) {
     const clean = String(name || '').trim() || 'Jugador';
     const key = normName(clean);
     if (!stateByKey[key]) {
+      const hasSeed = Boolean(initialPointsByKey && initialPointsByKey[key] !== undefined && !isNaN(initialPointsByKey[key]));
+      const seedPts = hasSeed
+        ? Math.max(MIN_PTS, Math.min(MAX_PTS, Math.round(Number(initialPointsByKey[key]))))
+        : START_PTS;
+      const prevEnd = (prevSeasonEndByKey && prevSeasonEndByKey[key] !== undefined && !isNaN(prevSeasonEndByKey[key]))
+        ? Math.round(Number(prevSeasonEndByKey[key]))
+        : null;
       stateByKey[key] = {
         key,
         name: clean,
-        points: START_PTS,
-        peakPoints: START_PTS,
-        minPoints: START_PTS,
+        startPoints: seedPts,
+        prevSeasonEndPoints: prevEnd,
+        hadSoftReset: Boolean(hasSeed && prevEnd !== null),
+        points: seedPts,
+        peakPoints: seedPts,
+        minPoints: seedPts,
         ratedPlays: 0,
         wins: 0,
         currentStreak: 0,
@@ -453,6 +466,8 @@ function _computeRatingSystemCore(matches, options = {}) {
 
   const players = [...calibratedPlayers, ...calibratingPlayers];
   players.forEach((p) => {
+    p.startNote = formatRatingNote(p.startPoints);
+    p.seasonDelta = p.points - p.startPoints;
     Object.values(p.byOpponent || {}).forEach((opp) => {
       opp.netDelta = Math.round(opp.rawDelta || 0);
     });
@@ -467,6 +482,316 @@ function _computeRatingSystemCore(matches, options = {}) {
     byMatch,
     timeline,
     ratedMatchCount,
+    isSeasonal: Boolean(seasonMeta),
+    seasonMeta,
+  };
+}
+
+// =========================================================================
+// MOTOR DE TEMPORADAS TRIMESTRALES CON SOFT RESET (50 %) Y PALMARÉS (v5.2)
+// =========================================================================
+const SEASON_QUARTER_META = {
+  1: { q: 1, tag: 'T1', range: 'Ene – Mar', startMD: '01-01', endMD: '03-31' },
+  2: { q: 2, tag: 'T2', range: 'Abr – Jun', startMD: '04-01', endMD: '06-30' },
+  3: { q: 3, tag: 'T3', range: 'Jul – Sep', startMD: '07-01', endMD: '09-30' },
+  4: { q: 4, tag: 'T4', range: 'Oct – Dic', startMD: '10-01', endMD: '12-31' },
+};
+
+function getSeasonIdFromISO(isoStr, fallbackMs = null) {
+  const norm = normalizeDateToISO(isoStr, fallbackMs);
+  const m = norm.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return '2026-Q4';
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const q = Math.min(4, Math.max(1, Math.ceil(mo / 3)));
+  return `${y}-Q${q}`;
+}
+
+function parseSeasonId(seasonId) {
+  const m = String(seasonId || '').match(/^(\d{4})-Q([1-4])$/);
+  const y = m ? Number(m[1]) : new Date().getFullYear();
+  const q = m ? Number(m[2]) : Math.ceil((new Date().getMonth() + 1) / 3);
+  const qm = SEASON_QUARTER_META[q] || SEASON_QUARTER_META[1];
+  const shortYear = String(y).slice(-2);
+  return {
+    id: `${y}-Q${q}`,
+    year: y,
+    quarter: q,
+    label: `${qm.tag} ${y}`,
+    shortLabel: `${qm.tag} '${shortYear}`,
+    rangeLabel: `${qm.range} ${y}`,
+    shortRange: qm.range,
+    startIso: `${y}-${qm.startMD}`,
+    endIso: `${y}-${qm.endMD}`,
+  };
+}
+
+function getCurrentSeasonInfo() {
+  return parseSeasonId(getSeasonIdFromISO(todayISO()));
+}
+
+function getNextSeasonInfo(seasonId) {
+  const cur = parseSeasonId(seasonId);
+  const nextQ = cur.quarter === 4 ? 1 : cur.quarter + 1;
+  const nextY = cur.quarter === 4 ? cur.year + 1 : cur.year;
+  return parseSeasonId(`${nextY}-Q${nextQ}`);
+}
+
+function getSeasonDaysRemaining(seasonId) {
+  const info = parseSeasonId(seasonId);
+  const today = todayISO();
+  if (today > info.endIso) return 0;
+  const pToday = today.split('-').map(Number);
+  const pEnd = info.endIso.split('-').map(Number);
+  const dToday = new Date(pToday[0], pToday[1] - 1, pToday[2]).getTime();
+  const dEnd = new Date(pEnd[0], pEnd[1] - 1, pEnd[2]).getTime();
+  return Math.max(1, Math.round((dEnd - dToday) / 86400000) + 1);
+}
+
+function computeSoftResetPoints(prevPoints) {
+  const base = 500;
+  const prev = Number(prevPoints);
+  if (isNaN(prev)) return base;
+  return Math.max(0, Math.min(1000, Math.round(base + 0.5 * (prev - base))));
+}
+
+function computeSeasonsEngine(matches) {
+  const today = todayISO();
+  const memoKey = `seasons:${dataVersion}:${getMatchesMemoKey(matches)}:${today}`;
+  return memoizedCompute(memoKey, () => _computeSeasonsEngineCore(matches));
+}
+
+function _computeSeasonsEngineCore(matches) {
+  const curInfo = getCurrentSeasonInfo();
+  const currentSeasonId = curInfo.id;
+
+  const bySeasonMatches = {};
+  (matches || []).forEach((m) => {
+    const sId = getSeasonIdFromISO(m.date, m.createdAtMs);
+    if (!bySeasonMatches[sId]) bySeasonMatches[sId] = [];
+    bySeasonMatches[sId].push(m);
+  });
+
+  // Garantiza que la temporada actual exista siempre si hay al menos una partida en el historial
+  if ((matches || []).length > 0 && !bySeasonMatches[currentSeasonId]) {
+    bySeasonMatches[currentSeasonId] = [];
+  }
+
+  const seasonIdsAsc = Object.keys(bySeasonMatches).sort();
+  const carryEndByKey = {};
+  const knownNamesByKey = {};
+  const seasonsAsc = [];
+  const byId = {};
+
+  seasonIdsAsc.forEach((sId, sIdx) => {
+    const meta = parseSeasonId(sId);
+    const seasonMatches = bySeasonMatches[sId] || [];
+    const isClosed = sId < currentSeasonId;
+    const isCurrent = sId === currentSeasonId;
+    const daysRemaining = isCurrent ? getSeasonDaysRemaining(sId) : 0;
+
+    // Semillas tras Soft Reset al 50 % hacia 5.0 (500 pts) desde la temporada anterior
+    const seedPointsByKey = {};
+    const prevEndSnapshot = {};
+    if (sIdx > 0) {
+      Object.keys(carryEndByKey).forEach((k) => {
+        prevEndSnapshot[k] = carryEndByKey[k];
+        seedPointsByKey[k] = computeSoftResetPoints(carryEndByKey[k]);
+      });
+    }
+
+    const seasonMetaObj = {
+      ...meta,
+      isClosed,
+      isCurrent,
+      daysRemaining,
+      hasPriorSeason: sIdx > 0 && Object.keys(prevEndSnapshot).length > 0,
+      nextSeason: getNextSeasonInfo(sId),
+    };
+
+    const rating = _computeRatingSystemCore(seasonMatches, {
+      maxHistory: 15,
+      includeTimeline: true,
+      includeByMatch: false,
+      initialPointsByKey: sIdx > 0 ? seedPointsByKey : null,
+      prevSeasonEndByKey: sIdx > 0 ? prevEndSnapshot : null,
+      seasonMeta: seasonMetaObj,
+    });
+
+    // Actualiza nombres y ratings arrastrados para el siguiente trimestre
+    rating.players.forEach((p) => {
+      knownNamesByKey[p.key] = p.name;
+    });
+
+    const nextCarry = {};
+    Object.keys(carryEndByKey).forEach((k) => {
+      if (rating.byKey[k]) {
+        nextCarry[k] = rating.byKey[k].points;
+      } else if (seedPointsByKey[k] !== undefined) {
+        // Quien descansa un trimestre entero conserva su valor suavizado
+        nextCarry[k] = seedPointsByKey[k];
+      }
+    });
+    rating.players.forEach((p) => {
+      nextCarry[p.key] = p.points;
+    });
+    Object.keys(nextCarry).forEach((k) => {
+      carryEndByKey[k] = nextCarry[k];
+    });
+
+    // Parrilla de salida proyectada (para temporadas recién abiertas con 0 partidas aún)
+    const seedRoster = Object.keys(seedPointsByKey)
+      .map((k) => ({
+        key: k,
+        name: knownNamesByKey[k] || playerProfiles[k]?.name || k,
+        prevPoints: prevEndSnapshot[k],
+        prevNote: formatRatingNote(prevEndSnapshot[k]),
+        startPoints: seedPointsByKey[k],
+        startNote: formatRatingNote(seedPointsByKey[k]),
+      }))
+      .sort((a, b) => (b.startPoints - a.startPoints) || a.name.localeCompare(b.name, 'es'));
+
+    // Previsión de Soft Reset hacia la próxima temporada
+    const previewSource = rating.players.length > 0
+      ? rating.players.map((p) => ({ key: p.key, name: p.name, points: p.points }))
+      : seedRoster.map((r) => ({ key: r.key, name: r.name, points: r.startPoints }));
+
+    const nextSeasonPreview = previewSource.map((p) => {
+      const nextPts = computeSoftResetPoints(p.points);
+      return {
+        key: p.key,
+        name: p.name,
+        currentPoints: p.points,
+        currentNote: formatRatingNote(p.points),
+        nextStartPoints: nextPts,
+        nextStartNote: formatRatingNote(nextPts),
+        deltaOnReset: nextPts - p.points,
+      };
+    });
+
+    const podium = (rating.calibratedPlayers.length > 0 ? rating.calibratedPlayers : rating.players).slice(0, 3);
+    const champion = rating.ratedMatchCount > 0 ? (podium[0] || null) : null;
+    const topClimber = [...rating.players]
+      .filter((p) => p.seasonDelta > 0)
+      .sort((a, b) => (b.seasonDelta - a.seasonDelta) || (b.points - a.points))[0] || null;
+    const uniqueGamesCount = new Set(seasonMatches.map((m) => m.gameId)).size;
+
+    const seasonObj = {
+      ...seasonMetaObj,
+      rating,
+      seedRoster,
+      nextSeasonPreview,
+      podium,
+      champion,
+      topClimber,
+      totalMatches: seasonMatches.length,
+      ratedMatchCount: rating.ratedMatchCount,
+      uniqueGamesCount,
+    };
+
+    seasonsAsc.push(seasonObj);
+    byId[sId] = seasonObj;
+  });
+
+  const seasonsDesc = [...seasonsAsc].reverse();
+  const closedSeasons = seasonsDesc.filter((s) => s.isClosed && s.ratedMatchCount > 0);
+
+  // Palmarés global (títulos y podios en temporadas finalizadas) + trayectoria por jugador
+  const hofMap = {};
+  const byPlayerKey = {};
+
+  const ensureHof = (key, name) => {
+    if (!hofMap[key]) {
+      hofMap[key] = {
+        key,
+        name,
+        titles: 0,
+        runnerUps: 0,
+        thirds: 0,
+        podiums: 0,
+        seasonsPlayed: 0,
+        bestSeasonPoints: 0,
+        bestSeasonNote: '5.0',
+        bestSeasonLabel: '',
+        titleSeasons: [],
+      };
+    } else {
+      hofMap[key].name = name;
+    }
+    return hofMap[key];
+  };
+
+  seasonsAsc.forEach((s) => {
+    if (s.ratedMatchCount === 0) return;
+    s.rating.players.forEach((p) => {
+      if (!byPlayerKey[p.key]) {
+        byPlayerKey[p.key] = { titles: 0, podiums: 0, finishes: [] };
+      }
+      const isChamp = Boolean(s.isClosed && s.champion && s.champion.key === p.key);
+      byPlayerKey[p.key].finishes.push({
+        seasonId: s.id,
+        label: s.label,
+        shortLabel: s.shortLabel,
+        rank: p.rank,
+        note: p.note,
+        points: p.points,
+        seasonDelta: p.seasonDelta,
+        ratedPlays: p.ratedPlays,
+        isClosed: s.isClosed,
+        isCurrent: s.isCurrent,
+        isChampion: isChamp,
+      });
+
+      if (s.isClosed) {
+        const hof = ensureHof(p.key, p.name);
+        hof.seasonsPlayed += 1;
+        if (p.points > hof.bestSeasonPoints) {
+          hof.bestSeasonPoints = p.points;
+          hof.bestSeasonNote = p.note;
+          hof.bestSeasonLabel = s.shortLabel;
+        }
+        if (isChamp) {
+          hof.titles += 1;
+          hof.podiums += 1;
+          hof.titleSeasons.push(s.shortLabel);
+          byPlayerKey[p.key].titles += 1;
+          byPlayerKey[p.key].podiums += 1;
+        } else if (s.podium[1] && s.podium[1].key === p.key) {
+          hof.runnerUps += 1;
+          hof.podiums += 1;
+          byPlayerKey[p.key].podiums += 1;
+        } else if (s.podium[2] && s.podium[2].key === p.key) {
+          hof.thirds += 1;
+          hof.podiums += 1;
+          byPlayerKey[p.key].podiums += 1;
+        }
+      }
+    });
+  });
+
+  Object.values(byPlayerKey).forEach((entry) => {
+    entry.finishes.reverse();
+  });
+
+  const leaderboard = Object.values(hofMap).sort((a, b) =>
+    (b.titles - a.titles)
+    || (b.runnerUps - a.runnerUps)
+    || (b.thirds - a.thirds)
+    || (b.bestSeasonPoints - a.bestSeasonPoints)
+    || a.name.localeCompare(b.name, 'es')
+  );
+
+  return {
+    currentSeasonId,
+    seasonsAsc,
+    seasonsDesc,
+    byId,
+    closedSeasons,
+    palmares: {
+      leaderboard,
+      closedSeasons,
+      byPlayerKey,
+    },
   };
 }
 
@@ -497,6 +822,10 @@ function openRatingInfoModal() {
           <div class="font-extrabold text-ink dark:text-white">4. Mesas de 3+ jugadores y exclusiones</div>
           <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5">Se evalúa contra cada rival de la mesa (quedar 2.º de 5 suma puntos). Solitario y cooperativos no alteran el ranking, la llama de racha es puramente visual, y hace falta un mínimo de 3 partidas para entrar en la clasificación principal.</p>
         </div>
+        <div class="p-3 rounded-2xl bg-amber-50/75 dark:bg-amber-500/10 border border-amber-400/35">
+          <div class="font-extrabold text-amber-950 dark:text-amber-200">5. Temporadas trimestrales y Soft Reset (50 %)</div>
+          <p class="text-[11px] text-amber-900/80 dark:text-amber-200/75 mt-0.5">El ranking <strong>Histórico</strong> nunca se reinicia. En las temporadas trimestrales (T1–T4), al abrir un nuevo trimestre cada jugador conserva el <strong>50 % de su distancia respecto a 5.0</strong> (ej. cerrar en <strong>6.2</strong> arranca en <strong>5.6</strong>; cerrar en <strong>4.4</strong> arranca en <strong>4.7</strong>), coronando un campeón cada trimestre en el <strong>Palmarés</strong>.</p>
+        </div>
       </div>
     </div>
   `;
@@ -509,15 +838,20 @@ function openRatingInfoModal() {
   });
 }
 
-function openPlayerRatingDetailModal(playerKey, filterGameId = 'all') {
+function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeasonId = 'all') {
   const sourceMatches = filterGameId && filterGameId !== 'all'
     ? matchHistory.filter((m) => m.gameId === filterGameId)
     : matchHistory;
-  const ratingData = computeRatingSystem(sourceMatches, { includeTimeline: false, includeByMatch: false, maxHistory: 15 });
+  const seasonsEng = computeSeasonsEngine(sourceMatches);
+  const activeSeasonObj = filterSeasonId && filterSeasonId !== 'all' ? (seasonsEng.byId[filterSeasonId] || null) : null;
+  const ratingData = activeSeasonObj
+    ? activeSeasonObj.rating
+    : computeRatingSystem(sourceMatches, { includeTimeline: false, includeByMatch: false, maxHistory: 15 });
   const st = ratingData.byKey[normName(playerKey)];
   if (!st) return;
 
   const gameScopeObj = filterGameId && filterGameId !== 'all' ? getGameById(filterGameId) : null;
+  const playerSeasonRec = seasonsEng.palmares.byPlayerKey[st.key] || null;
   const tierInfo = getRatingTierInfo(st.points);
   const pctBar = Math.max(2, Math.min(100, Math.round(st.points / 10)));
   const peakPctBar = Math.max(2, Math.min(100, Math.round(st.peakPoints / 10)));
@@ -732,6 +1066,43 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all') {
           </div>
         </div>
 
+        ${activeSeasonObj ? `
+          <div class="p-3 rounded-2xl bg-amber-50/80 dark:bg-amber-500/10 border border-amber-400/35 flex items-center justify-between gap-2.5 text-xs">
+            <div class="min-w-0">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                ${esc(activeSeasonObj.label)} · ${activeSeasonObj.isClosed ? 'Finalizada' : 'En curso'}
+              </div>
+              <div class="text-[11px] font-semibold text-ink dark:text-white/85 mt-0.5 tabular-nums">
+                Inicio: <strong>${st.startNote}</strong>${st.hadSoftReset && st.prevSeasonEndPoints !== null ? ` <span class="text-inkMuted dark:text-white/55">(reset 50% de ${formatRatingNote(st.prevSeasonEndPoints)})</span>` : ''}
+              </div>
+            </div>
+            <span class="rating-delta-chip is-lg ${st.seasonDelta > 0 ? 'is-pos' : st.seasonDelta < 0 ? 'is-neg' : 'is-flat'} shrink-0">
+              ${st.seasonDelta > 0 ? `+${st.seasonDelta}` : `${st.seasonDelta}`} pts
+            </span>
+          </div>
+        ` : (playerSeasonRec && playerSeasonRec.finishes.length > 0 ? `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between px-0.5">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Trayectoria por temporadas</span>
+              ${playerSeasonRec.titles > 0 ? `<span class="palmares-trophy-pill">🏆 ${playerSeasonRec.titles} ${playerSeasonRec.titles === 1 ? 'título' : 'títulos'}</span>` : ''}
+            </div>
+            <div class="scroll-strip no-scrollbar">
+              ${playerSeasonRec.finishes.map((fn) => `
+                <button type="button" data-prd="open-season" data-season-id="${esc(fn.seasonId)}"
+                  class="btn-tap shrink-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1.5 tabular-nums ${
+                    fn.isChampion
+                      ? 'bg-amber-500/15 border-amber-400/45 text-amber-900 dark:text-amber-200'
+                      : 'bg-white dark:bg-surfaceDarkAlt border-black/[0.08] dark:border-white/10 text-ink dark:text-white/85'
+                  }">
+                  <span>${fn.isChampion ? '🏆' : (fn.isCurrent ? '●' : '·')} ${esc(fn.shortLabel)}</span>
+                  <span class="font-extrabold ${fn.isChampion ? 'text-amber-700 dark:text-amber-300' : 'text-emeraldBrand dark:text-emerald-400'}">${fn.note}</span>
+                  ${fn.rank ? `<span class="text-[10px] opacity-70">#${fn.rank}</span>` : ''}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        ` : '')}
+
         <!-- 3 hitos del jugador -->
         <div class="grid grid-cols-3 gap-2">
           <div class="p-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 text-center">
@@ -815,9 +1186,12 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all') {
       </div>
     `;
 
+    const subParts = [];
+    if (activeSeasonObj) subParts.push(`${activeSeasonObj.label} (${activeSeasonObj.rangeLabel})`);
+    if (gameScopeObj) subParts.push(gameScopeObj.name);
     openModal({
       title: `Radiografía · ${st.name}`,
-      subtitle: gameScopeObj ? `Solo partidas en ${gameScopeObj.name}` : 'Análisis de nivel y actividad reciente (0.0 – 10.0)',
+      subtitle: subParts.length > 0 ? subParts.join(' · ') : 'Análisis histórico de nivel y actividad reciente (0.0 – 10.0)',
       bodyHtml,
       actions: [{ label: 'Cerrar' }],
     });
@@ -830,6 +1204,9 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all') {
       if (act === 'show-more') {
         visibleCount = Math.min(allRecent.length, visibleCount + 5);
         renderModalContent();
+      } else if (act === 'open-season') {
+        const targetSid = btn.dataset.seasonId || 'all';
+        openPlayerRatingDetailModal(st.key, filterGameId, targetSid);
       } else if (act === 'open-history') {
         closeModal();
         uiState.historyProfileKey = st.key;
@@ -843,6 +1220,216 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all') {
   };
 
   renderModalContent();
+}
+
+function openSeasonsPalmaresModal(filterGameId = 'all') {
+  const sourceMatches = filterGameId && filterGameId !== 'all'
+    ? matchHistory.filter((m) => m.gameId === filterGameId)
+    : matchHistory;
+  const gameScopeObj = filterGameId && filterGameId !== 'all' ? getGameById(filterGameId) : null;
+  const eng = computeSeasonsEngine(sourceMatches);
+  const curSeason = eng.byId[eng.currentSeasonId] || null;
+  const { leaderboard, closedSeasons } = eng.palmares;
+
+  const currentLeader = curSeason?.champion || null;
+  const nextSeasonObj = curSeason ? curSeason.nextSeason : getNextSeasonInfo(eng.currentSeasonId);
+
+  const heroHtml = `
+    <div class="trophy-hall-hero cover-sheen rounded-[22px] p-4 text-white">
+      <div class="flex items-center justify-between gap-2 relative z-10">
+        <div class="min-w-0">
+          <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/35 text-[9.5px] font-extrabold uppercase tracking-wider text-amber-200">
+            <span>Palmarés trimestral</span>
+            ${gameScopeObj ? `<span>· ${esc(gameScopeObj.name)}</span>` : ''}
+          </div>
+          <div class="font-display text-base font-extrabold leading-snug mt-2">
+            ${closedSeasons.length > 0
+              ? `${closedSeasons.length} ${closedSeasons.length === 1 ? 'temporada completada' : 'temporadas completadas'}`
+              : `Primera temporada en curso (${esc(curSeason?.label || getCurrentSeasonInfo().label)})`}
+          </div>
+          <div class="text-[11px] text-white/70 mt-0.5 tabular-nums">
+            ${curSeason
+              ? `${esc(curSeason.label)} (${esc(curSeason.rangeLabel)}) · Quedan ${curSeason.daysRemaining} ${curSeason.daysRemaining === 1 ? 'día' : 'días'}`
+              : 'Soft Reset del 50 % hacia 5.0 cada trimestre'}
+          </div>
+        </div>
+        ${currentLeader ? `
+          <div class="hero-stat-plaque is-gold">
+            <div class="text-[8.5px] font-extrabold uppercase tracking-wider text-amber-200/90">Líder ${esc(curSeason.shortLabel)}</div>
+            <div class="font-display text-sm font-extrabold text-white truncate max-w-[92px] mt-0.5">${esc(currentLeader.name)}</div>
+            <div class="text-[11px] font-extrabold text-amber-300 tabular-nums leading-none mt-0.5">${currentLeader.note}</div>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+
+  const hofTableHtml = leaderboard.length > 0 ? `
+    <div class="space-y-2">
+      <div class="flex items-center justify-between px-0.5">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Cuadro de Honor</span>
+        <span class="text-[10px] font-semibold text-inkMuted dark:text-white/50">🥇 Títulos · 🥈 · 🥉</span>
+      </div>
+      <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 p-2.5 space-y-1.5">
+        ${leaderboard.map((row, idx) => `
+          <button type="button" data-pal="open-player" data-key="${esc(row.key)}"
+            class="btn-tap w-full p-2.5 rounded-xl flex items-center justify-between gap-2.5 text-left ${
+              idx === 0 && row.titles > 0
+                ? 'bg-gradient-to-r from-amber-50/90 to-white dark:from-amber-500/15 dark:to-surfaceDarkAlt border border-amber-400/35'
+                : 'bg-canvas/70 dark:bg-surfaceDark border border-black/[0.05] dark:border-white/[0.07]'
+            }">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-6 h-6 rounded-lg flex items-center justify-center font-display text-[11px] font-extrabold shrink-0 ${
+                idx === 0 ? 'bg-amber-400 text-[#142620]' : 'bg-black/[0.06] dark:bg-white/10 text-inkMuted dark:text-white/70'
+              }">#${idx + 1}</span>
+              ${renderPlayerAvatarHtml(row.name, 'w-8 h-8 text-[10.5px]')}
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-extrabold text-ink dark:text-white truncate">${esc(row.name)}</div>
+                <div class="text-[10px] text-inkMuted dark:text-white/55 truncate tabular-nums">
+                  ${row.titleSeasons.length > 0
+                    ? `Campeón: ${esc(row.titleSeasons.join(', '))}`
+                    : `${row.seasonsPlayed} ${row.seasonsPlayed === 1 ? 'temp.' : 'temps.'} · Máx ${row.bestSeasonNote} (${esc(row.bestSeasonLabel)})`}
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0 tabular-nums">
+              <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-800 dark:text-amber-300 text-xs font-extrabold">🏆 ${row.titles}</span>
+              <span class="text-[10.5px] font-bold text-inkMuted dark:text-white/60">${row.runnerUps}🥈 ${row.thirds}🥉</span>
+            </div>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  ` : '';
+
+  const archiveHtml = closedSeasons.length > 0 ? `
+    <div class="space-y-2">
+      <div class="flex items-center justify-between px-0.5">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Historial de Temporadas</span>
+        <span class="text-[10px] font-semibold text-inkMuted dark:text-white/50">Toca para abrir clasificación</span>
+      </div>
+      <div class="space-y-2">
+        ${closedSeasons.map((s) => `
+          <button type="button" data-pal="jump-season" data-season-id="${esc(s.id)}"
+            class="btn-tap w-full text-left p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 hover:border-amber-500/45 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-display text-sm font-extrabold text-ink dark:text-white">${esc(s.label)}</span>
+                  <span class="text-[10.5px] font-semibold text-inkMuted dark:text-white/55">${esc(s.rangeLabel)}</span>
+                </div>
+                <div class="text-[10.5px] text-inkMuted dark:text-white/55 tabular-nums mt-0.5">
+                  ${s.ratedMatchCount} ${s.ratedMatchCount === 1 ? 'partida valorada' : 'partidas valoradas'} · ${s.uniqueGamesCount} ${s.uniqueGamesCount === 1 ? 'juego' : 'juegos'}
+                </div>
+              </div>
+              <span class="text-xs font-extrabold text-emeraldBrand dark:text-emerald-400 shrink-0">Ver →</span>
+            </div>
+
+            ${s.podium.length > 0 ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${s.podium.map((pl, pIdx) => `
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs border tabular-nums ${
+                    pIdx === 0
+                      ? 'bg-gradient-to-r from-amber-50 to-amber-50/40 dark:from-amber-500/15 dark:to-amber-500/5 border-amber-400/45 font-extrabold text-ink dark:text-white'
+                      : 'bg-canvas/75 dark:bg-surfaceDark border-black/[0.06] dark:border-white/[0.08] font-semibold text-ink dark:text-white/85'
+                  }">
+                    <span>${pIdx === 0 ? '🏆' : pIdx === 1 ? '🥈' : '🥉'}</span>
+                    ${renderPlayerAvatarHtml(pl.name, 'w-4 h-4 text-[8px]')}
+                    <span>${esc(pl.name)}</span>
+                    <strong class="${pIdx === 0 ? 'text-goldBrand dark:text-amber-300' : 'text-inkMuted dark:text-white/70'}">${pl.note}</strong>
+                  </span>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            ${s.topClimber ? `
+              <div class="text-[10.5px] text-inkMuted dark:text-white/60 flex items-center justify-between pt-1 border-t border-black/[0.05] dark:border-white/[0.06] tabular-nums">
+                <span>Mayor progresión: <strong class="text-emeraldBrand dark:text-emerald-400">${esc(s.topClimber.name)} (+${s.topClimber.seasonDelta} pts)</strong></span>
+                <span>Reset → ${esc(s.nextSeason.shortLabel)}</span>
+              </div>
+            ` : ''}
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  ` : `
+    <div class="p-4 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-dashed border-[#DFD8CB] dark:border-white/15 text-center space-y-1.5">
+      <div class="text-xs font-extrabold text-ink dark:text-white">Aún no ha cerrado ningún trimestre anterior</div>
+      <p class="text-[11px] text-inkMuted dark:text-white/60 leading-relaxed">
+        Al finalizar <strong>${esc(curSeason?.label || getCurrentSeasonInfo().label)}</strong> el <strong>${esc(formatDisplayDate(curSeason?.endIso || getCurrentSeasonInfo().endIso))}</strong>, el #1 quedará coronado aquí automáticamente y arrancará <strong>${esc(nextSeasonObj.label)}</strong> con Soft Reset al 50 %.
+      </p>
+    </div>
+  `;
+
+  const previewHtml = curSeason && curSeason.nextSeasonPreview.length > 0 ? `
+    <div class="space-y-2">
+      <div class="flex items-center justify-between px-0.5">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Proyección Soft Reset → ${esc(nextSeasonObj.label)}</span>
+        <span class="text-[10px] font-semibold text-inkMuted dark:text-white/50">50 % hacia 5.0</span>
+      </div>
+      <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 p-3 space-y-2">
+        <p class="text-[11px] text-inkMuted dark:text-white/60 leading-relaxed">
+          Si <strong>${esc(curSeason.label)}</strong> cerrase hoy, así arrancaría cada jugador el próximo trimestre:
+        </p>
+        <div class="space-y-1.5">
+          ${curSeason.nextSeasonPreview.slice(0, 8).map((item) => `
+            <div class="reset-preview-row">
+              <div class="flex items-center gap-2 min-w-0">
+                ${renderPlayerAvatarHtml(item.name, 'w-6 h-6 text-[9px]')}
+                <span class="text-xs font-bold text-ink dark:text-white truncate">${esc(item.name)}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0 tabular-nums text-xs">
+                <span class="font-bold text-inkMuted dark:text-white/60">${item.currentNote}</span>
+                <span class="text-[10px] text-inkMuted/60">→</span>
+                <span class="font-extrabold text-emeraldBrand dark:text-emerald-300">${item.nextStartNote}</span>
+                <span class="text-[10px] font-bold text-inkMuted/70 dark:text-white/45">(${item.deltaOnReset > 0 ? `+${item.deltaOnReset}` : item.deltaOnReset})</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  ` : '';
+
+  const bodyHtml = `
+    <div class="space-y-4">
+      ${heroHtml}
+      ${hofTableHtml}
+      ${archiveHtml}
+      ${previewHtml}
+    </div>
+  `;
+
+  openModal({
+    title: 'Palmarés de Temporadas',
+    subtitle: 'Campeones trimestrales y evolución con Soft Reset (50 %)',
+    bodyHtml,
+    actions: [
+      ...(curSeason ? [{
+        label: `Ir a ${curSeason.label}`,
+        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+        onClick: () => {
+          uiState.rankingSeasonId = curSeason.id;
+          ensureStatsAndRun('renderStatsTab');
+        },
+      }] : []),
+      { label: 'Cerrar' },
+    ],
+  });
+
+  const bodyEl = document.getElementById('modal-body');
+  bodyEl.onclick = (e) => {
+    const btn = e.target.closest('[data-pal]');
+    if (!btn) return;
+    const act = btn.dataset.pal;
+    if (act === 'jump-season') {
+      uiState.rankingSeasonId = btn.dataset.seasonId || 'all';
+      closeModal();
+      ensureStatsAndRun('renderStatsTab');
+    } else if (act === 'open-player') {
+      openPlayerRatingDetailModal(btn.dataset.key || '', filterGameId, 'all');
+    }
+  };
 }
 
 function mountRankingChart(ratingData, highlightedKeys = null) {
@@ -879,12 +1466,14 @@ function mountRankingChart(ratingData, highlightedKeys = null) {
     const isDimmed = highlightedKeys && highlightedKeys.size > 0 && !highlightedKeys.has(pl.key);
     const isPrimary = !isDimmed && pl.key === leaderKey;
 
-    // Encuentra la primera partida donde debuta el jugador para evitar líneas planas aburridas en 5.0 antes de jugar
+    // Encuentra la primera partida donde debuta el jugador (arrancando desde su semilla real de temporada o 5.0)
     const firstStepIdx = ratingData.timeline.findIndex((step) => step.ratings[pl.key] !== undefined);
     const series = new Array(totalSteps + 1).fill(null);
-    let lastVal = 5.0;
+    const seedNote = Number(((pl.startPoints ?? 500) / 100).toFixed(1));
+    let lastVal = seedNote;
     if (firstStepIdx >= 0) {
-      series[firstStepIdx] = 5.0; // Punto de partida 5.0 justo antes de su debut
+      series[firstStepIdx] = seedNote;
+      allVals.push(seedNote);
       for (let i = firstStepIdx; i < totalSteps; i++) {
         const step = ratingData.timeline[i];
         if (step.ratings[pl.key] !== undefined) {
@@ -989,7 +1578,11 @@ function mountRankingChart(ratingData, highlightedKeys = null) {
           callbacks: {
             title: (items) => {
               const idx = items[0]?.dataIndex ?? 0;
-              if (idx === 0) return 'Inicio · Base 5.0 (500 pts)';
+              if (idx === 0) {
+                return ratingData.isSeasonal && ratingData.seasonMeta?.hasPriorSeason
+                  ? `Inicio ${ratingData.seasonMeta.label} · Soft Reset 50%`
+                  : 'Inicio · Base 5.0 (500 pts)';
+              }
               const st = ratingData.timeline[idx - 1];
               return st ? `${st.gameName} · ${st.date}` : `Partida #${idx}`;
             },

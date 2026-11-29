@@ -778,8 +778,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v52 (Veladas manuales + Sesiones de día)
-const CACHE_NAME = 'ludoteca-offline-v52';
+  return `// Ludoteca — Service Worker Offline v53 (Fase 3: Temporadas Trimestrales + Palmarés)
+const CACHE_NAME = 'ludoteca-offline-v53';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1139,6 +1139,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v5.2',
+    date: 'Nov 2026',
+    headline: 'Temporadas trimestrales con Soft Reset (50 %) y Palmarés',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Ranking por Temporadas Trimestrales', desc: 'Alterna en Ranking entre Histórico (sin resets) y cada trimestre natural (T1–T4). Al cambiar de trimestre se aplica un Soft Reset al 50 % hacia la base 5.0 (ej. 6.2 → 5.6) para mantener cada temporada reñida.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Palmarés de Temporadas y Previsión de Cierre', desc: 'Nuevo cuadro de honor con títulos, podios y campeones por trimestre, más una proyección en vivo de cómo arrancaría el siguiente trimestre si cerrase hoy.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Radiografía y gráfica adaptadas a la temporada', desc: 'La gráfica de evolución y la ficha del jugador arrancan desde su nota real tras el Soft Reset y muestran el balance neto y trayectoria por temporadas.' },
+    ],
+  },
   {
     version: 'v5.1.1',
     date: 'Nov 2026',

@@ -1332,20 +1332,63 @@ function renderStatsTab() {
   const vsSummary = pCtx.mode === 'vs' ? computeVsDuelSummary(subset, pCtx) : null;
   const vsDuelCardHtml = vsSummary ? renderVsDuelCardHtml(vsSummary, pCtx, selectedGameObj) : '';
 
-  // ==================== SUB-VISTA: RANKING 0.0 – 10.0 ====================
+  // ==================== SUB-VISTA: RANKING 0.0 – 10.0 (HISTÓRICO + TEMPORADAS) ====================
   if (uiState.statsSubTab === 'ranking') {
-    const podiumPool = ratingData.calibratedPlayers.slice(0, 3);
-    const leader = podiumPool[0] || ratingData.players[0] || null;
+    const seasonsEngine = computeSeasonsEngine(ratingScopeMatches);
+    let activeSeasonId = uiState.rankingSeasonId || 'all';
+    if (activeSeasonId !== 'all' && !seasonsEngine.byId[activeSeasonId]) {
+      activeSeasonId = 'all';
+      uiState.rankingSeasonId = 'all';
+    }
+    const activeSeasonObj = activeSeasonId !== 'all' ? seasonsEngine.byId[activeSeasonId] : null;
+    const viewRating = activeSeasonObj ? activeSeasonObj.rating : ratingData;
+    const isSeasonalView = Boolean(activeSeasonObj);
+    const closedCount = seasonsEngine.closedSeasons.length;
+
+    const podiumPool = viewRating.calibratedPlayers.slice(0, 3);
+    const leader = podiumPool[0] || viewRating.players[0] || null;
     const runnerUp = podiumPool[1] || null;
     const highlightKeys = pCtx.allowedKeys || null;
     const scopeLabel = selectedGameObj ? `En ${selectedGameObj.name}` : 'Toda la ludoteca';
 
-    // Pulso narrativo de la liga (brecha al #1, mayor subida reciente, pico histórico)
+    // Tira de selector de Temporadas (Histórico | T4 2026 | T3 2026 ... + Palmarés)
+    const seasonBarHtml = seasonsEngine.seasonsDesc.length > 0 ? `
+      <div class="flex items-center gap-2">
+        <div class="scroll-strip no-scrollbar flex-1 min-w-0">
+          <button type="button" data-action="set-ranking-season" data-val="all"
+            class="season-pill btn-tap shrink-0 ${!isSeasonalView ? 'is-active' : ''}">
+            <span>Histórico</span>
+          </button>
+          ${seasonsEngine.seasonsDesc.map((s) => {
+            const isSel = activeSeasonId === s.id;
+            return `
+              <button type="button" data-action="set-ranking-season" data-val="${esc(s.id)}"
+                class="season-pill btn-tap shrink-0 ${isSel ? 'is-active' : ''} ${s.isCurrent ? 'is-live' : ''}">
+                ${s.isCurrent
+                  ? `<span class="w-1.5 h-1.5 rounded-full ${isSel ? 'bg-amber-300' : 'bg-emeraldBrand'} shrink-0"></span>`
+                  : (s.champion ? `<span class="text-[10px] leading-none">🏆</span>` : '')}
+                <span>${esc(s.label)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        <button type="button" data-action="open-seasons-palmares"
+          class="palmares-btn btn-tap shrink-0" title="Abrir Palmarés de Temporadas">
+          <span>🏆</span>
+          <span>Palmarés</span>
+          ${closedCount > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-black/20 text-[9.5px] font-extrabold tabular-nums leading-none">${closedCount}</span>` : ''}
+        </button>
+      </div>
+    ` : '';
+
+    // Pulso narrativo (adaptado a Histórico o a la Temporada activa/cerrada)
     const gapPts = leader && runnerUp ? Math.max(0, leader.points - runnerUp.points) : null;
-    const hotRiser = [...ratingData.players]
-      .filter((p) => p.lastDelta > 0)
-      .sort((a, b) => (b.lastDelta - a.lastDelta) || (b.points - a.points))[0] || null;
-    const peakHolder = [...ratingData.players]
+    const hotRiser = isSeasonalView
+      ? activeSeasonObj.topClimber
+      : ([...viewRating.players]
+          .filter((p) => p.lastDelta > 0)
+          .sort((a, b) => (b.lastDelta - a.lastDelta) || (b.points - a.points))[0] || null);
+    const peakHolder = [...viewRating.players]
       .sort((a, b) => (b.peakPoints - a.peakPoints) || (b.points - a.points))[0] || null;
 
     const pulseItems = [];
@@ -1358,14 +1401,20 @@ function renderStatsTab() {
     }
     if (hotRiser) {
       pulseItems.push({
-        label: 'En alza',
-        value: `${hotRiser.name} +${hotRiser.lastDelta}`,
+        label: isSeasonalView ? 'Mayor subida' : 'En alza',
+        value: `${hotRiser.name} +${isSeasonalView ? hotRiser.seasonDelta : hotRiser.lastDelta}`,
         accent: 'text-emerald-300',
       });
     }
-    if (peakHolder) {
+    if (isSeasonalView && activeSeasonObj.isCurrent) {
       pulseItems.push({
-        label: 'Pico récord',
+        label: 'Cierre temp.',
+        value: `${activeSeasonObj.daysRemaining} ${activeSeasonObj.daysRemaining === 1 ? 'día' : 'días'}`,
+        accent: 'text-amber-200',
+      });
+    } else if (peakHolder) {
+      pulseItems.push({
+        label: isSeasonalView ? 'Pico temp.' : 'Pico récord',
         value: `${peakHolder.peakNote} · ${peakHolder.name}`,
         accent: 'text-amber-200',
       });
@@ -1381,18 +1430,19 @@ function renderStatsTab() {
           ? 'ring-2 ring-slate-300/60'
           : 'ring-2 ring-amber-600/60';
       const tier = getRatingTierInfo(pl.points);
-      const dCls = pl.lastDelta > 0 ? 'is-pos' : pl.lastDelta < 0 ? 'is-neg' : 'is-flat';
-      const dTxt = pl.lastHitCap && pl.lastDelta === 0
+      const shownDelta = isSeasonalView ? pl.seasonDelta : pl.lastDelta;
+      const dCls = shownDelta > 0 ? 'is-pos' : shownDelta < 0 ? 'is-neg' : 'is-flat';
+      const dTxt = !isSeasonalView && pl.lastHitCap && pl.lastDelta === 0
         ? '+0'
-        : (pl.lastDelta > 0 ? `+${pl.lastDelta}` : `${pl.lastDelta}`);
+        : (shownDelta > 0 ? `+${shownDelta}` : `${shownDelta}`);
       return `
-        <button type="button" data-action="open-player-rating-detail" data-key="${esc(pl.key)}"
+        <button type="button" data-action="open-player-rating-detail" data-key="${esc(pl.key)}" data-season-id="${esc(activeSeasonId)}"
           class="podium-slot btn-tap ${slotCls} ${isFocused ? 'is-vs-focus' : ''}">
           <div class="flex items-center justify-center gap-1 mb-1">
             ${isFirst
               ? `<span class="podium-crown-halo">${gameIconSvg('crown', 'w-3 h-3')}</span>`
               : `<span class="podium-medal is-${pl.rank}">#${pl.rank}</span>`}
-            ${pl.currentStreak >= 2 ? renderStreakPillHtml(pl.currentStreak, { onDark: true }) : ''}
+            ${pl.currentStreak >= 2 && !(isSeasonalView && activeSeasonObj.isClosed) ? renderStreakPillHtml(pl.currentStreak, { onDark: true }) : ''}
           </div>
           <span class="podium-avatar-glow" style="--glow-col:${getPlayerColor(pl.name)};">
             ${renderPlayerAvatarHtml(pl.name, `${isFirst ? 'w-11 h-11 text-xs' : 'w-9 h-9 text-[11px]'} ${ringCls} relative z-10`)}
@@ -1401,7 +1451,7 @@ function renderStatsTab() {
           <div class="text-[9.5px] font-bold leading-none mt-0.5" style="color:${tier.color};">${esc(tier.label)}</div>
           <div class="flex items-center justify-center gap-1 mt-1.5">
             <span class="font-display ${isFirst ? 'text-2xl' : 'text-xl'} font-extrabold ${isFirst ? 'text-amber-300' : 'text-white'} tabular-nums leading-none">${pl.note}</span>
-            <span class="podium-delta ${dCls}">${dTxt}</span>
+            <span class="podium-delta ${dCls}" title="${isSeasonalView ? 'Balance de temporada' : 'Última partida'}">${dTxt}</span>
           </div>
           <div class="text-[9.5px] font-semibold text-white/55 tabular-nums mt-1">${pl.wins}V/${pl.ratedPlays}P · ${pl.winRate}%</div>
         </button>
@@ -1412,14 +1462,36 @@ function renderStatsTab() {
       ? [podiumPool[1], podiumPool[0], podiumPool[2]]
       : podiumPool;
 
+    const heroBadgeText = isSeasonalView
+      ? (activeSeasonObj.isClosed ? `${activeSeasonObj.label} · Finalizada` : `${activeSeasonObj.label} · En curso`)
+      : 'Liga · Histórico';
+    const heroScopeSubtitle = isSeasonalView
+      ? `${activeSeasonObj.rangeLabel}${selectedGameObj ? ` · ${selectedGameObj.name}` : ''}`
+      : scopeLabel;
+
+    const closedChampStrip = isSeasonalView && activeSeasonObj.isClosed && activeSeasonObj.champion ? `
+      <div class="season-champ-banner mb-3 relative z-10">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="text-base leading-none shrink-0">🏆</span>
+          <div class="min-w-0">
+            <div class="text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-amber-200">Campeón de ${esc(activeSeasonObj.label)}</div>
+            <div class="font-display text-sm font-extrabold text-white truncate">${esc(activeSeasonObj.champion.name)} · ${activeSeasonObj.champion.note} (${activeSeasonObj.champion.points} pts)</div>
+          </div>
+        </div>
+        <span class="px-2 py-0.5 rounded-lg bg-black/25 border border-amber-300/30 text-[10px] font-extrabold text-amber-200 shrink-0 tabular-nums">
+          ${activeSeasonObj.ratedMatchCount}P
+        </span>
+      </div>
+    ` : '';
+
     const heroRankingHtml = leader ? `
       <div class="ranking-arena-hero cover-sheen rounded-[26px] p-4 sm:p-5 text-white anim-in border border-white/10">
         <div class="flex items-center justify-between gap-2 mb-3.5 relative z-10">
           <div class="flex items-center gap-2 min-w-0">
             <span class="px-2 py-0.5 rounded-lg bg-amber-400/20 border border-amber-300/35 text-[10px] font-extrabold uppercase tracking-widest text-amber-200 shrink-0">
-              Liga · 0–10
+              ${esc(heroBadgeText)}
             </span>
-            <span class="text-[11px] font-bold text-white/75 truncate">${esc(scopeLabel)}</span>
+            <span class="text-[11px] font-bold text-white/75 truncate">${esc(heroScopeSubtitle)}</span>
           </div>
           <button type="button" data-action="open-rating-info"
             class="btn-tap px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[10.5px] font-bold text-white/85 shrink-0">
@@ -1427,12 +1499,14 @@ function renderStatsTab() {
           </button>
         </div>
 
+        ${closedChampStrip}
+
         ${podiumPool.length >= 2 ? `
           <div class="ranking-podium-grid ${podiumPool.length === 2 ? 'is-duo' : ''} relative z-10">
             ${orderedPodium.map(renderPodiumSlot).join('')}
           </div>
         ` : `
-          <button type="button" data-action="open-player-rating-detail" data-key="${esc(leader.key)}"
+          <button type="button" data-action="open-player-rating-detail" data-key="${esc(leader.key)}" data-season-id="${esc(activeSeasonId)}"
             class="btn-tap w-full flex items-center justify-between gap-3 text-left relative z-10">
             <div class="flex items-center gap-3 min-w-0">
               <span class="podium-avatar-glow" style="--glow-col:${getPlayerColor(leader.name)};">
@@ -1440,7 +1514,7 @@ function renderStatsTab() {
               </span>
               <div class="min-w-0">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-amber-200 flex items-center gap-1.5">
-                  <span>#1 Líder actual</span>
+                  <span>${isSeasonalView && activeSeasonObj.isClosed ? 'Campeón de temporada' : '#1 Líder actual'}</span>
                   ${renderStreakPillHtml(leader.currentStreak, { onDark: true })}
                 </div>
                 <div class="font-display text-lg font-extrabold leading-tight truncate mt-0.5">${esc(leader.name)}</div>
@@ -1467,8 +1541,8 @@ function renderStatsTab() {
           </div>
         ` : `
           <div class="mt-3.5 pt-2.5 border-t border-white/10 flex items-center justify-between gap-2 text-[11px] text-white/70 relative z-10 tabular-nums">
-            <span>${ratingData.ratedMatchCount} ${ratingData.ratedMatchCount === 1 ? 'partida valorada' : 'partidas valoradas'}</span>
-            <span>Base neutra: 5.0 (500 pts)</span>
+            <span>${viewRating.ratedMatchCount} ${viewRating.ratedMatchCount === 1 ? 'partida valorada' : 'partidas valoradas'}</span>
+            <span>${isSeasonalView && activeSeasonObj.hasPriorSeason ? 'Soft Reset 50 % activo' : 'Base neutra: 5.0 (500 pts)'}</span>
           </div>
         `}
       </div>
@@ -1493,14 +1567,20 @@ function renderStatsTab() {
       const showPeakMark = pl.peakPoints > pl.points + 3;
       const recentForm = (pl.recentForm && pl.recentForm.length > 0) ? pl.recentForm : (pl.history || []).slice(-5);
       const playerCol = getPlayerColor(pl.name);
-      // Etiqueta principal: Tier o Calibración, más llama de racha si >= 2
+      const playerTitles = !isSeasonalView ? (seasonsEngine.palmares.byPlayerKey[pl.key]?.titles || 0) : 0;
+
       const primaryBadgeHtml = pl.isCalibrating
         ? `<span class="px-1.5 py-0.5 rounded-md bg-black/[0.06] dark:bg-white/10 text-[9.5px] font-bold text-inkMuted dark:text-white/55 tabular-nums shrink-0">${pl.ratedPlays}/3P</span>`
-        : (pl.currentStreak >= 2
+        : (pl.currentStreak >= 2 && !(isSeasonalView && activeSeasonObj.isClosed)
             ? renderStreakPillHtml(pl.currentStreak)
             : `<span class="tier-pill ${tier.cls}">${esc(tier.label)}</span>`);
+
+      const sublineTxt = isSeasonalView
+        ? `${pl.wins}V/${pl.ratedPlays}P · Inicio ${pl.startNote} (${pl.seasonDelta > 0 ? `+${pl.seasonDelta}` : pl.seasonDelta} temp.)`
+        : `${pl.wins}V/${pl.ratedPlays}P · ${pl.winRate}% · Máx ${pl.peakNote}`;
+
       return `
-        <button type="button" data-action="open-player-rating-detail" data-key="${esc(pl.key)}"
+        <button type="button" data-action="open-player-rating-detail" data-key="${esc(pl.key)}" data-season-id="${esc(activeSeasonId)}"
           class="ranking-row-card btn-tap ${isHighlighted ? 'is-highlighted' : ''}"
           style="${isHighlighted ? `--row-accent:${playerCol};` : ''}">
           <div class="flex items-center justify-between gap-2">
@@ -1518,10 +1598,11 @@ function renderStatsTab() {
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 min-w-0">
                   <span class="text-sm font-extrabold text-ink dark:text-white truncate">${esc(pl.name)}</span>
+                  ${playerTitles > 0 ? `<span class="palmares-trophy-pill" title="${playerTitles} ${playerTitles === 1 ? 'título de temporada' : 'títulos de temporada'}">🏆${playerTitles > 1 ? `×${playerTitles}` : ''}</span>` : ''}
                   ${primaryBadgeHtml}
                 </div>
                 <div class="text-[10.5px] text-inkMuted dark:text-white/55 truncate tabular-nums mt-0.5">
-                  ${pl.wins}V/${pl.ratedPlays}P · ${pl.winRate}% · Máx ${pl.peakNote}
+                  ${esc(sublineTxt)}
                 </div>
               </div>
             </div>
@@ -1543,7 +1624,7 @@ function renderStatsTab() {
               ${showPeakMark ? `<span class="rating-peak-trail" style="left:${pctScale}%; width:${Math.max(1, peakPctScale - pctScale)}%;"></span>` : ''}
               <div class="h-full rounded-full transition-all duration-500 relative z-[1]" style="width:${pctScale}%; background: linear-gradient(90deg, ${playerCol}B8, ${playerCol});"></div>
               <span class="rating-mid-mark" title="Base neutra: 5.0"></span>
-              ${showPeakMark ? `<span class="rating-peak-dot" style="left:${peakPctScale}%;" title="Máximo histórico: ${pl.peakNote}"></span>` : ''}
+              ${showPeakMark ? `<span class="rating-peak-dot" style="left:${peakPctScale}%;" title="Máximo: ${pl.peakNote}"></span>` : ''}
             </div>
             ${recentForm.length > 0 ? `
               <div class="form-dots-pill" title="Forma reciente (últimas ${recentForm.length})">
@@ -1555,50 +1636,155 @@ function renderStatsTab() {
       `;
     };
 
-    const rankingRowsHtml = ratingData.players.length > 0 ? `
+    // Estado cuando la temporada actual acaba de arrancar (0 partidas aún) pero hay parrilla Soft Reset
+    const emptyActiveSeasonRosterHtml = isSeasonalView && viewRating.players.length === 0 && activeSeasonObj.seedRoster.length > 0 ? `
+      <div class="card-pro rounded-[24px] p-4 sm:p-5 anim-in space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-display text-sm font-extrabold text-ink dark:text-white">${esc(activeSeasonObj.label)} lista para arrancar</h3>
+            <p class="text-[11px] text-inkMuted dark:text-white/55">Parrilla de salida tras Soft Reset al 50 % · aún sin partidas este trimestre</p>
+          </div>
+          <span class="px-2 py-0.5 rounded-lg bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[10px] font-extrabold shrink-0">Nueva temp.</span>
+        </div>
+        <div class="space-y-1.5">
+          ${activeSeasonObj.seedRoster.map((r, i) => `
+            <div class="reset-preview-row">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[10.5px] font-extrabold text-inkMuted dark:text-white/45 w-5 text-center tabular-nums">#${i + 1}</span>
+                ${renderPlayerAvatarHtml(r.name, 'w-7 h-7 text-[9.5px]')}
+                <span class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(r.name)}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0 tabular-nums text-xs">
+                <span class="text-[10.5px] text-inkMuted dark:text-white/50">Cierre ${r.prevNote}</span>
+                <span class="text-[10px] text-inkMuted/60">→</span>
+                <span class="font-extrabold text-emeraldBrand dark:text-emerald-300">${r.startNote}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : '';
+
+    const rankingRowsHtml = viewRating.players.length > 0 ? `
       <div class="card-pro rounded-[24px] p-4 sm:p-5 anim-in">
         <div class="flex items-center justify-between gap-2 mb-3">
           <div>
-            <h3 class="font-display text-sm font-extrabold text-ink dark:text-white">Clasificación por Nota</h3>
-            <p class="text-[11px] text-inkMuted dark:text-white/55">Toca un jugador para ver su historial de puntos</p>
+            <h3 class="font-display text-sm font-extrabold text-ink dark:text-white">
+              ${isSeasonalView ? `Clasificación · ${esc(activeSeasonObj.label)}` : 'Clasificación por Nota'}
+            </h3>
+            <p class="text-[11px] text-inkMuted dark:text-white/55">
+              ${isSeasonalView && activeSeasonObj.hasPriorSeason
+                ? 'Arranque con Soft Reset 50 % · toca un jugador para ver su ficha'
+                : 'Toca un jugador para ver su historial de puntos'}
+            </p>
           </div>
-          <span class="text-[11px] font-bold text-inkMuted dark:text-white/55 tabular-nums">${ratingData.calibratedPlayers.length} jug.</span>
+          <span class="text-[11px] font-bold text-inkMuted dark:text-white/55 tabular-nums">${viewRating.calibratedPlayers.length} jug.</span>
         </div>
 
         <div class="space-y-2">
-          ${ratingData.calibratedPlayers.map(renderRankingRow).join('')}
+          ${viewRating.calibratedPlayers.map(renderRankingRow).join('')}
         </div>
 
-        ${ratingData.calibratingPlayers.length > 0 ? `
+        ${viewRating.calibratingPlayers.length > 0 ? `
           <div class="mt-4 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
             <div class="flex items-center justify-between gap-2 mb-2">
-              <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">En calibración (menos de 3 partidas)</span>
-              <span class="text-[10px] font-semibold text-inkMuted/70 dark:text-white/40 tabular-nums">${ratingData.calibratingPlayers.length}</span>
+              <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">En calibración (menos de 3 partidas${isSeasonalView ? ' esta temp.' : ''})</span>
+              <span class="text-[10px] font-semibold text-inkMuted/70 dark:text-white/40 tabular-nums">${viewRating.calibratingPlayers.length}</span>
             </div>
             <div class="space-y-2">
-              ${ratingData.calibratingPlayers.map(renderRankingRow).join('')}
+              ${viewRating.calibratingPlayers.map(renderRankingRow).join('')}
             </div>
           </div>
         ` : ''}
       </div>
-    ` : `
+    ` : (emptyActiveSeasonRosterHtml || `
       <div class="card-pro rounded-[26px] border-dashed p-9 text-center anim-in space-y-2">
         <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-500/12 text-amber-600 dark:text-amber-300 flex items-center justify-center">
           ${gameIconSvg('crown', 'w-6 h-6')}
         </div>
-        <h3 class="font-display text-base font-extrabold text-ink dark:text-white">Sin partidas competitivas todavía</h3>
+        <h3 class="font-display text-base font-extrabold text-ink dark:text-white">
+          ${isSeasonalView ? `Sin partidas competitivas en ${esc(activeSeasonObj.label)}` : 'Sin partidas competitivas todavía'}
+        </h3>
         <p class="text-xs text-inkMuted dark:text-white/60 max-w-xs mx-auto leading-relaxed">
-          Registra partidas competitivas de 2 o más jugadores para activar el ranking de 0.0 a 10.0. Las partidas en solitario y cooperativas no alteran la nota.
+          ${isSeasonalView
+            ? `Registra una partida competitiva este trimestre para inaugurar ${esc(activeSeasonObj.label)} o vuelve al ranking Histórico.`
+            : 'Registra partidas competitivas de 2 o más jugadores para activar el ranking de 0.0 a 10.0. Las partidas en solitario y cooperativas no alteran la nota.'}
         </p>
+        ${isSeasonalView ? `
+          <button type="button" data-action="set-ranking-season" data-val="all"
+            class="btn-tap mt-2 px-4 py-2 rounded-xl bg-pine dark:bg-emeraldBrand text-white text-xs font-bold">
+            Ver ranking Histórico
+          </button>
+        ` : ''}
       </div>
-    `;
+    `);
 
-    const evolutionCardHtml = ratingData.timeline.length >= 2 ? `
+    // Bloque compacto de Previsión de Soft Reset (en Temporada Activa) o acceso a Palmarés (en Histórico)
+    const seasonExtraCardHtml = isSeasonalView && activeSeasonObj.isCurrent && activeSeasonObj.nextSeasonPreview.length > 0
+      ? `
+        <div class="card-pro rounded-[22px] p-3.5 sm:p-4 anim-in">
+          <button type="button" data-action="toggle-reset-preview"
+            class="btn-tap w-full flex items-center justify-between gap-2 text-left">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-ink dark:text-white flex items-center gap-1.5">
+                <span>Proyección de Soft Reset → ${esc(activeSeasonObj.nextSeason.label)}</span>
+              </div>
+              <div class="text-[10.5px] text-inkMuted dark:text-white/55 mt-0.5 tabular-nums">
+                Cierra el ${esc(formatDisplayDate(activeSeasonObj.endIso))} (en ${activeSeasonObj.daysRemaining} ${activeSeasonObj.daysRemaining === 1 ? 'día' : 'días'}) · 50 % hacia 5.0
+              </div>
+            </div>
+            <svg class="w-4 h-4 text-inkMuted dark:text-white/55 shrink-0 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${uiState.rankingResetPreviewOpen ? '180deg' : '0deg'});">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </button>
+          ${uiState.rankingResetPreviewOpen ? `
+            <div class="mt-3 pt-3 border-t border-black/[0.06] dark:border-white/[0.08] space-y-1.5 anim-in">
+              ${activeSeasonObj.nextSeasonPreview.slice(0, 8).map((item) => `
+                <div class="reset-preview-row">
+                  <div class="flex items-center gap-2 min-w-0">
+                    ${renderPlayerAvatarHtml(item.name, 'w-6 h-6 text-[9px]')}
+                    <span class="text-xs font-bold text-ink dark:text-white truncate">${esc(item.name)}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0 tabular-nums text-xs">
+                    <span class="font-semibold text-inkMuted dark:text-white/55">${item.currentNote}</span>
+                    <span class="text-[10px] text-inkMuted/60">→</span>
+                    <span class="font-extrabold text-emeraldBrand dark:text-emerald-300">${item.nextStartNote}</span>
+                    <span class="text-[10px] font-bold text-inkMuted/70 dark:text-white/45">(${item.deltaOnReset > 0 ? `+${item.deltaOnReset}` : item.deltaOnReset})</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `
+      : (!isSeasonalView && seasonsEngine.closedSeasons.length > 0 ? `
+        <button type="button" data-action="open-seasons-palmares"
+          class="btn-tap card-pro rounded-[22px] p-3.5 sm:p-4 w-full text-left flex items-center justify-between gap-3 hover:border-amber-500/45 anim-in">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 rounded-2xl bg-amber-500/14 border border-amber-500/25 flex items-center justify-center text-base shrink-0">🏆</span>
+            <div class="min-w-0">
+              <div class="font-display text-xs sm:text-sm font-extrabold text-ink dark:text-white truncate">Palmarés de Temporadas</div>
+              <div class="text-[11px] text-inkMuted dark:text-white/60 truncate mt-0.5">
+                Último campeón: <strong class="text-goldBrand dark:text-amber-300">${esc(seasonsEngine.closedSeasons[0].champion?.name || '—')}</strong> (${esc(seasonsEngine.closedSeasons[0].label)})
+              </div>
+            </div>
+          </div>
+          <span class="text-xs font-extrabold text-emeraldBrand dark:text-emerald-400 shrink-0">Ver →</span>
+        </button>
+      ` : '');
+
+    const evolutionCardHtml = viewRating.timeline.length >= 2 ? `
       <div class="card-pro rounded-[24px] p-5 anim-in">
         <div class="flex items-center justify-between gap-2 mb-3">
           <div>
-            <h3 class="font-display text-sm font-extrabold text-ink dark:text-white">Evolución del Rating</h3>
-            <p class="text-[11px] text-inkMuted dark:text-white/55">Trayectoria en escala 0.0 – 10.0 (línea punteada en 5.0)</p>
+            <h3 class="font-display text-sm font-extrabold text-ink dark:text-white">
+              ${isSeasonalView ? `Evolución · ${esc(activeSeasonObj.label)}` : 'Evolución del Rating'}
+            </h3>
+            <p class="text-[11px] text-inkMuted dark:text-white/55">
+              ${isSeasonalView && activeSeasonObj.hasPriorSeason
+                ? 'Trayectoria desde el Soft Reset 50 % (línea punteada en 5.0)'
+                : 'Trayectoria en escala 0.0 – 10.0 (línea punteada en 5.0)'}
+            </p>
           </div>
         </div>
         <div class="h-[230px] relative">
@@ -1610,13 +1796,15 @@ function renderStatsTab() {
     container.innerHTML = `
       ${topControlsHtml}
       <div class="space-y-4 ${subTabAnimCls}">
+        ${seasonBarHtml}
         ${heroRankingHtml}
         ${rankingRowsHtml}
+        ${seasonExtraCardHtml}
         ${evolutionCardHtml}
       </div>
     `;
     requestAnimationFrame(syncSegmentedControls);
-    mountRankingChart(ratingData, highlightKeys);
+    mountRankingChart(viewRating, highlightKeys);
     return;
   }
 

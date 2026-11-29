@@ -5459,8 +5459,24 @@ function bindGlobalEvents() {
         openRatingInfoModal();
         break;
       }
+      case 'set-ranking-season': {
+        uiState.rankingSeasonId = el.dataset.val || 'all';
+        ensureStatsAndRun('renderStatsTab');
+        break;
+      }
+      case 'open-seasons-palmares': {
+        openSeasonsPalmaresModal(uiState.statsFilterGame);
+        break;
+      }
+      case 'toggle-reset-preview': {
+        uiState.rankingResetPreviewOpen = !uiState.rankingResetPreviewOpen;
+        ensureStatsAndRun('renderStatsTab');
+        break;
+      }
       case 'open-player-rating-detail': {
-        openPlayerRatingDetailModal(el.dataset.key || '', uiState.statsFilterGame);
+        const sId = el.dataset.seasonId || (uiState.activeTab === 'stats' && uiState.statsSubTab === 'ranking' ? (uiState.rankingSeasonId || 'all') : 'all');
+        const gId = uiState.activeTab === 'stats' ? uiState.statsFilterGame : 'all';
+        openPlayerRatingDetailModal(el.dataset.key || '', gId, sId);
         break;
       }
       case 'toast-vs-duel': {
