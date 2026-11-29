@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v52 (Veladas manuales + Sesiones de día)
-const CACHE_NAME = 'ludoteca-offline-v52';
+// Ludoteca — Service Worker Offline v53 (Fase 3: Temporadas Trimestrales + Palmarés)
+const CACHE_NAME = 'ludoteca-offline-v53';
 const PRECACHE_URLS = [
   './',
   './index.html',
