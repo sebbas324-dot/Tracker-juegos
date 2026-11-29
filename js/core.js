@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v5.0';
+const APP_VERSION = 'v5.1';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -687,6 +687,8 @@ let uiState = {
   historySearch: '',
   historyLimit: 30,
   expandedHistoryLedgerId: null,
+  historyGroupMode: 'sessions', // 'sessions' | 'flat'
+  collapsedSessionDates: {},
   statsFilterGame: 'all',
   statsSubTab: 'overview', // 'overview' | 'ranking' | 'badges'
   statsSubTabDir: '',
@@ -1209,6 +1211,35 @@ function formatDisplayDate(isoStr, createdAtMs) {
     }
   }
   return isoStr || 'Hoy';
+}
+
+function formatSessionDateLabel(isoStr, { shortWeekday = false } = {}) {
+  const norm = normalizeDateToISO(isoStr);
+  const m = norm.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return formatDisplayDate(isoStr);
+  const y = Number(m[1]);
+  const mo = Number(m[2]) - 1;
+  const d = Number(m[3]);
+  const now = new Date();
+  const todayStr = todayISO();
+  const yestDt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const yestStr = `${yestDt.getFullYear()}-${String(yestDt.getMonth() + 1).padStart(2, '0')}-${String(yestDt.getDate()).padStart(2, '0')}`;
+  const dayMonth = `${d} ${MONTHS_SHORT_ES[mo]}${y !== now.getFullYear() ? ` ${y}` : ''}`;
+  if (norm === todayStr) return `Hoy · ${dayMonth}`;
+  if (norm === yestStr) return `Ayer · ${dayMonth}`;
+  const dt = new Date(y, mo, d);
+  const wd = dt.toLocaleDateString('es-ES', { weekday: shortWeekday ? 'short' : 'long' }).replace('.', '');
+  const wdCap = wd.charAt(0).toUpperCase() + wd.slice(1);
+  return `${wdCap} ${dayMonth}`;
+}
+
+function formatSessionDuration(totalMins) {
+  const mins = Math.max(0, Math.round(Number(totalMins) || 0));
+  if (mins <= 0) return '';
+  if (mins < 60) return `${mins} min`;
+  const h = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return rem > 0 ? `${h}h ${rem}m` : `${h}h`;
 }
 
 function normalizeStarRating(raw) {
@@ -1799,10 +1830,9 @@ function showToast(msg, tone = 'neutral') {
   }, holdMs);
 }
 
-function triggerMilestoneCelebration(msg) {
-  showToast(msg, 'milestone');
+function launchCelebrationSparkles() {
   const palette = ['#FBBF24', '#34D399', '#FDE68A', '#F59E0B', '#6EE7B7'];
-  const count = 14;
+  const count = 16;
   for (let i = 0; i < count; i++) {
     const dot = document.createElement('span');
     dot.className = 'ludo-sparkle';
@@ -1819,6 +1849,11 @@ function triggerMilestoneCelebration(msg) {
     document.body.appendChild(dot);
     setTimeout(() => dot.remove(), 1400);
   }
+}
+
+function triggerMilestoneCelebration(msg) {
+  showToast(msg, 'milestone');
+  launchCelebrationSparkles();
 }
 
 function openModal({ title, subtitle = '', bodyHtml, actions = [] }) {

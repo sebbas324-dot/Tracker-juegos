@@ -778,8 +778,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v50 (Modular + Auto-actualización + Network-First)
-const CACHE_NAME = 'ludoteca-offline-v50';
+  return `// Ludoteca — Service Worker Offline v51 (Fase 2: Cierre de Partida + Veladas)
+const CACHE_NAME = 'ludoteca-offline-v51';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1139,6 +1139,15 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v5.1',
+    date: 'Nov 2026',
+    headline: 'Resumen épico al guardar y Veladas agrupadas en el Historial',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Tarjeta de cierre tras guardar partida', desc: 'Al registrar una partida nueva se muestra al instante el salto de Elo (5.2 → 5.4), cambios de puesto (▲ #1), récords, rachas e insignias ganadas o arrebatadas en la Sala de Trofeos.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Veladas agrupadas en el Historial', desc: 'Los días con 2 o más partidas se agrupan en sesiones con duración total y MVP de la noche (y balance neto de Elo en tu historial individual), con selector Veladas | Lista.' },
+    ],
+  },
   {
     version: 'v5.0',
     date: 'Nov 2026',
