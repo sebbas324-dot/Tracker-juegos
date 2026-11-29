@@ -778,8 +778,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v51 (Fase 2: Cierre de Partida + Veladas)
-const CACHE_NAME = 'ludoteca-offline-v51';
+  return `// Ludoteca — Service Worker Offline v52 (Veladas manuales + Sesiones de día)
+const CACHE_NAME = 'ludoteca-offline-v52';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1139,6 +1139,15 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v5.1.1',
+    date: 'Nov 2026',
+    headline: 'Veladas manuales y sesiones de día discretas',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Veladas manuales en vivo y a posteriori', desc: 'Inicia una velada con nombre desde Registrar (todas las partidas que guardes se vinculan solas hasta finalizarla) o pulsa "+ Velada" en el Historial para agrupar noches pasadas incluso si cruzaron la medianoche.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Sesiones de día ligeras', desc: 'Los días normales con 2+ partidas ahora usan un encabezado claro y discreto, reservando la tarjeta oscura con MVP exclusivamente para tus Veladas.' },
+    ],
+  },
   {
     version: 'v5.1',
     date: 'Nov 2026',

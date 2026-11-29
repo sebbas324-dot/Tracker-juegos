@@ -428,10 +428,19 @@ function renderLogTab() {
           class="btn-tap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border ${uiState.logGameMode === 'all' ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent shadow-2xs' : 'pill-chip text-inkMuted dark:text-white/70'}">
           Todos
         </button>
-        <button type="button" data-action="open-table-tools-tab" data-tab="picker"
-          class="btn-tap shrink-0 ml-auto px-2.5 py-1 rounded-full text-[11px] font-bold border border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300 inline-flex items-center gap-1">
-          <span>¿A qué jugar?</span>
-        </button>
+        <div class="flex items-center gap-1.5 ml-auto shrink-0">
+          ${!activeVelada && !draft.editingMatchId ? `
+            <button type="button" data-action="start-velada"
+              class="btn-tap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border border-pine/20 dark:border-emerald-400/30 bg-pine/8 dark:bg-emeraldBrand/18 text-pine dark:text-emerald-300 inline-flex items-center gap-1">
+              <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+              <span>Velada</span>
+            </button>
+          ` : ''}
+          <button type="button" data-action="open-table-tools-tab" data-tab="picker"
+            class="btn-tap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300 inline-flex items-center gap-1">
+            <span>¿A qué jugar?</span>
+          </button>
+        </div>
       </div>
       ${uiState.logSearchOpen || uiState.logGameSearch ? `
         <div class="relative">
@@ -445,6 +454,42 @@ function renderLogTab() {
       </div>
     </div>
 
+    ${!draft.editingMatchId && activeVelada ? (() => {
+      const vMatches = matchHistory.filter((m) => m.meta?.veladaId === activeVelada.id);
+      const vMins = vMatches.reduce((s, m) => s + (Number(m.duration) || 0), 0);
+      const vDur = formatSessionDuration(vMins);
+      return `
+        <div class="velada-live-banner anim-in">
+          <div class="flex items-center justify-between gap-2.5 relative z-10">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-300 animate-pulse shrink-0 shadow-[0_0_8px_rgba(252,211,77,0.85)]"></span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[9.5px] font-extrabold uppercase tracking-[0.12em] text-amber-300 shrink-0">Velada activa</span>
+                  <span class="text-xs font-extrabold text-white truncate">${esc(activeVelada.name)}</span>
+                </div>
+                <div class="text-[10.5px] text-white/75 truncate tabular-nums mt-0.5">
+                  ${vMatches.length > 0
+                    ? `${vMatches.length} ${vMatches.length === 1 ? 'partida' : 'partidas'}${vDur ? ` · ${vDur}` : ''} · las nuevas se vinculan solas`
+                    : 'Cada partida que guardes se añadirá a esta velada'}
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-action="edit-velada" data-velada-id="${esc(activeVelada.id)}"
+                class="btn-tap px-2.5 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/18 text-[11px] font-bold text-white">
+                Editar
+              </button>
+              <button type="button" data-action="finish-velada"
+                class="btn-tap px-2.5 py-1.5 rounded-xl bg-amber-400 text-[#142620] text-[11px] font-extrabold shadow-xs">
+                Finalizar
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    })() : ''}
+
     ${quickCalcBanner}
 
     ${draft.editingMatchId ? `
@@ -455,7 +500,7 @@ function renderLogTab() {
           </div>
           <div class="min-w-0">
             <div class="text-xs font-extrabold text-amber-950 dark:text-amber-100 truncate">Editando partida guardada</div>
-            <div class="text-[11px] font-medium text-amber-800/85 dark:text-amber-200/75 truncate">${esc(formatDisplayDate(draft.date))} · modifica cualquier campo y guarda</div>
+            <div class="text-[11px] font-medium text-amber-800/85 dark:text-amber-200/75 truncate">${esc(formatDisplayDate(draft.date))}${draft.veladaName ? ` · Velada: ${esc(draft.veladaName)}` : ' · modifica cualquier campo y guarda'}</div>
           </div>
         </div>
         <button type="button" data-action="cancel-edit-match"
@@ -784,6 +829,16 @@ function buildMatchExtra(game) {
   }
   if (draft.calcSnapshot && draft.calcSnapshot.kind && draft.calcSnapshot.state) {
     meta.calcSnapshot = draft.calcSnapshot;
+  }
+
+  if (draft.editingMatchId) {
+    if (draft.veladaId) {
+      meta.veladaId = draft.veladaId;
+      meta.veladaName = draft.veladaName || 'Velada';
+    }
+  } else if (activeVelada && activeVelada.id) {
+    meta.veladaId = activeVelada.id;
+    meta.veladaName = activeVelada.name;
   }
 
   return { label: parts.join(' · '), meta };
@@ -1307,7 +1362,10 @@ function openPostMatchRecapModal(record, recap) {
               ${gameIconSvg(g.icon, 'w-6 h-6')}
             </div>
             <div class="min-w-0">
-              <div class="font-display text-base font-extrabold leading-tight truncate">${esc(record.gameName)}</div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <div class="font-display text-base font-extrabold leading-tight truncate">${esc(record.gameName)}</div>
+                ${record.meta?.veladaName ? `<span class="px-2 py-0.5 rounded-full bg-black/28 border border-amber-300/35 text-[9.5px] font-extrabold text-amber-200 truncate max-w-[160px]">🌙 ${esc(record.meta.veladaName)}</span>` : ''}
+              </div>
               <div class="text-[11px] text-white/80 mt-0.5 truncate tabular-nums">
                 ${esc(formatDisplayDate(record.date, record.createdAtMs))}${record.duration ? ` · ${record.duration} min` : ''}${record.extraLabel ? ` · ${esc(record.extraLabel)}` : ''}
               </div>
@@ -1435,19 +1493,43 @@ function getHistoryProfileCandidates(globalRatings) {
   return Array.from(map.values());
 }
 
-function groupMatchesBySessionDate(list) {
+function buildHistoryTimelineGroups(list) {
   const groups = [];
-  const byIso = new Map();
+  const veladaMap = new Map();
+
   (list || []).forEach((m) => {
-    const iso = normalizeDateToISO(m.date, m.createdAtMs);
-    if (!byIso.has(iso)) {
-      const grp = { dateIso: iso, matches: [] };
-      byIso.set(iso, grp);
-      groups.push(grp);
+    const vId = m.meta?.veladaId ? String(m.meta.veladaId) : '';
+    if (vId) {
+      if (!veladaMap.has(vId)) {
+        const grp = {
+          kind: 'velada',
+          id: vId,
+          name: String(m.meta?.veladaName || 'Velada'),
+          matches: [],
+        };
+        veladaMap.set(vId, grp);
+        groups.push(grp);
+      }
+      veladaMap.get(vId).matches.push(m);
+      return;
     }
-    byIso.get(iso).matches.push(m);
+
+    const iso = normalizeDateToISO(m.date, m.createdAtMs);
+    const prev = groups[groups.length - 1];
+    if (prev && prev.kind === 'day' && prev.dateIso === iso) {
+      prev.matches.push(m);
+    } else {
+      groups.push({ kind: 'day', dateIso: iso, matches: [m] });
+    }
   });
   return groups;
+}
+
+function formatVeladaDateSpan(matches) {
+  const dates = [...new Set((matches || []).map((m) => normalizeDateToISO(m.date, m.createdAtMs)))].sort();
+  if (dates.length === 0) return '';
+  if (dates.length === 1) return formatSessionDateLabel(dates[0], { shortWeekday: true });
+  return `${formatSessionDateLabel(dates[0], { shortWeekday: true })} – ${formatSessionDateLabel(dates[dates.length - 1], { shortWeekday: true })}`;
 }
 
 function computeSessionMvp(sessionMatches) {
@@ -1489,9 +1571,373 @@ function computeSessionMvp(sessionMatches) {
   return null;
 }
 
-function renderHistoryMatchCardHtml(m, globalRatings, { nestedInSession = false } = {}) {
+function syncUpdatedVeladaMatchesToSheets(changedMatches) {
+  if (!Array.isArray(changedMatches) || changedMatches.length === 0) return;
+  const hasSheetsUrl = Boolean(syncState.apiUrl || getSavedSheetsUrl());
+  if (hasSheetsUrl) {
+    changedMatches.forEach((m) => {
+      if (m.source === 'sheets' && !m.pendingReplaceId) {
+        m.pendingReplaceId = m.id;
+      }
+      m.pendingSync = true;
+    });
+  }
+  saveHistoryLocal();
+  renderSyncBadge();
+  if (syncState.connected && syncState.apiUrl) {
+    syncFromSheets({ silent: true });
+  }
+}
+
+function openStartVeladaModal() {
+  const presets = ['Noche de juegos', 'Tarde de mesa', 'Con amigos', 'Fin de semana', 'Maratón'];
+  const defaultName = `Velada · ${formatSessionDateLabel(todayISO(), { shortWeekday: true })}`;
+
+  const bodyHtml = `
+    <div class="space-y-3.5">
+      <div>
+        <label for="start-velada-name" class="block text-xs font-bold text-ink dark:text-white mb-1.5">Nombre de la velada</label>
+        <input id="start-velada-name" type="text" maxlength="44" value="" placeholder="${esc(defaultName)}"
+          class="w-full h-11 input-pro rounded-xl px-3.5 text-sm font-semibold text-ink dark:text-white outline-none" />
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Sugerencias rápidas</div>
+        <div class="flex flex-wrap gap-1.5">
+          ${presets.map((p) => `
+            <button type="button" data-sv-preset="${esc(p)}"
+              class="btn-tap px-2.5 py-1.5 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 text-xs font-bold text-ink dark:text-white/85 hover:border-emeraldBrand">
+              ${esc(p)}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      <p class="text-[11px] text-inkMuted dark:text-white/60 leading-relaxed">
+        Todas las partidas que guardes a partir de ahora se agruparán automáticamente en esta velada (incluso si pasáis de medianoche) hasta que pulses <strong>Finalizar</strong>.
+      </p>
+    </div>
+  `;
+
+  openModal({
+    title: 'Iniciar Velada',
+    subtitle: 'Agrupa automáticamente las partidas de esta sesión',
+    bodyHtml,
+    actions: [
+      { label: 'Cancelar' },
+      {
+        label: 'Iniciar velada',
+        className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+        onClick: () => {
+          const inp = document.getElementById('start-velada-name');
+          const cleanName = (inp?.value || '').trim() || defaultName;
+          activeVelada = {
+            id: 'vel_' + Date.now().toString(36),
+            name: cleanName,
+            startedAtMs: Date.now(),
+          };
+          saveActiveVeladaLocal();
+          renderLogTab();
+          showToast(`Velada iniciada: ${cleanName}`, 'success');
+        },
+      },
+    ],
+  });
+
+  const bodyEl = document.getElementById('modal-body');
+  const inp = document.getElementById('start-velada-name');
+  if (inp) setTimeout(() => inp.focus(), 40);
+  bodyEl.onclick = (e) => {
+    const btn = e.target.closest('[data-sv-preset]');
+    if (!btn) return;
+    if (inp) {
+      inp.value = btn.dataset.svPreset || '';
+      inp.focus();
+    }
+  };
+}
+
+function finishActiveVelada() {
+  if (!activeVelada) return;
+  const finished = activeVelada;
+  const count = matchHistory.filter((m) => m.meta?.veladaId === finished.id).length;
+  activeVelada = null;
+  saveActiveVeladaLocal();
+  renderActiveTab();
+  showToast(
+    count > 0
+      ? `Velada "${finished.name}" cerrada (${count} ${count === 1 ? 'partida' : 'partidas'})`
+      : `Velada "${finished.name}" finalizada`,
+    'success'
+  );
+}
+
+function openVeladaEditorModal(existingVeladaId = null) {
+  const isEdit = Boolean(existingVeladaId);
+  const isEditingActive = Boolean(isEdit && activeVelada && activeVelada.id === existingVeladaId);
+
+  const initialMatches = isEdit
+    ? matchHistory.filter((m) => m.meta?.veladaId === existingVeladaId)
+    : [];
+  let veladaName = isEdit
+    ? (isEditingActive ? activeVelada.name : (initialMatches[0]?.meta?.veladaName || 'Velada'))
+    : '';
+  const selectedIds = new Set(initialMatches.map((m) => m.id));
+  let searchFilter = '';
+
+  const presets = ['Noche de juegos', 'Tarde de mesa', 'Con amigos', 'Fin de semana'];
+
+  // Días recientes con 2+ partidas sin velada (para seleccionar toda una noche en 1 toque)
+  const dayBucketsMap = new Map();
+  matchHistory.forEach((m) => {
+    if (m.meta?.veladaId && m.meta.veladaId !== existingVeladaId) return;
+    const iso = normalizeDateToISO(m.date, m.createdAtMs);
+    if (!dayBucketsMap.has(iso)) dayBucketsMap.set(iso, []);
+    dayBucketsMap.get(iso).push(m);
+  });
+  const quickDayPicks = Array.from(dayBucketsMap.entries())
+    .filter(([, list]) => list.length >= 2)
+    .slice(0, 5);
+
+  const buildChecklistHtml = () => {
+    const q = searchFilter.trim().toLowerCase();
+    const candidates = matchHistory.filter((m) => {
+      if (!q) return true;
+      const blob = `${m.gameName} ${formatDisplayDate(m.date, m.createdAtMs)} ${(m.players || []).map((p) => p.name).join(' ')} ${m.meta?.veladaName || ''}`.toLowerCase();
+      return blob.includes(q);
+    });
+
+    const ordered = [
+      ...candidates.filter((m) => selectedIds.has(m.id)),
+      ...candidates.filter((m) => !selectedIds.has(m.id)),
+    ].slice(0, 45);
+
+    if (ordered.length === 0) {
+      return `<div class="p-5 text-center text-xs text-inkMuted dark:text-white/55">No hay partidas que coincidan.</div>`;
+    }
+
+    return ordered.map((m) => {
+      const g = getGameById(m.gameId);
+      const checked = selectedIds.has(m.id);
+      const otherVelada = m.meta?.veladaId && m.meta.veladaId !== existingVeladaId ? (m.meta.veladaName || 'Otra velada') : '';
+      const pNames = (m.players || []).map((p) => p.name).join(', ');
+      return `
+        <button type="button" data-ve="toggle-match" data-id="${esc(m.id)}"
+          class="velada-pick-row btn-tap ${checked ? 'is-checked' : ''}">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="velada-check-box">
+              ${checked ? `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+            </span>
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${g.color};"></span>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(m.gameName)}</div>
+              <div class="text-[10px] text-inkMuted dark:text-white/55 truncate tabular-nums">
+                ${esc(formatDisplayDate(m.date, m.createdAtMs))}${pNames ? ` · ${esc(pNames)}` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-col items-end shrink-0 gap-0.5">
+            ${m.winnerLabel ? `<span class="text-[10px] font-bold text-ink dark:text-white/80 max-w-[92px] truncate">★ ${esc(m.winnerLabel)}</span>` : ''}
+            ${otherVelada ? `<span class="text-[9px] font-bold text-amber-700 dark:text-amber-300 max-w-[92px] truncate">En: ${esc(otherVelada)}</span>` : ''}
+          </div>
+        </button>
+      `;
+    }).join('');
+  };
+
+  const renderModal = () => {
+    const bodyHtml = `
+      <div class="space-y-3.5">
+        <div>
+          <label for="ve-name-input" class="block text-xs font-bold text-ink dark:text-white mb-1.5">Nombre de la velada</label>
+          <input id="ve-name-input" type="text" maxlength="44" value="${esc(veladaName)}" placeholder="Ej. Noche en casa, Cumple de..."
+            class="w-full h-10 input-pro rounded-xl px-3 text-xs sm:text-sm font-semibold text-ink dark:text-white outline-none" />
+        </div>
+
+        ${!isEdit ? `
+          <div class="flex flex-wrap gap-1.5">
+            ${presets.map((p) => `
+              <button type="button" data-ve="preset" data-val="${esc(p)}"
+                class="btn-tap px-2.5 py-1 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 text-[11px] font-bold text-ink dark:text-white/80 hover:border-emeraldBrand">
+                ${esc(p)}
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        ${quickDayPicks.length > 0 ? `
+          <div class="space-y-1.5">
+            <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Añadir un día completo en 1 toque</div>
+            <div class="scroll-strip no-scrollbar">
+              ${quickDayPicks.map(([iso, list]) => {
+                const allPicked = list.every((m) => selectedIds.has(m.id));
+                return `
+                  <button type="button" data-ve="pick-day" data-iso="${esc(iso)}"
+                    class="btn-tap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                      allPicked
+                        ? 'bg-emeraldBrand text-white border-transparent'
+                        : 'pill-chip text-ink dark:text-white/80'
+                    }">
+                    ${allPicked ? '✓ ' : '+ '}${esc(formatSessionDateLabel(iso, { shortWeekday: true }))} (${list.length})
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2 px-0.5">
+            <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Partidas incluidas</span>
+            <span id="ve-count-pill" class="px-2 py-0.5 rounded-lg bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300 text-[10.5px] font-extrabold tabular-nums">
+              ${selectedIds.size} ${selectedIds.size === 1 ? 'seleccionada' : 'seleccionadas'}
+            </span>
+          </div>
+
+          ${matchHistory.length > 8 ? `
+            <input id="ve-search-input" type="search" value="${esc(searchFilter)}" placeholder="Buscar partida por juego, fecha o jugador..."
+              class="w-full h-9 input-pro rounded-xl px-3 text-xs text-ink dark:text-white outline-none" />
+          ` : ''}
+
+          <div id="velada-match-list" class="space-y-1.5 max-h-[250px] overflow-y-auto pr-0.5">
+            ${buildChecklistHtml()}
+          </div>
+        </div>
+      </div>
+    `;
+
+    const actions = [];
+    if (isEdit) {
+      actions.push({
+        label: 'Disolver',
+        className: 'btn-tap px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-coralBrand/12 text-coralBrand border border-coralBrand/25',
+        onClick: () => {
+          const changed = [];
+          matchHistory.forEach((m) => {
+            if (m.meta?.veladaId === existingVeladaId) {
+              delete m.meta.veladaId;
+              delete m.meta.veladaName;
+              changed.push(m);
+            }
+          });
+          if (activeVelada && activeVelada.id === existingVeladaId) {
+            activeVelada = null;
+            saveActiveVeladaLocal();
+          }
+          syncUpdatedVeladaMatchesToSheets(changed);
+          renderActiveTab();
+          showToast('Velada disuelta (las partidas se conservan)', 'neutral');
+        },
+      });
+    } else {
+      actions.push({ label: 'Cancelar' });
+    }
+
+    actions.push({
+      label: isEdit ? 'Guardar velada' : 'Crear velada',
+      className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+      keepOpen: true,
+      onClick: () => {
+        const nameInp = document.getElementById('ve-name-input');
+        const finalName = (nameInp?.value ?? veladaName).trim() || 'Noche de juegos';
+        if (!isEditingActive && selectedIds.size === 0) {
+          showToast('Selecciona al menos una partida para la velada', 'neutral');
+          return;
+        }
+        const targetId = isEdit ? existingVeladaId : ('vel_' + Date.now().toString(36));
+        const changed = [];
+
+        matchHistory.forEach((m) => {
+          const wasInThis = m.meta?.veladaId === targetId;
+          const shouldBeIn = selectedIds.has(m.id);
+          if (shouldBeIn) {
+            if (!m.meta || typeof m.meta !== 'object') m.meta = {};
+            if (m.meta.veladaId !== targetId || m.meta.veladaName !== finalName) {
+              m.meta.veladaId = targetId;
+              m.meta.veladaName = finalName;
+              changed.push(m);
+            }
+          } else if (wasInThis) {
+            delete m.meta.veladaId;
+            delete m.meta.veladaName;
+            changed.push(m);
+          }
+        });
+
+        if (isEditingActive) {
+          activeVelada.name = finalName;
+          saveActiveVeladaLocal();
+        }
+
+        syncUpdatedVeladaMatchesToSheets(changed);
+        closeModal();
+        renderActiveTab();
+        showToast(
+          isEdit ? `Velada "${finalName}" actualizada` : `Velada "${finalName}" creada (${selectedIds.size}p)`,
+          'success'
+        );
+      },
+    });
+
+    openModal({
+      title: isEdit ? 'Editar Velada' : 'Nueva Velada',
+      subtitle: 'Agrupa partidas bajo un mismo evento (incluso tras medianoche)',
+      bodyHtml,
+      actions,
+    });
+
+    const bodyEl = document.getElementById('modal-body');
+    const nameInp = document.getElementById('ve-name-input');
+    const searchInp = document.getElementById('ve-search-input');
+
+    if (nameInp) {
+      nameInp.addEventListener('input', (e) => { veladaName = e.target.value; });
+    }
+    if (searchInp) {
+      searchInp.addEventListener('input', (e) => {
+        searchFilter = e.target.value;
+        const listEl = document.getElementById('velada-match-list');
+        if (listEl) listEl.innerHTML = buildChecklistHtml();
+      });
+    }
+
+    bodyEl.onclick = (e) => {
+      const btn = e.target.closest('[data-ve]');
+      if (!btn) return;
+      const act = btn.dataset.ve;
+      if (act === 'preset') {
+        veladaName = btn.dataset.val || '';
+        if (nameInp) nameInp.value = veladaName;
+      } else if (act === 'pick-day') {
+        const iso = btn.dataset.iso || '';
+        const list = dayBucketsMap.get(iso) || [];
+        const allPicked = list.every((m) => selectedIds.has(m.id));
+        list.forEach((m) => {
+          if (allPicked) selectedIds.delete(m.id);
+          else selectedIds.add(m.id);
+        });
+        if (!veladaName.trim()) {
+          veladaName = `Velada · ${formatSessionDateLabel(iso, { shortWeekday: true })}`;
+        }
+        renderModal();
+      } else if (act === 'toggle-match') {
+        const mid = btn.dataset.id;
+        if (selectedIds.has(mid)) selectedIds.delete(mid);
+        else selectedIds.add(mid);
+        const listEl = document.getElementById('velada-match-list');
+        if (listEl) listEl.innerHTML = buildChecklistHtml();
+        const cntEl = document.getElementById('ve-count-pill');
+        if (cntEl) cntEl.textContent = `${selectedIds.size} ${selectedIds.size === 1 ? 'seleccionada' : 'seleccionadas'}`;
+      }
+    };
+  };
+
+  renderModal();
+}
+
+function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, hideDate = false, showVeladaBadge = false } = {}) {
   const g = getGameById(m.gameId);
-  const outerCls = nestedInSession
+  const outerCls = nestedInGroup
     ? 'session-match-item overflow-hidden'
     : 'card-pro rounded-[22px] overflow-hidden anim-in';
 
@@ -1514,9 +1960,14 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInSession = false 
                 </div>
               </div>
               <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-inkMuted dark:text-white/60">
-                ${!nestedInSession
+                ${!hideDate
                   ? `<span class="font-semibold tabular-nums" style="white-space:nowrap;">${esc(formatDisplayDate(m.date, m.createdAtMs))}${m.duration ? ` · ${m.duration} min` : ''}</span>`
                   : (m.duration ? `<span class="font-semibold tabular-nums" style="white-space:nowrap;">${m.duration} min</span>` : '')}
+                ${showVeladaBadge && m.meta?.veladaId ? `
+                  <button type="button" data-action="edit-velada" data-velada-id="${esc(m.meta.veladaId)}" class="velada-tag-pill btn-tap">
+                    <span>🌙 ${esc(m.meta.veladaName || 'Velada')}</span>
+                  </button>
+                ` : ''}
                 ${m.extraLabel ? `<span class="px-2 py-0.5 rounded-lg bg-black/[0.045] dark:bg-white/[0.08] text-[10.5px] font-semibold text-inkMuted dark:text-white/70">${esc(m.extraLabel)}</span>` : ''}
               </div>
             </div>
@@ -1600,9 +2051,8 @@ function buildHistoryDynamicHtml() {
   const rawProfKey = normName(uiState.historyProfileKey);
   const isAllMode = !rawProfKey || rawProfKey === SHELF_HOME_KEY;
   const activePlayerKey = isAllMode ? null : rawProfKey;
-  const isSessionsMode = uiState.historyGroupMode !== 'flat';
+  const isGroupedMode = uiState.historyGroupMode !== 'flat';
 
-  // Base de partidas según modo: Casita (todas) o Jugador concreto (solo las que jugó)
   const playerBaseMatches = activePlayerKey
     ? matchHistory.filter((m) => (m.players || []).some((p) => normName(p.name) === activePlayerKey))
     : matchHistory;
@@ -1616,7 +2066,7 @@ function buildHistoryDynamicHtml() {
     if (uiState.historyFilterGame !== 'all' && m.gameId !== uiState.historyFilterGame) return false;
     if (uiState.historySearch.trim()) {
       const q = uiState.historySearch.trim().toLowerCase();
-      const blob = `${m.gameName} ${m.winnerLabel} ${m.extraLabel} ${m.notes} ${(m.players || []).map((p) => `${p.name} ${p.tag}`).join(' ')}`.toLowerCase();
+      const blob = `${m.gameName} ${m.winnerLabel} ${m.extraLabel} ${m.notes} ${m.meta?.veladaName || ''} ${(m.players || []).map((p) => `${p.name} ${p.tag}`).join(' ')}`.toLowerCase();
       if (!blob.includes(q)) return false;
     }
     return true;
@@ -1626,9 +2076,11 @@ function buildHistoryDynamicHtml() {
   const visibleSlice = filtered.slice(0, limit);
   const remaining = Math.max(0, filtered.length - visibleSlice.length);
 
-  const sessionGroupsAll = groupMatchesBySessionDate(filtered);
-  const multiSessionCount = sessionGroupsAll.filter((g) => g.matches.length >= 2).length;
-  const visibleGroups = groupMatchesBySessionDate(visibleSlice);
+  const allGroups = buildHistoryTimelineGroups(filtered);
+  const veladasCount = allGroups.filter((g) => g.kind === 'velada').length;
+  const multiDayCount = allGroups.filter((g) => g.kind === 'day' && g.matches.length >= 2).length;
+  const hasAnyGroups = veladasCount > 0 || multiDayCount > 0;
+  const visibleGroups = buildHistoryTimelineGroups(visibleSlice);
 
   const filterChips = usedGameIds.length > 0 ? `
     <div class="scroll-strip no-scrollbar">
@@ -1651,22 +2103,28 @@ function buildHistoryDynamicHtml() {
     </div>
   ` : '';
 
-  const modeToggleHtml = filtered.length > 0 && multiSessionCount > 0 ? `
+  const toolbarHtml = matchHistory.length > 0 ? `
     <div class="flex items-center justify-between gap-2 px-0.5">
-      <span class="text-[11px] font-bold text-inkMuted dark:text-white/55 tabular-nums truncate">
-        ${filtered.length} ${filtered.length === 1 ? 'partida' : 'partidas'} · ${multiSessionCount} ${multiSessionCount === 1 ? 'velada' : 'veladas'}
-      </span>
-      <div class="seg-control bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 shrink-0" data-seg-id="history-group-mode">
-        <span class="seg-thumb seg-thumb-pine"></span>
-        <button type="button" data-action="set-history-group-mode" data-val="sessions" data-seg-active="${isSessionsMode ? 'true' : 'false'}"
-          class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold ${isSessionsMode ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-          Veladas
-        </button>
-        <button type="button" data-action="set-history-group-mode" data-val="flat" data-seg-active="${!isSessionsMode ? 'true' : 'false'}"
-          class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold ${!isSessionsMode ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-          Lista
-        </button>
-      </div>
+      <button type="button" data-action="create-velada"
+        class="btn-tap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-pine dark:bg-emeraldBrand text-white text-[11px] font-extrabold shadow-xs shrink-0">
+        <svg class="w-3 h-3 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <span>+ Velada</span>
+        ${veladasCount > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-white/18 text-[9.5px] tabular-nums leading-none">${veladasCount}</span>` : ''}
+      </button>
+
+      ${hasAnyGroups ? `
+        <div class="seg-control bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 shrink-0" data-seg-id="history-group-mode">
+          <span class="seg-thumb seg-thumb-pine"></span>
+          <button type="button" data-action="set-history-group-mode" data-val="sessions" data-seg-active="${isGroupedMode ? 'true' : 'false'}"
+            class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold ${isGroupedMode ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
+            Días
+          </button>
+          <button type="button" data-action="set-history-group-mode" data-val="flat" data-seg-active="${!isGroupedMode ? 'true' : 'false'}"
+            class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold ${!isGroupedMode ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
+            Lista
+          </button>
+        </div>
+      ` : ''}
     </div>
   ` : '';
 
@@ -1679,7 +2137,6 @@ function buildHistoryDynamicHtml() {
     const displayName = rSt?.name || samplePlayer?.name || playerProfiles[activePlayerKey]?.name || activePlayerKey;
     const tierInfo = rSt ? getRatingTierInfo(rSt.points) : null;
 
-    // Métricas exactas en la vista/filtro actual
     let viewWins = 0;
     let viewNetDelta = 0;
     let viewRatedCount = 0;
@@ -1853,32 +2310,47 @@ function buildHistoryDynamicHtml() {
       `;
     };
 
-    const ledgerContentHtml = isSessionsMode
+    const calcPlayerGroupSummary = (matches) => {
+      let sWins = 0, sLosses = 0, sNet = 0, sRated = 0;
+      matches.forEach((m) => {
+        const me = (m.players || []).find((p) => normName(p.name) === activePlayerKey);
+        if (me?.winner) sWins += 1;
+        else sLosses += 1;
+        const ri = globalRatings.byMatch[m.id]?.[activePlayerKey];
+        if (ri) { sNet += ri.delta; sRated += 1; }
+      });
+      const sCls = sRated === 0 ? 'is-flat' : (sNet > 0 ? 'is-pos' : sNet < 0 ? 'is-neg' : 'is-flat');
+      const sTxt = sRated > 0 ? `${sNet > 0 ? '+' : ''}${sNet} pts` : `${matches.length}p`;
+      return { sWins, sLosses, sNet, sRated, sCls, sTxt };
+    };
+
+    const ledgerContentHtml = isGroupedMode
       ? visibleGroups.map((grp) => {
+          if (grp.kind === 'velada') {
+            const sm = calcPlayerGroupSummary(grp.matches);
+            return `
+              <div class="ledger-velada-sep">
+                <div class="flex items-center gap-1.5 min-w-0 text-[10.5px]">
+                  <span class="px-1.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-300/35 text-amber-200 text-[9px] font-extrabold uppercase tracking-wider shrink-0">Velada</span>
+                  <span class="font-extrabold text-white truncate">${esc(grp.name)}</span>
+                  <span class="font-semibold text-white/65 tabular-nums shrink-0">· ${sm.sWins}V–${sm.sLosses}D</span>
+                </div>
+                <span class="podium-delta ${sm.sCls} shrink-0">${esc(sm.sTxt)}</span>
+              </div>
+              ${grp.matches.map(renderLedgerRowHtml).join('')}
+            `;
+          }
           if (grp.matches.length < 2) {
             return renderLedgerRowHtml(grp.matches[0]);
           }
-          let sWins = 0;
-          let sLosses = 0;
-          let sNet = 0;
-          let sRated = 0;
-          grp.matches.forEach((m) => {
-            const me = (m.players || []).find((p) => normName(p.name) === activePlayerKey);
-            if (me?.winner) sWins += 1;
-            else sLosses += 1;
-            const ri = globalRatings.byMatch[m.id]?.[activePlayerKey];
-            if (ri) { sNet += ri.delta; sRated += 1; }
-          });
-          const sCls = sRated === 0 ? 'is-flat' : (sNet > 0 ? 'is-pos' : sNet < 0 ? 'is-neg' : 'is-flat');
-          const sTxt = sRated > 0 ? `${sNet > 0 ? '+' : ''}${sNet} pts` : `${grp.matches.length}p`;
+          const sm = calcPlayerGroupSummary(grp.matches);
           return `
             <div class="ledger-session-sep">
               <div class="flex items-center gap-1.5 min-w-0 text-[10.5px]">
-                <span class="px-1.5 py-0.5 rounded-md bg-pine dark:bg-emeraldBrand/25 text-white dark:text-emerald-300 text-[9px] font-extrabold uppercase tracking-wider shrink-0">Velada</span>
                 <span class="font-extrabold text-ink dark:text-white truncate">${esc(formatSessionDateLabel(grp.dateIso, { shortWeekday: true }))}</span>
-                <span class="font-semibold text-inkMuted dark:text-white/55 tabular-nums shrink-0">· ${sWins}V–${sLosses}D</span>
+                <span class="font-semibold text-inkMuted dark:text-white/55 tabular-nums shrink-0">· ${grp.matches.length}p · ${sm.sWins}V–${sm.sLosses}D</span>
               </div>
-              <span class="rating-delta-chip ${sCls} shrink-0">${esc(sTxt)}</span>
+              <span class="rating-delta-chip ${sm.sCls} shrink-0">${esc(sm.sTxt)}</span>
             </div>
             ${grp.matches.map(renderLedgerRowHtml).join('')}
           `;
@@ -1915,17 +2387,21 @@ function buildHistoryDynamicHtml() {
     return `
       ${playerHeroHtml}
       ${filterChips}
-      ${modeToggleHtml}
+      ${toolbarHtml}
       ${ledgerRowsHtml}
       ${loadMoreHtml}
     `;
   }
 
-  // ==================== VISTA INICIO (TODOS): VELADAS AGRUPADAS O LISTA PLANA ====================
-  const renderSessionGroupHtml = (grp) => {
-    const isCollapsed = Boolean(uiState.collapsedSessionDates?.[grp.dateIso]);
+  // ==================== VISTA INICIO (TODOS): VELADAS MANUALES + DÍAS DISCRETOS ====================
+  const renderManualVeladaCardHtml = (grp) => {
+    const isCollapsed = Boolean(uiState.collapsedVeladaIds?.[grp.id]);
+    const isLive = Boolean(activeVelada && activeVelada.id === grp.id);
     const totalMins = grp.matches.reduce((sum, m) => sum + (Number(m.duration) || 0), 0);
     const durText = formatSessionDuration(totalMins);
+    const dateSpan = formatVeladaDateSpan(grp.matches);
+    const uniquePlayers = new Set();
+    grp.matches.forEach((m) => (m.players || []).forEach((p) => { const k = normName(p.name); if (k) uniquePlayers.add(k); }));
     const mvp = computeSessionMvp(grp.matches);
 
     let mvpHtml = '';
@@ -1968,36 +2444,73 @@ function buildHistoryDynamicHtml() {
 
     return `
       <section class="session-group-card anim-in">
-        <button type="button" data-action="toggle-session-collapse" data-date="${esc(grp.dateIso)}" class="session-hdr-btn btn-tap">
-          <div class="flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <span class="px-1.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-300/35 text-[9px] font-extrabold uppercase tracking-[0.12em] text-amber-200 shrink-0">
-                  Velada
-                </span>
-                <span class="font-display text-sm font-extrabold text-white truncate">
-                  ${esc(formatSessionDateLabel(grp.dateIso))}
-                </span>
-              </div>
-              <div class="text-[11px] font-semibold text-white/70 tabular-nums mt-1">
-                ${grp.matches.length} partidas${durText ? ` · ${durText}` : ''}
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              ${mvpHtml}
-              <span class="w-7 h-7 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white/80 shrink-0">
-                <svg class="w-3.5 h-3.5 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${isCollapsed ? '0deg' : '180deg'});">
-                  <path d="m6 9 6 6 6-6"/>
-                </svg>
+        <div class="velada-hdr-wrap">
+          <button type="button" data-action="toggle-velada-collapse" data-velada-id="${esc(grp.id)}" class="velada-hdr-main btn-tap">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-300/35 text-[9px] font-extrabold uppercase tracking-[0.12em] text-amber-200 shrink-0">
+                ${isLive ? `<span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>` : ''}
+                <span>Velada</span>
               </span>
+              <span class="font-display text-sm font-extrabold text-white truncate">${esc(grp.name)}</span>
             </div>
+            <div class="text-[11px] font-semibold text-white/70 tabular-nums mt-1 truncate">
+              ${esc(dateSpan)} · ${grp.matches.length} ${grp.matches.length === 1 ? 'partida' : 'partidas'}${durText ? ` · ${durText}` : ''}${uniquePlayers.size >= 3 ? ` · ${uniquePlayers.size} jug.` : ''}
+            </div>
+            ${collapsedGamesPreview}
+          </button>
+
+          <div class="velada-hdr-actions">
+            ${mvpHtml}
+            <button type="button" data-action="edit-velada" data-velada-id="${esc(grp.id)}"
+              class="btn-tap w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/85 shrink-0"
+              title="Editar velada" aria-label="Editar velada">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            </button>
+            <button type="button" data-action="toggle-velada-collapse" data-velada-id="${esc(grp.id)}"
+              class="btn-tap w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/80 shrink-0"
+              aria-label="Desplegar o plegar velada">
+              <svg class="w-3.5 h-3.5 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${isCollapsed ? '0deg' : '180deg'});">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </button>
           </div>
-          ${collapsedGamesPreview}
-        </button>
+        </div>
 
         ${!isCollapsed ? `
           <div class="session-body space-y-2">
-            ${grp.matches.map((m) => renderHistoryMatchCardHtml(m, globalRatings, { nestedInSession: true })).join('')}
+            ${grp.matches.map((m) => renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup: true, hideDate: false, showVeladaBadge: false })).join('')}
+          </div>
+        ` : ''}
+      </section>
+    `;
+  };
+
+  const renderDaySessionCardHtml = (grp) => {
+    const isCollapsed = Boolean(uiState.collapsedSessionDates?.[grp.dateIso]);
+    const totalMins = grp.matches.reduce((sum, m) => sum + (Number(m.duration) || 0), 0);
+    const durText = formatSessionDuration(totalMins);
+
+    return `
+      <section class="day-session-card anim-in">
+        <button type="button" data-action="toggle-session-collapse" data-date="${esc(grp.dateIso)}"
+          class="day-session-hdr btn-tap ${isCollapsed ? 'is-collapsed' : ''}">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full bg-emeraldBrand shrink-0"></span>
+            <span class="font-display text-xs font-extrabold text-ink dark:text-white truncate">
+              ${esc(formatSessionDateLabel(grp.dateIso))}
+            </span>
+            <span class="text-[11px] font-semibold text-inkMuted dark:text-white/55 tabular-nums shrink-0">
+              · ${grp.matches.length} partidas${durText ? ` · ${durText}` : ''}
+            </span>
+          </div>
+          <svg class="w-3.5 h-3.5 text-inkMuted dark:text-white/50 shrink-0 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${isCollapsed ? '0deg' : '180deg'});">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+
+        ${!isCollapsed ? `
+          <div class="day-session-body space-y-2">
+            ${grp.matches.map((m) => renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup: true, hideDate: true, showVeladaBadge: false })).join('')}
           </div>
         ` : ''}
       </section>
@@ -2005,13 +2518,13 @@ function buildHistoryDynamicHtml() {
   };
 
   const cardsHtml = visibleSlice.length > 0
-    ? (isSessionsMode
-        ? visibleGroups.map((grp) =>
-            grp.matches.length >= 2
-              ? renderSessionGroupHtml(grp)
-              : renderHistoryMatchCardHtml(grp.matches[0], globalRatings, { nestedInSession: false })
-          ).join('')
-        : visibleSlice.map((m) => renderHistoryMatchCardHtml(m, globalRatings, { nestedInSession: false })).join(''))
+    ? (isGroupedMode
+        ? visibleGroups.map((grp) => {
+            if (grp.kind === 'velada') return renderManualVeladaCardHtml(grp);
+            if (grp.matches.length >= 2) return renderDaySessionCardHtml(grp);
+            return renderHistoryMatchCardHtml(grp.matches[0], globalRatings, { nestedInGroup: false, hideDate: false, showVeladaBadge: false });
+          }).join('')
+        : visibleSlice.map((m) => renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup: false, hideDate: false, showVeladaBadge: true })).join(''))
     : `
       <div class="card-pro rounded-[26px] border-dashed p-9 text-center anim-in">
         <div class="w-12 h-12 mx-auto rounded-2xl bg-canvas dark:bg-surfaceDarkAlt flex items-center justify-center text-inkMuted dark:text-white/50 mb-3">
@@ -2036,7 +2549,7 @@ function buildHistoryDynamicHtml() {
 
   return `
     ${filterChips}
-    ${modeToggleHtml}
+    ${toolbarHtml}
     <div class="space-y-3 stagger-list">${cardsHtml}</div>
     ${loadMoreHtml}
   `;
@@ -2126,7 +2639,7 @@ function renderHistoryTab() {
     ${matchHistory.length > 0 ? `
       <div class="relative">
         <svg class="w-4 h-4 text-inkMuted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="history-search-input" type="search" value="${esc(uiState.historySearch)}" placeholder="${isHistHome ? 'Buscar por jugador, juego, corporación, nota...' : 'Filtrar partidas por juego, rival o nota...'}"
+        <input id="history-search-input" type="search" value="${esc(uiState.historySearch)}" placeholder="${isHistHome ? 'Buscar por jugador, juego, velada, nota...' : 'Filtrar partidas por juego, rival, velada...'}"
           class="w-full h-11 pl-10 pr-4 card-pro focus:border-emeraldBrand rounded-2xl text-xs sm:text-sm text-ink dark:text-white outline-none" />
       </div>
     ` : ''}
@@ -4142,6 +4655,10 @@ function startEditingMatch(matchId) {
   draft.duration = Number(m.duration) || g.defaultDuration || 30;
   draft.notes = m.notes || '';
 
+  if (m.meta?.veladaId) {
+    draft.veladaId = String(m.meta.veladaId);
+    draft.veladaName = String(m.meta.veladaName || 'Velada');
+  }
   if (m.meta?.playMode) draft.playMode = m.meta.playMode;
   if (m.meta?.boardSide) draft.harmoniesSide = m.meta.boardSide;
   if (m.meta?.spirit !== undefined) draft.harmoniesSpirit = Boolean(m.meta.spirit);
@@ -4868,6 +5385,31 @@ function bindGlobalEvents() {
           uiState.collapsedSessionDates[dtIso] = !uiState.collapsedSessionDates[dtIso];
           updateHistoryDynamicRegion();
         }
+        break;
+      }
+      case 'toggle-velada-collapse': {
+        const vId = el.dataset.veladaId || '';
+        if (vId) {
+          if (!uiState.collapsedVeladaIds) uiState.collapsedVeladaIds = {};
+          uiState.collapsedVeladaIds[vId] = !uiState.collapsedVeladaIds[vId];
+          updateHistoryDynamicRegion();
+        }
+        break;
+      }
+      case 'start-velada': {
+        openStartVeladaModal();
+        break;
+      }
+      case 'finish-velada': {
+        finishActiveVelada();
+        break;
+      }
+      case 'create-velada': {
+        openVeladaEditorModal(null);
+        break;
+      }
+      case 'edit-velada': {
+        openVeladaEditorModal(el.dataset.veladaId || null);
         break;
       }
       case 'load-more-history': {

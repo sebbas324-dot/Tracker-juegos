@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v5.1';
+const APP_VERSION = 'v5.1.1';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -25,6 +25,7 @@ const KEYS = {
   PLAYER_PROFILES: 'ludoteca_player_profiles_v1',
   CATALOG_META: 'ludoteca_catalog_meta_v1',
   SHELF_PROFILE: 'ludoteca_shelf_profile_v1',
+  ACTIVE_VELADA: 'ludoteca_active_velada_v1',
 };
 
 // =========================================================================
@@ -665,6 +666,7 @@ let matchHistory = [];
 let frequentPlayers = [];
 let playerProfiles = {}; // { [nameLower]: { name, color, initials } }
 let pendingDeletes = [];
+let activeVelada = null; // { id, name, startedAtMs }
 
 const PLAYER_AVATAR_COLORS = [
   '#227554', '#D48A17', '#2563EB', '#D04E36', '#7C3AED',
@@ -687,8 +689,9 @@ let uiState = {
   historySearch: '',
   historyLimit: 30,
   expandedHistoryLedgerId: null,
-  historyGroupMode: 'sessions', // 'sessions' | 'flat'
+  historyGroupMode: 'sessions', // 'sessions' (Días + Veladas) | 'flat' (Lista)
   collapsedSessionDates: {},
+  collapsedVeladaIds: {},
   statsFilterGame: 'all',
   statsSubTab: 'overview', // 'overview' | 'ranking' | 'badges'
   statsSubTabDir: '',
@@ -796,6 +799,8 @@ function createEmptyDraft(gameId = 'harmonies') {
     manualDateOverride: false,
     duration: g.defaultDuration || 30,
     notes: '',
+    veladaId: '',
+    veladaName: '',
     // Extras por juego
     harmoniesSide: 'A',
     harmoniesSpirit: false,
@@ -2008,6 +2013,22 @@ function loadLocalData() {
   }
 
   try {
+    const rawVel = localStorage.getItem(KEYS.ACTIVE_VELADA);
+    const parsedVel = rawVel ? JSON.parse(rawVel) : null;
+    if (parsedVel && parsedVel.id && parsedVel.name) {
+      activeVelada = {
+        id: String(parsedVel.id),
+        name: String(parsedVel.name),
+        startedAtMs: Number(parsedVel.startedAtMs) || Date.now(),
+      };
+    } else {
+      activeVelada = null;
+    }
+  } catch (e) {
+    activeVelada = null;
+  }
+
+  try {
     const rawTimer = localStorage.getItem(KEYS.TIMER);
     if (rawTimer) {
       const parsedT = JSON.parse(rawTimer);
@@ -2747,6 +2768,16 @@ function openPlayerProfilesModal() {
 
 function savePendingDeletesLocal() {
   try { localStorage.setItem(KEYS.PENDING_DELETES, JSON.stringify(pendingDeletes)); } catch (e) {}
+}
+
+function saveActiveVeladaLocal() {
+  try {
+    if (activeVelada && activeVelada.id) {
+      localStorage.setItem(KEYS.ACTIVE_VELADA, JSON.stringify(activeVelada));
+    } else {
+      localStorage.removeItem(KEYS.ACTIVE_VELADA);
+    }
+  } catch (e) {}
 }
 
 function saveTimerLocal() {
