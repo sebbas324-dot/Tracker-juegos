@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v51 (Fase 2: Cierre de Partida + Veladas)
-const CACHE_NAME = 'ludoteca-offline-v51';
+// Ludoteca — Service Worker Offline v52 (Veladas manuales + Sesiones de día)
+const CACHE_NAME = 'ludoteca-offline-v52';
 const PRECACHE_URLS = [
   './',
   './index.html',

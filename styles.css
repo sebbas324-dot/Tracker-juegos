@@ -3837,3 +3837,174 @@ html.dark .ledger-session-sep {
   background: linear-gradient(90deg, rgba(52, 211, 153, 0.10) 0%, rgba(251, 191, 36, 0.09) 100%);
   border-color: rgba(255, 255, 255, 0.08);
 }
+
+/* === Ludoteca v5.1.1 — Veladas Manuales & Sesiones de Día Discretas === */
+.velada-live-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  padding: 0.72rem 0.85rem;
+  background:
+    radial-gradient(ellipse 68% 120% at 6% 0%, rgba(34, 117, 84, 0.34) 0%, transparent 65%),
+    radial-gradient(ellipse 58% 120% at 96% 100%, rgba(245, 158, 11, 0.24) 0%, transparent 65%),
+    linear-gradient(135deg, #0D201A 0%, #142E25 56%, #241B0D 100%);
+  border: 1px solid rgba(252, 211, 77, 0.32);
+  color: #FFFFFF;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 10px 24px -12px rgba(8, 20, 16, 0.52);
+}
+.velada-hdr-wrap {
+  display: flex;
+  align-items: stretch;
+  background:
+    radial-gradient(ellipse 64% 110% at 8% 0%, rgba(34, 117, 84, 0.28) 0%, transparent 65%),
+    radial-gradient(ellipse 52% 110% at 94% 100%, rgba(212, 138, 23, 0.20) 0%, transparent 64%),
+    linear-gradient(135deg, #0D201A 0%, #142D24 58%, #241B0D 100%);
+  color: #FFFFFF;
+}
+html.dark .velada-hdr-wrap {
+  background:
+    radial-gradient(ellipse 64% 110% at 8% 0%, rgba(34, 117, 84, 0.22) 0%, transparent 65%),
+    radial-gradient(ellipse 52% 110% at 94% 100%, rgba(212, 138, 23, 0.16) 0%, transparent 64%),
+    linear-gradient(135deg, #091511 0%, #10241D 58%, #1C150A 100%);
+}
+.velada-hdr-main {
+  flex: 1 1 0%;
+  min-width: 0;
+  text-align: left;
+  padding: 0.85rem 0.5rem 0.85rem 0.95rem;
+  display: block;
+}
+.velada-hdr-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.65rem 0.78rem 0.65rem 0.2rem;
+  flex-shrink: 0;
+}
+
+/* Sesiones de día normales (discretas, ligeras, sin quitar protagonismo a las Veladas) */
+.day-session-card {
+  border-radius: 22px;
+  overflow: hidden;
+  background-color: rgba(255, 255, 255, 0.76);
+  border: 1px solid rgba(20, 36, 30, 0.08);
+  box-shadow: 0 2px 8px -4px rgba(18, 36, 30, 0.08);
+}
+html.dark .day-session-card {
+  background-color: rgba(17, 26, 23, 0.76);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+.day-session-hdr {
+  width: 100%;
+  text-align: left;
+  padding: 0.62rem 0.88rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background-color: rgba(244, 240, 232, 0.68);
+  border-bottom: 1px solid rgba(20, 36, 30, 0.055);
+  transition: background-color 0.15s ease;
+}
+.day-session-hdr.is-collapsed {
+  border-bottom-color: transparent;
+}
+.day-session-hdr:hover {
+  background-color: rgba(244, 240, 232, 0.95);
+}
+html.dark .day-session-hdr {
+  background-color: rgba(255, 255, 255, 0.035);
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+html.dark .day-session-hdr:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+.day-session-body {
+  padding: 0.45rem 0.5rem 0.5rem;
+}
+
+/* Separador de Velada manual en vista individual */
+.ledger-velada-sep {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  margin-bottom: 0.18rem;
+  padding: 0.44rem 0.68rem;
+  border-radius: 0.85rem;
+  background: linear-gradient(125deg, #10251E 0%, #17352B 58%, #2B200E 100%);
+  border: 1px solid rgba(252, 211, 77, 0.30);
+  color: #FFFFFF;
+}
+.ledger-velada-sep:first-child {
+  margin-top: 0.25rem;
+}
+
+/* Checklist de partidas dentro del modal Crear/Editar Velada */
+.velada-pick-row {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.55rem 0.68rem;
+  border-radius: 0.95rem;
+  border: 1px solid rgba(20, 36, 30, 0.08);
+  background-color: #FFFFFF;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+html.dark .velada-pick-row {
+  background-color: #1A2622;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+.velada-pick-row.is-checked {
+  background: linear-gradient(95deg, rgba(34, 117, 84, 0.10) 0%, rgba(254, 243, 199, 0.36) 100%);
+  border-color: rgba(34, 117, 84, 0.40);
+}
+html.dark .velada-pick-row.is-checked {
+  background: linear-gradient(95deg, rgba(52, 211, 153, 0.14) 0%, rgba(245, 158, 11, 0.09) 100%);
+  border-color: rgba(52, 211, 153, 0.38);
+}
+.velada-check-box {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.45rem;
+  border: 1.5px solid rgba(20, 36, 30, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.14s ease;
+}
+html.dark .velada-check-box {
+  border-color: rgba(255, 255, 255, 0.24);
+}
+.velada-pick-row.is-checked .velada-check-box {
+  background-color: #227554;
+  border-color: #227554;
+  color: #FFFFFF;
+}
+.velada-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(16, 37, 30, 0.90), rgba(146, 64, 14, 0.85));
+  color: #FDE68A;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.bg-pine\/8 { background-color: rgba(18, 36, 30, 0.08); }
+.border-pine\/20 { border-color: rgba(18, 36, 30, 0.20); }
+html.dark .dark\:border-emerald-400\/30 { border-color: rgba(52, 211, 153, 0.30); }
+html.dark .dark\:bg-emeraldBrand\/18 { background-color: rgba(34, 117, 84, 0.18); }
+.max-h-\[250px\] { max-height: 250px; }
+.max-w-\[92px\] { max-width: 92px; }
+.max-w-\[160px\] { max-width: 160px; }
+.bg-black\/28 { background-color: rgba(0, 0, 0, 0.28); }
