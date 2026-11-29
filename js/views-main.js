@@ -782,6 +782,7 @@ function bindGlobalEvents() {
       }
       case 'filter-stats-game': {
         uiState.statsFilterGame = el.dataset.val;
+        uiState.vsWaveFocusId = '';
         ensureStatsAndRun('renderStatsTab');
         break;
       }
@@ -808,6 +809,22 @@ function bindGlobalEvents() {
       }
       case 'jump-stats-hero': {
         ensureStatsAndRun('jumpStatsHeroDeck', Number(el.dataset.idx) || 0);
+        break;
+      }
+      case 'step-vs-hero': {
+        ensureStatsAndRun('stepVsHeroSlide', Number(el.dataset.delta) || 1);
+        break;
+      }
+      case 'jump-vs-hero': {
+        ensureStatsAndRun('jumpVsHeroSlide', Number(el.dataset.idx) || 0);
+        break;
+      }
+      case 'set-vs-wave-metric': {
+        ensureStatsAndRun('setVsWaveMetric', el.dataset.val || 'wins');
+        break;
+      }
+      case 'select-vs-wave-seg': {
+        ensureStatsAndRun('toggleVsWaveFocus', el.dataset.segId || '');
         break;
       }
       case 'step-trophy-slide': {
@@ -854,6 +871,9 @@ function bindGlobalEvents() {
         uiState.statsPlayerMode = 'all';
         uiState.statsPlayerA = '';
         uiState.statsPlayerB = '';
+        uiState.vsHeroSlide = 0;
+        uiState.vsHeroDir = '';
+        uiState.vsWaveFocusId = '';
         uiState.trophyHallSlide = 0;
         uiState.trophyHallDir = '';
         ensureStatsAndRun('renderStatsTab');

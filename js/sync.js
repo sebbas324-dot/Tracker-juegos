@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v54 (v5.3: Rango de Mesa, Stats limpio, Modales con Volver y Apps Script v2.2)
-const CACHE_NAME = 'ludoteca-offline-v54';
+  return `// Ludoteca — Service Worker Offline v55 (v5.4: Onda Neón Interactiva en Cara a Cara VS)
+const CACHE_NAME = 'ludoteca-offline-v55';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1228,6 +1228,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v5.4',
+    date: 'Nov 2026',
+    headline: 'Onda Neón interactiva deslizable en Cara a Cara (VS)',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Onda del Duelo neón en Cara a Cara', desc: 'Desliza la ficha principal del Cara a Cara (VS) para ver el dominio de cada jugador en una onda luminosa con línea de mayoría central y columnas desglosadas debajo.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Métricas intercambiables (Victorias, Elo y Peso)', desc: 'En vista global alterna en 1 toque entre Victorias por juego, Impacto Elo entre ambos y Peso (Estrategia, Medio y Ligero); en 1 juego concreto las métricas se adaptan solas a tus datos reales (Cómo gana, Margen, Puntos, Meses o Mesa).' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Paleta neón derivada e interactividad al toque', desc: 'Cada jugador despliega su propia gama neón sincronizada entre la onda y sus filas inferiores; toca cualquier fila o tramo luminoso para aislarlo y ver el balance exacto.' },
+    ],
+  },
   {
     version: 'v5.3',
     date: 'Nov 2026',

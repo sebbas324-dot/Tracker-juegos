@@ -2705,7 +2705,980 @@ function computeVsDuelSummary(subset, pCtx) {
   };
 }
 
-function renderVsDuelCardHtml(vs, pCtx, gameObj) {
+
+// =========================================================================
+// ONDA NEÓN INTERACTIVA EN CARA A CARA (v5.4)
+// =========================================================================
+const VS_WAVE_BEZIER_SEGS = [
+  [[10, 42], [28, 72], [48, 72], [70, 44]],
+  [[70, 44], [92, 16], [118, 16], [142, 44]],
+  [[142, 44], [166, 72], [194, 72], [218, 44]],
+  [[218, 44], [242, 16], [268, 16], [290, 44]],
+  [[290, 44], [312, 72], [332, 72], [350, 42]],
+];
+
+let _vsWaveCurveCache = null;
+function getVsWaveCurveTable() {
+  if (_vsWaveCurveCache) return _vsWaveCurveCache;
+  const pts = [];
+  const cum = [0];
+  const stepsPerSeg = 44;
+  VS_WAVE_BEZIER_SEGS.forEach(([p0, p1, p2, p3], sIdx) => {
+    for (let k = 0; k <= stepsPerSeg; k++) {
+      if (sIdx > 0 && k === 0) continue;
+      const t = k / stepsPerSeg;
+      const u = 1 - t;
+      const x = u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0];
+      const y = u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1];
+      if (pts.length > 0) {
+        const prev = pts[pts.length - 1];
+        cum.push(cum[cum.length - 1] + Math.hypot(x - prev.x, y - prev.y));
+      }
+      pts.push({ x, y });
+    }
+  });
+  const totalLen = cum[cum.length - 1] || 1;
+  _vsWaveCurveCache = { pts, cum, totalLen };
+  return _vsWaveCurveCache;
+}
+
+function sampleVsWavePointAt(pct) {
+  const { pts, cum, totalLen } = getVsWaveCurveTable();
+  const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+  const target = (clamped / 100) * totalLen;
+  for (let i = 1; i < cum.length; i++) {
+    if (cum[i] >= target) {
+      const span = Math.max(1e-6, cum[i] - cum[i - 1]);
+      const f = (target - cum[i - 1]) / span;
+      return {
+        x: Number((pts[i - 1].x + f * (pts[i].x - pts[i - 1].x)).toFixed(2)),
+        y: Number((pts[i - 1].y + f * (pts[i].y - pts[i - 1].y)).toFixed(2)),
+      };
+    }
+  }
+  const last = pts[pts.length - 1];
+  return { x: Number(last.x.toFixed(2)), y: Number(last.y.toFixed(2)) };
+}
+
+function buildVsWaveSubpath(startPct, endPct) {
+  const s = Math.max(0, Math.min(100, Number(startPct) || 0));
+  const e = Math.max(s, Math.min(100, Number(endPct) || 0));
+  if (e - s < 0.08) return '';
+  const { pts, cum, totalLen } = getVsWaveCurveTable();
+  const dStart = (s / 100) * totalLen;
+  const dEnd = (e / 100) * totalLen;
+  const out = [sampleVsWavePointAt(s)];
+  for (let i = 1; i < pts.length - 1; i++) {
+    if (cum[i] > dStart && cum[i] < dEnd) {
+      out.push({ x: Number(pts[i].x.toFixed(2)), y: Number(pts[i].y.toFixed(2)) });
+    }
+  }
+  out.push(sampleVsWavePointAt(e));
+  return out.map((pt, idx) => `${idx === 0 ? 'M' : 'L'}${pt.x},${pt.y}`).join(' ');
+}
+
+function hexToHslTuple(hex) {
+  const clean = String(hex || '#227554').trim().replace('#', '');
+  if (!/^[0-9a-f]{6}$/i.test(clean)) return { h: 155, s: 65, l: 45 };
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+    else if (max === g) h = ((b - r) / d + 2) * 60;
+    else h = ((r - g) / d + 4) * 60;
+  }
+  return { h, s: s * 100, l: l * 100 };
+}
+
+function hslToHexColor(h, s, l) {
+  const hue = ((h % 360) + 360) % 360;
+  const sat = Math.max(0, Math.min(100, s)) / 100;
+  const lit = Math.max(0, Math.min(100, l)) / 100;
+  const c = (1 - Math.abs(2 * lit - 1)) * sat;
+  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const m = lit - c / 2;
+  let r1 = 0, g1 = 0, b1 = 0;
+  if (hue < 60) { r1 = c; g1 = x; }
+  else if (hue < 120) { r1 = x; g1 = c; }
+  else if (hue < 180) { g1 = c; b1 = x; }
+  else if (hue < 240) { g1 = x; b1 = c; }
+  else if (hue < 300) { r1 = x; b1 = c; }
+  else { r1 = c; b1 = x; }
+  const toHex = (v) => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+  return `#${toHex(r1)}${toHex(g1)}${toHex(b1)}`;
+}
+
+function buildVsNeonPalettes(baseHexA, baseHexB, countA, countB) {
+  const hslA = hexToHslTuple(baseHexA);
+  const hslB = hexToHslTuple(baseHexB);
+  let hA = hslA.h;
+  let hB = hslB.h;
+
+  // Si ambos colores están demasiado cerca en el círculo cromático, los separa suavemente
+  let diff = ((hB - hA + 540) % 360) - 180; // -180..180
+  if (Math.abs(diff) < 44) {
+    const pushDir = diff >= 0 ? 1 : -1;
+    hA = (hA - pushDir * 24 + 360) % 360;
+    hB = (hB + pushDir * 24 + 360) % 360;
+    diff = ((hB - hA + 540) % 360) - 180;
+  }
+
+  // Cada bando deriva sus tonos alejándose ligeramente del rival para mantener lectura cristalina
+  const awayA = diff >= 0 ? -1 : 1;
+  const awayB = -awayA;
+  const shifts = [
+    { dh: 0,  s: 95, l: 61 },
+    { dh: 18, s: 92, l: 66 },
+    { dh: -14, s: 88, l: 56 },
+    { dh: 34, s: 86, l: 68 },
+    { dh: -26, s: 78, l: 64 },
+    { dh: 46, s: 80, l: 71 },
+  ];
+
+  const buildSide = (baseH, awayDir, count) => {
+    const out = [];
+    for (let i = 0; i < Math.max(1, count); i++) {
+      const sh = shifts[i % shifts.length];
+      out.push(hslToHexColor(baseH + awayDir * sh.dh, sh.s, sh.l));
+    }
+    return out;
+  };
+
+  return {
+    left: buildSide(hA, awayA, countA),
+    right: buildSide(hB, awayB, countB),
+    mainA: hslToHexColor(hA, 94, 64),
+    mainB: hslToHexColor(hB, 94, 64),
+  };
+}
+
+// Calcula el intercambio exacto de puntos Elo entre A y B en cada partida compartida (misma fórmula que computeRatingSystem)
+function computePairwiseEloBetweenPlayers(targetMatchIdsSet, keyA, keyB) {
+  const START_PTS = 500;
+  const K_BASE = 32;
+  const SCALE = 400;
+  const MIN_PTS = 0;
+  const MAX_PTS = 1000;
+  const chrono = [...(matchHistory || [])].sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
+  const ptsByKey = {};
+  const byGame = {};
+
+  chrono.forEach((m) => {
+    const scoringType = getMatchScoringType(m);
+    if (scoringType === 'coop') return;
+    const rawPlayers = Array.isArray(m.players) ? m.players : [];
+    const seen = new Set();
+    const participants = [];
+    rawPlayers.forEach((p) => {
+      const clean = String(p.name || '').trim();
+      const k = normName(clean);
+      if (!k || seen.has(k)) return;
+      seen.add(k);
+      participants.push({
+        key: k,
+        name: clean,
+        score: (p.score !== null && p.score !== undefined && p.score !== '' && !isNaN(p.score)) ? Number(p.score) : null,
+        rank: Number(p.rank) || 99,
+        winner: Boolean(p.winner),
+      });
+    });
+    if (participants.length < 2) return;
+
+    const g = getGameById(m.gameId);
+    const weightInfo = getGameWeightInfo(g);
+    const N = participants.length;
+    const isPoints = scoringType === 'points';
+    const isLowestWins = Boolean(g.lowestWins);
+    const isSpecial = isFourMermaidsMatch(m);
+
+    const beforeMap = {};
+    const deltaMap = {};
+    participants.forEach((p) => {
+      if (ptsByKey[p.key] === undefined) ptsByKey[p.key] = START_PTS;
+      beforeMap[p.key] = ptsByKey[p.key];
+      deltaMap[p.key] = 0;
+    });
+
+    for (let i = 0; i < N; i++) {
+      for (let j = i + 1; j < N; j++) {
+        const pi = participants[i];
+        const pj = participants[j];
+        let sI = null;
+        let marginMult = 1.0;
+
+        if (pi.winner !== pj.winner) {
+          sI = pi.winner ? 1 : 0;
+          if (isPoints && !isSpecial && pi.score !== null && pj.score !== null && pi.score !== pj.score) {
+            const agrees = isLowestWins
+              ? (pi.winner ? pi.score < pj.score : pj.score < pi.score)
+              : (pi.winner ? pi.score > pj.score : pj.score > pi.score);
+            if (agrees) {
+              const relDiff = Math.min(1, Math.abs(pi.score - pj.score) / Math.max(Math.abs(pi.score), Math.abs(pj.score), 10));
+              marginMult = 0.75 + 0.50 * Math.min(1, relDiff / 0.40);
+            }
+          }
+        } else if (isPoints && !isSpecial && pi.score !== null && pj.score !== null && pi.score !== pj.score) {
+          sI = (isLowestWins ? pi.score < pj.score : pi.score > pj.score) ? 1 : 0;
+          const relDiff = Math.min(1, Math.abs(pi.score - pj.score) / Math.max(Math.abs(pi.score), Math.abs(pj.score), 10));
+          marginMult = 0.75 + 0.50 * Math.min(1, relDiff / 0.40);
+        } else if (pi.rank !== pj.rank) {
+          sI = pi.rank < pj.rank ? 1 : 0;
+        } else if (!pi.winner && !pj.winner && (scoringType === 'winner_only' || isSpecial)) {
+          continue;
+        } else {
+          sI = 0.5;
+        }
+
+        const rI = beforeMap[pi.key];
+        const rJ = beforeMap[pj.key];
+        const eI = 1 / (1 + Math.pow(10, (rJ - rI) / SCALE));
+        const pairDelta = (K_BASE / (N - 1)) * weightInfo.mult * marginMult * (sI - eI);
+        deltaMap[pi.key] += pairDelta;
+        deltaMap[pj.key] -= pairDelta;
+
+        // Registra el intercambio directo A ↔ B si esta partida entra en el subconjunto
+        if (targetMatchIdsSet.has(m.id)) {
+          const isPairAB = (pi.key === keyA && pj.key === keyB) || (pi.key === keyB && pj.key === keyA);
+          if (isPairAB) {
+            const deltaForA = pi.key === keyA ? pairDelta : -pairDelta;
+            if (!byGame[m.gameId]) {
+              byGame[m.gameId] = {
+                gameId: m.gameId,
+                gameName: m.gameName || g.name,
+                weightLabel: weightInfo.label,
+                weightHint: weightInfo.hint,
+                gainA: 0,
+                gainB: 0,
+                netA: 0,
+                duels: 0,
+              };
+            }
+            const bucket = byGame[m.gameId];
+            bucket.duels += 1;
+            bucket.netA += deltaForA;
+            if (deltaForA > 0) bucket.gainA += deltaForA;
+            else if (deltaForA < 0) bucket.gainB += Math.abs(deltaForA);
+          }
+        }
+      }
+    }
+
+    participants.forEach((p) => {
+      ptsByKey[p.key] = Math.max(MIN_PTS, Math.min(MAX_PTS, beforeMap[p.key] + Math.round(deltaMap[p.key])));
+    });
+  });
+
+  return byGame;
+}
+
+function capVsWaveSideItems(items, maxVisible = 5) {
+  const clean = (items || []).filter((it) => it.value > 0).sort((a, b) => (b.value - a.value) || a.label.localeCompare(b.label, 'es'));
+  if (clean.length <= maxVisible) return clean;
+  const top = clean.slice(0, maxVisible - 1);
+  const rest = clean.slice(maxVisible - 1);
+  const restVal = rest.reduce((s, x) => s + x.value, 0);
+  const restNames = rest.slice(0, 3).map((x) => x.label).join(', ');
+  top.push({
+    key: `other_${rest.length}`,
+    label: `Otros (${rest.length})`,
+    value: restVal,
+    badge: rest[0]?.badgePrefix ? `${rest[0].badgePrefix}${Math.round(restVal)}` : String(Math.round(restVal)),
+    detail: `Otros ${rest.length}: ${restNames}${rest.length > 3 ? '…' : ''}`,
+    isOther: true,
+  });
+  return top;
+}
+
+function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
+  const keyA = pCtx.keyA;
+  const keyB = pCtx.keyB;
+  const nameA = pCtx.playerA;
+  const nameB = pCtx.playerB;
+
+  const sharedComp = [];
+  (subset || []).forEach((m) => {
+    if (getMatchScoringType(m) === 'coop') return;
+    const h2h = evaluateHeadToHeadMatch(m, keyA, keyB);
+    if (!h2h || h2h.kind !== 'duel') return;
+    if (h2h.outcome === 'A' || h2h.outcome === 'B' || h2h.outcome === 'tie') {
+      sharedComp.push({ match: m, h2h });
+    }
+  });
+
+  if (sharedComp.length === 0) return null;
+
+  const decidedComp = sharedComp.filter((x) => x.h2h.outcome === 'A' || x.h2h.outcome === 'B');
+  const buildResult = ({ metricId, metricsList, leftItemsRaw, rightItemsRaw, unitShort, majorityMode = 'wins', caption = '' }) => {
+    const leftCapped = capVsWaveSideItems(leftItemsRaw, 5);
+    const rightCapped = capVsWaveSideItems(rightItemsRaw, 5);
+    const leftTotal = leftCapped.reduce((s, x) => s + x.value, 0);
+    const rightTotal = rightCapped.reduce((s, x) => s + x.value, 0);
+    const grandTotal = leftTotal + rightTotal;
+    if (grandTotal <= 0) return null;
+
+    const leftPct = Math.round((leftTotal / grandTotal) * 100);
+    const rightPct = 100 - leftPct;
+    const exactLeftPct = (leftTotal / grandTotal) * 100;
+
+    const profA = getPlayerProfile(nameA);
+    const profB = getPlayerProfile(nameB);
+    const pal = buildVsNeonPalettes(profA.color, profB.color, leftCapped.length, rightCapped.length);
+
+    // Deja una micro-separación limpia en la frontera cuando ambos bandos tienen presencia
+    const hasBoth = leftCapped.length > 0 && rightCapped.length > 0;
+    const frontierGap = hasBoth ? 1.1 : 0;
+    const leftAvail = Math.max(0, exactLeftPct - frontierGap / 2);
+    const rightAvail = Math.max(0, (100 - exactLeftPct) - frontierGap / 2);
+
+    const buildSegments = (list, side, startOffset, availSpan, paletteArr) => {
+      const sideSum = list.reduce((s, x) => s + x.value, 0) || 1;
+      const innerGap = list.length > 1 ? 0.55 : 0;
+      const usable = Math.max(0, availSpan - innerGap * Math.max(0, list.length - 1));
+      let cursor = startOffset;
+      return list.map((it, idx) => {
+        const span = Math.max(1.2, (it.value / sideSum) * usable);
+        const segStart = cursor;
+        const segEnd = Math.min(100, cursor + span);
+        cursor = segEnd + innerGap;
+        const pctOfAll = Math.round((it.value / grandTotal) * 100);
+        return {
+          id: `${side}_${it.key}`,
+          side,
+          key: it.key,
+          label: it.label,
+          value: it.value,
+          badge: it.badge || String(Math.round(it.value)),
+          detail: it.detail || `${it.label} · ${it.badge || Math.round(it.value)} (${pctOfAll}%)`,
+          pctOfAll,
+          color: paletteArr[idx % paletteArr.length],
+          startPct: segStart,
+          endPct: segEnd,
+        };
+      });
+    };
+
+    const leftSegments = leftCapped.length > 0
+      ? buildSegments(leftCapped, 'A', 0, leftAvail, pal.left)
+      : [];
+    // B entra desde la frontera hacia la derecha, con su bloque más fuerte pegado al borde derecho (espejo de la foto)
+    const rightOrderedForWave = [...rightCapped].reverse();
+    const rightPalForWave = rightCapped.map((_, i) => pal.right[i % pal.right.length]).reverse();
+    const rightWaveSegs = rightOrderedForWave.length > 0
+      ? buildSegments(rightOrderedForWave, 'B', exactLeftPct + frontierGap / 2, rightAvail, rightPalForWave)
+      : [];
+    // Pero en la columna inferior de B los mostramos de mayor a menor
+    const rightSegments = [...rightWaveSegs].reverse();
+
+    const majorityVal = majorityMode === 'wins'
+      ? `${Math.floor(grandTotal / 2) + 1}V`
+      : '50%';
+    const majoritySub = majorityMode === 'wins' ? 'mayoría' : 'mitad';
+
+    return {
+      metricId,
+      metricsList,
+      leftTotal: Math.round(leftTotal),
+      rightTotal: Math.round(rightTotal),
+      grandTotal: Math.round(grandTotal),
+      leftPct,
+      rightPct,
+      exactLeftPct,
+      unitShort,
+      majorityVal,
+      majoritySub,
+      caption,
+      mainColorA: pal.mainA,
+      mainColorB: pal.mainB,
+      leftSegments,
+      rightSegments,
+      allWaveSegments: [...leftSegments, ...rightWaveSegs],
+      hasBoth,
+    };
+  };
+
+  // ==================== 1. VISTA GLOBAL (TODA LA LUDOTECA): VICTORIAS · ELO · PESO ====================
+  if (!gameObj) {
+    const globalMetrics = [
+      { id: 'wins', label: 'Victorias' },
+      { id: 'elo', label: 'Elo' },
+      { id: 'weight', label: 'Peso' },
+    ];
+    const activeId = globalMetrics.some((m) => m.id === requestedMetric) ? requestedMetric : 'wins';
+
+    if (activeId === 'elo') {
+      const idSet = new Set(sharedComp.map((x) => x.match.id));
+      const eloByGame = computePairwiseEloBetweenPlayers(idSet, keyA, keyB);
+      const leftRaw = [];
+      const rightRaw = [];
+      Object.values(eloByGame).forEach((eg) => {
+        const gA = Math.round(eg.gainA);
+        const gB = Math.round(eg.gainB);
+        const net = Math.round(eg.netA);
+        const netTxt = net > 0 ? `${nameA} +${net}` : net < 0 ? `${nameB} +${Math.abs(net)}` : 'Empate neto';
+        if (gA > 0) {
+          leftRaw.push({
+            key: eg.gameId,
+            label: getCompactGameName(getGameById(eg.gameId)),
+            value: gA,
+            badge: `+${gA}`,
+            badgePrefix: '+',
+            detail: `${eg.gameName} (${eg.weightLabel} ${eg.weightHint}) · ${nameA} sumó +${gA} pts Elo · ${netTxt}`,
+          });
+        }
+        if (gB > 0) {
+          rightRaw.push({
+            key: eg.gameId,
+            label: getCompactGameName(getGameById(eg.gameId)),
+            value: gB,
+            badge: `+${gB}`,
+            badgePrefix: '+',
+            detail: `${eg.gameName} (${eg.weightLabel} ${eg.weightHint}) · ${nameB} sumó +${gB} pts Elo · ${netTxt}`,
+          });
+        }
+      });
+      const builtElo = buildResult({
+        metricId: 'elo',
+        metricsList: globalMetrics,
+        leftItemsRaw: leftRaw,
+        rightItemsRaw: rightRaw,
+        unitShort: 'pts',
+        majorityMode: 'pct',
+        caption: 'Puntos Elo ganados al rival por juego',
+      });
+      if (builtElo) return builtElo;
+    }
+
+    if (activeId === 'weight') {
+      const tiers = {
+        heavy:  { key: 'heavy',  label: 'Estrategia', hint: '×1.35', wA: 0, wB: 0 },
+        medium: { key: 'medium', label: 'Medio',      hint: '×1.0',  wA: 0, wB: 0 },
+        light:  { key: 'light',  label: 'Ligero',     hint: '×0.75', wA: 0, wB: 0 },
+      };
+      decidedComp.forEach(({ match, h2h }) => {
+        const wk = getGameWeightKey(getGameById(match.gameId));
+        const t = tiers[wk] || tiers.medium;
+        if (h2h.outcome === 'A') t.wA += 1;
+        else if (h2h.outcome === 'B') t.wB += 1;
+      });
+      const leftRaw = [];
+      const rightRaw = [];
+      Object.values(tiers).forEach((t) => {
+        const tot = t.wA + t.wB;
+        if (t.wA > 0) {
+          leftRaw.push({
+            key: t.key,
+            label: t.label,
+            value: t.wA,
+            badge: String(t.wA),
+            detail: `${t.label} (${t.hint}) · ${nameA} ${t.wA}–${t.wB} ${nameB} (${Math.round((t.wA / Math.max(1, tot)) * 100)}%)`,
+          });
+        }
+        if (t.wB > 0) {
+          rightRaw.push({
+            key: t.key,
+            label: t.label,
+            value: t.wB,
+            badge: String(t.wB),
+            detail: `${t.label} (${t.hint}) · ${nameB} ${t.wB}–${t.wA} ${nameA} (${Math.round((t.wB / Math.max(1, tot)) * 100)}%)`,
+          });
+        }
+      });
+      const builtWeight = buildResult({
+        metricId: 'weight',
+        metricsList: globalMetrics,
+        leftItemsRaw: leftRaw,
+        rightItemsRaw: rightRaw,
+        unitShort: 'V',
+        majorityMode: 'wins',
+        caption: 'Dominio según complejidad del juego',
+      });
+      if (builtWeight) return builtWeight;
+    }
+
+    // Default global: Victorias por juego
+    const byGame = {};
+    decidedComp.forEach(({ match, h2h }) => {
+      const g = getGameById(match.gameId);
+      if (!byGame[match.gameId]) {
+        byGame[match.gameId] = { game: g, wA: 0, wB: 0, scoresA: [], scoresB: [] };
+      }
+      const b = byGame[match.gameId];
+      if (h2h.outcome === 'A') b.wA += 1;
+      else if (h2h.outcome === 'B') b.wB += 1;
+      if (h2h.pA?.score !== null && h2h.pA?.score !== undefined && !isNaN(h2h.pA.score)) b.scoresA.push(Number(h2h.pA.score));
+      if (h2h.pB?.score !== null && h2h.pB?.score !== undefined && !isNaN(h2h.pB.score)) b.scoresB.push(Number(h2h.pB.score));
+    });
+    const leftRaw = [];
+    const rightRaw = [];
+    Object.values(byGame).forEach((b) => {
+      const avgPart = b.scoresA.length > 0 && b.scoresB.length > 0
+        ? ` · Med. ${(b.scoresA.reduce((s, v) => s + v, 0) / b.scoresA.length).toFixed(0)} vs ${(b.scoresB.reduce((s, v) => s + v, 0) / b.scoresB.length).toFixed(0)}`
+        : '';
+      if (b.wA > 0) {
+        leftRaw.push({
+          key: b.game.id,
+          label: getCompactGameName(b.game),
+          value: b.wA,
+          badge: String(b.wA),
+          detail: `${b.game.name} · ${nameA} ${b.wA}–${b.wB} ${nameB}${avgPart}`,
+        });
+      }
+      if (b.wB > 0) {
+        rightRaw.push({
+          key: b.game.id,
+          label: getCompactGameName(b.game),
+          value: b.wB,
+          badge: String(b.wB),
+          detail: `${b.game.name} · ${nameB} ${b.wB}–${b.wA} ${nameA}${avgPart}`,
+        });
+      }
+    });
+    return buildResult({
+      metricId: 'wins',
+      metricsList: globalMetrics,
+      leftItemsRaw: leftRaw,
+      rightItemsRaw: rightRaw,
+      unitShort: 'V',
+      majorityMode: 'wins',
+      caption: 'Victorias en duelo desglosadas por juego',
+    });
+  }
+
+  // ==================== 2. VISTA 1 SOLO JUEGO: MÉTRICAS AUTOADAPTABLES CON DATOS REALES ====================
+  const candidateBuilders = [];
+
+  // A) Cómo gana / Variante (winType, Cara A/B en Harmonies, Mapa en TFM)
+  const variantBuckets = {};
+  let variantDecidedCount = 0;
+  decidedComp.forEach(({ match, h2h }) => {
+    let vLabel = String(match.meta?.winType || '').trim();
+    if (!vLabel && gameObj.extraType === 'harmonies' && match.meta?.boardSide) {
+      vLabel = match.meta.boardSide === 'B' ? 'Cara B · Islas' : 'Cara A · Río';
+    } else if (!vLabel && gameObj.extraType === 'tfm' && match.meta?.map) {
+      vLabel = String(match.meta.map);
+    }
+    if (!vLabel) return;
+    variantDecidedCount += 1;
+    const vk = vLabel.toLowerCase();
+    if (!variantBuckets[vk]) variantBuckets[vk] = { key: vk, label: vLabel, wA: 0, wB: 0 };
+    if (h2h.outcome === 'A') variantBuckets[vk].wA += 1;
+    else if (h2h.outcome === 'B') variantBuckets[vk].wB += 1;
+  });
+  if (variantDecidedCount > 0) {
+    candidateBuilders.push({
+      id: 'winModes',
+      label: gameObj.extraType === 'harmonies' ? 'Tablero' : gameObj.extraType === 'tfm' ? 'Mapa' : 'Cómo gana',
+      build: (metricsList) => {
+        const leftRaw = [];
+        const rightRaw = [];
+        Object.values(variantBuckets).forEach((vb) => {
+          if (vb.wA > 0) leftRaw.push({ key: vb.key, label: vb.label, value: vb.wA, badge: String(vb.wA), detail: `${vb.label} · ${nameA} ${vb.wA}–${vb.wB} ${nameB}` });
+          if (vb.wB > 0) rightRaw.push({ key: vb.key, label: vb.label, value: vb.wB, badge: String(vb.wB), detail: `${vb.label} · ${nameB} ${vb.wB}–${vb.wA} ${nameA}` });
+        });
+        return buildResult({ metricId: 'winModes', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'V', majorityMode: 'wins', caption: `Victorias según ${gameObj.extraType === 'harmonies' ? 'tablero' : 'condición'}` });
+      },
+    });
+  }
+
+  // B) Margen de victoria (solo juegos con puntuaciones numéricas en duelos decididos)
+  const scoredDecided = decidedComp.filter(({ h2h }) =>
+    h2h.pA?.score !== null && h2h.pA?.score !== undefined && !isNaN(h2h.pA.score)
+    && h2h.pB?.score !== null && h2h.pB?.score !== undefined && !isNaN(h2h.pB.score)
+    && Number(h2h.pA.score) !== Number(h2h.pB.score)
+  );
+  if (gameObj.scoringType === 'points' && scoredDecided.length > 0) {
+    candidateBuilders.push({
+      id: 'margin',
+      label: 'Margen',
+      build: (metricsList) => {
+        const mBuckets = {
+          wide:  { key: 'wide',  label: 'Holgada',       wA: 0, wB: 0, diffsA: [], diffsB: [] },
+          clear: { key: 'clear', label: 'Clara',         wA: 0, wB: 0, diffsA: [], diffsB: [] },
+          tight: { key: 'tight', label: 'Por la mínima', wA: 0, wB: 0, diffsA: [], diffsB: [] },
+        };
+        scoredDecided.forEach(({ h2h }) => {
+          const sA = Number(h2h.pA.score);
+          const sB = Number(h2h.pB.score);
+          const diff = Math.abs(sA - sB);
+          const rel = diff / Math.max(Math.abs(sA), Math.abs(sB), 10);
+          const bk = rel >= 0.25 ? mBuckets.wide : rel >= 0.10 ? mBuckets.clear : mBuckets.tight;
+          if (h2h.outcome === 'A') { bk.wA += 1; bk.diffsA.push(diff); }
+          else if (h2h.outcome === 'B') { bk.wB += 1; bk.diffsB.push(diff); }
+        });
+        const leftRaw = [];
+        const rightRaw = [];
+        Object.values(mBuckets).forEach((bk) => {
+          if (bk.wA > 0) {
+            const avgD = Math.round(bk.diffsA.reduce((s, v) => s + v, 0) / bk.diffsA.length);
+            leftRaw.push({ key: bk.key, label: bk.label, value: bk.wA, badge: String(bk.wA), detail: `${bk.label} · ${nameA}: ${bk.wA}V (media +${avgD} pts)` });
+          }
+          if (bk.wB > 0) {
+            const avgD = Math.round(bk.diffsB.reduce((s, v) => s + v, 0) / bk.diffsB.length);
+            rightRaw.push({ key: bk.key, label: bk.label, value: bk.wB, badge: String(bk.wB), detail: `${bk.label} · ${nameB}: ${bk.wB}V (media +${avgD} pts)` });
+          }
+        });
+        return buildResult({ metricId: 'margin', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'V', majorityMode: 'wins', caption: 'Diferencia de puntos al ganar el duelo' });
+      },
+    });
+  }
+
+  // C) Puntos en los últimos duelos (solo juegos de puntos donde mayor gana)
+  const scoredMatches = sharedComp.filter(({ h2h }) =>
+    h2h.pA?.score !== null && h2h.pA?.score !== undefined && !isNaN(h2h.pA.score)
+    && h2h.pB?.score !== null && h2h.pB?.score !== undefined && !isNaN(h2h.pB.score)
+    && (Number(h2h.pA.score) > 0 || Number(h2h.pB.score) > 0)
+  );
+  if (gameObj.scoringType === 'points' && !gameObj.lowestWins && scoredMatches.length > 0) {
+    candidateBuilders.push({
+      id: 'points',
+      label: 'Puntos',
+      build: (metricsList) => {
+        const recent = [...scoredMatches]
+          .sort((a, b) => matchChronoKey(b.match).localeCompare(matchChronoKey(a.match)))
+          .slice(0, 5);
+        const leftRaw = [];
+        const rightRaw = [];
+        recent.forEach(({ match, h2h }, idx) => {
+          const sA = Math.max(0, Number(h2h.pA.score) || 0);
+          const sB = Math.max(0, Number(h2h.pB.score) || 0);
+          const dLbl = formatDisplayDate(match.date, match.createdAtMs).replace(/\s+\d{4}$/, '');
+          const mKey = `m${idx}_${match.id.slice(-4)}`;
+          if (sA > 0) leftRaw.push({ key: mKey, label: dLbl, value: sA, badge: String(sA), detail: `${formatDisplayDate(match.date, match.createdAtMs)} · ${nameA} ${sA} vs ${sB} ${nameB}` });
+          if (sB > 0) rightRaw.push({ key: mKey, label: dLbl, value: sB, badge: String(sB), detail: `${formatDisplayDate(match.date, match.createdAtMs)} · ${nameB} ${sB} vs ${sA} ${nameA}` });
+        });
+        return buildResult({ metricId: 'points', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'pts', majorityMode: 'pct', caption: `Puntos acumulados (últimas ${recent.length} partidas)` });
+      },
+    });
+  }
+
+  // D) Categorías (SOLO si existen partidas con breakdown de marcador en vivo)
+  const breakdownMatches = sharedComp.filter(({ match }) => Array.isArray(match.meta?.breakdown) && match.meta.breakdown.length > 0);
+  if (breakdownMatches.length > 0) {
+    const catMap = {};
+    breakdownMatches.forEach(({ match }) => {
+      const bList = match.meta.breakdown;
+      const bA = bList.find((x) => normName(x.jugador) === keyA);
+      const bB = bList.find((x) => normName(x.jugador) === keyB);
+      const extractCells = (b) => {
+        if (!b) return [];
+        if (Array.isArray(b.items) && b.items.length > 0) return b.items;
+        return [
+          { l: 'Árboles', v: b.arboles ?? 0 }, { l: 'Montañas', v: b.montanas ?? 0 },
+          { l: 'Campos', v: b.campos ?? 0 },   { l: 'Edificios', v: b.edificios ?? 0 },
+          { l: 'Agua', v: b.agua ?? 0 },       { l: 'Animales', v: b.animales ?? 0 },
+          ...(b.espiritu ? [{ l: 'Espíritu', v: b.espiritu }] : []),
+        ];
+      };
+      extractCells(bA).forEach((c) => {
+        const v = Math.max(0, Number(c.v) || 0);
+        if (!v) return;
+        const ck = String(c.l).toLowerCase();
+        if (!catMap[ck]) catMap[ck] = { key: ck, label: c.l, vA: 0, vB: 0 };
+        catMap[ck].vA += v;
+      });
+      extractCells(bB).forEach((c) => {
+        const v = Math.max(0, Number(c.v) || 0);
+        if (!v) return;
+        const ck = String(c.l).toLowerCase();
+        if (!catMap[ck]) catMap[ck] = { key: ck, label: c.l, vA: 0, vB: 0 };
+        catMap[ck].vB += v;
+      });
+    });
+    if (Object.keys(catMap).length > 0) {
+      candidateBuilders.push({
+        id: 'categories',
+        label: 'Categorías',
+        build: (metricsList) => {
+          const leftRaw = [];
+          const rightRaw = [];
+          Object.values(catMap).forEach((c) => {
+            if (c.vA > 0) leftRaw.push({ key: c.key, label: c.label, value: c.vA, badge: String(c.vA), detail: `${c.label} · ${nameA} ${c.vA} vs ${c.vB} ${nameB} pts` });
+            if (c.vB > 0) rightRaw.push({ key: c.key, label: c.label, value: c.vB, badge: String(c.vB), detail: `${c.label} · ${nameB} ${c.vB} vs ${c.vA} ${nameA} pts` });
+          });
+          return buildResult({ metricId: 'categories', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'pts', majorityMode: 'pct', caption: 'Puntos acumulados por categoría' });
+        },
+      });
+    }
+  }
+
+  // E) Por mesa (SOLO si coincidieron en 1v1 Y también en mesas de 3+)
+  const has1v1 = decidedComp.some(({ match }) => (match.players || []).length === 2);
+  const hasGroup = decidedComp.some(({ match }) => (match.players || []).length >= 3);
+  if (has1v1 && hasGroup) {
+    candidateBuilders.push({
+      id: 'tableSize',
+      label: 'Mesa',
+      build: (metricsList) => {
+        const tb = {
+          duo:   { key: 'duo',   label: 'Duelo 1v1', wA: 0, wB: 0 },
+          group: { key: 'group', label: 'Mesa 3+',   wA: 0, wB: 0 },
+        };
+        decidedComp.forEach(({ match, h2h }) => {
+          const b = (match.players || []).length === 2 ? tb.duo : tb.group;
+          if (h2h.outcome === 'A') b.wA += 1;
+          else if (h2h.outcome === 'B') b.wB += 1;
+        });
+        const leftRaw = [];
+        const rightRaw = [];
+        Object.values(tb).forEach((b) => {
+          if (b.wA > 0) leftRaw.push({ key: b.key, label: b.label, value: b.wA, badge: String(b.wA), detail: `${b.label} · ${nameA} ${b.wA}–${b.wB} ${nameB}` });
+          if (b.wB > 0) rightRaw.push({ key: b.key, label: b.label, value: b.wB, badge: String(b.wB), detail: `${b.label} · ${nameB} ${b.wB}–${b.wA} ${nameA}` });
+        });
+        return buildResult({ metricId: 'tableSize', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'V', majorityMode: 'wins', caption: 'Duelo directo en 1v1 frente a mesas grupales' });
+      },
+    });
+  }
+
+  // F) Por mes (siempre útil como desglose temporal, especialmente en juegos sin puntos)
+  if (decidedComp.length > 0) {
+    candidateBuilders.push({
+      id: 'months',
+      label: 'Meses',
+      build: (metricsList) => {
+        const mMap = {};
+        decidedComp.forEach(({ match, h2h }) => {
+          const iso = normalizeDateToISO(match.date, match.createdAtMs);
+          const mk = iso.slice(0, 7);
+          const parts = mk.split('-');
+          const mIdx = Math.max(0, Math.min(11, Number(parts[1]) - 1));
+          const lbl = `${MONTHS_SHORT_ES[mIdx].charAt(0).toUpperCase() + MONTHS_SHORT_ES[mIdx].slice(1)} '${String(parts[0]).slice(-2)}`;
+          if (!mMap[mk]) mMap[mk] = { key: mk, label: lbl, wA: 0, wB: 0 };
+          if (h2h.outcome === 'A') mMap[mk].wA += 1;
+          else if (h2h.outcome === 'B') mMap[mk].wB += 1;
+        });
+        const leftRaw = [];
+        const rightRaw = [];
+        Object.values(mMap).forEach((mb) => {
+          if (mb.wA > 0) leftRaw.push({ key: mb.key, label: mb.label, value: mb.wA, badge: String(mb.wA), detail: `${mb.label} · ${nameA} ${mb.wA}–${mb.wB} ${nameB}` });
+          if (mb.wB > 0) rightRaw.push({ key: mb.key, label: mb.label, value: mb.wB, badge: String(mb.wB), detail: `${mb.label} · ${nameB} ${mb.wB}–${mb.wA} ${nameA}` });
+        });
+        return buildResult({ metricId: 'months', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'V', majorityMode: 'wins', caption: 'Victorias repartidas por mes' });
+      },
+    });
+  }
+
+  const finalCandidates = candidateBuilders.slice(0, 3);
+  if (finalCandidates.length === 0) return null;
+  const metricsList = finalCandidates.map((c) => ({ id: c.id, label: c.label }));
+  const chosen = finalCandidates.find((c) => c.id === requestedMetric) || finalCandidates[0];
+  return chosen.build(metricsList);
+}
+
+function renderVsPagerBarHtml(activeSlideIdx, rawColA, rawColB) {
+  const isWave = activeSlideIdx === 1;
+  return `
+    <div class="hero-pager-bar relative z-10">
+      <button type="button" data-action="step-vs-hero" data-delta="-1" class="hero-pager-btn btn-tap">
+        <span>‹</span>
+        <span>${isWave ? 'Marcador' : 'Onda Neón'}</span>
+      </button>
+      <div class="hero-pager-dots" role="tablist" aria-label="Cambiar vista del Cara a Cara">
+        <button type="button" data-action="jump-vs-hero" data-idx="0" aria-label="Marcador Cara a Cara"
+          class="hero-pager-dot ${!isWave ? 'is-active' : ''}"
+          style="${!isWave ? `--dot-col:${rawColA};` : ''}"></button>
+        <button type="button" data-action="jump-vs-hero" data-idx="1" aria-label="Onda Neón del Duelo"
+          class="hero-pager-dot ${isWave ? 'is-active' : ''}"
+          style="${isWave ? `--dot-col:${rawColB};` : ''}"></button>
+      </div>
+      <button type="button" data-action="step-vs-hero" data-delta="1" class="hero-pager-btn btn-tap">
+        <span>${isWave ? 'Marcador' : 'Onda Neón'}</span>
+        <span>›</span>
+      </button>
+    </div>
+  `;
+}
+
+function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
+  const focusId = String(uiState.vsWaveFocusId || '');
+  const allSegs = [...wave.leftSegments, ...wave.rightSegments];
+  const focusedSeg = focusId ? allSegs.find((s) => s.id === focusId) : null;
+  const hasFocus = Boolean(focusedSeg);
+
+  const fullTrackD = buildVsWaveSubpath(0, 100);
+  const midPt = sampleVsWavePointAt(50);
+  const frontierPt = wave.hasBoth ? sampleVsWavePointAt(wave.exactLeftPct) : null;
+
+  const waveBg = `radial-gradient(ellipse 64% 68% at 14% 26%, ${wave.mainColorA}38 0%, transparent 66%), radial-gradient(ellipse 64% 68% at 86% 26%, ${wave.mainColorB}38 0%, transparent 66%), linear-gradient(156deg, #060E0C 0%, #0B1915 54%, #0B1218 100%)`;
+
+  const renderWaveSegmentSvg = (seg) => {
+    const d = buildVsWaveSubpath(seg.startPct, seg.endPct);
+    if (!d) return '';
+    const isThisFocused = hasFocus && seg.id === focusedSeg.id;
+    const op = hasFocus ? (isThisFocused ? 1 : 0.24) : 1;
+    const outerW = isThisFocused ? 18 : 14;
+    const midW = isThisFocused ? 11.5 : 8.5;
+    const coreW = isThisFocused ? 5.6 : 4.4;
+    const hotW = isThisFocused ? 1.7 : 1.25;
+    return `
+      <g class="vs-wave-seg-group" style="opacity:${op};" data-action="select-vs-wave-seg" data-seg-id="${esc(seg.id)}">
+        <path d="${d}" fill="none" stroke="${seg.color}" stroke-width="${outerW}" stroke-opacity="0.13" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="${d}" fill="none" stroke="${seg.color}" stroke-width="${midW}" stroke-opacity="0.28" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="${d}" fill="none" stroke="${seg.color}" stroke-width="${coreW}" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="${hotW}" stroke-opacity="0.72" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="${d}" fill="none" stroke="transparent" stroke-width="18" stroke-linecap="round" style="cursor:pointer;" />
+      </g>
+    `;
+  };
+
+  const renderColumnRows = (segs, sideName) => {
+    if (!segs || segs.length === 0) {
+      return `<div class="py-3 px-2 text-center text-[10.5px] text-white/40 italic">Sin registros de ${esc(sideName)}</div>`;
+    }
+    return `
+      <div class="space-y-1.5">
+        ${segs.map((seg) => {
+          const isThisFocused = hasFocus && seg.id === focusedSeg.id;
+          const isDimmed = hasFocus && !isThisFocused;
+          return `
+            <button type="button" data-action="select-vs-wave-seg" data-seg-id="${esc(seg.id)}"
+              class="vs-wave-row btn-tap ${isThisFocused ? 'is-focused' : ''} ${isDimmed ? 'is-dimmed' : ''}"
+              style="--seg-col:${seg.color};"
+              title="${esc(seg.detail)}">
+              <span class="flex items-center gap-1.5 min-w-0">
+                <span class="vs-wave-swatch" style="background:${seg.color}; box-shadow: 0 0 8px ${seg.color};"></span>
+                <span class="text-[11px] font-bold text-white/90 truncate leading-tight">${esc(seg.label)}</span>
+              </span>
+              <span class="vs-wave-box-val" style="border-color:${seg.color}66; color:${seg.color};">${esc(seg.badge)}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+  };
+
+  const leftValDisp = wave.metricId === 'elo' ? `+${wave.leftTotal}` : `${wave.leftTotal}${wave.unitShort}`;
+  const rightValDisp = wave.metricId === 'elo' ? `+${wave.rightTotal}` : `${wave.rightTotal}${wave.unitShort}`;
+
+  return `
+    <div data-vs-hero-swipe data-deck-len="2"
+      class="vs-duel-hero stats-hero-swipe cover-sheen rounded-[26px] p-4 sm:p-5 text-white ${animCls}"
+      style="background:${waveBg};">
+
+      <!-- Cabecera: Etiqueta + Selector compacto de métrica -->
+      <div class="flex items-center justify-between gap-2 mb-3 relative z-10">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/10 border border-white/15 text-[9.5px] font-extrabold uppercase tracking-[0.13em] text-amber-200 shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${wave.mainColorA}; box-shadow: 0 0 6px ${wave.mainColorA};"></span>
+            <span>Onda Neón</span>
+          </span>
+          ${gameObj ? `<span class="text-[10.5px] font-bold text-white/75 truncate">${esc(getCompactGameName(gameObj))}</span>` : ''}
+        </div>
+
+        ${wave.metricsList.length > 1 ? `
+          <div class="vs-wave-metric-bar shrink-0">
+            ${wave.metricsList.map((m) => `
+              <button type="button" data-action="set-vs-wave-metric" data-val="${esc(m.id)}"
+                class="vs-wave-metric-btn btn-tap ${wave.metricId === m.id ? 'is-active' : ''}">
+                ${esc(m.label)}
+              </button>
+            `).join('')}
+          </div>
+        ` : `
+          <span class="px-2 py-0.5 rounded-lg bg-white/10 border border-white/12 text-[10px] font-bold text-white/75 shrink-0">
+            ${esc(wave.metricsList[0]?.label || '')}
+          </span>
+        `}
+      </div>
+
+      <!-- Grandes porcentajes enfrentados (estilo cabecera luminosa) -->
+      <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-2 relative z-10 px-0.5">
+        <div class="min-w-0">
+          <div class="flex items-baseline gap-1.5">
+            <span class="font-display text-2xl sm:text-3xl font-extrabold tabular-nums leading-none" style="color:${wave.mainColorA}; text-shadow: 0 0 18px ${wave.mainColorA}80;">
+              ${wave.leftPct}<span class="text-sm font-bold opacity-80">%</span>
+            </span>
+            <span class="text-[10.5px] font-extrabold text-white/65 tabular-nums">${esc(leftValDisp)}</span>
+          </div>
+          <div class="flex items-center gap-1.5 mt-1 min-w-0">
+            ${renderPlayerAvatarHtml(pCtx.playerA, 'w-4 h-4 text-[7.5px] ring-1 ring-white/25')}
+            <span class="text-[11px] font-extrabold text-white/85 truncate">${esc(pCtx.playerA)}</span>
+          </div>
+        </div>
+
+        <div class="text-center pb-0.5 shrink-0">
+          <div class="px-2 py-0.5 rounded-full bg-white/[0.07] border border-white/12 text-[9.5px] font-extrabold uppercase tracking-wider text-white/65 tabular-nums">
+            ${esc(wave.majorityVal)} · ${esc(wave.majoritySub)}
+          </div>
+        </div>
+
+        <div class="min-w-0 text-right">
+          <div class="flex items-baseline justify-end gap-1.5">
+            <span class="text-[10.5px] font-extrabold text-white/65 tabular-nums">${esc(rightValDisp)}</span>
+            <span class="font-display text-2xl sm:text-3xl font-extrabold tabular-nums leading-none" style="color:${wave.mainColorB}; text-shadow: 0 0 18px ${wave.mainColorB}80;">
+              ${wave.rightPct}<span class="text-sm font-bold opacity-80">%</span>
+            </span>
+          </div>
+          <div class="flex items-center justify-end gap-1.5 mt-1 min-w-0">
+            <span class="text-[11px] font-extrabold text-white/85 truncate">${esc(pCtx.playerB)}</span>
+            ${renderPlayerAvatarHtml(pCtx.playerB, 'w-4 h-4 text-[7.5px] ring-1 ring-white/25')}
+          </div>
+        </div>
+      </div>
+
+      <!-- Escenario SVG de la Onda Neón -->
+      <div class="vs-wave-stage relative z-10 mt-1">
+        <svg class="w-full h-auto block overflow-visible" viewBox="0 0 360 94" role="img" aria-label="Gráfica Onda Neón del duelo">
+          <!-- Pista base oscura -->
+          <path d="${fullTrackD}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+
+          <!-- Línea vertical central de mayoría (50%) -->
+          <line x1="${midPt.x}" y1="6" x2="${midPt.x}" y2="80" stroke="rgba(255,255,255,0.34)" stroke-width="1.2" stroke-dasharray="2.5 2.5" />
+          <circle cx="${midPt.x}" cy="${midPt.y}" r="2.2" fill="rgba(255,255,255,0.55)" />
+          <text x="${midPt.x + 5}" y="86" fill="rgba(255,255,255,0.62)" font-size="8.5" font-weight="800" font-family="Plus Jakarta Sans, Inter, sans-serif">${esc(wave.majorityVal)}</text>
+
+          <!-- Tramos neón luminosos (4 capas por tramo) -->
+          ${wave.allWaveSegments.map(renderWaveSegmentSvg).join('')}
+
+          <!-- Punto de choque brillante en la frontera exacta entre A y B -->
+          ${frontierPt ? `
+            <g class="pointer-events-none">
+              <circle cx="${frontierPt.x}" cy="${frontierPt.y}" r="7.5" fill="#FFFFFF" fill-opacity="0.18" />
+              <circle cx="${frontierPt.x}" cy="${frontierPt.y}" r="3.6" fill="#FFFFFF" fill-opacity="0.96" />
+            </g>
+          ` : ''}
+        </svg>
+      </div>
+
+      <!-- Lectura interactiva al tocar una fila o tramo -->
+      ${focusedSeg ? `
+        <button type="button" data-action="select-vs-wave-seg" data-seg-id="${esc(focusedSeg.id)}"
+          class="vs-wave-focus-bar btn-tap relative z-10 mt-1 mb-2.5" style="--seg-col:${focusedSeg.color};">
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${focusedSeg.color}; box-shadow: 0 0 8px ${focusedSeg.color};"></span>
+            <span class="text-[11px] font-bold text-white truncate">${esc(focusedSeg.detail)}</span>
+          </span>
+          <span class="text-[10px] font-extrabold text-white/55 shrink-0 ml-2">✕</span>
+        </button>
+      ` : `
+        <div class="text-center text-[10px] font-medium text-white/45 mb-2 relative z-10 truncate">
+          ${esc(wave.caption)} · toca un tramo o fila para aislarlo
+        </div>
+      `}
+
+      <!-- Dos columnas enfrentadas (mismos tonos neón que la onda) -->
+      <div class="vs-wave-cols grid grid-cols-2 gap-2.5 pt-2.5 border-t border-white/10 relative z-10">
+        <div class="min-w-0 pr-0.5">
+          ${renderColumnRows(wave.leftSegments, pCtx.playerA)}
+        </div>
+        <div class="min-w-0 pl-2 border-l border-white/10">
+          ${renderColumnRows(wave.rightSegments, pCtx.playerB)}
+        </div>
+      </div>
+
+      ${renderVsPagerBarHtml(1, wave.mainColorA, wave.mainColorB)}
+    </div>
+  `;
+}
+
+function renderVsDuelCardHtml(vs, pCtx, gameObj, subset = null) {
   const profA = getPlayerProfile(pCtx.playerA);
   const profB = getPlayerProfile(pCtx.playerB);
   const rawColA = profA.color;
@@ -2754,12 +3727,31 @@ function renderVsDuelCardHtml(vs, pCtx, gameObj) {
     ? 'radial-gradient(ellipse 65% 60% at 15% 15%, rgba(52, 211, 153, 0.24) 0%, transparent 65%), radial-gradient(ellipse 65% 60% at 85% 15%, rgba(251, 191, 36, 0.18) 0%, transparent 65%), linear-gradient(155deg, #081511 0%, #10261E 54%, #1A170D 100%)'
     : `radial-gradient(ellipse 58% 65% at 10% 24%, ${rawColA}36 0%, transparent 64%), radial-gradient(ellipse 58% 65% at 90% 24%, ${rawColB}36 0%, transparent 64%), linear-gradient(155deg, #081410 0%, #0F231C 52%, #111916 100%)`;
 
+  const animCls = uiState.vsHeroDir === 'right'
+    ? 'hero-slide-right'
+    : uiState.vsHeroDir === 'left'
+      ? 'hero-slide-left'
+      : 'anim-in';
+  uiState.vsHeroDir = '';
+
+  const waveModel = !onlyCoop && Array.isArray(subset)
+    ? computeVsWaveModel(subset, pCtx, gameObj, uiState.vsWaveMetric)
+    : null;
+  const hasWaveSlide = Boolean(waveModel);
+
+  if (hasWaveSlide && Number(uiState.vsHeroSlide) === 1) {
+    return renderVsNeonWaveSlideHtml(waveModel, pCtx, gameObj, animCls);
+  }
+  if (!hasWaveSlide && Number(uiState.vsHeroSlide) !== 0) {
+    uiState.vsHeroSlide = 0;
+  }
+
   const centerSubLabel = onlyCoop
     ? 'Equipo'
     : `${vs.sharedCompPlays} ${vs.sharedCompPlays === 1 ? 'duelo' : 'duelos'}`;
 
   return `
-    <div class="vs-duel-hero cover-sheen rounded-[26px] p-4 sm:p-5 text-white anim-in" style="background: ${heroBg};">
+    <div ${hasWaveSlide ? 'data-vs-hero-swipe data-deck-len="2"' : ''} class="vs-duel-hero ${hasWaveSlide ? 'stats-hero-swipe' : ''} cover-sheen rounded-[26px] p-4 sm:p-5 text-white ${animCls}" style="background: ${heroBg};">
       <!-- Cabecera limpia -->
       <div class="flex items-center justify-between gap-2 mb-4 relative z-10">
         <div class="flex items-center gap-2 min-w-0">
@@ -2895,6 +3887,8 @@ function renderVsDuelCardHtml(vs, pCtx, gameObj) {
           </div>
         `;
       })() : ''}
+
+      ${hasWaveSlide ? renderVsPagerBarHtml(0, colorAOnDark, colorBOnDark) : ''}
     </div>
   `;
 }

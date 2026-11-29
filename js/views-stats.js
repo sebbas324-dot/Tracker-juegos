@@ -181,6 +181,7 @@ function openStatsPlayerFilterModal() {
             uiState.statsPlayerMode = tempMode;
             uiState.statsPlayerA = tempA;
             uiState.statsPlayerB = tempB;
+            uiState.vsWaveFocusId = '';
             closeModal();
             renderStatsTab();
           },
@@ -732,6 +733,127 @@ function attachStatsHeroSwipe(rootEl) {
       card.style.transform = '';
       card.style.opacity = '';
       stepStatsHeroDeck(dir);
+      return;
+    }
+    card.style.transform = '';
+    card.style.opacity = '';
+  };
+
+  card.addEventListener('touchend', endSwipe, { passive: true });
+  card.addEventListener('touchcancel', endSwipe, { passive: true });
+}
+
+
+let latestVsHeroCtx = null;
+
+function updateVsHeroPartial() {
+  const slot = document.getElementById('vs-duel-hero-slot');
+  if (!slot || !latestVsHeroCtx) return;
+  const { vsSummary, pCtx, gameObj, subset } = latestVsHeroCtx;
+  slot.innerHTML = renderVsDuelCardHtml(vsSummary, pCtx, gameObj, subset);
+  attachVsHeroSwipe(slot);
+}
+
+function stepVsHeroSlide(delta) {
+  if (!latestVsHeroCtx) return;
+  const cur = Number(uiState.vsHeroSlide) === 1 ? 1 : 0;
+  uiState.vsHeroSlide = cur === 0 ? 1 : 0;
+  uiState.vsHeroDir = delta > 0 ? 'right' : 'left';
+  uiState.vsWaveFocusId = '';
+  try { if (navigator.vibrate) navigator.vibrate(7); } catch (e) {}
+  updateVsHeroPartial();
+}
+
+function jumpVsHeroSlide(targetIdx) {
+  if (!latestVsHeroCtx) return;
+  const next = Number(targetIdx) === 1 ? 1 : 0;
+  const cur = Number(uiState.vsHeroSlide) === 1 ? 1 : 0;
+  if (next === cur) return;
+  uiState.vsHeroDir = next > cur ? 'right' : 'left';
+  uiState.vsHeroSlide = next;
+  uiState.vsWaveFocusId = '';
+  try { if (navigator.vibrate) navigator.vibrate(7); } catch (e) {}
+  updateVsHeroPartial();
+}
+
+function setVsWaveMetric(metricId) {
+  if (!latestVsHeroCtx) return;
+  const next = String(metricId || 'wins');
+  if (uiState.vsWaveMetric === next && !uiState.vsWaveFocusId) return;
+  uiState.vsWaveMetric = next;
+  uiState.vsWaveFocusId = '';
+  uiState.vsHeroDir = '';
+  try { if (navigator.vibrate) navigator.vibrate(6); } catch (e) {}
+  updateVsHeroPartial();
+}
+
+function toggleVsWaveFocus(segId) {
+  if (!latestVsHeroCtx) return;
+  const clean = String(segId || '');
+  uiState.vsWaveFocusId = uiState.vsWaveFocusId === clean ? '' : clean;
+  uiState.vsHeroDir = '';
+  try { if (navigator.vibrate) navigator.vibrate(5); } catch (e) {}
+  updateVsHeroPartial();
+}
+
+function attachVsHeroSwipe(rootEl) {
+  if (!rootEl) return;
+  const card = rootEl.querySelector('[data-vs-hero-swipe]');
+  if (!card) return;
+  const deckLen = Number(card.dataset.deckLen) || 0;
+  if (deckLen <= 1) return;
+
+  let startX = 0;
+  let startY = 0;
+  let dx = 0;
+  let axis = '';
+  let active = false;
+
+  card.addEventListener('touchstart', (e) => {
+    if (!e.touches || e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    dx = 0;
+    axis = '';
+    active = true;
+  }, { passive: true });
+
+  card.addEventListener('touchmove', (e) => {
+    if (!active || !e.touches || e.touches.length !== 1) return;
+    const mx = e.touches[0].clientX - startX;
+    const my = e.touches[0].clientY - startY;
+
+    if (!axis) {
+      if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
+      if (Math.abs(mx) > Math.abs(my) * 1.15) {
+        axis = 'x';
+        card.classList.add('is-dragging');
+      } else {
+        axis = 'y';
+        active = false;
+        return;
+      }
+    }
+
+    if (axis === 'x') {
+      if (e.cancelable) e.preventDefault();
+      dx = mx;
+      const damp = Math.max(-90, Math.min(90, dx * 0.42));
+      const fade = Math.max(0.72, 1 - Math.abs(dx) / 360);
+      card.style.transform = `translate3d(${damp}px, 0, 0)`;
+      card.style.opacity = String(fade);
+    }
+  }, { passive: false });
+
+  const endSwipe = () => {
+    if (!active) return;
+    active = false;
+    card.classList.remove('is-dragging');
+    if (axis === 'x' && Math.abs(dx) >= 44) {
+      const dir = dx < 0 ? 1 : -1;
+      card.style.transform = '';
+      card.style.opacity = '';
+      stepVsHeroSlide(dir);
       return;
     }
     card.style.transform = '';
@@ -1352,7 +1474,8 @@ function renderStatsTab() {
   }
 
   const vsSummary = pCtx.mode === 'vs' ? computeVsDuelSummary(subset, pCtx) : null;
-  const vsDuelCardHtml = vsSummary ? renderVsDuelCardHtml(vsSummary, pCtx, selectedGameObj) : '';
+  latestVsHeroCtx = vsSummary ? { vsSummary, pCtx, gameObj: selectedGameObj, subset } : null;
+  const vsDuelCardHtml = vsSummary ? `<div id="vs-duel-hero-slot">${renderVsDuelCardHtml(vsSummary, pCtx, selectedGameObj, subset)}</div>` : '';
 
   // ==================== SUB-VISTA: RANKING 0.0 – 10.0 (HISTÓRICO + TEMPORADAS) ====================
   if (uiState.statsSubTab === 'ranking') {
@@ -1887,6 +2010,7 @@ function renderStatsTab() {
       </div>
     `;
     requestAnimationFrame(syncSegmentedControls);
+    attachVsHeroSwipe(container);
     attachTrophyHallSwipe(container);
     return;
   }
@@ -2951,6 +3075,7 @@ function renderStatsTab() {
 
   // Cerrar wrapper direccional de overview
   requestAnimationFrame(syncSegmentedControls);
+  attachVsHeroSwipe(container);
   attachStatsHeroSwipe(container);
 
   // Montar instancias de Chart.js
