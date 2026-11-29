@@ -1,16 +1,20 @@
 // =========================================================================
-// LUDOTECA v5.0 — CARGADOR MODULAR Y LAZY-LOAD (ZERO CAMBIOS EN index.html)
+// LUDOTECA v5.3 — CARGADOR MODULAR Y LAZY-LOAD (ZERO CAMBIOS EN index.html)
 // =========================================================================
 (function () {
   const CORE_MODULES = [
     './js/core.js',
     './js/sync.js',
     './js/rating.js',
+    './js/views-log.js',
+    './js/views-history.js',
+    './js/views-shelf.js',
     './js/views-main.js',
   ];
 
   const LAZY_MODULES = {
     'views-stats': './js/views-stats.js',
+    'table-tools': './js/table-tools.js',
     scorers: './js/scorers.js',
     share: './js/share.js',
   };
@@ -69,7 +73,7 @@
           <div class="card-pro rounded-[26px] p-6 text-center space-y-2 anim-in">
             <div class="font-display text-base font-extrabold text-coralBrand">Falta la carpeta js/</div>
             <p class="text-xs text-inkMuted dark:text-white/60 leading-relaxed">
-              No se encontró <code class="font-mono">${src}</code>. Asegúrate de subir la carpeta <code class="font-mono">js/</code> junto a <code class="font-mono">app.js</code> en GitHub.
+              No se encontró <code class="font-mono">${src}</code>. Asegúrate de subir la carpeta <code class="font-mono">js/</code> completa junto a <code class="font-mono">app.js</code> en GitHub.
             </p>
           </div>
         `;

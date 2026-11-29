@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v53 (Fase 3: Temporadas Trimestrales + Palmarés)
-const CACHE_NAME = 'ludoteca-offline-v53';
+// Ludoteca — Service Worker Offline v54 (v5.3: Rango de Mesa, Stats limpio, Modales con Volver y Apps Script v2.2)
+const CACHE_NAME = 'ludoteca-offline-v54';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -8,8 +8,12 @@ const PRECACHE_URLS = [
   './js/core.js',
   './js/sync.js',
   './js/rating.js',
+  './js/views-log.js',
+  './js/views-history.js',
+  './js/views-shelf.js',
   './js/views-main.js',
   './js/views-stats.js',
+  './js/table-tools.js',
   './js/scorers.js',
   './js/share.js',
   './manifest.json',
