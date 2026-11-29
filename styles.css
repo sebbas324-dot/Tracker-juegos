@@ -4228,3 +4228,108 @@ html.dark .gamer-tier-row.is-current {
 .gamer-tier-row.is-locked {
   opacity: 0.68;
 }
+
+/* === Ludoteca v5.4 — Onda Neón Interactiva en Cara a Cara (VS) === */
+.vs-wave-metric-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 0.72rem;
+  background: rgba(0, 0, 0, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.vs-wave-metric-btn {
+  padding: 0.22rem 0.52rem;
+  border-radius: 0.55rem;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: rgba(255, 255, 255, 0.62);
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+.vs-wave-metric-btn:hover {
+  color: #FFFFFF;
+}
+.vs-wave-metric-btn.is-active {
+  background: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.vs-wave-stage {
+  padding: 0.15rem 0 0.05rem;
+}
+.vs-wave-seg-group {
+  transition: opacity 0.22s ease;
+}
+
+.vs-wave-focus-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.38rem 0.65rem;
+  border-radius: 0.78rem;
+  background: rgba(0, 0, 0, 0.38);
+  border: 1px solid var(--seg-col, rgba(255, 255, 255, 0.22));
+  box-shadow: 0 0 14px -6px var(--seg-col, rgba(255, 255, 255, 0.4));
+  text-align: left;
+}
+
+.vs-wave-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.38rem;
+  padding: 0.28rem 0.36rem;
+  border-radius: 0.65rem;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.03);
+  text-align: left;
+  transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.18s ease, transform 0.12s ease;
+}
+.vs-wave-row:hover {
+  background: rgba(255, 255, 255, 0.075);
+}
+.vs-wave-row.is-focused {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: var(--seg-col, rgba(255, 255, 255, 0.38));
+  box-shadow: 0 0 12px -5px var(--seg-col, rgba(255, 255, 255, 0.5));
+}
+.vs-wave-row.is-dimmed {
+  opacity: 0.38;
+}
+.vs-wave-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2.5px;
+  flex-shrink: 0;
+}
+.vs-wave-box-val {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 20px;
+  padding: 0 0.32rem;
+  border-radius: 0.42rem;
+  background: rgba(0, 0, 0, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.pl-2 { padding-left: 0.5rem; }
+.border-l { border-left-width: 1px; }
+.overflow-visible { overflow: visible; }
+.border-white\/12 { border-color: rgba(255, 255, 255, 0.12); }
+.ml-2 { margin-left: 0.5rem; }
+.opacity-80 { opacity: 0.8; }
+.tracking-\[0\.13em\] { letter-spacing: 0.13em; }
+.vs-wave-cols { align-items: start; }
