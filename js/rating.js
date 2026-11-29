@@ -1,0 +1,2154 @@
+// Ludoteca v5.0 — Módulo Rating, Analítica, Insignias y Duelos (con Memoización)
+// =========================================================================
+// 10B. SISTEMA DE RATING Y RANKING (0.0 – 10.0 / 0 – 1000 PTS)
+// =========================================================================
+const GAME_WEIGHT_LEVELS = {
+  light:  { key: 'light',  label: 'Ligero',     mult: 0.75, hint: '×0.75' },
+  medium: { key: 'medium', label: 'Medio',      mult: 1.00, hint: '×1.0'  },
+  heavy:  { key: 'heavy',  label: 'Estrategia', mult: 1.35, hint: '×1.35' },
+};
+
+const DEFAULT_GAME_WEIGHTS = {
+  // Ligero (×0.75)
+  virus: 'light',
+  exploding_kittens: 'light',
+  odin: 'light',
+  trio: 'light',
+  flip_7: 'light',
+  sushi_go: 'light',
+  got_five: 'light',
+  monopoly_deal: 'light',
+  sleeping_queens: 'light',
+  // Medio (×1.0)
+  harmonies: 'medium',
+  splendor_duel: 'medium',
+  jaipur: 'medium',
+  oceanos_de_papel: 'medium',
+  faraway: 'medium',
+  skull_king: 'medium',
+  azul_duel: 'medium',
+  ttr_europa: 'medium',
+  lotr_duel: 'medium',
+  splendor_marvel: 'medium',
+  unstable_unicorns: 'medium',
+  last_bullet: 'medium',
+  lotr_battle: 'medium',
+  // Estrategia (×1.35)
+  wyrmspan: 'heavy',
+  terraforming_mars: 'heavy',
+};
+
+function getGameWeightKey(g) {
+  if (!g) return 'medium';
+  if (g.weight && GAME_WEIGHT_LEVELS[g.weight]) return g.weight;
+  if (g.id && DEFAULT_GAME_WEIGHTS[g.id]) return DEFAULT_GAME_WEIGHTS[g.id];
+  return 'medium';
+}
+
+function getGameWeightInfo(g) {
+  return GAME_WEIGHT_LEVELS[getGameWeightKey(g)] || GAME_WEIGHT_LEVELS.medium;
+}
+
+function flameIconSvg(cls = 'w-3 h-3') {
+  return `<svg class="${cls} shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.6 2.2c.4 2.5-.6 4.4-2.1 5.8-1.3 1.2-2.2 2.4-2.2 4.1 0 1.4.8 2.6 2.1 3.1-.5-.8-.6-1.8-.1-2.7.5-.9 1.4-1.5 2-2.5.4 1.5 1.5 2.4 2 3.7.4 1 .2 2.1-.5 2.9 1.7-.7 3-2.5 3-4.7 0-2.6-1.4-4.7-2.6-6.2-.5-.7-1.1-2-1.6-3.5Zm-.6 19.6a6.8 6.8 0 0 1-6.8-6.8c0-3 1.5-5.3 3.4-7.1 1.6-1.5 2.9-3.1 3.2-5.7.1-.5.8-.7 1.1-.3 1.4 1.8 2.5 3.1 3.7 4.7 1.4 1.8 2.2 4 2.2 6.4 0 4.9-3 8.8-6.8 8.8Z"/></svg>`;
+}
+
+function renderStreakPillHtml(streak, { onDark = false } = {}) {
+  const n = Number(streak) || 0;
+  if (n < 2) return '';
+  const hotCls = onDark ? 'is-on-dark' : (n >= 4 ? 'is-hot' : '');
+  return `<span class="streak-pill ${hotCls}" title="Racha activa: ${n} victorias seguidas">${flameIconSvg('w-3 h-3')}<span>${n}</span></span>`;
+}
+
+function formatRatingNote(points) {
+  const clamped = Math.max(0, Math.min(1000, Number(points) || 0));
+  return (clamped / 100).toFixed(1);
+}
+
+function formatRatingDelta(delta, hitCap = false) {
+  const d = Math.round(Number(delta) || 0);
+  if (hitCap && d === 0) return '+0 · Tope';
+  if (d > 0) return `+${d}`;
+  if (d < 0) return `${d}`;
+  return '0';
+}
+
+function getRatingTierInfo(points) {
+  const p = Number(points) || 0;
+  if (p >= 900) return { label: 'Leyenda',      cls: 'tier-legend',     color: '#FBBF24' };
+  if (p >= 750) return { label: 'Gran Maestro', cls: 'tier-gm',         color: '#A78BFA' };
+  if (p >= 630) return { label: 'Maestro',      cls: 'tier-master',     color: '#60A5FA' };
+  if (p >= 550) return { label: 'Estratega',    cls: 'tier-strategist', color: '#34D399' };
+  if (p >= 500) return { label: 'Competidor',   cls: 'tier-competitor', color: '#2DD4BF' };
+  if (p >= 450) return { label: 'Aspirante',    cls: 'tier-challenger', color: '#F59E0B' };
+  return              { label: 'En remontada',  cls: 'tier-climb',      color: '#FB7185' };
+}
+
+function getRankTransitionInfo(rankBefore, rankAfter) {
+  const prev = Number(rankBefore) || 0;
+  const next = Number(rankAfter) || 0;
+  if (!prev || !next || prev === next) return null;
+  const promoted = next < prev;
+  return { prev, next, promoted, becameLeader: promoted && next === 1 };
+}
+
+function renderRankChangeBadgeHtml(rankBefore, rankAfter) {
+  const tr = getRankTransitionInfo(rankBefore, rankAfter);
+  if (!tr) return '';
+  const arrow = tr.promoted ? '▲' : '▼';
+  const toneCls = tr.becameLeader ? 'is-leader' : (tr.promoted ? 'is-up' : 'is-down');
+  const titleTxt = tr.becameLeader
+    ? `Sube al liderato: #${tr.prev} → #1`
+    : (tr.promoted
+      ? `Sube de puesto: #${tr.prev} → #${tr.next}`
+      : `Baja de puesto: #${tr.prev} → #${tr.next}`);
+  return `<span class="rank-change-pill ${toneCls}" title="${esc(titleTxt)}"><span class="rank-change-arrow" aria-hidden="true">${arrow}</span><span>#${tr.next}</span></span>`;
+}
+
+function computeRatingSystem(matches, options = {}) {
+  const optKey = `${options.maxHistory !== undefined ? Math.max(0, Number(options.maxHistory) || 0) : 15}|${options.includeTimeline !== false ? 1 : 0}|${options.includeByMatch !== false ? 1 : 0}`;
+  const memoKey = `rating:${dataVersion}:${getMatchesMemoKey(matches)}:${optKey}`;
+  return memoizedCompute(memoKey, () => _computeRatingSystemCore(matches, options));
+}
+
+function _computeRatingSystemCore(matches, options = {}) {
+  const START_PTS = 500;
+  const K_BASE = 32;
+  const SCALE = 400;
+  const MIN_PTS = 0;
+  const MAX_PTS = 1000;
+  const MAX_HISTORY = options.maxHistory !== undefined ? Math.max(0, Number(options.maxHistory) || 0) : 15;
+  const includeTimeline = options.includeTimeline !== false;
+  const includeByMatch = options.includeByMatch !== false;
+
+  const MIN_CALIBRATED = 3;
+  const sortByRating = (a, b) =>
+    (b.points - a.points) || (b.wins - a.wins) || (b.ratedPlays - a.ratedPlays) || a.name.localeCompare(b.name, 'es');
+
+  const chrono = [...(matches || [])].sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
+  const stateByKey = {};
+  const byMatch = {};
+  const timeline = [];
+  let ratedMatchCount = 0;
+
+  const computeRankSnapshot = () => {
+    const active = Object.values(stateByKey).filter((x) => x.ratedPlays > 0).sort(sortByRating);
+    const hasCal = active.some((x) => x.ratedPlays >= MIN_CALIBRATED);
+    const ranked = hasCal ? active.filter((x) => x.ratedPlays >= MIN_CALIBRATED) : active;
+    const map = {};
+    ranked.forEach((p, idx) => { map[p.key] = idx + 1; });
+    return map;
+  };
+
+  const ensurePlayer = (name) => {
+    const clean = String(name || '').trim() || 'Jugador';
+    const key = normName(clean);
+    if (!stateByKey[key]) {
+      stateByKey[key] = {
+        key,
+        name: clean,
+        points: START_PTS,
+        peakPoints: START_PTS,
+        minPoints: START_PTS,
+        ratedPlays: 0,
+        wins: 0,
+        currentStreak: 0,
+        bestStreak: 0,
+        wasLeader: false,
+        lastDelta: 0,
+        lastHitCap: false,
+        recentForm: [],
+        byGame: {},
+        byWeight: {
+          light:  { key: 'light',  label: 'Ligero',     hint: '×0.75', plays: 0, wins: 0, netDelta: 0 },
+          medium: { key: 'medium', label: 'Medio',      hint: '×1.0',  plays: 0, wins: 0, netDelta: 0 },
+          heavy:  { key: 'heavy',  label: 'Estrategia', hint: '×1.35', plays: 0, wins: 0, netDelta: 0 },
+        },
+        byOpponent: {},
+        bestGain: null,
+        worstDrop: null,
+        history: [],
+      };
+    } else {
+      stateByKey[key].name = clean;
+    }
+    return stateByKey[key];
+  };
+
+  chrono.forEach((m) => {
+    const scoringType = getMatchScoringType(m);
+    if (scoringType === 'coop') return;
+
+    // Deduplica jugadores por clave dentro de la partida y exige 2+ rivales
+    const rawPlayers = Array.isArray(m.players) ? m.players : [];
+    const seen = new Set();
+    const participants = [];
+    rawPlayers.forEach((p) => {
+      const clean = String(p.name || '').trim();
+      const k = normName(clean);
+      if (!k || seen.has(k)) return;
+      seen.add(k);
+      participants.push({
+        key: k,
+        name: clean,
+        score: (p.score !== null && p.score !== undefined && p.score !== '' && !isNaN(p.score)) ? Number(p.score) : null,
+        rank: Number(p.rank) || 99,
+        winner: Boolean(p.winner),
+      });
+    });
+    if (participants.length < 2) return;
+
+    const g = getGameById(m.gameId);
+    const weightInfo = getGameWeightInfo(g);
+    const N = participants.length;
+    const isPoints = scoringType === 'points';
+    const isLowestWins = Boolean(g.lowestWins);
+    const isFourMermaids = isFourMermaidsMatch(m);
+    const isSpecialNonPointsWin = isFourMermaids;
+    const specialWinLabel = isFourMermaids ? '4 Sirenas' : '';
+
+    participants.forEach((p) => ensurePlayer(p.name));
+
+    const beforeMap = {};
+    const rawDeltaMap = {};
+    const marginSamples = {};
+    participants.forEach((p) => {
+      beforeMap[p.key] = stateByKey[p.key].points;
+      rawDeltaMap[p.key] = 0;
+      marginSamples[p.key] = [];
+    });
+
+    for (let i = 0; i < N; i++) {
+      for (let j = i + 1; j < N; j++) {
+        const pi = participants[i];
+        const pj = participants[j];
+        let sI = null;
+        let marginMult = 1.0;
+
+        // Si uno ganó explícitamente (incluye 4 Sirenas, 10 coronas, desempates manuales), su victoria manda siempre
+        if (pi.winner !== pj.winner) {
+          sI = pi.winner ? 1 : 0;
+          if (isPoints && !isSpecialNonPointsWin && pi.score !== null && pj.score !== null && pi.score !== pj.score) {
+            const scoreAgrees = isLowestWins
+              ? (pi.winner ? pi.score < pj.score : pj.score < pi.score)
+              : (pi.winner ? pi.score > pj.score : pj.score > pi.score);
+            if (scoreAgrees) {
+              const diff = Math.abs(pi.score - pj.score);
+              const ref = Math.max(Math.abs(pi.score), Math.abs(pj.score), 10);
+              const relDiff = Math.min(1, diff / ref);
+              marginMult = 0.75 + 0.50 * Math.min(1, relDiff / 0.40);
+              marginSamples[pi.key].push(marginMult);
+              marginSamples[pj.key].push(marginMult);
+            }
+          }
+        } else if (isPoints && !isSpecialNonPointsWin && pi.score !== null && pj.score !== null && pi.score !== pj.score) {
+          const iWins = isLowestWins ? (pi.score < pj.score) : (pi.score > pj.score);
+          sI = iWins ? 1 : 0;
+          const diff = Math.abs(pi.score - pj.score);
+          const ref = Math.max(Math.abs(pi.score), Math.abs(pj.score), 10);
+          const relDiff = Math.min(1, diff / ref);
+          marginMult = 0.75 + 0.50 * Math.min(1, relDiff / 0.40);
+          marginSamples[pi.key].push(marginMult);
+          marginSamples[pj.key].push(marginMult);
+        } else if (pi.rank !== pj.rank) {
+          sI = pi.rank < pj.rank ? 1 : 0;
+        } else if (!pi.winner && !pj.winner && (scoringType === 'winner_only' || isSpecialNonPointsWin)) {
+          // En victorias especiales o solo-ganador con 3+ jugadores, los no-ganadores no se quitan puntos entre sí
+          continue;
+        } else {
+          sI = 0.5;
+        }
+
+        const rI = beforeMap[pi.key];
+        const rJ = beforeMap[pj.key];
+        const eI = 1 / (1 + Math.pow(10, (rJ - rI) / SCALE));
+        const pairDelta = (K_BASE / (N - 1)) * weightInfo.mult * marginMult * (sI - eI);
+        rawDeltaMap[pi.key] += pairDelta;
+        rawDeltaMap[pj.key] -= pairDelta;
+
+        // Balance exacto por rival (funciona tanto en 1v1 como en mesas de 3+)
+        const stI = stateByKey[pi.key];
+        const stJ = stateByKey[pj.key];
+        if (!stI.byOpponent[pj.key]) stI.byOpponent[pj.key] = { key: pj.key, name: pj.name, plays: 0, wins: 0, losses: 0, draws: 0, rawDelta: 0 };
+        if (!stJ.byOpponent[pi.key]) stJ.byOpponent[pi.key] = { key: pi.key, name: pi.name, plays: 0, wins: 0, losses: 0, draws: 0, rawDelta: 0 };
+        const oppI = stI.byOpponent[pj.key];
+        const oppJ = stJ.byOpponent[pi.key];
+        oppI.name = pj.name;
+        oppJ.name = pi.name;
+        oppI.plays += 1;
+        oppJ.plays += 1;
+        oppI.rawDelta += pairDelta;
+        oppJ.rawDelta -= pairDelta;
+        if (sI === 1) { oppI.wins += 1; oppJ.losses += 1; }
+        else if (sI === 0) { oppI.losses += 1; oppJ.wins += 1; }
+        else { oppI.draws += 1; oppJ.draws += 1; }
+      }
+    }
+
+    ratedMatchCount += 1;
+    byMatch[m.id] = {};
+    const stepRatings = {};
+    const stepDeltas = {};
+    const rankBeforeMap = computeRankSnapshot();
+    const createdEntries = [];
+
+    participants.forEach((p) => {
+      const st = stateByKey[p.key];
+      const before = beforeMap[p.key];
+      const rawDelta = rawDeltaMap[p.key];
+      const roundedDelta = Math.round(rawDelta);
+      const after = Math.max(MIN_PTS, Math.min(MAX_PTS, before + roundedDelta));
+      const appliedDelta = after - before;
+      const hitCap = (rawDelta > 0.4 && after === MAX_PTS && appliedDelta === 0)
+        || (rawDelta < -0.4 && after === MIN_PTS && appliedDelta === 0);
+
+      st.points = after;
+      if (after > st.peakPoints) st.peakPoints = after;
+      if (after < st.minPoints) st.minPoints = after;
+      st.ratedPlays += 1;
+      if (p.winner) {
+        st.wins += 1;
+        st.currentStreak += 1;
+        if (st.currentStreak > st.bestStreak) st.bestStreak = st.currentStreak;
+      } else {
+        st.currentStreak = 0;
+      }
+      st.lastDelta = appliedDelta;
+      st.lastHitCap = hitCap;
+
+      const avgMargin = marginSamples[p.key].length > 0
+        ? marginSamples[p.key].reduce((a, b) => a + b, 0) / marginSamples[p.key].length
+        : 1.0;
+      let marginTag = '';
+      if (specialWinLabel) {
+        marginTag = specialWinLabel;
+      } else if (marginSamples[p.key].length > 0) {
+        if (avgMargin <= 0.84) marginTag = 'Por la mínima';
+        else if (avgMargin >= 1.15) marginTag = 'Margen amplio';
+      }
+      if (!marginTag && N >= 3) marginTag = `Mesa de ${N}`;
+
+      const oppNames = participants.filter((o) => o.key !== p.key).map((o) => o.name);
+      const oppSummary = oppNames.length === 1 ? `vs ${oppNames[0]}` : `Mesa de ${N} (${oppNames.slice(0, 2).join(', ')}${oppNames.length > 2 ? '…' : ''})`;
+
+      const gNameResolved = m.gameName || g.name;
+      // Forma reciente O(1) (últimas 5)
+      st.recentForm.push({ won: p.winner });
+      if (st.recentForm.length > 5) st.recentForm.shift();
+
+      // Agregados vitalicios O(1) por juego, por peso y extremos
+      if (!st.byGame[m.gameId]) {
+        st.byGame[m.gameId] = { gameId: m.gameId, gameName: gNameResolved, plays: 0, wins: 0, netDelta: 0 };
+      }
+      const gStat = st.byGame[m.gameId];
+      gStat.gameName = gNameResolved;
+      gStat.plays += 1;
+      if (p.winner) gStat.wins += 1;
+      gStat.netDelta += appliedDelta;
+
+      const wStat = st.byWeight[weightInfo.key] || st.byWeight.medium;
+      wStat.plays += 1;
+      if (p.winner) wStat.wins += 1;
+      wStat.netDelta += appliedDelta;
+
+      if (appliedDelta > 0 && (!st.bestGain || appliedDelta > st.bestGain.delta)) {
+        st.bestGain = { delta: appliedDelta, gameId: m.gameId, gameName: gNameResolved, date: m.date, createdAtMs: m.createdAtMs };
+      }
+      if (appliedDelta < 0 && (!st.worstDrop || appliedDelta < st.worstDrop.delta)) {
+        st.worstDrop = { delta: appliedDelta, gameId: m.gameId, gameName: gNameResolved, date: m.date, createdAtMs: m.createdAtMs };
+      }
+
+      if (MAX_HISTORY > 0 || includeByMatch) {
+        const entry = {
+          matchId: m.id,
+          date: m.date,
+          createdAtMs: m.createdAtMs,
+          gameId: m.gameId,
+          gameName: gNameResolved,
+          weightKey: weightInfo.key,
+          weightLabel: weightInfo.label,
+          before,
+          after,
+          delta: appliedDelta,
+          hitCap,
+          won: p.winner,
+          rank: p.rank,
+          playerScore: p.score,
+          oppSummary,
+          marginTag,
+          numPlayers: N,
+          rankBefore: rankBeforeMap[p.key] ?? null,
+          rankAfter: null,
+        };
+        createdEntries.push({ key: p.key, entry });
+        if (MAX_HISTORY > 0) {
+          st.history.push(entry);
+          if (st.history.length > MAX_HISTORY) st.history.shift();
+        }
+        if (includeByMatch) byMatch[m.id][p.key] = entry;
+      }
+      stepDeltas[p.key] = appliedDelta;
+    });
+
+    if (createdEntries.length > 0) {
+      const rankAfterMap = computeRankSnapshot();
+      createdEntries.forEach(({ key, entry }) => {
+        entry.rankAfter = rankAfterMap[key] ?? null;
+      });
+    }
+
+    // Marca al líder tras cada partida (solo entre jugadores calibrados >= 3P cuando los hay)
+    if (ratedMatchCount >= 2) {
+      const allNow = Object.values(stateByKey);
+      const calNow = allNow.filter((x) => x.ratedPlays >= 3);
+      const leaderPool = calNow.length > 0 ? calNow : allNow;
+      const maxNow = Math.max(...leaderPool.map((x) => x.points));
+      if (maxNow > START_PTS) {
+        leaderPool.forEach((x) => {
+          if (x.points === maxNow) x.wasLeader = true;
+        });
+      }
+    }
+
+    // Snapshot de evolución para la gráfica (solo cuando se necesita)
+    if (includeTimeline) {
+      Object.values(stateByKey).forEach((st) => {
+        stepRatings[st.key] = Number((st.points / 100).toFixed(2));
+      });
+      timeline.push({
+        step: ratedMatchCount,
+        matchId: m.id,
+        date: formatDisplayDate(m.date, m.createdAtMs),
+        gameName: m.gameName || g.name,
+        ratings: stepRatings,
+        deltas: stepDeltas,
+      });
+    }
+  });
+
+  const allSorted = Object.values(stateByKey).sort(sortByRating);
+  const hasCalibrated = allSorted.some((p) => p.ratedPlays >= MIN_CALIBRATED);
+  const calibratedPlayers = hasCalibrated ? allSorted.filter((p) => p.ratedPlays >= MIN_CALIBRATED) : allSorted;
+  const calibratingPlayers = hasCalibrated ? allSorted.filter((p) => p.ratedPlays < MIN_CALIBRATED) : [];
+
+  calibratedPlayers.forEach((p, idx) => {
+    p.rank = idx + 1;
+    p.isCalibrating = false;
+    p.note = formatRatingNote(p.points);
+    p.peakNote = formatRatingNote(p.peakPoints);
+    p.provisional = p.ratedPlays < 5;
+    p.isFormerLeader = Boolean(p.wasLeader && p.rank > 1);
+    p.winRate = p.ratedPlays > 0 ? Math.round((p.wins / p.ratedPlays) * 100) : 0;
+  });
+
+  calibratingPlayers.forEach((p) => {
+    p.rank = null;
+    p.isCalibrating = true;
+    p.note = formatRatingNote(p.points);
+    p.peakNote = formatRatingNote(p.peakPoints);
+    p.provisional = true;
+    p.isFormerLeader = false;
+    p.winRate = p.ratedPlays > 0 ? Math.round((p.wins / p.ratedPlays) * 100) : 0;
+  });
+
+  const players = [...calibratedPlayers, ...calibratingPlayers];
+  players.forEach((p) => {
+    Object.values(p.byOpponent || {}).forEach((opp) => {
+      opp.netDelta = Math.round(opp.rawDelta || 0);
+    });
+  });
+  return {
+    players,
+    calibratedPlayers,
+    calibratingPlayers,
+    hasCalibrated,
+    minCalibratedPlays: MIN_CALIBRATED,
+    byKey: stateByKey,
+    byMatch,
+    timeline,
+    ratedMatchCount,
+  };
+}
+
+function openRatingInfoModal() {
+  const bodyHtml = `
+    <div class="space-y-3 text-xs text-ink dark:text-white/85 leading-relaxed">
+      <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-1.5">
+        <div class="font-display text-sm font-extrabold text-ink dark:text-white">Escala unificada: 0.0 a 10.0</div>
+        <p class="text-inkMuted dark:text-white/65">
+          Todos arrancan en <strong class="text-ink dark:text-white">5.0 (500 pts)</strong>. Cada <strong>100 puntos</strong> equivalen exactamente a <strong>1.0</strong> de nota, con límites estrictos en <strong>0.0</strong> y <strong>10.0</strong>.
+        </p>
+      </div>
+
+      <div class="space-y-2">
+        <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
+          <div class="font-extrabold text-ink dark:text-white">1. Nivel del rival (Elo)</div>
+          <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5">Ganar a quien va por encima da un salto mayor; perder contra el líder resta menos. Es suma cero y sin ayudas artificiales.</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
+          <div class="font-extrabold text-ink dark:text-white">2. Peso del juego (editable en Ludoteca)</div>
+          <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5"><strong>Ligero (×0.75)</strong> · <strong>Medio (×1.0)</strong> · <strong>Estrategia (×1.35)</strong>. Ganar un euro pesado premia más que un filler rápido.</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
+          <div class="font-extrabold text-ink dark:text-white">3. Margen de puntuación (×0.75 a ×1.25)</div>
+          <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5">Perder por 1 punto amortigua la caída; ganar holgado premia más (también al anotar coronas u objetivos numéricos). En 4 Sirenas o juegos sin puntos, el margen es neutro (×1.0).</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
+          <div class="font-extrabold text-ink dark:text-white">4. Mesas de 3+ jugadores y exclusiones</div>
+          <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5">Se evalúa contra cada rival de la mesa (quedar 2.º de 5 suma puntos). Solitario y cooperativos no alteran el ranking, la llama de racha es puramente visual, y hace falta un mínimo de 3 partidas para entrar en la clasificación principal.</p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  openModal({
+    title: 'Cómo funciona el Ranking',
+    subtitle: 'Sistema justo por partida · recalculado en vivo',
+    bodyHtml,
+    actions: [{ label: 'Entendido', className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white' }],
+  });
+}
+
+function openPlayerRatingDetailModal(playerKey, filterGameId = 'all') {
+  const sourceMatches = filterGameId && filterGameId !== 'all'
+    ? matchHistory.filter((m) => m.gameId === filterGameId)
+    : matchHistory;
+  const ratingData = computeRatingSystem(sourceMatches, { includeTimeline: false, includeByMatch: false, maxHistory: 15 });
+  const st = ratingData.byKey[normName(playerKey)];
+  if (!st) return;
+
+  const gameScopeObj = filterGameId && filterGameId !== 'all' ? getGameById(filterGameId) : null;
+  const tierInfo = getRatingTierInfo(st.points);
+  const pctBar = Math.max(2, Math.min(100, Math.round(st.points / 10)));
+  const peakPctBar = Math.max(2, Math.min(100, Math.round(st.peakPoints / 10)));
+  const allRecent = [...st.history].reverse(); // máximo 15 en memoria
+  let visibleCount = 5;
+
+  // 1) Rendimiento por peso (solo en vista global)
+  const weightList = !gameScopeObj
+    ? [st.byWeight.light, st.byWeight.medium, st.byWeight.heavy]
+    : [];
+  const hasWeightData = weightList.some((w) => w && w.plays > 0);
+  const weightSectionHtml = hasWeightData ? `
+    <div class="space-y-1.5">
+      <div class="flex items-center justify-between px-0.5">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Rendimiento por peso</span>
+        <span class="text-[10px] font-semibold text-inkMuted dark:text-white/45">Balance neto</span>
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        ${weightList.map((w) => {
+          const stateCls = w.plays === 0 ? '' : (w.netDelta > 0 ? 'is-pos' : w.netDelta < 0 ? 'is-neg' : '');
+          const deltaTxt = w.plays === 0 ? '—' : (w.netDelta > 0 ? `+${w.netDelta}` : `${w.netDelta}`);
+          const deltaCol = w.plays === 0
+            ? 'text-inkMuted/50 dark:text-white/30'
+            : (w.netDelta > 0 ? 'text-emeraldBrand dark:text-emerald-400' : w.netDelta < 0 ? 'text-coralBrand' : 'text-ink dark:text-white');
+          const wr = w.plays > 0 ? Math.round((w.wins / w.plays) * 100) : 0;
+          return `
+            <div class="weight-stat-card ${stateCls}">
+              <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55 truncate">${esc(w.label)}</div>
+              <div class="font-display text-base font-extrabold tabular-nums leading-tight mt-1 ${deltaCol}">${deltaTxt}</div>
+              <div class="text-[9.5px] font-semibold text-inkMuted dark:text-white/50 tabular-nums mt-0.5 truncate">
+                ${w.plays > 0 ? `${w.wins}V/${w.plays}P · ${wr}%` : w.hint}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  ` : '';
+
+  // 2) Balance por juego: dónde sumas y dónde pierdes (solo global con 2+ juegos)
+  const gamesArr = !gameScopeObj ? Object.values(st.byGame || {}) : [];
+  let gameImpactHtml = '';
+  if (gamesArr.length >= 2) {
+    const posGames = gamesArr.filter((x) => x.netDelta > 0).sort((a, b) => b.netDelta - a.netDelta);
+    const negGames = gamesArr.filter((x) => x.netDelta < 0).sort((a, b) => a.netDelta - b.netDelta);
+    let highlighted = [];
+    if (posGames.length > 0 && negGames.length > 0) {
+      highlighted = [...posGames.slice(0, 2), ...negGames.slice(0, 2)];
+    } else {
+      highlighted = [...gamesArr].sort((a, b) => Math.abs(b.netDelta) - Math.abs(a.netDelta)).slice(0, 3);
+    }
+    const maxAbs = Math.max(1, ...highlighted.map((x) => Math.abs(x.netDelta)));
+
+    gameImpactHtml = `
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between px-0.5">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Dónde sumas y pierdes</span>
+          <span class="text-[10px] font-semibold text-inkMuted dark:text-white/45 tabular-nums">${gamesArr.length} juegos</span>
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 px-3.5 py-2 space-y-2.5">
+          ${highlighted.map((gs) => {
+            const gObj = getGameById(gs.gameId);
+            const pct = Math.max(8, Math.round((Math.abs(gs.netDelta) / maxAbs) * 100));
+            const isPos = gs.netDelta > 0;
+            const isNeg = gs.netDelta < 0;
+            const dCls = isPos ? 'is-pos' : isNeg ? 'is-neg' : 'is-flat';
+            const dTxt = isPos ? `+${gs.netDelta}` : `${gs.netDelta}`;
+            const barBg = isPos ? '#227554' : isNeg ? '#D04E36' : '#64748B';
+            return `
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0" style="background:${gObj.color}18; color:${gObj.color};">
+                      ${gameIconSvg(gObj.icon, 'w-3.5 h-3.5')}
+                    </span>
+                    <span class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(gs.gameName)}</span>
+                    <span class="text-[10px] font-semibold text-inkMuted dark:text-white/50 tabular-nums shrink-0">${gs.wins}V/${gs.plays}P</span>
+                  </div>
+                  <span class="rating-delta-chip ${dCls}">${dTxt} pts</span>
+                </div>
+                <div class="elo-mini-track">
+                  <div class="h-full rounded-full" style="width:${pct}%; background:${barBg};"></div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  // 3) Rivalidades en Rating (exacto desde duelos por pareja) + Extremos
+  const oppArr = Object.values(st.byOpponent || {}).filter((o) => o.plays > 0);
+  let rivalryHtml = '';
+  if (oppArr.length > 0) {
+    const bestOpp = [...oppArr].filter((o) => o.netDelta > 0).sort((a, b) => (b.netDelta - a.netDelta) || (b.plays - a.plays))[0] || null;
+    const worstOpp = [...oppArr].filter((o) => o.netDelta < 0).sort((a, b) => (a.netDelta - b.netDelta) || (b.plays - a.plays))[0] || null;
+
+    let cards = [];
+    if (bestOpp && worstOpp) {
+      cards = [
+        { role: 'Rival rentable', opp: bestOpp, tone: 'is-pos' },
+        { role: 'Bestia negra', opp: worstOpp, tone: 'is-neg' },
+      ];
+    } else {
+      const topOpps = [...oppArr].sort((a, b) => (Math.abs(b.netDelta) - Math.abs(a.netDelta)) || (b.plays - a.plays)).slice(0, 2);
+      cards = topOpps.map((o) => ({
+        role: oppArr.length === 1 ? 'Duelo principal' : 'Rival frecuente',
+        opp: o,
+        tone: o.netDelta > 0 ? 'is-pos' : o.netDelta < 0 ? 'is-neg' : '',
+      }));
+    }
+
+    rivalryHtml = `
+      <div class="space-y-1.5">
+        <div class="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Rivalidades en Rating</div>
+        <div class="grid ${cards.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
+          ${cards.map(({ role, opp, tone }) => {
+            const dCls = opp.netDelta > 0 ? 'is-pos' : opp.netDelta < 0 ? 'is-neg' : 'is-flat';
+            const dTxt = opp.netDelta > 0 ? `+${opp.netDelta}` : `${opp.netDelta}`;
+            return `
+              <div class="rivalry-mini-card ${tone}">
+                <div class="flex items-center justify-between gap-1 mb-1.5">
+                  <span class="text-[9.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55 truncate">${esc(role)}</span>
+                  <span class="rating-delta-chip ${dCls}">${dTxt}</span>
+                </div>
+                <div class="flex items-center gap-2 min-w-0">
+                  ${renderPlayerAvatarHtml(opp.name, 'w-7 h-7 text-[10px]')}
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(opp.name)}</div>
+                    <div class="text-[10px] font-semibold text-inkMuted dark:text-white/55 tabular-nums">${opp.wins}V–${opp.losses}D${opp.draws > 0 ? `–${opp.draws}E` : ''}</div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  // 4) Hitos extremos: mayor subida / mayor caída en una partida
+  const extremesHtml = (st.bestGain || st.worstDrop) && st.ratedPlays >= 2 ? `
+    <div class="grid ${st.bestGain && st.worstDrop ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
+      ${st.bestGain ? `
+        <div class="rivalry-mini-card is-pos flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-emeraldBrand dark:text-emerald-400">Mayor subida</div>
+            <div class="text-[11px] font-bold text-ink dark:text-white truncate mt-0.5">${esc(st.bestGain.gameName)}</div>
+          </div>
+          <span class="rating-delta-chip is-pos shrink-0">+${st.bestGain.delta}</span>
+        </div>
+      ` : ''}
+      ${st.worstDrop ? `
+        <div class="rivalry-mini-card is-neg flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-coralBrand">Mayor caída</div>
+            <div class="text-[11px] font-bold text-ink dark:text-white truncate mt-0.5">${esc(st.worstDrop.gameName)}</div>
+          </div>
+          <span class="rating-delta-chip is-neg shrink-0">${st.worstDrop.delta}</span>
+        </div>
+      ` : ''}
+    </div>
+  ` : '';
+
+  const renderModalContent = () => {
+    const slice = allRecent.slice(0, visibleCount);
+    const moreInBuffer = Math.max(0, allRecent.length - slice.length);
+    const hasOlderInHistory = st.ratedPlays > slice.length;
+
+    const bodyHtml = `
+      <div class="space-y-4">
+        <!-- Cabecera de ficha -->
+        <div class="ranking-arena-hero cover-sheen rounded-[24px] p-4 text-white border border-white/10">
+          <div class="flex items-center justify-between gap-3 relative z-10">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="podium-avatar-glow" style="--glow-col:${getPlayerColor(st.name)};">
+                ${renderPlayerAvatarHtml(st.name, 'w-12 h-12 text-sm ring-2 ring-white/25 relative z-10')}
+              </span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-display text-base font-extrabold truncate">${esc(st.name)}</span>
+                  <span class="px-2 py-0.5 rounded-lg bg-white/12 border border-white/15 text-[10px] font-extrabold tabular-nums">${st.rank ? `#${st.rank}` : `${st.ratedPlays}/3P`}</span>
+                  <span class="tier-pill is-on-dark" style="color:${tierInfo.color};">${esc(tierInfo.label)}</span>
+                  ${st.isFormerLeader ? `<span class="px-2 py-0.5 rounded-lg bg-amber-400/20 border border-amber-300/35 text-[10px] font-extrabold text-amber-200">Exlíder</span>` : ''}
+                  ${st.provisional ? `<span class="px-2 py-0.5 rounded-lg bg-white/12 text-[10px] font-bold text-white/75">Prov.</span>` : ''}
+                </div>
+                <div class="flex items-center gap-2 mt-1 text-[11px] text-white/70 tabular-nums">
+                  <span>${st.wins}V / ${st.ratedPlays}P (${st.winRate}%)</span>
+                  ${renderStreakPillHtml(st.currentStreak, { onDark: true })}
+                </div>
+              </div>
+            </div>
+            <div class="px-3.5 py-2 rounded-2xl bg-black/30 border border-white/15 text-center shrink-0">
+              <div class="font-display text-2xl font-extrabold text-amber-300 tabular-nums leading-none">${st.note}</div>
+              <div class="text-[9.5px] font-bold text-white/60 tabular-nums mt-0.5">${st.points} pts</div>
+            </div>
+          </div>
+
+          <div class="mt-3.5 relative z-10 space-y-1.5">
+            <div class="rating-bar-track bg-white/15">
+              ${st.peakPoints > st.points + 3 ? `<span class="rating-peak-trail" style="left:${pctBar}%; width:${Math.max(1, peakPctBar - pctBar)}%;"></span>` : ''}
+              <div class="h-full rounded-full transition-all duration-500 relative z-[1]" style="width:${pctBar}%; background:${getPlayerColorOnDark(st.name)};"></div>
+              <span class="rating-mid-mark" style="background:rgba(255,255,255,0.45);"></span>
+              ${st.peakPoints > st.points + 3 ? `<span class="rating-peak-dot" style="left:${peakPctBar}%;" title="Pico histórico: ${st.peakNote}"></span>` : ''}
+            </div>
+            <div class="flex items-center justify-between text-[9.5px] font-bold text-white/55 tabular-nums">
+              <span>0.0</span>
+              <span>Base 5.0</span>
+              <span>10.0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 hitos del jugador -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="p-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 text-center">
+            <div class="text-[9.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/50">Pico máx.</div>
+            <div class="font-display text-base font-extrabold text-goldBrand dark:text-amber-300 tabular-nums mt-0.5">${st.peakNote}</div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 text-center">
+            <div class="text-[9.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/50">Mejor racha</div>
+            <div class="font-display text-base font-extrabold text-ink dark:text-white tabular-nums mt-0.5">${st.bestStreak} seg.</div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 text-center">
+            <div class="text-[9.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/50">Últ. cambio</div>
+            <div class="font-display text-base font-extrabold tabular-nums mt-0.5 ${st.lastDelta > 0 ? 'text-emeraldBrand dark:text-emerald-400' : st.lastDelta < 0 ? 'text-coralBrand' : 'text-inkMuted'}">${formatRatingDelta(st.lastDelta, st.lastHitCap)}</div>
+          </div>
+        </div>
+
+        <!-- Analítica compacta del Rating -->
+        ${weightSectionHtml}
+        ${gameImpactHtml}
+        ${rivalryHtml}
+        ${extremesHtml}
+
+        <!-- Actividad reciente (5 por defecto, tope 15 en memoria) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-0.5">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Actividad reciente</span>
+            <span class="text-[10.5px] font-semibold text-inkMuted dark:text-white/50 tabular-nums">
+              ${slice.length < st.ratedPlays ? `Últimas ${slice.length} de ${st.ratedPlays}` : `${st.ratedPlays} ${st.ratedPlays === 1 ? 'partida' : 'partidas'}`}
+            </span>
+          </div>
+          <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 px-3.5 py-1.5 hairline-list">
+            ${slice.map((h) => {
+              const gObj = getGameById(h.gameId);
+              const deltaCls = h.delta > 0 ? 'is-pos' : h.delta < 0 ? 'is-neg' : 'is-flat';
+              const rankBadgeHtml = renderRankChangeBadgeHtml(h.rankBefore, h.rankAfter);
+              const tags = [h.weightLabel];
+              if (h.marginTag && !String(h.oppSummary || '').startsWith(h.marginTag)) tags.push(h.marginTag);
+              return `
+                <div class="hairline-row flex items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style="background:${gObj.color}18; color:${gObj.color};">
+                      ${gameIconSvg(gObj.icon, 'w-4 h-4')}
+                    </span>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(h.gameName)}</span>
+                        ${h.playerScore !== null ? `<span class="text-[10.5px] font-bold text-inkMuted dark:text-white/60 tabular-nums shrink-0">${h.playerScore} pts</span>` : ''}
+                      </div>
+                      <div class="text-[10.5px] text-inkMuted dark:text-white/55 truncate mt-0.5">
+                        ${esc(formatDisplayDate(h.date, h.createdAtMs))} · ${esc(tags.join(' · '))} · ${esc(h.oppSummary)}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex flex-col items-end shrink-0">
+                    <span class="rating-delta-chip ${deltaCls}">${esc(formatRatingDelta(h.delta, h.hitCap))}</span>
+                    <div class="text-[10px] font-bold text-inkMuted dark:text-white/50 tabular-nums mt-0.5 whitespace-nowrap">${formatRatingNote(h.before)} → <strong class="text-ink dark:text-white">${formatRatingNote(h.after)}</strong></div>
+                    ${rankBadgeHtml}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          ${(moreInBuffer > 0 || hasOlderInHistory) ? `
+            <div class="flex items-center gap-2 pt-0.5">
+              ${moreInBuffer > 0 ? `
+                <button type="button" data-prd="show-more"
+                  class="btn-tap flex-1 py-2 px-3 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 text-xs font-bold text-ink dark:text-white tabular-nums">
+                  Ver ${Math.min(5, moreInBuffer)} más (${moreInBuffer} ${moreInBuffer === 1 ? 'reciente' : 'recientes'})
+                </button>
+              ` : ''}
+              ${hasOlderInHistory ? `
+                <button type="button" data-prd="open-history"
+                  class="btn-tap ${moreInBuffer > 0 ? 'shrink-0' : 'flex-1'} py-2 px-3 rounded-xl bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-xs font-extrabold">
+                  ${moreInBuffer > 0 ? 'Historial →' : `Ver las ${st.ratedPlays} en Historial →`}
+                </button>
+              ` : ''}
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+
+    openModal({
+      title: `Radiografía · ${st.name}`,
+      subtitle: gameScopeObj ? `Solo partidas en ${gameScopeObj.name}` : 'Análisis de nivel y actividad reciente (0.0 – 10.0)',
+      bodyHtml,
+      actions: [{ label: 'Cerrar' }],
+    });
+
+    const bodyEl = document.getElementById('modal-body');
+    bodyEl.onclick = (e) => {
+      const btn = e.target.closest('[data-prd]');
+      if (!btn) return;
+      const act = btn.dataset.prd;
+      if (act === 'show-more') {
+        visibleCount = Math.min(allRecent.length, visibleCount + 5);
+        renderModalContent();
+      } else if (act === 'open-history') {
+        closeModal();
+        uiState.historyProfileKey = st.key;
+        uiState.historyFilterGame = filterGameId || 'all';
+        uiState.historySearch = '';
+        uiState.historyLimit = 30;
+        uiState.expandedHistoryLedgerId = null;
+        switchTab('history', { resetScroll: true });
+      }
+    };
+  };
+
+  renderModalContent();
+}
+
+function mountRankingChart(ratingData, highlightedKeys = null) {
+  if (typeof Chart === 'undefined') return;
+  const canvas = document.getElementById('chart-rating-evolution');
+  if (!canvas || !ratingData || ratingData.timeline.length < 2) return;
+
+  const isDark = document.documentElement.classList.contains('dark');
+  const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(20,38,32,0.08)';
+  const tickColor = isDark ? 'rgba(242,239,233,0.65)' : '#6B665D';
+  const refColor = isDark ? 'rgba(251,191,36,0.34)' : 'rgba(180,83,9,0.28)';
+
+  // Prioriza jugadores calibrados (3+P) y respeta cualquier jugador resaltado por filtro
+  const baseChartPool = ratingData.hasCalibrated
+    ? ratingData.players.filter((p) => !p.isCalibrating || (highlightedKeys && highlightedKeys.has(p.key)))
+    : [...ratingData.players];
+  let chartPlayers = [...baseChartPool];
+  chartPlayers.sort((a, b) => {
+    const aIn = highlightedKeys && highlightedKeys.has(a.key) ? 1 : 0;
+    const bIn = highlightedKeys && highlightedKeys.has(b.key) ? 1 : 0;
+    const rA = a.rank ?? (900 - a.points / 100);
+    const rB = b.rank ?? (900 - b.points / 100);
+    return (bIn - aIn) || (rA - rB);
+  });
+  chartPlayers = chartPlayers.slice(0, 6);
+
+  const labels = ['Inicio', ...ratingData.timeline.map((t, i) => `#${i + 1}`)];
+  const allVals = [5.0];
+  const totalSteps = ratingData.timeline.length;
+  const leaderKey = chartPlayers[0]?.key || '';
+
+  const datasets = chartPlayers.map((pl) => {
+    const col = getPlayerColor(pl.name);
+    const isDimmed = highlightedKeys && highlightedKeys.size > 0 && !highlightedKeys.has(pl.key);
+    const isPrimary = !isDimmed && pl.key === leaderKey;
+
+    // Encuentra la primera partida donde debuta el jugador para evitar líneas planas aburridas en 5.0 antes de jugar
+    const firstStepIdx = ratingData.timeline.findIndex((step) => step.ratings[pl.key] !== undefined);
+    const series = new Array(totalSteps + 1).fill(null);
+    let lastVal = 5.0;
+    if (firstStepIdx >= 0) {
+      series[firstStepIdx] = 5.0; // Punto de partida 5.0 justo antes de su debut
+      for (let i = firstStepIdx; i < totalSteps; i++) {
+        const step = ratingData.timeline[i];
+        if (step.ratings[pl.key] !== undefined) {
+          lastVal = step.ratings[pl.key];
+          allVals.push(lastVal);
+        }
+        series[i + 1] = lastVal;
+      }
+    }
+
+    const pointRadii = series.map((val, idx) => {
+      if (val === null) return 0;
+      if (idx === totalSteps) return isDimmed ? 3.5 : 5.5;
+      if (idx === firstStepIdx) return 2.4;
+      const stepDelta = ratingData.timeline[idx - 1]?.deltas?.[pl.key];
+      return stepDelta !== undefined ? (totalSteps > 35 ? 0 : (totalSteps > 18 ? 1.4 : 2.2)) : 0;
+    });
+
+    return {
+      label: pl.name,
+      playerKey: pl.key,
+      data: series,
+      borderColor: isDimmed ? (col + '55') : col,
+      backgroundColor: isPrimary
+        ? (ctx) => {
+            const chartArea = ctx.chart.chartArea;
+            if (!chartArea) return col + '22';
+            const g = ctx.chart.ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+            g.addColorStop(0, col + (isDark ? '38' : '2A'));
+            g.addColorStop(1, col + '00');
+            return g;
+          }
+        : col,
+      fill: isPrimary,
+      borderWidth: isDimmed ? 1.7 : (isPrimary ? 3 : 2.4),
+      tension: 0.34,
+      spanGaps: false,
+      pointRadius: pointRadii,
+      pointHoverRadius: 6,
+      pointBackgroundColor: col,
+      pointBorderColor: isDark ? '#111A17' : '#FFFFFF',
+      pointBorderWidth: 1.8,
+    };
+  });
+
+  const minVal = Math.max(0, Math.floor((Math.min(...allVals) - 0.35) * 2) / 2);
+  const maxVal = Math.min(10, Math.ceil((Math.max(...allVals) + 0.35) * 2) / 2);
+
+  // Línea de referencia horizontal limpia en 5.0 (Base neutra) con etiqueta discreta
+  const baseLinePlugin = {
+    id: 'ratingBaseFiveLine',
+    beforeDatasetsDraw(chart) {
+      const yScale = chart.scales.y;
+      const area = chart.chartArea;
+      if (!yScale || !area) return;
+      const yPos = yScale.getPixelForValue(5.0);
+      if (yPos < area.top || yPos > area.bottom) return;
+      const ctx = chart.ctx;
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = refColor;
+      ctx.lineWidth = 1.25;
+      ctx.moveTo(area.left, yPos);
+      ctx.lineTo(area.right, yPos);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = '700 9.5px Inter, system-ui, sans-serif';
+      ctx.fillStyle = refColor;
+      ctx.textAlign = 'right';
+      ctx.fillText('BASE 5.0', area.right - 2, yPos - 5);
+      ctx.restore();
+    },
+  };
+
+  activeChartInstances.push(new Chart(canvas, {
+    type: 'line',
+    data: { labels, datasets },
+    plugins: [baseLinePlugin],
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          display: true,
+          position: 'bottom',
+          labels: {
+            color: tickColor,
+            boxWidth: 10,
+            boxHeight: 10,
+            usePointStyle: true,
+            pointStyle: 'circle',
+            padding: 12,
+            font: { size: 11, weight: '700' },
+          },
+        },
+        tooltip: {
+          backgroundColor: isDark ? '#1A2622' : '#142620',
+          padding: 10,
+          cornerRadius: 12,
+          callbacks: {
+            title: (items) => {
+              const idx = items[0]?.dataIndex ?? 0;
+              if (idx === 0) return 'Inicio · Base 5.0 (500 pts)';
+              const st = ratingData.timeline[idx - 1];
+              return st ? `${st.gameName} · ${st.date}` : `Partida #${idx}`;
+            },
+            label: (ctx) => {
+              const idx = ctx.dataIndex;
+              const val = Number(ctx.parsed.y).toFixed(1);
+              if (idx === 0) return ` ${ctx.dataset.label}: ${val}`;
+              const st = ratingData.timeline[idx - 1];
+              const d = st?.deltas?.[ctx.dataset.playerKey];
+              const dTxt = d !== undefined ? ` (${d > 0 ? '+' : ''}${d} pts)` : '';
+              return ` ${ctx.dataset.label}: ${val}${dTxt}`;
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: tickColor, font: { size: 10, weight: '600' }, maxTicksLimit: 8 },
+        },
+        y: {
+          min: minVal,
+          max: maxVal,
+          grid: { color: gridColor },
+          ticks: {
+            color: tickColor,
+            font: { size: 10.5, weight: '600' },
+            callback: (v) => Number(v).toFixed(1),
+          },
+        },
+      },
+    },
+  }));
+}
+
+
+// =========================================================================
+// 11B. ANALÍTICA AVANZADA (ÍNDICE H, HEATMAP ANUAL, POLVO) Y TARJETAS PNG
+// =========================================================================
+function computeHIndex(matches) {
+  return memoizedCompute(`hindex:${dataVersion}:${getMatchesMemoKey(matches)}`, () => _computeHIndexCore(matches));
+}
+
+function _computeHIndexCore(matches) {
+  const countsMap = {};
+  (matches || []).forEach((m) => {
+    countsMap[m.gameId] = (countsMap[m.gameId] || 0) + 1;
+  });
+  const list = Object.entries(countsMap)
+    .map(([gid, count]) => ({ game: getGameById(gid), count }))
+    .sort((a, b) => b.count - a.count);
+
+  let h = 0;
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].count >= i + 1) h = i + 1;
+    else break;
+  }
+
+  const nextH = h + 1;
+  const ladderSlots = [];
+  let playsNeeded = 0;
+  for (let i = 0; i < nextH; i++) {
+    const item = list[i] || null;
+    const count = item ? item.count : 0;
+    const missing = Math.max(0, nextH - count);
+    playsNeeded += missing;
+    ladderSlots.push({
+      slotNum: i + 1,
+      game: item ? item.game : null,
+      count,
+      target: nextH,
+      ready: count >= nextH,
+      missing,
+    });
+  }
+  const gamesAtNextH = ladderSlots.filter((s) => s.ready).length;
+  const contributors = list.slice(0, h);
+
+  let levelLabel = 'Primer paso';
+  if (h >= 10) levelLabel = 'Leyenda de mesa';
+  else if (h >= 8) levelLabel = 'Veterano';
+  else if (h >= 5) levelLabel = 'Estratega';
+  else if (h >= 3) levelLabel = 'Jugón habitual';
+  else if (h >= 1) levelLabel = 'Explorador';
+
+  return { h, nextH, playsNeeded, gamesAtNextH, contributors, ladderSlots, levelLabel, totalUnique: list.length };
+}
+
+function computeActivityHeatmap(matches, scope = '12m') {
+  return memoizedCompute(`heatmap:${dataVersion}:${todayISO()}:${scope}:${getMatchesMemoKey(matches)}`, () => _computeActivityHeatmapCore(matches, scope));
+}
+
+function _computeActivityHeatmapCore(matches, scope = '12m') {
+  const byDay = {};
+  const yearsSet = new Set();
+  (matches || []).forEach((m) => {
+    const iso = String(m.date || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+    yearsSet.add(iso.slice(0, 4));
+    if (!byDay[iso]) byDay[iso] = [];
+    byDay[iso].push(m);
+  });
+
+  const currentYear = String(new Date().getFullYear());
+  yearsSet.add(currentYear);
+  const availableYears = Array.from(yearsSet).sort((a, b) => b.localeCompare(a));
+
+  // Construye rango de fechas (lunes a domingo)
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const toIso = (dt) => `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+  const mondayOffset = (dt) => (dt.getDay() + 6) % 7; // 0=Lun .. 6=Dom
+
+  let startDate, endDate;
+  if (scope === '12m' || !/^\d{4}$/.test(scope)) {
+    const now = new Date();
+    endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    startDate = new Date(endDate.getTime());
+    startDate.setDate(startDate.getDate() - 364);
+    startDate.setDate(startDate.getDate() - mondayOffset(startDate));
+  } else {
+    const y = Number(scope);
+    startDate = new Date(y, 0, 1);
+    startDate.setDate(startDate.getDate() - mondayOffset(startDate));
+    endDate = new Date(y, 11, 31);
+  }
+
+  const weeks = [];
+  const monthMarkers = [];
+  let cur = new Date(startDate.getTime());
+  let lastMonth = -1;
+  let activeDays = 0;
+  let totalInRange = 0;
+  let bestDay = null;
+  let curWeekStreak = 0;
+  let maxWeekStreak = 0;
+
+  while (cur <= endDate) {
+    const weekCols = [];
+    const weekIdx = weeks.length;
+    let weekHasPlay = false;
+
+    for (let dow = 0; dow < 7; dow++) {
+      const iso = toIso(cur);
+      const inTarget = (scope === '12m')
+        ? (cur <= endDate)
+        : (String(cur.getFullYear()) === String(scope));
+
+      if (dow === 0 && inTarget && cur.getMonth() !== lastMonth) {
+        lastMonth = cur.getMonth();
+        const mLabel = cur.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '');
+        monthMarkers.push({ weekIdx, label: mLabel.charAt(0).toUpperCase() + mLabel.slice(1) });
+      }
+
+      const dayMatches = inTarget ? (byDay[iso] || []) : [];
+      const count = dayMatches.length;
+      if (count > 0) {
+        activeDays++;
+        totalInRange += count;
+        weekHasPlay = true;
+        if (!bestDay || count > bestDay.count) {
+          bestDay = { iso, count, games: [...new Set(dayMatches.map((x) => x.gameName))] };
+        }
+      }
+      weekCols.push({ iso, count, inTarget, matches: dayMatches });
+      cur.setDate(cur.getDate() + 1);
+    }
+
+    if (weekHasPlay) {
+      curWeekStreak++;
+      if (curWeekStreak > maxWeekStreak) maxWeekStreak = curWeekStreak;
+    } else {
+      curWeekStreak = 0;
+    }
+    weeks.push(weekCols);
+  }
+
+  return { weeks, monthMarkers, availableYears, byDay, activeDays, totalInRange, bestDay, maxWeekStreak };
+}
+
+function computeShelfDustRanking() {
+  return memoizedCompute(`dust:${dataVersion}:${todayISO()}`, () => _computeShelfDustRankingCore());
+}
+
+function _computeShelfDustRankingCore() {
+  const played = [];
+  const unplayed = [];
+  games.forEach((g) => {
+    const gMatches = matchHistory.filter((m) => m.gameId === g.id);
+    if (gMatches.length === 0) {
+      unplayed.push({ game: g, plays: 0, days: null, lastDate: null });
+    } else {
+      const days = getDaysSinceLastPlay(g.id);
+      const lastDate = getLatestPlayDateISO(g.id) || gMatches[0].date;
+      played.push({ game: g, plays: gMatches.length, days: days ?? 0, lastDate });
+    }
+  });
+  played.sort((a, b) => (b.days - a.days) || (a.plays - b.plays));
+  unplayed.sort((a, b) => (getGameRatingFor(b.game) - getGameRatingFor(a.game)) || a.game.name.localeCompare(b.game.name, 'es'));
+  return { played, unplayed };
+}
+
+// -------------------------------------------------------------------------
+// GENERADOR DE TARJETAS PNG COMPARTIBLES (CANVAS 2D HD)
+// -------------------------------------------------------------------------
+
+function evaluateHeadToHeadMatch(match, keyA, keyB) {
+  const g = getGameById(match.gameId);
+  const players = match.players || [];
+  const pA = players.find((p) => normName(p.name) === keyA);
+  const pB = players.find((p) => normName(p.name) === keyB);
+  if (!pA || !pB) return null;
+  if (getMatchScoringType(match) === 'coop') {
+    return { kind: 'coop', won: Boolean(match.meta?.coopWon), pA, pB };
+  }
+
+  // 1) Si ambos tienen puntuación numérica, desempata con exactitud respetando lowestWins
+  const hasScoreA = pA.score !== null && pA.score !== undefined && !isNaN(pA.score);
+  const hasScoreB = pB.score !== null && pB.score !== undefined && !isNaN(pB.score);
+  if (hasScoreA && hasScoreB && Number(pA.score) !== Number(pB.score)) {
+    const aWins = g.lowestWins ? Number(pA.score) < Number(pB.score) : Number(pA.score) > Number(pB.score);
+    return { kind: 'duel', outcome: aWins ? 'A' : 'B', pA, pB };
+  }
+
+  // 2) Compara posición / rank si es distinto
+  const rA = Number(pA.rank) || 99;
+  const rB = Number(pB.rank) || 99;
+  if (rA !== rB) {
+    return { kind: 'duel', outcome: rA < rB ? 'A' : 'B', pA, pB };
+  }
+
+  // 3) Flag de ganador
+  if (Boolean(pA.winner) !== Boolean(pB.winner)) {
+    return { kind: 'duel', outcome: pA.winner ? 'A' : 'B', pA, pB };
+  }
+
+  // En juegos de solo ganador con 3+ jugadores, si ganó un tercero ninguno venció al otro (no es empate entre A y B)
+  if (!pA.winner && !pB.winner && getMatchScoringType(match) === 'winner_only') {
+    return { kind: 'duel', outcome: 'none', pA, pB };
+  }
+
+  return { kind: 'duel', outcome: 'tie', pA, pB };
+}
+
+function resolveStatsPlayerContext() {
+  const allPlayers = getAllPlayersWithCounts();
+  const validKeys = new Set(allPlayers.map((p) => p.key));
+
+  if (uiState.statsPlayerMode === 'single') {
+    if (!validKeys.has(normName(uiState.statsPlayerA))) {
+      if (allPlayers.length > 0) uiState.statsPlayerA = allPlayers[0].name;
+      else uiState.statsPlayerMode = 'all';
+    }
+  } else if (uiState.statsPlayerMode === 'vs') {
+    if (allPlayers.length < 2) {
+      uiState.statsPlayerMode = 'all';
+    } else {
+      if (!validKeys.has(normName(uiState.statsPlayerA))) uiState.statsPlayerA = allPlayers[0].name;
+      if (!validKeys.has(normName(uiState.statsPlayerB)) || normName(uiState.statsPlayerB) === normName(uiState.statsPlayerA)) {
+        const alt = allPlayers.find((p) => p.key !== normName(uiState.statsPlayerA));
+        uiState.statsPlayerB = alt ? alt.name : '';
+      }
+    }
+  }
+
+  const mode = uiState.statsPlayerMode;
+  const vsScope = 'together';
+  const playerA = uiState.statsPlayerA;
+  const playerB = uiState.statsPlayerB;
+  const keyA = normName(playerA);
+  const keyB = normName(playerB);
+
+  let allowedKeys = null;
+  let scopedMatches = matchHistory;
+
+  if (mode === 'single' && keyA) {
+    allowedKeys = new Set([keyA]);
+    scopedMatches = matchHistory.filter((m) => (m.players || []).some((p) => normName(p.name) === keyA));
+  } else if (mode === 'vs' && keyA && keyB) {
+    allowedKeys = new Set([keyA, keyB]);
+    scopedMatches = matchHistory.filter((m) => {
+      const keys = new Set((m.players || []).map((p) => normName(p.name)));
+      return keys.has(keyA) && keys.has(keyB);
+    });
+  }
+
+  return { allPlayers, mode, vsScope, playerA, playerB, keyA, keyB, allowedKeys, scopedMatches };
+}
+
+
+function badgeMedalSvg(tier = 'gold', symbol = 'trophy', uid = '0', sizeCls = 'w-12 h-12') {
+  const tiers = {
+    gold: {
+      c1: '#FEF08A', c2: '#F59E0B', c3: '#B45309',
+      ring: '#FFFBEB', ribbon1: '#B91C1C', ribbon2: '#7F1D1D', icon: '#78350F',
+    },
+    platinum: {
+      c1: '#F8FAFC', c2: '#CBD5E1', c3: '#64748B',
+      ring: '#FFFFFF', ribbon1: '#1D4ED8', ribbon2: '#1E3A8A', icon: '#334155',
+    },
+    emerald: {
+      c1: '#A7F3D0', c2: '#10B981', c3: '#065F46',
+      ring: '#ECFDF5', ribbon1: '#142620', ribbon2: '#0B1813', icon: '#064E3B',
+    },
+    ruby: {
+      c1: '#FECDD3', c2: '#E11D48', c3: '#881337',
+      ring: '#FFF1F2', ribbon1: '#D97706', ribbon2: '#92400E', icon: '#FFF1F2',
+    },
+    sapphire: {
+      c1: '#BFDBFE', c2: '#2563EB', c3: '#1E3A8A',
+      ring: '#EFF6FF', ribbon1: '#0F172A', ribbon2: '#020617', icon: '#EFF6FF',
+    },
+    amethyst: {
+      c1: '#E9D5FF', c2: '#7C3AED', c3: '#4C1D95',
+      ring: '#F5F3FF', ribbon1: '#D97706', ribbon2: '#92400E', icon: '#F5F3FF',
+    },
+  };
+  const t = tiers[tier] || tiers.gold;
+
+  const glyphs = {
+    crown: `<path d="M16 33.5 18 24.5 22.2 28 26 21.5 29.8 28 34 24.5 36 33.5H16Z" fill="${t.icon}"/><rect x="17" y="35" width="18" height="2.4" rx="1.2" fill="${t.icon}"/>`,
+    trophy: `<path d="M19 22h14v5.5a7 7 0 0 1-14 0V22Z" fill="${t.icon}"/><path d="M19 23.5h-2.8a2.5 2.5 0 0 0 0 5H19M33 23.5h2.8a2.5 2.5 0 0 1 0 5H33" stroke="${t.icon}" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M26 34.5v3.5M21.5 38h9" stroke="${t.icon}" stroke-width="2.3" stroke-linecap="round"/>`,
+    star: `<polygon points="26,20.5 28.9,26.3 35.3,27.2 30.6,31.7 31.7,38 26,35 20.3,38 21.4,31.7 16.7,27.2 23.1,26.3" fill="${t.icon}"/>`,
+    flame: `<path d="M26.5 20c1.2 3.2 5.2 5.2 5.2 10.2a6.2 6.2 0 1 1-12.4 0c0-2.6 1.2-4.8 2.8-6.4.2 1.6 1 2.6 2 2.9-.5-2.6.8-5.1 2.4-6.7Z" fill="${t.icon}"/>`,
+    target: `<circle cx="26" cy="29.5" r="7.2" fill="none" stroke="${t.icon}" stroke-width="2.1"/><circle cx="26" cy="29.5" r="3.9" fill="none" stroke="${t.icon}" stroke-width="2"/><circle cx="26" cy="29.5" r="1.6" fill="${t.icon}"/>`,
+    gem: `<polygon points="20.5,23 31.5,23 35,28 26,37.5 17,28" fill="${t.icon}"/>`,
+    dice: `<rect x="19" y="22.5" width="14" height="14" rx="3" fill="${t.icon}"/><circle cx="23" cy="26.5" r="1.2" fill="${t.ring}"/><circle cx="29" cy="26.5" r="1.2" fill="${t.ring}"/><circle cx="26" cy="29.5" r="1.2" fill="${t.ring}"/><circle cx="23" cy="32.5" r="1.2" fill="${t.ring}"/><circle cx="29" cy="32.5" r="1.2" fill="${t.ring}"/>`,
+    compass: `<circle cx="26" cy="29.5" r="7.5" fill="none" stroke="${t.icon}" stroke-width="2.1"/><polygon points="26,24 28.4,29.5 26,35 23.6,29.5" fill="${t.icon}"/>`,
+    team: `<circle cx="22.5" cy="26.5" r="2.6" fill="${t.icon}"/><circle cx="29.5" cy="26.5" r="2.6" fill="${t.icon}"/><path d="M17.5 35.5c0-2.7 2.2-4.5 5-4.5s5 1.8 5 4.5M24.5 35.5c0-2.7 2.2-4.5 5-4.5s5 1.8 5 4.5" stroke="${t.icon}" stroke-width="2.2" stroke-linecap="round" fill="none"/>`,
+  };
+
+  return `
+    <svg class="${sizeCls} shrink-0 drop-shadow-sm" viewBox="0 0 52 52" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="mgrad_${uid}" x1="10" y1="12" x2="42" y2="46" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="${t.c1}"/>
+          <stop offset="52%" stop-color="${t.c2}"/>
+          <stop offset="100%" stop-color="${t.c3}"/>
+        </linearGradient>
+      </defs>
+      <polygon points="15,4 24,4 27,18 19,18" fill="${t.ribbon1}"/>
+      <polygon points="37,4 28,4 25,18 33,18" fill="${t.ribbon2}"/>
+      <circle cx="26" cy="30" r="18" fill="url(#mgrad_${uid})" stroke="${t.ring}" stroke-width="2"/>
+      <circle cx="26" cy="30" r="14.2" fill="none" stroke="${t.ring}" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="2.5 2"/>
+      <path d="M14.5 23.5A13.5 13.5 0 0 1 33 17.8" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2.2" stroke-linecap="round"/>
+      ${glyphs[symbol] || glyphs.trophy}
+    </svg>
+  `;
+}
+
+function formatHolderNames(names) {
+  if (!names || names.length === 0) return '—';
+  if (names.length === 1) return names[0];
+  if (names.length === 2) return `${names[0]} y ${names[1]}`;
+  return `${names.slice(0, 2).join(', ')} +${names.length - 2}`;
+}
+
+function computeAllBadges(sourceMatches = matchHistory, playerCtx = null) {
+  const ctxKey = playerCtx ? `${playerCtx.mode || 'all'}|${playerCtx.keyA || ''}|${playerCtx.keyB || ''}` : 'none';
+  return memoizedCompute(`badges:${dataVersion}:${getMatchesMemoKey(sourceMatches)}:${ctxKey}`, () => _computeAllBadgesCore(sourceMatches, playerCtx));
+}
+
+function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
+  const globalBadges = [];
+  const gameSections = [];
+  const allowedKeys = playerCtx?.allowedKeys || null;
+  const isDirectDuel = playerCtx?.mode === 'vs' && playerCtx?.vsScope === 'together';
+
+  if (!sourceMatches || sourceMatches.length === 0) {
+    return { globalBadges, gameSections, medalTable: [], totalBadgesCount: 0 };
+  }
+
+  const isAllowed = (name) => !allowedKeys || allowedKeys.has(normName(name));
+
+  // Helper para determinar si p ganó la partida competitiva (o ganó el duelo directo A vs B en modo 'together')
+  const didPlayerWinInContext = (m, p) => {
+    if (getMatchScoringType(m) === 'coop') return false;
+    if (isDirectDuel) {
+      const h2h = evaluateHeadToHeadMatch(m, playerCtx.keyA, playerCtx.keyB);
+      if (h2h && h2h.kind === 'duel') {
+        const pk = normName(p.name);
+        return (h2h.outcome === 'A' && pk === playerCtx.keyA) || (h2h.outcome === 'B' && pk === playerCtx.keyB);
+      }
+      return false;
+    }
+    return Boolean(p.winner);
+  };
+
+  // 1) Estadísticas globales por jugador
+  const gPlayers = {};
+  const chronologicalAll = [...sourceMatches].sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
+
+  let bestSingleScore = null;
+
+  chronologicalAll.forEach((m) => {
+    const isCoopMatch = getMatchScoringType(m) === 'coop';
+    (m.players || []).forEach((p) => {
+      const name = (p.name || '').trim();
+      if (!name || !isAllowed(name)) return;
+      if (!gPlayers[name]) {
+        gPlayers[name] = {
+          name,
+          plays: 0,
+          compPlays: 0,
+          wins: 0,
+          totalPoints: 0,
+          scoredPlays: 0,
+          gamesPlayed: new Set(),
+          gamesWon: new Set(),
+          curStreak: 0,
+          maxStreak: 0,
+        };
+      }
+      const st = gPlayers[name];
+      st.plays += 1;
+      st.gamesPlayed.add(m.gameId);
+
+      if (!isCoopMatch) {
+        st.compPlays += 1;
+        const wonHere = didPlayerWinInContext(m, p);
+        if (wonHere) {
+          st.wins += 1;
+          st.gamesWon.add(m.gameId);
+          st.curStreak += 1;
+          if (st.curStreak > st.maxStreak) st.maxStreak = st.curStreak;
+        } else {
+          st.curStreak = 0;
+        }
+      }
+
+      const matchGameObj = getGameById(m.gameId);
+      if (p.score !== null && p.score !== undefined && !isNaN(p.score) && !matchGameObj.lowestWins) {
+        const sc = Number(p.score);
+        st.totalPoints += sc;
+        st.scoredPlays += 1;
+
+        if (!bestSingleScore || sc > bestSingleScore.score) {
+          bestSingleScore = {
+            score: sc,
+            holders: [name],
+            detail: `${m.gameName} · ${formatDisplayDate(m.date, m.createdAtMs)}`,
+          };
+        } else if (sc === bestSingleScore.score && !bestSingleScore.holders.includes(name)) {
+          bestSingleScore.holders.push(name);
+        }
+      }
+    });
+  });
+
+  const playerStatsList = Object.values(gPlayers);
+
+  const topHolders = (list, getter, minVal = 1) => {
+    let best = -Infinity;
+    list.forEach((x) => {
+      const v = getter(x);
+      if (v > best) best = v;
+    });
+    if (best < minVal) return null;
+    return {
+      value: best,
+      holders: list.filter((x) => getter(x) === best).map((x) => x.name),
+    };
+  };
+
+  // GLOBAL 1: Más victorias (o duelos ganados en Cara a Cara)
+  const mostWins = topHolders(playerStatsList, (p) => p.wins, 1);
+  if (mostWins) {
+    globalBadges.push({
+      id: 'g_most_wins',
+      title: isDirectDuel ? 'Rey del Duelo' : 'Rey de la Mesa',
+      subtitle: isDirectDuel ? 'Más enfrentamientos ganados' : 'Más partidas ganadas',
+      tier: 'gold',
+      symbol: 'crown',
+      holders: mostWins.holders,
+      metric: `${mostWins.value} ${mostWins.value === 1 ? 'victoria' : 'victorias'}`,
+      detail: isDirectDuel ? 'Dominio directo entre ambos' : 'Líder histórico en este filtro',
+    });
+  }
+
+  // GLOBAL 2: Puntuación más alta en una sola partida
+  if (bestSingleScore) {
+    globalBadges.push({
+      id: 'g_high_score',
+      title: 'Puntuación Legendaria',
+      subtitle: 'Récord en una sola partida',
+      tier: 'gold',
+      symbol: 'trophy',
+      holders: bestSingleScore.holders,
+      metric: `${bestSingleScore.score} pts`,
+      detail: bestSingleScore.detail,
+    });
+  }
+
+  // GLOBAL 3: Más puntos acumulados en total
+  const mostTotalPts = topHolders(playerStatsList.filter((p) => p.scoredPlays > 0), (p) => p.totalPoints, 1);
+  if (mostTotalPts) {
+    globalBadges.push({
+      id: 'g_total_pts',
+      title: 'Acumulador Supremo',
+      subtitle: 'Más puntos totales conseguidos',
+      tier: 'platinum',
+      symbol: 'gem',
+      holders: mostTotalPts.holders,
+      metric: `${mostTotalPts.value.toLocaleString('es-ES')} pts`,
+      detail: 'Suma de todas las partidas con puntos',
+    });
+  }
+
+  // GLOBAL 4: Mejor porcentaje de victorias (solo partidas competitivas)
+  const compPool = playerStatsList.filter((p) => p.compPlays > 0);
+  const eligibleWinRate = compPool.filter((p) => p.compPlays >= 2);
+  const winRatePool = eligibleWinRate.length > 0 ? eligibleWinRate : compPool;
+  const bestWinRate = topHolders(winRatePool, (p) => Math.round((p.wins / p.compPlays) * 100), 1);
+  if (bestWinRate) {
+    globalBadges.push({
+      id: 'g_win_rate',
+      title: 'Estratega Implacable',
+      subtitle: isDirectDuel ? 'Mayor % en el duelo' : 'Mayor porcentaje de victorias',
+      tier: 'emerald',
+      symbol: 'target',
+      holders: bestWinRate.holders,
+      metric: `${bestWinRate.value}% éxito`,
+      detail: eligibleWinRate.length > 0 ? 'Con mínimo 2 partidas' : 'Mejor efectividad actual',
+    });
+  }
+
+  // GLOBAL 5: Mayor racha de victorias seguidas
+  const bestStreak = topHolders(playerStatsList, (p) => p.maxStreak, 2);
+  if (bestStreak) {
+    globalBadges.push({
+      id: 'g_streak',
+      title: 'Racha Imparable',
+      subtitle: 'Victorias consecutivas',
+      tier: 'ruby',
+      symbol: 'flame',
+      holders: bestStreak.holders,
+      metric: `${bestStreak.value} seguidas`,
+      detail: 'Racha récord cronológica',
+    });
+  }
+
+  // GLOBAL 6: Más partidas jugadas (se omite en duelo 'together' porque ambos jugaron las mismas)
+  if (!isDirectDuel) {
+    const mostPlayed = topHolders(playerStatsList, (p) => p.plays, 1);
+    if (mostPlayed) {
+      globalBadges.push({
+        id: 'g_most_plays',
+        title: 'Alma de la Ludoteca',
+        subtitle: 'Más partidas jugadas',
+        tier: 'sapphire',
+        symbol: 'dice',
+        holders: mostPlayed.holders,
+        metric: `${mostPlayed.value} ${mostPlayed.value === 1 ? 'partida' : 'partidas'}`,
+        detail: 'Siempre listo para abrir caja',
+      });
+    }
+  }
+
+  // GLOBAL 7: Más juegos distintos ganados
+  const mostVariety = topHolders(playerStatsList, (p) => p.gamesWon.size, 2);
+  if (mostVariety) {
+    globalBadges.push({
+      id: 'g_variety',
+      title: 'Conquistador Versátil',
+      subtitle: 'Más juegos distintos ganados',
+      tier: 'amethyst',
+      symbol: 'compass',
+      holders: mostVariety.holders,
+      metric: `${mostVariety.value} juegos`,
+      detail: 'Domina distintos tableros',
+    });
+  }
+
+  // 2) Insignias POR JUEGO
+  const byGameMap = {};
+  sourceMatches.forEach((m) => {
+    if (!byGameMap[m.gameId]) byGameMap[m.gameId] = [];
+    byGameMap[m.gameId].push(m);
+  });
+
+  const sortedGameIds = Object.keys(byGameMap).sort((a, b) => byGameMap[b].length - byGameMap[a].length);
+
+  sortedGameIds.forEach((gid) => {
+    const g = getGameById(gid);
+    const matches = byGameMap[gid];
+    const badges = [];
+
+    const coopMatches = matches.filter((m) => getMatchScoringType(m) === 'coop');
+    const compMatches = matches.filter((m) => getMatchScoringType(m) !== 'coop');
+
+    if (coopMatches.length > 0) {
+      let maxLevel = 0;
+      let coopWins = 0;
+      let maxLevelHolders = [];
+      const allCoopNames = new Set();
+      coopMatches.forEach((m) => {
+        const lvl = Number(m.meta?.level) || 0;
+        const won = Boolean(m.meta?.coopWon);
+        if (won) coopWins++;
+        (m.players || []).forEach((p) => {
+          const nm = (p.name || '').trim();
+          if (nm && isAllowed(nm)) allCoopNames.add(nm);
+        });
+        if (lvl > maxLevel) {
+          maxLevel = lvl;
+          maxLevelHolders = (m.players || []).map((p) => (p.name || '').trim()).filter((n) => n && isAllowed(n));
+        }
+      });
+      const hasLevels = g.extraType === 'themind' || maxLevel > 0;
+      const coopRate = coopMatches.length > 0 ? Math.round((coopWins / coopMatches.length) * 100) : 0;
+      const teamHolders = maxLevelHolders.length ? maxLevelHolders : (allCoopNames.size ? Array.from(allCoopNames) : ['Equipo']);
+      badges.push({
+        id: `${gid}_coop`,
+        title: hasLevels ? 'Mente Colectiva' : `Superviviente Coop · ${g.name}`,
+        subtitle: hasLevels ? 'Nivel máximo alcanzado en equipo' : 'Balance en cooperativo y solitario',
+        tier: 'emerald',
+        symbol: hasLevels ? 'team' : 'target',
+        holders: teamHolders,
+        metric: hasLevels ? `Nivel ${maxLevel}` : `${coopRate}% éxito`,
+        detail: `${coopWins} ${coopWins === 1 ? 'victoria' : 'victorias'} en ${coopMatches.length} ${coopMatches.length === 1 ? 'intento' : 'intentos'}`,
+        isTeamBadge: true,
+      });
+    }
+
+    if (compMatches.length > 0) {
+      const gp = {};
+      let gameRecord = null;
+      const crownWinsByPlayer = {};
+      let bestSpiritScore = null;
+
+      compMatches.forEach((m) => {
+        (m.players || []).forEach((p) => {
+          const name = (p.name || '').trim();
+          if (!name || !isAllowed(name)) return;
+          if (!gp[name]) gp[name] = { name, plays: 0, wins: 0, scores: [] };
+          gp[name].plays += 1;
+          if (didPlayerWinInContext(m, p)) {
+            gp[name].wins += 1;
+            if (g.extraType === 'splendor' && m.meta?.winType === '10 coronas') {
+              crownWinsByPlayer[name] = (crownWinsByPlayer[name] || 0) + 1;
+            }
+          }
+          if (p.score !== null && p.score !== undefined && !isNaN(p.score)) {
+            const sc = Number(p.score);
+            gp[name].scores.push(sc);
+            if (!gameRecord || (g.lowestWins ? sc < gameRecord.score : sc > gameRecord.score)) {
+              gameRecord = { score: sc, holders: [name], date: formatDisplayDate(m.date, m.createdAtMs) };
+            } else if (sc === gameRecord.score && !gameRecord.holders.includes(name)) {
+              gameRecord.holders.push(name);
+            }
+
+            if (g.extraType === 'harmonies' && m.meta?.spirit) {
+              if (!bestSpiritScore || sc > bestSpiritScore.score) {
+                bestSpiritScore = { score: sc, holders: [name] };
+              } else if (sc === bestSpiritScore.score && !bestSpiritScore.holders.includes(name)) {
+                bestSpiritScore.holders.push(name);
+              }
+            }
+          }
+        });
+      });
+
+      const gpList = Object.values(gp);
+
+      const gMostWins = topHolders(gpList, (x) => x.wins, 1);
+      if (gMostWins) {
+        badges.push({
+          id: `${gid}_wins`,
+          title: g.scoringType === 'winner_only' ? (g.extraType === 'last_bullet' ? 'Pistolero PvP' : 'Último Superviviente') : `Campeón de ${g.name}`,
+          subtitle: isDirectDuel ? 'Más duelos ganados' : (g.extraType === 'last_bullet' ? 'Más partidas PvP ganadas' : 'Más partidas ganadas'),
+          tier: 'gold',
+          symbol: 'crown',
+          holders: gMostWins.holders,
+          metric: `${gMostWins.value} ${gMostWins.value === 1 ? 'victoria' : 'victorias'}`,
+          detail: `De ${compMatches.length} ${compMatches.length === 1 ? 'partida registrada' : 'partidas registradas'}`,
+        });
+      }
+
+      if (g.scoringType === 'points' && gameRecord) {
+        badges.push({
+          id: `${gid}_record`,
+          title: `Récord de ${g.name}`,
+          subtitle: g.lowestWins ? 'Menor puntuación en una partida' : 'Más puntos en una partida',
+          tier: 'gold',
+          symbol: 'trophy',
+          holders: gameRecord.holders,
+          metric: `${gameRecord.score} pts`,
+          detail: `Logrado el ${gameRecord.date}`,
+        });
+      }
+
+      const scoredPlayers = gpList.filter((x) => x.scores.length >= 2);
+      if (g.scoringType === 'points' && scoredPlayers.length > 0) {
+        const avgVal = (x) => Number((x.scores.reduce((a, b) => a + b, 0) / x.scores.length).toFixed(1));
+        let bestAvg = null;
+        if (g.lowestWins) {
+          const minAvg = Math.min(...scoredPlayers.map(avgVal));
+          bestAvg = { value: minAvg, holders: scoredPlayers.filter((x) => avgVal(x) === minAvg).map((x) => x.name) };
+        } else {
+          bestAvg = topHolders(scoredPlayers, avgVal, 1);
+        }
+        if (bestAvg) {
+          badges.push({
+            id: `${gid}_avg`,
+            title: 'Regularidad de Oro',
+            subtitle: 'Mejor media de puntos',
+            tier: 'platinum',
+            symbol: 'star',
+            holders: bestAvg.holders,
+            metric: `${bestAvg.value} pts/p`,
+            detail: 'Mínimo 2 partidas puntuadas',
+          });
+        }
+      }
+
+      if (g.extraType === 'splendor') {
+        const crownList = Object.entries(crownWinsByPlayer).map(([name, c]) => ({ name, c }));
+        const topCrown = topHolders(crownList, (x) => x.c, 1);
+        if (topCrown) {
+          badges.push({
+            id: `${gid}_crowns`,
+            title: 'Señor de las Coronas',
+            subtitle: 'Más victorias por 10 coronas',
+            tier: 'sapphire',
+            symbol: 'gem',
+            holders: topCrown.holders,
+            metric: `${topCrown.value} ${topCrown.value === 1 ? 'vez' : 'veces'}`,
+            detail: 'Especialista en coronas',
+          });
+        }
+      }
+
+      if (g.extraType === 'harmonies' && bestSpiritScore) {
+        badges.push({
+          id: `${gid}_spirit`,
+          title: 'Guardián del Espíritu',
+          subtitle: 'Récord con Espíritu activo',
+          tier: 'amethyst',
+          symbol: 'star',
+          holders: bestSpiritScore.holders,
+          metric: `${bestSpiritScore.score} pts`,
+          detail: 'Máxima puntuación con carta de Espíritu',
+        });
+      }
+
+      if (g.scoringType === 'winner_only' && !isDirectDuel) {
+        const gMostPlays = topHolders(gpList, (x) => x.plays, 2);
+        if (gMostPlays) {
+          badges.push({
+            id: `${gid}_vet`,
+            title: `Veterano de ${g.name}`,
+            subtitle: 'Más partidas jugadas',
+            tier: 'sapphire',
+            symbol: 'dice',
+            holders: gMostPlays.holders,
+            metric: `${gMostPlays.value} partidas`,
+            detail: 'Asiduo a la mesa',
+          });
+        }
+      }
+    }
+
+    if (badges.length > 0) {
+      gameSections.push({ game: g, playCount: matches.length, badges });
+    }
+  });
+
+  // 3) Medallero consolidado por jugador
+  const BADGE_SHOWCASE_META = {
+    'gold:crown':       { label: 'Campeón',     order: 1 },
+    'gold:trophy':      { label: 'Récord',      order: 2 },
+    'platinum:star':    { label: 'Regularidad', order: 3 },
+    'platinum:gem':     { label: 'Acumulador',  order: 4 },
+    'emerald:target':   { label: 'Estratega',   order: 5 },
+    'ruby:flame':       { label: 'Racha',       order: 6 },
+    'sapphire:dice':    { label: 'Veterano',    order: 7 },
+    'sapphire:gem':     { label: 'Coronas',     order: 8 },
+    'amethyst:compass': { label: 'Versátil',    order: 9 },
+    'amethyst:star':    { label: 'Espíritu',    order: 10 },
+    'emerald:team':     { label: 'Equipo',      order: 11 },
+  };
+  const makeMedalRow = (nm) => ({ name: nm, total: 0, gold: 0, other: 0, byType: {}, showcase: [] });
+
+  const medalCounts = {};
+  if (playerCtx?.mode === 'vs') {
+    medalCounts[playerCtx.playerA] = makeMedalRow(playerCtx.playerA);
+    medalCounts[playerCtx.playerB] = makeMedalRow(playerCtx.playerB);
+  }
+  const countBadgeList = (list) => {
+    list.forEach((b) => {
+      if (b.isTeamBadge) return;
+      const typeKey = `${b.tier || 'gold'}:${b.symbol || 'trophy'}`;
+      const meta = BADGE_SHOWCASE_META[typeKey] || { label: 'Insignia', order: 99 };
+      (b.holders || []).forEach((name) => {
+        if (!medalCounts[name]) medalCounts[name] = makeMedalRow(name);
+        const row = medalCounts[name];
+        row.total += 1;
+        if (b.tier === 'gold') row.gold += 1;
+        else row.other += 1;
+        if (!row.byType[typeKey]) {
+          row.byType[typeKey] = {
+            key: typeKey,
+            tier: b.tier || 'gold',
+            symbol: b.symbol || 'trophy',
+            label: meta.label,
+            order: meta.order,
+            count: 0,
+            titles: [],
+          };
+        }
+        row.byType[typeKey].count += 1;
+        if (b.title) row.byType[typeKey].titles.push(b.title);
+      });
+    });
+  };
+  countBadgeList(globalBadges);
+  gameSections.forEach((sec) => countBadgeList(sec.badges));
+
+  const medalTable = Object.values(medalCounts)
+    .map((row) => {
+      row.showcase = Object.values(row.byType).sort((a, b) => (b.count - a.count) || (a.order - b.order));
+      return row;
+    })
+    .sort((a, b) => (b.total - a.total) || (b.gold - a.gold));
+  const totalBadgesCount = globalBadges.length + gameSections.reduce((acc, s) => acc + s.badges.length, 0);
+
+  return { globalBadges, gameSections, medalTable, totalBadgesCount };
+}
+
+function renderBadgeCardHtml(badge, uid) {
+  const tierClass = {
+    gold: 'tp-gold',
+    platinum: 'tp-platinum',
+    emerald: 'tp-emerald',
+    ruby: 'tp-ruby',
+    sapphire: 'tp-sapphire',
+    amethyst: 'tp-amethyst',
+  }[badge.tier] || 'tp-gold';
+
+  const pillTone = {
+    gold: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-400/25',
+    platinum: 'bg-slate-500/15 text-slate-700 dark:text-slate-200 border border-slate-400/25',
+    emerald: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-400/25',
+    ruby: 'bg-rose-500/15 text-rose-800 dark:text-rose-300 border border-rose-400/25',
+    sapphire: 'bg-blue-500/15 text-blue-800 dark:text-blue-300 border border-blue-400/25',
+    amethyst: 'bg-violet-500/15 text-violet-800 dark:text-violet-300 border border-violet-400/25',
+  }[badge.tier] || 'bg-black/8 text-ink';
+
+  const holdersArr = Array.isArray(badge.holders) ? badge.holders.filter(Boolean) : [];
+  const holderNamesText = formatHolderNames(badge.holders);
+  const holdersAvatarsHtml = holdersArr.length > 0
+    ? `<button type="button" data-action="toast-vs-duel" data-msg="${esc(`${badge.title}: ${holderNamesText}`)}"
+        class="btn-tap inline-flex items-center shrink-0" title="${esc(holderNamesText)}" aria-label="${esc(holderNamesText)}">
+        <span class="avatar-stack is-badge">
+          ${holdersArr.slice(0, 5).map((nm) => renderPlayerAvatarHtml(nm, 'w-6 h-6 text-[9.5px] ring-1 ring-white dark:ring-[#111A17]')).join('')}
+        </span>
+      </button>`
+    : `<span class="text-[11px] font-extrabold text-ink dark:text-white shrink-0">${esc(holderNamesText)}</span>`;
+
+  return `
+    <article class="trophy-plaque ${tierClass} flex items-center gap-3 anim-in">
+      <div class="trophy-medal-stage">
+        ${badgeMedalSvg(badge.tier, badge.symbol, uid)}
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h4 class="font-display text-[13.5px] font-extrabold text-ink dark:text-white leading-tight line-clamp-2">${esc(badge.title)}</h4>
+            <p class="text-[11px] font-medium text-inkMuted dark:text-white/55 truncate mt-0.5">${esc(badge.subtitle)}</p>
+          </div>
+          <span class="shrink-0 px-2 py-0.5 rounded-lg text-[10.5px] font-extrabold tabular-nums ${pillTone}">${esc(badge.metric)}</span>
+        </div>
+        <div class="mt-2.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2.5">
+          ${holdersAvatarsHtml}
+          <span class="text-[10.5px] font-semibold text-inkMuted dark:text-white/50 truncate text-right min-w-0 flex-1">${esc(badge.detail)}</span>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function computeVsDuelSummary(subset, pCtx) {
+  let winsA = 0, winsB = 0, ties = 0, sharedPlays = 0, sharedCompPlays = 0, coopShared = 0, coopSharedWins = 0;
+  let totalWinsA = 0, totalWinsB = 0, playsA = 0, playsB = 0, allPlaysA = 0, allPlaysB = 0;
+  const scoresA = [], scoresB = [];
+  const sharedGamesCount = {};
+  const duelEvents = [];
+
+  subset.forEach((m) => {
+    const isCoop = getMatchScoringType(m) === 'coop';
+    const pA = (m.players || []).find((p) => normName(p.name) === pCtx.keyA);
+    const pB = (m.players || []).find((p) => normName(p.name) === pCtx.keyB);
+
+    if (pA) {
+      allPlaysA++;
+      if (!isCoop) {
+        playsA++;
+        if (pA.winner) totalWinsA++;
+      }
+      if (pA.score !== null && pA.score !== undefined && !isNaN(pA.score)) scoresA.push(Number(pA.score));
+    }
+    if (pB) {
+      allPlaysB++;
+      if (!isCoop) {
+        playsB++;
+        if (pB.winner) totalWinsB++;
+      }
+      if (pB.score !== null && pB.score !== undefined && !isNaN(pB.score)) scoresB.push(Number(pB.score));
+    }
+
+    if (pA && pB) {
+      sharedPlays++;
+      if (isCoop) {
+        coopShared++;
+        if (m.meta?.coopWon) coopSharedWins++;
+      } else {
+        sharedCompPlays++;
+        sharedGamesCount[m.gameName] = (sharedGamesCount[m.gameName] || 0) + 1;
+        const res = evaluateHeadToHeadMatch(m, pCtx.keyA, pCtx.keyB);
+        if (res?.outcome === 'A' || res?.outcome === 'B' || res?.outcome === 'tie') {
+          if (res.outcome === 'A') winsA++;
+          else if (res.outcome === 'B') winsB++;
+          else ties++;
+          duelEvents.push({
+            chrono: matchChronoKey(m),
+            outcome: res.outcome,
+            gameName: m.gameName || 'Partida',
+            date: formatDisplayDate(m.date, m.createdAtMs),
+          });
+        }
+      }
+    }
+  });
+
+  duelEvents.sort((a, b) => a.chrono.localeCompare(b.chrono));
+  const recentDuels = duelEvents.slice(-5);
+  let activeStreak = null;
+  if (duelEvents.length > 0) {
+    const lastOut = duelEvents[duelEvents.length - 1].outcome;
+    if (lastOut === 'A' || lastOut === 'B') {
+      let streakCount = 0;
+      for (let i = duelEvents.length - 1; i >= 0; i--) {
+        if (duelEvents[i].outcome === lastOut) streakCount++;
+        else break;
+      }
+      if (streakCount >= 2) {
+        activeStreak = {
+          who: lastOut,
+          name: lastOut === 'A' ? pCtx.playerA : pCtx.playerB,
+          count: streakCount,
+        };
+      }
+    }
+  }
+
+  const avgA = scoresA.length > 0 ? (scoresA.reduce((a, b) => a + b, 0) / scoresA.length).toFixed(1) : null;
+  const avgB = scoresB.length > 0 ? (scoresB.reduce((a, b) => a + b, 0) / scoresB.length).toFixed(1) : null;
+  const topSharedGame = Object.entries(sharedGamesCount).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+
+  return {
+    winsA, winsB, ties, sharedPlays, sharedCompPlays, coopShared, coopSharedWins,
+    totalWinsA, totalWinsB, playsA, playsB, allPlaysA, allPlaysB,
+    winRateA: playsA > 0 ? Math.round((totalWinsA / playsA) * 100) : 0,
+    winRateB: playsB > 0 ? Math.round((totalWinsB / playsB) * 100) : 0,
+    avgA, avgB, topSharedGame,
+    recentDuels, activeStreak,
+  };
+}
+
+function renderVsDuelCardHtml(vs, pCtx, gameObj) {
+  const profA = getPlayerProfile(pCtx.playerA);
+  const profB = getPlayerProfile(pCtx.playerB);
+  const rawColA = profA.color;
+  const rawColB = profB.color;
+  const colorAOnDark = getPlayerColorOnDark(pCtx.playerA);
+  const colorBOnDark = getPlayerColorOnDark(pCtx.playerB);
+  const onlyCoop = vs.sharedCompPlays === 0 && vs.coopShared > 0;
+  const scoreLeft = vs.winsA;
+  const scoreRight = vs.winsB;
+  const denom = scoreLeft + scoreRight;
+  const pctA = onlyCoop ? Math.round((vs.coopSharedWins / Math.max(1, vs.coopShared)) * 100) : (denom > 0 ? Math.round((scoreLeft / denom) * 100) : 50);
+  const pctB = 100 - pctA;
+
+  const leaderSide = onlyCoop ? null : (scoreLeft > scoreRight ? 'A' : scoreRight > scoreLeft ? 'B' : null);
+
+  const subLeft = onlyCoop ? `${vs.coopShared} coop` : `${pctA}%`;
+  const subRight = onlyCoop
+    ? `${vs.coopSharedWins} ${vs.coopSharedWins === 1 ? 'superada' : 'superadas'}`
+    : `${pctB}%`;
+
+  const extraMetaParts = [];
+  if (vs.ties > 0) extraMetaParts.push(`${vs.ties} ${vs.ties === 1 ? 'empate' : 'empates'}`);
+  if (vs.coopShared > 0) extraMetaParts.push(`+${vs.coopShared} coop`);
+
+  const hasGameAverages = !onlyCoop && Boolean(gameObj) && (vs.avgA !== null || vs.avgB !== null);
+  const globalFooterParts = [];
+  if (vs.topSharedGame && !gameObj) globalFooterParts.push(`Top juntos: ${esc(vs.topSharedGame)}`);
+  else if (!gameObj) globalFooterParts.push('Cara a cara en mesa');
+  globalFooterParts.push(...extraMetaParts);
+
+  const barFooterHtml = onlyCoop
+    ? `<div class="mt-1.5 text-center text-[10.5px] font-medium text-white/65 leading-tight truncate">Partidas cooperativas · no cuentan como duelo</div>`
+    : hasGameAverages
+      ? `
+        <div class="mt-2 flex items-center justify-between gap-2 text-[10.5px] leading-tight">
+          <span class="font-bold tabular-nums shrink-0" style="color:${colorAOnDark};">Med. ${vs.avgA !== null ? vs.avgA : '—'}</span>
+          <span class="text-white/55 font-medium text-center truncate">${extraMetaParts.length > 0 ? extraMetaParts.join(' · ') : 'Media de puntos'}</span>
+          <span class="font-bold tabular-nums shrink-0" style="color:${colorBOnDark};">Med. ${vs.avgB !== null ? vs.avgB : '—'}</span>
+        </div>
+      `
+      : (globalFooterParts.length > 0
+          ? `<div class="mt-1.5 text-center text-[10.5px] font-medium text-white/65 leading-tight truncate">${globalFooterParts.join(' · ')}</div>`
+          : '');
+
+  const heroBg = onlyCoop
+    ? 'radial-gradient(ellipse 65% 60% at 15% 15%, rgba(52, 211, 153, 0.24) 0%, transparent 65%), radial-gradient(ellipse 65% 60% at 85% 15%, rgba(251, 191, 36, 0.18) 0%, transparent 65%), linear-gradient(155deg, #081511 0%, #10261E 54%, #1A170D 100%)'
+    : `radial-gradient(ellipse 58% 65% at 10% 24%, ${rawColA}36 0%, transparent 64%), radial-gradient(ellipse 58% 65% at 90% 24%, ${rawColB}36 0%, transparent 64%), linear-gradient(155deg, #081410 0%, #0F231C 52%, #111916 100%)`;
+
+  const centerSubLabel = onlyCoop
+    ? 'Equipo'
+    : `${vs.sharedCompPlays} ${vs.sharedCompPlays === 1 ? 'duelo' : 'duelos'}`;
+
+  return `
+    <div class="vs-duel-hero cover-sheen rounded-[26px] p-4 sm:p-5 text-white anim-in" style="background: ${heroBg};">
+      <!-- Cabecera limpia -->
+      <div class="flex items-center justify-between gap-2 mb-4 relative z-10">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-400/18 border border-amber-300/35 text-[10px] font-extrabold uppercase tracking-widest text-amber-200 shrink-0">
+            ${gameIconSvg(onlyCoop ? 'mind' : 'sword', 'w-3 h-3 text-amber-300 shrink-0')}
+            <span>${onlyCoop ? 'En Equipo' : 'Cara a Cara'}</span>
+          </span>
+          ${gameObj ? `<span class="text-[11px] font-bold text-white/80 truncate">${esc(gameObj.name)}</span>` : ''}
+        </div>
+        <span class="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10.5px] font-bold text-white/80 tabular-nums shrink-0">
+          ${vs.sharedPlays} ${vs.sharedPlays === 1 ? 'partida' : 'partidas'}
+        </span>
+      </div>
+
+      <!-- Enfrentamiento principal -->
+      <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5 relative z-10">
+        <!-- Jugador A -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="vs-avatar-wrap" style="--vs-glow:${rawColA};">
+            ${renderPlayerAvatarHtml(pCtx.playerA, 'w-9 h-9 text-xs ring-2 ring-white/25 relative z-10')}
+            ${leaderSide === 'A' ? `<span class="vs-leader-crown is-left" title="Líder del cara a cara">${gameIconSvg('crown', 'w-2.5 h-2.5')}</span>` : ''}
+          </span>
+          <div class="min-w-0">
+            <div class="font-display text-sm sm:text-base font-extrabold text-white truncate leading-tight">${esc(pCtx.playerA)}</div>
+            <div class="text-[10.5px] font-bold mt-0.5 truncate tabular-nums" style="color:${colorAOnDark};">${subLeft}</div>
+          </div>
+        </div>
+
+        <!-- Marcador central -->
+        <div class="vs-score-plaque">
+          <div class="font-display text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight leading-none flex items-center justify-center gap-2">
+            ${onlyCoop ? `
+              <span class="text-emerald-300">${vs.coopSharedWins}</span>
+              <span class="text-white/35 text-base">/</span>
+              <span class="text-white">${vs.coopShared}</span>
+            ` : `
+              <span style="color:${colorAOnDark}; text-shadow: 0 0 14px ${rawColA}66;">${scoreLeft}</span>
+              <span class="text-white/35 text-base font-bold">–</span>
+              <span style="color:${colorBOnDark}; text-shadow: 0 0 14px ${rawColB}66;">${scoreRight}</span>
+            `}
+          </div>
+          <div class="text-[9px] font-extrabold uppercase tracking-[0.12em] text-white/55 mt-1 tabular-nums">${centerSubLabel}</div>
+        </div>
+
+        <!-- Jugador B -->
+        <div class="flex items-center justify-end gap-2.5 min-w-0 text-right">
+          <div class="min-w-0">
+            <div class="font-display text-sm sm:text-base font-extrabold text-white truncate leading-tight">${esc(pCtx.playerB)}</div>
+            <div class="text-[10.5px] font-bold mt-0.5 truncate tabular-nums" style="color:${colorBOnDark};">${subRight}</div>
+          </div>
+          <span class="vs-avatar-wrap" style="--vs-glow:${rawColB};">
+            ${renderPlayerAvatarHtml(pCtx.playerB, 'w-9 h-9 text-xs ring-2 ring-white/25 relative z-10')}
+            ${leaderSide === 'B' ? `<span class="vs-leader-crown" title="Líder del cara a cara">${gameIconSvg('crown', 'w-2.5 h-2.5')}</span>` : ''}
+          </span>
+        </div>
+      </div>
+
+      <!-- Barra de dominio con destello de choque -->
+      <div class="mt-4 relative z-10">
+        <div class="vs-dom-track">
+          ${onlyCoop ? `
+            <div class="vs-dom-seg bg-emerald-400" style="width:${pctA}%;"></div>
+          ` : `
+            <div class="vs-dom-seg" style="width:${pctA}%; background: linear-gradient(90deg, ${rawColA}, ${colorAOnDark});"></div>
+            <div class="vs-dom-seg" style="width:${pctB}%; background: linear-gradient(90deg, ${colorBOnDark}, ${rawColB});"></div>
+            ${pctA > 4 && pctA < 96 ? `<span class="vs-dom-split" style="left:${pctA}%;"></span>` : ''}
+          `}
+        </div>
+        ${barFooterHtml}
+      </div>
+
+      <!-- Dock inferior: Últimos 5 con fichas de iniciales + Racha de fuego -->
+      ${!onlyCoop && Array.isArray(vs.recentDuels) && vs.recentDuels.length > 0 ? (() => {
+        const latestDuel = vs.recentDuels[vs.recentDuels.length - 1];
+        const latestLabel = latestDuel.outcome === 'A'
+          ? pCtx.playerA
+          : latestDuel.outcome === 'B'
+            ? pCtx.playerB
+            : 'Empate';
+        const latestDotCol = latestDuel.outcome === 'A'
+          ? rawColA
+          : latestDuel.outcome === 'B'
+            ? rawColB
+            : 'rgba(255,255,255,0.45)';
+        const latestTextCol = latestDuel.outcome === 'A'
+          ? colorAOnDark
+          : latestDuel.outcome === 'B'
+            ? colorBOnDark
+            : 'rgba(255,255,255,0.8)';
+
+        return `
+          <div class="mt-3 vs-momentum-dock relative z-10">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-[9px] font-extrabold uppercase tracking-[0.12em] text-white/50 shrink-0">Últ. ${vs.recentDuels.length}</span>
+              <div class="flex items-center gap-1.5">
+                ${vs.recentDuels.map((d, i) => {
+                  const isLast = i === vs.recentDuels.length - 1;
+                  const isA = d.outcome === 'A';
+                  const isB = d.outcome === 'B';
+                  const chipRaw = isA ? rawColA : isB ? rawColB : '#64748B';
+                  const chipBright = isA ? colorAOnDark : isB ? colorBOnDark : 'rgba(255,255,255,0.75)';
+                  const chipTxt = isA ? profA.initials : isB ? profB.initials : '=';
+                  const whoTxt = isA ? `Ganó ${pCtx.playerA}` : isB ? `Ganó ${pCtx.playerB}` : 'Empate';
+                  const toastMsg = `${d.gameName} (${d.date}) · ${whoTxt}`;
+                  const styleStr = isLast
+                    ? `background:${chipRaw}; border:1px solid rgba(255,255,255,0.35); --chip-glow:${chipRaw};`
+                    : `background:${chipRaw}2E; border:1px solid ${chipRaw}78; color:${chipBright};`;
+                  return `
+                    <button type="button" data-action="toast-vs-duel" data-msg="${esc(toastMsg)}"
+                      class="vs-duel-chip ${isLast ? 'is-latest' : ''}"
+                      style="${styleStr}"
+                      title="${esc(toastMsg)}" aria-label="${esc(toastMsg)}">
+                      ${esc(chipTxt)}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            ${vs.activeStreak ? `
+              <span class="vs-streak-badge ${vs.activeStreak.count >= 3 ? 'is-hot' : ''}" title="Racha activa en duelos cara a cara">
+                ${flameIconSvg('w-3.5 h-3.5 vs-flame-icon')}
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${vs.activeStreak.who === 'A' ? colorAOnDark : colorBOnDark};"></span>
+                <span class="truncate max-w-[78px]">${esc(vs.activeStreak.name)}</span>
+                <span class="text-amber-300 font-extrabold">×${vs.activeStreak.count}</span>
+              </span>
+            ` : `
+              <span class="vs-last-badge">
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${latestDotCol};"></span>
+                <span class="truncate">Últ: <strong style="color:${latestTextCol};">${esc(latestLabel)}</strong></span>
+              </span>
+            `}
+          </div>
+        `;
+      })() : ''}
+    </div>
+  `;
+}
+

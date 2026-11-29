@@ -1,0 +1,1599 @@
+// Ludoteca v5.0 — Módulo Sync (Google Sheets, Cola Offline, Service Worker y Notas de Versión)
+// =========================================================================
+// 8. CONEXIÓN A GOOGLE SHEETS (APPS SCRIPT CON PIN OPCIONAL)
+// =========================================================================
+function normalizeExecUrl(url) {
+  if (typeof url !== 'string') return '';
+  let t = url.trim();
+  if (!t) return '';
+  // Corrige enlaces multi-cuenta de Google (/macros/u/0/s/... -> /macros/s/...) que fallan por CORS en Safari/iOS
+  t = t.replace(/\/macros\/u\/\d+\/s\//, '/macros/s/');
+  // Quita query params sobrantes si el usuario pegó una URL de prueba
+  const execIdx = t.indexOf('/exec');
+  if (execIdx !== -1) {
+    t = t.slice(0, execIdx + 5);
+  }
+  return t;
+}
+
+function isValidExecUrl(url) {
+  const t = normalizeExecUrl(url);
+  return t.startsWith('https://script.google.com/') && !t.includes('PEGA_AQUI') && t.endsWith('/exec');
+}
+
+function getSavedSheetsUrl() {
+  try {
+    const s = localStorage.getItem(KEYS.SHEETS_URL);
+    if (isValidExecUrl(s)) return normalizeExecUrl(s);
+  } catch (e) {}
+  if (isValidExecUrl(GOOGLE_SHEETS_API_URL)) return normalizeExecUrl(GOOGLE_SHEETS_API_URL);
+  return '';
+}
+
+function getSavedPin() {
+  try { return (localStorage.getItem(KEYS.SHEETS_PIN) || '').trim(); } catch (e) { return ''; }
+}
+
+async function fetchSheetsJson(url, options = {}) {
+  let res;
+  try {
+    res = await fetch(url, { redirect: 'follow', ...options });
+  } catch (netErr) {
+    const raw = String(netErr?.message || '');
+    if (/load failed|failed to fetch|networkerror/i.test(raw)) {
+      throw new Error('Google bloqueó la conexión (Load failed). En Apps Script ve a Gestionar implementaciones → Editar y asegúrate de tener "Ejecutar como: Yo" y "Quién tiene acceso: Cualquier usuario".');
+    }
+    throw netErr;
+  }
+  const text = await res.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (e) {
+    throw new Error('Google no devolvió JSON (posible pantalla de inicio de sesión o error en Apps Script). Verifica que esté en "Cualquier usuario".');
+  }
+  if (!res.ok || data.ok === false) {
+    throw new Error(data.error || `Error HTTP ${res.status}`);
+  }
+  return data;
+}
+
+function groupSheetRows(rows) {
+  const map = new Map();
+  rows.forEach((row) => {
+    const id = String(row.partidaId || '').trim();
+    if (!id) return;
+
+    let meta = {};
+    if (row.metaJson) {
+      try { meta = JSON.parse(row.metaJson); } catch (e) {}
+    }
+
+    if (!map.has(id)) {
+      map.set(id, {
+        id,
+        source: 'sheets',
+        date: normalizeDateToISO(row.fecha, Number(row.createdAtMs) || null),
+        createdAtMs: Number(row.createdAtMs) || Date.now(),
+        gameId: String(row.juegoId || 'custom'),
+        gameName: String(row.juego || 'Juego'),
+        scoringType: String(row.modo || 'points'),
+        duration: Number(row.duracionMin) || 0,
+        extraLabel: String(row.detalleExtra || ''),
+        winnerLabel: String(row.ganador || ''),
+        topScore: row.mejorPuntuacion !== '' && row.mejorPuntuacion !== undefined ? Number(row.mejorPuntuacion) : null,
+        notes: String(row.notas || ''),
+        meta,
+        players: [],
+      });
+    }
+
+    const m = map.get(id);
+    m.players.push({
+      name: String(row.jugador || 'Jugador'),
+      rank: Number(row.posicion) || (m.players.length + 1),
+      score: row.puntos !== '' && row.puntos !== undefined && row.puntos !== null ? Number(row.puntos) : null,
+      winner: Number(row.posicion) === 1,
+      tag: String(row.datoJugador || ''),
+    });
+  });
+
+  const list = Array.from(map.values());
+  list.forEach((m) => {
+    m.players.sort((a, b) => a.rank - b.rank);
+    // Asegura que juegos personalizados existentes en Sheets aparezcan en la ludoteca (salvo si el usuario los borró)
+    if (m.gameId && !games.some((g) => g.id === m.gameId) && !deletedGameIds.includes(m.gameId)) {
+      games.push({
+        id: m.gameId,
+        name: m.gameName,
+        color: '#475569',
+        color2: '#1E293B',
+        icon: 'dice',
+        scoringType: m.scoringType || 'points',
+        minPlayers: 1,
+        maxPlayers: 6,
+        defaultDuration: m.duration || 30,
+        extraType: 'none',
+        tagline: 'Añadido desde Sheets',
+      });
+      saveGamesLocal();
+    }
+  });
+
+  list.sort((a, b) => matchChronoKey(b).localeCompare(matchChronoKey(a)));
+  return list;
+}
+
+function activateLocalMode(reason = '') {
+  syncState.mode = 'local';
+  syncState.connected = false;
+  syncState.isLoading = false;
+  syncState.errorMessage = reason;
+  renderSyncBadge();
+  updateNavBadge();
+  renderActiveTab();
+}
+
+async function flushOfflineQueue() {
+  const url = syncState.apiUrl || getSavedSheetsUrl();
+  const pin = syncState.pin || getSavedPin();
+  if (!url) return { uploaded: 0, deleted: 0, remaining: getPendingSyncCount() };
+
+  let deleted = 0;
+  let uploaded = 0;
+
+  // 1) Procesa borrados en cola (partidas eliminadas sin conexión)
+  if (pendingDeletes.length > 0) {
+    const stillPendingDeletes = [];
+    for (let i = 0; i < pendingDeletes.length; i++) {
+      const delId = pendingDeletes[i];
+      try {
+        await fetchSheetsJson(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete', pin: pin || '', partidaId: delId }),
+        });
+        deleted++;
+      } catch (err) {
+        stillPendingDeletes.push(...pendingDeletes.slice(i));
+        pendingDeletes = stillPendingDeletes;
+        savePendingDeletesLocal();
+        throw err;
+      }
+    }
+    pendingDeletes = [];
+    savePendingDeletesLocal();
+  }
+
+  // 2) Sube partidas pendientes (nuevas o editadas offline) en orden cronológico
+  const pendingMatches = matchHistory
+    .filter((m) => m.pendingSync)
+    .sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+
+  for (const m of pendingMatches) {
+    if (m.pendingReplaceId) {
+      await fetchSheetsJson(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'delete', pin: pin || '', partidaId: m.pendingReplaceId }),
+      });
+    }
+    const cleanPayload = { ...m };
+    delete cleanPayload.pendingSync;
+    delete cleanPayload.pendingReplaceId;
+    cleanPayload.source = 'sheets';
+
+    const res = await fetchSheetsJson(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'save', pin: pin || '', match: cleanPayload }),
+    });
+
+    m.id = String(res.partidaId || m.id);
+    m.source = 'sheets';
+    delete m.pendingSync;
+    delete m.pendingReplaceId;
+    saveHistoryLocal();
+    uploaded++;
+  }
+
+  return { uploaded, deleted, remaining: getPendingSyncCount() };
+}
+
+function mergeRemoteCatalog(remoteCat, { markDirtyIfLocalAhead = true } = {}) {
+  if (!remoteCat || typeof remoteCat !== 'object') return false;
+  syncState.catalogSupported = true;
+  const remoteUpdatedAt = Number(remoteCat.updatedAtMs) || 0;
+  const localById = new Map(games.map((g) => [g.id, g]));
+  const remoteGames = Array.isArray(remoteCat.games) ? remoteCat.games : [];
+  migrateGameRatingsToProfiles(remoteGames);
+
+  const localIsDirty = Boolean(syncState.catalogDirty);
+  let changed = false;
+  let needsRePush = localIsDirty;
+
+  // Fusiona juegos borrados (si local tiene borrados nuevos pendientes, se combinan)
+  const remoteDeleted = Array.isArray(remoteCat.deletedGameIds) ? remoteCat.deletedGameIds.map(String) : [];
+  if (remoteDeleted.length > 0 || !localIsDirty) {
+    const mergedDeleted = localIsDirty
+      ? [...new Set([...deletedGameIds, ...remoteDeleted])]
+      : [...new Set(remoteDeleted)];
+    if (JSON.stringify(mergedDeleted) !== JSON.stringify(deletedGameIds)) {
+      deletedGameIds = mergedDeleted;
+      saveDeletedGamesLocal(false);
+      changed = true;
+    }
+  }
+
+  if (remoteGames.length > 0) {
+    const mergedMap = new Map();
+    const deletedSet = new Set(deletedGameIds);
+
+    remoteGames.forEach((rg) => {
+      if (!rg || !rg.id || deletedSet.has(rg.id)) return;
+      const loc = localById.get(rg.id);
+      if (loc) {
+        const res = mergeSingleGameRecords(loc, rg, localIsDirty);
+        mergedMap.set(rg.id, res.game);
+        if (res.localWonAny && markDirtyIfLocalAhead) needsRePush = true;
+      } else {
+        mergedMap.set(rg.id, rg);
+      }
+    });
+
+    // Conserva juegos personalizados creados localmente en este móvil que aún no estén en Sheets
+    if (localIsDirty) {
+      games.forEach((loc) => {
+        if (loc && loc.id && !mergedMap.has(loc.id) && !deletedSet.has(loc.id)) {
+          mergedMap.set(loc.id, loc);
+          needsRePush = true;
+        }
+      });
+    }
+
+    // Conserva juegos del catálogo base si no fueron explícitamente borrados
+    DEFAULT_GAMES.forEach((def) => {
+      if (!mergedMap.has(def.id) && !deletedSet.has(def.id)) {
+        const loc = localById.get(def.id);
+        const copy = loc ? JSON.parse(JSON.stringify(loc)) : JSON.parse(JSON.stringify(def));
+        if (!copy.rulesNotes && DEFAULT_RULES_NOTES[def.id]) copy.rulesNotes = DEFAULT_RULES_NOTES[def.id];
+        mergedMap.set(def.id, copy);
+      }
+    });
+
+    games = Array.from(mergedMap.values());
+    migrateGameRatingsToProfiles(games);
+    const remotePaletteMigrated = migrateGamePaletteColors(games);
+    if (remotePaletteMigrated && markDirtyIfLocalAhead) needsRePush = true;
+    saveGamesLocal(false);
+    changed = true;
+  }
+
+  // Fusiona perfiles de jugadores por clave respetando el más reciente
+  if (remoteCat.playerProfiles && typeof remoteCat.playerProfiles === 'object' && !Array.isArray(remoteCat.playerProfiles)) {
+    const nextProfiles = { ...playerProfiles };
+    Object.entries(remoteCat.playerProfiles).forEach(([rawK, rp]) => {
+      const k = normName(rawK);
+      if (!k || !rp) return;
+      const lp = nextProfiles[k];
+      const lTs = Number(lp?.updatedAtMs) || 0;
+      const rTs = Number(rp?.updatedAtMs) || 0;
+      if (!lp || rTs >= lTs) {
+        nextProfiles[k] = { ...lp, ...rp };
+      } else if (markDirtyIfLocalAhead) {
+        needsRePush = true;
+      }
+    });
+    playerProfiles = nextProfiles;
+    savePlayerProfilesLocal(false);
+    changed = true;
+  }
+
+  if (needsRePush && markDirtyIfLocalAhead) {
+    syncState.catalogDirty = true;
+    syncState.catalogUpdatedAtMs = Math.max(syncState.catalogUpdatedAtMs || 0, remoteUpdatedAt, Date.now());
+    saveCatalogMetaLocal();
+  } else if (remoteUpdatedAt > 0 && !syncState.catalogDirty) {
+    syncState.catalogUpdatedAtMs = remoteUpdatedAt;
+    syncState.catalogSyncedAtMs = Date.now();
+    syncState.catalogDirty = false;
+    saveCatalogMetaLocal();
+  }
+  return changed;
+}
+
+let catalogPushInFlight = false;
+let catalogPushQueued = false;
+async function pushCatalogToSheets({ silent = false, skipPreMerge = false } = {}) {
+  const url = syncState.apiUrl || getSavedSheetsUrl();
+  const pin = syncState.pin || getSavedPin();
+  if (!url) return false;
+  if (catalogPushInFlight) {
+    catalogPushQueued = true;
+    return false;
+  }
+
+  catalogPushInFlight = true;
+  catalogPushQueued = false;
+  const sentUpdatedAtMs = syncState.catalogUpdatedAtMs || Date.now();
+  try {
+    // Si el Apps Script aún es v2.0 (sin fusión atómica en servidor), descarga y fusiona por perfil antes de subir
+    if (!skipPreMerge && syncState.serverVersion > 0 && syncState.serverVersion < 2.1) {
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const pinParam = pin ? `&pin=${encodeURIComponent(pin)}` : '';
+        const latest = await fetchSheetsJson(`${url}${sep}t=${Date.now()}${pinParam}`);
+        if (latest && latest.catalog) {
+          mergeRemoteCatalog(latest.catalog, { markDirtyIfLocalAhead: false });
+        }
+      } catch (e) {}
+    }
+
+    const payload = {
+      action: 'saveCatalog',
+      pin: pin || '',
+      catalog: {
+        games,
+        deletedGameIds,
+        playerProfiles,
+        updatedAtMs: sentUpdatedAtMs,
+      },
+    };
+    const res = await fetchSheetsJson(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+    });
+    if (res && res.catalogSaved) {
+      syncState.catalogSupported = true;
+      if (res.version) syncState.serverVersion = Number(res.version) || syncState.serverVersion;
+      const editedWhileInFlight = (syncState.catalogUpdatedAtMs || 0) > sentUpdatedAtMs;
+      if (!editedWhileInFlight) {
+        syncState.catalogDirty = false;
+        if (res.updatedAtMs) syncState.catalogUpdatedAtMs = Number(res.updatedAtMs);
+      } else {
+        syncState.catalogDirty = true;
+        catalogPushQueued = true;
+      }
+      syncState.catalogSyncedAtMs = Date.now();
+      // Si Apps Script v2.1 devolvió el catálogo ya fusionado atómicamente, fusionamos sin pisar ediciones hechas durante la subida
+      if (res.catalog) {
+        mergeRemoteCatalog(res.catalog, { markDirtyIfLocalAhead: editedWhileInFlight });
+        const modalOpenNow = !document.getElementById('modal-backdrop')?.classList.contains('hidden');
+        if (uiState.activeTab === 'shelf' && !modalOpenNow && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
+          renderShelfTab();
+        }
+      }
+      saveCatalogMetaLocal();
+      if (!silent) showToast('Catálogo y perfiles sincronizados con Sheets', 'success');
+      return true;
+    } else {
+      syncState.catalogSupported = false;
+      if (!silent) showToast('Actualiza tu Apps Script a v2.1 para sincronizar el catálogo', 'neutral');
+      return false;
+    }
+  } catch (err) {
+    const msg = String(err?.message || '').toLowerCase();
+    if (msg.includes('acción') || msg.includes('action') || msg.includes('no soportada') || msg.includes('desconocida')) {
+      syncState.catalogSupported = false;
+      if (!silent) showToast('Actualiza tu Apps Script a v2.1 para sincronizar el catálogo', 'neutral');
+      return false;
+    }
+    if (!silent) showToast('No se pudo subir el catálogo a Sheets', 'danger');
+    return false;
+  } finally {
+    catalogPushInFlight = false;
+    if (catalogPushQueued || syncState.catalogDirty) {
+      catalogPushQueued = false;
+      clearTimeout(catalogPushTimerId);
+      catalogPushTimerId = setTimeout(() => {
+        pushCatalogToSheets({ silent: true });
+      }, 350);
+    }
+  }
+}
+
+function getAppsScriptV2Template() {
+  const currentPin = syncState.pin || getSavedPin() || '';
+  return `// =========================================================================
+// LUDOTECA — GOOGLE APPS SCRIPT v2.1 (FUSIÓN SEGURA MULTI-MÓVIL POR PERFIL)
+// =========================================================================
+const SECRET_PIN = "${currentPin.replace(/"/g, '\\"')}";
+const SHEET_MATCHES = "Partidas";
+const SHEET_STATS   = "Estadísticas";
+const SHEET_GAMES   = "Ludoteca_Juegos";
+const SHEET_PLAYERS = "Ludoteca_Perfiles";
+
+const MATCH_HEADERS = [
+  "partidaId","fecha","createdAtMs","juegoId","juego","modo","duracionMin",
+  "detalleExtra","ganador","mejorPuntuacion","posicion","jugador","puntos",
+  "datoJugador","notas","metaJson"
+];
+
+const GAME_HEADERS = [
+  "id","nombre","color","color2","icono","modoPuntuacion","minJugadores",
+  "maxJugadores","duracionMin","favorito","valoracion","tagline","reglas","configJson"
+];
+
+const PLAYER_HEADERS = ["clave","nombre","color","iniciales"];
+
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function checkPin(pin) {
+  if (!SECRET_PIN) return true;
+  return String(pin || "").trim() === String(SECRET_PIN).trim();
+}
+
+function normalizeDisplayDate(raw) {
+  var s = String(raw || "").trim();
+  var iso = s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);
+  if (iso) {
+    return iso[1] + "-" + ("0" + iso[2]).slice(-2) + "-" + ("0" + iso[3]).slice(-2);
+  }
+  var es = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/);
+  if (es) {
+    return es[3] + "-" + ("0" + es[2]).slice(-2) + "-" + ("0" + es[1]).slice(-2);
+  }
+  var months = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  var txt = s.toLowerCase().match(/^(\\d{1,2})\\s+([a-z]{3})\\.?\\s+(\\d{4})/);
+  if (txt) {
+    var mi = months.indexOf(txt[2]);
+    if (mi >= 0) {
+      return txt[3] + "-" + ("0" + (mi + 1)).slice(-2) + "-" + ("0" + txt[1]).slice(-2);
+    }
+  }
+  return s.slice(0, 10);
+}
+
+function ensureSheet(ss, name, headers) {
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight("bold");
+    sh.setFrozenRows(1);
+  } else if (sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight("bold");
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function readCatalog(ss) {
+  const props = PropertiesService.getScriptProperties();
+  const gamesSh = ss.getSheetByName(SHEET_GAMES);
+  const playersSh = ss.getSheetByName(SHEET_PLAYERS);
+  const gamesList = [];
+  const profiles = {};
+
+  if (gamesSh && gamesSh.getLastRow() > 1) {
+    const gCols = Math.max(1, Math.min(gamesSh.getLastColumn() || GAME_HEADERS.length, GAME_HEADERS.length));
+    const vals = gamesSh.getRange(2, 1, gamesSh.getLastRow() - 1, gCols).getValues();
+    vals.forEach(function(r) {
+      if (!r[0]) return;
+      var obj = null;
+      if (r[13]) { try { obj = JSON.parse(r[13]); } catch (e) {} }
+      if (!obj || typeof obj !== "object") {
+        obj = {
+          id: String(r[0]), name: String(r[1]), color: String(r[2] || "#475569"),
+          color2: String(r[3] || "#1E293B"), icon: String(r[4] || "dice"),
+          scoringType: String(r[5] || "points"), minPlayers: Number(r[6]) || 1,
+          maxPlayers: Number(r[7]) || 6, defaultDuration: Number(r[8]) || 30,
+          favorite: r[9] === true || String(r[9]) === "Sí",
+          rating: r[10] ? Number(String(r[10]).replace(',', '.')) : undefined,
+          tagline: String(r[11] || ""), rulesNotes: String(r[12] || "")
+        };
+      }
+      gamesList.push(obj);
+    });
+  }
+
+  if (playersSh && playersSh.getLastRow() > 1) {
+    const pCols = Math.max(1, Math.min(playersSh.getLastColumn() || PLAYER_HEADERS.length, PLAYER_HEADERS.length));
+    const pVals = playersSh.getRange(2, 1, playersSh.getLastRow() - 1, pCols).getValues();
+    pVals.forEach(function(r) {
+      if (!r[0]) return;
+      profiles[String(r[0]).toLowerCase()] = {
+        name: String(r[1] || r[0]),
+        color: String(r[2] || "#227554"),
+        initials: String(r[3] || "")
+      };
+    });
+  }
+
+  var deletedIds = [];
+  try { deletedIds = JSON.parse(props.getProperty("LUDOTECA_DELETED_GAMES") || "[]"); } catch (e) {}
+  var updatedAtMs = Number(props.getProperty("LUDOTECA_CATALOG_UPDATED_MS") || "0");
+
+  return { games: gamesList, deletedGameIds: deletedIds, playerProfiles: profiles, updatedAtMs: updatedAtMs };
+}
+
+function doGet(e) {
+  try {
+    const pin = (e && e.parameter && e.parameter.pin) || "";
+    if (!checkPin(pin)) return jsonOut({ ok: false, error: "PIN incorrecto" });
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sh = ensureSheet(ss, SHEET_MATCHES, MATCH_HEADERS);
+    const lastRow = sh.getLastRow();
+    const rows = [];
+
+    if (lastRow > 1) {
+      const colCount = Math.max(1, Math.min(sh.getLastColumn() || MATCH_HEADERS.length, MATCH_HEADERS.length));
+      const vals = sh.getRange(2, 1, lastRow - 1, colCount).getValues();
+      const dateTexts = sh.getRange(2, 2, lastRow - 1, 1).getDisplayValues();
+      vals.forEach(function(r, rowIdx) {
+        if (!r[0]) return;
+        var obj = {};
+        MATCH_HEADERS.forEach(function(h, idx) {
+          if (h === "fecha") {
+            obj[h] = normalizeDisplayDate(dateTexts[rowIdx][0]);
+          } else {
+            obj[h] = idx < r.length ? r[idx] : "";
+          }
+        });
+        rows.push(obj);
+      });
+    }
+
+    return jsonOut({ ok: true, version: 2.1, rows: rows, catalog: readCatalog(ss) });
+  } catch (err) {
+    return jsonOut({ ok: false, error: "Error leyendo Sheets: " + (err && err.message ? err.message : String(err)) });
+  }
+}
+
+function doPost(e) {
+  var body = {};
+  try { body = JSON.parse(e.postData.contents); } catch (err) {
+    return jsonOut({ ok: false, error: "JSON inválido" });
+  }
+  if (!checkPin(body.pin)) return jsonOut({ ok: false, error: "PIN incorrecto" });
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) {
+    return jsonOut({ ok: false, error: "Servidor ocupado. Reintenta en unos segundos." });
+  }
+
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const action = body.action || "save";
+
+    if (action === "saveCatalog") {
+      const cat = body.catalog || {};
+      const gamesSh = ensureSheet(ss, SHEET_GAMES, GAME_HEADERS);
+      const playersSh = ensureSheet(ss, SHEET_PLAYERS, PLAYER_HEADERS);
+      const existing = readCatalog(ss);
+
+      // Fusión segura en servidor por perfil (Sebas, Raquel, etc.) bajo LockService
+      const existingById = {};
+      (existing.games || []).forEach(function(eg) { if (eg && eg.id) existingById[eg.id] = eg; });
+
+      const mergePerProfile = function(srvG, incG) {
+        if (!srvG) return incG;
+        var out = JSON.parse(JSON.stringify((Number(incG.metaUpdatedAt) || 0) >= (Number(srvG.metaUpdatedAt) || 0) ? incG : srvG));
+        var sRTs = Number(srvG.rulesUpdatedAt) || 0;
+        var iRTs = Number(incG.rulesUpdatedAt) || 0;
+        if (sRTs > iRTs) { out.rulesNotes = srvG.rulesNotes; out.rulesUpdatedAt = sRTs; }
+        else if (iRTs > sRTs) { out.rulesNotes = incG.rulesNotes; out.rulesUpdatedAt = iRTs; }
+
+        var mRat = {}, mRatTs = {};
+        var rKeys = {};
+        [srvG.ratingsByPlayer, incG.ratingsByPlayer, srvG.ratingUpdatedAtByPlayer, incG.ratingUpdatedAtByPlayer].forEach(function(o) {
+          if (o && typeof o === "object") Object.keys(o).forEach(function(k) { rKeys[String(k).toLowerCase()] = true; });
+        });
+        Object.keys(rKeys).forEach(function(k) {
+          var sTs = Number(srvG.ratingUpdatedAtByPlayer && srvG.ratingUpdatedAtByPlayer[k]) || 0;
+          var iTs = Number(incG.ratingUpdatedAtByPlayer && incG.ratingUpdatedAtByPlayer[k]) || 0;
+          var sV = Number(srvG.ratingsByPlayer && srvG.ratingsByPlayer[k]) || 0;
+          var iV = Number(incG.ratingsByPlayer && incG.ratingsByPlayer[k]) || 0;
+          var wV = 0, wTs = 0;
+          if (iTs > sTs) { wV = iV; wTs = iTs; }
+          else if (sTs > iTs) { wV = sV; wTs = sTs; }
+          else { wV = iV || sV; }
+          if (wV > 0) mRat[k] = wV;
+          if (wTs > 0) mRatTs[k] = wTs;
+        });
+
+        var mFav = {}, mFavTs = {};
+        var fKeys = {};
+        [srvG.favoritesByPlayer, incG.favoritesByPlayer, srvG.favoriteUpdatedAtByPlayer, incG.favoriteUpdatedAtByPlayer].forEach(function(o) {
+          if (o && typeof o === "object") Object.keys(o).forEach(function(k) { fKeys[String(k).toLowerCase()] = true; });
+        });
+        Object.keys(fKeys).forEach(function(k) {
+          var sTs = Number(srvG.favoriteUpdatedAtByPlayer && srvG.favoriteUpdatedAtByPlayer[k]) || 0;
+          var iTs = Number(incG.favoriteUpdatedAtByPlayer && incG.favoriteUpdatedAtByPlayer[k]) || 0;
+          var sF = Boolean(srvG.favoritesByPlayer && srvG.favoritesByPlayer[k]);
+          var iF = Boolean(incG.favoritesByPlayer && incG.favoritesByPlayer[k]);
+          var wF = false, wTs = 0;
+          if (iTs > sTs) { wF = iF; wTs = iTs; }
+          else if (sTs > iTs) { wF = sF; wTs = sTs; }
+          else { wF = iF || sF; }
+          if (wF) mFav[k] = true;
+          if (wTs > 0) mFavTs[k] = wTs;
+        });
+
+        out.ratingsByPlayer = mRat;
+        out.ratingUpdatedAtByPlayer = mRatTs;
+        out.favoritesByPlayer = mFav;
+        out.favoriteUpdatedAtByPlayer = mFavTs;
+        if (mRat.sebas > 0) out.rating = mRat.sebas; else delete out.rating;
+        out.favorite = Boolean(mFav.sebas);
+        return out;
+      };
+
+      const deletedList = Array.isArray(cat.deletedGameIds) ? cat.deletedGameIds.map(String) : [];
+      const deletedMap = {};
+      deletedList.forEach(function(id) { deletedMap[id] = true; });
+
+      const mergedGames = [];
+      const seenIds = {};
+      (Array.isArray(cat.games) ? cat.games : []).forEach(function(ig) {
+        if (!ig || !ig.id || deletedMap[ig.id]) return;
+        seenIds[ig.id] = true;
+        mergedGames.push(mergePerProfile(existingById[ig.id], ig));
+      });
+      (existing.games || []).forEach(function(eg) {
+        if (eg && eg.id && !seenIds[eg.id] && !deletedMap[eg.id]) {
+          mergedGames.push(eg);
+        }
+      });
+
+      if (gamesSh.getLastRow() > 1) {
+        gamesSh.getRange(2, 1, gamesSh.getLastRow() - 1, GAME_HEADERS.length).clearContent();
+      }
+      if (mergedGames.length > 0) {
+        const gRows = mergedGames.map(function(g) {
+          return [
+            g.id || "", g.name || "", g.color || "", g.color2 || "", g.icon || "dice",
+            g.scoringType || "points", g.minPlayers || 1, g.maxPlayers || 6, g.defaultDuration || 30,
+            g.favorite ? "Sí" : "", g.rating || "", g.tagline || "", g.rulesNotes || "",
+            JSON.stringify(g)
+          ];
+        });
+        gamesSh.getRange(2, 1, gRows.length, GAME_HEADERS.length).setValues(gRows);
+      }
+
+      const mergedProfiles = {};
+      var srvP = existing.playerProfiles || {};
+      var incP = cat.playerProfiles || {};
+      Object.keys(srvP).forEach(function(k) { mergedProfiles[k.toLowerCase()] = srvP[k]; });
+      Object.keys(incP).forEach(function(k) {
+        var lk = k.toLowerCase();
+        var prev = mergedProfiles[lk];
+        var next = incP[k];
+        if (!prev || (Number(next && next.updatedAtMs) || 0) >= (Number(prev && prev.updatedAtMs) || 0)) {
+          mergedProfiles[lk] = next;
+        }
+      });
+
+      if (playersSh.getLastRow() > 1) {
+        playersSh.getRange(2, 1, playersSh.getLastRow() - 1, PLAYER_HEADERS.length).clearContent();
+      }
+      const pRows = Object.keys(mergedProfiles).map(function(k) {
+        var p = mergedProfiles[k] || {};
+        return [k, p.name || k, p.color || "#227554", p.initials || ""];
+      });
+      if (pRows.length > 0) {
+        playersSh.getRange(2, 1, pRows.length, PLAYER_HEADERS.length).setValues(pRows);
+      }
+
+      const props = PropertiesService.getScriptProperties();
+      const ts = Math.max(Number(existing.updatedAtMs) || 0, Number(cat.updatedAtMs) || 0, Date.now());
+      props.setProperty("LUDOTECA_DELETED_GAMES", JSON.stringify(deletedList));
+      props.setProperty("LUDOTECA_CATALOG_UPDATED_MS", String(ts));
+
+      return jsonOut({
+        ok: true,
+        version: 2.1,
+        catalogSaved: true,
+        updatedAtMs: ts,
+        catalog: { games: mergedGames, deletedGameIds: deletedList, playerProfiles: mergedProfiles, updatedAtMs: ts }
+      });
+    }
+
+    const sh = ensureSheet(ss, SHEET_MATCHES, MATCH_HEADERS);
+
+    if (action === "delete") {
+      const targetId = String(body.partidaId || "").trim();
+      if (targetId && sh.getLastRow() > 1) {
+        const ids = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
+        for (var i = ids.length - 1; i >= 0; i--) {
+          if (String(ids[i][0]).trim() === targetId) sh.deleteRow(i + 2);
+        }
+        rebuildStatsSheet(ss, sh);
+      }
+      return jsonOut({ ok: true, deletedId: targetId });
+    }
+
+    // action === "save"
+    const m = body.match || {};
+    const partidaId = String(m.id || ("lud_" + Date.now()));
+    const players = Array.isArray(m.players) ? m.players : [];
+    const metaStr = JSON.stringify(m.meta || {});
+    const newRows = players.map(function(p, idx) {
+      return [
+        partidaId, m.date || "", Number(m.createdAtMs) || Date.now(), m.gameId || "custom",
+        m.gameName || "Juego", m.scoringType || "points", Number(m.duration) || 0,
+        m.extraLabel || "", m.winnerLabel || "", m.topScore !== null && m.topScore !== undefined ? m.topScore : "",
+        Number(p.rank) || (idx + 1), p.name || "Jugador", p.score !== null && p.score !== undefined ? p.score : "",
+        p.tag || "", m.notes || "", metaStr
+      ];
+    });
+
+    if (newRows.length > 0) {
+      const startRow = sh.getLastRow() + 1;
+      sh.getRange(startRow, 2, newRows.length, 1).setNumberFormat("@");
+      sh.getRange(startRow, 1, newRows.length, MATCH_HEADERS.length).setValues(newRows);
+      rebuildStatsSheet(ss, sh);
+    }
+    return jsonOut({ ok: true, partidaId: partidaId });
+  } catch (err) {
+    return jsonOut({ ok: false, error: "Error guardando en Sheets: " + (err && err.message ? err.message : String(err)) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function rebuildStatsSheet(ss, matchSh) {
+  const statsHeaders = ["Juego", "Partidas", "% Partidas", "Horas Jugadas", "Puntuación Récord", "Última Partida"];
+  const stSh = ensureSheet(ss, SHEET_STATS, statsHeaders);
+  if (stSh.getLastRow() > 1) stSh.getRange(2, 1, stSh.getLastRow() - 1, statsHeaders.length).clearContent();
+  if (matchSh.getLastRow() <= 1) return;
+
+  const colCount = Math.max(1, Math.min(matchSh.getLastColumn() || MATCH_HEADERS.length, MATCH_HEADERS.length));
+  const vals = matchSh.getRange(2, 1, matchSh.getLastRow() - 1, colCount).getValues();
+  const dateTexts = matchSh.getRange(2, 2, matchSh.getLastRow() - 1, 1).getDisplayValues();
+  const seenMatches = {};
+  const byGame = {};
+  vals.forEach(function(r, rowIdx) {
+    var mid = String(r[0]);
+    if (!mid || seenMatches[mid]) return;
+    seenMatches[mid] = true;
+    var gName = String(r[4] || "Juego");
+    var dur = Number(r[6]) || 0;
+    var top = r[9] !== "" && r[9] !== null && r[9] !== undefined ? Number(r[9]) : null;
+    var dt = normalizeDisplayDate(dateTexts[rowIdx][0]);
+    if (!byGame[gName]) byGame[gName] = { plays: 0, mins: 0, best: null, last: "" };
+    byGame[gName].plays++;
+    byGame[gName].mins += dur;
+    if (top !== null && !isNaN(top) && (byGame[gName].best === null || top > byGame[gName].best)) byGame[gName].best = top;
+    if (dt > byGame[gName].last) byGame[gName].last = dt;
+  });
+
+  const totalMatches = Object.keys(seenMatches).length || 1;
+  const rows = Object.keys(byGame).sort().map(function(name) {
+    var d = byGame[name];
+    return [
+      name, d.plays, ((d.plays / totalMatches) * 100).toFixed(1) + "%",
+      Number((d.mins / 60).toFixed(1)), d.best !== null ? d.best : "-", d.last
+    ];
+  });
+  if (rows.length > 0) {
+    stSh.getRange(2, 6, rows.length, 1).setNumberFormat("@");
+    stSh.getRange(2, 1, rows.length, statsHeaders.length).setValues(rows);
+  }
+}
+`;
+}
+
+function getServiceWorkerSource() {
+  return `// Ludoteca — Service Worker Offline v50 (Modular + Auto-actualización + Network-First)
+const CACHE_NAME = 'ludoteca-offline-v50';
+const PRECACHE_URLS = [
+  './',
+  './index.html',
+  './styles.css',
+  './app.js',
+  './js/core.js',
+  './js/sync.js',
+  './js/rating.js',
+  './js/views-main.js',
+  './js/views-stats.js',
+  './js/scorers.js',
+  './js/share.js',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png',
+  'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js',
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.allSettled(
+      PRECACHE_URLS.map((url) =>
+        fetch(url, { mode: url.startsWith('http') ? 'no-cors' : 'same-origin', cache: 'no-cache' })
+          .then((res) => cache.put(url, res))
+          .catch(() => {})
+      )
+    );
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  // Nunca cachear las llamadas en vivo a Google Apps Script
+  if (url.hostname.includes('script.google.com') || url.hostname.includes('script.googleusercontent.com')) {
+    return;
+  }
+
+  const isSameOrigin = url.origin === self.location.origin;
+  const isAppShellFile = isSameOrigin && (
+    req.mode === 'navigate'
+    || url.pathname.endsWith('/')
+    || url.pathname.endsWith('.html')
+    || url.pathname.endsWith('.js')
+    || url.pathname.endsWith('.css')
+    || url.pathname.endsWith('manifest.json')
+  );
+
+  // Archivos de la app (HTML, JS, CSS): Network-First para recibir cambios de GitHub al instante con respaldo offline
+  if (isAppShellFile) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const fresh = await fetch(req, { cache: 'no-cache' });
+        if (fresh && fresh.status === 200) {
+          cache.put(req, fresh.clone());
+        }
+        return fresh;
+      } catch (err) {
+        const cached = await cache.match(req)
+          || (req.mode === 'navigate' ? (await cache.match('./index.html') || await cache.match('./')) : null);
+        return cached || new Response('Sin conexión y sin caché local todavía.', { status: 503 });
+      }
+    })());
+    return;
+  }
+
+  // Librerías CDN, fuentes e iconos: Cache-First + actualización en segundo plano
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(req, { ignoreSearch: false });
+    const fetchPromise = fetch(req).then((res) => {
+      if (res && (res.status === 200 || res.type === 'opaque')) {
+        cache.put(req, res.clone());
+      }
+      return res;
+    }).catch(() => null);
+
+    return cached || (await fetchPromise) || new Response('', { status: 504 });
+  })());
+});
+`;
+}
+
+function showUpdateAvailableBanner() {
+  syncState.updateAvailable = true;
+  if (swUpdateBannerDismissed) return;
+  if (document.getElementById('pwa-update-banner')) return;
+
+  const banner = document.createElement('div');
+  banner.id = 'pwa-update-banner';
+  banner.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-[60] w-full max-w-md px-3 anim-in';
+  banner.innerHTML = `
+    <div class="p-3 rounded-2xl toast-milestone flex items-center justify-between gap-2.5 shadow-elevated">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0"></span>
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold text-white leading-tight">Nueva versión disponible</div>
+          <div class="text-[10.5px] text-amber-100 truncate">Actualiza para aplicar los últimos cambios</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="btn-apply-pwa-update"
+          class="btn-tap px-3 py-1.5 rounded-xl bg-amber-400 text-[#142620] text-xs font-extrabold shadow-xs">
+          Actualizar
+        </button>
+        <button type="button" id="btn-dismiss-pwa-update"
+          class="btn-tap w-7 h-7 rounded-xl bg-white/15 text-white text-xs font-bold flex items-center justify-center" aria-label="Cerrar aviso">
+          ✕
+        </button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(banner);
+
+  document.getElementById('btn-apply-pwa-update')?.addEventListener('click', () => {
+    if (swRegistrationRef && swRegistrationRef.waiting) {
+      swRegistrationRef.waiting.postMessage({ type: 'SKIP_WAITING' });
+    }
+    window.location.reload();
+  });
+  document.getElementById('btn-dismiss-pwa-update')?.addEventListener('click', () => {
+    swUpdateBannerDismissed = true;
+    banner.remove();
+  });
+}
+
+function checkSwUpdateThrottled(force = false) {
+  if (!swRegistrationRef || typeof swRegistrationRef.update !== 'function') return Promise.resolve(false);
+  if (navigator.onLine === false) return Promise.resolve(false);
+  const now = Date.now();
+  if (!force && now - (syncState.lastSwCheckAt || 0) < 60000) return Promise.resolve(false);
+  syncState.lastSwCheckAt = now;
+  return swRegistrationRef.update()
+    .then(() => {
+      if (swRegistrationRef.waiting) {
+        swUpdateBannerDismissed = false;
+        showUpdateAvailableBanner();
+        return true;
+      }
+      return Boolean(syncState.updateAvailable);
+    })
+    .catch(() => false);
+}
+
+function registerOfflineServiceWorker() {
+  if (!('serviceWorker' in navigator)) {
+    syncState.swStatus = 'unsupported';
+    return;
+  }
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+    syncState.swStatus = 'local_file';
+    return;
+  }
+
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) {
+      swUpdateBannerDismissed = false;
+      showUpdateAvailableBanner();
+    }
+  });
+
+  navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+    .then((reg) => {
+      swRegistrationRef = reg;
+      syncState.swStatus = 'active';
+      syncState.lastSwCheckAt = Date.now();
+
+      if (reg.waiting && hadController) {
+        showUpdateAvailableBanner();
+      }
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            swUpdateBannerDismissed = false;
+            showUpdateAvailableBanner();
+          }
+        });
+      });
+
+      if (reg.update) {
+        try { reg.update(); } catch (e) {}
+      }
+    })
+    .catch(() => {
+      syncState.swStatus = 'error';
+    });
+}
+
+function openAppsScriptV2Modal() {
+  const code = getAppsScriptV2Template();
+  const bodyHtml = `
+    <div class="space-y-3">
+      <div class="p-3 rounded-2xl bg-emeraldBrand/10 border border-emeraldBrand/25 text-xs text-ink dark:text-white/85 leading-relaxed">
+        Pega este código en tu proyecto de <strong>Google Apps Script</strong> (reemplazando el anterior) y pulsa <strong>Implementar → Gestionar implementaciones → Editar (lápiz) → Nueva versión</strong>. Mantiene tu misma URL <code class="font-mono">/exec</code> y añade las pestañas <code class="font-mono">Ludoteca_Juegos</code> y <code class="font-mono">Ludoteca_Perfiles</code>.
+      </div>
+      <textarea id="as-v2-textarea" readonly rows="12"
+        class="w-full bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 rounded-2xl p-3 text-[11px] font-mono text-ink dark:text-emerald-200 outline-none">${esc(code)}</textarea>
+    </div>
+  `;
+  openModal({
+    title: 'Google Apps Script v2.1',
+    subtitle: 'Sincroniza partidas, catálogo de juegos, reglas y perfiles',
+    bodyHtml,
+    actions: [
+      { label: 'Cerrar' },
+      {
+        label: 'Copiar código',
+        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+        keepOpen: true,
+        onClick: async () => {
+          try {
+            await navigator.clipboard.writeText(code);
+            showToast('Apps Script v2 copiado al portapapeles', 'success');
+          } catch (e) {
+            const ta = document.getElementById('as-v2-textarea');
+            if (ta) { ta.select(); document.execCommand('copy'); }
+            showToast('Código copiado', 'success');
+          }
+        },
+      },
+    ],
+  });
+}
+
+async function syncFromSheets({ silent = false } = {}) {
+  const url = syncState.apiUrl || getSavedSheetsUrl();
+  const pin = syncState.pin || getSavedPin();
+  if (!url) {
+    activateLocalMode('Pega la URL /exec de tu Google Apps Script para sincronizar.');
+    return false;
+  }
+
+  syncState.apiUrl = url;
+  syncState.pin = pin;
+  syncState.isLoading = true;
+  if (!syncState.connected) {
+    syncState.mode = 'connecting';
+    renderSyncBadge();
+  }
+  if (uiState.activeTab === 'history') renderHistoryTab();
+
+  const computeStateFingerprint = () => {
+    try {
+      const mSig = matchHistory.map((m) => `${m.id}|${m.date}|${m.duration}|${m.topScore}|${m.winnerLabel}|${(m.players || []).length}|${m.pendingSync ? 1 : 0}`).join(';');
+      const gSig = games.map((g) => `${g.id}|${g.name}|${JSON.stringify(g.ratingsByPlayer || {})}|${JSON.stringify(g.favoritesByPlayer || {})}|${g.rulesUpdatedAt || 0}|${g.metaUpdatedAt || 0}`).join(';');
+      const pSig = JSON.stringify(playerProfiles || {});
+      return `${mSig}##${gSig}##${pSig}`;
+    } catch (e) {
+      return String(Date.now());
+    }
+  };
+  const beforeSyncFp = computeStateFingerprint();
+
+  try {
+    // Paso 1: Empuja primero la cola offline antes de descargar para no perder nunca cambios locales
+    const flushStats = await flushOfflineQueue();
+
+    // Paso 2: Descarga historial actualizado desde Sheets
+    const sep = url.includes('?') ? '&' : '?';
+    const pinParam = pin ? `&pin=${encodeURIComponent(pin)}` : '';
+    const data = await fetchSheetsJson(`${url}${sep}t=${Date.now()}${pinParam}`);
+    const rows = Array.isArray(data.rows) ? data.rows : (Array.isArray(data) ? data : []);
+
+    if (data && data.version) {
+      syncState.serverVersion = Number(data.version) || syncState.serverVersion;
+    }
+
+    if (data && data.catalog) {
+      const remoteHadGames = Array.isArray(data.catalog.games) && data.catalog.games.length > 0;
+      mergeRemoteCatalog(data.catalog);
+      // Si es la primera vez con Apps Script v2 o el merge dejó cambios locales más recientes, sube ya fusionado
+      if (!remoteHadGames || syncState.catalogDirty) {
+        await pushCatalogToSheets({ silent: true, skipPreMerge: true });
+      }
+    } else if (data && !Array.isArray(data) && data.version === undefined) {
+      syncState.catalogSupported = false;
+    }
+
+    const remoteMatches = groupSheetRows(rows).filter((rm) => !pendingDeletes.includes(rm.id));
+
+    // Paso 3: Fusión segura (conserva cualquier partida aún pendiente en local sin duplicar)
+    const remoteIds = new Set(remoteMatches.map((rm) => rm.id));
+    const stillLocalPending = matchHistory.filter((lm) => lm.pendingSync && !remoteIds.has(lm.id));
+    matchHistory = [...stillLocalPending, ...remoteMatches].sort((a, b) => matchChronoKey(b).localeCompare(matchChronoKey(a)));
+
+    saveHistoryLocal();
+    rebuildFrequentPlayersFromHistory();
+
+    syncState.mode = 'sheets';
+    syncState.connected = true;
+    syncState.errorMessage = '';
+    syncState.isLoading = false;
+    syncState.lastSyncedAt = Date.now();
+
+    renderSyncBadge();
+    updateNavBadge();
+    const afterSyncFp = computeStateFingerprint();
+    const dataActuallyChanged = afterSyncFp !== beforeSyncFp;
+    const isTypingNow = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
+    const modalOpenNow = !document.getElementById('modal-backdrop')?.classList.contains('hidden');
+    if (dataActuallyChanged || !silent) {
+      if (!(silent && (isTypingNow || modalOpenNow))) {
+        renderActiveTab();
+      }
+    }
+
+    if (flushStats.uploaded > 0 || flushStats.deleted > 0) {
+      const parts = [];
+      if (flushStats.uploaded > 0) parts.push(`${flushStats.uploaded} ${flushStats.uploaded === 1 ? 'subida' : 'subidas'}`);
+      if (flushStats.deleted > 0) parts.push(`${flushStats.deleted} ${flushStats.deleted === 1 ? 'borrada' : 'borradas'}`);
+      showToast(`Cola sincronizada (${parts.join(' · ')})`, 'success');
+    } else if (!silent) {
+      showToast('Sincronizado con Google Sheets', 'success');
+    }
+    return true;
+  } catch (err) {
+    console.warn('Error al sincronizar Sheets:', err);
+    activateLocalMode(err.message || 'No se pudo conectar con Sheets.');
+    if (!silent) showToast('Sin conexión · cambios protegidos en cola local', 'danger');
+    return false;
+  }
+}
+
+
+function triggerBackgroundSync(minIntervalMs = 20000) {
+  if (!getSavedSheetsUrl()) return;
+  if (navigator.onLine === false) return;
+  if (syncState.isLoading || syncState.isSaving) return;
+  const hasPending = getPendingSyncCount() > 0 || syncState.catalogDirty;
+  const elapsed = Date.now() - (syncState.lastSyncedAt || 0);
+  if (!hasPending && syncState.lastSyncedAt && elapsed < minIntervalMs) return;
+  syncFromSheets({ silent: true });
+}
+
+const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v5.0',
+    date: 'Nov 2026',
+    headline: 'Arquitectura modular, carga diferida y caché instantáneo',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Código dividido en 7 módulos optimizados', desc: 'La app ahora se organiza en módulos independientes (js/core, sync, rating, views-main, views-stats, scorers y share) sin cambios necesarios en index.html.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Arranque más ligero con carga diferida', desc: 'Los 9 marcadores en vivo y el generador de tarjetas PNG solo se cargan cuando los abres, y Stats se precarga en segundo plano.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Motor de caché para Rating, Insignias y Analítica', desc: 'El Elo, las insignias, el Índice H y el calendario se cachean automáticamente y solo se recalculan cuando guardas o editas datos.' },
+    ],
+  },
+  {
+    version: 'v4.5',
+    date: 'Nov 2026',
+    headline: 'Indicador de cambio de puesto en el Historial',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Subidas y bajadas de puesto por partida', desc: 'En el historial por jugador y en la ficha del Ranking ahora aparece una insignia con el nuevo puesto (▲ #1, ▲ #2, ▼ #2…) justo en las partidas donde adelantas o pierdes posición.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Transición exacta al desplegar y limpieza de etiquetas', desc: 'Al tocar una fila con cambio de puesto ves el salto exacto (ej. #2 → #1), y se elimina el texto duplicado "Mesa de 3 · Mesa de 3" en partidas grupales.' },
+    ],
+  },
+  {
+    version: 'v4.3',
+    date: 'Nov 2026',
+    headline: 'Vitrina de Trofeos deslizable en Sala de Trofeos',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Vitrina por jugador con conteo ×N', desc: 'Desliza lateralmente sobre el Medallero General (o toca un jugador del podio) para ver su vitrina con el logo de cada insignia y cuántas acumula (×5, ×3, ×2…).' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Detalle interactivo en cada medalla', desc: 'Toca cualquier insignia dentro de la vitrina para ver al instante en qué juegos y categorías la has conseguido.' },
+    ],
+  },
+  {
+    version: 'v4.2',
+    date: 'Nov 2026',
+    headline: 'Pulido de Insignias, Valoraciones con distribución visual y toque premium en Registrar',
+    items: [
+      { tag: 'Mejora', cls: 'is-fix', title: 'Medallero General cuadrado al detalle', desc: 'Alineación en una sola línea para cifras de dos dígitos en el podio (★ 14 oro) y transparencia en el reparto total cuando hay insignias compartidas por empate.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Insignias con círculos de iniciales limpios', desc: 'Los titulares se muestran solo con sus círculos de color e iniciales (sin nombres recortados) dejando todo el espacio libre para la descripción.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Cabecera inteligente en Recuento de Valoraciones', desc: 'Sustituye la media global por tus juegos Top 4+ ★, tu juego #1 destacado y una barra visual con la distribución de notas de la colección.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Acabado premium en Registrar', desc: 'Carrusel con doble aro luminoso y acento inferior, chips rápidos con avatares, acento de color por jugador y botones de cristal en portada.' },
+    ],
+  },
+  {
+    version: 'v4.1',
+    date: 'Nov 2026',
+    headline: 'Recuento de Valoraciones, Sala de Trofeos Premium y Notas de la versión',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Recuento de Valoraciones por Nota Media', desc: 'Nuevo catálogo ordenado por nota y etiqueta (Obra maestra, Imprescindible, Gran juego…), con desglose del grupo e intensidad dorada progresiva hasta el brillo especial de los 5.0.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Sala de Trofeos e Insignias Premium', desc: 'Nuevo podio en el Medallero General con barra de reparto, avatares con aura y placas coleccionables con acento metálico y halo luminoso.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Notas de la versión interactivas', desc: 'Toca la píldora de versión en la cabecera superior para consultar las novedades de cada actualización.' },
+    ],
+  },
+  {
+    version: 'v4.0',
+    date: 'Nov 2026',
+    headline: 'Transiciones fluidas y Fichas Hero deslizables',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Ficha en mesa deslizable en Stats', desc: 'Arrastra lateralmente sobre la tarjeta principal para alternar entre Resumen General y cada jugador individual.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Fichas General e Individual al nivel de Cara a Cara', desc: 'Fondos atmosféricos con el color del jugador/juego, barra de victorias y dock con las últimas 5 partidas.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Animaciones direccionales y barra inferior compacta', desc: 'Transiciones suaves entre pestañas, píldora deslizante en Stats | Ranking | Insignias y ajuste compacto en iPhone.' },
+    ],
+  },
+  {
+    version: 'v3.9',
+    date: 'Nov 2026',
+    headline: 'Ranking afinado y pico histórico restaurado',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Marcador de pico máximo en la barra de progreso', desc: 'Estela dorada y punto limpio que muestran el techo histórico de cada jugador.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Columnas de puntos alineadas en Ranking', desc: 'Nota y variación alineadas arriba en columna fija junto a los puntos totales y cabecera nítida bajo la Dynamic Island.' },
+    ],
+  },
+];
+
+function openPatchNotesModal() {
+  const latest = PATCH_NOTES_HISTORY[0];
+  const older = PATCH_NOTES_HISTORY.slice(1);
+
+  const bodyHtml = `
+    <div class="space-y-4">
+      <!-- Cabecera versión actual -->
+      <div class="trophy-hall-hero cover-sheen rounded-[22px] p-4 text-white">
+        <div class="flex items-center justify-between gap-2 relative z-10">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">
+            Versión actual · ${esc(APP_VERSION)}
+          </span>
+          <span class="text-[10.5px] font-semibold text-white/60">${esc(latest.date)}</span>
+        </div>
+        <h3 class="font-display text-base font-extrabold leading-snug mt-2.5 relative z-10">${esc(latest.headline)}</h3>
+      </div>
+
+      <!-- Novedades de la versión actual -->
+      <div class="space-y-2">
+        <div class="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">
+          Qué hay de nuevo en ${esc(latest.version)}
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 p-3.5 space-y-3">
+          ${latest.items.map((it) => `
+            <div class="flex items-start gap-2.5">
+              <span class="changelog-tag ${it.cls} mt-0.5">${esc(it.tag)}</span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-extrabold text-ink dark:text-white leading-snug">${esc(it.title)}</div>
+                <p class="text-[11px] text-inkMuted dark:text-white/60 leading-relaxed mt-0.5">${esc(it.desc)}</p>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Versiones anteriores -->
+      ${older.length > 0 ? `
+        <div class="space-y-2.5">
+          <div class="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">
+            Historial reciente
+          </div>
+          ${older.map((rel) => `
+            <div class="rounded-2xl bg-canvas/80 dark:bg-surfaceDarkAlt/70 border border-black/[0.06] dark:border-white/10 p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display text-xs font-extrabold text-ink dark:text-white">${esc(rel.version)} · ${esc(rel.headline)}</span>
+                <span class="text-[10px] font-semibold text-inkMuted dark:text-white/45 shrink-0">${esc(rel.date)}</span>
+              </div>
+              <div class="space-y-1.5">
+                ${rel.items.map((it) => `
+                  <div class="flex items-start gap-2 text-[11px] text-inkMuted dark:text-white/65 leading-snug">
+                    <span class="w-1.5 h-1.5 rounded-full bg-goldBrand mt-1.5 shrink-0"></span>
+                    <span><strong class="text-ink dark:text-white/90">${esc(it.title)}:</strong> ${esc(it.desc)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+  `;
+
+  openModal({
+    title: 'Notas de la versión',
+    subtitle: `Ludoteca ${APP_VERSION} · Novedades y mejoras`,
+    bodyHtml,
+    actions: [
+      {
+        label: 'Entendido',
+        className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white',
+      },
+    ],
+  });
+}
+
+function renderAppVersionBadge() {
+  const hdr = document.querySelector('header.header-pro') || document.querySelector('header');
+  const h1 = hdr?.querySelector('h1') || document.getElementById('header-subtitle')?.previousElementSibling;
+  if (!h1) return;
+
+  h1.classList.add('flex', 'items-center', 'gap-1.5', 'header-title-text');
+  let tag = document.getElementById('app-version-tag');
+  if (!tag || tag.tagName !== 'BUTTON') {
+    if (tag) tag.remove();
+    tag = document.createElement('button');
+    tag.type = 'button';
+    tag.id = 'app-version-tag';
+    h1.appendChild(tag);
+  }
+  tag.dataset.action = 'open-patch-notes';
+  tag.title = 'Ver notas de la versión';
+  tag.setAttribute('aria-label', `Ver notas de la versión ${APP_VERSION}`);
+  tag.className = 'header-version-pill';
+  tag.textContent = APP_VERSION;
+
+  // Mejora estética de la insignia del logo y botones circulares de la cabecera
+  if (hdr) {
+    const titleWrap = h1.parentElement;
+    const brandIcon = titleWrap?.previousElementSibling;
+    if (brandIcon && brandIcon.tagName === 'DIV') {
+      brandIcon.classList.add('header-brand-icon');
+    }
+    const themeBtn = document.getElementById('btn-theme-toggle');
+    if (themeBtn) themeBtn.classList.add('header-glass-btn');
+    const toolsBtn = hdr.querySelector('[data-action="open-table-tools"]');
+    if (toolsBtn) toolsBtn.classList.add('header-glass-btn');
+  }
+}
+
+function renderSyncBadge() {
+  const btn = document.getElementById('btn-sync-settings');
+  const dot = document.getElementById('sync-dot');
+  const label = document.getElementById('sync-label');
+
+  const pending = getPendingSyncCount();
+  if (syncState.connected && pending === 0) {
+    btn.className = 'btn-tap header-sync-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all bg-emerald-500/20 border-emerald-300/35 text-emerald-100';
+    dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_8px_rgba(52,211,153,0.9)]';
+    label.textContent = 'Sheets activo';
+  } else if (syncState.mode === 'connecting') {
+    btn.className = 'btn-tap header-sync-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all bg-white/10 border-white/18 text-white/85';
+    dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-300 shrink-0 animate-pulse';
+    label.textContent = 'Sincronizando...';
+  } else if (pending > 0) {
+    btn.className = 'btn-tap header-sync-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all bg-amber-400/24 border-amber-300/45 text-amber-100';
+    dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-300 shrink-0 animate-pulse';
+    label.textContent = `${pending} pend.`;
+  } else {
+    btn.className = 'btn-tap header-sync-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all bg-amber-400/18 border-amber-300/35 text-amber-100';
+    dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0';
+    label.textContent = 'Modo local';
+  }
+}
+
+function updateNavBadge() {
+  const badge = document.getElementById('nav-history-badge');
+  if (!badge) return;
+  if (matchHistory.length > 0) {
+    badge.textContent = matchHistory.length > 99 ? '99+' : matchHistory.length;
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+}
+
+function openSyncSettingsModal() {
+  const currentUrl = syncState.apiUrl || getSavedSheetsUrl();
+  const currentPin = syncState.pin || getSavedPin();
+
+  const pendingCount = getPendingSyncCount();
+  const pendingBlock = pendingCount > 0 ? `
+    <div class="p-3 rounded-2xl bg-amber-500/14 border border-amber-500/35 text-amber-900 dark:text-amber-200 text-xs font-semibold mb-3 flex items-center justify-between gap-2">
+      <span>Tienes <strong>${pendingCount}</strong> ${pendingCount === 1 ? 'cambio pendiente' : 'cambios pendientes'} en cola offline.</span>
+      ${currentUrl ? `<button type="button" id="btn-flush-pending-modal" class="btn-tap shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-600 text-white text-[11px] font-bold">Subir ahora</button>` : ''}
+    </div>
+  ` : '';
+
+  const banner = (syncState.connected
+    ? `<div class="p-3 rounded-2xl bg-emeraldBrand/12 border border-emeraldBrand/25 text-emeraldBrand dark:text-emerald-300 text-xs font-semibold mb-3">Conectado a Google Sheets${currentPin ? ' con PIN de seguridad' : ''}. Tus partidas y ediciones se sincronizan automáticamente.</div>`
+    : `<div class="p-3 rounded-2xl bg-amber-500/12 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-semibold mb-3">Modo local activo. Tus partidas se guardan en este dispositivo y se subirán solas al conectar.${syncState.errorMessage ? `<div class="mt-1 font-normal opacity-85">${esc(syncState.errorMessage)}</div>` : ''}</div>`) + pendingBlock;
+
+  const bodyHtml = `
+    ${banner}
+    <div class="space-y-3.5">
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <label for="cfg-sheets-url" class="text-xs font-bold text-ink dark:text-white">URL de Google Apps Script (/exec)</label>
+          <button type="button" id="btn-test-sheets-url" class="btn-tap text-[11px] font-bold text-emeraldBrand dark:text-emerald-400 hover:underline">
+            Probar enlace ↗
+          </button>
+        </div>
+        <input id="cfg-sheets-url" type="url" value="${esc(currentUrl)}" placeholder="https://script.google.com/macros/s/.../exec"
+          class="w-full bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 focus:border-emeraldBrand rounded-xl px-3 py-2.5 text-xs font-mono text-ink dark:text-white outline-none" />
+      </div>
+      <div>
+        <label for="cfg-sheets-pin" class="block text-xs font-bold text-ink dark:text-white mb-1.5">PIN secreto (opcional, recomendado)</label>
+        <input id="cfg-sheets-pin" type="password" value="${esc(currentPin)}" placeholder="Ej. 4829 o tu palabra clave"
+          class="w-full bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 focus:border-emeraldBrand rounded-xl px-3 py-2.5 text-xs text-ink dark:text-white outline-none" />
+        <p class="mt-1.5 text-[11px] text-inkMuted dark:text-white/55 leading-relaxed">
+          Tanto la URL como el PIN se guardan solo en tu móvil (nunca en GitHub). Si pones un PIN aquí, escribe el mismo en <code class="font-mono px-1 py-0.5 rounded bg-black/5 dark:bg-white/10">SECRET_PIN</code> dentro de tu Apps Script.
+        </p>
+      </div>
+
+      <div class="pt-3 border-t border-[#EAE3D7] dark:border-white/10 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold text-ink dark:text-white">Catálogo y Perfiles en Sheets</div>
+            <div class="text-[10.5px] text-inkMuted dark:text-white/55">
+              ${syncState.catalogSupported === true
+                ? (syncState.catalogDirty ? 'Cambios locales pendientes de subir' : 'Ludoteca_Juegos y Perfiles sincronizados ✓')
+                : syncState.catalogSupported === false
+                  ? 'Usa Apps Script v2 para guardar tus juegos, reglas y perfiles en Sheets'
+                  : 'Sincroniza juegos, favoritos, reglas y colores entre dispositivos'}
+            </div>
+          </div>
+          <button type="button" id="btn-open-as-v2" class="btn-tap shrink-0 px-2.5 py-1.5 rounded-xl bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[11px] font-extrabold">
+            Apps Script v2.1
+          </button>
+        </div>
+        ${syncState.connected ? `
+          <button type="button" id="btn-push-catalog-now" class="btn-tap w-full py-2 px-3 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 text-xs font-bold text-ink dark:text-white">
+            Sincronizar catálogo y perfiles ahora
+          </button>
+        ` : ''}
+      </div>
+
+      <div class="pt-3 border-t border-[#EAE3D7] dark:border-white/10 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold text-ink dark:text-white">Modo 100 % Offline (PWA)</div>
+            <div class="text-[10.5px] text-inkMuted dark:text-white/55">
+              ${syncState.swStatus === 'active'
+                ? 'Service Worker activo · funciona sin cobertura con estilos y gráficas ✓'
+                : syncState.swStatus === 'local_file'
+                  ? 'Disponible al abrir desde tu web HTTPS (GitHub Pages)'
+                  : 'Sube sw.js y la carpeta js/ junto a index.html para activar caché offline total'}
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btn-check-pwa-update" class="btn-tap px-2.5 py-1.5 rounded-xl bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[11px] font-extrabold">
+              Buscar versión
+            </button>
+            <button type="button" id="btn-download-sw" class="btn-tap px-2.5 py-1.5 rounded-xl bg-canvas dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/15 text-[11px] font-bold text-ink dark:text-white">
+              sw.js
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-[#EAE3D7] dark:border-white/10">
+        <div class="text-xs font-bold text-ink dark:text-white mb-2">Copia de seguridad local</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="btn-export-json" class="btn-tap py-2 px-3 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 text-xs font-bold text-ink dark:text-white">Exportar JSON</button>
+          <label class="btn-tap py-2 px-3 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 text-xs font-bold text-ink dark:text-white text-center cursor-pointer">
+            Importar JSON
+            <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  `;
+
+  openModal({
+    title: 'Sincronización y Datos',
+    subtitle: `Ludoteca ${APP_VERSION} · Google Sheets privado + respaldo local`,
+    bodyHtml,
+    actions: [
+      { label: 'Cerrar' },
+      {
+        label: 'Guardar y conectar',
+        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white',
+        keepOpen: true,
+        onClick: async () => {
+          const urlVal = normalizeExecUrl(document.getElementById('cfg-sheets-url')?.value || '');
+          const pinVal = (document.getElementById('cfg-sheets-pin')?.value || '').trim();
+          try { localStorage.setItem(KEYS.SHEETS_PIN, pinVal); } catch (e) {}
+          syncState.pin = pinVal;
+
+          if (!urlVal) {
+            try { localStorage.removeItem(KEYS.SHEETS_URL); } catch (e) {}
+            syncState.apiUrl = '';
+            closeModal();
+            activateLocalMode('URL borrada. Trabajando en modo local.');
+            showToast('Cambiado a modo local', 'neutral');
+            return;
+          }
+          if (!isValidExecUrl(urlVal)) {
+            showToast('La URL debe empezar por script.google.com y terminar en /exec', 'danger');
+            return;
+          }
+          try { localStorage.setItem(KEYS.SHEETS_URL, urlVal); } catch (e) {}
+          syncState.apiUrl = urlVal;
+          closeModal();
+          showToast('Conectando con Google Sheets...', 'neutral');
+          await syncFromSheets({ silent: false });
+        },
+      },
+    ],
+  });
+
+  setTimeout(() => {
+    const testUrlBtn = document.getElementById('btn-test-sheets-url');
+    if (testUrlBtn) {
+      testUrlBtn.addEventListener('click', () => {
+        const raw = normalizeExecUrl(document.getElementById('cfg-sheets-url')?.value || '');
+        const p = (document.getElementById('cfg-sheets-pin')?.value || '').trim();
+        if (!isValidExecUrl(raw)) {
+          showToast('Pega primero una URL válida terminada en /exec', 'danger');
+          return;
+        }
+        const testTarget = `${raw}?t=${Date.now()}${p ? `&pin=${encodeURIComponent(p)}` : ''}`;
+        window.open(testTarget, '_blank', 'noopener,noreferrer');
+      });
+    }
+    const flushBtn = document.getElementById('btn-flush-pending-modal');
+    if (flushBtn) {
+      flushBtn.addEventListener('click', async () => {
+        closeModal();
+        showToast('Subiendo cola pendiente...', 'neutral');
+        await syncFromSheets({ silent: false });
+      });
+    }
+    const asV2Btn = document.getElementById('btn-open-as-v2');
+    if (asV2Btn) {
+      asV2Btn.addEventListener('click', () => {
+        openAppsScriptV2Modal();
+      });
+    }
+    const pushCatBtn = document.getElementById('btn-push-catalog-now');
+    if (pushCatBtn) {
+      pushCatBtn.addEventListener('click', async () => {
+        showToast('Subiendo catálogo y perfiles...', 'neutral');
+        await pushCatalogToSheets({ silent: false });
+      });
+    }
+    const chkUpdBtn = document.getElementById('btn-check-pwa-update');
+    if (chkUpdBtn) {
+      chkUpdBtn.addEventListener('click', async () => {
+        showToast('Comprobando GitHub Pages...', 'neutral');
+        const found = await checkSwUpdateThrottled(true);
+        if (!found) {
+          showToast(`Ya tienes la última versión instalada (${APP_VERSION})`, 'success');
+        }
+      });
+    }
+    const swBtn = document.getElementById('btn-download-sw');
+    if (swBtn) {
+      swBtn.addEventListener('click', () => {
+        const blob = new Blob([getServiceWorkerSource()], { type: 'application/javascript' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'sw.js';
+        a.click();
+        showToast('sw.js descargado · súbelo junto a index.html', 'success');
+      });
+    }
+    const expBtn = document.getElementById('btn-export-json');
+    if (expBtn) {
+      expBtn.addEventListener('click', () => {
+        const payload = { exportedAt: new Date().toISOString(), games, deletedGameIds, playerProfiles, matchHistory };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `ludoteca_backup_${todayISO()}.json`;
+        a.click();
+        showToast('Copia JSON descargada', 'success');
+      });
+    }
+    const impInput = document.getElementById('input-import-json');
+    if (impInput) {
+      impInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (Array.isArray(parsed.games) && parsed.games.length) {
+              games = parsed.games;
+              saveGamesLocal();
+            }
+            if (Array.isArray(parsed.deletedGameIds)) {
+              deletedGameIds = parsed.deletedGameIds;
+              saveDeletedGamesLocal();
+            }
+            if (parsed.playerProfiles && typeof parsed.playerProfiles === 'object' && !Array.isArray(parsed.playerProfiles)) {
+              playerProfiles = parsed.playerProfiles;
+              savePlayerProfilesLocal();
+            }
+            if (Array.isArray(parsed.matchHistory)) {
+              matchHistory = parsed.matchHistory;
+              saveHistoryLocal();
+              rebuildFrequentPlayersFromHistory();
+            }
+            closeModal();
+            updateNavBadge();
+            renderActiveTab();
+            showToast('Copia importada correctamente', 'success');
+          } catch (err) {
+            showToast('Archivo JSON no válido', 'danger');
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+  }, 20);
+}
+
