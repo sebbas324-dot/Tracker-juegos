@@ -3613,27 +3613,41 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
   const frontierPt = wave.hasBoth ? sampleVsWavePointAt(wave.exactLeftPct) : null;
   const focusedPathD = hasFocus ? buildVsWaveSubpath(focusedSeg.startPct, focusedSeg.endPct) : '';
 
-  // Fondo reactivo al dominio real: base carbón neutra + halos perceptualmente igualados que avanzan/retroceden según exactLeftPct
+  // Fondo reactivo real (0% a 100%): en 0%-100% el vencedor domina todo el lienzo sin rastro del rival
   const [rA, gA, bA] = wave.glowRgbA || [180, 30, 210];
   const [rB, gB, bB] = wave.glowRgbB || [18, 95, 210];
-  const shareA = Math.max(0.10, Math.min(0.90, (Number(wave.exactLeftPct) || 50) / 100));
+  const rawLeftPct = Number.isFinite(Number(wave.exactLeftPct)) ? Number(wave.exactLeftPct) : 50;
+  const shareA = Math.max(0, Math.min(1, rawLeftPct / 100));
   const shareB = 1 - shareA;
+  const leaderDotColor = shareB > shareA ? wave.mainColorB : wave.mainColorA;
 
-  const cxA = Math.round(shareA * 40);
-  const cxB = Math.round(100 - shareB * 40);
-  const rxA = Math.round(28 + shareA * 70);
-  const rxB = Math.round(28 + shareB * 70);
-  const alphaA = (0.12 + shareA * 0.44).toFixed(2);
-  const alphaB = (0.12 + shareB * 0.44).toFixed(2);
-  const washA = (0.04 + shareA * 0.14).toFixed(2);
-  const washB = (0.04 + shareB * 0.14).toFixed(2);
-  const splitLow = Math.max(8, (shareA * 100) - 7).toFixed(1);
-  const splitHigh = Math.min(92, (shareA * 100) + 7).toFixed(1);
-
-  const focusHalo = hasFocus
-    ? `radial-gradient(ellipse 56% 52% at 50% 42%, ${focusedSeg.color}2E 0%, transparent 66%), `
-    : '';
-  const waveBg = `${focusHalo}radial-gradient(ellipse ${rxA}% 68% at ${cxA}% 28%, rgba(${rA},${gA},${bA},${alphaA}) 0%, transparent 68%), radial-gradient(ellipse ${rxB}% 68% at ${cxB}% 28%, rgba(${rB},${gB},${bB},${alphaB}) 0%, transparent 68%), linear-gradient(90deg, rgba(${rA},${gA},${bA},${washA}) 0%, rgba(${rA},${gA},${bA},${(Number(washA) * 0.45).toFixed(2)}) ${splitLow}%, rgba(${rB},${gB},${bB},${(Number(washB) * 0.45).toFixed(2)}) ${splitHigh}%, rgba(${rB},${gB},${bB},${washB}) 100%), linear-gradient(162deg, #07080B 0%, #0B0D12 52%, #07080B 100%)`;
+  const bgLayers = [];
+  if (hasFocus) {
+    bgLayers.push(`radial-gradient(ellipse 56% 52% at 50% 42%, ${focusedSeg.color}30 0%, transparent 66%)`);
+  }
+  if (shareA <= 0.005) {
+    bgLayers.push(`radial-gradient(ellipse 108% 76% at 54% 28%, rgba(${rB},${gB},${bB},0.48) 0%, transparent 72%)`);
+    bgLayers.push(`linear-gradient(135deg, rgba(${rB},${gB},${bB},0.10) 0%, rgba(${rB},${gB},${bB},0.18) 100%)`);
+  } else if (shareB <= 0.005) {
+    bgLayers.push(`radial-gradient(ellipse 108% 76% at 46% 28%, rgba(${rA},${gA},${bA},0.48) 0%, transparent 72%)`);
+    bgLayers.push(`linear-gradient(135deg, rgba(${rA},${gA},${bA},0.18) 0%, rgba(${rA},${gA},${bA},0.10) 100%)`);
+  } else {
+    const cxA = Math.round(shareA * 46);
+    const cxB = Math.round(100 - shareB * 46);
+    const rxA = Math.round(18 + shareA * 82);
+    const rxB = Math.round(18 + shareB * 82);
+    const alphaA = (0.06 + shareA * 0.46).toFixed(2);
+    const alphaB = (0.06 + shareB * 0.46).toFixed(2);
+    const washA = (0.02 + shareA * 0.16).toFixed(2);
+    const washB = (0.02 + shareB * 0.16).toFixed(2);
+    const splitLow = Math.max(4, (shareA * 100) - 8).toFixed(1);
+    const splitHigh = Math.min(96, (shareA * 100) + 8).toFixed(1);
+    bgLayers.push(`radial-gradient(ellipse ${rxA}% 68% at ${cxA}% 28%, rgba(${rA},${gA},${bA},${alphaA}) 0%, transparent 68%)`);
+    bgLayers.push(`radial-gradient(ellipse ${rxB}% 68% at ${cxB}% 28%, rgba(${rB},${gB},${bB},${alphaB}) 0%, transparent 68%)`);
+    bgLayers.push(`linear-gradient(90deg, rgba(${rA},${gA},${bA},${washA}) 0%, rgba(${rA},${gA},${bA},${(Number(washA) * 0.45).toFixed(2)}) ${splitLow}%, rgba(${rB},${gB},${bB},${(Number(washB) * 0.45).toFixed(2)}) ${splitHigh}%, rgba(${rB},${gB},${bB},${washB}) 100%)`);
+  }
+  bgLayers.push('linear-gradient(162deg, #07080B 0%, #0B0D12 52%, #07080B 100%)');
+  const waveBg = bgLayers.join(', ');
 
   const renderColumnRows = (segs, sideName, isRightSide = false) => {
     if (!segs || segs.length === 0) {
@@ -3683,26 +3697,28 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
     </span>
   ` : '');
 
+  const hasMultiMetrics = wave.metricsList.length > 1;
   const headerHtml = gameObj ? `
-    <div class="space-y-2 mb-3.5 relative z-10">
+    <div class="${hasMultiMetrics ? 'space-y-2' : ''} mb-3.5 relative z-10">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 text-white" style="background:${gameObj.color};">
             ${gameIconSvg(gameObj.icon, 'w-3 h-3')}
           </span>
           <span class="font-display text-xs font-extrabold text-white truncate">${esc(getCompactGameName(gameObj))}</span>
+          ${!hasMultiMetrics && wave.metricsList[0] ? `<span class="px-2 py-0.5 rounded-md bg-white/10 border border-white/12 text-[9.5px] font-bold text-white/75 shrink-0">${esc(wave.metricsList[0].label)}</span>` : ''}
         </div>
         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/10 border border-white/14 text-[9px] font-extrabold uppercase tracking-[0.13em] text-amber-200 shrink-0">
-          <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${wave.mainColorA}; box-shadow: 0 0 6px ${wave.mainColorA};"></span>
+          <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${leaderDotColor}; box-shadow: 0 0 6px ${leaderDotColor};"></span>
           <span>Onda Neón</span>
         </span>
       </div>
-      ${metricBarHtml}
+      ${hasMultiMetrics ? metricBarHtml : ''}
     </div>
   ` : `
     <div class="flex items-center justify-between gap-2 mb-3.5 relative z-10">
       <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/14 text-[9.5px] font-extrabold uppercase tracking-[0.13em] text-amber-200 shrink-0">
-        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${wave.mainColorA}; box-shadow: 0 0 6px ${wave.mainColorA};"></span>
+        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${leaderDotColor}; box-shadow: 0 0 6px ${leaderDotColor};"></span>
         <span>Onda Neón</span>
       </span>
       ${metricBarHtml}

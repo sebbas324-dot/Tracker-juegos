@@ -1540,8 +1540,8 @@ function buildDonutRingModel(subset, mode, pCtx) {
     const centerSub = cleanMode === 'weight'
       ? `${it.count}p · ${it.gamesCount} ${it.gamesCount === 1 ? 'juego' : 'juegos'}`
       : (cleanMode === 'hours'
-          ? `${it.count} ${it.count === 1 ? 'partida' : 'partidas'} · ${pct}%`
-          : `${it.count} ${it.count === 1 ? 'partida' : 'partidas'}${it.hours > 0 ? ` · ${it.hours}h` : ''}`);
+          ? `${it.count}p · ${pct}%`
+          : `${it.count}p${it.hours > 0 ? ` · ${it.hours}h` : ''}`);
 
     return {
       ...it,
@@ -1583,9 +1583,9 @@ function renderDonutInnerRingSvgHtml(item) {
     const sDeg = cur + gap / 2;
     const eDeg = cur + span - gap / 2;
     cur += span;
-    const d = buildDonutStrokeArcPath(120, 120, 66.5, sDeg, eDeg);
+    const d = buildDonutStrokeArcPath(120, 120, 72.5, sDeg, eDeg);
     if (!d) return '';
-    return `<path d="${d}" fill="none" stroke="${sh.color}" stroke-width="4.8" stroke-linecap="round" opacity="0.92" />`;
+    return `<path d="${d}" fill="none" stroke="${sh.color}" stroke-width="3.8" stroke-linecap="round" opacity="0.92" />`;
   }).join('');
 }
 
@@ -1593,20 +1593,20 @@ function buildDonutCenterHudHtml(model, activeIdx) {
   const item = activeIdx >= 0 && activeIdx < model.items.length ? model.items[activeIdx] : null;
   if (!item) {
     return `
-      <span class="font-display text-3xl font-extrabold text-ink dark:text-white tabular-nums leading-none">${esc(model.defaultVal)}</span>
-      <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/60 mt-1">${esc(model.defaultLbl)}</span>
-      <span class="text-[10px] font-semibold text-inkMuted/80 dark:text-white/45 mt-0.5 tabular-nums">${esc(model.defaultSub)}</span>
-      ${model.items.length > 1 ? `<span class="mt-1.5 px-2 py-0.5 rounded-full bg-black/[0.045] dark:bg-white/[0.07] text-[9px] font-bold text-inkMuted dark:text-white/50">Gira o toca</span>` : ''}
+      <span class="font-display text-2xl font-extrabold text-ink dark:text-white tabular-nums leading-none">${esc(model.defaultVal)}</span>
+      <span class="text-[10px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/60 mt-1">${esc(model.defaultLbl)}</span>
+      <span class="text-[9.5px] font-semibold text-inkMuted/80 dark:text-white/45 mt-0.5 tabular-nums truncate max-w-[96px]">${esc(model.defaultSub)}</span>
+      ${model.items.length > 1 ? `<span class="mt-1.5 px-2 py-0.5 rounded-full bg-black/[0.045] dark:bg-white/[0.07] text-[8.5px] font-bold text-inkMuted dark:text-white/50">Gira o toca</span>` : ''}
     `;
   }
   return `
-    <span class="w-7 h-7 rounded-xl flex items-center justify-center text-white shadow-sm mb-1"
-      style="background: linear-gradient(135deg, ${item.color}, ${item.color2}); box-shadow: 0 4px 12px -3px ${item.color}99;">
-      ${gameIconSvg(item.icon, 'w-3.5 h-3.5')}
+    <span class="w-6 h-6 rounded-lg flex items-center justify-center text-white shadow-sm mb-1 shrink-0"
+      style="background: linear-gradient(135deg, ${item.color}, ${item.color2}); box-shadow: 0 3px 10px -3px ${item.color}99;">
+      ${gameIconSvg(item.icon, 'w-3 h-3')}
     </span>
-    <span class="font-display text-2xl font-extrabold tabular-nums leading-none" style="color:${item.color};">${esc(item.centerVal)}</span>
-    <span class="text-[10.5px] font-extrabold text-ink dark:text-white mt-1 leading-tight line-clamp-2 max-w-[106px]">${esc(item.label)}</span>
-    <span class="text-[9.5px] font-semibold text-inkMuted dark:text-white/55 mt-0.5 tabular-nums truncate max-w-[108px]">${esc(item.centerSub)}</span>
+    <span class="font-display text-xl font-extrabold tabular-nums leading-none" style="color:${item.color};">${esc(item.centerVal)}</span>
+    <span class="text-[10px] font-extrabold text-ink dark:text-white mt-1 leading-tight truncate max-w-[96px]">${esc(item.label)}</span>
+    <span class="text-[9px] font-semibold text-inkMuted dark:text-white/55 mt-0.5 tabular-nums truncate max-w-[84px]">${esc(item.centerSub)}</span>
   `;
 }
 
@@ -1676,12 +1676,12 @@ function buildDonutCardInnerHtml(subset, pCtx) {
   const visibleLegend = isExpanded ? model.items : model.items.slice(0, 6);
 
   const slicesSvgHtml = model.items.length === 1
-    ? `<circle cx="120" cy="120" r="87" fill="none" stroke="${model.items[0].color}" stroke-width="20" class="donut-arc is-active" data-donut-slice="0" style="cursor:pointer;" />`
+    ? `<circle cx="120" cy="120" r="91" fill="none" stroke="${model.items[0].color}" stroke-width="18" class="donut-arc is-active" data-donut-slice="0" style="cursor:pointer;" />`
     : model.items.map((it) => {
         const isAct = selIdx === it.idx;
         const isDim = selIdx >= 0 && !isAct;
-        const dNormal = buildDonutRoundedArcPath(120, 120, 77, 97, it.drawStart, it.drawEnd, 5.2);
-        const dActive = buildDonutRoundedArcPath(120, 120, 74.5, 100.5, it.drawStart, it.drawEnd, 5.8);
+        const dNormal = buildDonutRoundedArcPath(120, 120, 82, 100, it.drawStart, it.drawEnd, 4.8);
+        const dActive = buildDonutRoundedArcPath(120, 120, 79.5, 103.5, it.drawStart, it.drawEnd, 5.4);
         return `
           <path data-donut-slice="${it.idx}" data-d-normal="${dNormal}" data-d-active="${dActive}"
             d="${isAct ? dActive : dNormal}"
@@ -1720,12 +1720,12 @@ function buildDonutCardInnerHtml(subset, pCtx) {
       <div class="donut-dial-stage shrink-0">
         <svg id="donut-dial-svg" class="donut-dial-svg w-full h-full block overflow-visible" viewBox="0 0 240 240" role="img" aria-label="Dial interactivo de distribución">
           <!-- Anillo base sutil -->
-          <circle cx="120" cy="120" r="87" fill="none" stroke="currentColor" stroke-width="20" class="text-black/[0.04] dark:text-white/[0.05]" />
+          <circle cx="120" cy="120" r="91" fill="none" stroke="currentColor" stroke-width="18" class="text-black/[0.04] dark:text-white/[0.05]" />
 
           <!-- Puntero magnético superior (12 en punto) -->
           <g id="donut-pointer" class="pointer-events-none" style="color:${activeItem ? activeItem.color : '#D48A17'};">
-            <path d="M114.5,6.5 L125.5,6.5 L120,14.5 Z" fill="currentColor" />
-            <circle cx="120" cy="5.5" r="2.2" fill="currentColor" opacity="0.5" />
+            <path d="M115,3.5 L125,3.5 L120,11 Z" fill="currentColor" />
+            <circle cx="120" cy="2.6" r="1.9" fill="currentColor" opacity="0.5" />
           </g>
 
           <!-- Grupo giratorio de segmentos -->
@@ -1735,16 +1735,18 @@ function buildDonutCardInnerHtml(subset, pCtx) {
 
           <!-- Sub-anillo interior de dominio por jugador (aparece al enfocar un juego/peso) -->
           <g id="donut-inner-ring" class="donut-inner-ring pointer-events-none ${activeItem ? 'is-visible' : ''}">
-            <circle cx="120" cy="120" r="66.5" fill="none" stroke="currentColor" stroke-width="4.8" class="text-black/[0.05] dark:text-white/[0.07]" />
+            <circle cx="120" cy="120" r="72.5" fill="none" stroke="currentColor" stroke-width="3.8" class="text-black/[0.05] dark:text-white/[0.07]" />
             <g id="donut-inner-arcs">${activeItem ? renderDonutInnerRingSvgHtml(activeItem) : ''}</g>
           </g>
         </svg>
 
-        <!-- HUD Central Vivo -->
-        <button type="button" id="donut-center-hud" data-donut-reset="true"
-          class="donut-center-hud btn-tap" aria-label="Restablecer vista del anillo">
-          ${buildDonutCenterHudHtml(model, selIdx)}
-        </button>
+        <!-- HUD Central Vivo (anclado por flexbox para no moverse al pulsar) -->
+        <div class="donut-center-wrap">
+          <button type="button" id="donut-center-hud" data-donut-reset="true"
+            class="donut-center-hud btn-tap" aria-label="Restablecer vista del anillo">
+            ${buildDonutCenterHudHtml(model, selIdx)}
+          </button>
+        </div>
       </div>
 
       <!-- Columna derecha: Barra de foco + Leyenda con iconos -->
@@ -2021,7 +2023,7 @@ function renderStatsTab() {
   const badgesData = computeAllBadges(pCtx.scopedMatches, pCtx);
   const selectedGameObj = uiState.statsFilterGame !== 'all' ? getGameById(uiState.statsFilterGame) : null;
 
-  // Tira rápida de jugadores en 1 toque + Botón VS inteligente + Perfiles / PNG (v5.5)
+  // Tira rápida de jugadores en 1 toque + Botón VS limpio (sin solapes, sin Perfiles ni PNG)
   const playerFilterPillHtml = (() => {
     const isAllMode = pCtx.mode === 'all';
     const isVsMode = pCtx.mode === 'vs';
@@ -2030,7 +2032,7 @@ function renderStatsTab() {
 
     const vsBtnHtml = isVsMode
       ? `
-        <div class="inline-flex items-center gap-1 shrink-0">
+        <div class="inline-flex items-center gap-1.5 shrink-0">
           <button type="button" data-action="open-stats-player-filter"
             class="stats-vs-pill is-active btn-tap"
             style="background: linear-gradient(125deg, ${getPlayerColor(pCtx.playerA)}, #162B23 50%, ${getPlayerColor(pCtx.playerB)});"
@@ -2042,7 +2044,7 @@ function renderStatsTab() {
             <span class="text-[11px] font-extrabold text-amber-200 tracking-wide">VS</span>
           </button>
           <button type="button" data-action="clear-stats-player-filter" title="Salir de VS" aria-label="Quitar duelo VS"
-            class="btn-tap w-8 h-8 rounded-full card-pro flex items-center justify-center text-inkMuted hover:text-coralBrand shrink-0">
+            class="btn-tap w-8 h-8 rounded-full pill-chip flex items-center justify-center text-inkMuted hover:text-coralBrand shrink-0">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
         </div>
@@ -2057,8 +2059,8 @@ function renderStatsTab() {
       ` : '');
 
     return `
-      <div class="flex items-center gap-1.5">
-        <div class="scroll-strip no-scrollbar flex-1 min-w-0">
+      <div class="stats-player-bar">
+        <div class="stats-player-scroll no-scrollbar">
           <button type="button" data-action="set-stats-quick-player" data-name=""
             class="profile-chip is-icon-only btn-tap shrink-0 ${isAllMode ? 'is-active' : ''}"
             title="Todos los jugadores" aria-label="Todos los jugadores">
@@ -2079,20 +2081,7 @@ function renderStatsTab() {
           }).join('')}
         </div>
 
-        <div class="flex items-center gap-1.5 shrink-0">
-          ${vsBtnHtml}
-          <button type="button" data-action="open-player-profiles"
-            class="btn-tap shrink-0 w-8 h-8 rounded-full card-pro hover:border-emeraldBrand/45 flex items-center justify-center text-ink dark:text-white"
-            title="Gestionar perfiles, colores y duplicados" aria-label="Perfiles de jugadores">
-            <span class="w-3 h-3 rounded-full bg-gradient-to-tr from-emeraldBrand to-goldBrand"></span>
-          </button>
-          <button type="button" data-action="open-recap-png"
-            class="btn-tap shrink-0 h-8 px-2.5 rounded-full bg-pine dark:bg-emeraldBrand text-white text-[11px] font-extrabold inline-flex items-center gap-1 shadow-xs"
-            title="Exportar Resumen del mes o año en PNG">
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-            <span class="hidden sm:inline">PNG</span>
-          </button>
-        </div>
+        ${vsBtnHtml ? `<div class="stats-player-vs-dock">${vsBtnHtml}</div>` : ''}
       </div>
     `;
   })();
@@ -2243,8 +2232,8 @@ function renderStatsTab() {
 
     // Tira de selector de Temporadas (Histórico | T4 2026 | T3 2026 ... + Palmarés)
     const seasonBarHtml = seasonsEngine.seasonsDesc.length > 0 ? `
-      <div class="flex items-center gap-2">
-        <div class="scroll-strip no-scrollbar flex-1 min-w-0">
+      <div class="stats-player-bar">
+        <div class="stats-player-scroll no-scrollbar">
           <button type="button" data-action="set-ranking-season" data-val="all"
             class="season-pill btn-tap shrink-0 ${!isSeasonalView ? 'is-active' : ''}">
             <span>Histórico</span>

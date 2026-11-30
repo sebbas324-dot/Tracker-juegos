@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v57 (v5.5: Dial Giratorio SVG, Filtro 1-Toque + Arena VS y Onda Neón Reactiva)
-const CACHE_NAME = 'ludoteca-offline-v57';
+  return `// Ludoteca — Service Worker Offline v58 (v5.5.1: Correcciones Onda 0-100%, Barra Jugadores y Dial SVG)
+const CACHE_NAME = 'ludoteca-offline-v58';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1228,6 +1228,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v5.5.1',
+    date: 'Nov 2026',
+    headline: 'Ajustes de precisión en Onda Neón, barra de jugadores y Dial SVG',
+    items: [
+      { tag: 'Mejora', cls: 'is-fix', title: 'Fondo de Onda Neón exacto en 0 % / 100 %', desc: 'Corrige el fallo que devolvía el fondo al 50 % cuando un jugador llevaba 0 %: ahora en un 100 %–0 % el color del vencedor domina por completo el fondo sin rastro del rival.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Barra de jugadores limpia y sin solapes', desc: 'Se retiran los botones de Perfiles y PNG de la barra superior de Stats y se corrige el margen negativo para que las fichas nunca se monten debajo del botón VS.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Dial SVG anclado al centro y con más margen interior', desc: 'Dejar pulsado el centro del anillo ya no desplaza el texto (anclaje por flexbox independiente del escalado táctil) y se amplía la cavidad interior para que las etiquetas jamás toquen el aro.' },
+    ],
+  },
   {
     version: 'v5.5',
     date: 'Nov 2026',
