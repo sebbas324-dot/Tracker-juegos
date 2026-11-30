@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v60 (v5.7: Gráfica Editorial Cerámica con Cinta de Ventaja y Cursor Táctil)
-const CACHE_NAME = 'ludoteca-offline-v60';
+// Ludoteca — Service Worker Offline v61 (v5.8: Lienzo Abierto, Marcador Hero y Comparador de Tramo)
+const CACHE_NAME = 'ludoteca-offline-v61';
 const PRECACHE_URLS = [
   './',
   './index.html',
