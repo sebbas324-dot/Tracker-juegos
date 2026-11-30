@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v60 (v5.7: Gráfica Editorial Cerámica con Cinta de Ventaja y Cursor Táctil)
-const CACHE_NAME = 'ludoteca-offline-v60';
+  return `// Ludoteca — Service Worker Offline v61 (v5.8: Lienzo Abierto, Marcador Hero y Comparador de Tramo)
+const CACHE_NAME = 'ludoteca-offline-v61';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1228,6 +1228,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v5.8',
+    date: 'Nov 2026',
+    headline: 'Lienzo abierto sin ruido, Marcador Hero dinámico y Comparador de tramo',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Lienzo abierto sin caja interior ni cifras flotantes', desc: 'Elimina el recuadro interior gris y los números sueltos sobre los puntos para que las curvas satinadas, la Cinta de Ventaja y el nodo-joya activo respiren con limpieza editorial.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Marcador Hero en vivo y fichas limpias', desc: 'El resultado de la partida seleccionada se muestra en tipografía grande arriba y se actualiza al deslizar el dedo, mientras las píldoras inferiores permiten aislar cada curva sin repetir datos.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Comparador de progreso entre dos fechas', desc: 'Mantén pulsada una fecha sobre la gráfica para fijar el inicio y compara la evolución exacta (+pts / −pts) de cada jugador hasta otra fecha.' },
+    ],
+  },
   {
     version: 'v5.7',
     date: 'Nov 2026',

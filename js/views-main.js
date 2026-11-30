@@ -787,8 +787,10 @@ function bindGlobalEvents() {
         uiState.ptsCardDir = '';
         uiState.ptsFocusPlayerKey = '';
         uiState.ptsSelectedMatchIdx = -1;
+        uiState.ptsAnchorMatchIdx = -1;
         uiState.singleEvoFocusPlayerKey = '';
         uiState.singleEvoSelectedMatchIdx = -1;
+        uiState.singleEvoAnchorMatchIdx = -1;
         uiState.heatmapDetailExpanded = false;
         ensureStatsAndRun('renderStatsTab');
         break;
@@ -836,8 +838,10 @@ function bindGlobalEvents() {
         uiState.ptsCardDir = '';
         uiState.ptsFocusPlayerKey = '';
         uiState.ptsSelectedMatchIdx = -1;
+        uiState.ptsAnchorMatchIdx = -1;
         uiState.singleEvoFocusPlayerKey = '';
         uiState.singleEvoSelectedMatchIdx = -1;
+        uiState.singleEvoAnchorMatchIdx = -1;
         uiState.heatmapDetailExpanded = false;
         try { if (navigator.vibrate) navigator.vibrate(7); } catch (err) {}
         ensureStatsAndRun('renderStatsTab');
@@ -934,8 +938,10 @@ function bindGlobalEvents() {
         uiState.ptsCardDir = '';
         uiState.ptsFocusPlayerKey = '';
         uiState.ptsSelectedMatchIdx = -1;
+        uiState.ptsAnchorMatchIdx = -1;
         uiState.singleEvoFocusPlayerKey = '';
         uiState.singleEvoSelectedMatchIdx = -1;
+        uiState.singleEvoAnchorMatchIdx = -1;
         uiState.heatmapDetailExpanded = false;
         ensureStatsAndRun('renderStatsTab');
         break;
@@ -1129,6 +1135,10 @@ function bindGlobalEvents() {
       }
       case 'toggle-pts-player': {
         ensureStatsAndRun('togglePointsFocusPlayer', el.dataset.key || '', el.dataset.scope || 'unified');
+        break;
+      }
+      case 'clear-pts-range': {
+        ensureStatsAndRun('clearPointsRange', el.dataset.scope || 'unified');
         break;
       }
       case 'select-pts-match': {

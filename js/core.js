@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v5.7';
+const APP_VERSION = 'v5.8';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -713,8 +713,10 @@ let uiState = {
   ptsCardDir: '',
   ptsFocusPlayerKey: '',
   ptsSelectedMatchIdx: -1,
+  ptsAnchorMatchIdx: -1,
   singleEvoFocusPlayerKey: '',
   singleEvoSelectedMatchIdx: -1,
+  singleEvoAnchorMatchIdx: -1,
   statsPlayerMode: 'all', // 'all' | 'single' | 'vs'
   statsPlayerA: '',
   statsPlayerB: '',
