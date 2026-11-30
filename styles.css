@@ -4333,3 +4333,45 @@ html.dark .gamer-tier-row.is-current {
 .opacity-80 { opacity: 0.8; }
 .tracking-\[0\.13em\] { letter-spacing: 0.13em; }
 .vs-wave-cols { align-items: start; }
+
+/* === Ludoteca v5.4.1 — Onda Neón Continua & Pulido Global de Utilidades === */
+.w-20 { width: 5rem; }
+.h-20 { height: 5rem; }
+.h-24 { height: 6rem; }
+.ring-white { --tw-ring-color: #ffffff; }
+.text-\[7\.5px\] { font-size: 7.5px; }
+.text-\[8px\] { font-size: 8px; }
+.tracking-\[0\.1em\] { letter-spacing: 0.1em; }
+.pl-1 { padding-left: 0.25rem; }
+.pr-1 { padding-right: 0.25rem; }
+.text-white\/92 { color: rgba(255, 255, 255, 0.92); }
+.border-white\/14 { border-color: rgba(255, 255, 255, 0.14); }
+
+.vs-wave-metric-bar.is-full {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  width: 100%;
+}
+.vs-wave-metric-bar.is-full .vs-wave-metric-btn {
+  text-align: center;
+  padding: 0.3rem 0.45rem;
+}
+
+@keyframes vsWaveSoftIn {
+  from { opacity: 0.35; transform: scaleX(0.985); }
+  to   { opacity: 1; transform: scaleX(1); }
+}
+.vs-wave-svg {
+  animation: vsWaveSoftIn 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center;
+}
+.vs-wave-tube-base {
+  transition: opacity 0.24s ease;
+}
+.vs-wave-focus-glow {
+  animation: fadeUp 0.18s ease;
+}
+.vs-wave-focus-bar {
+  align-items: center;
+  padding: 0.46rem 0.68rem;
+}

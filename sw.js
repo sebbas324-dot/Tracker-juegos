@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v55 (v5.4: Onda Neón Interactiva en Cara a Cara VS)
-const CACHE_NAME = 'ludoteca-offline-v55';
+// Ludoteca — Service Worker Offline v56 (v5.4.1: Onda Neón Continua + Nombres Compactos + Pulido CSS)
+const CACHE_NAME = 'ludoteca-offline-v56';
 const PRECACHE_URLS = [
   './',
   './index.html',
