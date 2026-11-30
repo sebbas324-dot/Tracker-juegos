@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v62 (v5.9: Cabecera Flagship, Barra Ligera y Marcador Simétrico)
-const CACHE_NAME = 'ludoteca-offline-v62';
+// Ludoteca — Service Worker Offline v63 (v6.0: Rebranding Meeple, Chips Tintados y Controles Limpios en 2 Filas)
+const CACHE_NAME = 'ludoteca-offline-v63';
 const PRECACHE_URLS = [
   './',
   './index.html',
