@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v65 (v6.0: Wordmark Vectorial Ludoteca y Cápsula de Cristal Neutro)
-const CACHE_NAME = 'ludoteca-offline-v65';
+  return `// Ludoteca — Service Worker Offline v66 (v6.0: Ajuste Vertical y Nitidez de Cabecera)
+const CACHE_NAME = 'ludoteca-offline-v66';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1521,8 +1521,8 @@ function buildBrandMeepleSvg(cls = 'w-6 h-6') {
 const BRAND_WORDMARK_PATH = 'M4.5,4.2 L4.5,22.0 C4.5,24.1 5.6,25.0 7.7,25.0 L14.4,25.0 M19.0,11.6 L19.0,19.7 C19.0,23.2 21.0,25.1 24.0,25.1 C26.8,25.1 28.7,23.5 29.3,20.9 M29.4,11.6 L29.4,22.7 C29.4,24.2 30.1,25.0 31.3,25.0 M47.6,15.2 C46.5,12.7 44.3,11.4 41.5,11.4 C37.8,11.4 35.1,14.4 35.1,18.3 C35.1,22.2 37.8,25.1 41.5,25.1 C44.3,25.1 46.5,23.8 47.6,21.3 M47.6,3.8 L47.6,22.7 C47.6,24.2 48.3,25.0 49.5,25.0 M59.4,11.4 C63.1,11.4 65.8,14.4 65.8,18.3 C65.8,22.2 63.1,25.1 59.4,25.1 C55.7,25.1 53.0,22.2 53.0,18.3 C53.0,14.4 55.7,11.4 59.4,11.4 Z M72.6,6.0 L72.6,20.8 C72.6,23.7 74.2,25.1 76.9,25.1 C77.8,25.1 78.6,24.9 79.1,24.7 M69.1,11.7 L77.6,11.7 M82.5,18.0 L94.7,18.0 C94.7,14.0 92.2,11.4 88.6,11.4 C84.9,11.4 82.2,14.4 82.2,18.3 C82.2,22.2 85.0,25.1 88.9,25.1 C91.2,25.1 93.0,24.3 94.1,23.1 M110.2,13.6 C109.0,12.2 107.2,11.4 105.0,11.4 C101.3,11.4 98.6,14.4 98.6,18.3 C98.6,22.2 101.3,25.1 105.0,25.1 C107.2,25.1 109.0,24.4 110.3,22.9 M125.6,15.2 C124.5,12.7 122.3,11.4 119.5,11.4 C115.8,11.4 113.1,14.4 113.1,18.3 C113.1,22.2 115.8,25.1 119.5,25.1 C122.3,25.1 124.5,23.8 125.6,21.3 M125.6,11.6 L125.6,22.7 C125.6,24.2 126.3,25.0 127.5,25.0';
 
 function buildBrandWordmarkSvg() {
-  return `<svg class="brand-wordmark-svg" viewBox="0 0 132 30" fill="none" aria-hidden="true">
-    <path d="${BRAND_WORDMARK_PATH}" stroke="#FFFFFF" stroke-width="3.65" stroke-linecap="round" stroke-linejoin="round"/>
+  return `<svg class="brand-wordmark-svg" viewBox="0 -1.5 132 30.5" fill="none" shape-rendering="geometricPrecision" aria-hidden="true">
+    <path d="${BRAND_WORDMARK_PATH}" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>`;
 }
 
