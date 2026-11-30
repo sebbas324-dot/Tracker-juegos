@@ -927,7 +927,7 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeas
                     <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0" style="background:${gObj.color}18; color:${gObj.color};">
                       ${gameIconSvg(gObj.icon, 'w-3.5 h-3.5')}
                     </span>
-                    <span class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(gs.gameName)}</span>
+                    <span class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(getCompactGameNameById(gs.gameId, gs.gameName))}</span>
                     <span class="text-[10px] font-semibold text-inkMuted dark:text-white/50 tabular-nums shrink-0">${gs.wins}V/${gs.plays}P</span>
                   </div>
                   <span class="rating-delta-chip ${dCls}">${dTxt} pts</span>
@@ -1000,7 +1000,7 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeas
         <div class="rivalry-mini-card is-pos flex items-center justify-between gap-2">
           <div class="min-w-0">
             <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-emeraldBrand dark:text-emerald-400">Mayor subida</div>
-            <div class="text-[11px] font-bold text-ink dark:text-white truncate mt-0.5">${esc(st.bestGain.gameName)}</div>
+            <div class="text-[11px] font-bold text-ink dark:text-white truncate mt-0.5">${esc(getCompactGameNameById(st.bestGain.gameId, st.bestGain.gameName))}</div>
           </div>
           <span class="rating-delta-chip is-pos shrink-0">+${st.bestGain.delta}</span>
         </div>
@@ -1009,7 +1009,7 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeas
         <div class="rivalry-mini-card is-neg flex items-center justify-between gap-2">
           <div class="min-w-0">
             <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-coralBrand">Mayor caída</div>
-            <div class="text-[11px] font-bold text-ink dark:text-white truncate mt-0.5">${esc(st.worstDrop.gameName)}</div>
+            <div class="text-[11px] font-bold text-ink dark:text-white truncate mt-0.5">${esc(getCompactGameNameById(st.worstDrop.gameId, st.worstDrop.gameName))}</div>
           </div>
           <span class="rating-delta-chip is-neg shrink-0">${st.worstDrop.delta}</span>
         </div>
@@ -1148,7 +1148,7 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeas
                     </span>
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5 min-w-0">
-                        <span class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(h.gameName)}</span>
+                        <span class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(getCompactGameNameById(h.gameId, h.gameName))}</span>
                         ${h.playerScore !== null ? `<span class="text-[10.5px] font-bold text-inkMuted dark:text-white/60 tabular-nums shrink-0">${h.playerScore} pts</span>` : ''}
                       </div>
                       <div class="text-[10.5px] text-inkMuted dark:text-white/55 truncate mt-0.5">
@@ -2349,7 +2349,7 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
       const teamHolders = maxLevelHolders.length ? maxLevelHolders : (allCoopNames.size ? Array.from(allCoopNames) : ['Equipo']);
       badges.push({
         id: `${gid}_coop`,
-        title: hasLevels ? 'Mente Colectiva' : `Superviviente Coop · ${g.name}`,
+        title: hasLevels ? 'Mente Colectiva' : `Superviviente Coop · ${getCompactGameName(g)}`,
         subtitle: hasLevels ? 'Nivel máximo alcanzado en equipo' : 'Balance en cooperativo y solitario',
         tier: 'emerald',
         symbol: hasLevels ? 'team' : 'target',
@@ -2404,7 +2404,7 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
       if (gMostWins) {
         badges.push({
           id: `${gid}_wins`,
-          title: g.scoringType === 'winner_only' ? (g.extraType === 'last_bullet' ? 'Pistolero PvP' : 'Último Superviviente') : `Campeón de ${g.name}`,
+          title: g.scoringType === 'winner_only' ? (g.extraType === 'last_bullet' ? 'Pistolero PvP' : 'Último Superviviente') : `Campeón de ${getCompactGameName(g)}`,
           subtitle: isDirectDuel ? 'Más duelos ganados' : (g.extraType === 'last_bullet' ? 'Más partidas PvP ganadas' : 'Más partidas ganadas'),
           tier: 'gold',
           symbol: 'crown',
@@ -2417,7 +2417,7 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
       if (g.scoringType === 'points' && gameRecord) {
         badges.push({
           id: `${gid}_record`,
-          title: `Récord de ${g.name}`,
+          title: `Récord de ${getCompactGameName(g)}`,
           subtitle: g.lowestWins ? 'Menor puntuación en una partida' : 'Más puntos en una partida',
           tier: 'gold',
           symbol: 'trophy',
@@ -2486,7 +2486,7 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
         if (gMostPlays) {
           badges.push({
             id: `${gid}_vet`,
-            title: `Veterano de ${g.name}`,
+            title: `Veterano de ${getCompactGameName(g)}`,
             subtitle: 'Más partidas jugadas',
             tier: 'sapphire',
             symbol: 'dice',
@@ -2653,7 +2653,8 @@ function computeVsDuelSummary(subset, pCtx) {
         if (m.meta?.coopWon) coopSharedWins++;
       } else {
         sharedCompPlays++;
-        sharedGamesCount[m.gameName] = (sharedGamesCount[m.gameName] || 0) + 1;
+        const gShort = getCompactGameNameById(m.gameId, m.gameName);
+        sharedGamesCount[gShort] = (sharedGamesCount[gShort] || 0) + 1;
         const res = evaluateHeadToHeadMatch(m, pCtx.keyA, pCtx.keyB);
         if (res?.outcome === 'A' || res?.outcome === 'B' || res?.outcome === 'tie') {
           if (res.outcome === 'A') winsA++;
@@ -2707,7 +2708,7 @@ function computeVsDuelSummary(subset, pCtx) {
 
 
 // =========================================================================
-// ONDA NEÓN INTERACTIVA EN CARA A CARA (v5.4)
+// ONDA NEÓN INTERACTIVA EN CARA A CARA (v5.4.1 — TUBO CONTINUO + DEGRADADO)
 // =========================================================================
 const VS_WAVE_BEZIER_SEGS = [
   [[10, 42], [28, 72], [48, 72], [70, 44]],
@@ -2717,12 +2718,14 @@ const VS_WAVE_BEZIER_SEGS = [
   [[290, 44], [312, 72], [332, 72], [350, 42]],
 ];
 
+const VS_WAVE_FULL_CUBIC_D = 'M10,42 C28,72 48,72 70,44 C92,16 118,16 142,44 C166,72 194,72 218,44 C242,16 268,16 290,44 C312,72 332,72 350,42';
+
 let _vsWaveCurveCache = null;
 function getVsWaveCurveTable() {
   if (_vsWaveCurveCache) return _vsWaveCurveCache;
   const pts = [];
   const cum = [0];
-  const stepsPerSeg = 44;
+  const stepsPerSeg = 48;
   VS_WAVE_BEZIER_SEGS.forEach(([p0, p1, p2, p3], sIdx) => {
     for (let k = 0; k <= stepsPerSeg; k++) {
       if (sIdx > 0 && k === 0) continue;
@@ -2816,47 +2819,51 @@ function hslToHexColor(h, s, l) {
   return `#${toHex(r1)}${toHex(g1)}${toHex(b1)}`;
 }
 
+// Paleta estrictamente progresiva: del tono más profundo/prominente (#1 en el borde)
+// aclarándose suavemente hacia tonos más luminosos en los tramos menores (hacia el centro)
 function buildVsNeonPalettes(baseHexA, baseHexB, countA, countB) {
   const hslA = hexToHslTuple(baseHexA);
   const hslB = hexToHslTuple(baseHexB);
   let hA = hslA.h;
   let hB = hslB.h;
 
-  // Si ambos colores están demasiado cerca en el círculo cromático, los separa suavemente
-  let diff = ((hB - hA + 540) % 360) - 180; // -180..180
-  if (Math.abs(diff) < 44) {
+  // Si ambos jugadores tienen colores muy parecidos, separa suavemente sus matices
+  let diff = ((hB - hA + 540) % 360) - 180;
+  if (Math.abs(diff) < 46) {
     const pushDir = diff >= 0 ? 1 : -1;
     hA = (hA - pushDir * 24 + 360) % 360;
     hB = (hB + pushDir * 24 + 360) % 360;
     diff = ((hB - hA + 540) % 360) - 180;
   }
 
-  // Cada bando deriva sus tonos alejándose ligeramente del rival para mantener lectura cristalina
+  // Deriva sutil y continua alejándose del rival sin saltos bruscos
   const awayA = diff >= 0 ? -1 : 1;
   const awayB = -awayA;
-  const shifts = [
-    { dh: 0,  s: 95, l: 61 },
-    { dh: 18, s: 92, l: 66 },
-    { dh: -14, s: 88, l: 56 },
-    { dh: 34, s: 86, l: 68 },
-    { dh: -26, s: 78, l: 64 },
-    { dh: 46, s: 80, l: 71 },
-  ];
 
-  const buildSide = (baseH, awayDir, count) => {
+  const buildMonotonicSide = (baseH, awayDir, count) => {
+    const n = Math.max(1, count);
     const out = [];
-    for (let i = 0; i < Math.max(1, count); i++) {
-      const sh = shifts[i % shifts.length];
-      out.push(hslToHexColor(baseH + awayDir * sh.dh, sh.s, sh.l));
+    for (let i = 0; i < n; i++) {
+      const ratio = n === 1 ? 0.25 : i / (n - 1); // 0 = más prominente (profundo), 1 = menor (más claro)
+      const h = baseH + awayDir * (ratio * 22);
+      const s = 92 - ratio * 6;                   // 92% -> 86% (siempre vivo y neón)
+      const l = 46 + ratio * 30;                  // 46% (profundo rico) -> 76% (claro luminoso)
+      const textL = Math.max(67, Math.min(84, l + 15));
+      out.push({
+        color: hslToHexColor(h, s, l),
+        textColor: hslToHexColor(h, Math.min(96, s + 4), textL),
+      });
     }
     return out;
   };
 
   return {
-    left: buildSide(hA, awayA, countA),
-    right: buildSide(hB, awayB, countB),
-    mainA: hslToHexColor(hA, 94, 64),
-    mainB: hslToHexColor(hB, 94, 64),
+    left: buildMonotonicSide(hA, awayA, countA),
+    right: buildMonotonicSide(hB, awayB, countB),
+    mainA: hslToHexColor(hA, 92, 62),
+    mainB: hslToHexColor(hB, 92, 62),
+    glowA: hslToHexColor(hA, 92, 50),
+    glowB: hslToHexColor(hB, 92, 50),
   };
 }
 
@@ -2944,7 +2951,6 @@ function computePairwiseEloBetweenPlayers(targetMatchIdsSet, keyA, keyB) {
         deltaMap[pi.key] += pairDelta;
         deltaMap[pj.key] -= pairDelta;
 
-        // Registra el intercambio directo A ↔ B si esta partida entra en el subconjunto
         if (targetMatchIdsSet.has(m.id)) {
           const isPairAB = (pi.key === keyA && pj.key === keyB) || (pi.key === keyB && pj.key === keyA);
           if (isPairAB) {
@@ -2986,12 +2992,14 @@ function capVsWaveSideItems(items, maxVisible = 5) {
   const rest = clean.slice(maxVisible - 1);
   const restVal = rest.reduce((s, x) => s + x.value, 0);
   const restNames = rest.slice(0, 3).map((x) => x.label).join(', ');
+  const restBadge = rest[0]?.badgePrefix ? `${rest[0].badgePrefix}${Math.round(restVal)}` : String(Math.round(restVal));
   top.push({
     key: `other_${rest.length}`,
     label: `Otros (${rest.length})`,
     value: restVal,
-    badge: rest[0]?.badgePrefix ? `${rest[0].badgePrefix}${Math.round(restVal)}` : String(Math.round(restVal)),
-    detail: `Otros ${rest.length}: ${restNames}${rest.length > 3 ? '…' : ''}`,
+    badge: restBadge,
+    focusTitle: `Otros ${rest.length} bloques`,
+    focusStat: `${restNames}${rest.length > 3 ? '…' : ''}`,
     isOther: true,
   });
   return top;
@@ -3031,24 +3039,19 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
     const profA = getPlayerProfile(nameA);
     const profB = getPlayerProfile(nameB);
     const pal = buildVsNeonPalettes(profA.color, profB.color, leftCapped.length, rightCapped.length);
-
-    // Deja una micro-separación limpia en la frontera cuando ambos bandos tienen presencia
     const hasBoth = leftCapped.length > 0 && rightCapped.length > 0;
-    const frontierGap = hasBoth ? 1.1 : 0;
-    const leftAvail = Math.max(0, exactLeftPct - frontierGap / 2);
-    const rightAvail = Math.max(0, (100 - exactLeftPct) - frontierGap / 2);
 
-    const buildSegments = (list, side, startOffset, availSpan, paletteArr) => {
+    // Sin huecos ni cortes: tramos 100% continuos desde el borde hasta la frontera exacta
+    const buildContinuousSegments = (list, side, startOffset, availSpan, paletteArr) => {
       const sideSum = list.reduce((s, x) => s + x.value, 0) || 1;
-      const innerGap = list.length > 1 ? 0.55 : 0;
-      const usable = Math.max(0, availSpan - innerGap * Math.max(0, list.length - 1));
       let cursor = startOffset;
       return list.map((it, idx) => {
-        const span = Math.max(1.2, (it.value / sideSum) * usable);
+        const span = (it.value / sideSum) * availSpan;
         const segStart = cursor;
-        const segEnd = Math.min(100, cursor + span);
-        cursor = segEnd + innerGap;
+        const segEnd = idx === list.length - 1 ? Math.min(100, startOffset + availSpan) : Math.min(100, cursor + span);
+        cursor = segEnd;
         const pctOfAll = Math.round((it.value / grandTotal) * 100);
+        const shade = paletteArr[idx % paletteArr.length];
         return {
           id: `${side}_${it.key}`,
           side,
@@ -3056,9 +3059,11 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
           label: it.label,
           value: it.value,
           badge: it.badge || String(Math.round(it.value)),
-          detail: it.detail || `${it.label} · ${it.badge || Math.round(it.value)} (${pctOfAll}%)`,
+          focusTitle: it.focusTitle || it.label,
+          focusStat: it.focusStat || `${it.badge || Math.round(it.value)} (${pctOfAll}%)`,
           pctOfAll,
-          color: paletteArr[idx % paletteArr.length],
+          color: shade.color,
+          textColor: shade.textColor,
           startPct: segStart,
           endPct: segEnd,
         };
@@ -3066,21 +3071,21 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
     };
 
     const leftSegments = leftCapped.length > 0
-      ? buildSegments(leftCapped, 'A', 0, leftAvail, pal.left)
+      ? buildContinuousSegments(leftCapped, 'A', 0, exactLeftPct, pal.left)
       : [];
-    // B entra desde la frontera hacia la derecha, con su bloque más fuerte pegado al borde derecho (espejo de la foto)
+
+    // B entra en espejo: su bloque #1 (tono más profundo) en el extremo derecho,
+    // aclarándose suavemente hacia el centro donde choca con A
     const rightOrderedForWave = [...rightCapped].reverse();
     const rightPalForWave = rightCapped.map((_, i) => pal.right[i % pal.right.length]).reverse();
     const rightWaveSegs = rightOrderedForWave.length > 0
-      ? buildSegments(rightOrderedForWave, 'B', exactLeftPct + frontierGap / 2, rightAvail, rightPalForWave)
+      ? buildContinuousSegments(rightOrderedForWave, 'B', exactLeftPct, Math.max(0, 100 - exactLeftPct), rightPalForWave)
       : [];
-    // Pero en la columna inferior de B los mostramos de mayor a menor
     const rightSegments = [...rightWaveSegs].reverse();
 
     const majorityVal = majorityMode === 'wins'
       ? `${Math.floor(grandTotal / 2) + 1}V`
       : '50%';
-    const majoritySub = majorityMode === 'wins' ? 'mayoría' : 'mitad';
 
     return {
       metricId,
@@ -3093,10 +3098,11 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
       exactLeftPct,
       unitShort,
       majorityVal,
-      majoritySub,
       caption,
       mainColorA: pal.mainA,
       mainColorB: pal.mainB,
+      glowColorA: pal.glowA,
+      glowColorB: pal.glowB,
       leftSegments,
       rightSegments,
       allWaveSegments: [...leftSegments, ...rightWaveSegs],
@@ -3122,25 +3128,28 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
         const gA = Math.round(eg.gainA);
         const gB = Math.round(eg.gainB);
         const net = Math.round(eg.netA);
-        const netTxt = net > 0 ? `${nameA} +${net}` : net < 0 ? `${nameB} +${Math.abs(net)}` : 'Empate neto';
+        const shortName = getCompactGameNameById(eg.gameId, eg.gameName);
+        const netTxt = net > 0 ? `${nameA} +${net} neto` : net < 0 ? `${nameB} +${Math.abs(net)} neto` : 'Empate neto';
         if (gA > 0) {
           leftRaw.push({
             key: eg.gameId,
-            label: getCompactGameName(getGameById(eg.gameId)),
+            label: shortName,
             value: gA,
             badge: `+${gA}`,
             badgePrefix: '+',
-            detail: `${eg.gameName} (${eg.weightLabel} ${eg.weightHint}) · ${nameA} sumó +${gA} pts Elo · ${netTxt}`,
+            focusTitle: `${shortName} (${eg.weightLabel})`,
+            focusStat: `${nameA} +${gA} Elo · ${netTxt}`,
           });
         }
         if (gB > 0) {
           rightRaw.push({
             key: eg.gameId,
-            label: getCompactGameName(getGameById(eg.gameId)),
+            label: shortName,
             value: gB,
             badge: `+${gB}`,
             badgePrefix: '+',
-            detail: `${eg.gameName} (${eg.weightLabel} ${eg.weightHint}) · ${nameB} sumó +${gB} pts Elo · ${netTxt}`,
+            focusTitle: `${shortName} (${eg.weightLabel})`,
+            focusStat: `${nameB} +${gB} Elo · ${netTxt}`,
           });
         }
       });
@@ -3151,7 +3160,7 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
         rightItemsRaw: rightRaw,
         unitShort: 'pts',
         majorityMode: 'pct',
-        caption: 'Puntos Elo ganados al rival por juego',
+        caption: 'Elo ganado al rival · toca para aislar',
       });
       if (builtElo) return builtElo;
     }
@@ -3178,7 +3187,8 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
             label: t.label,
             value: t.wA,
             badge: String(t.wA),
-            detail: `${t.label} (${t.hint}) · ${nameA} ${t.wA}–${t.wB} ${nameB} (${Math.round((t.wA / Math.max(1, tot)) * 100)}%)`,
+            focusTitle: `${t.label} (${t.hint})`,
+            focusStat: `${nameA} ${t.wA}–${t.wB} ${nameB} (${Math.round((t.wA / Math.max(1, tot)) * 100)}%)`,
           });
         }
         if (t.wB > 0) {
@@ -3187,7 +3197,8 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
             label: t.label,
             value: t.wB,
             badge: String(t.wB),
-            detail: `${t.label} (${t.hint}) · ${nameB} ${t.wB}–${t.wA} ${nameA} (${Math.round((t.wB / Math.max(1, tot)) * 100)}%)`,
+            focusTitle: `${t.label} (${t.hint})`,
+            focusStat: `${nameB} ${t.wB}–${t.wA} ${nameA} (${Math.round((t.wB / Math.max(1, tot)) * 100)}%)`,
           });
         }
       });
@@ -3198,7 +3209,7 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
         rightItemsRaw: rightRaw,
         unitShort: 'V',
         majorityMode: 'wins',
-        caption: 'Dominio según complejidad del juego',
+        caption: 'Dominio por peso · toca para aislar',
       });
       if (builtWeight) return builtWeight;
     }
@@ -3219,25 +3230,28 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
     const leftRaw = [];
     const rightRaw = [];
     Object.values(byGame).forEach((b) => {
+      const shortName = getCompactGameName(b.game);
       const avgPart = b.scoresA.length > 0 && b.scoresB.length > 0
         ? ` · Med. ${(b.scoresA.reduce((s, v) => s + v, 0) / b.scoresA.length).toFixed(0)} vs ${(b.scoresB.reduce((s, v) => s + v, 0) / b.scoresB.length).toFixed(0)}`
         : '';
       if (b.wA > 0) {
         leftRaw.push({
           key: b.game.id,
-          label: getCompactGameName(b.game),
+          label: shortName,
           value: b.wA,
           badge: String(b.wA),
-          detail: `${b.game.name} · ${nameA} ${b.wA}–${b.wB} ${nameB}${avgPart}`,
+          focusTitle: shortName,
+          focusStat: `${nameA} ${b.wA}–${b.wB} ${nameB}${avgPart}`,
         });
       }
       if (b.wB > 0) {
         rightRaw.push({
           key: b.game.id,
-          label: getCompactGameName(b.game),
+          label: shortName,
           value: b.wB,
           badge: String(b.wB),
-          detail: `${b.game.name} · ${nameB} ${b.wB}–${b.wA} ${nameA}${avgPart}`,
+          focusTitle: shortName,
+          focusStat: `${nameB} ${b.wB}–${b.wA} ${nameA}${avgPart}`,
         });
       }
     });
@@ -3248,14 +3262,14 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
       rightItemsRaw: rightRaw,
       unitShort: 'V',
       majorityMode: 'wins',
-      caption: 'Victorias en duelo desglosadas por juego',
+      caption: 'Victorias por juego · toca para aislar',
     });
   }
 
   // ==================== 2. VISTA 1 SOLO JUEGO: MÉTRICAS AUTOADAPTABLES CON DATOS REALES ====================
   const candidateBuilders = [];
 
-  // A) Cómo gana / Variante (winType, Cara A/B en Harmonies, Mapa en TFM)
+  // A) Cómo gana / Variante
   const variantBuckets = {};
   let variantDecidedCount = 0;
   decidedComp.forEach(({ match, h2h }) => {
@@ -3280,15 +3294,15 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
         const leftRaw = [];
         const rightRaw = [];
         Object.values(variantBuckets).forEach((vb) => {
-          if (vb.wA > 0) leftRaw.push({ key: vb.key, label: vb.label, value: vb.wA, badge: String(vb.wA), detail: `${vb.label} · ${nameA} ${vb.wA}–${vb.wB} ${nameB}` });
-          if (vb.wB > 0) rightRaw.push({ key: vb.key, label: vb.label, value: vb.wB, badge: String(vb.wB), detail: `${vb.label} · ${nameB} ${vb.wB}–${vb.wA} ${nameA}` });
+          if (vb.wA > 0) leftRaw.push({ key: vb.key, label: vb.label, value: vb.wA, badge: String(vb.wA), focusTitle: vb.label, focusStat: `${nameA} ${vb.wA}–${vb.wB} ${nameB}` });
+          if (vb.wB > 0) rightRaw.push({ key: vb.key, label: vb.label, value: vb.wB, badge: String(vb.wB), focusTitle: vb.label, focusStat: `${nameB} ${vb.wB}–${vb.wA} ${nameA}` });
         });
-        return buildResult({ metricId: 'winModes', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'V', majorityMode: 'wins', caption: `Victorias según ${gameObj.extraType === 'harmonies' ? 'tablero' : 'condición'}` });
+        return buildResult({ metricId: 'winModes', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'V', majorityMode: 'wins', caption: 'Condición de victoria · toca para aislar' });
       },
     });
   }
 
-  // B) Margen de victoria (solo juegos con puntuaciones numéricas en duelos decididos)
+  // B) Margen de victoria
   const scoredDecided = decidedComp.filter(({ h2h }) =>
     h2h.pA?.score !== null && h2h.pA?.score !== undefined && !isNaN(h2h.pA.score)
     && h2h.pB?.score !== null && h2h.pB?.score !== undefined && !isNaN(h2h.pB.score)
@@ -3318,19 +3332,19 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
         Object.values(mBuckets).forEach((bk) => {
           if (bk.wA > 0) {
             const avgD = Math.round(bk.diffsA.reduce((s, v) => s + v, 0) / bk.diffsA.length);
-            leftRaw.push({ key: bk.key, label: bk.label, value: bk.wA, badge: String(bk.wA), detail: `${bk.label} · ${nameA}: ${bk.wA}V (media +${avgD} pts)` });
+            leftRaw.push({ key: bk.key, label: bk.label, value: bk.wA, badge: String(bk.wA), focusTitle: bk.label, focusStat: `${nameA}: ${bk.wA}V (media +${avgD} pts)` });
           }
           if (bk.wB > 0) {
             const avgD = Math.round(bk.diffsB.reduce((s, v) => s + v, 0) / bk.diffsB.length);
-            rightRaw.push({ key: bk.key, label: bk.label, value: bk.wB, badge: String(bk.wB), detail: `${bk.label} · ${nameB}: ${bk.wB}V (media +${avgD} pts)` });
+            rightRaw.push({ key: bk.key, label: bk.label, value: bk.wB, badge: String(bk.wB), focusTitle: bk.label, focusStat: `${nameB}: ${bk.wB}V (media +${avgD} pts)` });
           }
         });
-        return buildResult({ metricId: 'margin', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'V', majorityMode: 'wins', caption: 'Diferencia de puntos al ganar el duelo' });
+        return buildResult({ metricId: 'margin', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'V', majorityMode: 'wins', caption: 'Margen de victoria · toca para aislar' });
       },
     });
   }
 
-  // C) Puntos en los últimos duelos (solo juegos de puntos donde mayor gana)
+  // C) Puntos recientes
   const scoredMatches = sharedComp.filter(({ h2h }) =>
     h2h.pA?.score !== null && h2h.pA?.score !== undefined && !isNaN(h2h.pA.score)
     && h2h.pB?.score !== null && h2h.pB?.score !== undefined && !isNaN(h2h.pB.score)
@@ -3351,10 +3365,10 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
           const sB = Math.max(0, Number(h2h.pB.score) || 0);
           const dLbl = formatDisplayDate(match.date, match.createdAtMs).replace(/\s+\d{4}$/, '');
           const mKey = `m${idx}_${match.id.slice(-4)}`;
-          if (sA > 0) leftRaw.push({ key: mKey, label: dLbl, value: sA, badge: String(sA), detail: `${formatDisplayDate(match.date, match.createdAtMs)} · ${nameA} ${sA} vs ${sB} ${nameB}` });
-          if (sB > 0) rightRaw.push({ key: mKey, label: dLbl, value: sB, badge: String(sB), detail: `${formatDisplayDate(match.date, match.createdAtMs)} · ${nameB} ${sB} vs ${sA} ${nameA}` });
+          if (sA > 0) leftRaw.push({ key: mKey, label: dLbl, value: sA, badge: String(sA), focusTitle: dLbl, focusStat: `${nameA} ${sA} vs ${sB} ${nameB} pts` });
+          if (sB > 0) rightRaw.push({ key: mKey, label: dLbl, value: sB, badge: String(sB), focusTitle: dLbl, focusStat: `${nameB} ${sB} vs ${sA} ${nameA} pts` });
         });
-        return buildResult({ metricId: 'points', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'pts', majorityMode: 'pct', caption: `Puntos acumulados (últimas ${recent.length} partidas)` });
+        return buildResult({ metricId: 'points', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'pts', majorityMode: 'pct', caption: `Últimas ${recent.length} partidas · toca para aislar` });
       },
     });
   }
@@ -3400,16 +3414,16 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
           const leftRaw = [];
           const rightRaw = [];
           Object.values(catMap).forEach((c) => {
-            if (c.vA > 0) leftRaw.push({ key: c.key, label: c.label, value: c.vA, badge: String(c.vA), detail: `${c.label} · ${nameA} ${c.vA} vs ${c.vB} ${nameB} pts` });
-            if (c.vB > 0) rightRaw.push({ key: c.key, label: c.label, value: c.vB, badge: String(c.vB), detail: `${c.label} · ${nameB} ${c.vB} vs ${c.vA} ${nameA} pts` });
+            if (c.vA > 0) leftRaw.push({ key: c.key, label: c.label, value: c.vA, badge: String(c.vA), focusTitle: c.label, focusStat: `${nameA} ${c.vA} vs ${c.vB} ${nameB} pts` });
+            if (c.vB > 0) rightRaw.push({ key: c.key, label: c.label, value: c.vB, badge: String(c.vB), focusTitle: c.label, focusStat: `${nameB} ${c.vB} vs ${c.vA} ${nameA} pts` });
           });
-          return buildResult({ metricId: 'categories', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'pts', majorityMode: 'pct', caption: 'Puntos acumulados por categoría' });
+          return buildResult({ metricId: 'categories', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'pts', majorityMode: 'pct', caption: 'Puntos por categoría · toca para aislar' });
         },
       });
     }
   }
 
-  // E) Por mesa (SOLO si coincidieron en 1v1 Y también en mesas de 3+)
+  // E) Por mesa (1v1 vs 3+)
   const has1v1 = decidedComp.some(({ match }) => (match.players || []).length === 2);
   const hasGroup = decidedComp.some(({ match }) => (match.players || []).length >= 3);
   if (has1v1 && hasGroup) {
@@ -3429,15 +3443,15 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
         const leftRaw = [];
         const rightRaw = [];
         Object.values(tb).forEach((b) => {
-          if (b.wA > 0) leftRaw.push({ key: b.key, label: b.label, value: b.wA, badge: String(b.wA), detail: `${b.label} · ${nameA} ${b.wA}–${b.wB} ${nameB}` });
-          if (b.wB > 0) rightRaw.push({ key: b.key, label: b.label, value: b.wB, badge: String(b.wB), detail: `${b.label} · ${nameB} ${b.wB}–${b.wA} ${nameA}` });
+          if (b.wA > 0) leftRaw.push({ key: b.key, label: b.label, value: b.wA, badge: String(b.wA), focusTitle: b.label, focusStat: `${nameA} ${b.wA}–${b.wB} ${nameB}` });
+          if (b.wB > 0) rightRaw.push({ key: b.key, label: b.label, value: b.wB, badge: String(b.wB), focusTitle: b.label, focusStat: `${nameB} ${b.wB}–${b.wA} ${nameA}` });
         });
-        return buildResult({ metricId: 'tableSize', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'V', majorityMode: 'wins', caption: 'Duelo directo en 1v1 frente a mesas grupales' });
+        return buildResult({ metricId: 'tableSize', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'V', majorityMode: 'wins', caption: '1v1 frente a mesas de 3+ · toca para aislar' });
       },
     });
   }
 
-  // F) Por mes (siempre útil como desglose temporal, especialmente en juegos sin puntos)
+  // F) Por mes
   if (decidedComp.length > 0) {
     candidateBuilders.push({
       id: 'months',
@@ -3457,10 +3471,10 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
         const leftRaw = [];
         const rightRaw = [];
         Object.values(mMap).forEach((mb) => {
-          if (mb.wA > 0) leftRaw.push({ key: mb.key, label: mb.label, value: mb.wA, badge: String(mb.wA), detail: `${mb.label} · ${nameA} ${mb.wA}–${mb.wB} ${nameB}` });
-          if (mb.wB > 0) rightRaw.push({ key: mb.key, label: mb.label, value: mb.wB, badge: String(mb.wB), detail: `${mb.label} · ${nameB} ${mb.wB}–${mb.wA} ${nameA}` });
+          if (mb.wA > 0) leftRaw.push({ key: mb.key, label: mb.label, value: mb.wA, badge: String(mb.wA), focusTitle: mb.label, focusStat: `${nameA} ${mb.wA}–${mb.wB} ${nameB}` });
+          if (mb.wB > 0) rightRaw.push({ key: mb.key, label: mb.label, value: mb.wB, badge: String(mb.wB), focusTitle: mb.label, focusStat: `${nameB} ${mb.wB}–${mb.wA} ${nameA}` });
         });
-        return buildResult({ metricId: 'months', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'V', majorityMode: 'wins', caption: 'Victorias repartidas por mes' });
+        return buildResult({ metricId: 'months', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'V', majorityMode: 'wins', caption: 'Victorias por mes · toca para aislar' });
       },
     });
   }
@@ -3476,10 +3490,14 @@ function renderVsPagerBarHtml(activeSlideIdx, rawColA, rawColB) {
   const isWave = activeSlideIdx === 1;
   return `
     <div class="hero-pager-bar relative z-10">
-      <button type="button" data-action="step-vs-hero" data-delta="-1" class="hero-pager-btn btn-tap">
-        <span>‹</span>
-        <span>${isWave ? 'Marcador' : 'Onda Neón'}</span>
-      </button>
+      ${isWave ? `
+        <button type="button" data-action="step-vs-hero" data-delta="-1" class="hero-pager-btn btn-tap">
+          <span>‹</span>
+          <span>Marcador</span>
+        </button>
+      ` : `
+        <span class="text-[10px] font-bold text-white/40 tabular-nums pl-1">1 / 2</span>
+      `}
       <div class="hero-pager-dots" role="tablist" aria-label="Cambiar vista del Cara a Cara">
         <button type="button" data-action="jump-vs-hero" data-idx="0" aria-label="Marcador Cara a Cara"
           class="hero-pager-dot ${!isWave ? 'is-active' : ''}"
@@ -3488,12 +3506,51 @@ function renderVsPagerBarHtml(activeSlideIdx, rawColA, rawColB) {
           class="hero-pager-dot ${isWave ? 'is-active' : ''}"
           style="${isWave ? `--dot-col:${rawColB};` : ''}"></button>
       </div>
-      <button type="button" data-action="step-vs-hero" data-delta="1" class="hero-pager-btn btn-tap">
-        <span>${isWave ? 'Marcador' : 'Onda Neón'}</span>
-        <span>›</span>
-      </button>
+      ${!isWave ? `
+        <button type="button" data-action="step-vs-hero" data-delta="1" class="hero-pager-btn btn-tap">
+          <span>Onda Neón</span>
+          <span>›</span>
+        </button>
+      ` : `
+        <span class="text-[10px] font-bold text-white/40 tabular-nums pr-1">2 / 2</span>
+      `}
     </div>
   `;
+}
+
+// Construye un linearGradient continuo (de x=10 a x=350) alineado píxel a píxel con cada tramo de la onda
+function buildVsWaveGradientStopsHtml(wave) {
+  const segs = wave.allWaveSegments || [];
+  if (segs.length === 0) {
+    return `<stop offset="0%" stop-color="${wave.mainColorA}"/><stop offset="100%" stop-color="${wave.mainColorB}"/>`;
+  }
+  const toGradPct = (curvePct) => {
+    const pt = sampleVsWavePointAt(curvePct);
+    return Math.max(0, Math.min(100, ((pt.x - 10) / 340) * 100));
+  };
+
+  const stops = [];
+  segs.forEach((seg, idx) => {
+    const sX = toGradPct(seg.startPct);
+    const eX = toGradPct(seg.endPct);
+    const spanX = Math.max(0.2, eX - sX);
+    const prev = idx > 0 ? segs[idx - 1] : null;
+    const next = idx < segs.length - 1 ? segs[idx + 1] : null;
+
+    // Transición más suave entre tramos del mismo jugador, y corte más nítido en la frontera A ↔ B
+    const padIn = prev ? Math.min(spanX * 0.28, prev.side === seg.side ? 1.8 : 0.45) : 0;
+    const padOut = next ? Math.min(spanX * 0.28, next.side === seg.side ? 1.8 : 0.45) : 0;
+
+    stops.push({ offset: Number((sX + padIn).toFixed(2)), color: seg.color });
+    stops.push({ offset: Number((eX - padOut).toFixed(2)), color: seg.color });
+  });
+
+  // Garantiza offsets estrictamente crecientes y cobertura completa 0%..100%
+  stops.sort((a, b) => a.offset - b.offset);
+  if (stops[0].offset > 0) stops.unshift({ offset: 0, color: stops[0].color });
+  if (stops[stops.length - 1].offset < 100) stops.push({ offset: 100, color: stops[stops.length - 1].color });
+
+  return stops.map((st) => `<stop offset="${st.offset}%" stop-color="${st.color}"/>`).join('');
 }
 
 function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
@@ -3502,31 +3559,13 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
   const focusedSeg = focusId ? allSegs.find((s) => s.id === focusId) : null;
   const hasFocus = Boolean(focusedSeg);
 
-  const fullTrackD = buildVsWaveSubpath(0, 100);
+  const gradUid = `vswg_${(wave.metricId || 'w')}_${wave.leftTotal}_${wave.rightTotal}`;
+  const gradStopsHtml = buildVsWaveGradientStopsHtml(wave);
   const midPt = sampleVsWavePointAt(50);
   const frontierPt = wave.hasBoth ? sampleVsWavePointAt(wave.exactLeftPct) : null;
+  const focusedPathD = hasFocus ? buildVsWaveSubpath(focusedSeg.startPct, focusedSeg.endPct) : '';
 
-  const waveBg = `radial-gradient(ellipse 64% 68% at 14% 26%, ${wave.mainColorA}38 0%, transparent 66%), radial-gradient(ellipse 64% 68% at 86% 26%, ${wave.mainColorB}38 0%, transparent 66%), linear-gradient(156deg, #060E0C 0%, #0B1915 54%, #0B1218 100%)`;
-
-  const renderWaveSegmentSvg = (seg) => {
-    const d = buildVsWaveSubpath(seg.startPct, seg.endPct);
-    if (!d) return '';
-    const isThisFocused = hasFocus && seg.id === focusedSeg.id;
-    const op = hasFocus ? (isThisFocused ? 1 : 0.24) : 1;
-    const outerW = isThisFocused ? 18 : 14;
-    const midW = isThisFocused ? 11.5 : 8.5;
-    const coreW = isThisFocused ? 5.6 : 4.4;
-    const hotW = isThisFocused ? 1.7 : 1.25;
-    return `
-      <g class="vs-wave-seg-group" style="opacity:${op};" data-action="select-vs-wave-seg" data-seg-id="${esc(seg.id)}">
-        <path d="${d}" fill="none" stroke="${seg.color}" stroke-width="${outerW}" stroke-opacity="0.13" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="${d}" fill="none" stroke="${seg.color}" stroke-width="${midW}" stroke-opacity="0.28" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="${d}" fill="none" stroke="${seg.color}" stroke-width="${coreW}" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="${hotW}" stroke-opacity="0.72" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="${d}" fill="none" stroke="transparent" stroke-width="18" stroke-linecap="round" style="cursor:pointer;" />
-      </g>
-    `;
-  };
+  const waveBg = `radial-gradient(ellipse 64% 68% at 12% 30%, ${wave.glowColorA}42 0%, transparent 66%), radial-gradient(ellipse 64% 68% at 88% 30%, ${wave.glowColorB}42 0%, transparent 66%), linear-gradient(156deg, #060E0C 0%, #0A1713 54%, #0A1117 100%)`;
 
   const renderColumnRows = (segs, sideName) => {
     if (!segs || segs.length === 0) {
@@ -3541,12 +3580,12 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
             <button type="button" data-action="select-vs-wave-seg" data-seg-id="${esc(seg.id)}"
               class="vs-wave-row btn-tap ${isThisFocused ? 'is-focused' : ''} ${isDimmed ? 'is-dimmed' : ''}"
               style="--seg-col:${seg.color};"
-              title="${esc(seg.detail)}">
+              title="${esc(`${seg.focusTitle} · ${seg.focusStat}`)}">
               <span class="flex items-center gap-1.5 min-w-0">
                 <span class="vs-wave-swatch" style="background:${seg.color}; box-shadow: 0 0 8px ${seg.color};"></span>
-                <span class="text-[11px] font-bold text-white/90 truncate leading-tight">${esc(seg.label)}</span>
+                <span class="text-[11px] font-bold text-white/92 truncate leading-tight">${esc(seg.label)}</span>
               </span>
-              <span class="vs-wave-box-val" style="border-color:${seg.color}66; color:${seg.color};">${esc(seg.badge)}</span>
+              <span class="vs-wave-box-val" style="background:${seg.color}22; border-color:${seg.color}66; color:${seg.textColor};">${esc(seg.badge)}</span>
             </button>
           `;
         }).join('')}
@@ -3554,116 +3593,162 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
     `;
   };
 
-  const leftValDisp = wave.metricId === 'elo' ? `+${wave.leftTotal}` : `${wave.leftTotal}${wave.unitShort}`;
-  const rightValDisp = wave.metricId === 'elo' ? `+${wave.rightTotal}` : `${wave.rightTotal}${wave.unitShort}`;
+  const leftValDisp = wave.metricId === 'elo'
+    ? `+${wave.leftTotal}`
+    : `${wave.leftTotal}${wave.unitShort === 'V' ? 'V' : ` ${wave.unitShort}`}`;
+  const rightValDisp = wave.metricId === 'elo'
+    ? `+${wave.rightTotal}`
+    : `${wave.rightTotal}${wave.unitShort === 'V' ? 'V' : ` ${wave.unitShort}`}`;
+
+  const metricBarHtml = wave.metricsList.length > 1 ? `
+    <div class="vs-wave-metric-bar ${gameObj ? 'is-full' : 'shrink-0'}">
+      ${wave.metricsList.map((m) => `
+        <button type="button" data-action="set-vs-wave-metric" data-val="${esc(m.id)}"
+          class="vs-wave-metric-btn btn-tap ${wave.metricId === m.id ? 'is-active' : ''}">
+          ${esc(m.label)}
+        </button>
+      `).join('')}
+    </div>
+  ` : (wave.metricsList[0] ? `
+    <span class="px-2 py-0.5 rounded-lg bg-white/10 border border-white/12 text-[10px] font-bold text-white/75 shrink-0">
+      ${esc(wave.metricsList[0].label)}
+    </span>
+  ` : '');
+
+  const headerHtml = gameObj ? `
+    <!-- Cabecera para 1 juego concreto: título íntegro sin recortar + selector de métrica limpio -->
+    <div class="space-y-2 mb-3.5 relative z-10">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 text-white" style="background:${gameObj.color};">
+            ${gameIconSvg(gameObj.icon, 'w-3 h-3')}
+          </span>
+          <span class="font-display text-xs font-extrabold text-white truncate">${esc(getCompactGameName(gameObj))}</span>
+        </div>
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/10 border border-white/14 text-[9px] font-extrabold uppercase tracking-[0.13em] text-amber-200 shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${wave.mainColorA}; box-shadow: 0 0 6px ${wave.mainColorA};"></span>
+          <span>Onda Neón</span>
+        </span>
+      </div>
+      ${metricBarHtml}
+    </div>
+  ` : `
+    <!-- Cabecera Global: etiqueta izquierda + Victorias | Elo | Peso derecha -->
+    <div class="flex items-center justify-between gap-2 mb-3.5 relative z-10">
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/14 text-[9.5px] font-extrabold uppercase tracking-[0.13em] text-amber-200 shrink-0">
+        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${wave.mainColorA}; box-shadow: 0 0 6px ${wave.mainColorA};"></span>
+        <span>Onda Neón</span>
+      </span>
+      ${metricBarHtml}
+    </div>
+  `;
 
   return `
     <div data-vs-hero-swipe data-deck-len="2"
       class="vs-duel-hero stats-hero-swipe cover-sheen rounded-[26px] p-4 sm:p-5 text-white ${animCls}"
       style="background:${waveBg};">
 
-      <!-- Cabecera: Etiqueta + Selector compacto de métrica -->
-      <div class="flex items-center justify-between gap-2 mb-3 relative z-10">
-        <div class="flex items-center gap-1.5 min-w-0">
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/10 border border-white/15 text-[9.5px] font-extrabold uppercase tracking-[0.13em] text-amber-200 shrink-0">
-            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${wave.mainColorA}; box-shadow: 0 0 6px ${wave.mainColorA};"></span>
-            <span>Onda Neón</span>
-          </span>
-          ${gameObj ? `<span class="text-[10.5px] font-bold text-white/75 truncate">${esc(getCompactGameName(gameObj))}</span>` : ''}
-        </div>
+      ${headerHtml}
 
-        ${wave.metricsList.length > 1 ? `
-          <div class="vs-wave-metric-bar shrink-0">
-            ${wave.metricsList.map((m) => `
-              <button type="button" data-action="set-vs-wave-metric" data-val="${esc(m.id)}"
-                class="vs-wave-metric-btn btn-tap ${wave.metricId === m.id ? 'is-active' : ''}">
-                ${esc(m.label)}
-              </button>
-            `).join('')}
-          </div>
-        ` : `
-          <span class="px-2 py-0.5 rounded-lg bg-white/10 border border-white/12 text-[10px] font-bold text-white/75 shrink-0">
-            ${esc(wave.metricsList[0]?.label || '')}
-          </span>
-        `}
-      </div>
-
-      <!-- Grandes porcentajes enfrentados (estilo cabecera luminosa) -->
-      <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-2 relative z-10 px-0.5">
+      <!-- Grandes porcentajes enfrentados y avatares nítidos -->
+      <div class="flex items-end justify-between gap-3 relative z-10 px-0.5">
         <div class="min-w-0">
           <div class="flex items-baseline gap-1.5">
-            <span class="font-display text-2xl sm:text-3xl font-extrabold tabular-nums leading-none" style="color:${wave.mainColorA}; text-shadow: 0 0 18px ${wave.mainColorA}80;">
+            <span class="font-display text-2xl sm:text-3xl font-extrabold tabular-nums leading-none" style="color:${wave.mainColorA}; text-shadow: 0 0 20px ${wave.glowColorA}99;">
               ${wave.leftPct}<span class="text-sm font-bold opacity-80">%</span>
             </span>
-            <span class="text-[10.5px] font-extrabold text-white/65 tabular-nums">${esc(leftValDisp)}</span>
+            <span class="text-[11px] font-extrabold text-white/65 tabular-nums">${esc(leftValDisp)}</span>
           </div>
-          <div class="flex items-center gap-1.5 mt-1 min-w-0">
-            ${renderPlayerAvatarHtml(pCtx.playerA, 'w-4 h-4 text-[7.5px] ring-1 ring-white/25')}
-            <span class="text-[11px] font-extrabold text-white/85 truncate">${esc(pCtx.playerA)}</span>
-          </div>
-        </div>
-
-        <div class="text-center pb-0.5 shrink-0">
-          <div class="px-2 py-0.5 rounded-full bg-white/[0.07] border border-white/12 text-[9.5px] font-extrabold uppercase tracking-wider text-white/65 tabular-nums">
-            ${esc(wave.majorityVal)} · ${esc(wave.majoritySub)}
+          <div class="flex items-center gap-1.5 mt-1.5 min-w-0">
+            ${renderPlayerAvatarHtml(pCtx.playerA, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
+            <span class="text-xs font-extrabold text-white/90 truncate">${esc(pCtx.playerA)}</span>
           </div>
         </div>
 
         <div class="min-w-0 text-right">
           <div class="flex items-baseline justify-end gap-1.5">
-            <span class="text-[10.5px] font-extrabold text-white/65 tabular-nums">${esc(rightValDisp)}</span>
-            <span class="font-display text-2xl sm:text-3xl font-extrabold tabular-nums leading-none" style="color:${wave.mainColorB}; text-shadow: 0 0 18px ${wave.mainColorB}80;">
+            <span class="text-[11px] font-extrabold text-white/65 tabular-nums">${esc(rightValDisp)}</span>
+            <span class="font-display text-2xl sm:text-3xl font-extrabold tabular-nums leading-none" style="color:${wave.mainColorB}; text-shadow: 0 0 20px ${wave.glowColorB}99;">
               ${wave.rightPct}<span class="text-sm font-bold opacity-80">%</span>
             </span>
           </div>
-          <div class="flex items-center justify-end gap-1.5 mt-1 min-w-0">
-            <span class="text-[11px] font-extrabold text-white/85 truncate">${esc(pCtx.playerB)}</span>
-            ${renderPlayerAvatarHtml(pCtx.playerB, 'w-4 h-4 text-[7.5px] ring-1 ring-white/25')}
+          <div class="flex items-center justify-end gap-1.5 mt-1.5 min-w-0">
+            <span class="text-xs font-extrabold text-white/90 truncate">${esc(pCtx.playerB)}</span>
+            ${renderPlayerAvatarHtml(pCtx.playerB, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
           </div>
         </div>
       </div>
 
-      <!-- Escenario SVG de la Onda Neón -->
-      <div class="vs-wave-stage relative z-10 mt-1">
-        <svg class="w-full h-auto block overflow-visible" viewBox="0 0 360 94" role="img" aria-label="Gráfica Onda Neón del duelo">
-          <!-- Pista base oscura -->
-          <path d="${fullTrackD}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+      <!-- Escenario SVG de la Onda Neón Continua (1 solo tubo fluido de oscuro a claro) -->
+      <div class="vs-wave-stage relative z-10 mt-1.5">
+        <svg class="w-full h-auto block overflow-visible vs-wave-svg" viewBox="0 0 360 98" role="img" aria-label="Gráfica Onda Neón del duelo">
+          <defs>
+            <linearGradient id="${gradUid}" x1="10" y1="0" x2="350" y2="0" gradientUnits="userSpaceOnUse">
+              ${gradStopsHtml}
+            </linearGradient>
+          </defs>
 
-          <!-- Línea vertical central de mayoría (50%) -->
-          <line x1="${midPt.x}" y1="6" x2="${midPt.x}" y2="80" stroke="rgba(255,255,255,0.34)" stroke-width="1.2" stroke-dasharray="2.5 2.5" />
-          <circle cx="${midPt.x}" cy="${midPt.y}" r="2.2" fill="rgba(255,255,255,0.55)" />
-          <text x="${midPt.x + 5}" y="86" fill="rgba(255,255,255,0.62)" font-size="8.5" font-weight="800" font-family="Plus Jakarta Sans, Inter, sans-serif">${esc(wave.majorityVal)}</text>
+          <!-- Línea vertical central de mayoría (50% / N victorias) perfectamente centrada -->
+          <line x1="${midPt.x}" y1="6" x2="${midPt.x}" y2="76" stroke="rgba(255,255,255,0.34)" stroke-width="1.2" stroke-dasharray="2.5 2.5" />
+          <line x1="${midPt.x - 4}" y1="6" x2="${midPt.x + 4}" y2="6" stroke="rgba(255,255,255,0.28)" stroke-width="1.1" stroke-linecap="round" />
+          <text x="${midPt.x}" y="91" text-anchor="middle" fill="rgba(255,255,255,0.72)" font-size="9.5" font-weight="800" font-family="Plus Jakarta Sans, Inter, sans-serif" letter-spacing="0.02em">${esc(wave.majorityVal)}</text>
 
-          <!-- Tramos neón luminosos (4 capas por tramo) -->
-          ${wave.allWaveSegments.map(renderWaveSegmentSvg).join('')}
+          <!-- Tubo neón continuo completo (se atenúa suavemente al aislar un bloque) -->
+          <g class="vs-wave-tube-base" style="opacity:${hasFocus ? 0.22 : 1};">
+            <path d="${VS_WAVE_FULL_CUBIC_D}" fill="none" stroke="url(#${gradUid})" stroke-width="16" stroke-opacity="0.16" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="${VS_WAVE_FULL_CUBIC_D}" fill="none" stroke="url(#${gradUid})" stroke-width="9.5" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="${VS_WAVE_FULL_CUBIC_D}" fill="none" stroke="url(#${gradUid})" stroke-width="4.6" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="${VS_WAVE_FULL_CUBIC_D}" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-opacity="0.62" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
 
-          <!-- Punto de choque brillante en la frontera exacta entre A y B -->
+          <!-- Resaltado luminoso del tramo aislado al tocar -->
+          ${hasFocus && focusedPathD ? `
+            <g class="vs-wave-focus-glow pointer-events-none">
+              <path d="${focusedPathD}" fill="none" stroke="${focusedSeg.color}" stroke-width="19" stroke-opacity="0.22" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="${focusedPathD}" fill="none" stroke="${focusedSeg.color}" stroke-width="12" stroke-opacity="0.45" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="${focusedPathD}" fill="none" stroke="${focusedSeg.color}" stroke-width="5.6" stroke-opacity="1" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="${focusedPathD}" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-opacity="0.86" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+          ` : ''}
+
+          <!-- Punto de choque brillante en la frontera exacta entre ambos jugadores -->
           ${frontierPt ? `
-            <g class="pointer-events-none">
-              <circle cx="${frontierPt.x}" cy="${frontierPt.y}" r="7.5" fill="#FFFFFF" fill-opacity="0.18" />
+            <g class="pointer-events-none" style="opacity:${hasFocus ? 0.45 : 1};">
+              <circle cx="${frontierPt.x}" cy="${frontierPt.y}" r="8" fill="#FFFFFF" fill-opacity="0.16" />
               <circle cx="${frontierPt.x}" cy="${frontierPt.y}" r="3.6" fill="#FFFFFF" fill-opacity="0.96" />
             </g>
           ` : ''}
+
+          <!-- Áreas táctiles invisibles sobre la curva para aislar cualquier bloque al toque -->
+          ${wave.allWaveSegments.map((seg) => {
+            const hitD = buildVsWaveSubpath(seg.startPct, seg.endPct);
+            return hitD
+              ? `<path d="${hitD}" fill="none" stroke="transparent" stroke-width="22" stroke-linecap="round" style="cursor:pointer;" data-action="select-vs-wave-seg" data-seg-id="${esc(seg.id)}" />`
+              : '';
+          }).join('')}
         </svg>
       </div>
 
-      <!-- Lectura interactiva al tocar una fila o tramo -->
+      <!-- Lectura interactiva limpia (sin cortes) -->
       ${focusedSeg ? `
         <button type="button" data-action="select-vs-wave-seg" data-seg-id="${esc(focusedSeg.id)}"
           class="vs-wave-focus-bar btn-tap relative z-10 mt-1 mb-2.5" style="--seg-col:${focusedSeg.color};">
-          <span class="flex items-center gap-2 min-w-0">
-            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${focusedSeg.color}; box-shadow: 0 0 8px ${focusedSeg.color};"></span>
-            <span class="text-[11px] font-bold text-white truncate">${esc(focusedSeg.detail)}</span>
+          <span class="flex items-start gap-2 min-w-0 flex-1">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0 mt-1" style="background:${focusedSeg.color}; box-shadow: 0 0 8px ${focusedSeg.color};"></span>
+            <span class="min-w-0 flex-1 leading-snug">
+              <span class="block text-[11px] font-extrabold text-white">${esc(focusedSeg.focusTitle)}</span>
+              <span class="block text-[10.5px] font-semibold mt-0.5" style="color:${focusedSeg.textColor};">${esc(focusedSeg.focusStat)}</span>
+            </span>
           </span>
-          <span class="text-[10px] font-extrabold text-white/55 shrink-0 ml-2">✕</span>
+          <span class="w-5 h-5 rounded-full bg-white/10 inline-flex items-center justify-center text-[10px] font-extrabold text-white/70 shrink-0">✕</span>
         </button>
       ` : `
-        <div class="text-center text-[10px] font-medium text-white/45 mb-2 relative z-10 truncate">
-          ${esc(wave.caption)} · toca un tramo o fila para aislarlo
+        <div class="text-center text-[10.5px] font-medium text-white/50 mt-0.5 mb-2.5 relative z-10 leading-snug">
+          ${esc(wave.caption)}
         </div>
       `}
 
-      <!-- Dos columnas enfrentadas (mismos tonos neón que la onda) -->
+      <!-- Dos columnas enfrentadas sincronizadas con el degradado oscuro → claro -->
       <div class="vs-wave-cols grid grid-cols-2 gap-2.5 pt-2.5 border-t border-white/10 relative z-10">
         <div class="min-w-0 pr-0.5">
           ${renderColumnRows(wave.leftSegments, pCtx.playerA)}
@@ -3759,7 +3844,7 @@ function renderVsDuelCardHtml(vs, pCtx, gameObj, subset = null) {
             ${gameIconSvg(onlyCoop ? 'mind' : 'sword', 'w-3 h-3 text-amber-300 shrink-0')}
             <span>${onlyCoop ? 'En Equipo' : 'Cara a Cara'}</span>
           </span>
-          ${gameObj ? `<span class="text-[11px] font-bold text-white/80 truncate">${esc(gameObj.name)}</span>` : ''}
+          ${gameObj ? `<span class="text-[11px] font-bold text-white/80 truncate">${esc(getCompactGameName(gameObj))}</span>` : ''}
         </div>
         <span class="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10.5px] font-bold text-white/80 tabular-nums shrink-0">
           ${vs.sharedPlays} ${vs.sharedPlays === 1 ? 'partida' : 'partidas'}

@@ -299,7 +299,7 @@ function buildSelectedDayDetailHtml(iso, subset) {
             <div class="hairline-row flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${g.color};"></span>
-                <span class="text-xs font-extrabold text-ink dark:text-white leading-tight">${esc(m.gameName)}</span>
+                <span class="text-xs font-extrabold text-ink dark:text-white leading-tight">${esc(getCompactGameNameById(m.gameId, m.gameName))}</span>
               </div>
               <div class="flex items-center gap-1.5 text-[11px] text-inkMuted dark:text-white/65 tabular-nums">
                 ${m.winnerLabel ? `<span class="font-bold text-ink dark:text-white/85">★ ${esc(m.winnerLabel)}</span>` : ''}
@@ -546,7 +546,7 @@ function buildShelfDustInnerHtml() {
               ${gameIconSvg(item.game.icon, 'w-4 h-4')}
             </span>
             <div class="min-w-0">
-              <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(item.game.name)}</div>
+              <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(getCompactGameName(item.game))}</div>
               <div class="mt-0.5 flex items-center gap-1.5 flex-wrap tabular-nums">
                 <span class="dust-pill ${pillTone}" ${raterDetails ? `title="Media del grupo: ${esc(raterDetails)}"` : ''}>${esc(pillText)}</span>
                 ${item.days !== null ? `<span class="text-[10.5px] font-semibold text-inkMuted dark:text-white/50">${item.plays} ${item.plays === 1 ? 'partida' : 'partidas'}</span>` : ''}
@@ -1432,7 +1432,7 @@ function renderStatsTab() {
               class="btn-tap shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1.5 ${active ? 'text-white border-transparent shadow-xs' : 'pill-chip text-ink dark:text-white/80'}"
               style="${active ? `background:${g.color};` : ''}">
               <span class="w-2 h-2 rounded-full" style="background:${active ? '#fff' : g.color}"></span>
-              <span>${esc(g.name)}</span>
+              <span>${esc(getCompactGameName(g))}</span>
             </button>
           `;
         }).join('')}
@@ -1494,7 +1494,7 @@ function renderStatsTab() {
     const leader = podiumPool[0] || viewRating.players[0] || null;
     const runnerUp = podiumPool[1] || null;
     const highlightKeys = pCtx.allowedKeys || null;
-    const scopeLabel = selectedGameObj ? `En ${selectedGameObj.name}` : 'Toda la ludoteca';
+    const scopeLabel = selectedGameObj ? `En ${getCompactGameName(selectedGameObj)}` : 'Toda la ludoteca';
 
     // Tira de selector de Temporadas (Histórico | T4 2026 | T3 2026 ... + Palmarés)
     const seasonBarHtml = seasonsEngine.seasonsDesc.length > 0 ? `
@@ -1611,7 +1611,7 @@ function renderStatsTab() {
       ? (activeSeasonObj.isClosed ? `${activeSeasonObj.label} · Finalizada` : `${activeSeasonObj.label} · En curso`)
       : 'Liga · Histórico';
     const heroScopeSubtitle = isSeasonalView
-      ? `${activeSeasonObj.rangeLabel}${selectedGameObj ? ` · ${selectedGameObj.name}` : ''}`
+      ? `${activeSeasonObj.rangeLabel}${selectedGameObj ? ` · ${getCompactGameName(selectedGameObj)}` : ''}`
       : scopeLabel;
 
     const closedChampStrip = isSeasonalView && activeSeasonObj.isClosed && activeSeasonObj.champion ? `
@@ -1990,7 +1990,7 @@ function renderStatsTab() {
             style="background: linear-gradient(135deg, ${sec.game.color}, ${sec.game.color2 || sec.game.color});">
             ${gameIconSvg(sec.game.icon, 'w-4 h-4')}
           </div>
-          <h3 class="font-display text-xs font-extrabold uppercase tracking-[0.1em] text-ink dark:text-white truncate">${esc(sec.game.name)}</h3>
+          <h3 class="font-display text-xs font-extrabold uppercase tracking-[0.1em] text-ink dark:text-white truncate">${esc(getCompactGameName(sec.game))}</h3>
           <span class="trophy-section-line"></span>
           <span class="px-2 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-[10.5px] font-bold text-inkMuted dark:text-white/60 shrink-0 tabular-nums">${sec.playCount}p</span>
         </div>
@@ -2059,7 +2059,8 @@ function renderStatsTab() {
         }
         if (wonMatch) {
           st.compWins += 1;
-          st.winsByGame[m.gameName] = (st.winsByGame[m.gameName] || 0) + 1;
+          const gnShort = getCompactGameNameById(m.gameId, m.gameName);
+          st.winsByGame[gnShort] = (st.winsByGame[gnShort] || 0) + 1;
         }
       }
 
@@ -2075,7 +2076,8 @@ function renderStatsTab() {
           if (isLowestWinsFilter ? sc < st.bestScore : sc > st.bestScore) st.bestScore = sc;
         }
       }
-      st.byGame[m.gameName] = (st.byGame[m.gameName] || 0) + 1;
+      const gnShort2 = getCompactGameNameById(m.gameId, m.gameName);
+      st.byGame[gnShort2] = (st.byGame[gnShort2] || 0) + 1;
     });
   });
 
@@ -2118,7 +2120,7 @@ function renderStatsTab() {
       if (p.score !== null && p.score !== undefined && !isNaN(p.score)) {
         const sc = Number(p.score);
         if (!recordEntry || (isLowestWinsFilter ? sc < recordEntry.score : sc > recordEntry.score)) {
-          recordEntry = { score: sc, player: p.name, game: m.gameName, date: m.date, createdAtMs: m.createdAtMs, isSpecial: false };
+          recordEntry = { score: sc, player: p.name, game: getCompactGameNameById(m.gameId, m.gameName), date: m.date, createdAtMs: m.createdAtMs, isSpecial: false };
         }
       }
     });
@@ -2389,7 +2391,7 @@ function renderStatsTab() {
                   <div class="flex items-center justify-between gap-2 text-xs">
                     <div class="flex items-center gap-2 min-w-0">
                       <span class="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs" style="background:${item.game.color}"></span>
-                      <span class="font-bold text-ink dark:text-white truncate">${esc(item.game.name)}</span>
+                      <span class="font-bold text-ink dark:text-white truncate">${esc(getCompactGameName(item.game))}</span>
                     </div>
                     <span class="text-inkMuted dark:text-white/60 font-semibold tabular-nums shrink-0">
                       ${uiState.statsDonutMode === 'hours' ? `${item.hours} h` : `${item.count} (${item.pct}%)`}
@@ -2559,7 +2561,7 @@ function renderStatsTab() {
                     ${gameIconSvg(gb.game.icon, 'w-3.5 h-3.5')}
                   </span>
                   <div class="min-w-0">
-                    <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(gb.game.name)}${gb.game.lowestWins ? ' <span class="text-[10px] font-semibold text-inkMuted">(menor gana)</span>' : ''}</div>
+                    <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(getCompactGameName(gb.game))}${gb.game.lowestWins ? ' <span class="text-[10px] font-semibold text-inkMuted">(menor gana)</span>' : ''}</div>
                     <div class="text-[10px] font-semibold text-inkMuted dark:text-white/55 tabular-nums">
                       ${gb.lastThree.length === 1 ? 'Última partida' : `Últimas ${gb.lastThree.length} partidas`} · Últ. ganador: <strong class="text-ink dark:text-white/85">${esc(latest.winnerLabel || '—')}</strong>
                     </div>
@@ -2760,7 +2762,7 @@ function renderStatsTab() {
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-400/18 border border-amber-300/35 text-[10px] font-extrabold uppercase tracking-widest text-amber-200 shrink-0">
               <span>Perfil en mesa</span>
             </span>
-            ${selectedGameObj ? `<span class="text-[11px] font-bold text-white/80 truncate">${esc(selectedGameObj.name)}</span>` : ''}
+            ${selectedGameObj ? `<span class="text-[11px] font-bold text-white/80 truncate">${esc(getCompactGameName(selectedGameObj))}</span>` : ''}
           </div>
           ${gamerRankData ? `
             <button type="button" data-action="open-gamer-ranks"
@@ -2867,7 +2869,7 @@ function renderStatsTab() {
     })();
     const leftFooterText = selectedGameObj
       ? (subset[0] ? `Última: ${esc(formatDisplayDate(subset[0].date, subset[0].createdAtMs))}` : `${leaderboard.length} ${leaderboard.length === 1 ? 'jugador' : 'jugadores'}`)
-      : (topPlayed ? `Top: <strong class="text-white">${esc(topPlayed.game.name)}</strong> (${topPlayed.count})` : `${playedGameIds.length} ${playedGameIds.length === 1 ? 'juego jugado' : 'juegos jugados'}`);
+      : (topPlayed ? `Top: <strong class="text-white">${esc(getCompactGameName(topPlayed.game))}</strong> (${topPlayed.count})` : `${playedGameIds.length} ${playedGameIds.length === 1 ? 'juego jugado' : 'juegos jugados'}`);
     const rightFooterText = selectedGameObj
       ? (leaderOwnRecord || `${totalHours}h en mesa`)
       : (recordEntry ? (recordEntry.isSpecial ? `Récord: ${recordEntry.display}` : `Récord: ${recordEntry.score} pts`) : `${totalHours}h en mesa`);
@@ -2935,7 +2937,7 @@ function renderStatsTab() {
               ${selectedGameObj ? gameIconSvg(selectedGameObj.icon, 'w-3 h-3 text-amber-300 shrink-0') : gameIconSvg('crown', 'w-3 h-3 text-amber-300 shrink-0')}
               <span>${selectedGameObj ? 'Ficha en mesa' : 'Resumen General'}</span>
             </span>
-            ${selectedGameObj ? `<span class="text-[11px] font-bold text-white/85 truncate">${esc(selectedGameObj.name)}</span>` : ''}
+            ${selectedGameObj ? `<span class="text-[11px] font-bold text-white/85 truncate">${esc(getCompactGameName(selectedGameObj))}</span>` : ''}
           </div>
           ${gamerRankData ? `
             <button type="button" data-action="open-gamer-ranks"
@@ -3137,7 +3139,7 @@ function mountStatsCharts({ sortedGamesData, chronologicalScored, recentPointsGa
         if (selectedDonutIdx >= 0) {
           const it = sortedGamesData[selectedDonutIdx];
           centerValEl.textContent = isHours ? `${it.hours}h` : `${it.pct}%`;
-          centerLblEl.textContent = it.game.name;
+          centerLblEl.textContent = getCompactGameName(it.game);
           if (centerSubEl) {
             centerSubEl.textContent = isHours
               ? `${it.count} ${it.count === 1 ? 'partida' : 'partidas'} · ${it.pct}%`

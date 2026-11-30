@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v5.4';
+const APP_VERSION = 'v5.4.1';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -1104,11 +1104,34 @@ const COMPACT_GAME_NAMES = {
   ttr_europa: 'Ticket to Ride',
 };
 
+function shortenLongGameTitle(rawName) {
+  const s = String(rawName || '').trim();
+  if (!s) return '';
+  if (/^lord of the rings\s*:/i.test(s)) {
+    const rest = s.replace(/^lord of the rings\s*:\s*/i, '').trim();
+    if (/^battle/i.test(rest)) return 'LOTR: Battle';
+    if (/^duel/i.test(rest)) return 'LOTR: Duel';
+    return `LOTR: ${rest}`;
+  }
+  if (/^ticket to ride\s*:/i.test(s)) {
+    return 'Ticket to Ride';
+  }
+  return s;
+}
+
 function getCompactGameName(g) {
   if (!g) return '';
+  if (typeof g === 'string') return shortenLongGameTitle(g);
   if (g.shortName && String(g.shortName).trim()) return String(g.shortName).trim();
-  if (COMPACT_GAME_NAMES[g.id]) return COMPACT_GAME_NAMES[g.id];
-  return String(g.name || '');
+  if (g.id && COMPACT_GAME_NAMES[g.id]) return COMPACT_GAME_NAMES[g.id];
+  return shortenLongGameTitle(g.name || '');
+}
+
+function getCompactGameNameById(gameId, fallbackName = '') {
+  if (gameId && COMPACT_GAME_NAMES[gameId]) return COMPACT_GAME_NAMES[gameId];
+  const g = gameId ? games.find((x) => x.id === gameId) : null;
+  if (g) return getCompactGameName(g);
+  return shortenLongGameTitle(fallbackName || gameId || '');
 }
 
 function gameIconSvg(iconName, cls = 'w-5 h-5') {

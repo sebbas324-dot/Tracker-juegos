@@ -257,7 +257,7 @@ function openVeladaEditorModal(existingVeladaId = null) {
             </span>
             <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${g.color};"></span>
             <div class="min-w-0">
-              <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(m.gameName)}</div>
+              <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(getCompactGameNameById(m.gameId, m.gameName))}</div>
               <div class="text-[10px] text-inkMuted dark:text-white/55 truncate tabular-nums">
                 ${esc(formatDisplayDate(m.date, m.createdAtMs))}${pNames ? ` · ${esc(pNames)}` : ''}
               </div>
@@ -623,7 +623,7 @@ function buildHistoryDynamicHtml() {
             class="btn-tap shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1.5 ${active ? 'text-white border-transparent shadow-xs' : 'pill-chip text-ink dark:text-white/80'}"
             style="${active ? `background:${g.color};` : ''}">
             <span class="w-2 h-2 rounded-full" style="background:${active ? '#fff' : g.color}"></span>
-            <span>${esc(g.name)}</span>
+            <span>${esc(getCompactGameName(g))}</span>
           </button>
         `;
       }).join('')}
@@ -760,7 +760,7 @@ function buildHistoryDynamicHtml() {
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 min-w-0">
                     ${me?.winner ? `<svg class="w-3.5 h-3.5 text-goldBrand shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17 5 7l5 4 2-6 2 6 5-4 2 10H3Z"/></svg>` : ''}
-                    <span class="text-xs sm:text-sm font-extrabold text-ink dark:text-white truncate">${esc(m.gameName)}</span>
+                    <span class="text-xs sm:text-sm font-extrabold text-ink dark:text-white truncate">${esc(getCompactGameNameById(m.gameId, m.gameName))}</span>
                     ${me?.score !== null && me?.score !== undefined ? `<span class="text-[11px] font-extrabold text-emeraldBrand dark:text-emerald-400 tabular-nums shrink-0">${me.score} pts</span>` : ''}
                     ${m.pendingSync ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[9px] font-extrabold uppercase shrink-0">Pend.</span>` : ''}
                   </div>

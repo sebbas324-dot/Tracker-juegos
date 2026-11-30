@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v55 (v5.4: Onda Neón Interactiva en Cara a Cara VS)
-const CACHE_NAME = 'ludoteca-offline-v55';
+  return `// Ludoteca — Service Worker Offline v56 (v5.4.1: Onda Neón Continua + Nombres Compactos + Pulido CSS)
+const CACHE_NAME = 'ludoteca-offline-v56';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1228,6 +1228,17 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v5.4.1',
+    date: 'Nov 2026',
+    headline: 'Onda Neón continua con degradado real, nombres compactos y pulido visual total',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Tubo neón 100 % continuo (de oscuro a claro)', desc: 'Se eliminan los cortes entre segmentos en la Onda Neón: ahora fluye en una sola curva luminosa con degradado progresivo desde el bloque más prominente (tono profundo) hacia los menores (más claros), con la cifra del 50 %/mayoría centrada en su línea punteada.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Cero textos cortados y avatares nítidos en VS', desc: 'Cabecera adaptativa para juegos concretos, barra de foco a dos líneas con el dato completo y avatares del Cara a Cara ajustados al píxel.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Nombres compactos donde hace falta', desc: 'Los títulos largos (LOTR: Duel, LOTR: Battle, Ticket to Ride) se acortan automáticamente en carruseles, chips de filtro, Polvo en la estantería, Donut e Insignias, manteniendo el título completo en Ludoteca y tarjetas principales.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Ajuste global de marcas de agua y mini-avatares', desc: 'Se corrigen las últimas 7 utilidades CSS pendientes (marcas de agua en portadas, anillos de insignias y mini-avatares de Palmarés).' },
+    ],
+  },
   {
     version: 'v5.4',
     date: 'Nov 2026',

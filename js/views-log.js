@@ -262,7 +262,7 @@ function renderLogTab() {
           </div>
         </div>
         <div class="relative z-10 min-h-[2.4em] flex items-end">
-          <div class="font-display text-[11.5px] font-extrabold leading-tight line-clamp-2">${esc(g.name)}</div>
+          <div class="font-display text-[11.5px] font-extrabold leading-tight line-clamp-2">${esc(getCompactGameName(g))}</div>
         </div>
       </button>
     `;
@@ -847,7 +847,7 @@ function updateLogCarouselOnly() {
           </div>
         </div>
         <div class="relative z-10 min-h-[2.4em] flex items-end">
-          <div class="font-display text-[11.5px] font-extrabold leading-tight line-clamp-2">${esc(g.name)}</div>
+          <div class="font-display text-[11.5px] font-extrabold leading-tight line-clamp-2">${esc(getCompactGameName(g))}</div>
         </div>
       </button>
     `;

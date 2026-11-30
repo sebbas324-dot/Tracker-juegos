@@ -212,7 +212,7 @@ function renderTableToolsModal() {
                   ${gameIconSvg(c.icon, 'w-4 h-4')}
                 </span>
                 <div class="min-w-0 flex-1">
-                  <div class="text-xs font-extrabold text-ink dark:text-white truncate">${isGameFavoriteFor(c) ? '★ ' : ''}${esc(c.name)}</div>
+                  <div class="text-xs font-extrabold text-ink dark:text-white truncate">${isGameFavoriteFor(c) ? '★ ' : ''}${esc(getCompactGameName(c))}</div>
                   <div class="text-[10px] text-inkMuted dark:text-white/55 truncate">${c.defaultDuration || 30} min · ${formatDustyLabel(getDaysSinceLastPlay(c.id))}</div>
                 </div>
               </button>
