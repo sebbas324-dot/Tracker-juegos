@@ -5386,7 +5386,8 @@ html.dark .dark\:text-amber-300\/65 { color: rgba(252, 211, 77, 0.65); }
 .header-title-row {
   display: inline-flex;
   align-items: center;
-  gap: 0.48rem;
+  gap: 0.46rem;
+  padding-top: 3px;
   min-width: 0;
 }
 .header-title-text {
@@ -5400,17 +5401,18 @@ html.dark .dark\:text-amber-300\/65 { color: rgba(252, 211, 77, 0.65); }
   text-shadow: none !important;
 }
 .brand-wordmark-svg {
-  height: 20px;
+  height: 19px;
   width: auto;
   display: block;
   flex-shrink: 0;
+  shape-rendering: geometricPrecision;
 }
 .header-version-glass {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 19px;
-  padding: 0 0.48rem;
+  height: 18px;
+  padding: 0 0.46rem;
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.04) 100%);
   border: 1px solid rgba(255, 255, 255, 0.19);
@@ -5423,6 +5425,7 @@ html.dark .dark\:text-amber-300\/65 { color: rgba(252, 211, 77, 0.65); }
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
+  -webkit-font-smoothing: antialiased;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 .header-version-glass:hover {
@@ -5431,11 +5434,11 @@ html.dark .dark\:text-amber-300\/65 { color: rgba(252, 211, 77, 0.65); }
   color: #FFFFFF;
 }
 #header-subtitle {
-  margin-top: 3px !important;
+  margin-top: 1px !important;
   font-size: 11px !important;
   font-weight: 500 !important;
   letter-spacing: 0.005em !important;
-  color: rgba(255, 255, 255, 0.60) !important;
+  color: rgba(255, 255, 255, 0.62) !important;
 }
 .w-\[22px\] { width: 22px; }
 .h-\[22px\] { height: 22px; }

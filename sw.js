@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v65 (v6.0: Wordmark Vectorial Ludoteca y Cápsula de Cristal Neutro)
-const CACHE_NAME = 'ludoteca-offline-v65';
+// Ludoteca — Service Worker Offline v66 (v6.0: Ajuste Vertical y Nitidez de Cabecera)
+const CACHE_NAME = 'ludoteca-offline-v66';
 const PRECACHE_URLS = [
   './',
   './index.html',
