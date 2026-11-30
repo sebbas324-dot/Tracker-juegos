@@ -2772,13 +2772,24 @@ html.dark .form-dots-pill {
 }
 
 .hero-pager-bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: 0.5rem;
   margin-top: 0.72rem;
   padding-top: 0.58rem;
   border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+.hero-pager-side {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.hero-pager-side.is-left {
+  justify-content: flex-start;
+}
+.hero-pager-side.is-right {
+  justify-content: flex-end;
 }
 .hero-pager-btn {
   display: inline-flex;
@@ -4374,4 +4385,191 @@ html.dark .gamer-tier-row.is-current {
 .vs-wave-focus-bar {
   align-items: center;
   padding: 0.46rem 0.68rem;
+}
+
+/* === Ludoteca v5.5 — Onda Espejo, Dial Giratorio SVG y Filtro 1-Toque / Arena VS === */
+.vs-wave-row.is-right {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+.flex-row-reverse { flex-direction: row-reverse; }
+.tracking-wide { letter-spacing: 0.025em; }
+.max-w-\[106px\] { max-width: 106px; }
+.max-w-\[108px\] { max-width: 108px; }
+.text-black\/\[0\.04\] { color: rgba(0, 0, 0, 0.04); }
+.text-black\/\[0\.05\] { color: rgba(0, 0, 0, 0.05); }
+html.dark .dark\:text-white\/\[0\.05\] { color: rgba(255, 255, 255, 0.05); }
+html.dark .dark\:text-white\/\[0\.07\] { color: rgba(255, 255, 255, 0.07); }
+.bg-white\/80 { background-color: rgba(255, 255, 255, 0.8); }
+.ring-white\/50 { --tw-ring-color: rgba(255, 255, 255, 0.5); }
+.border-black\/15 { border-color: rgba(0, 0, 0, 0.15); }
+.hover\:bg-white\/22:hover { background-color: rgba(255, 255, 255, 0.22); }
+html.dark .dark\:ring-\[\#1A2622\] { --tw-ring-color: #1A2622; }
+
+/* Tira rápida de jugadores + botón VS */
+.profile-chip.is-vs-member {
+  border-color: rgba(212, 138, 23, 0.45);
+  box-shadow: 0 0 0 1px rgba(212, 138, 23, 0.20), 0 2px 6px -2px rgba(212, 138, 23, 0.22);
+}
+.stats-vs-pill {
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  padding: 0 0.68rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #10251E 0%, #1F5B42 54%, #9A5B0B 100%);
+  border: 1px solid rgba(252, 211, 77, 0.38);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 4px 12px -4px rgba(16, 37, 30, 0.46);
+}
+.stats-vs-pill.is-active {
+  padding: 0 0.56rem 0 0.32rem;
+  border-color: rgba(252, 211, 77, 0.52);
+}
+
+/* Modal Arena VS */
+.vs-rivalry-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.56rem 0.72rem;
+  border-radius: 1rem;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(20, 36, 30, 0.085);
+  box-shadow: 0 2px 6px -3px rgba(18, 36, 30, 0.08);
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+}
+.vs-rivalry-card:hover {
+  border-color: rgba(34, 117, 84, 0.40);
+}
+.vs-rivalry-card.is-active {
+  background: linear-gradient(95deg, rgba(34, 117, 84, 0.10) 0%, rgba(254, 243, 199, 0.45) 100%);
+  border-color: rgba(34, 117, 84, 0.42);
+}
+html.dark .vs-rivalry-card {
+  background-color: #1A2622;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+html.dark .vs-rivalry-card.is-active {
+  background: linear-gradient(95deg, rgba(52, 211, 153, 0.14) 0%, rgba(245, 158, 11, 0.10) 100%);
+  border-color: rgba(52, 211, 153, 0.38);
+}
+.vs-arena-picker {
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 14px 28px -14px rgba(0, 0, 0, 0.65);
+}
+.vs-arena-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.68rem 0.5rem;
+  border-radius: 1.05rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid rgba(255, 255, 255, 0.10);
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+.vs-arena-slot.is-selected {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--slot-col, #34D399);
+  box-shadow: 0 0 18px -6px var(--slot-col, #34D399);
+}
+
+/* Dial Giratorio SVG (Distribución de tu ludoteca) */
+.donut-dial-stage {
+  position: relative;
+  width: 214px;
+  height: 214px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.donut-dial-svg {
+  touch-action: none;
+  cursor: grab;
+}
+.donut-dial-svg:active {
+  cursor: grabbing;
+}
+.donut-rotator {
+  transform-origin: 120px 120px;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.donut-rotator.is-dragging {
+  transition: none !important;
+}
+.donut-arc {
+  transition: opacity 0.22s ease, filter 0.22s ease;
+}
+.donut-arc.is-active {
+  opacity: 1;
+  filter: drop-shadow(0 0 7px var(--arc-col, rgba(251, 191, 36, 0.55)));
+}
+.donut-arc.is-dimmed {
+  opacity: 0.32;
+}
+.donut-inner-ring {
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+.donut-inner-ring.is-visible {
+  opacity: 1;
+}
+.donut-center-hud {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: 118px;
+  height: 118px;
+  border-radius: 999px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0.35rem;
+  z-index: 5;
+}
+.donut-focus-strip {
+  padding: 0.58rem 0.68rem;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, rgba(244, 240, 232, 0.85) 0%, #FFFFFF 100%);
+  border: 1px solid var(--df-col, rgba(34, 117, 84, 0.32));
+  box-shadow: 0 6px 16px -10px var(--df-col, rgba(16, 37, 30, 0.3));
+}
+html.dark .donut-focus-strip {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, rgba(17, 26, 23, 0.92) 100%);
+  border-color: var(--df-col, rgba(52, 211, 153, 0.35));
+}
+.donut-legend-tile {
+  width: 28px;
+  height: 28px;
+  border-radius: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.donut-legend-row.is-highlighted {
+  background-color: rgba(20, 36, 30, 0.045);
+  border-color: var(--row-col, rgba(212, 138, 23, 0.35));
+  transform: translateX(2px);
+}
+html.dark .donut-legend-row.is-highlighted {
+  background-color: rgba(255, 255, 255, 0.065);
+  border-color: var(--row-col, rgba(251, 191, 36, 0.35));
+}
+
+.gap-4 { gap: 1rem; }
+.text-amber-200\/85 { color: rgba(253, 230, 138, 0.85); }
+@media (min-width: 640px) {
+  .sm\:gap-5 { gap: 1.25rem; }
 }
