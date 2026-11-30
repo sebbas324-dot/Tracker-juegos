@@ -2220,24 +2220,37 @@ function updateStatsDonutPartial() {
 
 
 // =========================================================================
-// MOTOR SVG DE EVOLUCIÓN DE PUNTOS (TARJETA UNIFICADA + VISTA 1 JUEGO — v5.6)
+// MOTOR SVG EDITORIAL DE EVOLUCIÓN DE PUNTOS (CINTA DE VENTAJA + SCRUBBER — v5.7)
 // =========================================================================
 let latestPointsCardCtx = null;
 let latestSingleEvoCtx = null;
 
-// Interpolación cúbica monótona (Fritsch-Carlson): curvas sedosas sin sobrepasos artificiales
-function buildMonotoneSvgCurvePath(pts) {
-  if (!Array.isArray(pts) || pts.length === 0) return '';
+// Spline cúbica monótona (Fritsch-Carlson): devuelve tanto el path SVG como el evaluador exacto y(x)
+function buildMonotoneSpline(pts) {
   const f = (n) => Number(n).toFixed(2);
-  if (pts.length === 1) return `M${f(pts[0].x)},${f(pts[0].y)}`;
-  if (pts.length === 2) {
-    const mx = (pts[0].x + pts[1].x) / 2;
-    return `M${f(pts[0].x)},${f(pts[0].y)} C${f(mx)},${f(pts[0].y)} ${f(mx)},${f(pts[1].y)} ${f(pts[1].x)},${f(pts[1].y)}`;
+  if (!Array.isArray(pts) || pts.length === 0) {
+    return { pathD: '', evalY: () => 0 };
+  }
+  if (pts.length === 1) {
+    return { pathD: `M${f(pts[0].x)},${f(pts[0].y)}`, evalY: () => pts[0].y };
   }
 
   const n = pts.length;
-  const d = [];
   const m = new Array(n).fill(0);
+  if (n === 2) {
+    // Suavizado horizontal suave en los extremos para 2 puntos (sin sobrepasos)
+    const h = Math.max(1e-3, pts[1].x - pts[0].x);
+    const dx = h / 2;
+    const pathD = `M${f(pts[0].x)},${f(pts[0].y)} C${f(pts[0].x + dx)},${f(pts[0].y)} ${f(pts[1].x - dx)},${f(pts[1].y)} ${f(pts[1].x)},${f(pts[1].y)}`;
+    const evalY = (x) => {
+      const t = Math.max(0, Math.min(1, (x - pts[0].x) / h));
+      const u = 1 - t;
+      return u * u * u * pts[0].y + 3 * u * u * t * pts[0].y + 3 * u * t * t * pts[1].y + t * t * t * pts[1].y;
+    };
+    return { pathD, evalY };
+  }
+
+  const d = [];
   for (let i = 0; i < n - 1; i++) {
     const dx = Math.max(1e-3, pts[i + 1].x - pts[i].x);
     d.push((pts[i + 1].y - pts[i].y) / dx);
@@ -2245,11 +2258,7 @@ function buildMonotoneSvgCurvePath(pts) {
   m[0] = d[0];
   m[n - 1] = d[n - 2];
   for (let i = 1; i < n - 1; i++) {
-    if (d[i - 1] * d[i] <= 0) {
-      m[i] = 0;
-    } else {
-      m[i] = (d[i - 1] + d[i]) / 2;
-    }
+    m[i] = (d[i - 1] * d[i] <= 0) ? 0 : (d[i - 1] + d[i]) / 2;
   }
   for (let i = 0; i < n - 1; i++) {
     if (Math.abs(d[i]) < 1e-6) {
@@ -2267,35 +2276,112 @@ function buildMonotoneSvgCurvePath(pts) {
     }
   }
 
-  let path = `M${f(pts[0].x)},${f(pts[0].y)}`;
+  let pathD = `M${f(pts[0].x)},${f(pts[0].y)}`;
   for (let i = 0; i < n - 1; i++) {
     const dx = (pts[i + 1].x - pts[i].x) / 3;
     const cp1x = pts[i].x + dx;
     const cp1y = pts[i].y + m[i] * dx;
     const cp2x = pts[i + 1].x - dx;
     const cp2y = pts[i + 1].y - m[i + 1] * dx;
-    path += ` C${f(cp1x)},${f(cp1y)} ${f(cp2x)},${f(cp2y)} ${f(pts[i + 1].x)},${f(pts[i + 1].y)}`;
+    pathD += ` C${f(cp1x)},${f(cp1y)} ${f(cp2x)},${f(cp2y)} ${f(pts[i + 1].x)},${f(pts[i + 1].y)}`;
   }
-  return path;
+
+  const evalY = (x) => {
+    if (x <= pts[0].x) return pts[0].y;
+    if (x >= pts[n - 1].x) return pts[n - 1].y;
+    let i = 0;
+    while (i < n - 2 && x > pts[i + 1].x) i++;
+    const h = Math.max(1e-3, pts[i + 1].x - pts[i].x);
+    const t = Math.max(0, Math.min(1, (x - pts[i].x) / h));
+    const t2 = t * t;
+    const t3 = t2 * t;
+    const h00 = 2 * t3 - 3 * t2 + 1;
+    const h10 = t3 - 2 * t2 + t;
+    const h01 = -2 * t3 + 3 * t2;
+    const h11 = t3 - t2;
+    return h00 * pts[i].y + h10 * h * m[i] + h01 * pts[i + 1].y + h11 * h * m[i + 1];
+  };
+
+  return { pathD, evalY };
+}
+
+// Cinta de Ventaja (sombrea el espacio exacto entre dos curvas con el color de quien lidera en cada tramo)
+function buildAdvantageRibbonSvgHtml(sA, sB, isLowestWins, isDark) {
+  if (!sA || !sB || sA.pts.length < 2 || sB.pts.length < 2) return '';
+  const xStart = Math.max(sA.pts[0].x, sB.pts[0].x);
+  const xEnd = Math.min(sA.pts[sA.pts.length - 1].x, sB.pts[sB.pts.length - 1].x);
+  if (xEnd - xStart < 2) return '';
+
+  const steps = Math.max(56, Math.round((xEnd - xStart) / 4));
+  const samples = [];
+  for (let k = 0; k <= steps; k++) {
+    const x = xStart + (k / steps) * (xEnd - xStart);
+    const yA = sA.spline.evalY(x);
+    const yB = sB.spline.evalY(x);
+    // En SVG y menor = puntuación mayor; si lowestWins, y mayor = mejor puntuación
+    const lead = isLowestWins ? (yA - yB) : (yB - yA);
+    samples.push({ x, yA, yB, lead });
+  }
+
+  const runs = [];
+  let curRun = null;
+
+  const pushPointToRun = (leader, x, yA, yB) => {
+    if (!curRun || curRun.leader !== leader) {
+      curRun = { leader, pts: [] };
+      runs.push(curRun);
+    }
+    curRun.pts.push({ x, yA, yB });
+  };
+
+  for (let k = 0; k < samples.length; k++) {
+    const s = samples[k];
+    const sign = Math.abs(s.lead) < 0.08 ? 0 : (s.lead > 0 ? 1 : -1);
+    if (k > 0) {
+      const prev = samples[k - 1];
+      const prevSign = Math.abs(prev.lead) < 0.08 ? 0 : (prev.lead > 0 ? 1 : -1);
+      if (prevSign !== 0 && sign !== 0 && prevSign !== sign) {
+        const f = Math.abs(prev.lead) / (Math.abs(prev.lead) + Math.abs(s.lead));
+        const cx = prev.x + f * (s.x - prev.x);
+        const cy = prev.yA + f * (s.yA - prev.yA);
+        if (curRun) curRun.pts.push({ x: cx, yA: cy, yB: cy });
+        curRun = { leader: sign > 0 ? 'A' : 'B', pts: [{ x: cx, yA: cy, yB: cy }] };
+        runs.push(curRun);
+      }
+    }
+    if (sign !== 0) {
+      pushPointToRun(sign > 0 ? 'A' : 'B', s.x, s.yA, s.yB);
+    } else if (curRun) {
+      curRun.pts.push({ x: s.x, yA: s.yA, yB: s.yB });
+    }
+  }
+
+  const f2 = (n) => Number(n).toFixed(2);
+  const fillOp = isDark ? '0.18' : '0.12';
+  return runs.map((run) => {
+    if (run.pts.length < 2) return '';
+    const color = run.leader === 'A' ? sA.plotColor : sB.plotColor;
+    const fwd = run.pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${f2(p.x)},${f2(p.yA)}`).join(' ');
+    const bwd = [...run.pts].reverse().map((p) => `L${f2(p.x)},${f2(p.yB)}`).join(' ');
+    return `<path d="${fwd} ${bwd} Z" fill="${color}" fill-opacity="${fillOp}" />`;
+  }).join('');
 }
 
 // Solucionador de colisiones verticales para etiquetas de puntuación por columna
-function solveColumnLabelY(entries, yMinBound, yMaxBound, minGap = 13.5) {
+function solveColumnLabelY(entries, yMinBound, yMaxBound, minGap = 14) {
   if (!entries || entries.length === 0) return [];
   const sorted = [...entries].sort((a, b) => a.y - b.y);
   const placed = sorted.map((it, idx) => {
     const isBottom = sorted.length > 1 && idx === sorted.length - 1;
-    const preferred = isBottom ? (it.y + 15) : (it.y - 10);
+    const preferred = isBottom ? (it.y + 15.5) : (it.y - 10.5);
     return { ...it, labelY: Math.max(yMinBound, Math.min(yMaxBound, preferred)) };
   });
 
-  // Empuja hacia abajo si colisionan
   for (let i = 1; i < placed.length; i++) {
     if (placed[i].labelY - placed[i - 1].labelY < minGap) {
       placed[i].labelY = placed[i - 1].labelY + minGap;
     }
   }
-  // Si el último se salió del borde inferior, reajusta hacia arriba
   if (placed.length > 0 && placed[placed.length - 1].labelY > yMaxBound) {
     placed[placed.length - 1].labelY = yMaxBound;
     for (let i = placed.length - 2; i >= 0; i--) {
@@ -2341,7 +2427,7 @@ function computeScoredGamesBuckets(subset, pCtx, mode = 'recent', maxMatchesPerG
   return buckets.slice(0, 3);
 }
 
-function buildInteractiveScoreStageHtml({
+function buildEditorialScoreContentHtml({
   game,
   matches,
   allGameMatches,
@@ -2349,15 +2435,15 @@ function buildInteractiveScoreStageHtml({
   scope = 'unified',
   focusPlayerKey = '',
   selectedMatchIdx = -1,
-  animCls = '',
   showVerTodo = true,
-  pagerHtml = '',
-  swipeDeckLen = 1,
+  animCls = '',
 }) {
   if (!game || !Array.isArray(matches) || matches.length === 0) return '';
 
+  const isDark = document.documentElement.classList.contains('dark');
   const isLowestWins = Boolean(game.lowestWins);
   const allowedKeys = pCtx?.allowedKeys || null;
+  const gCol = game.color || '#227554';
 
   // Jugadores que realmente puntuaron en estas partidas
   let playerList = [];
@@ -2399,67 +2485,34 @@ function buildInteractiveScoreStageHtml({
     ? selectedMatchIdx
     : (matches.length - 1);
 
-  const gCol = game.color || '#227554';
-  const stageBg = `radial-gradient(ellipse 68% 58% at 88% 10%, ${gCol}38 0%, transparent 66%), radial-gradient(ellipse 56% 52% at 10% 94%, ${gCol}20 0%, transparent 62%), linear-gradient(158deg, #09100E 0%, #0E1714 55%, #090E0D 100%)`;
-
-  // Cabecera interior del escenario
-  const stageHeaderHtml = `
-    <div class="flex items-center justify-between gap-2 relative z-10">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="w-7 h-7 rounded-xl flex items-center justify-center text-white shrink-0 shadow-xs"
-          style="background: linear-gradient(135deg, ${gCol}, ${game.color2 || gCol});">
-          ${gameIconSvg(game.icon, 'w-3.5 h-3.5')}
+  // Meta-tira limpia (sin repetir nombre del juego ni chocar con el SVG)
+  const metaStripHtml = `
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 flex-wrap min-w-0">
+        <span class="text-[11px] font-bold text-inkMuted dark:text-white/55 tabular-nums">
+          ${matches.length === 1 ? '1 partida puntuada' : `Últimas ${matches.length} de ${(allGameMatches || matches).length}p`}
         </span>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <span class="font-display text-xs sm:text-sm font-extrabold text-white truncate leading-tight">${esc(getCompactGameName(game))}</span>
-            ${isLowestWins ? `<span class="px-1.5 py-0.5 rounded-md bg-white/10 text-[9px] font-bold text-amber-200 shrink-0">Menor gana</span>` : ''}
-          </div>
-          <div class="text-[10px] font-semibold text-white/55 tabular-nums mt-0.5">
-            ${matches.length === 1 ? '1 partida puntuada' : `Últimas ${matches.length} de ${(allGameMatches || matches).length}p`}
-          </div>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-1.5 shrink-0">
         ${allTimeRecord !== null ? `
-          <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-400/18 border border-amber-300/35 text-[10px] font-extrabold text-amber-200 tabular-nums">
-            <span>★</span>
-            <span>${isLowestWins ? `Mín ${allTimeRecord}` : allTimeRecord}</span>
+          <span class="pts-record-legend">
+            <span class="pts-record-dash" aria-hidden="true"></span>
+            <span>★ ${isLowestWins ? 'Mín' : 'Récord'} <strong>${allTimeRecord}</strong></span>
           </span>
         ` : ''}
-        ${showVerTodo ? `
-          <button type="button" data-action="filter-stats-game" data-val="${esc(game.id)}"
-            class="btn-tap px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-extrabold text-white/85">
-            Ver todo →
-          </button>
-        ` : ''}
+        ${isLowestWins ? `<span class="px-1.5 py-0.5 rounded-md bg-black/[0.05] dark:bg-white/10 text-[9.5px] font-bold text-inkMuted dark:text-white/65">Menor gana</span>` : ''}
       </div>
+      ${showVerTodo ? `
+        <button type="button" data-action="filter-stats-game" data-val="${esc(game.id)}"
+          class="btn-tap text-[11px] font-extrabold shrink-0 hover:underline"
+          style="color:${isDark ? '#34D399' : gCol};">
+          Ver todo →
+        </button>
+      ` : ''}
     </div>
   `;
 
-  // Chips interactivos de jugadores para aislar su línea
-  const playerFilterHtml = playerList.length > 1 ? `
-    <div class="flex flex-wrap items-center gap-1.5 mt-3 relative z-10">
-      ${playerList.map((pl) => {
-        const isFoc = cleanFocusKey === pl.key;
-        const isDim = hasFocus && !isFoc;
-        const litCol = getPlayerColorOnDark(pl.name);
-        return `
-          <button type="button" data-action="toggle-pts-player" data-key="${esc(pl.key)}" data-scope="${esc(scope)}"
-            class="pts-player-chip btn-tap ${isFoc ? 'is-focused' : ''} ${isDim ? 'is-dimmed' : ''}"
-            style="--pl-col:${litCol};">
-            ${renderPlayerAvatarHtml(pl.name, 'w-4 h-4 text-[7.5px] ring-1 ring-white/25')}
-            <span>${esc(pl.name)}</span>
-          </button>
-        `;
-      }).join('')}
-    </div>
-  ` : '';
-
-  // Cuerpo visual: Barras luminosas (si 1 partida) o Curvas SVG interactivas (si 2+ partidas)
+  // Cuerpo visual: Barras limpias (1 partida) o Gráfica SVG Editorial con Cinta de Ventaja + Scrubber (2+ partidas)
   let chartVisualHtml = '';
-  let dockHtml = '';
+  let footerHtml = '';
 
   if (matches.length === 1) {
     const m = matches[0];
@@ -2468,58 +2521,60 @@ function buildInteractiveScoreStageHtml({
       .map((pl) => {
         const found = (m.players || []).find((p) => normName(p.name) === pl.key);
         const sc = found && found.score !== null && found.score !== undefined && !isNaN(found.score) ? Number(found.score) : null;
-        return { ...pl, score: sc, winner: Boolean(found?.winner) };
+        return {
+          ...pl,
+          score: sc,
+          winner: Boolean(found?.winner),
+          plotColor: isDark ? getPlayerColorOnDark(pl.name) : getPlayerColor(pl.name),
+          rawColor: getPlayerColor(pl.name),
+        };
       })
       .filter((x) => x.score !== null)
       .sort((a, b) => isLowestWins ? (a.score - b.score) : (b.score - a.score));
 
     const maxBar = Math.max(1, ...ranked.map((x) => Math.abs(x.score)));
     chartVisualHtml = `
-      <div class="mt-3.5 space-y-2.5 relative z-10">
+      <div class="pts-canvas-well space-y-2.5">
         ${ranked.map((r) => {
-          const isFoc = cleanFocusKey === r.key;
-          const isDim = hasFocus && !isFoc;
-          const rawC = getPlayerColor(r.name);
-          const litC = getPlayerColorOnDark(r.name);
           const pct = Math.max(12, Math.round((Math.abs(r.score) / maxBar) * 100));
           return `
-            <div class="space-y-1 transition-all ${isDim ? 'opacity-35' : ''}">
+            <div class="space-y-1">
               <div class="flex items-center justify-between gap-2 text-xs">
                 <div class="flex items-center gap-2 min-w-0">
                   ${renderPlayerAvatarHtml(r.name, 'w-5 h-5 text-[8.5px] ring-1 ring-white/25')}
-                  <span class="font-extrabold text-white truncate">${esc(r.name)}</span>
-                  ${r.winner ? `<span class="text-amber-300 text-[10px]">★</span>` : ''}
+                  <span class="font-extrabold text-ink dark:text-white truncate">${esc(r.name)}</span>
+                  ${r.winner ? `<span class="text-goldBrand dark:text-amber-300 text-[11px]">★</span>` : ''}
                 </div>
-                <span class="font-display text-sm font-extrabold tabular-nums" style="color:${litC};">${r.score} pts</span>
+                <span class="font-display text-sm font-extrabold tabular-nums" style="color:${r.plotColor};">${r.score} pts</span>
               </div>
-              <div class="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
+              <div class="h-2.5 w-full rounded-full bg-black/[0.06] dark:bg-white/10 overflow-hidden">
                 <div class="h-full rounded-full transition-all duration-500"
-                  style="width:${pct}%; background: linear-gradient(90deg, ${rawC}, ${litC}); box-shadow: 0 0 12px -2px ${litC};"></div>
+                  style="width:${pct}%; background: linear-gradient(90deg, ${r.rawColor}, ${r.plotColor});"></div>
               </div>
             </div>
           `;
         }).join('')}
       </div>
     `;
-    dockHtml = `
-      <div class="pts-match-dock mt-3.5 relative z-10 flex items-center justify-between gap-2">
-        <span class="text-[10.5px] font-bold text-white/65">${esc(dLbl)}</span>
-        <span class="text-[10.5px] font-extrabold text-amber-200 truncate">Ganador: ${esc(m.winnerLabel || '—')}</span>
+
+    footerHtml = `
+      <div class="pts-footer-bar flex items-center justify-between gap-2 text-[11px]">
+        <span class="font-bold text-inkMuted dark:text-white/55 tabular-nums">${esc(dLbl)}</span>
+        <span class="font-extrabold text-ink dark:text-white/85 truncate">Ganador: ${esc(m.winnerLabel || '—')}</span>
       </div>
     `;
   } else {
     const W = 340;
-    const H = 176;
-    const xLeft = matches.length <= 3 ? 44 : 28;
+    const H = 178;
+    const xLeft = matches.length <= 3 ? 42 : 26;
     const xRight = W - xLeft;
     const yTop = 26;
-    const yBottom = 140;
+    const yBottom = 138;
     const plotH = yBottom - yTop;
     const colXs = matches.map((_, idx) =>
-      matches.length === 1 ? W / 2 : xLeft + (idx / (matches.length - 1)) * (xRight - xLeft)
+      xLeft + (idx / (matches.length - 1)) * (xRight - xLeft)
     );
 
-    // Escala Y adaptada a las puntuaciones reales visibles
     const allScores = [];
     const series = playerList.map((pl) => {
       const pts = [];
@@ -2531,10 +2586,11 @@ function buildInteractiveScoreStageHtml({
           pts.push({ mIdx, x: colXs[mIdx], val, winner: Boolean(found.winner) });
         }
       });
+      const rawColor = getPlayerColor(pl.name);
       return {
         ...pl,
-        rawColor: getPlayerColor(pl.name),
-        litColor: getPlayerColorOnDark(pl.name),
+        rawColor,
+        plotColor: isDark ? getPlayerColorOnDark(pl.name) : rawColor,
         pts,
       };
     });
@@ -2542,18 +2598,19 @@ function buildInteractiveScoreStageHtml({
     const minRaw = allScores.length ? Math.min(...allScores) : 0;
     const maxRaw = allScores.length ? Math.max(...allScores) : 10;
     const span = maxRaw - minRaw;
-    const pad = span > 0 ? Math.max(1, span * 0.22) : Math.max(2, Math.abs(maxRaw) * 0.2 || 2);
+    const pad = span > 0 ? Math.max(1, span * 0.22) : Math.max(2, Math.abs(maxRaw) * 0.22 || 2);
     const yMinVal = minRaw - pad;
     const yMaxVal = maxRaw + pad;
     const valToY = (v) => yBottom - ((v - yMinVal) / Math.max(1e-6, yMaxVal - yMinVal)) * plotH;
 
     series.forEach((s) => {
       s.pts.forEach((pt) => { pt.y = valToY(pt.val); });
+      s.spline = buildMonotoneSpline(s.pts);
     });
 
-    // Posiciones de etiquetas por columna sin solapamientos
+    // Etiquetas por columna con anti-colisión vertical
     const showAllColLabels = matches.length <= 5;
-    const labelYMap = {}; // `${playerKey}_${mIdx}` -> y
+    const labelYMap = {};
     matches.forEach((_, mIdx) => {
       const shouldShowCol = showAllColLabels || mIdx === 0 || mIdx === matches.length - 1 || mIdx === selIdx;
       if (!shouldShowCol) return;
@@ -2563,52 +2620,59 @@ function buildInteractiveScoreStageHtml({
         const pt = s.pts.find((p) => p.mIdx === mIdx);
         if (pt) colEntries.push({ key: s.key, y: pt.y, val: pt.val });
       });
-      const solved = solveColumnLabelY(colEntries, 13, yBottom + 5, 13.5);
+      const solved = solveColumnLabelY(colEntries, 13, yBottom + 5, 14);
       solved.forEach((it) => { labelYMap[`${it.key}_${mIdx}`] = it.labelY; });
     });
 
-    // Línea fantasma del récord histórico si cae dentro del rango del gráfico
+    // 3 líneas horizontales sutiles de referencia espacial
+    const gridYs = [yTop, (yTop + yBottom) / 2, yBottom];
+    const gridLinesSvg = gridYs.map((gy) =>
+      `<line x1="10" y1="${gy.toFixed(1)}" x2="${W - 10}" y2="${gy.toFixed(1)}" stroke="var(--pts-grid)" stroke-width="1" />`
+    ).join('');
+
+    // Línea punteada dorada de récord (sin texto sobrepuesto -> cero colisiones)
     let recordLineSvg = '';
     if (allTimeRecord !== null && allTimeRecord >= yMinVal && allTimeRecord <= yMaxVal) {
       const ry = valToY(allTimeRecord);
       recordLineSvg = `
         <g class="pointer-events-none">
-          <line x1="12" y1="${ry.toFixed(1)}" x2="${W - 12}" y2="${ry.toFixed(1)}"
-            stroke="rgba(251,191,36,0.34)" stroke-width="1" stroke-dasharray="3.5 3.5" />
-          <text x="${W - 12}" y="${(ry - 4).toFixed(1)}" text-anchor="end"
-            fill="rgba(253,230,138,0.72)" font-size="8.5" font-weight="800" font-family="Plus Jakarta Sans, Inter, sans-serif">
-            ★ ${isLowestWins ? 'MÍN' : 'RÉCORD'} ${allTimeRecord}
-          </text>
+          <line x1="10" y1="${ry.toFixed(1)}" x2="${W - 10}" y2="${ry.toFixed(1)}"
+            stroke="${isDark ? 'rgba(251,191,36,0.44)' : 'rgba(212,138,23,0.48)'}" stroke-width="1.2" stroke-dasharray="3.5 3.5" />
+          <circle cx="${W - 10}" cy="${ry.toFixed(1)}" r="2.2" fill="${isDark ? '#FBBF24' : '#D48A17'}" />
         </g>
       `;
     }
 
-    const uidBase = `pts_${scope}_${game.id.replace(/[^a-z0-9]/gi, '')}_${matches.length}`;
-
-    // Gradientes de relleno bajo curva
-    const defsHtml = series.map((s, idx) => {
-      const isFoc = hasFocus && s.key === cleanFocusKey;
-      const topOp = isFoc ? '0.30' : (hasFocus ? '0.03' : '0.16');
-      return `
-        <linearGradient id="${uidBase}_g${idx}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${s.litColor}" stop-opacity="${topOp}" />
-          <stop offset="100%" stop-color="${s.litColor}" stop-opacity="0" />
-        </linearGradient>
-      `;
-    }).join('');
-
-    // Guías verticales + haz luminoso en la columna seleccionada
+    // Guías verticales + banda editorial sobre la columna activa
     const colGuidesSvg = colXs.map((cx, mIdx) => {
       const isSelCol = mIdx === selIdx;
       return isSelCol
         ? `
-          <rect x="${(cx - 16).toFixed(1)}" y="10" width="32" height="${yBottom - 6}" rx="10" fill="rgba(255,255,255,0.055)" />
-          <line x1="${cx.toFixed(1)}" y1="14" x2="${cx.toFixed(1)}" y2="${yBottom + 4}" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" stroke-dasharray="2.5 2.5" />
+          <rect x="${(cx - 17).toFixed(1)}" y="6" width="34" height="${yBottom + 1}" rx="12" fill="${gCol}" fill-opacity="${isDark ? '0.16' : '0.075'}" />
+          <line x1="${cx.toFixed(1)}" y1="10" x2="${cx.toFixed(1)}" y2="${yBottom + 4}" stroke="${gCol}" stroke-opacity="${isDark ? '0.52' : '0.34'}" stroke-width="1.2" stroke-dasharray="2.5 2.5" />
         `
-        : `<line x1="${cx.toFixed(1)}" y1="20" x2="${cx.toFixed(1)}" y2="${yBottom + 2}" stroke="rgba(255,255,255,0.06)" stroke-width="1" />`;
+        : `<line x1="${cx.toFixed(1)}" y1="18" x2="${cx.toFixed(1)}" y2="${yBottom}" stroke="var(--pts-vguide)" stroke-width="1" />`;
     }).join('');
 
-    // Líneas, áreas, nodos y cifras directas (dibuja primero los atenuados y encima el enfocado)
+    // Cinta de Ventaja (2 jugadores sin aislar) o relleno degradado suave (1 / 3+ jugadores o 1 aislado)
+    const useAdvantageRibbon = !hasFocus && series.length === 2 && series[0].pts.length >= 2 && series[1].pts.length >= 2;
+    const ribbonSvg = useAdvantageRibbon
+      ? buildAdvantageRibbonSvgHtml(series[0], series[1], isLowestWins, isDark)
+      : '';
+
+    const uidBase = `ep_${scope}_${game.id.replace(/[^a-z0-9]/gi, '')}_${matches.length}`;
+    const defsHtml = !useAdvantageRibbon ? series.map((s, idx) => {
+      const isFoc = hasFocus && s.key === cleanFocusKey;
+      const topOp = isFoc ? (isDark ? '0.26' : '0.17') : (hasFocus ? '0.02' : (isDark ? '0.14' : '0.10'));
+      return `
+        <linearGradient id="${uidBase}_g${idx}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${s.plotColor}" stop-opacity="${topOp}" />
+          <stop offset="100%" stop-color="${s.plotColor}" stop-opacity="0" />
+        </linearGradient>
+      `;
+    }).join('') : '';
+
+    // Dibuja primero atenuados y encima el jugador enfocado
     const orderedSeries = [...series].sort((a, b) => {
       const af = hasFocus && a.key === cleanFocusKey ? 1 : 0;
       const bf = hasFocus && b.key === cleanFocusKey ? 1 : 0;
@@ -2619,26 +2683,27 @@ function buildInteractiveScoreStageHtml({
       const sIdx = series.indexOf(s);
       const isFoc = hasFocus && s.key === cleanFocusKey;
       const isDim = hasFocus && !isFoc;
-      const curveD = buildMonotoneSvgCurvePath(s.pts);
-      const areaD = s.pts.length >= 2
-        ? `${curveD} L${s.pts[s.pts.length - 1].x.toFixed(2)},${(yBottom + 2).toFixed(2)} L${s.pts[0].x.toFixed(2)},${(yBottom + 2).toFixed(2)} Z`
+      const curveD = s.spline.pathD;
+      const areaD = (!useAdvantageRibbon && s.pts.length >= 2)
+        ? `${curveD} L${s.pts[s.pts.length - 1].x.toFixed(2)},${yBottom.toFixed(2)} L${s.pts[0].x.toFixed(2)},${yBottom.toFixed(2)} Z`
         : '';
 
       const nodesHtml = s.pts.map((pt) => {
         const isSelPt = pt.mIdx === selIdx;
-        const r = isSelPt ? 4.8 : (isFoc ? 4.2 : 3.6);
+        const r = isSelPt ? 5.2 : (isFoc ? 4.3 : 3.7);
         const lY = labelYMap[`${s.key}_${pt.mIdx}`];
+        const isRecordPt = allTimeRecord !== null && pt.val === allTimeRecord;
         return `
           <g>
-            ${pt.winner && !isDim ? `<circle cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="${(r + 3.6).toFixed(1)}" fill="${s.litColor}" fill-opacity="0.22" />` : ''}
-            <circle cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="${r}" fill="#0C1412" stroke="${s.litColor}" stroke-width="${isSelPt ? 2.6 : 2.2}" />
-            ${isSelPt ? `<circle cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="1.7" fill="#FFFFFF" />` : ''}
+            ${(pt.winner || isSelPt) && !isDim ? `<circle cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="${(r + 3.8).toFixed(1)}" fill="${s.plotColor}" fill-opacity="${isSelPt ? 0.18 : 0.12}" />` : ''}
+            <circle cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="${r}" fill="var(--pts-node-bg)" stroke="${s.plotColor}" stroke-width="${isSelPt ? 2.7 : 2.2}" />
+            ${isSelPt ? `<circle cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="1.9" fill="${s.plotColor}" />` : ''}
             ${lY !== undefined ? `
               <text x="${pt.x.toFixed(2)}" y="${lY.toFixed(1)}" text-anchor="middle"
-                fill="${isSelPt ? '#FFFFFF' : s.litColor}" font-size="${isSelPt ? '10.5' : '9.5'}" font-weight="800"
+                fill="${isSelPt ? 'var(--pts-ink-strong)' : s.plotColor}" font-size="${isSelPt ? '11' : '9.5'}" font-weight="800"
                 font-family="Plus Jakarta Sans, Inter, sans-serif"
-                style="paint-order:stroke; stroke:#0B1210; stroke-width:3px; stroke-linejoin:round;">
-                ${pt.val}
+                style="paint-order:stroke; stroke:var(--pts-label-halo); stroke-width:3.6px; stroke-linejoin:round;">
+                ${pt.val}${isRecordPt && !isSelPt ? '' : ''}
               </text>
             ` : ''}
           </g>
@@ -2646,49 +2711,74 @@ function buildInteractiveScoreStageHtml({
       }).join('');
 
       return `
-        <g style="opacity:${isDim ? 0.18 : 1}; transition: opacity 0.22s ease;">
+        <g style="opacity:${isDim ? 0.17 : 1}; transition: opacity 0.2s ease;">
           ${areaD ? `<path d="${areaD}" fill="url(#${uidBase}_g${sIdx})" />` : ''}
           ${s.pts.length >= 2 ? `
-            <path d="${curveD}" fill="none" stroke="${s.litColor}" stroke-width="${isFoc ? 9 : 7}" stroke-opacity="${isFoc ? 0.24 : 0.15}" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="${curveD}" fill="none" stroke="${s.litColor}" stroke-width="${isFoc ? 3.2 : 2.6}" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="${curveD}" fill="none" stroke="${s.plotColor}" stroke-width="${isFoc ? 7.5 : 6}" stroke-opacity="${isDark ? 0.18 : 0.10}" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="${curveD}" fill="none" stroke="${s.plotColor}" stroke-width="${isFoc ? 3.2 : 2.65}" stroke-linecap="round" stroke-linejoin="round" />
           ` : ''}
           ${nodesHtml}
         </g>
       `;
     }).join('');
 
-    // Etiquetas de fecha del eje X + áreas táctiles interactivas
-    const colHitW = matches.length > 1 ? Math.max(30, (xRight - xLeft) / (matches.length - 1)) : 80;
-    const xAxisAndHitsSvg = matches.map((m, mIdx) => {
+    // Eje de fechas en la base
+    const datePillsSvg = matches.map((m, mIdx) => {
       const cx = colXs[mIdx];
       const isSelCol = mIdx === selIdx;
       const dTxt = m.date && m.date.length >= 10 ? `${m.date.slice(8, 10)}/${m.date.slice(5, 7)}` : `#${mIdx + 1}`;
       return `
-        <g style="cursor:pointer;" data-action="select-pts-match" data-idx="${mIdx}" data-scope="${esc(scope)}">
-          ${isSelCol ? `<rect x="${(cx - 20).toFixed(1)}" y="151" width="40" height="18" rx="9" fill="${gCol}" fill-opacity="0.34" stroke="${gCol}" stroke-opacity="0.7" stroke-width="1" />` : ''}
-          <text x="${cx.toFixed(1)}" y="163.5" text-anchor="middle"
-            fill="${isSelCol ? '#FFFFFF' : 'rgba(255,255,255,0.52)'}" font-size="9.5" font-weight="${isSelCol ? '800' : '600'}"
+        <g class="pointer-events-none">
+          ${isSelCol ? `<rect x="${(cx - 21).toFixed(1)}" y="151" width="42" height="19" rx="9.5" fill="${gCol}" />` : ''}
+          <text x="${cx.toFixed(1)}" y="164" text-anchor="middle"
+            fill="${isSelCol ? '#FFFFFF' : 'var(--pts-date-muted)'}" font-size="9.5" font-weight="${isSelCol ? '800' : '600'}"
             font-family="Inter, sans-serif">
             ${esc(dTxt)}
           </text>
-          <rect x="${Math.max(0, cx - colHitW / 2).toFixed(1)}" y="0" width="${colHitW.toFixed(1)}" height="${H}" fill="transparent" />
         </g>
       `;
     }).join('');
 
     chartVisualHtml = `
-      <div class="mt-2 relative z-10">
-        <svg class="w-full h-auto block overflow-visible" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de puntuaciones en ${esc(game.name)}">
-          <defs>${defsHtml}</defs>
+      <div class="pts-canvas-well">
+        <svg class="pts-scrub-svg w-full h-auto block overflow-visible" viewBox="0 0 ${W} ${H}"
+          data-pts-scrubber="${esc(scope)}" data-col-xs="${colXs.map((v) => v.toFixed(1)).join(',')}" data-sel-idx="${selIdx}" data-vb-w="${W}"
+          role="img" aria-label="Evolución de puntuaciones en ${esc(game.name)}">
+          ${defsHtml ? `<defs>${defsHtml}</defs>` : ''}
+          ${gridLinesSvg}
           ${colGuidesSvg}
+          ${ribbonSvg}
           ${recordLineSvg}
           ${curvesSvg}
-          ${xAxisAndHitsSvg}
+          ${datePillsSvg}
         </svg>
       </div>
     `;
 
-    // Dock inferior interactivo: si hay jugador aislado -> su tendencia personal; si no -> desglose de la partida seleccionada
+    // Footer unificado e interactivo (tocar un jugador aquí mismo aísla su curva — cero chips duplicados)
+    const selMatch = matches[selIdx];
+    const selDateLbl = formatDisplayDate(selMatch.date, selMatch.createdAtMs).replace(/\s+\d{4}$/, '');
+    const selScores = series
+      .map((s) => {
+        const pt = s.pts.find((p) => p.mIdx === selIdx);
+        return {
+          key: s.key,
+          name: s.name,
+          plotColor: s.plotColor,
+          score: pt ? pt.val : null,
+          winner: Boolean(pt?.winner),
+        };
+      })
+      .sort((a, b) => {
+        if (a.score === null && b.score === null) return 0;
+        if (a.score === null) return 1;
+        if (b.score === null) return -1;
+        return isLowestWins ? (a.score - b.score) : (b.score - a.score);
+      });
+
+    let topFooterLeft = '';
+    let topFooterRight = '';
+
     if (hasFocus) {
       const focSeries = series.find((s) => s.key === cleanFocusKey);
       const vals = (focSeries?.pts || []).map((p) => p.val);
@@ -2700,266 +2790,305 @@ function buildInteractiveScoreStageHtml({
       const isGoodDelta = isLowestWins ? diffV < 0 : diffV > 0;
       const deltaTxt = diffV > 0 ? `+${diffV}` : `${diffV}`;
 
-      dockHtml = `
-        <div class="pts-match-dock mt-2.5 relative z-10 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            ${renderPlayerAvatarHtml(focSeries.name, 'w-5 h-5 text-[8.5px] ring-1 ring-white/25')}
-            <span class="text-[11px] font-extrabold text-white truncate">${esc(focSeries.name)}</span>
-            ${vals.length >= 2 ? `
-              <span class="text-[10.5px] font-bold text-white/70 tabular-nums">${firstV} → <strong class="text-white">${lastV}</strong></span>
-              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold tabular-nums ${
-                diffV === 0 ? 'bg-white/10 text-white/70' : (isGoodDelta ? 'bg-emerald-500/22 text-emerald-300' : 'bg-rose-500/22 text-rose-300')
-              }">${deltaTxt}</span>
-            ` : ''}
-          </div>
-          <div class="flex items-center gap-2 text-[10.5px] font-bold text-white/70 tabular-nums shrink-0">
-            <span>Med <strong class="text-white">${avgV}</strong></span>
-            <span>·</span>
-            <span>${isLowestWins ? 'Mín' : 'Máx'} <strong class="text-amber-300">${bestV}</strong></span>
-          </div>
+      topFooterLeft = `
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-[10.5px] font-extrabold text-ink dark:text-white truncate">${esc(focSeries.name)}</span>
+          ${vals.length >= 2 ? `
+            <span class="text-[10.5px] font-bold text-inkMuted dark:text-white/60 tabular-nums">${firstV} → <strong class="text-ink dark:text-white">${lastV}</strong></span>
+            <span class="rating-delta-chip ${diffV === 0 ? 'is-flat' : (isGoodDelta ? 'is-pos' : 'is-neg')}">${deltaTxt}</span>
+          ` : ''}
+        </div>
+      `;
+      topFooterRight = `
+        <div class="flex items-center gap-1.5 text-[10.5px] font-bold text-inkMuted dark:text-white/60 tabular-nums shrink-0">
+          <span>Med <strong class="text-ink dark:text-white">${avgV}</strong></span>
+          <span>·</span>
+          <span>${isLowestWins ? 'Mín' : 'Máx'} <strong class="text-goldBrand dark:text-amber-300">${bestV}</strong></span>
         </div>
       `;
     } else {
-      const selMatch = matches[selIdx];
-      const selDateLbl = formatDisplayDate(selMatch.date, selMatch.createdAtMs).replace(/\s+\d{4}$/, '');
-      const selScores = playerList
-        .map((pl) => {
-          const found = (selMatch.players || []).find((p) => normName(p.name) === pl.key);
-          const sc = found && found.score !== null && found.score !== undefined && !isNaN(found.score) ? Number(found.score) : null;
-          return { ...pl, score: sc, winner: Boolean(found?.winner), litCol: getPlayerColorOnDark(pl.name) };
-        })
-        .filter((x) => x.score !== null)
-        .sort((a, b) => isLowestWins ? (a.score - b.score) : (b.score - a.score));
-
-      const margin = selScores.length >= 2 ? Math.abs(selScores[0].score - selScores[1].score) : null;
-      const marginBadge = margin === null
+      const validScores = selScores.filter((x) => x.score !== null);
+      const margin = validScores.length >= 2 ? Math.abs(validScores[0].score - validScores[1].score) : null;
+      topFooterLeft = `<span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55 tabular-nums">${esc(selDateLbl)} · Partida #${selIdx + 1}</span>`;
+      topFooterRight = margin === null
         ? ''
         : (margin === 0
-            ? `<span class="px-1.5 py-0.5 rounded-md bg-white/10 text-white/75 text-[10px] font-extrabold shrink-0">Empate</span>`
-            : `<span class="px-1.5 py-0.5 rounded-md bg-amber-400/20 text-amber-200 text-[10px] font-extrabold tabular-nums shrink-0">+${margin} pts</span>`);
-
-      dockHtml = `
-        <div class="pts-match-dock mt-2.5 relative z-10 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-white/55 tabular-nums">${esc(selDateLbl)} · Partida #${selIdx + 1}</span>
-            ${marginBadge}
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            ${selScores.map((it, idx) => `
-              <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-xl text-[11px] font-extrabold tabular-nums ${
-                idx === 0
-                  ? 'bg-white/14 border border-white/22 text-white'
-                  : 'bg-white/[0.06] border border-white/10 text-white/80'
-              }">
-                ${renderPlayerAvatarHtml(it.name, 'w-4 h-4 text-[7.5px] ring-1 ring-white/25')}
-                <span>${esc(it.name)}</span>
-                <strong style="color:${it.litCol};">${it.score}</strong>
-                ${it.winner ? `<span class="text-amber-300 text-[9.5px]">★</span>` : ''}
-              </span>
-            `).join('')}
-          </div>
-        </div>
-      `;
+            ? `<span class="px-2 py-0.5 rounded-md bg-black/[0.06] dark:bg-white/10 text-inkMuted dark:text-white/70 text-[10px] font-extrabold shrink-0">Empate</span>`
+            : `<span class="px-2 py-0.5 rounded-md bg-amber-500/14 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold tabular-nums shrink-0">+${margin} pts</span>`);
     }
+
+    footerHtml = `
+      <div class="pts-footer-bar space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          ${topFooterLeft}
+          ${topFooterRight}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          ${selScores.map((it) => {
+            const isFoc = hasFocus && cleanFocusKey === it.key;
+            const isDim = hasFocus && !isFoc;
+            return `
+              <button type="button" data-action="toggle-pts-player" data-key="${esc(it.key)}" data-scope="${esc(scope)}"
+                class="pts-score-pill btn-tap ${isFoc ? 'is-focused' : ''} ${isDim ? 'is-dimmed' : ''}"
+                style="--pl-col:${it.plotColor};"
+                title="${isFoc ? 'Mostrar todos los jugadores' : `Aislar curva de ${it.name}`}">
+                ${renderPlayerAvatarHtml(it.name, 'w-5 h-5 text-[8px] ring-1 ring-white/25')}
+                <span class="font-bold text-ink dark:text-white/90">${esc(it.name)}</span>
+                <strong class="font-display text-xs font-extrabold tabular-nums" style="color:${it.plotColor};">${it.score !== null ? it.score : '—'}</strong>
+                ${it.winner && !hasFocus ? `<span class="text-goldBrand dark:text-amber-300 text-[10px] leading-none">★</span>` : ''}
+                ${isFoc ? `<span class="text-[9.5px] font-extrabold text-inkMuted dark:text-white/60 ml-0.5">✕</span>` : ''}
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-[10px] text-inkMuted/75 dark:text-white/45 pt-0.5">
+          <span>Desliza sobre la gráfica para explorar</span>
+          ${playerList.length > 1 ? `<span>${hasFocus ? 'Toca para ver todos' : 'Toca un jugador para aislar'}</span>` : ''}
+        </div>
+      </div>
+    `;
   }
 
   return `
-    <div ${swipeDeckLen > 1 ? `data-pts-swipe data-deck-len="${swipeDeckLen}"` : ''}
-      class="pts-stage-card cover-sheen rounded-[22px] p-3.5 sm:p-4 text-white ${animCls}"
-      style="background:${stageBg};">
-      ${stageHeaderHtml}
-      ${playerFilterHtml}
+    <div class="space-y-3 ${animCls}">
+      ${metaStripHtml}
       ${chartVisualHtml}
-      ${dockHtml}
-      ${pagerHtml}
+      ${footerHtml}
     </div>
   `;
 }
 
-function buildUnifiedPointsCardInnerHtml(subset, pCtx) {
+function buildUnifiedPointsCardInnerHtml(subset, pCtx, { skipAnim = false } = {}) {
   const buckets = computeScoredGamesBuckets(subset, pCtx, uiState.statsRecentPointsMode, 5);
   if (buckets.length === 0) return '';
 
   const activeIdx = Math.max(0, Math.min(buckets.length - 1, Number(uiState.ptsCardGameIdx) || 0));
   uiState.ptsCardGameIdx = activeIdx;
   const activeBucket = buckets[activeIdx];
-  const animCls = uiState.ptsCardDir === 'right'
-    ? 'hero-slide-right'
-    : uiState.ptsCardDir === 'left'
-      ? 'hero-slide-left'
-      : '';
+  const g = activeBucket.game;
+
+  const animCls = skipAnim
+    ? ''
+    : (uiState.ptsCardDir === 'right'
+        ? 'tab-slide-right'
+        : uiState.ptsCardDir === 'left'
+          ? 'tab-slide-left'
+          : '');
   uiState.ptsCardDir = '';
 
-  const prevB = buckets[(activeIdx - 1 + buckets.length) % buckets.length];
-  const nextB = buckets[(activeIdx + 1) % buckets.length];
-
-  const pagerHtml = buckets.length > 1 ? `
-    <div class="hero-pager-bar relative z-10">
-      <div class="hero-pager-side is-left">
-        <button type="button" data-action="step-pts-game" data-delta="-1" class="hero-pager-btn btn-tap">
-          <span>‹</span>
-          <span class="max-w-[78px] truncate">${esc(getCompactGameName(prevB.game))}</span>
-        </button>
-      </div>
-      <div class="hero-pager-dots" role="tablist" aria-label="Cambiar juego de puntos">
-        ${buckets.map((b, i) => `
-          <button type="button" data-action="select-pts-game" data-idx="${i}" aria-label="${esc(b.game.name)}"
-            class="hero-pager-dot ${i === activeIdx ? 'is-active' : ''}"
-            style="${i === activeIdx ? `--dot-col:${b.game.color};` : ''}"></button>
-        `).join('')}
-      </div>
-      <div class="hero-pager-side is-right">
-        <button type="button" data-action="step-pts-game" data-delta="1" class="hero-pager-btn btn-tap">
-          <span class="max-w-[78px] truncate">${esc(getCompactGameName(nextB.game))}</span>
-          <span>›</span>
-        </button>
-      </div>
-    </div>
-  ` : '';
-
   const gameTabsHtml = buckets.length > 1 ? `
-    <div class="grid ${buckets.length === 2 ? 'grid-cols-2' : 'grid-cols-3'} gap-1.5">
+    <div class="pts-game-strip no-scrollbar">
       ${buckets.map((b, i) => {
         const isAct = i === activeIdx;
         return `
           <button type="button" data-action="select-pts-game" data-idx="${i}"
-            class="pts-game-tab btn-tap ${isAct ? 'is-active' : ''}"
-            style="${isAct ? `background: linear-gradient(135deg, ${b.game.color}, ${b.game.color2 || b.game.color}); box-shadow: 0 6px 14px -6px ${b.game.color};` : ''}">
+            class="pts-game-tab btn-tap shrink-0 ${isAct ? 'is-active' : ''}"
+            style="${isAct ? `background: linear-gradient(135deg, ${b.game.color}, ${b.game.color2 || b.game.color}); box-shadow: 0 5px 14px -5px ${b.game.color}AA;` : ''}">
             <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0"
-              style="${isAct ? 'background:rgba(255,255,255,0.20); color:#FFFFFF;' : `background:${b.game.color}1C; color:${b.game.color};`}">
+              style="${isAct ? 'background:rgba(255,255,255,0.22); color:#FFFFFF;' : `background:${b.game.color}1C; color:${b.game.color};`}">
               ${gameIconSvg(b.game.icon, 'w-3 h-3')}
             </span>
-            <span class="truncate">${esc(getCompactGameName(b.game))}</span>
+            <span class="whitespace-nowrap">${esc(getCompactGameName(b.game))}</span>
           </button>
         `;
       }).join('')}
     </div>
-  ` : '';
+  ` : `
+    <div class="flex items-center gap-2">
+      <span class="w-6 h-6 rounded-lg flex items-center justify-center text-white shrink-0"
+        style="background: linear-gradient(135deg, ${g.color}, ${g.color2 || g.color});">
+        ${gameIconSvg(g.icon, 'w-3.5 h-3.5')}
+      </span>
+      <span class="font-display text-xs font-extrabold text-ink dark:text-white">${esc(getCompactGameName(g))}</span>
+    </div>
+  `;
 
-  const stageHtml = buildInteractiveScoreStageHtml({
-    game: activeBucket.game,
+  const stageHtml = buildEditorialScoreContentHtml({
+    game: g,
     matches: activeBucket.recentMatches,
     allGameMatches: activeBucket.allMatchesAsc,
     pCtx,
     scope: 'unified',
     focusPlayerKey: uiState.ptsFocusPlayerKey,
     selectedMatchIdx: uiState.ptsSelectedMatchIdx,
-    animCls,
     showVerTodo: true,
-    pagerHtml,
-    swipeDeckLen: buckets.length,
+    animCls,
   });
 
   return `
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="min-w-0">
-        <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">Evolución de puntos</h3>
-        <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">
-          ${uiState.statsRecentPointsMode === 'top' ? 'Tus juegos puntuables más jugados' : 'Últimos juegos puntuables jugados'}
-        </p>
+    <div class="pts-card-tint" style="--pts-tint:${g.color};"></div>
+    <div class="relative z-10 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">Evolución de puntos</h3>
+          <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">
+            ${uiState.statsRecentPointsMode === 'top' ? 'Tus juegos puntuables más jugados' : 'Últimos juegos puntuables jugados'}
+          </p>
+        </div>
+        <div class="seg-control bg-canvas dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 shrink-0" data-seg-id="recent-pts">
+          <span class="seg-thumb seg-thumb-pine"></span>
+          <button type="button" data-action="set-recent-points-mode" data-val="recent" data-seg-active="${uiState.statsRecentPointsMode !== 'top' ? 'true' : 'false'}"
+            class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-bold ${uiState.statsRecentPointsMode !== 'top' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
+            Recientes
+          </button>
+          <button type="button" data-action="set-recent-points-mode" data-val="top" data-seg-active="${uiState.statsRecentPointsMode === 'top' ? 'true' : 'false'}"
+            class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-bold ${uiState.statsRecentPointsMode === 'top' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
+            Más jugados
+          </button>
+        </div>
       </div>
-      <div class="seg-control bg-canvas dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 shrink-0" data-seg-id="recent-pts">
-        <span class="seg-thumb seg-thumb-pine"></span>
-        <button type="button" data-action="set-recent-points-mode" data-val="recent" data-seg-active="${uiState.statsRecentPointsMode !== 'top' ? 'true' : 'false'}"
-          class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-bold ${uiState.statsRecentPointsMode !== 'top' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-          Recientes
-        </button>
-        <button type="button" data-action="set-recent-points-mode" data-val="top" data-seg-active="${uiState.statsRecentPointsMode === 'top' ? 'true' : 'false'}"
-          class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-bold ${uiState.statsRecentPointsMode === 'top' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-          Más jugados
-        </button>
+
+      ${gameTabsHtml}
+
+      <div id="stats-points-stage-slot">
+        ${stageHtml}
       </div>
-    </div>
-
-    ${gameTabsHtml}
-
-    <div id="stats-points-stage-slot">
-      ${stageHtml}
     </div>
   `;
 }
 
-function attachPointsCardSwipe() {
-  const card = document.getElementById('stats-points-card');
-  const stage = card?.querySelector('[data-pts-swipe]');
-  if (!stage) return;
-  const deckLen = Number(stage.dataset.deckLen) || 0;
-  if (deckLen <= 1) return;
+// Scrubber magnético con Pointer Events sobre el contenedor persistente (nunca corta el arrastre)
+function attachPointsScrubberToCard(cardId, scope) {
+  const card = document.getElementById(cardId);
+  if (!card || card.dataset.scrubberBound === '1') return;
+  card.dataset.scrubberBound = '1';
 
-  let startX = 0, startY = 0, dx = 0, axis = '', active = false;
-  stage.addEventListener('touchstart', (e) => {
-    if (!e.touches || e.touches.length !== 1) return;
-    startX = e.touches[0].clientX;
-    startY = e.touches[0].clientY;
-    dx = 0; axis = ''; active = true;
-  }, { passive: true });
+  let scrubbing = false;
+  let activePointerId = null;
+  let cachedRect = null;
+  let cachedCols = [];
+  let cachedVbW = 340;
+  let lastIdx = -1;
 
-  stage.addEventListener('touchmove', (e) => {
-    if (!active || !e.touches || e.touches.length !== 1) return;
-    const mx = e.touches[0].clientX - startX;
-    const my = e.touches[0].clientY - startY;
-    if (!axis) {
-      if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
-      if (Math.abs(mx) > Math.abs(my) * 1.15) {
-        axis = 'x';
-        stage.classList.add('is-dragging');
-      } else {
-        axis = 'y'; active = false; return;
+  const findNearestCol = (clientX) => {
+    if (!cachedRect || cachedRect.width <= 0 || cachedCols.length === 0) return -1;
+    const svgX = ((clientX - cachedRect.left) / cachedRect.width) * cachedVbW;
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < cachedCols.length; i++) {
+      const dist = Math.abs(svgX - cachedCols[i]);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
       }
     }
-    if (axis === 'x') {
-      if (e.cancelable) e.preventDefault();
-      dx = mx;
-      const damp = Math.max(-78, Math.min(78, dx * 0.38));
-      stage.style.transform = `translate3d(${damp}px, 0, 0)`;
-    }
-  }, { passive: false });
+    return bestIdx;
+  };
 
-  const endSwipe = () => {
-    if (!active) return;
-    active = false;
-    stage.classList.remove('is-dragging');
-    stage.style.transform = '';
-    if (axis === 'x' && Math.abs(dx) >= 44) {
-      stepPointsCardGame(dx < 0 ? 1 : -1);
+  const applyCol = (idx) => {
+    if (idx < 0 || idx === lastIdx) return;
+    lastIdx = idx;
+    try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+    if (scope === 'single') {
+      uiState.singleEvoSelectedMatchIdx = idx;
+      updateSingleEvoCardPartial({ skipAnim: true });
+    } else {
+      uiState.ptsSelectedMatchIdx = idx;
+      uiState.ptsCardDir = '';
+      updateStatsPointsStageOnly();
     }
   };
-  stage.addEventListener('touchend', endSwipe, { passive: true });
-  stage.addEventListener('touchcancel', endSwipe, { passive: true });
+
+  const onWindowMove = (e) => {
+    if (!scrubbing || e.pointerId !== activePointerId) return;
+    const idx = findNearestCol(e.clientX);
+    applyCol(idx);
+  };
+
+  const endScrub = (e) => {
+    if (!scrubbing || (e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
+    scrubbing = false;
+    activePointerId = null;
+    cachedRect = null;
+    window.removeEventListener('pointermove', onWindowMove);
+    window.removeEventListener('pointerup', endScrub);
+    window.removeEventListener('pointercancel', endScrub);
+  };
+
+  card.addEventListener('pointerdown', (e) => {
+    const svg = e.target.closest ? e.target.closest(`[data-pts-scrubber="${scope}"]`) : null;
+    if (!svg) return;
+    const cols = String(svg.dataset.colXs || '').split(',').map(Number).filter((v) => !isNaN(v));
+    if (cols.length < 2) return;
+    cachedCols = cols;
+    cachedVbW = Number(svg.dataset.vbW) || 340;
+    cachedRect = svg.getBoundingClientRect();
+    lastIdx = Number(svg.dataset.selIdx);
+    scrubbing = true;
+    activePointerId = e.pointerId;
+
+    const idx = findNearestCol(e.clientX);
+    applyCol(idx);
+
+    window.addEventListener('pointermove', onWindowMove, { passive: true });
+    window.addEventListener('pointerup', endScrub, { passive: true });
+    window.addEventListener('pointercancel', endScrub, { passive: true });
+  });
 }
 
-function updateStatsPointsCardPartial() {
+function attachPointsCardSwipe() {
+  attachPointsScrubberToCard('stats-points-card', 'unified');
+  attachPointsScrubberToCard('stats-single-evo-card', 'single');
+}
+
+function updateStatsPointsStageOnly() {
+  const slot = document.getElementById('stats-points-stage-slot');
+  if (!slot || !latestPointsCardCtx) { updateStatsPointsCardPartial(); return; }
+  const buckets = computeScoredGamesBuckets(latestPointsCardCtx.subset, latestPointsCardCtx.pCtx, uiState.statsRecentPointsMode, 5);
+  const activeIdx = Math.max(0, Math.min(buckets.length - 1, Number(uiState.ptsCardGameIdx) || 0));
+  const activeBucket = buckets[activeIdx];
+  if (!activeBucket) return;
+  slot.innerHTML = buildEditorialScoreContentHtml({
+    game: activeBucket.game,
+    matches: activeBucket.recentMatches,
+    allGameMatches: activeBucket.allMatchesAsc,
+    pCtx: latestPointsCardCtx.pCtx,
+    scope: 'unified',
+    focusPlayerKey: uiState.ptsFocusPlayerKey,
+    selectedMatchIdx: uiState.ptsSelectedMatchIdx,
+    showVerTodo: true,
+    animCls: '',
+  });
+}
+
+function updateStatsPointsCardPartial({ skipAnim = false } = {}) {
   const card = document.getElementById('stats-points-card');
   if (!card || !latestPointsCardCtx) { renderStatsTab(); return; }
-  card.innerHTML = buildUnifiedPointsCardInnerHtml(latestPointsCardCtx.subset, latestPointsCardCtx.pCtx);
+  card.innerHTML = buildUnifiedPointsCardInnerHtml(latestPointsCardCtx.subset, latestPointsCardCtx.pCtx, { skipAnim });
   requestAnimationFrame(syncSegmentedControls);
   attachPointsCardSwipe();
 }
 
-function updateSingleEvoCardPartial() {
+function updateSingleEvoCardPartial({ skipAnim = false } = {}) {
   const card = document.getElementById('stats-single-evo-card');
   if (!card || !latestSingleEvoCtx) { renderStatsTab(); return; }
   const { game, matches, allGameMatches, pCtx } = latestSingleEvoCtx;
   card.innerHTML = `
-    <div class="flex items-center justify-between gap-2 mb-3">
-      <div>
-        <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">Evolución de puntuaciones</h3>
-        <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">Toca una fecha o un jugador para inspeccionar</p>
+    <div class="pts-card-tint" style="--pts-tint:${game.color};"></div>
+    <div class="relative z-10 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">Evolución de puntuaciones</h3>
+          <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">${esc(getCompactGameName(game))}</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider text-white shrink-0" style="background:${game.color};">Tendencia</span>
       </div>
-      <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider text-white shrink-0" style="background:${game.color};">Tendencia</span>
+      ${buildEditorialScoreContentHtml({
+        game,
+        matches,
+        allGameMatches,
+        pCtx,
+        scope: 'single',
+        focusPlayerKey: uiState.singleEvoFocusPlayerKey,
+        selectedMatchIdx: uiState.singleEvoSelectedMatchIdx,
+        showVerTodo: false,
+        animCls: skipAnim ? '' : '',
+      })}
     </div>
-    ${buildInteractiveScoreStageHtml({
-      game,
-      matches,
-      allGameMatches,
-      pCtx,
-      scope: 'single',
-      focusPlayerKey: uiState.singleEvoFocusPlayerKey,
-      selectedMatchIdx: uiState.singleEvoSelectedMatchIdx,
-      showVerTodo: false,
-      swipeDeckLen: 1,
-    })}
   `;
+  attachPointsCardSwipe();
 }
 
 function selectPointsCardGame(targetIdx) {
@@ -2996,11 +3125,11 @@ function togglePointsFocusPlayer(playerKey, scope = 'unified') {
   try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
   if (scope === 'single') {
     uiState.singleEvoFocusPlayerKey = uiState.singleEvoFocusPlayerKey === clean ? '' : clean;
-    updateSingleEvoCardPartial();
+    updateSingleEvoCardPartial({ skipAnim: true });
   } else {
     uiState.ptsFocusPlayerKey = uiState.ptsFocusPlayerKey === clean ? '' : clean;
     uiState.ptsCardDir = '';
-    updateStatsPointsCardPartial();
+    updateStatsPointsStageOnly();
   }
 }
 
@@ -3010,11 +3139,11 @@ function selectPointsMatchCol(matchIdx, scope = 'unified') {
   try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
   if (scope === 'single') {
     uiState.singleEvoSelectedMatchIdx = idx;
-    updateSingleEvoCardPartial();
+    updateSingleEvoCardPartial({ skipAnim: true });
   } else {
     uiState.ptsSelectedMatchIdx = idx;
     uiState.ptsCardDir = '';
-    updateStatsPointsCardPartial();
+    updateStatsPointsStageOnly();
   }
 }
 
@@ -4063,25 +4192,28 @@ function renderStatsTab() {
     ? { game: selectedGameObj, matches: chronologicalScored, allGameMatches: allSingleScoredAsc, pCtx }
     : null;
   const scoreLineCardHtml = showScoreLineChart ? `
-    <div id="stats-single-evo-card" class="card-pro rounded-[24px] p-4 sm:p-5 anim-in">
-      <div class="flex items-center justify-between gap-2 mb-3">
-        <div>
-          <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">Evolución de puntuaciones</h3>
-          <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">Toca una fecha o un jugador para inspeccionar</p>
+    <div id="stats-single-evo-card" class="card-pro pts-editorial-card rounded-[24px] p-4 sm:p-5 anim-in relative overflow-hidden">
+      <div class="pts-card-tint" style="--pts-tint:${selectedGameObj.color};"></div>
+      <div class="relative z-10 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">Evolución de puntuaciones</h3>
+            <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">${esc(getCompactGameName(selectedGameObj))}</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider text-white shrink-0" style="background:${selectedGameObj.color};">Tendencia</span>
         </div>
-        <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider text-white shrink-0" style="background:${selectedGameObj.color};">Tendencia</span>
+        ${buildEditorialScoreContentHtml({
+          game: selectedGameObj,
+          matches: chronologicalScored,
+          allGameMatches: allSingleScoredAsc,
+          pCtx,
+          scope: 'single',
+          focusPlayerKey: uiState.singleEvoFocusPlayerKey,
+          selectedMatchIdx: uiState.singleEvoSelectedMatchIdx,
+          showVerTodo: false,
+          animCls: '',
+        })}
       </div>
-      ${buildInteractiveScoreStageHtml({
-        game: selectedGameObj,
-        matches: chronologicalScored,
-        allGameMatches: allSingleScoredAsc,
-        pCtx,
-        scope: 'single',
-        focusPlayerKey: uiState.singleEvoFocusPlayerKey,
-        selectedMatchIdx: uiState.singleEvoSelectedMatchIdx,
-        showVerTodo: false,
-        swipeDeckLen: 1,
-      })}
     </div>
   ` : '';
 
@@ -4182,7 +4314,7 @@ function renderStatsTab() {
     ? { subset, pCtx }
     : null;
   const recentPointsCardHtml = latestPointsCardCtx ? `
-    <div id="stats-points-card" class="card-pro rounded-[24px] p-4 sm:p-5 anim-in space-y-3">
+    <div id="stats-points-card" class="card-pro pts-editorial-card rounded-[24px] p-4 sm:p-5 anim-in relative overflow-hidden">
       ${buildUnifiedPointsCardInnerHtml(subset, pCtx)}
     </div>
   ` : '';

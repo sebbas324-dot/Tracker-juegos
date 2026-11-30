@@ -832,6 +832,13 @@ function bindGlobalEvents() {
         uiState.statsDonutSelectedIdx = -1;
         uiState.statsDonutExpanded = false;
         uiState.trophyHallSlide = 0;
+        uiState.ptsCardGameIdx = 0;
+        uiState.ptsCardDir = '';
+        uiState.ptsFocusPlayerKey = '';
+        uiState.ptsSelectedMatchIdx = -1;
+        uiState.singleEvoFocusPlayerKey = '';
+        uiState.singleEvoSelectedMatchIdx = -1;
+        uiState.heatmapDetailExpanded = false;
         try { if (navigator.vibrate) navigator.vibrate(7); } catch (err) {}
         ensureStatsAndRun('renderStatsTab');
         break;

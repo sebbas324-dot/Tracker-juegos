@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v59 (v5.6: Calendario Editorial y Escenario SVG Unificado de Puntos)
-const CACHE_NAME = 'ludoteca-offline-v59';
+  return `// Ludoteca — Service Worker Offline v60 (v5.7: Gráfica Editorial Cerámica con Cinta de Ventaja y Cursor Táctil)
+const CACHE_NAME = 'ludoteca-offline-v60';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1228,6 +1228,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v5.7',
+    date: 'Nov 2026',
+    headline: 'Gráfica editorial cerámica con Cinta de Ventaja y cursor táctil',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Integración editorial clara y oscura sin doble caja', desc: 'La evolución de puntos respira ahora directamente sobre la tarjeta cerámica (y obsidiana en modo oscuro) con un sutil tinte del juego activo, píldoras de ancho natural sin nombres cortados y cero colisiones con el récord.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Cinta de Ventaja entre rivales', desc: 'En duelos de 2 jugadores se sombrea suavemente el espacio exacto entre ambas curvas con el color de quien lidera en cada tramo, revelando brechas y remontadas al instante.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Cursor táctil magnético y marcador unificado', desc: 'Desliza el dedo sobre la gráfica para recorrer cada fecha con respuesta háptica y toca cualquier jugador en el marcador inferior para aislar su curva y ver su media y evolución.' },
+    ],
+  },
   {
     version: 'v5.6',
     date: 'Nov 2026',
