@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v66 (v6.0: Ajuste Vertical y Nitidez de Cabecera)
-const CACHE_NAME = 'ludoteca-offline-v66';
+// Ludoteca — Service Worker Offline v67 (v6.0: Separación Compacta Entre Wordmark y Subtítulo)
+const CACHE_NAME = 'ludoteca-offline-v67';
 const PRECACHE_URLS = [
   './',
   './index.html',

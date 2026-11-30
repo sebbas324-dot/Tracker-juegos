@@ -5386,8 +5386,8 @@ html.dark .dark\:text-amber-300\/65 { color: rgba(252, 211, 77, 0.65); }
 .header-title-row {
   display: inline-flex;
   align-items: center;
-  gap: 0.46rem;
-  padding-top: 3px;
+  gap: 0.45rem;
+  padding-top: 2px;
   min-width: 0;
 }
 .header-title-text {
@@ -5401,7 +5401,7 @@ html.dark .dark\:text-amber-300\/65 { color: rgba(252, 211, 77, 0.65); }
   text-shadow: none !important;
 }
 .brand-wordmark-svg {
-  height: 19px;
+  height: 17px;
   width: auto;
   display: block;
   flex-shrink: 0;
@@ -5411,15 +5411,15 @@ html.dark .dark\:text-amber-300\/65 { color: rgba(252, 211, 77, 0.65); }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 18px;
-  padding: 0 0.46rem;
+  height: 17px;
+  padding: 0 0.44rem;
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.04) 100%);
   border: 1px solid rgba(255, 255, 255, 0.19);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
   color: rgba(255, 255, 255, 0.92);
   font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.02em;
@@ -5434,9 +5434,10 @@ html.dark .dark\:text-amber-300\/65 { color: rgba(252, 211, 77, 0.65); }
   color: #FFFFFF;
 }
 #header-subtitle {
-  margin-top: 1px !important;
+  margin-top: -1px !important;
   font-size: 11px !important;
   font-weight: 500 !important;
+  line-height: 1.15 !important;
   letter-spacing: 0.005em !important;
   color: rgba(255, 255, 255, 0.62) !important;
 }
