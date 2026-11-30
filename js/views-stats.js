@@ -103,6 +103,12 @@ function openStatsPlayerFilterModal() {
     uiState.vsWaveFocusId = '';
     uiState.statsDonutSelectedIdx = -1;
     uiState.statsDonutExpanded = false;
+    uiState.ptsCardGameIdx = 0;
+    uiState.ptsFocusPlayerKey = '';
+    uiState.ptsSelectedMatchIdx = -1;
+    uiState.singleEvoFocusPlayerKey = '';
+    uiState.singleEvoSelectedMatchIdx = -1;
+    uiState.heatmapDetailExpanded = false;
     closeModal();
     try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
     renderStatsTab();
@@ -326,82 +332,158 @@ function formatFullWeekdayDate(iso) {
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
   const [y, m, d] = iso.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
-  const raw = dt.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+  const sameYear = y === new Date().getFullYear();
+  const raw = dt.toLocaleDateString('es-ES', sameYear
+    ? { weekday: 'long', day: 'numeric', month: 'short' }
+    : { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
   return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
 function buildSelectedDayDetailHtml(iso, subset) {
   if (!iso) {
     return `
-      <div class="p-3.5 rounded-2xl bg-canvas/80 dark:bg-surfaceDarkAlt border border-black/[0.05] dark:border-white/[0.07] text-xs text-inkMuted dark:text-white/60 text-center">
-        Toca cualquier día con color para ver todas las partidas jugadas.
+      <div class="cal-detail-empty">
+        <span class="text-xs font-medium text-inkMuted dark:text-white/55">Toca cualquier día con color para ver sus partidas</span>
       </div>
     `;
   }
   const dayMatches = (subset || []).filter((m) => String(m.date || '').slice(0, 10) === iso);
   const dateLabel = formatFullWeekdayDate(iso);
-  const isTodayIso = iso === todayISO();
-  const todayBadge = isTodayIso ? `<span class="px-1.5 py-0.5 rounded-md bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300 text-[9.5px] font-extrabold uppercase tracking-wider">Hoy</span>` : '';
+  const todayStr = todayISO();
+  const isTodayIso = iso === todayStr;
+  const canQuickLog = iso <= todayStr;
+  const todayBadge = isTodayIso
+    ? `<span class="px-1.5 py-0.5 rounded-md bg-emeraldBrand/15 text-emeraldBrand dark:text-emerald-300 text-[9px] font-extrabold uppercase tracking-wider shrink-0">Hoy</span>`
+    : '';
 
   if (dayMatches.length === 0) {
     return `
-      <div class="p-3.5 rounded-2xl bg-canvas/80 dark:bg-surfaceDarkAlt border border-black/[0.05] dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-2">
-        <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-ink dark:text-white">${esc(dateLabel)} ${todayBadge}</span>
-        <span class="text-[11px] font-medium text-inkMuted dark:text-white/55">Sin partidas registradas</span>
+      <div class="cal-detail-empty flex items-center justify-between gap-2.5">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="font-display text-xs font-extrabold text-ink dark:text-white truncate">${esc(dateLabel)}</span>
+            ${todayBadge}
+          </div>
+          <div class="text-[11px] font-medium text-inkMuted dark:text-white/50 mt-0.5">Sin partidas registradas</div>
+        </div>
+        ${canQuickLog ? `
+          <button type="button" data-action="quick-log-date" data-iso="${esc(iso)}"
+            class="btn-tap shrink-0 px-3 py-1.5 rounded-xl bg-emeraldBrand/12 hover:bg-emeraldBrand/18 text-emeraldBrand dark:text-emerald-300 text-[11px] font-extrabold">
+            + Registrar
+          </button>
+        ` : ''}
       </div>
     `;
   }
 
   const totalMins = dayMatches.reduce((s, m) => s + (Number(m.duration) || 0), 0);
-  const durLabel = totalMins >= 60
-    ? `${Math.floor(totalMins / 60)}h ${totalMins % 60 > 0 ? `${totalMins % 60}m` : ''}`.trim()
-    : (totalMins > 0 ? `${totalMins} min` : '');
+  const durLabel = formatSessionDuration(totalMins);
+  const isMarathon = dayMatches.length >= 4;
+  const isExpanded = Boolean(uiState.heatmapDetailExpanded);
+  const maxShown = 4;
+  const visibleMatches = isExpanded ? dayMatches : dayMatches.slice(0, maxShown);
+  const hiddenCount = Math.max(0, dayMatches.length - visibleMatches.length);
 
   return `
-    <div class="p-3.5 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/[0.08] space-y-2.5">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-ink dark:text-white">${esc(dateLabel)} ${todayBadge}</span>
-        <span class="px-2 py-0.5 rounded-lg bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[11px] font-extrabold tabular-nums">
-          ${dayMatches.length} ${dayMatches.length === 1 ? 'partida' : 'partidas'}${durLabel ? ` · ${durLabel}` : ''}
+    <div class="cal-detail-box space-y-2.5 anim-in">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="font-display text-xs sm:text-sm font-extrabold text-ink dark:text-white truncate">${esc(dateLabel)}</span>
+          ${todayBadge}
+          ${isMarathon ? `<span class="cal-marathon-pill shrink-0">${flameIconSvg('w-2.5 h-2.5')}<span>Maratón</span></span>` : ''}
+        </div>
+        <span class="px-2 py-0.5 rounded-lg text-[10.5px] font-extrabold tabular-nums shrink-0 ${
+          isMarathon
+            ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+            : 'bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300'
+        }">
+          ${dayMatches.length}p${durLabel ? ` · ${durLabel}` : ''}
         </span>
       </div>
 
-      <div class="hairline-list">
-        ${dayMatches.map((m) => {
+      <div class="space-y-1.5">
+        ${visibleMatches.map((m) => {
           const g = getGameById(m.gameId);
+          const isCoop = getMatchScoringType(m) === 'coop';
+          const winners = (m.players || []).filter((p) => p.winner && p.name);
+          const isMermaids = isFourMermaidsMatch(m);
+
+          let outcomeHtml = '';
+          if (isCoop) {
+            const ok = Boolean(m.meta?.coopWon);
+            outcomeHtml = `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${
+              ok ? 'bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300' : 'bg-coralBrand/14 text-coralBrand'
+            }">${ok ? '✓ Coop' : '✕ Coop'}</span>`;
+          } else if (winners.length === 1) {
+            outcomeHtml = `
+              <span class="inline-flex items-center gap-1.5 min-w-0">
+                ${renderPlayerAvatarHtml(winners[0].name, 'w-5 h-5 text-[8.5px] ring-1 ring-white/25')}
+                <span class="text-[11px] font-extrabold text-ink dark:text-white/90 truncate max-w-[78px]">${esc(winners[0].name)}</span>
+              </span>
+            `;
+          } else if (winners.length > 1) {
+            outcomeHtml = `
+              <span class="inline-flex items-center gap-1 shrink-0">
+                <span class="avatar-stack is-badge">
+                  ${winners.slice(0, 2).map((w) => renderPlayerAvatarHtml(w.name, 'w-5 h-5 text-[8px] ring-1 ring-white dark:ring-[#111A17]')).join('')}
+                </span>
+                <span class="text-[10px] font-bold text-inkMuted dark:text-white/60">Empate</span>
+              </span>
+            `;
+          } else if (m.winnerLabel) {
+            outcomeHtml = `<span class="text-[11px] font-bold text-ink dark:text-white/85 truncate max-w-[92px]">${esc(m.winnerLabel)}</span>`;
+          }
+
+          const scorePill = isMermaids
+            ? `<span class="px-1.5 py-0.5 rounded-md bg-blue-500/15 text-blue-800 dark:text-blue-300 text-[10px] font-extrabold shrink-0">4 Sirenas</span>`
+            : (m.topScore !== null && m.topScore !== undefined
+                ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/14 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold tabular-nums shrink-0">${m.topScore} pts</span>`
+                : '');
+
           return `
-            <div class="hairline-row flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${g.color};"></span>
-                <span class="text-xs font-extrabold text-ink dark:text-white leading-tight">${esc(getCompactGameNameById(m.gameId, m.gameName))}</span>
+            <div class="cal-match-row">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <span class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                  style="background:${g.color}1C; color:${g.color}; box-shadow: inset 0 0 0 1px ${g.color}2A;">
+                  ${gameIconSvg(g.icon, 'w-4 h-4')}
+                </span>
+                <div class="min-w-0">
+                  <div class="font-display text-xs font-extrabold text-ink dark:text-white truncate leading-tight">${esc(getCompactGameNameById(m.gameId, m.gameName))}</div>
+                  <div class="text-[10px] font-semibold text-inkMuted dark:text-white/50 tabular-nums mt-0.5 truncate">
+                    ${(m.players || []).length} jug.${m.duration ? ` · ${m.duration} min` : ''}${m.meta?.veladaName ? ` · ${esc(m.meta.veladaName)}` : ''}
+                  </div>
+                </div>
               </div>
-              <div class="flex items-center gap-1.5 text-[11px] text-inkMuted dark:text-white/65 tabular-nums">
-                ${m.winnerLabel ? `<span class="font-bold text-ink dark:text-white/85">★ ${esc(m.winnerLabel)}</span>` : ''}
-                ${m.topScore !== null && m.topScore !== undefined ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/14 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold">${m.topScore} pts</span>` : ''}
-                ${m.duration ? `<span class="text-[10.5px] opacity-75">${m.duration}m</span>` : ''}
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${outcomeHtml}
+                ${scorePill}
               </div>
             </div>
           `;
         }).join('')}
       </div>
+
+      ${dayMatches.length > maxShown ? `
+        <button type="button" data-action="toggle-heatmap-detail-expand"
+          class="btn-tap w-full py-1.5 px-3 rounded-xl bg-white dark:bg-surfaceDark border border-black/[0.06] dark:border-white/10 text-[11px] font-extrabold text-inkMuted dark:text-white/75 hover:text-ink dark:hover:text-white tabular-nums">
+          ${isExpanded ? 'Mostrar menos' : `Ver ${hiddenCount} ${hiddenCount === 1 ? 'partida más' : 'partidas más'} (${dayMatches.length} en total)`}
+        </button>
+      ` : ''}
     </div>
   `;
 }
 
 function buildMonthlyCalendarGrid(subset, monthKey) {
   const byDay = {};
-  const availableMonthsSet = new Set();
   (subset || []).forEach((m) => {
     const iso = String(m.date || '').slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
     if (!byDay[iso]) byDay[iso] = [];
     byDay[iso].push(m);
-    availableMonthsSet.add(iso.slice(0, 7));
   });
 
   const now = new Date();
   const curMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const sortedMonths = Array.from(availableMonthsSet).sort((a, b) => b.localeCompare(a));
 
   let activeMonth = monthKey;
   if (!/^\d{4}-\d{2}$/.test(activeMonth)) {
@@ -427,6 +509,7 @@ function buildMonthlyCalendarGrid(subset, monthKey) {
 
   let monthPlays = 0;
   let monthActiveDays = 0;
+  let monthMins = 0;
   let latestActiveIso = '';
   const todayStr = todayISO();
 
@@ -434,19 +517,37 @@ function buildMonthlyCalendarGrid(subset, monthKey) {
     const iso = `${yearNum}-${pad2(monthNum)}-${pad2(d)}`;
     const list = byDay[iso] || [];
     const count = list.length;
+    const gameColors = [];
     if (count > 0) {
       monthPlays += count;
       monthActiveDays += 1;
       latestActiveIso = iso;
+      list.forEach((m) => {
+        monthMins += Number(m.duration) || 0;
+        const c = getGameById(m.gameId).color;
+        if (c && gameColors.length < 3) gameColors.push(c);
+      });
     }
-    cells.push({ empty: false, day: d, iso, count, isToday: iso === todayStr });
+    const dow = (startOffset + d - 1) % 7; // 5=Sáb, 6=Dom
+    cells.push({
+      empty: false,
+      day: d,
+      iso,
+      count,
+      gameColors,
+      isWeekend: dow >= 5,
+      isToday: iso === todayStr,
+      isFuture: iso > todayStr,
+    });
   }
 
   return {
     activeMonth, monthTitle, prevKey, nextKey, canGoNext: activeMonth < curMonthKey,
-    cells, monthPlays, monthActiveDays, latestActiveIso, byDay,
+    cells, monthPlays, monthActiveDays, monthMins, latestActiveIso, byDay,
   };
 }
+
+let latestHeatmapNavCtx = null;
 
 function buildHeatmapCardInnerHtml(subset) {
   const hm = computeActivityHeatmap(subset, '12m');
@@ -454,108 +555,235 @@ function buildHeatmapCardInnerHtml(subset) {
   const todayMonthKey = todayStr.slice(0, 7);
   const mc = buildMonthlyCalendarGrid(subset, uiState.heatmapMonthKey);
   uiState.heatmapMonthKey = mc.activeMonth;
+  latestHeatmapNavCtx = { prevKey: mc.prevKey, nextKey: mc.nextKey, canGoNext: mc.canGoNext, activeMonth: mc.activeMonth };
 
-  // Si estamos en el mes actual y no hay selección manual en este mes, marca hoy por defecto
+  // Selección inteligente: si el usuario tocó un día de este mes, lo conserva;
+  // si no, abre hoy (si jugó hoy) o directamente el último día con partidas del mes
   const selBelongsToMonth = uiState.heatmapSelectedDate && uiState.heatmapSelectedDate.startsWith(mc.activeMonth);
+  const todayHasPlays = Boolean((mc.byDay[todayStr] || []).length > 0);
   const selDate = selBelongsToMonth
     ? uiState.heatmapSelectedDate
-    : (mc.activeMonth === todayMonthKey ? todayStr : mc.latestActiveIso);
-  const showBackToToday = mc.activeMonth !== todayMonthKey || selDate !== todayStr;
+    : (mc.activeMonth === todayMonthKey
+        ? (todayHasPlays ? todayStr : (mc.latestActiveIso || todayStr))
+        : (mc.latestActiveIso || ''));
 
-  const dayBtnClass = (count, isSelected, isToday) => {
-    const ring = isSelected
-      ? ' ring-2 ring-goldBrand ring-offset-1 ring-offset-white dark:ring-offset-surfaceDark'
+  const showBackToToday = mc.activeMonth !== todayMonthKey;
+  const gridAnimCls = uiState.heatmapMonthDir === 'right'
+    ? 'tab-slide-right'
+    : uiState.heatmapMonthDir === 'left'
+      ? 'tab-slide-left'
       : '';
-    const todayBorder = isToday && !isSelected ? ' border-2 border-emeraldBrand font-extrabold text-emeraldBrand dark:text-emerald-300' : '';
-    if (count === 0) {
-      if (isToday && !isSelected) return 'bg-emeraldBrand/10 dark:bg-emeraldBrand/25 border-2 border-emeraldBrand text-emeraldBrand dark:text-emerald-300 font-extrabold';
-      return 'bg-canvas/70 dark:bg-surfaceDarkAlt/70 text-inkMuted dark:text-white/55 border border-black/[0.05] dark:border-white/[0.06]' + ring;
+  uiState.heatmapMonthDir = '';
+
+  const monthHrsStr = mc.monthMins >= 60
+    ? `${(mc.monthMins / 60).toFixed(1)}h`
+    : (mc.monthMins > 0 ? `${mc.monthMins}m` : '');
+
+  const getCellClasses = (c, isSelected) => {
+    const out = ['cal-day-cell', 'btn-tap'];
+    if (c.count === 0) {
+      out.push('is-empty');
+      if (c.isToday) out.push('is-today');
+      if (c.isFuture) out.push('is-future');
+      else if (c.isWeekend) out.push('is-weekend');
+    } else {
+      out.push('is-active');
+      if (c.count === 1) out.push('is-lvl-1');
+      else if (c.count === 2) out.push('is-lvl-2');
+      else if (c.count === 3) out.push('is-lvl-3');
+      else out.push('is-lvl-4');
+      if (c.isToday) out.push('is-today-active');
     }
-    if (count === 1) return 'bg-emeraldBrand/15 dark:bg-emerald-500/35 text-emeraldBrand dark:text-emerald-200 border border-emeraldBrand/30 font-extrabold' + todayBorder + ring;
-    if (count === 2) return 'bg-emeraldBrand/65 dark:bg-emerald-500/60 text-white border border-transparent font-extrabold' + todayBorder + ring;
-    if (count === 3) return 'bg-emeraldBrand dark:bg-emerald-400 text-white dark:text-pine border border-transparent font-extrabold' + todayBorder + ring;
-    return 'bg-goldBrand dark:bg-amber-400 text-white dark:text-pine border border-transparent font-extrabold' + todayBorder + ring;
+    if (isSelected) out.push('is-selected');
+    return out.join(' ');
   };
 
   return `
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <h3 class="font-display text-sm font-extrabold text-ink dark:text-white">Calendario de Actividad</h3>
-        <p class="text-[11px] text-inkMuted dark:text-white/55 tabular-nums">
-          ${hm.totalInRange} ${hm.totalInRange === 1 ? 'partida' : 'partidas'} en ${hm.activeDays} ${hm.activeDays === 1 ? 'día activo' : 'días activos'}${hm.maxWeekStreak >= 2 ? ` · Racha: ${hm.maxWeekStreak} sem.` : ''}
+    <!-- Cabecera editorial con píldora de racha -->
+    <div class="flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">Calendario de Actividad</h3>
+        <p class="text-[11px] text-inkMuted dark:text-white/55 tabular-nums mt-0.5">
+          ${hm.totalInRange} ${hm.totalInRange === 1 ? 'partida' : 'partidas'} · ${hm.activeDays} ${hm.activeDays === 1 ? 'día activo' : 'días activos'}
         </p>
       </div>
-      ${showBackToToday ? `
-        <button type="button" data-action="reset-heatmap-today"
-          class="btn-tap px-2.5 py-1 rounded-xl bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[11px] font-extrabold">
-          Volver a hoy
-        </button>
-      ` : ''}
+      <div class="flex items-center gap-1.5 shrink-0">
+        ${hm.maxWeekStreak >= 2 ? `
+          <span class="streak-pill ${hm.maxWeekStreak >= 4 ? 'is-hot' : ''}" title="Mejor racha semanal jugando">
+            ${flameIconSvg('w-3 h-3')}
+            <span>${hm.maxWeekStreak} sem.</span>
+          </span>
+        ` : ''}
+        ${showBackToToday ? `
+          <button type="button" data-action="reset-heatmap-today"
+            class="btn-tap px-2.5 py-1 rounded-full bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[10.5px] font-extrabold">
+            Hoy
+          </button>
+        ` : ''}
+      </div>
     </div>
 
-    <!-- Navegación mensual limpia -->
-    <div class="flex items-center justify-between gap-2 px-1">
+    <!-- Selector mensual en cápsula limpia -->
+    <div class="cal-month-dock">
       <button type="button" data-action="step-heatmap-month" data-val="${mc.prevKey}"
-        class="btn-tap w-8 h-8 rounded-xl bg-canvas dark:bg-surfaceDarkAlt border border-black/[0.07] dark:border-white/12 flex items-center justify-center text-ink dark:text-white" aria-label="Mes anterior">
+        class="cal-nav-btn btn-tap" aria-label="Mes anterior">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
       </button>
-      <div class="text-center min-w-0">
-        <div class="font-display text-sm font-extrabold text-ink dark:text-white">${esc(mc.monthTitle)}</div>
-        <div class="text-[10.5px] font-semibold text-inkMuted dark:text-white/55 tabular-nums">
-          ${mc.monthPlays > 0 ? `${mc.monthPlays} ${mc.monthPlays === 1 ? 'partida' : 'partidas'} · ${mc.monthActiveDays} ${mc.monthActiveDays === 1 ? 'día' : 'días'}` : 'Sin partidas este mes'}
+      <div class="text-center min-w-0 flex-1">
+        <div class="font-display text-[13.5px] font-extrabold text-ink dark:text-white leading-tight truncate">${esc(mc.monthTitle)}</div>
+        <div class="text-[10.5px] font-semibold text-inkMuted dark:text-white/55 tabular-nums mt-0.5">
+          ${mc.monthPlays > 0
+            ? `${mc.monthPlays} ${mc.monthPlays === 1 ? 'partida' : 'partidas'} · ${mc.monthActiveDays} ${mc.monthActiveDays === 1 ? 'día' : 'días'}${monthHrsStr ? ` · ${monthHrsStr}` : ''}`
+            : 'Sin partidas este mes'}
         </div>
       </div>
       <button type="button" data-action="step-heatmap-month" data-val="${mc.nextKey}" ${!mc.canGoNext ? 'disabled' : ''}
-        class="btn-tap w-8 h-8 rounded-xl bg-canvas dark:bg-surfaceDarkAlt border border-black/[0.07] dark:border-white/12 flex items-center justify-center text-ink dark:text-white disabled:opacity-35" aria-label="Mes siguiente">
+        class="cal-nav-btn btn-tap disabled:opacity-35" aria-label="Mes siguiente">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
       </button>
     </div>
 
-    <!-- Cabecera días de la semana -->
-    <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] font-extrabold uppercase tracking-wider text-inkMuted/80 dark:text-white/45 select-none">
-      <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+    <!-- Cuadrícula deslizable sin bordes en días vacíos -->
+    <div data-heatmap-swipe class="space-y-1.5 select-none">
+      <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] font-extrabold uppercase tracking-wider">
+        <span class="text-inkMuted/70 dark:text-white/40">L</span>
+        <span class="text-inkMuted/70 dark:text-white/40">M</span>
+        <span class="text-inkMuted/70 dark:text-white/40">X</span>
+        <span class="text-inkMuted/70 dark:text-white/40">J</span>
+        <span class="text-inkMuted/70 dark:text-white/40">V</span>
+        <span class="text-amber-700/75 dark:text-amber-300/65">S</span>
+        <span class="text-amber-700/75 dark:text-amber-300/65">D</span>
+      </div>
+
+      <div class="grid grid-cols-7 gap-1.5 ${gridAnimCls}">
+        ${mc.cells.map((c) => {
+          if (c.empty) return '<div class="h-11"></div>';
+          const isSel = c.iso === selDate;
+          let footHtml = '';
+          if (c.count >= 4) {
+            footHtml = `<span class="cal-day-mult">×${c.count}</span>`;
+          } else if (c.count > 0) {
+            footHtml = `
+              <span class="cal-day-dots">
+                ${c.gameColors.map((col) => `<span class="cal-day-dot" style="background:${col};"></span>`).join('')}
+              </span>
+            `;
+          } else if (c.isToday) {
+            footHtml = `<span class="cal-today-dot"></span>`;
+          }
+          return `
+            <button type="button" data-action="select-heatmap-day" data-iso="${c.iso}"
+              class="${getCellClasses(c, isSel)}" aria-label="${c.day} (${c.count} partidas)">
+              <span class="cal-day-num">${c.day}</span>
+              ${footHtml}
+            </button>
+          `;
+        }).join('')}
+      </div>
     </div>
 
-    <!-- Cuadrícula mensual espaciosa -->
-    <div class="grid grid-cols-7 gap-1.5">
-      ${mc.cells.map((c) => {
-        if (c.empty) return '<div class="h-10"></div>';
-        return `
-          <button type="button" data-action="select-heatmap-day" data-iso="${c.iso}"
-            class="btn-tap h-10 rounded-xl flex flex-col items-center justify-center tabular-nums leading-none ${dayBtnClass(c.count, c.iso === selDate, c.isToday)}">
-            <span class="text-xs font-bold">${c.day}</span>
-            ${c.count > 0 ? `<span class="text-[9px] font-extrabold opacity-85 mt-0.5">${c.count === 1 ? '•' : `×${c.count}`}</span>` : ''}
-          </button>
-        `;
-      }).join('')}
-    </div>
-
-    <!-- Detalle completo del día seleccionado (sin recortes) -->
+    <!-- Detalle enriquecido del día seleccionado -->
     <div id="stats-heatmap-detail">
       ${buildSelectedDayDetailHtml(selDate, subset)}
     </div>
 
-    <!-- Leyenda compacta -->
-    <div class="flex items-center justify-end gap-1.5 text-[10px] text-inkMuted dark:text-white/50">
-      <span>Actividad:</span>
-      <span class="w-2.5 h-2.5 rounded-[2px] bg-black/[0.06] dark:bg-white/[0.08]"></span>
-      <span class="w-2.5 h-2.5 rounded-[2px] bg-emeraldBrand/35"></span>
-      <span class="w-2.5 h-2.5 rounded-[2px] bg-emeraldBrand/65"></span>
-      <span class="w-2.5 h-2.5 rounded-[2px] bg-emeraldBrand"></span>
-      <span class="w-2.5 h-2.5 rounded-[2px] bg-goldBrand"></span>
-      <span>Más</span>
+    <!-- Pie minimalista con leyenda de intensidad -->
+    <div class="flex items-center justify-between gap-2 pt-0.5 text-[10px] text-inkMuted/80 dark:text-white/45">
+      <span>Desliza para cambiar mes</span>
+      <div class="flex items-center gap-1">
+        <span>1</span>
+        <span class="cal-legend-gem is-lvl-1"></span>
+        <span class="cal-legend-gem is-lvl-2"></span>
+        <span class="cal-legend-gem is-lvl-3"></span>
+        <span class="cal-legend-gem is-lvl-4"></span>
+        <span>4+</span>
+      </div>
     </div>
   `;
+}
+
+function attachHeatmapSwipe() {
+  const card = document.getElementById('stats-heatmap-card');
+  const stage = card?.querySelector('[data-heatmap-swipe]');
+  if (!stage || !latestHeatmapNavCtx) return;
+
+  let startX = 0, startY = 0, dx = 0, axis = '', active = false;
+  stage.addEventListener('touchstart', (e) => {
+    if (!e.touches || e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    dx = 0; axis = ''; active = true;
+  }, { passive: true });
+
+  stage.addEventListener('touchmove', (e) => {
+    if (!active || !e.touches || e.touches.length !== 1) return;
+    const mx = e.touches[0].clientX - startX;
+    const my = e.touches[0].clientY - startY;
+    if (!axis) {
+      if (Math.abs(mx) < 12 && Math.abs(my) < 12) return;
+      if (Math.abs(mx) > Math.abs(my) * 1.2) axis = 'x';
+      else { axis = 'y'; active = false; return; }
+    }
+    if (axis === 'x') {
+      if (e.cancelable) e.preventDefault();
+      dx = mx;
+    }
+  }, { passive: false });
+
+  const endSwipe = () => {
+    if (!active) return;
+    active = false;
+    if (axis === 'x' && Math.abs(dx) >= 48 && latestHeatmapNavCtx) {
+      if (dx > 0) {
+        // Deslizar a la derecha -> mes anterior
+        uiState.heatmapMonthDir = 'left';
+        uiState.heatmapMonthKey = latestHeatmapNavCtx.prevKey;
+        uiState.heatmapSelectedDate = '';
+        uiState.heatmapDetailExpanded = false;
+        try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+        updateStatsHeatmapPartial();
+      } else if (dx < 0 && latestHeatmapNavCtx.canGoNext) {
+        // Deslizar a la izquierda -> mes siguiente
+        uiState.heatmapMonthDir = 'right';
+        uiState.heatmapMonthKey = latestHeatmapNavCtx.nextKey;
+        uiState.heatmapSelectedDate = '';
+        uiState.heatmapDetailExpanded = false;
+        try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+        updateStatsHeatmapPartial();
+      }
+    }
+  };
+  stage.addEventListener('touchend', endSwipe, { passive: true });
+  stage.addEventListener('touchcancel', endSwipe, { passive: true });
 }
 
 function updateStatsHeatmapPartial() {
   const card = document.getElementById('stats-heatmap-card');
   if (!card) { renderStatsTab(); return; }
   card.innerHTML = buildHeatmapCardInnerHtml(getCurrentStatsSubset());
+  attachHeatmapSwipe();
+}
+
+function updateStatsHeatmapDetailOnly() {
+  const detailEl = document.getElementById('stats-heatmap-detail');
+  if (!detailEl) { updateStatsHeatmapPartial(); return; }
+  const subset = getCurrentStatsSubset();
+  const mc = buildMonthlyCalendarGrid(subset, uiState.heatmapMonthKey);
+  const todayStr = todayISO();
+  const todayMonthKey = todayStr.slice(0, 7);
+  const selBelongs = uiState.heatmapSelectedDate && uiState.heatmapSelectedDate.startsWith(mc.activeMonth);
+  const todayHasPlays = Boolean((mc.byDay[todayStr] || []).length > 0);
+  const selDate = selBelongs
+    ? uiState.heatmapSelectedDate
+    : (mc.activeMonth === todayMonthKey ? (todayHasPlays ? todayStr : (mc.latestActiveIso || todayStr)) : (mc.latestActiveIso || ''));
+  detailEl.innerHTML = buildSelectedDayDetailHtml(selDate, subset);
 }
 
 function selectHeatmapDayPartial(iso) {
   uiState.heatmapSelectedDate = iso || '';
+  uiState.heatmapDetailExpanded = false;
+  uiState.heatmapMonthDir = '';
+  try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
   updateStatsHeatmapPartial();
 }
 
@@ -1990,6 +2218,806 @@ function updateStatsDonutPartial() {
 }
 
 
+
+// =========================================================================
+// MOTOR SVG DE EVOLUCIÓN DE PUNTOS (TARJETA UNIFICADA + VISTA 1 JUEGO — v5.6)
+// =========================================================================
+let latestPointsCardCtx = null;
+let latestSingleEvoCtx = null;
+
+// Interpolación cúbica monótona (Fritsch-Carlson): curvas sedosas sin sobrepasos artificiales
+function buildMonotoneSvgCurvePath(pts) {
+  if (!Array.isArray(pts) || pts.length === 0) return '';
+  const f = (n) => Number(n).toFixed(2);
+  if (pts.length === 1) return `M${f(pts[0].x)},${f(pts[0].y)}`;
+  if (pts.length === 2) {
+    const mx = (pts[0].x + pts[1].x) / 2;
+    return `M${f(pts[0].x)},${f(pts[0].y)} C${f(mx)},${f(pts[0].y)} ${f(mx)},${f(pts[1].y)} ${f(pts[1].x)},${f(pts[1].y)}`;
+  }
+
+  const n = pts.length;
+  const d = [];
+  const m = new Array(n).fill(0);
+  for (let i = 0; i < n - 1; i++) {
+    const dx = Math.max(1e-3, pts[i + 1].x - pts[i].x);
+    d.push((pts[i + 1].y - pts[i].y) / dx);
+  }
+  m[0] = d[0];
+  m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    if (d[i - 1] * d[i] <= 0) {
+      m[i] = 0;
+    } else {
+      m[i] = (d[i - 1] + d[i]) / 2;
+    }
+  }
+  for (let i = 0; i < n - 1; i++) {
+    if (Math.abs(d[i]) < 1e-6) {
+      m[i] = 0;
+      m[i + 1] = 0;
+    } else {
+      const a = m[i] / d[i];
+      const b = m[i + 1] / d[i];
+      const h = Math.hypot(a, b);
+      if (h > 3) {
+        const tau = 3 / h;
+        m[i] = tau * a * d[i];
+        m[i + 1] = tau * b * d[i];
+      }
+    }
+  }
+
+  let path = `M${f(pts[0].x)},${f(pts[0].y)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const dx = (pts[i + 1].x - pts[i].x) / 3;
+    const cp1x = pts[i].x + dx;
+    const cp1y = pts[i].y + m[i] * dx;
+    const cp2x = pts[i + 1].x - dx;
+    const cp2y = pts[i + 1].y - m[i + 1] * dx;
+    path += ` C${f(cp1x)},${f(cp1y)} ${f(cp2x)},${f(cp2y)} ${f(pts[i + 1].x)},${f(pts[i + 1].y)}`;
+  }
+  return path;
+}
+
+// Solucionador de colisiones verticales para etiquetas de puntuación por columna
+function solveColumnLabelY(entries, yMinBound, yMaxBound, minGap = 13.5) {
+  if (!entries || entries.length === 0) return [];
+  const sorted = [...entries].sort((a, b) => a.y - b.y);
+  const placed = sorted.map((it, idx) => {
+    const isBottom = sorted.length > 1 && idx === sorted.length - 1;
+    const preferred = isBottom ? (it.y + 15) : (it.y - 10);
+    return { ...it, labelY: Math.max(yMinBound, Math.min(yMaxBound, preferred)) };
+  });
+
+  // Empuja hacia abajo si colisionan
+  for (let i = 1; i < placed.length; i++) {
+    if (placed[i].labelY - placed[i - 1].labelY < minGap) {
+      placed[i].labelY = placed[i - 1].labelY + minGap;
+    }
+  }
+  // Si el último se salió del borde inferior, reajusta hacia arriba
+  if (placed.length > 0 && placed[placed.length - 1].labelY > yMaxBound) {
+    placed[placed.length - 1].labelY = yMaxBound;
+    for (let i = placed.length - 2; i >= 0; i--) {
+      if (placed[i + 1].labelY - placed[i].labelY < minGap) {
+        placed[i].labelY = Math.max(yMinBound, placed[i + 1].labelY - minGap);
+      }
+    }
+  }
+  return placed;
+}
+
+function computeScoredGamesBuckets(subset, pCtx, mode = 'recent', maxMatchesPerGame = 5) {
+  const scoredByGame = {};
+  (subset || []).forEach((m) => {
+    if (getMatchScoringType(m) !== 'points') return;
+    const hasScore = (m.players || []).some((p) =>
+      (!pCtx.allowedKeys || pCtx.allowedKeys.has(normName(p.name)))
+      && p.score !== null && p.score !== undefined && !isNaN(p.score)
+    );
+    if (!hasScore) return;
+    if (!scoredByGame[m.gameId]) scoredByGame[m.gameId] = [];
+    scoredByGame[m.gameId].push(m);
+  });
+
+  const sortKeyAsc = (m) => `${String(m.date || '').slice(0, 10)}|${String(Number(m.createdAtMs) || 0).padStart(15, '0')}`;
+  const buckets = Object.entries(scoredByGame).map(([gid, list]) => {
+    const sortedAsc = [...list].sort((a, b) => sortKeyAsc(a).localeCompare(sortKeyAsc(b)));
+    const latestMatch = sortedAsc[sortedAsc.length - 1];
+    return {
+      game: getGameById(gid),
+      totalPlays: list.length,
+      allMatchesAsc: sortedAsc,
+      latestKey: sortKeyAsc(latestMatch),
+      recentMatches: sortedAsc.slice(-maxMatchesPerGame),
+    };
+  });
+
+  if (mode === 'top') {
+    buckets.sort((a, b) => (b.totalPlays - a.totalPlays) || b.latestKey.localeCompare(a.latestKey));
+  } else {
+    buckets.sort((a, b) => b.latestKey.localeCompare(a.latestKey));
+  }
+  return buckets.slice(0, 3);
+}
+
+function buildInteractiveScoreStageHtml({
+  game,
+  matches,
+  allGameMatches,
+  pCtx,
+  scope = 'unified',
+  focusPlayerKey = '',
+  selectedMatchIdx = -1,
+  animCls = '',
+  showVerTodo = true,
+  pagerHtml = '',
+  swipeDeckLen = 1,
+}) {
+  if (!game || !Array.isArray(matches) || matches.length === 0) return '';
+
+  const isLowestWins = Boolean(game.lowestWins);
+  const allowedKeys = pCtx?.allowedKeys || null;
+
+  // Jugadores que realmente puntuaron en estas partidas
+  let playerList = [];
+  if (pCtx?.mode === 'vs') {
+    playerList = [pCtx.playerA, pCtx.playerB]
+      .filter((nm) => matches.some((m) => (m.players || []).some((p) => normName(p.name) === normName(nm) && p.score !== null && p.score !== undefined && !isNaN(p.score))))
+      .map((nm) => ({ name: nm, key: normName(nm) }));
+  } else {
+    const seen = new Map();
+    matches.forEach((m) => {
+      (m.players || []).forEach((p) => {
+        const nm = String(p.name || '').trim();
+        const k = normName(nm);
+        if (!k || (allowedKeys && !allowedKeys.has(k))) return;
+        if (p.score === null || p.score === undefined || isNaN(p.score)) return;
+        if (!seen.has(k)) seen.set(k, { name: nm, key: k });
+      });
+    });
+    playerList = Array.from(seen.values()).slice(0, 6);
+  }
+  if (playerList.length === 0) return '';
+
+  // Récord histórico del juego dentro del filtro actual
+  let allTimeRecord = null;
+  (allGameMatches || matches).forEach((m) => {
+    (m.players || []).forEach((p) => {
+      if (allowedKeys && !allowedKeys.has(normName(p.name))) return;
+      if (p.score === null || p.score === undefined || isNaN(p.score)) return;
+      const sc = Number(p.score);
+      if (allTimeRecord === null || (isLowestWins ? sc < allTimeRecord : sc > allTimeRecord)) {
+        allTimeRecord = sc;
+      }
+    });
+  });
+
+  const cleanFocusKey = focusPlayerKey && playerList.some((p) => p.key === focusPlayerKey) ? focusPlayerKey : '';
+  const hasFocus = Boolean(cleanFocusKey);
+  const selIdx = (selectedMatchIdx >= 0 && selectedMatchIdx < matches.length)
+    ? selectedMatchIdx
+    : (matches.length - 1);
+
+  const gCol = game.color || '#227554';
+  const stageBg = `radial-gradient(ellipse 68% 58% at 88% 10%, ${gCol}38 0%, transparent 66%), radial-gradient(ellipse 56% 52% at 10% 94%, ${gCol}20 0%, transparent 62%), linear-gradient(158deg, #09100E 0%, #0E1714 55%, #090E0D 100%)`;
+
+  // Cabecera interior del escenario
+  const stageHeaderHtml = `
+    <div class="flex items-center justify-between gap-2 relative z-10">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-7 h-7 rounded-xl flex items-center justify-center text-white shrink-0 shadow-xs"
+          style="background: linear-gradient(135deg, ${gCol}, ${game.color2 || gCol});">
+          ${gameIconSvg(game.icon, 'w-3.5 h-3.5')}
+        </span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="font-display text-xs sm:text-sm font-extrabold text-white truncate leading-tight">${esc(getCompactGameName(game))}</span>
+            ${isLowestWins ? `<span class="px-1.5 py-0.5 rounded-md bg-white/10 text-[9px] font-bold text-amber-200 shrink-0">Menor gana</span>` : ''}
+          </div>
+          <div class="text-[10px] font-semibold text-white/55 tabular-nums mt-0.5">
+            ${matches.length === 1 ? '1 partida puntuada' : `Últimas ${matches.length} de ${(allGameMatches || matches).length}p`}
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        ${allTimeRecord !== null ? `
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-400/18 border border-amber-300/35 text-[10px] font-extrabold text-amber-200 tabular-nums">
+            <span>★</span>
+            <span>${isLowestWins ? `Mín ${allTimeRecord}` : allTimeRecord}</span>
+          </span>
+        ` : ''}
+        ${showVerTodo ? `
+          <button type="button" data-action="filter-stats-game" data-val="${esc(game.id)}"
+            class="btn-tap px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-extrabold text-white/85">
+            Ver todo →
+          </button>
+        ` : ''}
+      </div>
+    </div>
+  `;
+
+  // Chips interactivos de jugadores para aislar su línea
+  const playerFilterHtml = playerList.length > 1 ? `
+    <div class="flex flex-wrap items-center gap-1.5 mt-3 relative z-10">
+      ${playerList.map((pl) => {
+        const isFoc = cleanFocusKey === pl.key;
+        const isDim = hasFocus && !isFoc;
+        const litCol = getPlayerColorOnDark(pl.name);
+        return `
+          <button type="button" data-action="toggle-pts-player" data-key="${esc(pl.key)}" data-scope="${esc(scope)}"
+            class="pts-player-chip btn-tap ${isFoc ? 'is-focused' : ''} ${isDim ? 'is-dimmed' : ''}"
+            style="--pl-col:${litCol};">
+            ${renderPlayerAvatarHtml(pl.name, 'w-4 h-4 text-[7.5px] ring-1 ring-white/25')}
+            <span>${esc(pl.name)}</span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+  ` : '';
+
+  // Cuerpo visual: Barras luminosas (si 1 partida) o Curvas SVG interactivas (si 2+ partidas)
+  let chartVisualHtml = '';
+  let dockHtml = '';
+
+  if (matches.length === 1) {
+    const m = matches[0];
+    const dLbl = formatDisplayDate(m.date, m.createdAtMs);
+    const ranked = playerList
+      .map((pl) => {
+        const found = (m.players || []).find((p) => normName(p.name) === pl.key);
+        const sc = found && found.score !== null && found.score !== undefined && !isNaN(found.score) ? Number(found.score) : null;
+        return { ...pl, score: sc, winner: Boolean(found?.winner) };
+      })
+      .filter((x) => x.score !== null)
+      .sort((a, b) => isLowestWins ? (a.score - b.score) : (b.score - a.score));
+
+    const maxBar = Math.max(1, ...ranked.map((x) => Math.abs(x.score)));
+    chartVisualHtml = `
+      <div class="mt-3.5 space-y-2.5 relative z-10">
+        ${ranked.map((r) => {
+          const isFoc = cleanFocusKey === r.key;
+          const isDim = hasFocus && !isFoc;
+          const rawC = getPlayerColor(r.name);
+          const litC = getPlayerColorOnDark(r.name);
+          const pct = Math.max(12, Math.round((Math.abs(r.score) / maxBar) * 100));
+          return `
+            <div class="space-y-1 transition-all ${isDim ? 'opacity-35' : ''}">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${renderPlayerAvatarHtml(r.name, 'w-5 h-5 text-[8.5px] ring-1 ring-white/25')}
+                  <span class="font-extrabold text-white truncate">${esc(r.name)}</span>
+                  ${r.winner ? `<span class="text-amber-300 text-[10px]">★</span>` : ''}
+                </div>
+                <span class="font-display text-sm font-extrabold tabular-nums" style="color:${litC};">${r.score} pts</span>
+              </div>
+              <div class="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-500"
+                  style="width:${pct}%; background: linear-gradient(90deg, ${rawC}, ${litC}); box-shadow: 0 0 12px -2px ${litC};"></div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+    dockHtml = `
+      <div class="pts-match-dock mt-3.5 relative z-10 flex items-center justify-between gap-2">
+        <span class="text-[10.5px] font-bold text-white/65">${esc(dLbl)}</span>
+        <span class="text-[10.5px] font-extrabold text-amber-200 truncate">Ganador: ${esc(m.winnerLabel || '—')}</span>
+      </div>
+    `;
+  } else {
+    const W = 340;
+    const H = 176;
+    const xLeft = matches.length <= 3 ? 44 : 28;
+    const xRight = W - xLeft;
+    const yTop = 26;
+    const yBottom = 140;
+    const plotH = yBottom - yTop;
+    const colXs = matches.map((_, idx) =>
+      matches.length === 1 ? W / 2 : xLeft + (idx / (matches.length - 1)) * (xRight - xLeft)
+    );
+
+    // Escala Y adaptada a las puntuaciones reales visibles
+    const allScores = [];
+    const series = playerList.map((pl) => {
+      const pts = [];
+      matches.forEach((m, mIdx) => {
+        const found = (m.players || []).find((p) => normName(p.name) === pl.key);
+        if (found && found.score !== null && found.score !== undefined && !isNaN(found.score)) {
+          const val = Number(found.score);
+          allScores.push(val);
+          pts.push({ mIdx, x: colXs[mIdx], val, winner: Boolean(found.winner) });
+        }
+      });
+      return {
+        ...pl,
+        rawColor: getPlayerColor(pl.name),
+        litColor: getPlayerColorOnDark(pl.name),
+        pts,
+      };
+    });
+
+    const minRaw = allScores.length ? Math.min(...allScores) : 0;
+    const maxRaw = allScores.length ? Math.max(...allScores) : 10;
+    const span = maxRaw - minRaw;
+    const pad = span > 0 ? Math.max(1, span * 0.22) : Math.max(2, Math.abs(maxRaw) * 0.2 || 2);
+    const yMinVal = minRaw - pad;
+    const yMaxVal = maxRaw + pad;
+    const valToY = (v) => yBottom - ((v - yMinVal) / Math.max(1e-6, yMaxVal - yMinVal)) * plotH;
+
+    series.forEach((s) => {
+      s.pts.forEach((pt) => { pt.y = valToY(pt.val); });
+    });
+
+    // Posiciones de etiquetas por columna sin solapamientos
+    const showAllColLabels = matches.length <= 5;
+    const labelYMap = {}; // `${playerKey}_${mIdx}` -> y
+    matches.forEach((_, mIdx) => {
+      const shouldShowCol = showAllColLabels || mIdx === 0 || mIdx === matches.length - 1 || mIdx === selIdx;
+      if (!shouldShowCol) return;
+      const colEntries = [];
+      series.forEach((s) => {
+        if (hasFocus && s.key !== cleanFocusKey) return;
+        const pt = s.pts.find((p) => p.mIdx === mIdx);
+        if (pt) colEntries.push({ key: s.key, y: pt.y, val: pt.val });
+      });
+      const solved = solveColumnLabelY(colEntries, 13, yBottom + 5, 13.5);
+      solved.forEach((it) => { labelYMap[`${it.key}_${mIdx}`] = it.labelY; });
+    });
+
+    // Línea fantasma del récord histórico si cae dentro del rango del gráfico
+    let recordLineSvg = '';
+    if (allTimeRecord !== null && allTimeRecord >= yMinVal && allTimeRecord <= yMaxVal) {
+      const ry = valToY(allTimeRecord);
+      recordLineSvg = `
+        <g class="pointer-events-none">
+          <line x1="12" y1="${ry.toFixed(1)}" x2="${W - 12}" y2="${ry.toFixed(1)}"
+            stroke="rgba(251,191,36,0.34)" stroke-width="1" stroke-dasharray="3.5 3.5" />
+          <text x="${W - 12}" y="${(ry - 4).toFixed(1)}" text-anchor="end"
+            fill="rgba(253,230,138,0.72)" font-size="8.5" font-weight="800" font-family="Plus Jakarta Sans, Inter, sans-serif">
+            ★ ${isLowestWins ? 'MÍN' : 'RÉCORD'} ${allTimeRecord}
+          </text>
+        </g>
+      `;
+    }
+
+    const uidBase = `pts_${scope}_${game.id.replace(/[^a-z0-9]/gi, '')}_${matches.length}`;
+
+    // Gradientes de relleno bajo curva
+    const defsHtml = series.map((s, idx) => {
+      const isFoc = hasFocus && s.key === cleanFocusKey;
+      const topOp = isFoc ? '0.30' : (hasFocus ? '0.03' : '0.16');
+      return `
+        <linearGradient id="${uidBase}_g${idx}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${s.litColor}" stop-opacity="${topOp}" />
+          <stop offset="100%" stop-color="${s.litColor}" stop-opacity="0" />
+        </linearGradient>
+      `;
+    }).join('');
+
+    // Guías verticales + haz luminoso en la columna seleccionada
+    const colGuidesSvg = colXs.map((cx, mIdx) => {
+      const isSelCol = mIdx === selIdx;
+      return isSelCol
+        ? `
+          <rect x="${(cx - 16).toFixed(1)}" y="10" width="32" height="${yBottom - 6}" rx="10" fill="rgba(255,255,255,0.055)" />
+          <line x1="${cx.toFixed(1)}" y1="14" x2="${cx.toFixed(1)}" y2="${yBottom + 4}" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" stroke-dasharray="2.5 2.5" />
+        `
+        : `<line x1="${cx.toFixed(1)}" y1="20" x2="${cx.toFixed(1)}" y2="${yBottom + 2}" stroke="rgba(255,255,255,0.06)" stroke-width="1" />`;
+    }).join('');
+
+    // Líneas, áreas, nodos y cifras directas (dibuja primero los atenuados y encima el enfocado)
+    const orderedSeries = [...series].sort((a, b) => {
+      const af = hasFocus && a.key === cleanFocusKey ? 1 : 0;
+      const bf = hasFocus && b.key === cleanFocusKey ? 1 : 0;
+      return af - bf;
+    });
+
+    const curvesSvg = orderedSeries.map((s) => {
+      const sIdx = series.indexOf(s);
+      const isFoc = hasFocus && s.key === cleanFocusKey;
+      const isDim = hasFocus && !isFoc;
+      const curveD = buildMonotoneSvgCurvePath(s.pts);
+      const areaD = s.pts.length >= 2
+        ? `${curveD} L${s.pts[s.pts.length - 1].x.toFixed(2)},${(yBottom + 2).toFixed(2)} L${s.pts[0].x.toFixed(2)},${(yBottom + 2).toFixed(2)} Z`
+        : '';
+
+      const nodesHtml = s.pts.map((pt) => {
+        const isSelPt = pt.mIdx === selIdx;
+        const r = isSelPt ? 4.8 : (isFoc ? 4.2 : 3.6);
+        const lY = labelYMap[`${s.key}_${pt.mIdx}`];
+        return `
+          <g>
+            ${pt.winner && !isDim ? `<circle cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="${(r + 3.6).toFixed(1)}" fill="${s.litColor}" fill-opacity="0.22" />` : ''}
+            <circle cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="${r}" fill="#0C1412" stroke="${s.litColor}" stroke-width="${isSelPt ? 2.6 : 2.2}" />
+            ${isSelPt ? `<circle cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="1.7" fill="#FFFFFF" />` : ''}
+            ${lY !== undefined ? `
+              <text x="${pt.x.toFixed(2)}" y="${lY.toFixed(1)}" text-anchor="middle"
+                fill="${isSelPt ? '#FFFFFF' : s.litColor}" font-size="${isSelPt ? '10.5' : '9.5'}" font-weight="800"
+                font-family="Plus Jakarta Sans, Inter, sans-serif"
+                style="paint-order:stroke; stroke:#0B1210; stroke-width:3px; stroke-linejoin:round;">
+                ${pt.val}
+              </text>
+            ` : ''}
+          </g>
+        `;
+      }).join('');
+
+      return `
+        <g style="opacity:${isDim ? 0.18 : 1}; transition: opacity 0.22s ease;">
+          ${areaD ? `<path d="${areaD}" fill="url(#${uidBase}_g${sIdx})" />` : ''}
+          ${s.pts.length >= 2 ? `
+            <path d="${curveD}" fill="none" stroke="${s.litColor}" stroke-width="${isFoc ? 9 : 7}" stroke-opacity="${isFoc ? 0.24 : 0.15}" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="${curveD}" fill="none" stroke="${s.litColor}" stroke-width="${isFoc ? 3.2 : 2.6}" stroke-linecap="round" stroke-linejoin="round" />
+          ` : ''}
+          ${nodesHtml}
+        </g>
+      `;
+    }).join('');
+
+    // Etiquetas de fecha del eje X + áreas táctiles interactivas
+    const colHitW = matches.length > 1 ? Math.max(30, (xRight - xLeft) / (matches.length - 1)) : 80;
+    const xAxisAndHitsSvg = matches.map((m, mIdx) => {
+      const cx = colXs[mIdx];
+      const isSelCol = mIdx === selIdx;
+      const dTxt = m.date && m.date.length >= 10 ? `${m.date.slice(8, 10)}/${m.date.slice(5, 7)}` : `#${mIdx + 1}`;
+      return `
+        <g style="cursor:pointer;" data-action="select-pts-match" data-idx="${mIdx}" data-scope="${esc(scope)}">
+          ${isSelCol ? `<rect x="${(cx - 20).toFixed(1)}" y="151" width="40" height="18" rx="9" fill="${gCol}" fill-opacity="0.34" stroke="${gCol}" stroke-opacity="0.7" stroke-width="1" />` : ''}
+          <text x="${cx.toFixed(1)}" y="163.5" text-anchor="middle"
+            fill="${isSelCol ? '#FFFFFF' : 'rgba(255,255,255,0.52)'}" font-size="9.5" font-weight="${isSelCol ? '800' : '600'}"
+            font-family="Inter, sans-serif">
+            ${esc(dTxt)}
+          </text>
+          <rect x="${Math.max(0, cx - colHitW / 2).toFixed(1)}" y="0" width="${colHitW.toFixed(1)}" height="${H}" fill="transparent" />
+        </g>
+      `;
+    }).join('');
+
+    chartVisualHtml = `
+      <div class="mt-2 relative z-10">
+        <svg class="w-full h-auto block overflow-visible" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de puntuaciones en ${esc(game.name)}">
+          <defs>${defsHtml}</defs>
+          ${colGuidesSvg}
+          ${recordLineSvg}
+          ${curvesSvg}
+          ${xAxisAndHitsSvg}
+        </svg>
+      </div>
+    `;
+
+    // Dock inferior interactivo: si hay jugador aislado -> su tendencia personal; si no -> desglose de la partida seleccionada
+    if (hasFocus) {
+      const focSeries = series.find((s) => s.key === cleanFocusKey);
+      const vals = (focSeries?.pts || []).map((p) => p.val);
+      const firstV = vals[0];
+      const lastV = vals[vals.length - 1];
+      const diffV = vals.length >= 2 ? (lastV - firstV) : 0;
+      const avgV = vals.length > 0 ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) : '—';
+      const bestV = vals.length > 0 ? (isLowestWins ? Math.min(...vals) : Math.max(...vals)) : '—';
+      const isGoodDelta = isLowestWins ? diffV < 0 : diffV > 0;
+      const deltaTxt = diffV > 0 ? `+${diffV}` : `${diffV}`;
+
+      dockHtml = `
+        <div class="pts-match-dock mt-2.5 relative z-10 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            ${renderPlayerAvatarHtml(focSeries.name, 'w-5 h-5 text-[8.5px] ring-1 ring-white/25')}
+            <span class="text-[11px] font-extrabold text-white truncate">${esc(focSeries.name)}</span>
+            ${vals.length >= 2 ? `
+              <span class="text-[10.5px] font-bold text-white/70 tabular-nums">${firstV} → <strong class="text-white">${lastV}</strong></span>
+              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold tabular-nums ${
+                diffV === 0 ? 'bg-white/10 text-white/70' : (isGoodDelta ? 'bg-emerald-500/22 text-emerald-300' : 'bg-rose-500/22 text-rose-300')
+              }">${deltaTxt}</span>
+            ` : ''}
+          </div>
+          <div class="flex items-center gap-2 text-[10.5px] font-bold text-white/70 tabular-nums shrink-0">
+            <span>Med <strong class="text-white">${avgV}</strong></span>
+            <span>·</span>
+            <span>${isLowestWins ? 'Mín' : 'Máx'} <strong class="text-amber-300">${bestV}</strong></span>
+          </div>
+        </div>
+      `;
+    } else {
+      const selMatch = matches[selIdx];
+      const selDateLbl = formatDisplayDate(selMatch.date, selMatch.createdAtMs).replace(/\s+\d{4}$/, '');
+      const selScores = playerList
+        .map((pl) => {
+          const found = (selMatch.players || []).find((p) => normName(p.name) === pl.key);
+          const sc = found && found.score !== null && found.score !== undefined && !isNaN(found.score) ? Number(found.score) : null;
+          return { ...pl, score: sc, winner: Boolean(found?.winner), litCol: getPlayerColorOnDark(pl.name) };
+        })
+        .filter((x) => x.score !== null)
+        .sort((a, b) => isLowestWins ? (a.score - b.score) : (b.score - a.score));
+
+      const margin = selScores.length >= 2 ? Math.abs(selScores[0].score - selScores[1].score) : null;
+      const marginBadge = margin === null
+        ? ''
+        : (margin === 0
+            ? `<span class="px-1.5 py-0.5 rounded-md bg-white/10 text-white/75 text-[10px] font-extrabold shrink-0">Empate</span>`
+            : `<span class="px-1.5 py-0.5 rounded-md bg-amber-400/20 text-amber-200 text-[10px] font-extrabold tabular-nums shrink-0">+${margin} pts</span>`);
+
+      dockHtml = `
+        <div class="pts-match-dock mt-2.5 relative z-10 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-white/55 tabular-nums">${esc(selDateLbl)} · Partida #${selIdx + 1}</span>
+            ${marginBadge}
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${selScores.map((it, idx) => `
+              <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-xl text-[11px] font-extrabold tabular-nums ${
+                idx === 0
+                  ? 'bg-white/14 border border-white/22 text-white'
+                  : 'bg-white/[0.06] border border-white/10 text-white/80'
+              }">
+                ${renderPlayerAvatarHtml(it.name, 'w-4 h-4 text-[7.5px] ring-1 ring-white/25')}
+                <span>${esc(it.name)}</span>
+                <strong style="color:${it.litCol};">${it.score}</strong>
+                ${it.winner ? `<span class="text-amber-300 text-[9.5px]">★</span>` : ''}
+              </span>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  return `
+    <div ${swipeDeckLen > 1 ? `data-pts-swipe data-deck-len="${swipeDeckLen}"` : ''}
+      class="pts-stage-card cover-sheen rounded-[22px] p-3.5 sm:p-4 text-white ${animCls}"
+      style="background:${stageBg};">
+      ${stageHeaderHtml}
+      ${playerFilterHtml}
+      ${chartVisualHtml}
+      ${dockHtml}
+      ${pagerHtml}
+    </div>
+  `;
+}
+
+function buildUnifiedPointsCardInnerHtml(subset, pCtx) {
+  const buckets = computeScoredGamesBuckets(subset, pCtx, uiState.statsRecentPointsMode, 5);
+  if (buckets.length === 0) return '';
+
+  const activeIdx = Math.max(0, Math.min(buckets.length - 1, Number(uiState.ptsCardGameIdx) || 0));
+  uiState.ptsCardGameIdx = activeIdx;
+  const activeBucket = buckets[activeIdx];
+  const animCls = uiState.ptsCardDir === 'right'
+    ? 'hero-slide-right'
+    : uiState.ptsCardDir === 'left'
+      ? 'hero-slide-left'
+      : '';
+  uiState.ptsCardDir = '';
+
+  const prevB = buckets[(activeIdx - 1 + buckets.length) % buckets.length];
+  const nextB = buckets[(activeIdx + 1) % buckets.length];
+
+  const pagerHtml = buckets.length > 1 ? `
+    <div class="hero-pager-bar relative z-10">
+      <div class="hero-pager-side is-left">
+        <button type="button" data-action="step-pts-game" data-delta="-1" class="hero-pager-btn btn-tap">
+          <span>‹</span>
+          <span class="max-w-[78px] truncate">${esc(getCompactGameName(prevB.game))}</span>
+        </button>
+      </div>
+      <div class="hero-pager-dots" role="tablist" aria-label="Cambiar juego de puntos">
+        ${buckets.map((b, i) => `
+          <button type="button" data-action="select-pts-game" data-idx="${i}" aria-label="${esc(b.game.name)}"
+            class="hero-pager-dot ${i === activeIdx ? 'is-active' : ''}"
+            style="${i === activeIdx ? `--dot-col:${b.game.color};` : ''}"></button>
+        `).join('')}
+      </div>
+      <div class="hero-pager-side is-right">
+        <button type="button" data-action="step-pts-game" data-delta="1" class="hero-pager-btn btn-tap">
+          <span class="max-w-[78px] truncate">${esc(getCompactGameName(nextB.game))}</span>
+          <span>›</span>
+        </button>
+      </div>
+    </div>
+  ` : '';
+
+  const gameTabsHtml = buckets.length > 1 ? `
+    <div class="grid ${buckets.length === 2 ? 'grid-cols-2' : 'grid-cols-3'} gap-1.5">
+      ${buckets.map((b, i) => {
+        const isAct = i === activeIdx;
+        return `
+          <button type="button" data-action="select-pts-game" data-idx="${i}"
+            class="pts-game-tab btn-tap ${isAct ? 'is-active' : ''}"
+            style="${isAct ? `background: linear-gradient(135deg, ${b.game.color}, ${b.game.color2 || b.game.color}); box-shadow: 0 6px 14px -6px ${b.game.color};` : ''}">
+            <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0"
+              style="${isAct ? 'background:rgba(255,255,255,0.20); color:#FFFFFF;' : `background:${b.game.color}1C; color:${b.game.color};`}">
+              ${gameIconSvg(b.game.icon, 'w-3 h-3')}
+            </span>
+            <span class="truncate">${esc(getCompactGameName(b.game))}</span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+  ` : '';
+
+  const stageHtml = buildInteractiveScoreStageHtml({
+    game: activeBucket.game,
+    matches: activeBucket.recentMatches,
+    allGameMatches: activeBucket.allMatchesAsc,
+    pCtx,
+    scope: 'unified',
+    focusPlayerKey: uiState.ptsFocusPlayerKey,
+    selectedMatchIdx: uiState.ptsSelectedMatchIdx,
+    animCls,
+    showVerTodo: true,
+    pagerHtml,
+    swipeDeckLen: buckets.length,
+  });
+
+  return `
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="min-w-0">
+        <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">Evolución de puntos</h3>
+        <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">
+          ${uiState.statsRecentPointsMode === 'top' ? 'Tus juegos puntuables más jugados' : 'Últimos juegos puntuables jugados'}
+        </p>
+      </div>
+      <div class="seg-control bg-canvas dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 shrink-0" data-seg-id="recent-pts">
+        <span class="seg-thumb seg-thumb-pine"></span>
+        <button type="button" data-action="set-recent-points-mode" data-val="recent" data-seg-active="${uiState.statsRecentPointsMode !== 'top' ? 'true' : 'false'}"
+          class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-bold ${uiState.statsRecentPointsMode !== 'top' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
+          Recientes
+        </button>
+        <button type="button" data-action="set-recent-points-mode" data-val="top" data-seg-active="${uiState.statsRecentPointsMode === 'top' ? 'true' : 'false'}"
+          class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-bold ${uiState.statsRecentPointsMode === 'top' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
+          Más jugados
+        </button>
+      </div>
+    </div>
+
+    ${gameTabsHtml}
+
+    <div id="stats-points-stage-slot">
+      ${stageHtml}
+    </div>
+  `;
+}
+
+function attachPointsCardSwipe() {
+  const card = document.getElementById('stats-points-card');
+  const stage = card?.querySelector('[data-pts-swipe]');
+  if (!stage) return;
+  const deckLen = Number(stage.dataset.deckLen) || 0;
+  if (deckLen <= 1) return;
+
+  let startX = 0, startY = 0, dx = 0, axis = '', active = false;
+  stage.addEventListener('touchstart', (e) => {
+    if (!e.touches || e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    dx = 0; axis = ''; active = true;
+  }, { passive: true });
+
+  stage.addEventListener('touchmove', (e) => {
+    if (!active || !e.touches || e.touches.length !== 1) return;
+    const mx = e.touches[0].clientX - startX;
+    const my = e.touches[0].clientY - startY;
+    if (!axis) {
+      if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
+      if (Math.abs(mx) > Math.abs(my) * 1.15) {
+        axis = 'x';
+        stage.classList.add('is-dragging');
+      } else {
+        axis = 'y'; active = false; return;
+      }
+    }
+    if (axis === 'x') {
+      if (e.cancelable) e.preventDefault();
+      dx = mx;
+      const damp = Math.max(-78, Math.min(78, dx * 0.38));
+      stage.style.transform = `translate3d(${damp}px, 0, 0)`;
+    }
+  }, { passive: false });
+
+  const endSwipe = () => {
+    if (!active) return;
+    active = false;
+    stage.classList.remove('is-dragging');
+    stage.style.transform = '';
+    if (axis === 'x' && Math.abs(dx) >= 44) {
+      stepPointsCardGame(dx < 0 ? 1 : -1);
+    }
+  };
+  stage.addEventListener('touchend', endSwipe, { passive: true });
+  stage.addEventListener('touchcancel', endSwipe, { passive: true });
+}
+
+function updateStatsPointsCardPartial() {
+  const card = document.getElementById('stats-points-card');
+  if (!card || !latestPointsCardCtx) { renderStatsTab(); return; }
+  card.innerHTML = buildUnifiedPointsCardInnerHtml(latestPointsCardCtx.subset, latestPointsCardCtx.pCtx);
+  requestAnimationFrame(syncSegmentedControls);
+  attachPointsCardSwipe();
+}
+
+function updateSingleEvoCardPartial() {
+  const card = document.getElementById('stats-single-evo-card');
+  if (!card || !latestSingleEvoCtx) { renderStatsTab(); return; }
+  const { game, matches, allGameMatches, pCtx } = latestSingleEvoCtx;
+  card.innerHTML = `
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <div>
+        <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">Evolución de puntuaciones</h3>
+        <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">Toca una fecha o un jugador para inspeccionar</p>
+      </div>
+      <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider text-white shrink-0" style="background:${game.color};">Tendencia</span>
+    </div>
+    ${buildInteractiveScoreStageHtml({
+      game,
+      matches,
+      allGameMatches,
+      pCtx,
+      scope: 'single',
+      focusPlayerKey: uiState.singleEvoFocusPlayerKey,
+      selectedMatchIdx: uiState.singleEvoSelectedMatchIdx,
+      showVerTodo: false,
+      swipeDeckLen: 1,
+    })}
+  `;
+}
+
+function selectPointsCardGame(targetIdx) {
+  if (!latestPointsCardCtx) return;
+  const buckets = computeScoredGamesBuckets(latestPointsCardCtx.subset, latestPointsCardCtx.pCtx, uiState.statsRecentPointsMode, 5);
+  if (buckets.length <= 1) return;
+  const next = Math.max(0, Math.min(buckets.length - 1, Number(targetIdx) || 0));
+  const cur = Number(uiState.ptsCardGameIdx) || 0;
+  if (next === cur) return;
+  uiState.ptsCardDir = next > cur ? 'right' : 'left';
+  uiState.ptsCardGameIdx = next;
+  uiState.ptsFocusPlayerKey = '';
+  uiState.ptsSelectedMatchIdx = -1;
+  try { if (navigator.vibrate) navigator.vibrate(7); } catch (err) {}
+  updateStatsPointsCardPartial();
+}
+
+function stepPointsCardGame(delta) {
+  if (!latestPointsCardCtx) return;
+  const buckets = computeScoredGamesBuckets(latestPointsCardCtx.subset, latestPointsCardCtx.pCtx, uiState.statsRecentPointsMode, 5);
+  if (buckets.length <= 1) return;
+  const cur = Number(uiState.ptsCardGameIdx) || 0;
+  const next = (cur + delta + buckets.length) % buckets.length;
+  uiState.ptsCardDir = delta > 0 ? 'right' : 'left';
+  uiState.ptsCardGameIdx = next;
+  uiState.ptsFocusPlayerKey = '';
+  uiState.ptsSelectedMatchIdx = -1;
+  try { if (navigator.vibrate) navigator.vibrate(7); } catch (err) {}
+  updateStatsPointsCardPartial();
+}
+
+function togglePointsFocusPlayer(playerKey, scope = 'unified') {
+  const clean = String(playerKey || '');
+  try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+  if (scope === 'single') {
+    uiState.singleEvoFocusPlayerKey = uiState.singleEvoFocusPlayerKey === clean ? '' : clean;
+    updateSingleEvoCardPartial();
+  } else {
+    uiState.ptsFocusPlayerKey = uiState.ptsFocusPlayerKey === clean ? '' : clean;
+    uiState.ptsCardDir = '';
+    updateStatsPointsCardPartial();
+  }
+}
+
+function selectPointsMatchCol(matchIdx, scope = 'unified') {
+  const idx = Number(matchIdx);
+  if (isNaN(idx) || idx < 0) return;
+  try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+  if (scope === 'single') {
+    uiState.singleEvoSelectedMatchIdx = idx;
+    updateSingleEvoCardPartial();
+  } else {
+    uiState.ptsSelectedMatchIdx = idx;
+    uiState.ptsCardDir = '';
+    updateStatsPointsCardPartial();
+  }
+}
+
 function renderStatsTab() {
   const container = document.getElementById('view-stats');
   destroyActiveCharts();
@@ -2891,70 +3919,19 @@ function renderStatsTab() {
       .sort((a, b) => (uiState.statsDonutMode === 'hours' ? b.hours - a.hours : b.count - a.count));
   }
 
-  // Evolución de puntuaciones (cuando hay un juego con puntos seleccionado)
-  const chronologicalScored = selectedGameObj && selectedGameObj.scoringType === 'points'
+  // Evolución de puntuaciones (cuando hay 1 juego puntuable seleccionado — SVG interactivo hasta 8 partidas)
+  const allSingleScoredAsc = selectedGameObj && selectedGameObj.scoringType === 'points'
     ? [...subset]
         .filter((m) => (m.players || []).some((p) => (!pCtx.allowedKeys || pCtx.allowedKeys.has(normName(p.name))) && p.score !== null && p.score !== undefined && !isNaN(p.score)))
         .sort((a, b) => `${a.date || ''}|${String(a.createdAtMs || 0).padStart(15, '0')}`.localeCompare(`${b.date || ''}|${String(b.createdAtMs || 0).padStart(15, '0')}`))
-        .slice(-12)
     : [];
+  const chronologicalScored = allSingleScoredAsc.slice(-8);
   const showScoreLineChart = chronologicalScored.length >= 2;
 
-  // Vista global: últimos 3 juegos puntuables (o los 3 más jugados) con sus últimas 3 partidas
-  let recentPointsGamesData = [];
-  let recentPointsLegendPlayers = [];
-  if (uiState.statsFilterGame === 'all') {
-    const scoredByGame = {};
-    subset.forEach((m) => {
-      if (getMatchScoringType(m) !== 'points') return;
-      const hasScore = (m.players || []).some((p) =>
-        (!pCtx.allowedKeys || pCtx.allowedKeys.has(normName(p.name))) &&
-        p.score !== null && p.score !== undefined && !isNaN(p.score)
-      );
-      if (!hasScore) return;
-      if (!scoredByGame[m.gameId]) scoredByGame[m.gameId] = [];
-      scoredByGame[m.gameId].push(m);
-    });
-
-    const sortKeyAsc = (m) => `${String(m.date || '').slice(0, 10)}|${String(Number(m.createdAtMs) || 0).padStart(15, '0')}`;
-    const gameBuckets = Object.entries(scoredByGame).map(([gid, list]) => {
-      const sortedAsc = [...list].sort((a, b) => sortKeyAsc(a).localeCompare(sortKeyAsc(b)));
-      const latestMatch = sortedAsc[sortedAsc.length - 1];
-      return {
-        game: getGameById(gid),
-        totalPlays: list.length,
-        latestKey: sortKeyAsc(latestMatch),
-        lastThree: sortedAsc.slice(-3),
-      };
-    });
-
-    if (uiState.statsRecentPointsMode === 'top') {
-      gameBuckets.sort((a, b) => (b.totalPlays - a.totalPlays) || b.latestKey.localeCompare(a.latestKey));
-    } else {
-      gameBuckets.sort((a, b) => b.latestKey.localeCompare(a.latestKey));
-    }
-
-    recentPointsGamesData = gameBuckets.slice(0, 3);
-
-    if (pCtx.mode === 'vs') {
-      recentPointsLegendPlayers = [pCtx.playerA, pCtx.playerB];
-    } else {
-      const seenP = new Map();
-      recentPointsGamesData.forEach((gb) => {
-        gb.lastThree.forEach((m) => {
-          (m.players || []).forEach((p) => {
-            const nm = String(p.name || '').trim();
-            if (!nm) return;
-            if (pCtx.allowedKeys && !pCtx.allowedKeys.has(normName(nm))) return;
-            if (p.score === null || p.score === undefined || isNaN(p.score)) return;
-            const k = normName(nm);
-            if (!seenP.has(k)) seenP.set(k, nm);
-          });
-        });
-      });
-      recentPointsLegendPlayers = Array.from(seenP.values()).slice(0, 6);
-    }
-  }
+  // Vista global: Tarjeta unificada de Evolución de Puntos (3 juegos en pestañas + SVG interactivo)
+  const unifiedPointsBuckets = uiState.statsFilterGame === 'all'
+    ? computeScoredGamesBuckets(subset, pCtx, uiState.statsRecentPointsMode, 5)
+    : [];
 
   // Ritmo mensual (últimos 6 meses — limpio sin horas)
   const now = new Date();
@@ -3082,18 +4059,29 @@ function renderStatsTab() {
     </div>
   ` : '';
 
+  latestSingleEvoCtx = showScoreLineChart
+    ? { game: selectedGameObj, matches: chronologicalScored, allGameMatches: allSingleScoredAsc, pCtx }
+    : null;
   const scoreLineCardHtml = showScoreLineChart ? `
-    <div class="card-pro rounded-[24px] p-5 anim-in">
+    <div id="stats-single-evo-card" class="card-pro rounded-[24px] p-4 sm:p-5 anim-in">
       <div class="flex items-center justify-between gap-2 mb-3">
         <div>
-          <h3 class="font-display text-sm font-extrabold text-ink dark:text-white">Evolución de puntuaciones</h3>
-          <p class="text-[11px] text-inkMuted dark:text-white/55">Últimas ${chronologicalScored.length} partidas de ${esc(selectedGameObj.name)}</p>
+          <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">Evolución de puntuaciones</h3>
+          <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">Toca una fecha o un jugador para inspeccionar</p>
         </div>
-        <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider text-white" style="background:${selectedGameObj.color};">Tendencia</span>
+        <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider text-white shrink-0" style="background:${selectedGameObj.color};">Tendencia</span>
       </div>
-      <div class="relative w-full h-[230px]">
-        <canvas id="chart-score-evolution"></canvas>
-      </div>
+      ${buildInteractiveScoreStageHtml({
+        game: selectedGameObj,
+        matches: chronologicalScored,
+        allGameMatches: allSingleScoredAsc,
+        pCtx,
+        scope: 'single',
+        focusPlayerKey: uiState.singleEvoFocusPlayerKey,
+        selectedMatchIdx: uiState.singleEvoSelectedMatchIdx,
+        showVerTodo: false,
+        swipeDeckLen: 1,
+      })}
     </div>
   ` : '';
 
@@ -3175,9 +4163,9 @@ function renderStatsTab() {
     `;
   })();
 
-  // Calendario Heatmap anual (actualización parcial sin reconstruir gráficas)
+  // Calendario de Actividad editorial (actualización parcial con swipe)
   const heatmapCardHtml = `
-    <div id="stats-heatmap-card" class="card-pro rounded-[24px] p-5 anim-in space-y-3.5">
+    <div id="stats-heatmap-card" class="card-pro rounded-[24px] p-4 sm:p-5 anim-in space-y-3">
       ${buildHeatmapCardInnerHtml(subset)}
     </div>
   `;
@@ -3190,68 +4178,12 @@ function renderStatsTab() {
     </div>
   ` : '';
 
-  const recentPointsCardHtml = uiState.statsFilterGame === 'all' && recentPointsGamesData.length > 0 ? `
-    <div class="card-pro rounded-[24px] p-5 anim-in space-y-3.5">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 class="font-display text-sm font-extrabold text-ink dark:text-white">Últimas 3 partidas · Juegos de puntos</h3>
-          <p class="text-[11px] text-inkMuted dark:text-white/55">
-            ${uiState.statsRecentPointsMode === 'top' ? 'Comparativa de puntos en tus 3 juegos puntuables más jugados' : 'Evolución de puntos en los últimos 3 juegos puntuables jugados'}
-          </p>
-        </div>
-        <div class="seg-control bg-canvas dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12" data-seg-id="recent-pts">
-          <span class="seg-thumb seg-thumb-pine"></span>
-          <button type="button" data-action="set-recent-points-mode" data-val="recent" data-seg-active="${uiState.statsRecentPointsMode !== 'top' ? 'true' : 'false'}"
-            class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-bold ${uiState.statsRecentPointsMode !== 'top' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-            Recientes
-          </button>
-          <button type="button" data-action="set-recent-points-mode" data-val="top" data-seg-active="${uiState.statsRecentPointsMode === 'top' ? 'true' : 'false'}"
-            class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-bold ${uiState.statsRecentPointsMode === 'top' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-            Más jugados
-          </button>
-        </div>
-      </div>
-
-      ${recentPointsLegendPlayers.length > 0 ? `
-        <div class="flex flex-wrap items-center gap-2 pb-1 border-b border-black/[0.05] dark:border-white/[0.07]">
-          ${recentPointsLegendPlayers.map((pName) => `
-            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-canvas dark:bg-surfaceDarkAlt text-[11px] font-bold text-ink dark:text-white/85">
-              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getPlayerColor(pName)};"></span>
-              <span>${esc(pName)}</span>
-            </span>
-          `).join('')}
-        </div>
-      ` : ''}
-
-      <div class="space-y-3">
-        ${recentPointsGamesData.map((gb, idx) => {
-          const latest = gb.lastThree[gb.lastThree.length - 1];
-          return `
-            <div class="p-3.5 rounded-2xl bg-canvas/75 dark:bg-surfaceDarkAlt border border-black/[0.05] dark:border-white/[0.07] space-y-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0" style="background:${gb.game.color}1C; color:${gb.game.color};">
-                    ${gameIconSvg(gb.game.icon, 'w-3.5 h-3.5')}
-                  </span>
-                  <div class="min-w-0">
-                    <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(getCompactGameName(gb.game))}${gb.game.lowestWins ? ' <span class="text-[10px] font-semibold text-inkMuted">(menor gana)</span>' : ''}</div>
-                    <div class="text-[10px] font-semibold text-inkMuted dark:text-white/55 tabular-nums">
-                      ${gb.lastThree.length === 1 ? 'Última partida' : `Últimas ${gb.lastThree.length} partidas`} · Últ. ganador: <strong class="text-ink dark:text-white/85">${esc(latest.winnerLabel || '—')}</strong>
-                    </div>
-                  </div>
-                </div>
-                <button type="button" data-action="filter-stats-game" data-val="${esc(gb.game.id)}"
-                  class="btn-tap shrink-0 px-2 py-1 rounded-lg bg-white dark:bg-surfaceDark border border-black/[0.06] dark:border-white/10 text-[10px] font-bold text-inkMuted dark:text-white/70 hover:text-emeraldBrand">
-                  Ver todo →
-                </button>
-              </div>
-              <div class="relative w-full" style="height:135px;">
-                <canvas id="chart-recent-pts-${idx}"></canvas>
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
+  latestPointsCardCtx = (uiState.statsFilterGame === 'all' && unifiedPointsBuckets.length > 0)
+    ? { subset, pCtx }
+    : null;
+  const recentPointsCardHtml = latestPointsCardCtx ? `
+    <div id="stats-points-card" class="card-pro rounded-[24px] p-4 sm:p-5 anim-in space-y-3">
+      ${buildUnifiedPointsCardInnerHtml(subset, pCtx)}
     </div>
   ` : '';
 
@@ -3757,28 +4689,22 @@ function renderStatsTab() {
   attachVsHeroSwipe(container);
   attachStatsHeroSwipe(container);
   attachDonutDialInteraction();
+  attachHeatmapSwipe();
+  attachPointsCardSwipe();
 
-  // Montar instancias de Chart.js
-  mountStatsCharts({
-    sortedGamesData,
-    chronologicalScored,
-    recentPointsGamesData,
-    recentPointsLegendPlayers,
-    leaderboard,
-    extraChartConfig,
-    allowedKeys: pCtx.allowedKeys,
-    vsNames: pCtx.mode === 'vs' ? [pCtx.playerA, pCtx.playerB] : null,
-  });
+  // Montar gráficas auxiliares de Chart.js (solo gráfica extra por juego si aplica)
+  mountStatsCharts({ extraChartConfig });
 
 }
 
-function mountStatsCharts({ sortedGamesData, chronologicalScored, recentPointsGamesData = [], recentPointsLegendPlayers = [], leaderboard, extraChartConfig, allowedKeys = null, vsNames = null }) {
+function mountStatsCharts({ extraChartConfig }) {
   if (typeof Chart === 'undefined') return;
+  const extraCanvas = document.getElementById('chart-game-extra');
+  if (!extraCanvas || !extraChartConfig) return;
 
   const isDark = document.documentElement.classList.contains('dark');
   const textColor = isDark ? 'rgba(242, 239, 233, 0.78)' : '#6A655C';
   const gridColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(20, 38, 32, 0.07)';
-  const surfaceBg = isDark ? '#131C19' : '#FFFFFF';
   const tooltipBg = isDark ? '#0D1311' : '#142620';
 
   const commonTooltip = {
@@ -3793,280 +4719,60 @@ function mountStatsCharts({ sortedGamesData, chronologicalScored, recentPointsGa
     bodyFont: { family: 'Inter, sans-serif', size: 12 },
   };
 
-  // 1. El Dial de Ludoteca se renderiza en SVG interactivo giratorio (attachDonutDialInteraction)
-
-  // 2. Línea de evolución de puntuaciones (solo jugadores del filtro si aplica)
-  const evoCanvas = document.getElementById('chart-score-evolution');
-  if (evoCanvas && chronologicalScored.length >= 2) {
-    const labels = chronologicalScored.map((m, idx) => {
-      const shortDate = m.date && m.date.length >= 10 ? `${m.date.slice(8, 10)}/${m.date.slice(5, 7)}` : `#${idx + 1}`;
-      return shortDate;
-    });
-
-    let playerNames;
-    if (vsNames && vsNames.length === 2) {
-      playerNames = vsNames;
-    } else {
-      playerNames = [...new Set(
-        chronologicalScored.flatMap((m) =>
-          (m.players || [])
-            .map((p) => (p.name || '').trim())
-            .filter((n) => n && (!allowedKeys || allowedKeys.has(normName(n))))
-        )
-      )].slice(0, 6);
-    }
-
-    const datasets = playerNames.map((pName) => {
-      const col = getPlayerColor(pName);
-      const pKey = normName(pName);
-      return {
-        label: pName,
-        data: chronologicalScored.map((m) => {
-          const found = (m.players || []).find((p) => normName(p.name) === pKey);
-          return found && found.score !== null && found.score !== undefined && !isNaN(found.score)
-            ? Number(found.score)
-            : null;
-        }),
-        borderColor: col,
-        backgroundColor: col + '22',
-        borderWidth: 2.6,
-        pointRadius: 4,
-        pointHoverRadius: 6,
-        pointBackgroundColor: surfaceBg,
-        pointBorderColor: col,
-        pointBorderWidth: 2.2,
-        tension: 0.32,
-        spanGaps: true,
-      };
-    });
-
-    const ch = new Chart(evoCanvas, {
-      type: 'line',
-      data: { labels, datasets },
+  if (extraChartConfig.type === 'win_modes' || extraChartConfig.type === 'splendor' || extraChartConfig.type === 'lotr_duel') {
+    const activeExtraSlices = extraChartConfig.values.filter((v) => v > 0).length;
+    const ch = new Chart(extraCanvas, {
+      type: 'doughnut',
+      data: {
+        labels: extraChartConfig.labels,
+        datasets: [{
+          data: extraChartConfig.values,
+          backgroundColor: extraChartConfig.colors,
+          borderColor: 'transparent',
+          borderWidth: 0,
+          hoverBorderWidth: 0,
+          spacing: 0,
+          hoverOffset: activeExtraSlices > 1 ? 4 : 0,
+        }],
+      },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
+        cutout: '58%',
         plugins: {
           legend: {
             position: 'bottom',
-            labels: {
-              color: textColor,
-              usePointStyle: true,
-              boxWidth: 8,
-              padding: 14,
-              font: { family: 'Inter, sans-serif', size: 11, weight: '600' },
-            },
+            labels: { color: textColor, usePointStyle: true, padding: 14, font: { size: 11, weight: '600' } },
           },
-          tooltip: {
-            ...commonTooltip,
-            callbacks: {
-              label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y} pts`,
-            },
-          },
+          tooltip: commonTooltip,
+        },
+      },
+    });
+    activeChartInstances.push(ch);
+  } else if (extraChartConfig.type === 'tfm') {
+    const ch = new Chart(extraCanvas, {
+      type: 'bar',
+      data: {
+        labels: extraChartConfig.labels,
+        datasets: [
+          { label: 'Victorias', data: extraChartConfig.wins, backgroundColor: '#C84B31', borderRadius: 6, barThickness: 16 },
+          { label: 'Otras', data: extraChartConfig.losses, backgroundColor: isDark ? 'rgba(255,255,255,0.16)' : '#E5DEC9', borderRadius: 6, barThickness: 16 },
+        ],
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { color: textColor, usePointStyle: true, font: { size: 11, weight: '600' } } },
+          tooltip: commonTooltip,
         },
         scales: {
-          x: {
-            grid: { display: false },
-            ticks: { color: textColor, font: { size: 11, weight: '600' } },
-          },
-          y: {
-            beginAtZero: false,
-            grid: { color: gridColor },
-            ticks: { color: textColor, font: { size: 11 } },
-          },
+          x: { stacked: true, beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, precision: 0 } },
+          y: { stacked: true, grid: { display: false }, ticks: { color: textColor, font: { size: 11, weight: '700' } } },
         },
       },
     });
     activeChartInstances.push(ch);
   }
-
-  // 2B. Mini gráficas de evolución (últimas 3 partidas de los últimos 3 juegos de puntos en vista global)
-  if (Array.isArray(recentPointsGamesData) && recentPointsGamesData.length > 0) {
-    recentPointsGamesData.forEach((gb, gIdx) => {
-      const canvasEl = document.getElementById(`chart-recent-pts-${gIdx}`);
-      if (!canvasEl) return;
-
-      const matches = gb.lastThree || [];
-      const labels = matches.map((m, idx) =>
-        m.date && m.date.length >= 10 ? `${m.date.slice(8, 10)}/${m.date.slice(5, 7)}` : `#${idx + 1}`
-      );
-
-      // Jugadores que realmente puntuaron en estas partidas de este juego
-      const gamePlayers = recentPointsLegendPlayers.filter((pName) => {
-        const pk = normName(pName);
-        return matches.some((m) =>
-          (m.players || []).some((p) => normName(p.name) === pk && p.score !== null && p.score !== undefined && !isNaN(p.score))
-        );
-      });
-      if (gamePlayers.length === 0) return;
-
-      const isSingleMatch = matches.length === 1;
-
-      if (isSingleMatch) {
-        const m = matches[0];
-        const scores = gamePlayers.map((pName) => {
-          const found = (m.players || []).find((p) => normName(p.name) === normName(pName));
-          return found && found.score !== null && found.score !== undefined && !isNaN(found.score) ? Number(found.score) : 0;
-        });
-        const ch = new Chart(canvasEl, {
-          type: 'bar',
-          data: {
-            labels: gamePlayers,
-            datasets: [{
-              label: labels[0],
-              data: scores,
-              backgroundColor: gamePlayers.map((n) => getPlayerColor(n)),
-              borderRadius: 8,
-              maxBarThickness: 36,
-            }],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                ...commonTooltip,
-                callbacks: {
-                  title: (items) => `${gb.game.name} · ${labels[0]}`,
-                  label: (ctx) => ` ${ctx.label}: ${ctx.parsed.y} pts`,
-                },
-              },
-            },
-            scales: {
-              x: {
-                grid: { display: false },
-                ticks: { color: textColor, font: { size: 10.5, weight: '700' } },
-              },
-              y: {
-                beginAtZero: true,
-                grid: { color: gridColor },
-                ticks: { color: textColor, font: { size: 10 }, maxTicksLimit: 4 },
-              },
-            },
-          },
-        });
-        activeChartInstances.push(ch);
-      } else {
-        const datasets = gamePlayers.map((pName) => {
-          const col = getPlayerColor(pName);
-          const pk = normName(pName);
-          return {
-            label: pName,
-            data: matches.map((m) => {
-              const found = (m.players || []).find((p) => normName(p.name) === pk);
-              return found && found.score !== null && found.score !== undefined && !isNaN(found.score)
-                ? Number(found.score)
-                : null;
-            }),
-            borderColor: col,
-            backgroundColor: col + '22',
-            borderWidth: 2.5,
-            pointRadius: 4,
-            pointHoverRadius: 6,
-            pointBackgroundColor: surfaceBg,
-            pointBorderColor: col,
-            pointBorderWidth: 2.2,
-            tension: 0.28,
-            spanGaps: true,
-          };
-        });
-
-        const ch = new Chart(canvasEl, {
-          type: 'line',
-          data: { labels, datasets },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                ...commonTooltip,
-                callbacks: {
-                  title: (items) => `${gb.game.name} · ${items[0]?.label || ''}`,
-                  label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y} pts`,
-                },
-              },
-            },
-            scales: {
-              x: {
-                grid: { display: false },
-                ticks: { color: textColor, font: { size: 10.5, weight: '600' } },
-              },
-              y: {
-                beginAtZero: false,
-                grid: { color: gridColor },
-                ticks: { color: textColor, font: { size: 10 }, maxTicksLimit: 4 },
-              },
-            },
-          },
-        });
-        activeChartInstances.push(ch);
-      }
-    });
-  }
-
-  // 4. Gráfica extra por juego (Splendor Duel / LOTR Duel / Terraforming Mars)
-  const extraCanvas = document.getElementById('chart-game-extra');
-  if (extraCanvas && extraChartConfig) {
-    if (extraChartConfig.type === 'win_modes' || extraChartConfig.type === 'splendor' || extraChartConfig.type === 'lotr_duel') {
-      const activeExtraSlices = extraChartConfig.values.filter((v) => v > 0).length;
-      const ch = new Chart(extraCanvas, {
-        type: 'doughnut',
-        data: {
-          labels: extraChartConfig.labels,
-          datasets: [{
-            data: extraChartConfig.values,
-            backgroundColor: extraChartConfig.colors,
-            borderColor: 'transparent',
-            borderWidth: 0,
-            hoverBorderWidth: 0,
-            spacing: 0,
-            hoverOffset: activeExtraSlices > 1 ? 4 : 0,
-          }],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '58%',
-          plugins: {
-            legend: {
-              position: 'bottom',
-              labels: { color: textColor, usePointStyle: true, padding: 14, font: { size: 11, weight: '600' } },
-            },
-            tooltip: commonTooltip,
-          },
-        },
-      });
-      activeChartInstances.push(ch);
-    } else if (extraChartConfig.type === 'tfm') {
-      const ch = new Chart(extraCanvas, {
-        type: 'bar',
-        data: {
-          labels: extraChartConfig.labels,
-          datasets: [
-            { label: 'Victorias', data: extraChartConfig.wins, backgroundColor: '#C84B31', borderRadius: 6, barThickness: 16 },
-            { label: 'Otras', data: extraChartConfig.losses, backgroundColor: isDark ? 'rgba(255,255,255,0.16)' : '#E5DEC9', borderRadius: 6, barThickness: 16 },
-          ],
-        },
-        options: {
-          indexAxis: 'y',
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { position: 'bottom', labels: { color: textColor, usePointStyle: true, font: { size: 11, weight: '600' } } },
-            tooltip: commonTooltip,
-          },
-          scales: {
-            x: { stacked: true, beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, precision: 0 } },
-            y: { stacked: true, grid: { display: false }, ticks: { color: textColor, font: { size: 11, weight: '700' } } },
-          },
-        },
-      });
-      activeChartInstances.push(ch);
-    }
-  }
 }
-

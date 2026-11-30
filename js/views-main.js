@@ -783,6 +783,13 @@ function bindGlobalEvents() {
       case 'filter-stats-game': {
         uiState.statsFilterGame = el.dataset.val;
         uiState.vsWaveFocusId = '';
+        uiState.ptsCardGameIdx = 0;
+        uiState.ptsCardDir = '';
+        uiState.ptsFocusPlayerKey = '';
+        uiState.ptsSelectedMatchIdx = -1;
+        uiState.singleEvoFocusPlayerKey = '';
+        uiState.singleEvoSelectedMatchIdx = -1;
+        uiState.heatmapDetailExpanded = false;
         ensureStatsAndRun('renderStatsTab');
         break;
       }
@@ -916,6 +923,13 @@ function bindGlobalEvents() {
         uiState.statsDonutExpanded = false;
         uiState.trophyHallSlide = 0;
         uiState.trophyHallDir = '';
+        uiState.ptsCardGameIdx = 0;
+        uiState.ptsCardDir = '';
+        uiState.ptsFocusPlayerKey = '';
+        uiState.ptsSelectedMatchIdx = -1;
+        uiState.singleEvoFocusPlayerKey = '';
+        uiState.singleEvoSelectedMatchIdx = -1;
+        uiState.heatmapDetailExpanded = false;
         ensureStatsAndRun('renderStatsTab');
         break;
       }
@@ -1045,21 +1059,73 @@ function bindGlobalEvents() {
       }
       case 'step-heatmap-month': {
         const targetMonth = el.dataset.val || '';
+        if (!targetMonth) break;
+        const prevMonth = uiState.heatmapMonthKey || todayISO().slice(0, 7);
+        uiState.heatmapMonthDir = targetMonth > prevMonth ? 'right' : 'left';
         uiState.heatmapMonthKey = targetMonth;
-        uiState.heatmapSelectedDate = targetMonth === todayISO().slice(0, 7) ? todayISO() : '';
+        uiState.heatmapSelectedDate = '';
+        uiState.heatmapDetailExpanded = false;
+        try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
         ensureStatsAndRun('updateStatsHeatmapPartial');
         break;
       }
       case 'reset-heatmap-today': {
         const today = todayISO();
-        uiState.heatmapMonthKey = today.slice(0, 7);
+        const curM = today.slice(0, 7);
+        const prevMonth = uiState.heatmapMonthKey || curM;
+        uiState.heatmapMonthDir = curM > prevMonth ? 'right' : (curM < prevMonth ? 'left' : '');
+        uiState.heatmapMonthKey = curM;
         uiState.heatmapSelectedDate = today;
+        uiState.heatmapDetailExpanded = false;
+        try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
         ensureStatsAndRun('updateStatsHeatmapPartial');
         break;
       }
+      case 'toggle-heatmap-detail-expand': {
+        uiState.heatmapDetailExpanded = !uiState.heatmapDetailExpanded;
+        ensureStatsAndRun('updateStatsHeatmapDetailOnly');
+        break;
+      }
+      case 'quick-log-date': {
+        const iso = String(el.dataset.iso || '').slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+          draft.editingMatchId = null;
+          draft.editingCreatedAtMs = null;
+          draft.editingOriginalSource = null;
+          draft.date = iso;
+          draft.dateSetOn = todayISO();
+          draft.manualDateOverride = true;
+          saveDraftLocal();
+          switchTab('log', { resetScroll: true });
+          showToast(`Fecha fijada: ${formatDisplayDate(iso)}`, 'neutral');
+        }
+        break;
+      }
       case 'set-recent-points-mode': {
-        uiState.statsRecentPointsMode = el.dataset.val === 'top' ? 'top' : 'recent';
-        ensureStatsAndRun('renderStatsTab');
+        const nextM = el.dataset.val === 'top' ? 'top' : 'recent';
+        if (uiState.statsRecentPointsMode === nextM) break;
+        uiState.statsRecentPointsMode = nextM;
+        uiState.ptsCardGameIdx = 0;
+        uiState.ptsCardDir = '';
+        uiState.ptsFocusPlayerKey = '';
+        uiState.ptsSelectedMatchIdx = -1;
+        ensureStatsAndRun('updateStatsPointsCardPartial');
+        break;
+      }
+      case 'select-pts-game': {
+        ensureStatsAndRun('selectPointsCardGame', Number(el.dataset.idx) || 0);
+        break;
+      }
+      case 'step-pts-game': {
+        ensureStatsAndRun('stepPointsCardGame', Number(el.dataset.delta) || 1);
+        break;
+      }
+      case 'toggle-pts-player': {
+        ensureStatsAndRun('togglePointsFocusPlayer', el.dataset.key || '', el.dataset.scope || 'unified');
+        break;
+      }
+      case 'select-pts-match': {
+        ensureStatsAndRun('selectPointsMatchCol', Number(el.dataset.idx), el.dataset.scope || 'unified');
         break;
       }
       case 'select-heatmap-day': {

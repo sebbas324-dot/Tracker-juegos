@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v58 (v5.5.1: Correcciones Onda 0-100%, Barra Jugadores y Dial SVG)
-const CACHE_NAME = 'ludoteca-offline-v58';
+  return `// Ludoteca — Service Worker Offline v59 (v5.6: Calendario Editorial y Escenario SVG Unificado de Puntos)
+const CACHE_NAME = 'ludoteca-offline-v59';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1228,6 +1228,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v5.6',
+    date: 'Nov 2026',
+    headline: 'Calendario editorial con gemas de actividad y Escenario SVG unificado de puntos',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Evolución de puntos unificada en escenario SVG oscuro', desc: 'Los 3 juegos puntuables se agrupan en una sola tarjeta con pestañas, gesto de deslizar, curvas suaves sin sobrepasos, relleno degradado, línea de récord histórico y cifras visibles directamente sobre cada punto sin solapamientos.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Interactividad real por fecha y por jugador', desc: 'Toca cualquier fecha en la gráfica para ver el marcador y margen exacto en el dock inferior, o toca cualquier avatar para aislar su línea con tendencia y media personal. También aplicado a la vista de un solo juego.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Calendario de Actividad sin cajas vacías y con swipe', desc: 'Los días vacíos se liberan de bordes para que los días jugados brillen como gemas con volumen, micro-puntos de color por juego y brillo dorado en maratones. Incluye horas del mes, deslizar para cambiar de mes y detalle con iconos y avatares plegable.' },
+    ],
+  },
   {
     version: 'v5.5.1',
     date: 'Nov 2026',
