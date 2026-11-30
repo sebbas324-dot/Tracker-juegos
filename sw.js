@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v58 (v5.5.1: Correcciones Onda 0-100%, Barra Jugadores y Dial SVG)
-const CACHE_NAME = 'ludoteca-offline-v58';
+// Ludoteca — Service Worker Offline v59 (v5.6: Calendario Editorial y Escenario SVG Unificado de Puntos)
+const CACHE_NAME = 'ludoteca-offline-v59';
 const PRECACHE_URLS = [
   './',
   './index.html',

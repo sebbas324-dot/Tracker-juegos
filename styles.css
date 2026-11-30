@@ -4610,3 +4610,304 @@ html.dark .stats-player-vs-dock {
 }
 .max-w-\[96px\] { max-width: 96px; }
 .max-w-\[84px\] { max-width: 84px; }
+
+/* === Ludoteca v5.6 — Calendario Editorial & Escenario SVG Unificado de Puntos === */
+.cal-month-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.34rem 0.4rem;
+  border-radius: 1rem;
+  background-color: rgba(244, 240, 232, 0.78);
+  border: 1px solid rgba(20, 36, 30, 0.065);
+}
+html.dark .cal-month-dock {
+  background-color: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+.cal-nav-btn {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(20, 36, 30, 0.075);
+  color: #181715;
+  box-shadow: 0 1px 2px rgba(18, 36, 30, 0.05);
+  flex-shrink: 0;
+}
+html.dark .cal-nav-btn {
+  background-color: #1A2622;
+  border-color: rgba(255, 255, 255, 0.10);
+  color: #FFFFFF;
+}
+
+.cal-day-cell {
+  position: relative;
+  height: 2.75rem;
+  border-radius: 0.875rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.16rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, box-shadow 0.16s ease;
+}
+.cal-day-num {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.cal-day-cell.is-empty {
+  background-color: transparent;
+  color: rgba(109, 104, 95, 0.82);
+}
+.cal-day-cell.is-empty:hover {
+  background-color: rgba(20, 36, 30, 0.05);
+}
+html.dark .cal-day-cell.is-empty {
+  color: rgba(255, 255, 255, 0.44);
+}
+html.dark .cal-day-cell.is-empty:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+.cal-day-cell.is-empty.is-weekend {
+  color: rgba(146, 64, 14, 0.68);
+}
+html.dark .cal-day-cell.is-empty.is-weekend {
+  color: rgba(253, 230, 138, 0.48);
+}
+.cal-day-cell.is-empty.is-future {
+  opacity: 0.38;
+}
+.cal-day-cell.is-empty.is-today {
+  background-color: rgba(34, 117, 84, 0.09);
+  border: 1.5px solid #227554;
+  color: #1B6346;
+}
+.cal-day-cell.is-empty.is-today .cal-day-num {
+  font-weight: 800;
+}
+html.dark .cal-day-cell.is-empty.is-today {
+  background-color: rgba(52, 211, 153, 0.14);
+  border-color: #34D399;
+  color: #6EE7B7;
+}
+.cal-today-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: #227554;
+}
+html.dark .cal-today-dot {
+  background-color: #34D399;
+}
+
+.cal-day-cell.is-active .cal-day-num {
+  font-weight: 800;
+}
+.cal-day-cell.is-lvl-1 {
+  background: linear-gradient(155deg, rgba(34, 117, 84, 0.16) 0%, rgba(34, 117, 84, 0.09) 100%);
+  border: 1px solid rgba(34, 117, 84, 0.28);
+  color: #15553C;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 2px 6px -3px rgba(34, 117, 84, 0.25);
+}
+html.dark .cal-day-cell.is-lvl-1 {
+  background: linear-gradient(155deg, rgba(52, 211, 153, 0.24) 0%, rgba(16, 185, 129, 0.14) 100%);
+  border-color: rgba(52, 211, 153, 0.34);
+  color: #A7F3D0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.cal-day-cell.is-lvl-2 {
+  background: linear-gradient(150deg, #27845F 0%, #1B6246 100%);
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 5px 12px -5px rgba(27, 98, 70, 0.55);
+}
+.cal-day-cell.is-lvl-3 {
+  background: linear-gradient(150deg, #1B684A 0%, #0E2B20 100%);
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 6px 14px -5px rgba(14, 43, 32, 0.62);
+}
+.cal-day-cell.is-lvl-4 {
+  background: linear-gradient(145deg, #F59E0B 0%, #C86A08 100%);
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 7px 16px -5px rgba(217, 119, 6, 0.62);
+}
+.cal-day-cell.is-selected {
+  box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px #D48A17, 0 6px 14px -5px rgba(212, 138, 23, 0.45);
+  transform: scale(1.04);
+  z-index: 2;
+}
+html.dark .cal-day-cell.is-selected {
+  box-shadow: 0 0 0 2px #111A17, 0 0 0 4px #FBBF24, 0 6px 16px -5px rgba(251, 191, 36, 0.42);
+}
+.cal-day-dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+}
+.cal-day-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.72);
+}
+.cal-day-cell.is-lvl-1 .cal-day-dot {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
+}
+.cal-day-mult {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  opacity: 0.94;
+}
+
+.cal-legend-gem {
+  width: 11px;
+  height: 11px;
+  border-radius: 3.5px;
+  display: inline-block;
+}
+.cal-legend-gem.is-lvl-1 { background: rgba(34, 117, 84, 0.24); border: 1px solid rgba(34, 117, 84, 0.35); }
+.cal-legend-gem.is-lvl-2 { background: linear-gradient(145deg, #27845F, #1B6246); }
+.cal-legend-gem.is-lvl-3 { background: linear-gradient(145deg, #1B684A, #0E2B20); }
+.cal-legend-gem.is-lvl-4 { background: linear-gradient(145deg, #F59E0B, #C86A08); }
+
+.cal-detail-box {
+  padding: 0.85rem;
+  border-radius: 1.15rem;
+  background: linear-gradient(160deg, rgba(244, 240, 232, 0.86) 0%, rgba(250, 248, 243, 0.72) 100%);
+  border: 1px solid rgba(20, 36, 30, 0.065);
+}
+html.dark .cal-detail-box {
+  background: linear-gradient(160deg, rgba(26, 38, 34, 0.88) 0%, rgba(19, 28, 25, 0.82) 100%);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+.cal-detail-empty {
+  padding: 0.72rem 0.85rem;
+  border-radius: 1.05rem;
+  background-color: rgba(244, 240, 232, 0.72);
+  border: 1px solid rgba(20, 36, 30, 0.06);
+}
+html.dark .cal-detail-empty {
+  background-color: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.075);
+}
+.cal-marathon-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  padding: 0.12rem 0.42rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.20), rgba(234, 88, 12, 0.18));
+  border: 1px solid rgba(245, 158, 11, 0.36);
+  color: #B45309;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+html.dark .cal-marathon-pill {
+  color: #FCD34D;
+  border-color: rgba(251, 191, 36, 0.34);
+}
+.cal-match-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  padding: 0.46rem 0.55rem;
+  border-radius: 0.88rem;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(20, 36, 30, 0.055);
+  box-shadow: 0 1px 3px rgba(18, 36, 30, 0.04);
+}
+html.dark .cal-match-row {
+  background-color: rgba(17, 26, 23, 0.88);
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+/* Escenario SVG Unificado de Evolución de Puntos */
+.pts-game-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  padding: 0.44rem 0.5rem;
+  border-radius: 0.9rem;
+  background-color: rgba(244, 240, 232, 0.78);
+  border: 1px solid rgba(20, 36, 30, 0.075);
+  color: #4A463F;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.1;
+  min-width: 0;
+  transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+html.dark .pts-game-tab {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.085);
+  color: rgba(255, 255, 255, 0.72);
+}
+.pts-game-tab.is-active {
+  border-color: transparent;
+  color: #FFFFFF;
+}
+
+.pts-stage-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 14px 30px -14px rgba(6, 15, 12, 0.62);
+  touch-action: pan-y;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pts-stage-card.is-dragging {
+  animation: none !important;
+  transition: none !important;
+}
+
+.pts-player-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.2rem 0.52rem 0.2rem 0.24rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  transition: opacity 0.18s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+.pts-player-chip.is-focused {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: var(--pl-col, #34D399);
+  color: #FFFFFF;
+  box-shadow: 0 0 12px -4px var(--pl-col, #34D399);
+}
+.pts-player-chip.is-dimmed {
+  opacity: 0.36;
+}
+
+.pts-match-dock {
+  padding: 0.58rem 0.72rem;
+  border-radius: 0.95rem;
+  background: rgba(0, 0, 0, 0.30);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.text-amber-700\/75 { color: rgba(180, 83, 9, 0.75); }
+html.dark .dark\:text-amber-300\/65 { color: rgba(252, 211, 77, 0.65); }
+.bg-rose-500\/22 { background-color: rgba(244, 63, 94, 0.22); }
+.opacity-35 { opacity: 0.35; }
+.border-white\/22 { border-color: rgba(255, 255, 255, 0.22); }
