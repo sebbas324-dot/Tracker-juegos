@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v63 (v6.0: Rebranding Meeple, Chips Tintados y Controles Limpios en 2 Filas)
-const CACHE_NAME = 'ludoteca-offline-v63';
+  return `// Ludoteca — Service Worker Offline v64 (v6.0: Wordmark Editorial Nítido y Cápsula de Cristal 6.0)
+const CACHE_NAME = 'ludoteca-offline-v64';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -886,7 +886,8 @@ const PRECACHE_URLS = [
   './icon-512.png',
   './apple-touch-icon.png',
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap'
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap',
+  'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&display=swap'
 ];
 
 self.addEventListener('install', (event) => {
@@ -1524,14 +1525,39 @@ function renderAppVersionBadge() {
   const h1 = hdr?.querySelector('h1') || subEl?.previousElementSibling;
   if (!h1) return;
 
-  // Limpia elementos antiguos de versión en subtítulo si existían
+  // Carga ligera de tipografía editorial Fraunces solo para el wordmark de la cabecera
+  if (!document.getElementById('font-fraunces-brand')) {
+    const fl = document.createElement('link');
+    fl.id = 'font-fraunces-brand';
+    fl.rel = 'stylesheet';
+    fl.href = 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&display=swap';
+    document.head.appendChild(fl);
+  }
+
+  // Captura el contenedor padre real antes de envolver h1
+  const titleWrap = subEl?.parentElement || h1.parentElement;
+
+  // Limpia elementos antiguos de versión si existían
   const oldTag = document.getElementById('app-version-tag');
   if (oldTag) oldTag.remove();
   const oldSep = document.getElementById('header-sub-sep');
   if (oldSep) oldSep.remove();
 
-  // Título editorial limpio con micro-versión 6.0 discreta (tocable para Notas de Versión)
-  h1.classList.add('header-title-text', 'inline-flex', 'items-baseline', 'gap-1.5');
+  // Fila limpia independiente (h1 fuera de background-clip y cápsula 6.0 sin transform -> nitidez retina en iOS Safari)
+  let titleRow = document.getElementById('header-title-row');
+  if (!titleRow) {
+    titleRow = document.createElement('div');
+    titleRow.id = 'header-title-row';
+    titleRow.className = 'header-title-row';
+    if (h1.parentElement) {
+      h1.parentElement.insertBefore(titleRow, h1);
+      titleRow.appendChild(h1);
+    }
+  }
+
+  h1.classList.remove('inline-flex', 'items-baseline', 'gap-1.5');
+  h1.classList.add('header-title-text');
+
   const cleanNum = String(APP_VERSION || '').replace(/^v/i, '');
   const tag = document.createElement('button');
   tag.type = 'button';
@@ -1539,9 +1565,9 @@ function renderAppVersionBadge() {
   tag.dataset.action = 'open-patch-notes';
   tag.title = `Ver notas de la versión ${APP_VERSION}`;
   tag.setAttribute('aria-label', `Ver notas de la versión ${APP_VERSION}`);
-  tag.className = 'header-version-sup btn-tap';
+  tag.className = 'header-version-glass btn-tap';
   tag.textContent = cleanNum;
-  h1.appendChild(tag);
+  titleRow.appendChild(tag);
 
   if (subEl) {
     subEl.classList.add('truncate');
@@ -1549,7 +1575,6 @@ function renderAppVersionBadge() {
 
   // Rebranding 6.0: Emblema Meeple Marfil-Oro e Isla de Cristal unificada (Utilidades | Tema | Sync)
   if (hdr) {
-    const titleWrap = h1.parentElement;
     const brandIcon = titleWrap?.previousElementSibling;
     if (brandIcon && brandIcon.tagName === 'DIV') {
       brandIcon.classList.add('header-brand-icon');
