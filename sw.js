@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v64 (v6.0: Wordmark Editorial Nítido y Cápsula de Cristal 6.0)
-const CACHE_NAME = 'ludoteca-offline-v64';
+// Ludoteca — Service Worker Offline v65 (v6.0: Wordmark Vectorial Ludoteca y Cápsula de Cristal Neutro)
+const CACHE_NAME = 'ludoteca-offline-v65';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -21,8 +21,7 @@ const PRECACHE_URLS = [
   './icon-512.png',
   './apple-touch-icon.png',
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap',
-  'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&display=swap'
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap'
 ];
 
 self.addEventListener('install', (event) => {
