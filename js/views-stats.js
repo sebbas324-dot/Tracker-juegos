@@ -2566,6 +2566,11 @@ function buildEditorialScoreContentHtml({
   const selDateLbl = formatShortAxisDate(selMatch, selIdx).toUpperCase();
 
   let heroScoreHtml = '';
+  const totalGamePlays = (allGameMatches || matches).length;
+  const topRightActionHtml = showVerTodo
+    ? `<button type="button" data-action="filter-stats-game" data-val="${esc(game.id)}" class="btn-tap text-[11px] font-extrabold normal-case tracking-normal hover:underline shrink-0" style="color:${isDark ? '#34D399' : gCol};">Ver todo →</button>`
+    : `<span class="text-[10.5px] font-semibold text-inkMuted/75 dark:text-white/45 normal-case tracking-normal tabular-nums shrink-0">Últimas ${matches.length} de ${totalGamePlays}p</span>`;
+
   if (hasRange) {
     const dStartLbl = formatShortAxisDate(matches[rangeStartIdx], rangeStartIdx);
     const dEndLbl = formatShortAxisDate(matches[rangeEndIdx], rangeEndIdx);
@@ -2578,6 +2583,14 @@ function buildEditorialScoreContentHtml({
         return { ...s, diff, endVal: pEnd ? pEnd.val : null };
       });
 
+    const isSymRange = !hasFocus && rangeEntries.length === 2;
+    const renderRangeChip = (dVal) => {
+      const isGood = dVal !== null && (isLowestWins ? dVal < 0 : dVal > 0);
+      const dChipCls = dVal === null || dVal === 0 ? 'is-flat' : (isGood ? 'is-pos' : 'is-neg');
+      const dTxt = dVal === null ? '—' : (dVal > 0 ? `+${dVal}` : `${dVal}`);
+      return `<span class="rating-delta-chip is-lg ${dChipCls}">${dTxt}</span>`;
+    };
+
     heroScoreHtml = `
       <div class="pts-hero-head">
         <div class="flex items-center justify-between gap-2 text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55 tabular-nums">
@@ -2587,22 +2600,31 @@ function buildEditorialScoreContentHtml({
             Salir tramo ✕
           </button>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 mt-1.5">
-          ${rangeEntries.map((r) => {
-            const dVal = r.diff;
-            const isGood = dVal !== null && (isLowestWins ? dVal < 0 : dVal > 0);
-            const isBad = dVal !== null && (isLowestWins ? dVal > 0 : dVal < 0);
-            const dChipCls = dVal === null || dVal === 0 ? 'is-flat' : (isGood ? 'is-pos' : 'is-neg');
-            const dTxt = dVal === null ? '—' : (dVal > 0 ? `+${dVal}` : `${dVal}`);
-            return `
-              <div class="flex items-baseline gap-1.5 min-w-0">
-                <span class="w-2 h-2 rounded-full shrink-0 self-center" style="background:${r.plotColor};"></span>
-                <span class="font-display text-lg sm:text-xl font-extrabold text-ink dark:text-white truncate">${esc(r.name)}</span>
-                <span class="rating-delta-chip ${dChipCls} ${isBad ? 'is-neg' : ''}">${dTxt}</span>
+        ${isSymRange ? `
+          <div class="pts-duel-board mt-2">
+            <div class="pts-duel-side is-left">
+              <span class="pts-duel-dot" style="background:${rangeEntries[0].plotColor};"></span>
+              <span class="pts-duel-name" style="color:${rangeEntries[0].plotColor};">${esc(rangeEntries[0].name)}</span>
+              ${renderRangeChip(rangeEntries[0].diff)}
+            </div>
+            <span class="pts-duel-gap is-tie">Δ</span>
+            <div class="pts-duel-side is-right">
+              ${renderRangeChip(rangeEntries[1].diff)}
+              <span class="pts-duel-name" style="color:${rangeEntries[1].plotColor};">${esc(rangeEntries[1].name)}</span>
+              <span class="pts-duel-dot" style="background:${rangeEntries[1].plotColor};"></span>
+            </div>
+          </div>
+        ` : `
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 mt-1.5">
+            ${rangeEntries.map((r) => `
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="pts-duel-dot" style="background:${r.plotColor};"></span>
+                <span class="font-display text-base sm:text-lg font-extrabold truncate" style="color:${r.plotColor};">${esc(r.name)}</span>
+                ${renderRangeChip(r.diff)}
               </div>
-            `;
-          }).join('')}
-        </div>
+            `).join('')}
+          </div>
+        `}
       </div>
     `;
   } else if (hasFocus) {
@@ -2618,8 +2640,9 @@ function buildEditorialScoreContentHtml({
           <span>${esc(selDateLbl)} · ${esc(focSeries.name)}</span>
           <span class="normal-case tracking-normal font-bold tabular-nums">Media ${avgV} · ${isLowestWins ? 'Mín' : 'Máx'} ${bestV}</span>
         </div>
-        <div class="flex items-baseline justify-between gap-2 mt-1">
+        <div class="flex items-baseline justify-between gap-2 mt-1.5">
           <div class="flex items-baseline gap-2 min-w-0">
+            <span class="pts-duel-dot self-center" style="background:${focSeries.plotColor};"></span>
             <span class="font-display text-2xl font-extrabold tabular-nums leading-none" style="color:${focSeries.plotColor};">
               ${selPt ? selPt.val : '—'}
             </span>
@@ -2627,6 +2650,74 @@ function buildEditorialScoreContentHtml({
           </div>
           ${selPt?.winner ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/14 text-amber-800 dark:text-amber-300 text-[10.5px] font-extrabold shrink-0">★ Ganador</span>` : ''}
         </div>
+      </div>
+    `;
+  } else if (series.length === 2) {
+    // Marcador simétrico en espejo con lados fijos al arrastrar el dedo:
+    // ● Sebas 144★   ‹ +25   119 Raquel ●
+    const leftS = series[0];
+    const rightS = series[1];
+    const leftPt = leftS.pts.find((p) => p.mIdx === selIdx) || null;
+    const rightPt = rightS.pts.find((p) => p.mIdx === selIdx) || null;
+    const lVal = leftPt ? leftPt.val : null;
+    const rVal = rightPt ? rightPt.val : null;
+
+    let leftWins = Boolean(leftPt?.winner);
+    let rightWins = Boolean(rightPt?.winner);
+    if (!leftWins && !rightWins && lVal !== null && rVal !== null && lVal !== rVal) {
+      leftWins = isLowestWins ? (lVal < rVal) : (lVal > rVal);
+      rightWins = !leftWins;
+    }
+
+    const margin = (lVal !== null && rVal !== null) ? Math.abs(lVal - rVal) : null;
+    let gapHtml = `<span class="pts-duel-gap is-tie">vs</span>`;
+    if (margin === 0) {
+      gapHtml = `<span class="pts-duel-gap is-tie">=</span>`;
+    } else if (margin !== null && margin > 0) {
+      const leadIsLeft = leftWins && !rightWins ? true : (rightWins && !leftWins ? false : (isLowestWins ? lVal < rVal : lVal > rVal));
+      const leadCol = leadIsLeft ? leftS.plotColor : rightS.plotColor;
+      gapHtml = leadIsLeft
+        ? `<span class="pts-duel-gap is-lead" style="--gap-col:${leadCol};">‹ +${margin}</span>`
+        : `<span class="pts-duel-gap is-lead" style="--gap-col:${leadCol};">+${margin} ›</span>`;
+    }
+
+    // Micro-barra proporcional de 2.5px debajo del marcador
+    let pulseBarHtml = '';
+    if (lVal !== null && rVal !== null) {
+      const aPos = Math.max(0, lVal);
+      const bPos = Math.max(0, rVal);
+      const tot = aPos + bPos;
+      const rawLeftPct = tot > 0 ? (aPos / tot) * 100 : 50;
+      const leftPct = Math.max(16, Math.min(84, Math.round(rawLeftPct)));
+      const rightPct = 100 - leftPct;
+      pulseBarHtml = `
+        <div class="pts-duel-pulse" aria-hidden="true">
+          <span class="pts-duel-pulse-seg" style="width:${leftPct}%; background:${leftS.plotColor}; opacity:${leftWins || !rightWins ? 0.92 : 0.42};"></span>
+          <span class="pts-duel-pulse-seg" style="width:${rightPct}%; background:${rightS.plotColor}; opacity:${rightWins || !leftWins ? 0.92 : 0.42};"></span>
+        </div>
+      `;
+    }
+
+    heroScoreHtml = `
+      <div class="pts-hero-head">
+        <div class="flex items-center justify-between gap-2 text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55 tabular-nums">
+          <span>${esc(selDateLbl)} · Partida #${selIdx + 1}</span>
+          ${topRightActionHtml}
+        </div>
+        <div class="pts-duel-board mt-2">
+          <div class="pts-duel-side is-left">
+            <span class="pts-duel-dot" style="background:${leftS.plotColor};"></span>
+            <span class="pts-duel-name" style="color:${leftS.plotColor};">${esc(leftS.name)}</span>
+            <span class="pts-duel-score ${leftWins ? 'is-winner' : 'is-runner'}">${lVal !== null ? lVal : '—'}${leftWins ? '<sup class="pts-win-star">★</sup>' : ''}</span>
+          </div>
+          ${gapHtml}
+          <div class="pts-duel-side is-right">
+            <span class="pts-duel-score ${rightWins ? 'is-winner' : 'is-runner'}">${rightWins ? '<sup class="pts-win-star">★</sup>' : ''}${rVal !== null ? rVal : '—'}</span>
+            <span class="pts-duel-name" style="color:${rightS.plotColor};">${esc(rightS.name)}</span>
+            <span class="pts-duel-dot" style="background:${rightS.plotColor};"></span>
+          </div>
+        </div>
+        ${pulseBarHtml}
       </div>
     `;
   } else {
@@ -2645,27 +2736,27 @@ function buildEditorialScoreContentHtml({
       .sort((a, b) => isLowestWins ? (a.score - b.score) : (b.score - a.score));
 
     const margin = selScores.length >= 2 ? Math.abs(selScores[0].score - selScores[1].score) : null;
-    const isCompactMulti = selScores.length >= 3;
 
     heroScoreHtml = `
       <div class="pts-hero-head">
         <div class="flex items-center justify-between gap-2 text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55 tabular-nums">
           <span>${esc(selDateLbl)} · Partida #${selIdx + 1}</span>
           <div class="flex items-center gap-2 shrink-0">
-            ${margin !== null && margin > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/14 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold normal-case tracking-normal tabular-nums">+${margin} pts</span>` : ''}
-            ${showVerTodo ? `<button type="button" data-action="filter-stats-game" data-val="${esc(game.id)}" class="btn-tap text-[11px] font-extrabold normal-case tracking-normal hover:underline" style="color:${isDark ? '#34D399' : gCol};">Ver todo →</button>` : ''}
+            ${margin !== null && margin > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/14 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold normal-case tracking-normal tabular-nums">+${margin}</span>` : ''}
+            ${topRightActionHtml}
           </div>
         </div>
-        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mt-1.5">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-3.5 gap-y-1.5 mt-1.5">
           ${selScores.map((it, idx) => {
             const isLead = it.winner || (idx === 0 && !selScores.some((x) => x.winner));
             return `
               <div class="flex items-baseline gap-1.5 min-w-0">
-                <span class="font-display ${isCompactMulti ? 'text-base sm:text-lg' : 'text-xl sm:text-2xl'} font-extrabold tabular-nums leading-none ${isLead ? 'text-ink dark:text-white' : 'text-inkMuted dark:text-white/60'}">
-                  <span class="${isLead ? '' : 'opacity-85'}" style="${isLead ? `color:${it.plotColor};` : ''}">${esc(it.name)}</span>
-                  <span class="ml-1 ${isLead ? 'text-ink dark:text-white' : 'text-ink/75 dark:text-white/75'}">${it.score}</span>
+                <span class="pts-duel-dot self-center" style="background:${it.plotColor};"></span>
+                <span class="font-display text-base sm:text-lg font-extrabold tabular-nums leading-none">
+                  <span style="color:${it.plotColor};">${esc(it.name)}</span>
+                  <span class="ml-1 ${isLead ? 'text-ink dark:text-white' : 'text-ink/70 dark:text-white/70'}">${it.score}</span>
                 </span>
-                ${it.winner ? `<span class="text-goldBrand dark:text-amber-300 text-xs leading-none">★</span>` : ''}
+                ${it.winner ? `<span class="text-goldBrand dark:text-amber-300 text-[11px] leading-none">★</span>` : ''}
               </div>
             `;
           }).join('')}
@@ -3278,47 +3369,39 @@ function renderStatsTab() {
       : 'anim-in';
   uiState.statsHeroDir = '';
 
-  const subTabThumbCls = uiState.statsSubTab === 'ranking'
-    ? 'seg-thumb-ranking'
-    : uiState.statsSubTab === 'badges'
-      ? 'seg-thumb-badges'
-      : 'seg-thumb-pine';
-
-  // Barra superior compartida: Sub-pestañas deslizantes (Stats | Ranking | Insignias) + Filtro Jugador/VS + Filtro Juego
+  // Barra superior compartida: Riel rebajado ligero (Stats | Ranking | Insignias) + Tira de jugadores difuminada + Filtro de juegos sutil
   const topControlsHtml = `
-    <div class="seg-control seg-grid seg-stats-bar grid-cols-3 gap-1 card-pro" data-seg-id="stats-subtabs">
-      <span class="seg-thumb ${subTabThumbCls}"></span>
+    <div class="seg-control seg-grid seg-stats-bar stats-seg-rail grid-cols-3 gap-1" data-seg-id="stats-subtabs">
+      <span class="seg-thumb seg-thumb-elevated"></span>
       <button type="button" data-action="set-stats-subtab" data-val="overview" data-seg-active="${uiState.statsSubTab === 'overview' ? 'true' : 'false'}"
-        class="seg-btn btn-tap py-2.5 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 ${
+        class="seg-btn btn-tap py-2 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 ${
           uiState.statsSubTab === 'overview'
-            ? 'text-white'
-            : 'text-inkMuted dark:text-white/65 hover:text-ink dark:hover:text-white'
+            ? 'text-pine dark:text-emerald-300'
+            : 'text-inkMuted dark:text-white/55 hover:text-ink dark:hover:text-white'
         }">
         <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7" rx="1"/><rect x="13" y="6" width="3" height="11" rx="1"/><rect x="19" y="13" width="2" height="4" rx="1"/></svg>
         <span>Stats</span>
       </button>
 
       <button type="button" data-action="set-stats-subtab" data-val="ranking" data-seg-active="${uiState.statsSubTab === 'ranking' ? 'true' : 'false'}"
-        class="seg-btn btn-tap py-2.5 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 ${
+        class="seg-btn btn-tap py-2 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 ${
           uiState.statsSubTab === 'ranking'
-            ? 'text-white'
-            : 'text-inkMuted dark:text-white/65 hover:text-ink dark:hover:text-white'
+            ? 'text-emeraldBrand dark:text-emerald-300'
+            : 'text-inkMuted dark:text-white/55 hover:text-ink dark:hover:text-white'
         }">
         ${gameIconSvg('crown', 'w-3.5 h-3.5 shrink-0')}
         <span>Ranking</span>
       </button>
 
       <button type="button" data-action="set-stats-subtab" data-val="badges" data-seg-active="${uiState.statsSubTab === 'badges' ? 'true' : 'false'}"
-        class="seg-btn btn-tap py-2.5 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1 ${
+        class="seg-btn btn-tap py-2 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1 ${
           uiState.statsSubTab === 'badges'
-            ? 'text-white'
-            : 'text-inkMuted dark:text-white/65 hover:text-ink dark:hover:text-white'
+            ? 'text-amber-700 dark:text-amber-300'
+            : 'text-inkMuted dark:text-white/55 hover:text-ink dark:hover:text-white'
         }">
         <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
         <span>Insignias</span>
-        <span class="px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold tabular-nums ${
-          uiState.statsSubTab === 'badges' ? 'bg-white/25 text-white' : 'bg-goldBrand/18 text-amber-800 dark:text-amber-300'
-        }">${badgesData.totalBadgesCount}</span>
+        <span class="stats-subtab-count tabular-nums ${uiState.statsSubTab === 'badges' ? 'is-active' : ''}">${badgesData.totalBadgesCount}</span>
       </button>
     </div>
 
@@ -3327,7 +3410,7 @@ function renderStatsTab() {
     ${playedGameIds.length > 0 ? `
       <div class="scroll-strip no-scrollbar">
         <button type="button" data-action="filter-stats-game" data-val="all"
-          class="btn-tap shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border ${uiState.statsFilterGame === 'all' ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent shadow-xs' : 'pill-chip text-ink dark:text-white/80'}">
+          class="stats-game-chip btn-tap shrink-0 ${uiState.statsFilterGame === 'all' ? 'is-active is-all' : ''}">
           Toda la ludoteca
         </button>
         ${playedGameIds.map((gid) => {
@@ -3335,9 +3418,9 @@ function renderStatsTab() {
           const active = uiState.statsFilterGame === gid;
           return `
             <button type="button" data-action="filter-stats-game" data-val="${esc(gid)}"
-              class="btn-tap shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1.5 ${active ? 'text-white border-transparent shadow-xs' : 'pill-chip text-ink dark:text-white/80'}"
-              style="${active ? `background:${g.color};` : ''}">
-              <span class="w-2 h-2 rounded-full" style="background:${active ? '#fff' : g.color}"></span>
+              class="stats-game-chip btn-tap shrink-0 ${active ? 'is-active' : ''}"
+              style="${active ? `background:${g.color}; box-shadow: 0 4px 12px -5px ${g.color}AA;` : ''}">
+              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${active ? '#fff' : g.color}"></span>
               <span>${esc(getCompactGameName(g))}</span>
             </button>
           `;

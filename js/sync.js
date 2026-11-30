@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v61 (v5.8: Lienzo Abierto, Marcador Hero y Comparador de Tramo)
-const CACHE_NAME = 'ludoteca-offline-v61';
+  return `// Ludoteca — Service Worker Offline v62 (v5.9: Cabecera Flagship, Barra Ligera y Marcador Simétrico)
+const CACHE_NAME = 'ludoteca-offline-v62';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1229,6 +1229,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 
 const PATCH_NOTES_HISTORY = [
   {
+    version: 'v5.9',
+    date: 'Nov 2026',
+    headline: 'Cabecera flagship con isla de cristal, filtros jerárquicos y marcador simétrico',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Cabecera flagship con isla de cristal y sincronización silenciosa', desc: 'Agrupa Utilidades, Tema y Sheets en una sola cápsula translúcida. Cuando Sheets está al día muestra una nube limpia con punto esmeralda y solo se expande si sincroniza, hay pendientes o estás en local. La versión se integra con discreción junto al subtítulo.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Navegación ligera y jerarquía clara en Stats', desc: 'Las sub-pestañas Stats | Ranking | Insignias pasan a un riel suave con píldora elevada, la tira de jugadores difumina suavemente su borde hacia el botón VS y los filtros de juegos bajan su peso visual para separar capas.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Marcador simétrico en espejo con lados fijos', desc: 'En duelos de 2 jugadores el marcador enfrenta ambas cifras alrededor del margen central (Sebas 144 ★ · ‹ +25 · 119 Raquel), mantiene fijo el lado de cada jugador al deslizar el dedo y añade una micro-barra proporcional de color.' },
+    ],
+  },
+  {
     version: 'v5.8',
     date: 'Nov 2026',
     headline: 'Lienzo abierto sin ruido, Marcador Hero dinámico y Comparador de tramo',
@@ -1485,35 +1495,84 @@ function openPatchNotesModal() {
 
 function renderAppVersionBadge() {
   const hdr = document.querySelector('header.header-pro') || document.querySelector('header');
-  const h1 = hdr?.querySelector('h1') || document.getElementById('header-subtitle')?.previousElementSibling;
+  const subEl = document.getElementById('header-subtitle');
+  const h1 = hdr?.querySelector('h1') || subEl?.previousElementSibling;
   if (!h1) return;
 
-  h1.classList.add('flex', 'items-center', 'gap-1.5', 'header-title-text');
-  let tag = document.getElementById('app-version-tag');
-  if (!tag || tag.tagName !== 'BUTTON') {
-    if (tag) tag.remove();
-    tag = document.createElement('button');
+  // Título limpio y protagonista sin pegatina amarilla pegada al nombre
+  h1.classList.add('header-title-text');
+  const oldTag = document.getElementById('app-version-tag');
+  if (oldTag) oldTag.remove();
+
+  // Integra la versión de forma elegante en la línea del subtítulo (tocable para Notas de Versión)
+  if (subEl && subEl.parentElement) {
+    let subRow = document.getElementById('header-sub-row');
+    if (!subRow) {
+      subRow = document.createElement('div');
+      subRow.id = 'header-sub-row';
+      subRow.className = 'header-sub-row';
+      subEl.parentElement.insertBefore(subRow, subEl);
+      subRow.appendChild(subEl);
+    }
+    subEl.classList.add('truncate');
+
+    let sep = document.getElementById('header-sub-sep');
+    if (!sep) {
+      sep = document.createElement('span');
+      sep.id = 'header-sub-sep';
+      sep.className = 'header-sub-sep';
+      sep.setAttribute('aria-hidden', 'true');
+      sep.textContent = '·';
+      subRow.appendChild(sep);
+    }
+
+    const tag = document.createElement('button');
     tag.type = 'button';
     tag.id = 'app-version-tag';
-    h1.appendChild(tag);
+    tag.dataset.action = 'open-patch-notes';
+    tag.title = 'Ver notas de la versión';
+    tag.setAttribute('aria-label', `Ver notas de la versión ${APP_VERSION}`);
+    tag.className = 'header-version-link btn-tap';
+    tag.textContent = APP_VERSION;
+    subRow.appendChild(tag);
   }
-  tag.dataset.action = 'open-patch-notes';
-  tag.title = 'Ver notas de la versión';
-  tag.setAttribute('aria-label', `Ver notas de la versión ${APP_VERSION}`);
-  tag.className = 'header-version-pill';
-  tag.textContent = APP_VERSION;
 
-  // Mejora estética de la insignia del logo y botones circulares de la cabecera
+  // Emblema arquitectónico e Isla de Cristal unificada (Utilidades | Tema | Sync)
   if (hdr) {
     const titleWrap = h1.parentElement;
     const brandIcon = titleWrap?.previousElementSibling;
     if (brandIcon && brandIcon.tagName === 'DIV') {
       brandIcon.classList.add('header-brand-icon');
     }
-    const themeBtn = document.getElementById('btn-theme-toggle');
-    if (themeBtn) themeBtn.classList.add('header-glass-btn');
+
     const toolsBtn = hdr.querySelector('[data-action="open-table-tools"]');
-    if (toolsBtn) toolsBtn.classList.add('header-glass-btn');
+    const themeBtn = document.getElementById('btn-theme-toggle');
+    const syncBtn = document.getElementById('btn-sync-settings');
+
+    if (syncBtn && syncBtn.parentElement && !document.getElementById('header-glass-dock')) {
+      const rightParent = syncBtn.parentElement;
+      const dock = document.createElement('div');
+      dock.id = 'header-glass-dock';
+      dock.className = 'header-glass-dock';
+
+      const dockItems = [toolsBtn, themeBtn, syncBtn].filter((el) => el && el.parentElement === rightParent);
+      if (dockItems.length > 0) {
+        rightParent.insertBefore(dock, dockItems[0]);
+        dockItems.forEach((item, idx) => {
+          if (idx > 0) {
+            const divider = document.createElement('span');
+            divider.className = 'header-dock-sep';
+            divider.setAttribute('aria-hidden', 'true');
+            dock.appendChild(divider);
+          }
+          if (item !== syncBtn) {
+            item.classList.remove('header-glass-btn');
+            item.classList.add('header-dock-btn');
+          }
+          dock.appendChild(item);
+        });
+      }
+    }
   }
 }
 
@@ -1521,24 +1580,50 @@ function renderSyncBadge() {
   const btn = document.getElementById('btn-sync-settings');
   const dot = document.getElementById('sync-dot');
   const label = document.getElementById('sync-label');
+  if (!btn || !dot || !label) return;
+
+  // Inyecta icono de nube limpio una sola vez (diseño por excepción)
+  let cloudWrap = document.getElementById('sync-cloud-icon');
+  if (!cloudWrap) {
+    cloudWrap = document.createElement('span');
+    cloudWrap.id = 'sync-cloud-icon';
+    cloudWrap.className = 'sync-cloud-wrap';
+    cloudWrap.setAttribute('aria-hidden', 'true');
+    cloudWrap.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>`;
+    btn.insertBefore(cloudWrap, dot);
+    cloudWrap.appendChild(dot);
+  }
 
   const pending = getPendingSyncCount();
   if (syncState.connected && pending === 0) {
-    btn.className = 'btn-tap header-sync-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all bg-emerald-500/20 border-emerald-300/35 text-emerald-100';
-    dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_8px_rgba(52,211,153,0.9)]';
+    // Estado saludable silencioso: nube limpia con micro-punto esmeralda (libera espacio)
+    btn.className = 'btn-tap header-dock-sync is-healthy';
+    btn.title = 'Sheets activo · Toca para ajustes y respaldo';
+    btn.setAttribute('aria-label', 'Google Sheets sincronizado');
+    dot.className = 'sync-status-dot is-ok';
+    label.className = 'hidden';
     label.textContent = 'Sheets activo';
   } else if (syncState.mode === 'connecting') {
-    btn.className = 'btn-tap header-sync-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all bg-white/10 border-white/18 text-white/85';
-    dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-300 shrink-0 animate-pulse';
-    label.textContent = 'Sincronizando...';
+    btn.className = 'btn-tap header-dock-sync is-syncing';
+    btn.title = 'Sincronizando con Google Sheets...';
+    btn.setAttribute('aria-label', 'Sincronizando');
+    dot.className = 'sync-status-dot is-busy animate-pulse';
+    label.className = 'header-sync-text';
+    label.textContent = 'Sync…';
   } else if (pending > 0) {
-    btn.className = 'btn-tap header-sync-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all bg-amber-400/24 border-amber-300/45 text-amber-100';
-    dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-300 shrink-0 animate-pulse';
+    btn.className = 'btn-tap header-dock-sync is-pending';
+    btn.title = `${pending} ${pending === 1 ? 'cambio pendiente' : 'cambios pendientes'} de subir`;
+    btn.setAttribute('aria-label', `${pending} pendientes`);
+    dot.className = 'sync-status-dot is-warn animate-pulse';
+    label.className = 'header-sync-text tabular-nums';
     label.textContent = `${pending} pend.`;
   } else {
-    btn.className = 'btn-tap header-sync-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all bg-amber-400/18 border-amber-300/35 text-amber-100';
-    dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0';
-    label.textContent = 'Modo local';
+    btn.className = 'btn-tap header-dock-sync is-local';
+    btn.title = 'Modo local activo · Toca para conectar Google Sheets';
+    btn.setAttribute('aria-label', 'Modo local');
+    dot.className = 'sync-status-dot is-warn';
+    label.className = 'header-sync-text';
+    label.textContent = 'Local';
   }
 }
 
