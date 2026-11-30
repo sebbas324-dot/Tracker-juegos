@@ -1,4 +1,4 @@
-// Ludoteca v5.3 — Módulo Historial, Veladas Manuales y Sesiones de Día
+// Ludoteca v6.0 — Módulo Historial Nativo (2 Filas Limpias, Chips con Color Propio y Juegos ▾)
 // =========================================================================
 // 11. TAB 2: HISTORIAL CON FILTROS Y TARJETAS EXPANDIBLES
 // =========================================================================
@@ -603,57 +603,7 @@ function buildHistoryDynamicHtml() {
   const visibleSlice = filtered.slice(0, limit);
   const remaining = Math.max(0, filtered.length - visibleSlice.length);
 
-  const allGroups = buildHistoryTimelineGroups(filtered);
-  const veladasCount = allGroups.filter((g) => g.kind === 'velada').length;
-  const multiDayCount = allGroups.filter((g) => g.kind === 'day' && g.matches.length >= 2).length;
-  const hasAnyGroups = veladasCount > 0 || multiDayCount > 0;
   const visibleGroups = buildHistoryTimelineGroups(visibleSlice);
-
-  const filterChips = usedGameIds.length > 0 ? `
-    <div class="scroll-strip no-scrollbar">
-      <button type="button" data-action="filter-history-game" data-val="all"
-        class="btn-tap shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border ${uiState.historyFilterGame === 'all' ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent shadow-xs' : 'pill-chip text-ink dark:text-white/80'}">
-        Todos (${playerBaseMatches.length})
-      </button>
-      ${usedGameIds.map((gid) => {
-        const g = getGameById(gid);
-        const active = uiState.historyFilterGame === gid;
-        return `
-          <button type="button" data-action="filter-history-game" data-val="${esc(gid)}"
-            class="btn-tap shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1.5 ${active ? 'text-white border-transparent shadow-xs' : 'pill-chip text-ink dark:text-white/80'}"
-            style="${active ? `background:${g.color};` : ''}">
-            <span class="w-2 h-2 rounded-full" style="background:${active ? '#fff' : g.color}"></span>
-            <span>${esc(getCompactGameName(g))}</span>
-          </button>
-        `;
-      }).join('')}
-    </div>
-  ` : '';
-
-  const toolbarHtml = matchHistory.length > 0 ? `
-    <div class="flex items-center justify-between gap-2 px-0.5">
-      <button type="button" data-action="create-velada"
-        class="btn-tap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-pine dark:bg-emeraldBrand text-white text-[11px] font-extrabold shadow-xs shrink-0">
-        <svg class="w-3 h-3 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-        <span>+ Velada</span>
-        ${veladasCount > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-white/18 text-[9.5px] tabular-nums leading-none">${veladasCount}</span>` : ''}
-      </button>
-
-      ${hasAnyGroups ? `
-        <div class="seg-control bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 shrink-0" data-seg-id="history-group-mode">
-          <span class="seg-thumb seg-thumb-pine"></span>
-          <button type="button" data-action="set-history-group-mode" data-val="sessions" data-seg-active="${isGroupedMode ? 'true' : 'false'}"
-            class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold ${isGroupedMode ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-            Días
-          </button>
-          <button type="button" data-action="set-history-group-mode" data-val="flat" data-seg-active="${!isGroupedMode ? 'true' : 'false'}"
-            class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold ${!isGroupedMode ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-            Lista
-          </button>
-        </div>
-      ` : ''}
-    </div>
-  ` : '';
 
   // ==================== VISTA INDIVIDUAL: REGISTRO DE GANANCIA / PÉRDIDA DEL JUGADOR ====================
   if (activePlayerKey) {
@@ -913,8 +863,6 @@ function buildHistoryDynamicHtml() {
 
     return `
       ${playerHeroHtml}
-      ${filterChips}
-      ${toolbarHtml}
       ${ledgerRowsHtml}
       ${loadMoreHtml}
     `;
@@ -1075,17 +1023,51 @@ function buildHistoryDynamicHtml() {
   ` : '';
 
   return `
-    ${filterChips}
-    ${toolbarHtml}
     <div class="space-y-3 stagger-list">${cardsHtml}</div>
     ${loadMoreHtml}
   `;
+}
+
+function buildHistoryModeToggleSvg(isFlat) {
+  return isFlat
+    ? `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`
+    : `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+}
+
+function syncHistoryHeaderControls() {
+  const rawProfKey = normName(uiState.historyProfileKey);
+  const activePlayerKey = (!rawProfKey || rawProfKey === SHELF_HOME_KEY) ? null : rawProfKey;
+  const playerBaseMatches = activePlayerKey
+    ? matchHistory.filter((m) => (m.players || []).some((p) => normName(p.name) === activePlayerKey))
+    : matchHistory;
+  const usedGamesCount = new Set(playerBaseMatches.map((m) => m.gameId)).size;
+
+  const gameDock = document.getElementById('history-game-filter-dock');
+  if (gameDock) {
+    if (usedGamesCount > 0 && typeof renderGameFilterChipHtml === 'function') {
+      gameDock.innerHTML = renderGameFilterChipHtml('history', uiState.historyFilterGame, usedGamesCount);
+      gameDock.classList.remove('hidden');
+    } else {
+      gameDock.innerHTML = '';
+      gameDock.classList.add('hidden');
+    }
+  }
+
+  const modeBtn = document.getElementById('hist-group-mode-btn');
+  if (modeBtn) {
+    const isFlat = uiState.historyGroupMode === 'flat';
+    modeBtn.dataset.val = isFlat ? 'sessions' : 'flat';
+    modeBtn.title = isFlat ? 'Cambiar a vista agrupada por Días y Veladas' : 'Cambiar a vista de Lista continua';
+    modeBtn.setAttribute('aria-label', isFlat ? 'Ver por Días' : 'Ver en Lista');
+    modeBtn.innerHTML = buildHistoryModeToggleSvg(isFlat);
+  }
 }
 
 function updateHistoryDynamicRegion() {
   const region = document.getElementById('history-dynamic-region');
   if (region) {
     region.innerHTML = buildHistoryDynamicHtml();
+    syncHistoryHeaderControls();
     requestAnimationFrame(syncSegmentedControls);
   } else {
     renderHistoryTab();
@@ -1095,6 +1077,7 @@ function updateHistoryDynamicRegion() {
 function renderHistoryTab() {
   const container = document.getElementById('view-history');
 
+  // Diseño por excepción: el banner de Sheets solo aparece si hay cambios pendientes offline
   const pendingCount = getPendingSyncCount();
   const hasSheetsUrl = Boolean(syncState.apiUrl || getSavedSheetsUrl());
   const syncBar = pendingCount > 0 && hasSheetsUrl
@@ -1111,21 +1094,7 @@ function renderHistoryTab() {
         </button>
       </div>
     `
-    : syncState.connected
-      ? `
-        <div class="px-3.5 py-2.5 rounded-2xl bg-emeraldBrand/10 border border-emeraldBrand/20 flex items-center justify-between gap-2 text-xs text-emeraldBrand dark:text-emerald-300 font-semibold">
-          <span class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-emeraldBrand shadow-[0_0_6px_rgba(34,117,84,0.7)]"></span>
-            <span>Sincronizado con Sheets · ${matchHistory.length} ${matchHistory.length === 1 ? 'partida' : 'partidas'}</span>
-          </span>
-          <button type="button" data-action="refresh-sheets" ${syncState.isLoading ? 'disabled' : ''}
-            class="btn-tap px-2.5 py-1 rounded-xl bg-white dark:bg-surfaceDark border border-emeraldBrand/25 font-bold text-[11px] flex items-center gap-1 shadow-2xs">
-            <svg class="w-3.5 h-3.5 ${syncState.isLoading ? 'spin-fast' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
-            <span>${syncState.isLoading ? 'Cargando' : 'Recargar'}</span>
-          </button>
-        </div>
-      `
-      : '';
+    : '';
 
   const historyRatings = matchHistory.length > 0
     ? computeRatingSystem(matchHistory, { includeTimeline: false, includeByMatch: false, maxHistory: 0 })
@@ -1136,40 +1105,84 @@ function renderHistoryTab() {
     uiState.historyProfileKey = SHELF_HOME_KEY;
   }
   const isHistHome = !normName(uiState.historyProfileKey) || normName(uiState.historyProfileKey) === SHELF_HOME_KEY;
+  const scopedBaseMatches = isHistHome
+    ? matchHistory
+    : matchHistory.filter((m) => (m.players || []).some((p) => normName(p.name) === normName(uiState.historyProfileKey)));
+  const usedGameIds = [...new Set(scopedBaseMatches.map((m) => m.gameId))];
+  if (uiState.historyFilterGame !== 'all' && !usedGameIds.includes(uiState.historyFilterGame)) {
+    uiState.historyFilterGame = 'all';
+  }
 
-  const profileStripHtml = histProfiles.length > 0 ? `
-    <div class="scroll-strip no-scrollbar">
-      <button type="button" data-action="set-history-profile" data-key="${SHELF_HOME_KEY}"
-        class="profile-chip is-icon-only btn-tap shrink-0 ${isHistHome ? 'is-active' : ''}"
-        title="Historial general (todas las partidas)" aria-label="Historial general">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"/>
-        </svg>
+  const allGroups = buildHistoryTimelineGroups(scopedBaseMatches);
+  const veladasCount = allGroups.filter((g) => g.kind === 'velada').length;
+  const hasAnyGroups = veladasCount > 0 || allGroups.some((g) => g.kind === 'day' && g.matches.length >= 2);
+  const isFlat = uiState.historyGroupMode === 'flat';
+
+  // Fila 1: Barra única compacta [ Buscar... ] [ Velada ] [ Días/Lista ]
+  const topToolbarHtml = matchHistory.length > 0 ? `
+    <div class="hist-v6-toolbar">
+      <div class="relative hist-v6-search-slot">
+        <svg class="w-4 h-4 text-inkMuted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="history-search-input" type="search" value="${esc(uiState.historySearch)}" placeholder="${isHistHome ? 'Buscar partida, jugador, nota...' : 'Buscar por juego, rival, velada...'}"
+          class="w-full pl-9 pr-3 card-pro focus:border-emeraldBrand text-ink dark:text-white outline-none" />
+      </div>
+      <button type="button" data-action="create-velada"
+        class="hist-v6-velada-btn btn-tap shrink-0" title="Agrupar partidas en una Velada">
+        <svg class="w-3.5 h-3.5 text-amber-500 dark:text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <span>Velada</span>
+        ${veladasCount > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[9.5px] font-extrabold tabular-nums leading-none">${veladasCount}</span>` : ''}
       </button>
-      ${histProfiles.map((prof) => {
-        const isAct = !isHistHome && prof.key === normName(uiState.historyProfileKey);
-        return `
-          <button type="button" data-action="set-history-profile" data-key="${esc(prof.key)}"
-            class="profile-chip btn-tap shrink-0 ${isAct ? 'is-active' : ''}">
-            ${renderPlayerAvatarHtml(prof.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
-            <span>${esc(prof.name)}</span>
-            ${prof.note ? `<span class="text-[10px] font-extrabold tabular-nums ${isAct ? 'text-amber-300' : 'text-goldBrand'}">${prof.note}</span>` : ''}
-          </button>
-        `;
-      }).join('')}
+      ${hasAnyGroups ? `
+        <button type="button" id="hist-group-mode-btn" data-action="set-history-group-mode" data-val="${isFlat ? 'sessions' : 'flat'}"
+          class="hist-v6-mode-btn btn-tap shrink-0"
+          title="${isFlat ? 'Cambiar a vista agrupada por Días y Veladas' : 'Cambiar a vista de Lista continua'}"
+          aria-label="${isFlat ? 'Ver por Días' : 'Ver en Lista'}">
+          ${buildHistoryModeToggleSvg(isFlat)}
+        </button>
+      ` : ''}
+    </div>
+  ` : '';
+
+  // Fila 2: Jugadores con color propio y difuminado + Chip compacto Juegos ▾ fijado a la derecha
+  const gameChipHtml = usedGameIds.length > 0 && typeof renderGameFilterChipHtml === 'function'
+    ? renderGameFilterChipHtml('history', uiState.historyFilterGame, usedGameIds.length)
+    : '';
+
+  const playerAndGameBarHtml = (histProfiles.length > 0 || gameChipHtml) ? `
+    <div class="stats-player-bar">
+      <div class="stats-player-scroll no-scrollbar">
+        <button type="button" data-action="set-history-profile" data-key="${SHELF_HOME_KEY}"
+          class="profile-chip is-icon-only btn-tap shrink-0 ${isHistHome ? 'is-active' : ''}"
+          title="Historial general (todas las partidas)" aria-label="Historial general">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"/>
+          </svg>
+        </button>
+        ${histProfiles.map((prof) => {
+          const isAct = !isHistHome && prof.key === normName(uiState.historyProfileKey);
+          const pCol = getPlayerColor(prof.name);
+          const pColDark = getPlayerColorOnDark(prof.name);
+          return `
+            <button type="button" data-action="set-history-profile" data-key="${esc(prof.key)}"
+              class="profile-chip is-tinted btn-tap shrink-0 ${isAct ? 'is-active' : ''}"
+              style="--chip-col:${pCol}; --chip-col-dark:${pColDark};">
+              ${renderPlayerAvatarHtml(prof.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
+              <span>${esc(prof.name)}</span>
+              ${prof.note ? `<span class="text-[10px] font-extrabold tabular-nums text-amber-700 dark:text-amber-300">${prof.note}</span>` : ''}
+            </button>
+          `;
+        }).join('')}
+      </div>
+      <div id="history-game-filter-dock" class="stats-player-vs-dock ${gameChipHtml ? '' : 'hidden'}">
+        ${gameChipHtml}
+      </div>
     </div>
   ` : '';
 
   container.innerHTML = `
     ${syncBar}
-    ${profileStripHtml}
-    ${matchHistory.length > 0 ? `
-      <div class="relative">
-        <svg class="w-4 h-4 text-inkMuted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="history-search-input" type="search" value="${esc(uiState.historySearch)}" placeholder="${isHistHome ? 'Buscar por jugador, juego, velada, nota...' : 'Filtrar partidas por juego, rival, velada...'}"
-          class="w-full h-11 pl-10 pr-4 card-pro focus:border-emeraldBrand rounded-2xl text-xs sm:text-sm text-ink dark:text-white outline-none" />
-      </div>
-    ` : ''}
+    ${topToolbarHtml}
+    ${playerAndGameBarHtml}
     <div id="history-dynamic-region" class="space-y-4">
       ${buildHistoryDynamicHtml()}
     </div>

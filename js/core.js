@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v5.9';
+const APP_VERSION = 'v6.0';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -989,38 +989,21 @@ function setupPwaAssets() {
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, size, size);
 
-    // Hexágono principal estilo loseta de mesa
-    ctx.beginPath();
-    const cx = 256, cy = 256, r = 165;
-    for (let i = 0; i < 6; i++) {
-      const a = (Math.PI / 3) * i - Math.PI / 2;
-      const x = cx + r * Math.cos(a);
-      const y = cy + r * Math.sin(a);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(246, 243, 236, 0.10)';
-    ctx.fill();
-    ctx.lineWidth = 14;
-    ctx.strokeStyle = '#F6F3EC';
-    ctx.stroke();
-
-    // Tres fichas de colores (esmeralda, oro, coral)
-    const dots = [
-      { x: 204, y: 215, c: '#FBBF24' },
-      { x: 308, y: 215, c: '#34D399' },
-      { x: 256, y: 308, c: '#FB7185' },
-    ];
-    dots.forEach((d) => {
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, 38, 0, Math.PI * 2);
-      ctx.fillStyle = d.c;
-      ctx.fill();
-      ctx.lineWidth = 7;
-      ctx.strokeStyle = '#F6F3EC';
-      ctx.stroke();
-    });
+    // Isotipo v6.0: Meeple clásico tallado en degradado marfil -> oro satinado
+    ctx.save();
+    ctx.translate(74, 74);
+    ctx.scale(364 / 36, 364 / 36);
+    const meeplePath = new Path2D('M18.00,4.40 C20.90,4.40 22.30,6.90 22.60,10.10 C22.80,11.40 24.40,12.20 26.60,13.10 C29.40,14.30 31.30,15.80 31.30,17.80 C31.30,19.50 29.70,20.30 27.30,20.60 C26.10,20.70 25.10,20.80 24.60,21.50 C26.40,24.40 28.30,27.60 29.40,29.50 C30.10,30.70 29.40,31.60 27.90,31.60 C26.10,31.60 24.10,31.60 22.90,31.60 C21.90,31.60 21.30,30.90 20.70,29.80 C19.80,28.00 19.00,25.40 18.00,25.40 C17.00,25.40 16.20,28.00 15.30,29.80 C14.70,30.90 14.10,31.60 13.10,31.60 C11.90,31.60 9.90,31.60 8.10,31.60 C6.60,31.60 5.90,30.70 6.60,29.50 C7.70,27.60 9.60,24.40 11.40,21.50 C10.90,20.80 9.90,20.70 8.70,20.60 C6.30,20.30 4.70,19.50 4.70,17.80 C4.70,15.80 6.60,14.30 9.40,13.10 C11.60,12.20 13.20,11.40 13.40,10.10 C13.70,6.90 15.10,4.40 18.00,4.40 Z');
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 8;
+    const mGrad = ctx.createLinearGradient(6, 5, 30, 31);
+    mGrad.addColorStop(0, '#FFFDF6');
+    mGrad.addColorStop(0.45, '#F9E5B4');
+    mGrad.addColorStop(1, '#CE861B');
+    ctx.fillStyle = mGrad;
+    ctx.fill(meeplePath);
+    ctx.restore();
 
     const pngUrl = canvas.toDataURL('image/png');
     const apple = document.getElementById('dynamic-apple-icon');

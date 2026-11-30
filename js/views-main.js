@@ -730,6 +730,10 @@ function bindGlobalEvents() {
         updateHistoryDynamicRegion();
         break;
       }
+      case 'open-game-filter-picker': {
+        openGameFilterPickerModal(el.dataset.scope || 'stats');
+        break;
+      }
       case 'filter-history-game': {
         uiState.historyFilterGame = el.dataset.val;
         uiState.historyLimit = 30;
@@ -1271,6 +1275,229 @@ function ensureShareAndRun(fnName, ...args) {
     .catch(() => showToast('No se pudo cargar el generador de tarjetas', 'danger'));
 }
 
+
+// =========================================================================
+// 15C. CONTROLES UNIFICADOS v6.0 — FILTRO COMPACTO DE JUEGOS Y LIMPIEZA DE HISTORIAL
+// =========================================================================
+function renderGameFilterChipHtml(scope = 'stats', activeGameId = 'all', totalGames = 0) {
+  const isAll = !activeGameId || activeGameId === 'all';
+  const clearAction = scope === 'history' ? 'filter-history-game' : 'filter-stats-game';
+  if (isAll) {
+    return `
+      <button type="button" data-action="open-game-filter-picker" data-scope="${esc(scope)}"
+        class="game-filter-pill btn-tap shrink-0"
+        title="Filtrar por juego (${totalGames} ${totalGames === 1 ? 'juego' : 'juegos'})"
+        aria-label="Filtrar por juego">
+        ${gameIconSvg('dice', 'w-3.5 h-3.5 opacity-75 shrink-0')}
+        <span>Juegos</span>
+        <svg class="w-3 h-3 opacity-60 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    `;
+  }
+  const g = getGameById(activeGameId);
+  return `
+    <div class="game-filter-active-wrap shrink-0" style="--gf-col:${g.color};">
+      <button type="button" data-action="open-game-filter-picker" data-scope="${esc(scope)}"
+        class="game-filter-active-btn btn-tap" title="Cambiar juego filtrado">
+        <span class="w-2 h-2 rounded-full shrink-0" style="background:${g.color};"></span>
+        <span class="truncate max-w-[84px]">${esc(getCompactGameName(g))}</span>
+        <svg class="w-2.5 h-2.5 opacity-70 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <button type="button" data-action="${esc(clearAction)}" data-val="all"
+        class="game-filter-clear-btn btn-tap" title="Quitar filtro de juego" aria-label="Quitar filtro de juego">
+        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+  `;
+}
+
+function openGameFilterPickerModal(scope = 'stats') {
+  const isHist = scope === 'history';
+  let scopedMatches = matchHistory || [];
+  let scopeLabel = 'Toda la ludoteca';
+
+  if (isHist) {
+    const profKey = normName(uiState.historyProfileKey);
+    if (profKey && profKey !== SHELF_HOME_KEY) {
+      scopedMatches = scopedMatches.filter((m) => (m.players || []).some((p) => normName(p.name) === profKey));
+      scopeLabel = `Partidas de ${getPlayerProfile(profKey).name}`;
+    }
+  } else if (typeof resolveStatsPlayerContext === 'function') {
+    const pCtx = resolveStatsPlayerContext();
+    scopedMatches = pCtx.scopedMatches || scopedMatches;
+    if (pCtx.mode === 'single' && pCtx.playerA) scopeLabel = `Partidas de ${pCtx.playerA}`;
+    else if (pCtx.mode === 'vs') scopeLabel = `${pCtx.playerA} vs ${pCtx.playerB}`;
+  }
+
+  const byGame = {};
+  scopedMatches.forEach((m) => {
+    const gid = m.gameId;
+    if (!gid) return;
+    if (!byGame[gid]) {
+      byGame[gid] = { game: getGameById(gid), count: 0, latestKey: '', latestDate: '', latestMs: 0 };
+    }
+    const b = byGame[gid];
+    b.count += 1;
+    const ck = matchChronoKey(m);
+    if (!b.latestKey || ck > b.latestKey) {
+      b.latestKey = ck;
+      b.latestDate = m.date;
+      b.latestMs = m.createdAtMs;
+    }
+  });
+
+  const gameRows = Object.values(byGame).sort((a, b) => (b.count - a.count) || b.latestKey.localeCompare(a.latestKey));
+  const currentVal = isHist ? (uiState.historyFilterGame || 'all') : (uiState.statsFilterGame || 'all');
+  let searchQuery = '';
+
+  const applySelection = (val) => {
+    try { if (navigator.vibrate) navigator.vibrate(6); } catch (e) {}
+    closeModal();
+    if (isHist) {
+      uiState.historyFilterGame = val || 'all';
+      uiState.historyLimit = 30;
+      if (typeof updateHistoryDynamicRegion === 'function') updateHistoryDynamicRegion();
+      else if (typeof renderHistoryTab === 'function') renderHistoryTab();
+    } else {
+      uiState.statsFilterGame = val || 'all';
+      uiState.vsWaveFocusId = '';
+      uiState.ptsCardGameIdx = 0;
+      uiState.ptsCardDir = '';
+      uiState.ptsFocusPlayerKey = '';
+      uiState.ptsSelectedMatchIdx = -1;
+      uiState.ptsAnchorMatchIdx = -1;
+      uiState.singleEvoFocusPlayerKey = '';
+      uiState.singleEvoSelectedMatchIdx = -1;
+      uiState.singleEvoAnchorMatchIdx = -1;
+      uiState.heatmapDetailExpanded = false;
+      ensureStatsAndRun('renderStatsTab');
+    }
+  };
+
+  const renderRowsHtml = () => {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = q
+      ? gameRows.filter((r) => String(r.game.name || '').toLowerCase().includes(q) || getCompactGameName(r.game).toLowerCase().includes(q))
+      : gameRows;
+
+    const allRowHtml = !q ? `
+      <button type="button" data-gfp-val="all"
+        class="gfp-row btn-tap ${currentVal === 'all' ? 'is-selected' : ''}" style="--gf-col:#227554;">
+        <span class="flex items-center gap-2.5 min-w-0 flex-1">
+          <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300">
+            ${gameIconSvg('dice', 'w-4 h-4')}
+          </span>
+          <span class="min-w-0 text-left">
+            <span class="block font-display text-xs sm:text-sm font-extrabold text-ink dark:text-white truncate">Toda la ludoteca</span>
+            <span class="block text-[10.5px] text-inkMuted dark:text-white/55 tabular-nums">${scopedMatches.length} ${scopedMatches.length === 1 ? 'partida' : 'partidas'} · ${gameRows.length} ${gameRows.length === 1 ? 'juego' : 'juegos'}</span>
+          </span>
+        </span>
+        ${currentVal === 'all' ? `<span class="gfp-check">✓</span>` : ''}
+      </button>
+    ` : '';
+
+    const itemsHtml = filtered.length > 0 ? filtered.map((r) => {
+      const isAct = currentVal === r.game.id;
+      const lastLbl = r.latestDate ? formatDisplayDate(r.latestDate, r.latestMs) : '';
+      return `
+        <button type="button" data-gfp-val="${esc(r.game.id)}"
+          class="gfp-row btn-tap ${isAct ? 'is-selected' : ''}" style="--gf-col:${r.game.color};">
+          <span class="flex items-center gap-2.5 min-w-0 flex-1">
+            <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+              style="background:${r.game.color}1A; color:${r.game.color}; box-shadow: inset 0 0 0 1px ${r.game.color}28;">
+              ${gameIconSvg(r.game.icon, 'w-4 h-4')}
+            </span>
+            <span class="min-w-0 text-left">
+              <span class="block font-display text-xs sm:text-sm font-extrabold text-ink dark:text-white truncate">${esc(r.game.name)}</span>
+              <span class="block text-[10.5px] text-inkMuted dark:text-white/55 tabular-nums truncate">${r.count} ${r.count === 1 ? 'partida' : 'partidas'}${lastLbl ? ` · Últ. ${esc(lastLbl)}` : ''}</span>
+            </span>
+          </span>
+          <span class="flex items-center gap-1.5 shrink-0">
+            <span class="px-2 py-0.5 rounded-lg text-[10.5px] font-extrabold tabular-nums"
+              style="background:${r.game.color}18; color:${r.game.color};">${r.count}p</span>
+            ${isAct ? `<span class="gfp-check" style="background:${r.game.color};">✓</span>` : ''}
+          </span>
+        </button>
+      `;
+    }).join('') : `<div class="py-6 text-center text-xs text-inkMuted dark:text-white/55">No hay juegos que coincidan con "${esc(searchQuery)}"</div>`;
+
+    return allRowHtml + itemsHtml;
+  };
+
+  const bodyHtml = `
+    <div class="space-y-2.5">
+      ${gameRows.length > 5 ? `
+        <div class="relative">
+          <svg class="w-4 h-4 text-inkMuted dark:text-white/45 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="gfp-search-input" type="search" placeholder="Buscar juego..." autocomplete="off"
+            class="w-full h-10 input-pro rounded-xl pl-9 pr-3 text-xs font-semibold text-ink dark:text-white outline-none" />
+        </div>
+      ` : ''}
+      <div id="gfp-list" class="space-y-1.5">
+        ${renderRowsHtml()}
+      </div>
+    </div>
+  `;
+
+  openModal({
+    title: 'Filtrar por juego',
+    subtitle: scopeLabel,
+    bodyHtml,
+    actions: [{ label: 'Cerrar' }],
+  });
+
+  const bodyEl = document.getElementById('modal-body');
+  const inp = document.getElementById('gfp-search-input');
+  if (inp) {
+    inp.addEventListener('input', (ev) => {
+      searchQuery = ev.target.value || '';
+      const listEl = document.getElementById('gfp-list');
+      if (listEl) listEl.innerHTML = renderRowsHtml();
+    });
+  }
+  if (bodyEl) {
+    bodyEl.onclick = (e) => {
+      const btn = e.target.closest('[data-gfp-val]');
+      if (!btn) return;
+      applySelection(btn.dataset.gfpVal || 'all');
+    };
+  }
+}
+
+function applyTintVarsToProfileChips(rootEl, actionName) {
+  if (!rootEl) return;
+  rootEl.querySelectorAll(`.profile-chip[data-action="${actionName}"]`).forEach((btn) => {
+    const key = normName(btn.dataset.key || btn.dataset.name || '');
+    if (!key || key === SHELF_HOME_KEY) return;
+    btn.classList.add('is-tinted');
+    btn.style.setProperty('--chip-col', getPlayerColor(key));
+    btn.style.setProperty('--chip-col-dark', getPlayerColorOnDark(key));
+  });
+}
+
+let _polishingShelfV6 = false;
+function polishShelfChipsV6() {
+  if (_polishingShelfV6) return;
+  const view = document.getElementById('view-shelf');
+  if (!view) return;
+  _polishingShelfV6 = true;
+  try {
+    applyTintVarsToProfileChips(view, 'set-shelf-profile');
+  } finally {
+    _polishingShelfV6 = false;
+  }
+}
+
+function attachV6ViewPolishers() {
+  if (typeof MutationObserver === 'undefined') return;
+  const shelfEl = document.getElementById('view-shelf');
+  if (shelfEl && shelfEl.dataset.v6Observed !== '1') {
+    shelfEl.dataset.v6Observed = '1';
+    const obsS = new MutationObserver(() => polishShelfChipsV6());
+    obsS.observe(shelfEl, { childList: true, subtree: true });
+  }
+}
+
 // =========================================================================
 // 16. ARRANQUE
 // =========================================================================
@@ -1286,6 +1513,7 @@ window.bootLudotecaApp = function bootLudotecaApp() {
     registerOfflineServiceWorker();
     loadLocalData();
     bindGlobalEvents();
+    attachV6ViewPolishers();
     renderSyncBadge();
     updateNavBadge();
     ensureTimerTick();

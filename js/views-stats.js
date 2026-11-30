@@ -3321,6 +3321,10 @@ function renderStatsTab() {
         </button>
       ` : '');
 
+    const gameChipHtml = playedGameIds.length > 0 && typeof renderGameFilterChipHtml === 'function'
+      ? renderGameFilterChipHtml('stats', uiState.statsFilterGame, playedGameIds.length)
+      : '';
+
     return `
       <div class="stats-player-bar">
         <div class="stats-player-scroll no-scrollbar">
@@ -3334,9 +3338,12 @@ function renderStatsTab() {
           ${quickPlayers.map((pl) => {
             const isAct = pCtx.mode === 'single' && pCtx.keyA === pl.key;
             const isInVs = isVsMode && (pCtx.keyA === pl.key || pCtx.keyB === pl.key);
+            const pCol = getPlayerColor(pl.name);
+            const pColDark = getPlayerColorOnDark(pl.name);
             return `
               <button type="button" data-action="set-stats-quick-player" data-name="${esc(pl.name)}"
-                class="profile-chip btn-tap shrink-0 ${isAct ? 'is-active' : ''} ${isInVs ? 'is-vs-member' : ''}">
+                class="profile-chip is-tinted btn-tap shrink-0 ${isAct ? 'is-active' : ''} ${isInVs ? 'is-vs-member' : ''}"
+                style="--chip-col:${pCol}; --chip-col-dark:${pColDark};">
                 ${renderPlayerAvatarHtml(pl.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
                 <span>${esc(pl.name)}</span>
               </button>
@@ -3344,7 +3351,7 @@ function renderStatsTab() {
           }).join('')}
         </div>
 
-        ${vsBtnHtml ? `<div class="stats-player-vs-dock">${vsBtnHtml}</div>` : ''}
+        ${(gameChipHtml || vsBtnHtml) ? `<div class="stats-player-vs-dock">${gameChipHtml}${vsBtnHtml}</div>` : ''}
       </div>
     `;
   })();
@@ -3406,27 +3413,6 @@ function renderStatsTab() {
     </div>
 
     ${playerFilterPillHtml}
-
-    ${playedGameIds.length > 0 ? `
-      <div class="scroll-strip no-scrollbar">
-        <button type="button" data-action="filter-stats-game" data-val="all"
-          class="stats-game-chip btn-tap shrink-0 ${uiState.statsFilterGame === 'all' ? 'is-active is-all' : ''}">
-          Toda la ludoteca
-        </button>
-        ${playedGameIds.map((gid) => {
-          const g = getGameById(gid);
-          const active = uiState.statsFilterGame === gid;
-          return `
-            <button type="button" data-action="filter-stats-game" data-val="${esc(gid)}"
-              class="stats-game-chip btn-tap shrink-0 ${active ? 'is-active' : ''}"
-              style="${active ? `background:${g.color}; box-shadow: 0 4px 12px -5px ${g.color}AA;` : ''}">
-              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${active ? '#fff' : g.color}"></span>
-              <span>${esc(getCompactGameName(g))}</span>
-            </button>
-          `;
-        }).join('')}
-      </div>
-    ` : ''}
   `;
 
   // Estado vacío si A y B no han jugado juntos todavía

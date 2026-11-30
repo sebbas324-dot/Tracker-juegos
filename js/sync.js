@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v62 (v5.9: Cabecera Flagship, Barra Ligera y Marcador Simétrico)
-const CACHE_NAME = 'ludoteca-offline-v62';
+  return `// Ludoteca — Service Worker Offline v63 (v6.0: Rebranding Meeple, Chips Tintados y Controles Limpios en 2 Filas)
+const CACHE_NAME = 'ludoteca-offline-v63';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1229,6 +1229,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 
 const PATCH_NOTES_HISTORY = [
   {
+    version: 'v6.0',
+    date: 'Nov 2026',
+    headline: 'Rebranding Meeple Marfil-Oro, controles unificados en 2 filas y chips con color propio',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Nuevo isotipo Meeple y cabecera 6.0', desc: 'Estrena el meeple clásico tallado en degradado suave marfil-oro tanto en la cabecera como en los iconos de la app, con el título Ludoteca limpio y un sello 6.0 discreto sin ruido visual.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Filtro compacto Juegos ▾ en Stats e Historial', desc: 'Sustituye la tira horizontal de juegos por un selector táctil rápido ordenado por partidas jugadas, dejando un máximo de 2 filas de control arriba para que el contenido arranque de inmediato.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Historial despejado y fichas con el color de cada jugador', desc: 'Desaparece el banner redundante de Sheets cuando todo está al día, Buscador + Velada + Días/Lista se funden en una sola barra compacta, y los chips activos adoptan un tinte suave del color de cada jugador en lugar de bloques negros.' },
+    ],
+  },
+  {
     version: 'v5.9',
     date: 'Nov 2026',
     headline: 'Cabecera flagship con isla de cristal, filtros jerárquicos y marcador simétrico',
@@ -1493,56 +1503,57 @@ function openPatchNotesModal() {
   });
 }
 
+const BRAND_MEEPLE_PATH = 'M18.00,4.40 C20.90,4.40 22.30,6.90 22.60,10.10 C22.80,11.40 24.40,12.20 26.60,13.10 C29.40,14.30 31.30,15.80 31.30,17.80 C31.30,19.50 29.70,20.30 27.30,20.60 C26.10,20.70 25.10,20.80 24.60,21.50 C26.40,24.40 28.30,27.60 29.40,29.50 C30.10,30.70 29.40,31.60 27.90,31.60 C26.10,31.60 24.10,31.60 22.90,31.60 C21.90,31.60 21.30,30.90 20.70,29.80 C19.80,28.00 19.00,25.40 18.00,25.40 C17.00,25.40 16.20,28.00 15.30,29.80 C14.70,30.90 14.10,31.60 13.10,31.60 C11.90,31.60 9.90,31.60 8.10,31.60 C6.60,31.60 5.90,30.70 6.60,29.50 C7.70,27.60 9.60,24.40 11.40,21.50 C10.90,20.80 9.90,20.70 8.70,20.60 C6.30,20.30 4.70,19.50 4.70,17.80 C4.70,15.80 6.60,14.30 9.40,13.10 C11.60,12.20 13.20,11.40 13.40,10.10 C13.70,6.90 15.10,4.40 18.00,4.40 Z';
+
+function buildBrandMeepleSvg(cls = 'w-6 h-6') {
+  return `<svg class="${cls} brand-meeple-svg" viewBox="0 0 36 36" aria-hidden="true">
+    <defs>
+      <linearGradient id="brandMeepleGrad" x1="0.14" y1="0.08" x2="0.86" y2="0.94">
+        <stop offset="0%" stop-color="#FFFDF6"/>
+        <stop offset="46%" stop-color="#F9E5B4"/>
+        <stop offset="100%" stop-color="#CE861B"/>
+      </linearGradient>
+    </defs>
+    <path d="${BRAND_MEEPLE_PATH}" fill="url(#brandMeepleGrad)"/>
+  </svg>`;
+}
+
 function renderAppVersionBadge() {
   const hdr = document.querySelector('header.header-pro') || document.querySelector('header');
   const subEl = document.getElementById('header-subtitle');
   const h1 = hdr?.querySelector('h1') || subEl?.previousElementSibling;
   if (!h1) return;
 
-  // Título limpio y protagonista sin pegatina amarilla pegada al nombre
-  h1.classList.add('header-title-text');
+  // Limpia elementos antiguos de versión en subtítulo si existían
   const oldTag = document.getElementById('app-version-tag');
   if (oldTag) oldTag.remove();
+  const oldSep = document.getElementById('header-sub-sep');
+  if (oldSep) oldSep.remove();
 
-  // Integra la versión de forma elegante en la línea del subtítulo (tocable para Notas de Versión)
-  if (subEl && subEl.parentElement) {
-    let subRow = document.getElementById('header-sub-row');
-    if (!subRow) {
-      subRow = document.createElement('div');
-      subRow.id = 'header-sub-row';
-      subRow.className = 'header-sub-row';
-      subEl.parentElement.insertBefore(subRow, subEl);
-      subRow.appendChild(subEl);
-    }
+  // Título editorial limpio con micro-versión 6.0 discreta (tocable para Notas de Versión)
+  h1.classList.add('header-title-text', 'inline-flex', 'items-baseline', 'gap-1.5');
+  const cleanNum = String(APP_VERSION || '').replace(/^v/i, '');
+  const tag = document.createElement('button');
+  tag.type = 'button';
+  tag.id = 'app-version-tag';
+  tag.dataset.action = 'open-patch-notes';
+  tag.title = `Ver notas de la versión ${APP_VERSION}`;
+  tag.setAttribute('aria-label', `Ver notas de la versión ${APP_VERSION}`);
+  tag.className = 'header-version-sup btn-tap';
+  tag.textContent = cleanNum;
+  h1.appendChild(tag);
+
+  if (subEl) {
     subEl.classList.add('truncate');
-
-    let sep = document.getElementById('header-sub-sep');
-    if (!sep) {
-      sep = document.createElement('span');
-      sep.id = 'header-sub-sep';
-      sep.className = 'header-sub-sep';
-      sep.setAttribute('aria-hidden', 'true');
-      sep.textContent = '·';
-      subRow.appendChild(sep);
-    }
-
-    const tag = document.createElement('button');
-    tag.type = 'button';
-    tag.id = 'app-version-tag';
-    tag.dataset.action = 'open-patch-notes';
-    tag.title = 'Ver notas de la versión';
-    tag.setAttribute('aria-label', `Ver notas de la versión ${APP_VERSION}`);
-    tag.className = 'header-version-link btn-tap';
-    tag.textContent = APP_VERSION;
-    subRow.appendChild(tag);
   }
 
-  // Emblema arquitectónico e Isla de Cristal unificada (Utilidades | Tema | Sync)
+  // Rebranding 6.0: Emblema Meeple Marfil-Oro e Isla de Cristal unificada (Utilidades | Tema | Sync)
   if (hdr) {
     const titleWrap = h1.parentElement;
     const brandIcon = titleWrap?.previousElementSibling;
     if (brandIcon && brandIcon.tagName === 'DIV') {
       brandIcon.classList.add('header-brand-icon');
+      brandIcon.innerHTML = buildBrandMeepleSvg('w-[22px] h-[22px]');
     }
 
     const toolsBtn = hdr.querySelector('[data-action="open-table-tools"]');
