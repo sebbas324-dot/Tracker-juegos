@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v61 (v5.8: Lienzo Abierto, Marcador Hero y Comparador de Tramo)
-const CACHE_NAME = 'ludoteca-offline-v61';
+// Ludoteca — Service Worker Offline v62 (v5.9: Cabecera Flagship, Barra Ligera y Marcador Simétrico)
+const CACHE_NAME = 'ludoteca-offline-v62';
 const PRECACHE_URLS = [
   './',
   './index.html',
