@@ -787,7 +787,45 @@ function bindGlobalEvents() {
         break;
       }
       case 'set-stats-donut-mode': {
-        uiState.statsDonutMode = el.dataset.val === 'hours' ? 'hours' : 'plays';
+        const val = el.dataset.val;
+        const nextMode = (val === 'hours' || val === 'weight') ? val : 'plays';
+        if (uiState.statsDonutMode === nextMode) break;
+        uiState.statsDonutMode = nextMode;
+        uiState.statsDonutSelectedIdx = -1;
+        uiState.statsDonutExpanded = false;
+        try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+        ensureStatsAndRun('updateStatsDonutPartial');
+        break;
+      }
+      case 'toggle-donut-expand': {
+        uiState.statsDonutExpanded = !uiState.statsDonutExpanded;
+        ensureStatsAndRun('updateStatsDonutPartial');
+        break;
+      }
+      case 'set-stats-quick-player': {
+        const pickedName = (el.dataset.name || '').trim();
+        if (!pickedName) {
+          if (uiState.statsPlayerMode === 'all') break;
+          uiState.statsPlayerMode = 'all';
+          uiState.statsPlayerA = '';
+          uiState.statsPlayerB = '';
+        } else {
+          if (uiState.statsPlayerMode === 'single' && normName(uiState.statsPlayerA) === normName(pickedName)) {
+            uiState.statsPlayerMode = 'all';
+            uiState.statsPlayerA = '';
+            uiState.statsPlayerB = '';
+          } else {
+            uiState.statsPlayerMode = 'single';
+            uiState.statsPlayerA = pickedName;
+            uiState.statsPlayerB = '';
+          }
+        }
+        uiState.vsHeroSlide = 0;
+        uiState.vsWaveFocusId = '';
+        uiState.statsDonutSelectedIdx = -1;
+        uiState.statsDonutExpanded = false;
+        uiState.trophyHallSlide = 0;
+        try { if (navigator.vibrate) navigator.vibrate(7); } catch (err) {}
         ensureStatsAndRun('renderStatsTab');
         break;
       }
@@ -874,6 +912,8 @@ function bindGlobalEvents() {
         uiState.vsHeroSlide = 0;
         uiState.vsHeroDir = '';
         uiState.vsWaveFocusId = '';
+        uiState.statsDonutSelectedIdx = -1;
+        uiState.statsDonutExpanded = false;
         uiState.trophyHallSlide = 0;
         uiState.trophyHallDir = '';
         ensureStatsAndRun('renderStatsTab');

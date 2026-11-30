@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v56 (v5.4.1: Onda Neón Continua + Nombres Compactos + Pulido CSS)
-const CACHE_NAME = 'ludoteca-offline-v56';
+  return `// Ludoteca — Service Worker Offline v57 (v5.5: Dial Giratorio SVG, Filtro 1-Toque + Arena VS y Onda Neón Reactiva)
+const CACHE_NAME = 'ludoteca-offline-v57';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1228,6 +1228,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v5.5',
+    date: 'Nov 2026',
+    headline: 'Dial giratorio SVG, filtro rápido de jugadores en 1 toque, Arena VS y Onda Neón reactiva',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Dial de Ludoteca giratorio (SVG a medida)', desc: 'Sustituye la gráfica de anillo plana por un dial interactivo que puedes girar con el dedo con respuesta háptica, imán superior, 3 lentes (Partidas, Horas y Peso), sub-anillo interior de ganadores, centro vivo con icono y salto directo a stats del juego.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Filtro en 1 toque y nueva Arena Cara a Cara (VS)', desc: 'Cambia entre Todos o cualquier jugador directamente desde la barra de avatares sin abrir modales. El botón VS abre una mesa de emparejamiento con tus rivalidades frecuentes en 1 toque y contador real de partidas compartidas.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Onda Neón en espejo y fondo vivo reactivo', desc: 'Columnas simétricas enfrentadas hacia el eje central, fondo carbón neutro con halos perceptualmente equilibrados que ganan terreno según quién lidera el duelo, línea del 50 % por encima de la curva y eje central alineado al píxel.' },
+    ],
+  },
   {
     version: 'v5.4.1',
     date: 'Nov 2026',

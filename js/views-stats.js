@@ -5,188 +5,279 @@ const PLAYER_CHART_PALETTE = [
 ];
 
 
+function computeFrequentVsRivalries(allPlayers) {
+  const pairs = {};
+  (matchHistory || []).forEach((m) => {
+    const isCoop = getMatchScoringType(m) === 'coop';
+    const raw = (m.players || [])
+      .map((p) => ({ name: String(p.name || '').trim(), key: normName(p.name) }))
+      .filter((p) => p.key);
+    const unique = [];
+    const seen = new Set();
+    raw.forEach((p) => { if (!seen.has(p.key)) { seen.add(p.key); unique.push(p); } });
+    for (let i = 0; i < unique.length; i++) {
+      for (let j = i + 1; j < unique.length; j++) {
+        const a = unique[i].key < unique[j].key ? unique[i] : unique[j];
+        const b = unique[i].key < unique[j].key ? unique[j] : unique[i];
+        const pid = `${a.key}||${b.key}`;
+        if (!pairs[pid]) {
+          pairs[pid] = {
+            keyA: a.key, nameA: a.name,
+            keyB: b.key, nameB: b.name,
+            shared: 0, compDuels: 0, winsA: 0, winsB: 0, ties: 0,
+          };
+        }
+        const bk = pairs[pid];
+        bk.shared += 1;
+        if (!isCoop) {
+          const res = evaluateHeadToHeadMatch(m, a.key, b.key);
+          if (res && res.kind === 'duel' && (res.outcome === 'A' || res.outcome === 'B' || res.outcome === 'tie')) {
+            bk.compDuels += 1;
+            if (res.outcome === 'A') bk.winsA += 1;
+            else if (res.outcome === 'B') bk.winsB += 1;
+            else bk.ties += 1;
+          }
+        }
+      }
+    }
+  });
+  return Object.values(pairs).sort((a, b) => (b.shared - a.shared) || (b.compDuels - a.compDuels));
+}
+
+function getSharedPairStats(keyA, keyB) {
+  const kA = normName(keyA);
+  const kB = normName(keyB);
+  if (!kA || !kB || kA === kB) return { shared: 0, compDuels: 0, winsA: 0, winsB: 0, ties: 0 };
+  let shared = 0, compDuels = 0, winsA = 0, winsB = 0, ties = 0;
+  (matchHistory || []).forEach((m) => {
+    const keys = new Set((m.players || []).map((p) => normName(p.name)));
+    if (!keys.has(kA) || !keys.has(kB)) return;
+    shared += 1;
+    if (getMatchScoringType(m) !== 'coop') {
+      const res = evaluateHeadToHeadMatch(m, kA, kB);
+      if (res && res.kind === 'duel' && (res.outcome === 'A' || res.outcome === 'B' || res.outcome === 'tie')) {
+        compDuels += 1;
+        if (res.outcome === 'A') winsA += 1;
+        else if (res.outcome === 'B') winsB += 1;
+        else ties += 1;
+      }
+    }
+  });
+  return { shared, compDuels, winsA, winsB, ties };
+}
+
 function openStatsPlayerFilterModal() {
   const allPlayers = getAllPlayersWithCounts();
-  if (allPlayers.length === 0) {
-    showToast('Registra al menos una partida para filtrar jugadores', 'neutral');
+  if (allPlayers.length < 2) {
+    showToast('Necesitas al menos 2 jugadores registrados para comparar Cara a Cara', 'neutral');
     return;
   }
 
-  let tempMode = uiState.statsPlayerMode || 'all';
-  let tempA = uiState.statsPlayerA || allPlayers[0]?.name || '';
-  let tempB = uiState.statsPlayerB || allPlayers[1]?.name || '';
-  let activeVsSlot = null; // null | 'A' | 'B'
+  const rivalries = computeFrequentVsRivalries(allPlayers);
+  const topRivalry = rivalries[0] || null;
 
-  if (tempMode === 'vs' && allPlayers.length < 2) tempMode = 'single';
-  if (normName(tempA) === normName(tempB) && allPlayers.length >= 2) {
+  let tempA = uiState.statsPlayerMode === 'vs' && uiState.statsPlayerA
+    ? uiState.statsPlayerA
+    : (uiState.statsPlayerMode === 'single' && uiState.statsPlayerA
+        ? uiState.statsPlayerA
+        : (topRivalry?.nameA || allPlayers[0].name));
+  let tempB = uiState.statsPlayerMode === 'vs' && uiState.statsPlayerB
+    ? uiState.statsPlayerB
+    : (topRivalry && normName(topRivalry.nameA) === normName(tempA)
+        ? topRivalry.nameB
+        : (topRivalry && normName(topRivalry.nameB) === normName(tempA)
+            ? topRivalry.nameA
+            : (allPlayers.find((p) => p.key !== normName(tempA))?.name || allPlayers[1].name)));
+
+  if (normName(tempA) === normName(tempB)) {
     const alt = allPlayers.find((p) => p.key !== normName(tempA));
     if (alt) tempB = alt.name;
   }
 
-  const renderModalContent = () => {
-    const canCompare = allPlayers.length >= 2;
-    const statsA = allPlayers.find((p) => p.key === normName(tempA));
-    const statsB = allPlayers.find((p) => p.key === normName(tempB));
-    let pickerBody = '';
+  let activeSlot = 'B'; // Slot activo al tocar jugadores en la parrilla
 
-    if (tempMode === 'all') {
-      pickerBody = `
-        <div class="p-4 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 text-center space-y-1.5">
-          <div class="text-xs font-extrabold text-ink dark:text-white">Vista General de toda la ludoteca</div>
-          <p class="text-[11px] text-inkMuted dark:text-white/60 leading-relaxed">
-            Muestra gráficas, estadísticas globales e insignias entre los <strong>${allPlayers.length}</strong> ${allPlayers.length === 1 ? 'jugador registrado' : 'jugadores registrados'}.
-          </p>
+  const applyVsSelection = (nameA, nameB) => {
+    uiState.statsPlayerMode = 'vs';
+    uiState.statsPlayerA = nameA;
+    uiState.statsPlayerB = nameB;
+    uiState.vsWaveFocusId = '';
+    uiState.statsDonutSelectedIdx = -1;
+    uiState.statsDonutExpanded = false;
+    closeModal();
+    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
+    renderStatsTab();
+  };
+
+  const renderModalContent = () => {
+    const pairStats = getSharedPairStats(tempA, tempB);
+    const colA = getPlayerColor(tempA);
+    const colB = getPlayerColor(tempB);
+    const litA = getPlayerColorOnDark(tempA);
+    const litB = getPlayerColorOnDark(tempB);
+    const anchorKey = activeSlot === 'A' ? normName(tempB) : normName(tempA);
+
+    // Precalcula partidas compartidas con el jugador anclado del slot contrario
+    const sharedWithAnchor = {};
+    allPlayers.forEach((p) => {
+      if (p.key === anchorKey) return;
+      sharedWithAnchor[p.key] = getSharedPairStats(anchorKey, p.key).shared;
+    });
+
+    const arenaBg = `radial-gradient(ellipse 62% 72% at 14% 28%, ${colA}44 0%, transparent 66%), radial-gradient(ellipse 62% 72% at 86% 28%, ${colB}44 0%, transparent 66%), linear-gradient(156deg, #070A0D 0%, #0E1916 52%, #0B0F14 100%)`;
+
+    const quickRivalriesHtml = rivalries.length > 0 ? `
+      <div class="space-y-2">
+        <div class="flex items-center justify-between px-0.5">
+          <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Duelos frecuentes · 1 toque</span>
+          <span class="text-[10px] font-semibold text-inkMuted dark:text-white/45">${rivalries.length} ${rivalries.length === 1 ? 'pareja' : 'parejas'}</span>
         </div>
-      `;
-    } else if (tempMode === 'single') {
-      pickerBody = `
-        <div class="space-y-2.5">
-          <div class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Elige un jugador</div>
+        <div class="space-y-1.5">
+          ${rivalries.slice(0, 3).map((rv) => {
+            const isCurrentActive = uiState.statsPlayerMode === 'vs'
+              && ((normName(uiState.statsPlayerA) === rv.keyA && normName(uiState.statsPlayerB) === rv.keyB)
+                || (normName(uiState.statsPlayerA) === rv.keyB && normName(uiState.statsPlayerB) === rv.keyA));
+            return `
+              <button type="button" data-pf="quick-rivalry" data-a="${esc(rv.nameA)}" data-b="${esc(rv.nameB)}"
+                class="vs-rivalry-card btn-tap ${isCurrentActive ? 'is-active' : ''}">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span class="avatar-stack">
+                    ${renderPlayerAvatarHtml(rv.nameA, 'w-7 h-7 text-[9.5px] ring-2 ring-white dark:ring-[#1A2622]')}
+                    ${renderPlayerAvatarHtml(rv.nameB, 'w-7 h-7 text-[9.5px] ring-2 ring-white dark:ring-[#1A2622]')}
+                  </span>
+                  <span class="min-w-0 text-left">
+                    <span class="block text-xs font-extrabold text-ink dark:text-white truncate">${esc(rv.nameA)} <span class="text-goldBrand mx-0.5">vs</span> ${esc(rv.nameB)}</span>
+                    <span class="block text-[10px] font-semibold text-inkMuted dark:text-white/55 tabular-nums">${rv.shared} ${rv.shared === 1 ? 'partida juntos' : 'partidas juntos'}</span>
+                  </span>
+                </span>
+                <span class="flex items-center gap-1.5 shrink-0">
+                  ${rv.compDuels > 0 ? `<span class="px-2 py-0.5 rounded-lg bg-black/[0.06] dark:bg-white/10 text-[11px] font-extrabold text-ink dark:text-white tabular-nums">${rv.winsA}–${rv.winsB}</span>` : ''}
+                  <span class="text-xs font-extrabold text-emeraldBrand dark:text-emerald-400">→</span>
+                </span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    ` : '';
+
+    const bodyHtml = `
+      <div class="space-y-4">
+        ${quickRivalriesHtml}
+
+        <!-- Arena visual de emparejamiento -->
+        <div class="vs-arena-picker cover-sheen rounded-[22px] p-3.5 text-white" style="background:${arenaBg};">
+          <div class="text-center text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-amber-200/90 mb-2.5 relative z-10">
+            Montar duelo personalizado
+          </div>
+
+          <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 relative z-10">
+            <button type="button" data-pf="focus-slot" data-slot="A"
+              class="vs-arena-slot btn-tap ${activeSlot === 'A' ? 'is-selected' : ''}" style="--slot-col:${litA};">
+              ${renderPlayerAvatarHtml(tempA, 'w-10 h-10 text-xs ring-2 ring-white/30')}
+              <span class="text-xs font-extrabold text-white truncate max-w-full mt-1.5">${esc(tempA)}</span>
+              <span class="text-[9.5px] font-bold uppercase tracking-wider mt-0.5" style="color:${litA};">${activeSlot === 'A' ? 'Eligiendo…' : 'Jugador 1'}</span>
+            </button>
+
+            <button type="button" data-pf="swap" title="Intercambiar lados" aria-label="Intercambiar jugadores"
+              class="btn-tap w-9 h-9 rounded-full bg-white/12 hover:bg-white/22 border border-white/18 flex items-center justify-center text-white font-extrabold text-sm shadow-sm">
+              ⇄
+            </button>
+
+            <button type="button" data-pf="focus-slot" data-slot="B"
+              class="vs-arena-slot btn-tap ${activeSlot === 'B' ? 'is-selected' : ''}" style="--slot-col:${litB};">
+              ${renderPlayerAvatarHtml(tempB, 'w-10 h-10 text-xs ring-2 ring-white/30')}
+              <span class="text-xs font-extrabold text-white truncate max-w-full mt-1.5">${esc(tempB)}</span>
+              <span class="text-[9.5px] font-bold uppercase tracking-wider mt-0.5" style="color:${litB};">${activeSlot === 'B' ? 'Eligiendo…' : 'Jugador 2'}</span>
+            </button>
+          </div>
+
+          <!-- Lectura en vivo del historial entre ambos -->
+          <div class="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-center gap-2 text-[11px] font-bold tabular-nums relative z-10">
+            ${pairStats.shared > 0 ? `
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span class="text-white/90">${pairStats.shared} ${pairStats.shared === 1 ? 'partida juntos' : 'partidas juntos'}</span>
+              ${pairStats.compDuels > 0 ? `<span class="px-2 py-0.5 rounded-md bg-white/12 text-amber-200 font-extrabold">${pairStats.winsA} – ${pairStats.winsB}</span>` : ''}
+            ` : `
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              <span class="text-amber-200/85">Aún no han jugado juntos</span>
+            `}
+          </div>
+        </div>
+
+        <!-- Parrilla inteligente con contador de partidas compartidas -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-0.5">
+            <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">
+              Elige ${activeSlot === 'A' ? 'Jugador 1' : 'Jugador 2'}
+            </span>
+            <span class="text-[10px] font-semibold text-inkMuted dark:text-white/50">
+              vs ${esc(activeSlot === 'A' ? tempB : tempA)}
+            </span>
+          </div>
           <div class="grid grid-cols-2 gap-2">
             ${allPlayers.map((p) => {
-              const sel = normName(tempA) === p.key;
+              const isCurrent = normName(activeSlot === 'A' ? tempA : tempB) === p.key;
+              const isOpposite = p.key === anchorKey;
+              const sharedN = sharedWithAnchor[p.key] ?? 0;
               return `
-                <button type="button" data-pf="pick-a" data-name="${esc(p.name)}"
-                  class="btn-tap p-3 rounded-2xl border text-left transition-all flex items-center gap-2.5 ${
-                    sel
+                <button type="button" data-pf="assign-slot" data-name="${esc(p.name)}"
+                  class="btn-tap p-2.5 rounded-2xl border text-left flex items-center gap-2.5 transition-all ${
+                    isCurrent
                       ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent shadow-sm'
-                      : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
-                  }">
-                  ${renderPlayerAvatarHtml(p.name, 'w-8 h-8 text-[11px] ring-1 ring-white/25')}
-                  <div class="min-w-0">
+                      : isOpposite
+                        ? 'bg-canvas/70 dark:bg-surfaceDark text-ink dark:text-white/85 border-dashed border-black/15 dark:border-white/20'
+                        : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
+                  } ${!isCurrent && !isOpposite && sharedN === 0 ? 'opacity-70' : ''}">
+                  ${renderPlayerAvatarHtml(p.name, 'w-8 h-8 text-[10.5px] ring-1 ring-white/25')}
+                  <div class="min-w-0 flex-1">
                     <div class="text-xs font-extrabold truncate">${esc(p.name)}</div>
-                    <div class="text-[10.5px] mt-0.5 tabular-nums ${sel ? 'text-white/80' : 'text-inkMuted dark:text-white/55'}">${p.wins}V / ${p.plays}P</div>
+                    <div class="text-[10px] mt-0.5 tabular-nums truncate ${isCurrent ? 'text-white/80' : 'text-inkMuted dark:text-white/55'}">
+                      ${isOpposite ? 'Intercambiar ⇄' : (sharedN > 0 ? `${sharedN} ${sharedN === 1 ? 'juntos' : 'juntos'}` : '0 juntos')}
+                    </div>
                   </div>
                 </button>
               `;
             }).join('')}
           </div>
         </div>
-      `;
-    } else {
-      pickerBody = `
-        <div class="space-y-3.5">
-          <!-- Selectores táctiles propios Jugador 1 vs Jugador 2 -->
-          <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
-            <div class="min-w-0">
-              <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-emeraldBrand dark:text-emerald-400 mb-1.5">Jugador 1</div>
-              <button type="button" data-pf="open-slot" data-slot="A"
-                class="picker-slot btn-tap ${activeVsSlot === 'A' ? 'is-open' : ''}">
-                <span class="flex items-center gap-2 min-w-0">
-                  ${renderPlayerAvatarHtml(tempA, 'w-7 h-7 text-[10px] ring-1 ring-white/25')}
-                  <span class="min-w-0">
-                    <span class="block text-xs font-extrabold text-ink dark:text-white truncate">${esc(tempA)}</span>
-                    <span class="block text-[10px] text-inkMuted dark:text-white/55 tabular-nums">${statsA ? `${statsA.plays}P` : ''}</span>
-                  </span>
-                </span>
-                <svg class="w-3.5 h-3.5 text-inkMuted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${activeVsSlot === 'A' ? 'm18 15-6-6-6 6' : 'm6 9 6 6 6-6'}"/></svg>
-              </button>
-            </div>
-
-            <button type="button" data-pf="swap" title="Intercambiar" aria-label="Intercambiar jugadores"
-              class="btn-tap h-11 w-9 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 flex items-center justify-center text-inkMuted dark:text-white/75 font-bold text-xs">
-              ⇄
-            </button>
-
-            <div class="min-w-0">
-              <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1.5">Jugador 2</div>
-              <button type="button" data-pf="open-slot" data-slot="B"
-                class="picker-slot btn-tap ${activeVsSlot === 'B' ? 'is-open-amber' : ''}">
-                <span class="flex items-center gap-2 min-w-0">
-                  ${renderPlayerAvatarHtml(tempB, 'w-7 h-7 text-[10px] ring-1 ring-white/25')}
-                  <span class="min-w-0">
-                    <span class="block text-xs font-extrabold text-ink dark:text-white truncate">${esc(tempB)}</span>
-                    <span class="block text-[10px] text-inkMuted dark:text-white/55 tabular-nums">${statsB ? `${statsB.plays}P` : ''}</span>
-                  </span>
-                </span>
-                <svg class="w-3.5 h-3.5 text-inkMuted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${activeVsSlot === 'B' ? 'm18 15-6-6-6 6' : 'm6 9 6 6 6-6'}"/></svg>
-              </button>
-            </div>
-          </div>
-
-          ${activeVsSlot ? `
-            <div class="p-3 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-2 anim-in">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[10.5px] font-extrabold uppercase tracking-wider ${activeVsSlot === 'A' ? 'text-emeraldBrand dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">
-                  Elige ${activeVsSlot === 'A' ? 'Jugador 1' : 'Jugador 2'}
-                </span>
-                <button type="button" data-pf="close-slot" class="btn-tap text-[11px] font-bold text-inkMuted">Listo</button>
-              </div>
-              <div class="grid grid-cols-2 gap-1.5">
-                ${allPlayers.map((p) => {
-                  const isCurrent = normName(activeVsSlot === 'A' ? tempA : tempB) === p.key;
-                  const isOther = normName(activeVsSlot === 'A' ? tempB : tempA) === p.key;
-                  return `
-                    <button type="button" data-pf="assign-slot" data-name="${esc(p.name)}"
-                      class="btn-tap p-2 rounded-xl border text-left flex items-center gap-2 transition-all ${
-                        isCurrent
-                          ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent shadow-xs'
-                          : 'bg-canvas/70 dark:bg-surfaceDark text-ink dark:text-white border-black/[0.06] dark:border-white/10'
-                      }">
-                      ${renderPlayerAvatarHtml(p.name, 'w-6 h-6 text-[9.5px] ring-1 ring-white/25')}
-                      <span class="min-w-0 flex-1">
-                        <span class="block text-xs font-extrabold truncate">${esc(p.name)}</span>
-                        <span class="block text-[9.5px] ${isCurrent ? 'text-white/75' : 'text-inkMuted dark:text-white/50'} tabular-nums">${isOther ? 'Intercambiar ⇄' : `${p.plays}P`}</span>
-                      </span>
-                    </button>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-          ` : ''}
-
-          <div class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 text-[11px] text-inkMuted dark:text-white/60 leading-relaxed">
-            Modo <strong class="text-ink dark:text-white">Cara a Cara</strong>: cuenta únicamente las partidas en las que ambos coincidisteis en la misma mesa.
-          </div>
-        </div>
-      `;
-    }
-
-    const bodyHtml = `
-      <div class="space-y-4">
-        <div class="seg-control seg-grid grid-cols-3 bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12" data-seg-id="pf-mode">
-          <span class="seg-thumb ${tempMode === 'vs' ? 'seg-thumb-vs' : 'seg-thumb-pine'}"></span>
-          <button type="button" data-pf="mode" data-val="all" data-seg-active="${tempMode === 'all' ? 'true' : 'false'}"
-            class="seg-btn btn-tap py-2 rounded-xl text-xs font-extrabold ${tempMode === 'all' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-            Todos
-          </button>
-          <button type="button" data-pf="mode" data-val="single" data-seg-active="${tempMode === 'single' ? 'true' : 'false'}"
-            class="seg-btn btn-tap py-2 rounded-xl text-xs font-extrabold ${tempMode === 'single' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-            1 Jugador
-          </button>
-          <button type="button" data-pf="mode" data-val="vs" ${!canCompare ? 'disabled' : ''} data-seg-active="${tempMode === 'vs' ? 'true' : 'false'}"
-            class="seg-btn btn-tap py-2 rounded-xl text-xs font-extrabold disabled:opacity-40 ${tempMode === 'vs' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-            Comparar VS
-          </button>
-        </div>
-        ${pickerBody}
       </div>
     `;
 
-    openModal({
-      title: 'Filtrar y Comparar Jugadores',
-      subtitle: 'Aplica a Gráficas, Estadísticas e Insignias',
-      bodyHtml,
-      actions: [
-        { label: 'Cancelar' },
-        {
-          label: 'Aplicar',
-          className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
-          keepOpen: true,
-          onClick: () => {
-            if (tempMode === 'vs' && normName(tempA) === normName(tempB)) {
-              showToast('Elige dos personas distintas para comparar', 'danger');
-              return;
-            }
-            uiState.statsPlayerMode = tempMode;
-            uiState.statsPlayerA = tempA;
-            uiState.statsPlayerB = tempB;
-            uiState.vsWaveFocusId = '';
-            closeModal();
-            renderStatsTab();
-          },
+    const actions = [];
+    if (uiState.statsPlayerMode === 'vs') {
+      actions.push({
+        label: 'Salir de VS',
+        onClick: () => {
+          uiState.statsPlayerMode = 'all';
+          uiState.statsPlayerA = '';
+          uiState.statsPlayerB = '';
+          uiState.vsHeroSlide = 0;
+          uiState.vsWaveFocusId = '';
+          uiState.statsDonutSelectedIdx = -1;
+          renderStatsTab();
         },
-      ],
+      });
+    } else {
+      actions.push({ label: 'Cancelar' });
+    }
+    actions.push({
+      label: pairStats.shared > 0 ? `Ver Cara a Cara (${pairStats.shared}p)` : 'Ver Cara a Cara',
+      className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+      keepOpen: true,
+      onClick: () => {
+        if (normName(tempA) === normName(tempB)) {
+          showToast('Elige dos jugadores distintos', 'danger');
+          return;
+        }
+        applyVsSelection(tempA, tempB);
+      },
+    });
+
+    openModal({
+      title: 'Cara a Cara (VS)',
+      subtitle: 'Elige una rivalidad frecuente o empareja dos jugadores',
+      bodyHtml,
+      actions,
     });
 
     const bodyEl = document.getElementById('modal-body');
@@ -194,44 +285,28 @@ function openStatsPlayerFilterModal() {
       const el = e.target.closest('[data-pf]');
       if (!el) return;
       const act = el.dataset.pf;
-      if (act === 'mode') {
-        tempMode = el.dataset.val;
-        activeVsSlot = null;
-        if (tempMode === 'vs' && normName(tempA) === normName(tempB) && allPlayers.length >= 2) {
-          const alt = allPlayers.find((p) => p.key !== normName(tempA));
-          if (alt) tempB = alt.name;
-        }
+      if (act === 'quick-rivalry') {
+        applyVsSelection(el.dataset.a, el.dataset.b);
+      } else if (act === 'focus-slot') {
+        activeSlot = el.dataset.slot === 'A' ? 'A' : 'B';
         renderModalContent();
-      } else if (act === 'pick-a') {
-        tempA = el.dataset.name;
-        renderModalContent();
-      } else if (act === 'open-slot') {
-        const s = el.dataset.slot;
-        activeVsSlot = activeVsSlot === s ? null : s;
-        renderModalContent();
-      } else if (act === 'close-slot') {
-        activeVsSlot = null;
-        renderModalContent();
-      } else if (act === 'assign-slot') {
-        const picked = el.dataset.name;
-        if (activeVsSlot === 'A') {
-          if (normName(picked) === normName(tempB)) {
-            tempB = tempA;
-          }
-          tempA = picked;
-        } else if (activeVsSlot === 'B') {
-          if (normName(picked) === normName(tempA)) {
-            tempA = tempB;
-          }
-          tempB = picked;
-        }
-        activeVsSlot = null;
-        renderModalContent();
-
       } else if (act === 'swap') {
         const tmp = tempA;
         tempA = tempB;
         tempB = tmp;
+        try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+        renderModalContent();
+      } else if (act === 'assign-slot') {
+        const picked = el.dataset.name;
+        if (activeSlot === 'A') {
+          if (normName(picked) === normName(tempB)) tempB = tempA;
+          tempA = picked;
+          activeSlot = 'B';
+        } else {
+          if (normName(picked) === normName(tempA)) tempA = tempB;
+          tempB = picked;
+        }
+        try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
         renderModalContent();
       }
     };
@@ -239,7 +314,6 @@ function openStatsPlayerFilterModal() {
 
   renderModalContent();
 }
-
 
 function getCurrentStatsSubset() {
   const pCtx = resolveStatsPlayerContext();
@@ -792,6 +866,7 @@ function toggleVsWaveFocus(segId) {
   const clean = String(segId || '');
   uiState.vsWaveFocusId = uiState.vsWaveFocusId === clean ? '' : clean;
   uiState.vsHeroDir = '';
+  uiState.vsWaveSkipAnim = true;
   try { if (navigator.vibrate) navigator.vibrate(5); } catch (e) {}
   updateVsHeroPartial();
 }
@@ -967,10 +1042,12 @@ function buildTrophyHallCardHtml(badgesData, pCtx, uidSeed = 'th') {
 
   const pagerHtml = `
     <div class="hero-pager-bar relative z-10">
-      <button type="button" data-action="step-trophy-slide" data-delta="-1" class="hero-pager-btn btn-tap">
-        <span>‹</span>
-        <span class="max-w-[78px] truncate">${esc(prevSlide.shortLabel)}</span>
-      </button>
+      <div class="hero-pager-side is-left">
+        <button type="button" data-action="step-trophy-slide" data-delta="-1" class="hero-pager-btn btn-tap">
+          <span>‹</span>
+          <span class="max-w-[78px] truncate">${esc(prevSlide.shortLabel)}</span>
+        </button>
+      </div>
       <div class="hero-pager-dots" role="tablist" aria-label="Cambiar vista de Sala de Trofeos">
         ${deck.map((s, idx) => `
           <button type="button" data-action="jump-trophy-slide" data-idx="${idx}" aria-label="${esc(s.label)}"
@@ -978,10 +1055,12 @@ function buildTrophyHallCardHtml(badgesData, pCtx, uidSeed = 'th') {
             style="${idx === activeIdx ? `--dot-col:${s.color};` : ''}"></button>
         `).join('')}
       </div>
-      <button type="button" data-action="step-trophy-slide" data-delta="1" class="hero-pager-btn btn-tap">
-        <span class="max-w-[78px] truncate">${esc(rightBtnLabel)}</span>
-        <span>›</span>
-      </button>
+      <div class="hero-pager-side is-right">
+        <button type="button" data-action="step-trophy-slide" data-delta="1" class="hero-pager-btn btn-tap">
+          <span class="max-w-[78px] truncate">${esc(rightBtnLabel)}</span>
+          <span>›</span>
+        </button>
+      </div>
     </div>
   `;
 
@@ -1232,6 +1311,683 @@ function attachTrophyHallSwipe(rootEl) {
   card.addEventListener('touchcancel', endSwipe, { passive: true });
 }
 
+
+// =========================================================================
+// DIAL DE LUDOTECA — ANILLO SVG INTERACTIVO GIRATORIO (v5.5)
+// =========================================================================
+let latestDonutDialCtx = null;
+
+function donutPolarToXY(cx, cy, r, deg) {
+  const rad = ((deg - 90) * Math.PI) / 180;
+  return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+}
+
+function buildDonutRoundedArcPath(cx, cy, rIn, rOut, startDeg, endDeg, cornerR = 4.8) {
+  const sweep = endDeg - startDeg;
+  if (sweep >= 359.4) return null;
+  if (sweep <= 0.4) return '';
+
+  const thickness = rOut - rIn;
+  const innerArcLen = ((sweep * Math.PI) / 180) * rIn;
+  const cr = Math.min(cornerR, thickness * 0.46, innerArcLen * 0.42);
+  const f = (n) => n.toFixed(2);
+
+  if (cr < 0.85) {
+    const p1 = donutPolarToXY(cx, cy, rOut, startDeg);
+    const p2 = donutPolarToXY(cx, cy, rOut, endDeg);
+    const p3 = donutPolarToXY(cx, cy, rIn, endDeg);
+    const p4 = donutPolarToXY(cx, cy, rIn, startDeg);
+    const la = sweep > 180 ? 1 : 0;
+    return `M${f(p1.x)},${f(p1.y)} A${f(rOut)},${f(rOut)} 0 ${la} 1 ${f(p2.x)},${f(p2.y)} L${f(p3.x)},${f(p3.y)} A${f(rIn)},${f(rIn)} 0 ${la} 0 ${f(p4.x)},${f(p4.y)} Z`;
+  }
+
+  const daOut = (cr / rOut) * (180 / Math.PI);
+  const daIn = (cr / rIn) * (180 / Math.PI);
+
+  const oStart = donutPolarToXY(cx, cy, rOut, startDeg + daOut);
+  const oEnd   = donutPolarToXY(cx, cy, rOut, endDeg - daOut);
+  const rEndO  = donutPolarToXY(cx, cy, rOut - cr, endDeg);
+  const rEndI  = donutPolarToXY(cx, cy, rIn + cr, endDeg);
+  const iEnd   = donutPolarToXY(cx, cy, rIn, endDeg - daIn);
+  const iStart = donutPolarToXY(cx, cy, rIn, startDeg + daIn);
+  const rStI   = donutPolarToXY(cx, cy, rIn + cr, startDeg);
+  const rStO   = donutPolarToXY(cx, cy, rOut - cr, startDeg);
+
+  const cOE = donutPolarToXY(cx, cy, rOut, endDeg);
+  const cIE = donutPolarToXY(cx, cy, rIn, endDeg);
+  const cIS = donutPolarToXY(cx, cy, rIn, startDeg);
+  const cOS = donutPolarToXY(cx, cy, rOut, startDeg);
+
+  const laOut = (endDeg - startDeg - 2 * daOut) > 180 ? 1 : 0;
+  const laIn  = (endDeg - startDeg - 2 * daIn) > 180 ? 1 : 0;
+
+  return `M${f(oStart.x)},${f(oStart.y)} A${f(rOut)},${f(rOut)} 0 ${laOut} 1 ${f(oEnd.x)},${f(oEnd.y)} Q${f(cOE.x)},${f(cOE.y)} ${f(rEndO.x)},${f(rEndO.y)} L${f(rEndI.x)},${f(rEndI.y)} Q${f(cIE.x)},${f(cIE.y)} ${f(iEnd.x)},${f(iEnd.y)} A${f(rIn)},${f(rIn)} 0 ${laIn} 0 ${f(iStart.x)},${f(iStart.y)} Q${f(cIS.x)},${f(cIS.y)} ${f(rStI.x)},${f(rStI.y)} L${f(rStO.x)},${f(rStO.y)} Q${f(cOS.x)},${f(cOS.y)} ${f(oStart.x)},${f(oStart.y)} Z`;
+}
+
+function buildDonutStrokeArcPath(cx, cy, r, startDeg, endDeg) {
+  const sweep = endDeg - startDeg;
+  if (sweep <= 0.4) return '';
+  if (sweep >= 359.2) {
+    const pA = donutPolarToXY(cx, cy, r, 0);
+    const pB = donutPolarToXY(cx, cy, r, 180);
+    return `M${pA.x.toFixed(2)},${pA.y.toFixed(2)} A${r},${r} 0 1 1 ${pB.x.toFixed(2)},${pB.y.toFixed(2)} A${r},${r} 0 1 1 ${pA.x.toFixed(2)},${pA.y.toFixed(2)}`;
+  }
+  const p1 = donutPolarToXY(cx, cy, r, startDeg);
+  const p2 = donutPolarToXY(cx, cy, r, endDeg);
+  const la = sweep > 180 ? 1 : 0;
+  return `M${p1.x.toFixed(2)},${p1.y.toFixed(2)} A${r},${r} 0 ${la} 1 ${p2.x.toFixed(2)},${p2.y.toFixed(2)}`;
+}
+
+function summarizeDonutDominance(matches, pCtx) {
+  const isDirectDuel = pCtx?.mode === 'vs';
+  const allowedKeys = pCtx?.allowedKeys || null;
+  const winsByKey = {};
+  let compTotal = 0;
+  let coopTotal = 0;
+  let coopWins = 0;
+
+  (matches || []).forEach((m) => {
+    if (getMatchScoringType(m) === 'coop') {
+      coopTotal += 1;
+      if (m.meta?.coopWon) coopWins += 1;
+      return;
+    }
+    compTotal += 1;
+    if (isDirectDuel) {
+      const h2h = evaluateHeadToHeadMatch(m, pCtx.keyA, pCtx.keyB);
+      if (h2h && h2h.kind === 'duel' && (h2h.outcome === 'A' || h2h.outcome === 'B')) {
+        const winName = h2h.outcome === 'A' ? pCtx.playerA : pCtx.playerB;
+        const wk = normName(winName);
+        if (!winsByKey[wk]) winsByKey[wk] = { key: wk, name: winName, wins: 0, color: getPlayerColor(winName) };
+        winsByKey[wk].wins += 1;
+      }
+      return;
+    }
+    (m.players || []).forEach((p) => {
+      if (!p.winner) return;
+      const nm = String(p.name || '').trim();
+      const k = normName(nm);
+      if (!k || (allowedKeys && !allowedKeys.has(k))) return;
+      if (!winsByKey[k]) winsByKey[k] = { key: k, name: nm, wins: 0, color: getPlayerColor(nm) };
+      winsByKey[k].wins += 1;
+    });
+  });
+
+  const ranked = Object.values(winsByKey).sort((a, b) => (b.wins - a.wins) || a.name.localeCompare(b.name, 'es'));
+  const totalWins = ranked.reduce((s, x) => s + x.wins, 0);
+
+  if (totalWins > 0) {
+    const shares = ranked.slice(0, 4).map((x) => ({
+      name: x.name,
+      wins: x.wins,
+      color: x.color,
+      pct: Math.round((x.wins / totalWins) * 100),
+      label: `${x.wins}V`,
+    }));
+    const leader = ranked[0];
+    const tiedTop = ranked.filter((x) => x.wins === leader.wins).length > 1;
+    return {
+      kind: 'comp',
+      shares,
+      leaderLabel: tiedTop ? `Empate (${leader.wins}V)` : `${leader.name} · ${leader.wins}V`,
+    };
+  }
+
+  if (coopTotal > 0) {
+    const losses = Math.max(0, coopTotal - coopWins);
+    const shares = [];
+    if (coopWins > 0) shares.push({ name: 'Superado', wins: coopWins, color: '#10B981', pct: Math.round((coopWins / coopTotal) * 100), label: `${coopWins}✓` });
+    if (losses > 0) shares.push({ name: 'Derrota', wins: losses, color: '#D04E36', pct: Math.round((losses / coopTotal) * 100), label: `${losses}✕` });
+    return {
+      kind: 'coop',
+      shares,
+      leaderLabel: `Coop · ${Math.round((coopWins / coopTotal) * 100)}% éxito`,
+    };
+  }
+
+  return { kind: 'none', shares: [], leaderLabel: '' };
+}
+
+function buildDonutRingModel(subset, mode, pCtx) {
+  const cleanMode = (mode === 'hours' || mode === 'weight') ? mode : 'plays';
+  const totalPlays = subset.length;
+  const totalMins = subset.reduce((s, m) => s + (Number(m.duration) || 0), 0);
+  const totalHours = Number((totalMins / 60).toFixed(1));
+  const uniqueGamesCount = new Set(subset.map((m) => m.gameId)).size;
+
+  let rawItems = [];
+
+  if (cleanMode === 'weight') {
+    const tiers = {
+      heavy:  { id: 'heavy',  label: 'Estrategia', fullName: 'Estrategia (×1.35)', color: '#B4451F', color2: '#7A2A10', icon: 'dragon', matches: [], gameIds: new Set(), mins: 0 },
+      medium: { id: 'medium', label: 'Medio',      fullName: 'Medio (×1.0)',       color: '#2563EB', color2: '#1E3A8A', icon: 'hex',    matches: [], gameIds: new Set(), mins: 0 },
+      light:  { id: 'light',  label: 'Ligero',     fullName: 'Ligero (×0.75)',     color: '#10B981', color2: '#047857', icon: 'dice',   matches: [], gameIds: new Set(), mins: 0 },
+    };
+    subset.forEach((m) => {
+      const wk = getGameWeightKey(getGameById(m.gameId));
+      const t = tiers[wk] || tiers.medium;
+      t.matches.push(m);
+      t.gameIds.add(m.gameId);
+      t.mins += Number(m.duration) || 0;
+    });
+    rawItems = Object.values(tiers)
+      .filter((t) => t.matches.length > 0)
+      .sort((a, b) => b.matches.length - a.matches.length)
+      .map((t) => {
+        const hrs = Number((t.mins / 60).toFixed(1));
+        const dom = summarizeDonutDominance(t.matches, pCtx);
+        return {
+          id: t.id,
+          isGame: false,
+          label: t.label,
+          fullName: t.fullName,
+          color: t.color,
+          color2: t.color2,
+          icon: t.icon,
+          count: t.matches.length,
+          hours: hrs,
+          value: t.matches.length,
+          gamesCount: t.gameIds.size,
+          dom,
+        };
+      });
+  } else {
+    const byGame = {};
+    subset.forEach((m) => {
+      if (!byGame[m.gameId]) byGame[m.gameId] = { game: getGameById(m.gameId), matches: [], mins: 0 };
+      byGame[m.gameId].matches.push(m);
+      byGame[m.gameId].mins += Number(m.duration) || 0;
+    });
+    rawItems = Object.values(byGame).map((b) => {
+      const hrs = Number((b.mins / 60).toFixed(1));
+      const val = cleanMode === 'hours' ? (hrs > 0 ? hrs : 0.1) : b.matches.length;
+      const dom = summarizeDonutDominance(b.matches, pCtx);
+      return {
+        id: b.game.id,
+        isGame: true,
+        game: b.game,
+        label: getCompactGameName(b.game),
+        fullName: b.game.name,
+        color: b.game.color,
+        color2: b.game.color2 || b.game.color,
+        icon: b.game.icon,
+        count: b.matches.length,
+        hours: hrs,
+        value: val,
+        dom,
+      };
+    }).sort((a, b) => (cleanMode === 'hours' ? (b.hours - a.hours) || (b.count - a.count) : (b.count - a.count) || (b.hours - a.hours)));
+  }
+
+  const sumVal = rawItems.reduce((s, it) => s + (it.value || 0), 0) || 1;
+  const gapDeg = rawItems.length > 1 ? (rawItems.length >= 12 ? 1.8 : 2.5) : 0;
+  let cursor = 0;
+
+  const items = rawItems.map((it, idx) => {
+    const span = (it.value / sumVal) * 360;
+    const rawStart = cursor;
+    const rawEnd = idx === rawItems.length - 1 ? 360 : cursor + span;
+    cursor = rawEnd;
+    const pct = Math.max(1, Math.round((it.value / sumVal) * 100));
+    const effGap = Math.min(gapDeg, Math.max(0, span - 3.2));
+    const drawStart = rawStart + effGap / 2;
+    const drawEnd = rawEnd - effGap / 2;
+    const midDeg = (rawStart + rawEnd) / 2;
+    const statShort = cleanMode === 'hours'
+      ? `${it.hours}h`
+      : `${it.count} (${pct}%)`;
+    const centerVal = cleanMode === 'hours' ? `${it.hours}h` : `${pct}%`;
+    const centerSub = cleanMode === 'weight'
+      ? `${it.count}p · ${it.gamesCount} ${it.gamesCount === 1 ? 'juego' : 'juegos'}`
+      : (cleanMode === 'hours'
+          ? `${it.count} ${it.count === 1 ? 'partida' : 'partidas'} · ${pct}%`
+          : `${it.count} ${it.count === 1 ? 'partida' : 'partidas'}${it.hours > 0 ? ` · ${it.hours}h` : ''}`);
+
+    return {
+      ...it,
+      idx,
+      pct,
+      rawStart,
+      rawEnd,
+      drawStart,
+      drawEnd,
+      midDeg,
+      statShort,
+      centerVal,
+      centerSub,
+    };
+  });
+
+  return {
+    mode: cleanMode,
+    totalPlays,
+    totalHours,
+    uniqueGamesCount,
+    items,
+    defaultVal: cleanMode === 'hours' ? `${totalHours}h` : String(totalPlays),
+    defaultLbl: cleanMode === 'hours' ? 'en mesa' : (cleanMode === 'weight' ? 'por peso' : 'partidas'),
+    defaultSub: cleanMode === 'weight'
+      ? `${items.length} ${items.length === 1 ? 'nivel' : 'niveles'} · ${uniqueGamesCount} juegos`
+      : `${uniqueGamesCount} ${uniqueGamesCount === 1 ? 'juego' : 'juegos'}`,
+  };
+}
+
+function renderDonutInnerRingSvgHtml(item) {
+  if (!item || !item.dom || !Array.isArray(item.dom.shares) || item.dom.shares.length === 0) return '';
+  const shares = item.dom.shares;
+  const totalW = shares.reduce((s, x) => s + x.wins, 0) || 1;
+  const gap = shares.length > 1 ? 4.5 : 0;
+  let cur = 0;
+  return shares.map((sh) => {
+    const span = (sh.wins / totalW) * 360;
+    const sDeg = cur + gap / 2;
+    const eDeg = cur + span - gap / 2;
+    cur += span;
+    const d = buildDonutStrokeArcPath(120, 120, 66.5, sDeg, eDeg);
+    if (!d) return '';
+    return `<path d="${d}" fill="none" stroke="${sh.color}" stroke-width="4.8" stroke-linecap="round" opacity="0.92" />`;
+  }).join('');
+}
+
+function buildDonutCenterHudHtml(model, activeIdx) {
+  const item = activeIdx >= 0 && activeIdx < model.items.length ? model.items[activeIdx] : null;
+  if (!item) {
+    return `
+      <span class="font-display text-3xl font-extrabold text-ink dark:text-white tabular-nums leading-none">${esc(model.defaultVal)}</span>
+      <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/60 mt-1">${esc(model.defaultLbl)}</span>
+      <span class="text-[10px] font-semibold text-inkMuted/80 dark:text-white/45 mt-0.5 tabular-nums">${esc(model.defaultSub)}</span>
+      ${model.items.length > 1 ? `<span class="mt-1.5 px-2 py-0.5 rounded-full bg-black/[0.045] dark:bg-white/[0.07] text-[9px] font-bold text-inkMuted dark:text-white/50">Gira o toca</span>` : ''}
+    `;
+  }
+  return `
+    <span class="w-7 h-7 rounded-xl flex items-center justify-center text-white shadow-sm mb-1"
+      style="background: linear-gradient(135deg, ${item.color}, ${item.color2}); box-shadow: 0 4px 12px -3px ${item.color}99;">
+      ${gameIconSvg(item.icon, 'w-3.5 h-3.5')}
+    </span>
+    <span class="font-display text-2xl font-extrabold tabular-nums leading-none" style="color:${item.color};">${esc(item.centerVal)}</span>
+    <span class="text-[10.5px] font-extrabold text-ink dark:text-white mt-1 leading-tight line-clamp-2 max-w-[106px]">${esc(item.label)}</span>
+    <span class="text-[9.5px] font-semibold text-inkMuted dark:text-white/55 mt-0.5 tabular-nums truncate max-w-[108px]">${esc(item.centerSub)}</span>
+  `;
+}
+
+function buildDonutFocusStripHtml(model, activeIdx) {
+  const item = activeIdx >= 0 && activeIdx < model.items.length ? model.items[activeIdx] : null;
+  if (!item) return '';
+  const domShares = item.dom?.shares || [];
+  const sharesHtml = domShares.length > 0 ? `
+    <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+      ${domShares.map((sh) => `
+        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/80 dark:bg-surfaceDark text-[10px] font-bold text-ink dark:text-white/90 border border-black/[0.06] dark:border-white/10 tabular-nums">
+          <span class="w-2 h-2 rounded-full shrink-0" style="background:${sh.color};"></span>
+          <span>${esc(sh.name)}</span>
+          <strong style="color:${sh.color};">${esc(sh.label)}</strong>
+        </span>
+      `).join('')}
+    </div>
+  ` : '';
+
+  return `
+    <div class="donut-focus-strip anim-in" style="--df-col:${item.color};">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${item.color};"></span>
+            <span class="font-display text-xs font-extrabold text-ink dark:text-white truncate">${esc(item.fullName)}</span>
+            <span class="text-[10.5px] font-extrabold tabular-nums shrink-0" style="color:${item.color};">${esc(item.statShort)}</span>
+          </div>
+          ${sharesHtml}
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          ${item.isGame ? `
+            <button type="button" data-action="filter-stats-game" data-val="${esc(item.id)}"
+              class="btn-tap px-2.5 py-1.5 rounded-xl text-white text-[10.5px] font-extrabold shadow-xs"
+              style="background:${item.color};">
+              Ver stats →
+            </button>
+          ` : ''}
+          <button type="button" data-donut-reset="true"
+            class="btn-tap w-7 h-7 rounded-xl bg-black/[0.06] dark:bg-white/10 text-inkMuted dark:text-white/70 text-[11px] font-extrabold flex items-center justify-center"
+            title="Restablecer vista" aria-label="Restablecer">
+            ✕
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function buildDonutCardInnerHtml(subset, pCtx) {
+  const model = buildDonutRingModel(subset, uiState.statsDonutMode, pCtx);
+  const isDirectDuel = pCtx.mode === 'vs';
+  const titleText = pCtx.mode === 'vs'
+    ? (isDirectDuel ? 'Juegos jugados juntos' : 'Distribución comparada')
+    : pCtx.mode === 'single'
+      ? `Distribución de ${pCtx.playerA}`
+      : 'Distribución de tu ludoteca';
+
+  const selIdx = (uiState.statsDonutSelectedIdx >= 0 && uiState.statsDonutSelectedIdx < model.items.length)
+    ? uiState.statsDonutSelectedIdx
+    : -1;
+  uiState.statsDonutSelectedIdx = selIdx;
+  const activeItem = selIdx >= 0 ? model.items[selIdx] : null;
+  const initialRot = activeItem ? -activeItem.midDeg : 0;
+
+  const isExpanded = Boolean(uiState.statsDonutExpanded);
+  const visibleLegend = isExpanded ? model.items : model.items.slice(0, 6);
+
+  const slicesSvgHtml = model.items.length === 1
+    ? `<circle cx="120" cy="120" r="87" fill="none" stroke="${model.items[0].color}" stroke-width="20" class="donut-arc is-active" data-donut-slice="0" style="cursor:pointer;" />`
+    : model.items.map((it) => {
+        const isAct = selIdx === it.idx;
+        const isDim = selIdx >= 0 && !isAct;
+        const dNormal = buildDonutRoundedArcPath(120, 120, 77, 97, it.drawStart, it.drawEnd, 5.2);
+        const dActive = buildDonutRoundedArcPath(120, 120, 74.5, 100.5, it.drawStart, it.drawEnd, 5.8);
+        return `
+          <path data-donut-slice="${it.idx}" data-d-normal="${dNormal}" data-d-active="${dActive}"
+            d="${isAct ? dActive : dNormal}"
+            fill="${it.color}"
+            class="donut-arc ${isAct ? 'is-active' : ''} ${isDim ? 'is-dimmed' : ''}"
+            style="--arc-col:${it.color}; cursor:pointer;" />
+        `;
+      }).join('');
+
+  return `
+    <!-- Cabecera compacta con 3 lentes -->
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+      <div class="min-w-0">
+        <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">${esc(titleText)}</h3>
+        <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">Arrastra el anillo o toca un juego para explorar</p>
+      </div>
+      <div class="seg-control bg-canvas dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 shrink-0" data-seg-id="donut-mode">
+        <span class="seg-thumb seg-thumb-pine"></span>
+        <button type="button" data-action="set-stats-donut-mode" data-val="plays" data-seg-active="${model.mode === 'plays' ? 'true' : 'false'}"
+          class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold ${model.mode === 'plays' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
+          Partidas
+        </button>
+        <button type="button" data-action="set-stats-donut-mode" data-val="hours" data-seg-active="${model.mode === 'hours' ? 'true' : 'false'}"
+          class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold ${model.mode === 'hours' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
+          Horas
+        </button>
+        <button type="button" data-action="set-stats-donut-mode" data-val="weight" data-seg-active="${model.mode === 'weight' ? 'true' : 'false'}"
+          class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold ${model.mode === 'weight' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
+          Peso
+        </button>
+      </div>
+    </div>
+
+    <div class="flex flex-col sm:flex-row items-center gap-4 sm:gap-5">
+      <!-- Dial SVG Interactivo Giratorio -->
+      <div class="donut-dial-stage shrink-0">
+        <svg id="donut-dial-svg" class="donut-dial-svg w-full h-full block overflow-visible" viewBox="0 0 240 240" role="img" aria-label="Dial interactivo de distribución">
+          <!-- Anillo base sutil -->
+          <circle cx="120" cy="120" r="87" fill="none" stroke="currentColor" stroke-width="20" class="text-black/[0.04] dark:text-white/[0.05]" />
+
+          <!-- Puntero magnético superior (12 en punto) -->
+          <g id="donut-pointer" class="pointer-events-none" style="color:${activeItem ? activeItem.color : '#D48A17'};">
+            <path d="M114.5,6.5 L125.5,6.5 L120,14.5 Z" fill="currentColor" />
+            <circle cx="120" cy="5.5" r="2.2" fill="currentColor" opacity="0.5" />
+          </g>
+
+          <!-- Grupo giratorio de segmentos -->
+          <g id="donut-rotator" class="donut-rotator" style="transform: rotate(${initialRot.toFixed(2)}deg);">
+            ${slicesSvgHtml}
+          </g>
+
+          <!-- Sub-anillo interior de dominio por jugador (aparece al enfocar un juego/peso) -->
+          <g id="donut-inner-ring" class="donut-inner-ring pointer-events-none ${activeItem ? 'is-visible' : ''}">
+            <circle cx="120" cy="120" r="66.5" fill="none" stroke="currentColor" stroke-width="4.8" class="text-black/[0.05] dark:text-white/[0.07]" />
+            <g id="donut-inner-arcs">${activeItem ? renderDonutInnerRingSvgHtml(activeItem) : ''}</g>
+          </g>
+        </svg>
+
+        <!-- HUD Central Vivo -->
+        <button type="button" id="donut-center-hud" data-donut-reset="true"
+          class="donut-center-hud btn-tap" aria-label="Restablecer vista del anillo">
+          ${buildDonutCenterHudHtml(model, selIdx)}
+        </button>
+      </div>
+
+      <!-- Columna derecha: Barra de foco + Leyenda con iconos -->
+      <div class="flex-1 w-full min-w-0 space-y-2.5">
+        <div id="donut-focus-slot">${buildDonutFocusStripHtml(model, selIdx)}</div>
+
+        <div id="donut-legend-list" class="space-y-1">
+          ${visibleLegend.map((item) => {
+            const isAct = selIdx === item.idx;
+            return `
+              <button type="button" data-donut-idx="${item.idx}"
+                class="donut-legend-row btn-tap ${isAct ? 'is-highlighted' : ''}"
+                style="--row-col:${item.color};">
+                <div class="flex items-center justify-between gap-2.5 text-xs">
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <span class="donut-legend-tile" style="background:${item.color}1A; color:${item.color}; box-shadow: inset 0 0 0 1px ${item.color}2A;">
+                      ${gameIconSvg(item.icon, 'w-3.5 h-3.5')}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <div class="font-bold text-ink dark:text-white truncate leading-tight">${esc(item.label)}</div>
+                      <div class="donut-bar-track">
+                        <div class="donut-bar-fill" style="width:${Math.max(5, item.pct)}%; background:${item.color};"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <span class="text-[11px] font-extrabold tabular-nums shrink-0 ${isAct ? '' : 'text-inkMuted dark:text-white/65'}"
+                    style="${isAct ? `color:${item.color};` : ''}">
+                    ${esc(item.statShort)}
+                  </span>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        ${model.items.length > 6 ? `
+          <div class="pt-0.5 text-center">
+            <button type="button" data-action="toggle-donut-expand"
+              class="btn-tap px-3 py-1 rounded-xl bg-canvas dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10 text-[10.5px] font-extrabold text-inkMuted dark:text-white/75 tabular-nums">
+              ${isExpanded ? 'Ver menos' : `Ver todos (${model.items.length})`}
+            </button>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function attachDonutDialInteraction() {
+  const card = document.getElementById('stats-donut-card');
+  const svg = document.getElementById('donut-dial-svg');
+  const rotator = document.getElementById('donut-rotator');
+  if (!card || !svg || !rotator || !latestDonutDialCtx) return;
+
+  const { subset, pCtx } = latestDonutDialCtx;
+  const model = buildDonutRingModel(subset, uiState.statsDonutMode, pCtx);
+  const items = model.items;
+  if (items.length === 0) return;
+
+  const centerHud = document.getElementById('donut-center-hud');
+  const focusSlot = document.getElementById('donut-focus-slot');
+  const innerRingG = document.getElementById('donut-inner-ring');
+  const innerArcsG = document.getElementById('donut-inner-arcs');
+  const pointerG = document.getElementById('donut-pointer');
+  const sliceEls = Array.from(svg.querySelectorAll('[data-donut-slice]'));
+
+  let selectedIdx = (uiState.statsDonutSelectedIdx >= 0 && uiState.statsDonutSelectedIdx < items.length)
+    ? uiState.statsDonutSelectedIdx
+    : -1;
+  let currentRot = selectedIdx >= 0 ? -items[selectedIdx].midDeg : 0;
+
+  const shortestTargetRot = (fromDeg, desiredModDeg) => {
+    const curMod = ((fromDeg % 360) + 360) % 360;
+    const targetMod = ((desiredModDeg % 360) + 360) % 360;
+    let diff = targetMod - curMod;
+    if (diff > 180) diff -= 360;
+    if (diff < -180) diff += 360;
+    return fromDeg + diff;
+  };
+
+  const paintSelectionUi = (idx, { spinToTop = false, animateRot = true } = {}) => {
+    selectedIdx = idx;
+    uiState.statsDonutSelectedIdx = idx;
+    const activeItem = idx >= 0 && idx < items.length ? items[idx] : null;
+
+    if (spinToTop) {
+      rotator.classList.toggle('is-dragging', !animateRot);
+      currentRot = activeItem
+        ? shortestTargetRot(currentRot, -activeItem.midDeg)
+        : shortestTargetRot(currentRot, 0);
+      rotator.style.transform = `rotate(${currentRot.toFixed(2)}deg)`;
+    }
+
+    sliceEls.forEach((el) => {
+      const sIdx = Number(el.dataset.donutSlice);
+      const isAct = idx === sIdx;
+      const isDim = idx >= 0 && !isAct;
+      el.classList.toggle('is-active', isAct);
+      el.classList.toggle('is-dimmed', isDim);
+      if (el.tagName.toLowerCase() === 'path' && el.dataset.dNormal && el.dataset.dActive) {
+        el.setAttribute('d', isAct ? el.dataset.dActive : el.dataset.dNormal);
+      }
+    });
+
+    card.querySelectorAll('#donut-legend-list [data-donut-idx]').forEach((row) => {
+      const rIdx = Number(row.dataset.donutIdx);
+      row.classList.toggle('is-highlighted', rIdx === idx);
+    });
+
+    if (pointerG) {
+      pointerG.style.color = activeItem ? activeItem.color : '#D48A17';
+    }
+    if (innerRingG && innerArcsG) {
+      innerRingG.classList.toggle('is-visible', Boolean(activeItem));
+      innerArcsG.innerHTML = activeItem ? renderDonutInnerRingSvgHtml(activeItem) : '';
+    }
+    if (centerHud) {
+      centerHud.innerHTML = buildDonutCenterHudHtml(model, idx);
+    }
+    if (focusSlot) {
+      focusSlot.innerHTML = buildDonutFocusStripHtml(model, idx);
+    }
+  };
+
+  const findSliceAtTop = (rotDeg) => {
+    const topAngle = (((-rotDeg) % 360) + 360) % 360;
+    for (let i = 0; i < items.length; i++) {
+      if (topAngle >= items[i].rawStart && topAngle < items[i].rawEnd) return i;
+    }
+    return 0;
+  };
+
+  // Click en filas de leyenda y botones de reset
+  card.onclick = (e) => {
+    const resetBtn = e.target.closest('[data-donut-reset]');
+    if (resetBtn) {
+      if (selectedIdx !== -1) {
+        try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+        paintSelectionUi(-1, { spinToTop: true, animateRot: true });
+      }
+      return;
+    }
+    const rowBtn = e.target.closest('[data-donut-idx]');
+    if (rowBtn) {
+      const rIdx = Number(rowBtn.dataset.donutIdx);
+      const next = rIdx === selectedIdx ? -1 : rIdx;
+      try { if (navigator.vibrate) navigator.vibrate(7); } catch (err) {}
+      paintSelectionUi(next, { spinToTop: true, animateRot: true });
+    }
+  };
+
+  // Física de Dial Giratorio con Pointer Events (móvil táctil + ratón)
+  let dragging = false;
+  let activePointerId = null;
+  let startPtrAngle = 0;
+  let startRotVal = 0;
+  let startClientX = 0;
+  let startClientY = 0;
+  let hasMoved = false;
+  let downSliceIdx = -1;
+
+  const getPointerAngle = (clientX, clientY) => {
+    const rect = svg.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    return (Math.atan2(clientY - cy, clientX - cx) * 180) / Math.PI;
+  };
+
+  svg.addEventListener('pointerdown', (e) => {
+    if (items.length <= 1) {
+      const next = selectedIdx === 0 ? -1 : 0;
+      paintSelectionUi(next, { spinToTop: false });
+      return;
+    }
+    const hitSlice = e.target.closest('[data-donut-slice]');
+    downSliceIdx = hitSlice ? Number(hitSlice.dataset.donutSlice) : -1;
+    dragging = true;
+    hasMoved = false;
+    activePointerId = e.pointerId;
+    startClientX = e.clientX;
+    startClientY = e.clientY;
+    startPtrAngle = getPointerAngle(e.clientX, e.clientY);
+    startRotVal = currentRot;
+    try { svg.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+
+  svg.addEventListener('pointermove', (e) => {
+    if (!dragging || e.pointerId !== activePointerId) return;
+    const dist = Math.hypot(e.clientX - startClientX, e.clientY - startClientY);
+    if (!hasMoved && dist < 6) return;
+
+    if (!hasMoved) {
+      hasMoved = true;
+      rotator.classList.add('is-dragging');
+    }
+
+    let delta = getPointerAngle(e.clientX, e.clientY) - startPtrAngle;
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    currentRot = startRotVal + delta;
+    rotator.style.transform = `rotate(${currentRot.toFixed(2)}deg)`;
+
+    const underTop = findSliceAtTop(currentRot);
+    if (underTop !== selectedIdx) {
+      try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+      paintSelectionUi(underTop, { spinToTop: false });
+    }
+  });
+
+  const finishSpin = (e) => {
+    if (!dragging || e.pointerId !== activePointerId) return;
+    dragging = false;
+    try { svg.releasePointerCapture(e.pointerId); } catch (err) {}
+    rotator.classList.remove('is-dragging');
+
+    if (!hasMoved) {
+      // Toque limpio sobre un segmento
+      if (downSliceIdx >= 0) {
+        const next = downSliceIdx === selectedIdx ? -1 : downSliceIdx;
+        try { if (navigator.vibrate) navigator.vibrate(7); } catch (err) {}
+        paintSelectionUi(next, { spinToTop: true, animateRot: true });
+      }
+      return;
+    }
+
+    // Imán suave hacia el centro del segmento activo en las 12 en punto
+    const snappedIdx = findSliceAtTop(currentRot);
+    paintSelectionUi(snappedIdx, { spinToTop: true, animateRot: true });
+  };
+
+  svg.addEventListener('pointerup', finishSpin);
+  svg.addEventListener('pointercancel', finishSpin);
+}
+
+function updateStatsDonutPartial() {
+  const card = document.getElementById('stats-donut-card');
+  if (!card || !latestDonutDialCtx) { renderStatsTab(); return; }
+  card.innerHTML = buildDonutCardInnerHtml(latestDonutDialCtx.subset, latestDonutDialCtx.pCtx);
+  requestAnimationFrame(syncSegmentedControls);
+  attachDonutDialInteraction();
+}
+
+
 function renderStatsTab() {
   const container = document.getElementById('view-stats');
   destroyActiveCharts();
@@ -1265,89 +2021,78 @@ function renderStatsTab() {
   const badgesData = computeAllBadges(pCtx.scopedMatches, pCtx);
   const selectedGameObj = uiState.statsFilterGame !== 'all' ? getGameById(uiState.statsFilterGame) : null;
 
-  // Barra de filtro de jugadores / VS (con Perfiles y PNG siempre accesibles en todos los modos)
-  const sharedProfileAndPngBtns = `
-    <button type="button" data-action="open-player-profiles"
-      class="btn-tap shrink-0 h-10 px-2.5 sm:px-3 rounded-2xl card-pro hover:border-emeraldBrand/45 text-xs font-extrabold text-ink dark:text-white inline-flex items-center gap-1.5"
-      title="Gestionar perfiles, colores y duplicados" aria-label="Perfiles de jugadores">
-      <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-emeraldBrand to-goldBrand shrink-0"></span>
-      <span class="hidden sm:inline">Perfiles</span>
-    </button>
-    <button type="button" data-action="open-recap-png"
-      class="btn-tap shrink-0 h-10 px-3 rounded-2xl bg-pine dark:bg-emeraldBrand text-white text-xs font-extrabold inline-flex items-center gap-1 shadow-xs"
-      title="Exportar Resumen del mes o año en PNG">
-      <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-      <span>PNG</span>
-    </button>
-  `;
-
+  // Tira rápida de jugadores en 1 toque + Botón VS inteligente + Perfiles / PNG (v5.5)
   const playerFilterPillHtml = (() => {
-    if (pCtx.mode === 'vs') {
-      return `
-        <div class="flex items-center gap-1.5">
+    const isAllMode = pCtx.mode === 'all';
+    const isVsMode = pCtx.mode === 'vs';
+    const quickPlayers = pCtx.allPlayers.slice(0, 10);
+    const canCompare = pCtx.allPlayers.length >= 2;
+
+    const vsBtnHtml = isVsMode
+      ? `
+        <div class="inline-flex items-center gap-1 shrink-0">
           <button type="button" data-action="open-stats-player-filter"
-            class="btn-tap flex-1 min-w-0 h-10 px-3 rounded-2xl text-white text-xs font-extrabold flex items-center justify-between gap-1.5 shadow-soft"
-            style="background: linear-gradient(125deg, #132821, #227554 55%, #B45309);">
-            <span class="flex items-center gap-1.5 min-w-0">
-              <svg class="w-4 h-4 shrink-0 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-              <span class="truncate">${esc(pCtx.playerA)} <span class="text-amber-300 mx-0.5">VS</span> ${esc(pCtx.playerB)}</span>
+            class="stats-vs-pill is-active btn-tap"
+            style="background: linear-gradient(125deg, ${getPlayerColor(pCtx.playerA)}, #162B23 50%, ${getPlayerColor(pCtx.playerB)});"
+            title="Cambiar duelo Cara a Cara">
+            <span class="avatar-stack is-badge">
+              ${renderPlayerAvatarHtml(pCtx.playerA, 'w-5 h-5 text-[8px] ring-1 ring-white/50')}
+              ${renderPlayerAvatarHtml(pCtx.playerB, 'w-5 h-5 text-[8px] ring-1 ring-white/50')}
             </span>
-            <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-white/18 hidden sm:inline">Cambiar</span>
+            <span class="text-[11px] font-extrabold text-amber-200 tracking-wide">VS</span>
           </button>
-          <button type="button" data-action="clear-stats-player-filter" title="Volver a todos" aria-label="Quitar filtro de jugadores"
-            class="btn-tap w-10 h-10 rounded-2xl card-pro flex items-center justify-center text-inkMuted hover:text-coralBrand shrink-0">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          <button type="button" data-action="clear-stats-player-filter" title="Salir de VS" aria-label="Quitar duelo VS"
+            class="btn-tap w-8 h-8 rounded-full card-pro flex items-center justify-center text-inkMuted hover:text-coralBrand shrink-0">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
-          ${sharedProfileAndPngBtns}
         </div>
-      `;
-    }
-    if (pCtx.mode === 'single') {
-      return `
-        <div class="flex items-center gap-1.5">
-          <button type="button" data-action="open-stats-player-filter"
-            class="btn-tap flex-1 min-w-0 h-10 px-3 rounded-2xl bg-pine dark:bg-emeraldBrand text-white text-xs font-extrabold flex items-center justify-between gap-1.5 shadow-soft">
-            <span class="flex items-center gap-1.5 min-w-0">
-              ${renderPlayerAvatarHtml(pCtx.playerA, 'w-5 h-5 text-[9px] ring-1 ring-white/30')}
-              <span class="truncate">${esc(pCtx.playerA)}</span>
-            </span>
-            <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-white/18 hidden sm:inline">Cambiar</span>
-          </button>
-          <button type="button" data-action="clear-stats-player-filter" title="Volver a todos" aria-label="Quitar filtro de jugador"
-            class="btn-tap w-10 h-10 rounded-2xl card-pro flex items-center justify-center text-inkMuted hover:text-coralBrand shrink-0">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-          </button>
-          ${sharedProfileAndPngBtns}
-        </div>
-      `;
-    }
+      `
+      : (canCompare ? `
+        <button type="button" data-action="open-stats-player-filter"
+          class="stats-vs-pill btn-tap shrink-0"
+          title="Comparar dos jugadores Cara a Cara (VS)">
+          ${gameIconSvg('sword', 'w-3.5 h-3.5 text-amber-300 shrink-0')}
+          <span>VS</span>
+        </button>
+      ` : '');
+
     return `
       <div class="flex items-center gap-1.5">
-        <button type="button" data-action="open-stats-player-filter"
-          class="btn-tap flex-1 min-w-0 h-10 px-3.5 rounded-2xl card-pro hover:border-emeraldBrand/45 text-xs font-bold text-ink dark:text-white flex items-center justify-between gap-2">
-          <span class="flex items-center gap-2 min-w-0">
-            <span class="w-6 h-6 rounded-lg bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            </span>
-            <span class="truncate sm:hidden">Todos</span><span class="truncate hidden sm:inline">Todos los jugadores</span>
-          </span>
-          <span class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-canvas dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10 text-[11px] font-extrabold text-emeraldBrand dark:text-emerald-400">
-            <span>Filtrar / VS</span>
-            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
-          </span>
-        </button>
-        <button type="button" data-action="open-player-profiles"
-          class="btn-tap shrink-0 h-10 px-3 rounded-2xl card-pro hover:border-emeraldBrand/45 text-xs font-extrabold text-ink dark:text-white inline-flex items-center gap-1.5"
-          title="Gestionar perfiles, colores y duplicados">
-          <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-emeraldBrand to-goldBrand"></span>
-          <span>Perfiles</span>
-        </button>
-        <button type="button" data-action="open-recap-png"
-          class="btn-tap shrink-0 h-10 px-3 rounded-2xl bg-pine dark:bg-emeraldBrand text-white text-xs font-extrabold inline-flex items-center gap-1 shadow-xs"
-          title="Exportar Resumen del mes o año en PNG">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-          <span>PNG</span>
-        </button>
+        <div class="scroll-strip no-scrollbar flex-1 min-w-0">
+          <button type="button" data-action="set-stats-quick-player" data-name=""
+            class="profile-chip is-icon-only btn-tap shrink-0 ${isAllMode ? 'is-active' : ''}"
+            title="Todos los jugadores" aria-label="Todos los jugadores">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"/>
+            </svg>
+          </button>
+          ${quickPlayers.map((pl) => {
+            const isAct = pCtx.mode === 'single' && pCtx.keyA === pl.key;
+            const isInVs = isVsMode && (pCtx.keyA === pl.key || pCtx.keyB === pl.key);
+            return `
+              <button type="button" data-action="set-stats-quick-player" data-name="${esc(pl.name)}"
+                class="profile-chip btn-tap shrink-0 ${isAct ? 'is-active' : ''} ${isInVs ? 'is-vs-member' : ''}">
+                ${renderPlayerAvatarHtml(pl.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
+                <span>${esc(pl.name)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          ${vsBtnHtml}
+          <button type="button" data-action="open-player-profiles"
+            class="btn-tap shrink-0 w-8 h-8 rounded-full card-pro hover:border-emeraldBrand/45 flex items-center justify-center text-ink dark:text-white"
+            title="Gestionar perfiles, colores y duplicados" aria-label="Perfiles de jugadores">
+            <span class="w-3 h-3 rounded-full bg-gradient-to-tr from-emeraldBrand to-goldBrand"></span>
+          </button>
+          <button type="button" data-action="open-recap-png"
+            class="btn-tap shrink-0 h-8 px-2.5 rounded-full bg-pine dark:bg-emeraldBrand text-white text-[11px] font-extrabold inline-flex items-center gap-1 shadow-xs"
+            title="Exportar Resumen del mes o año en PNG">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+            <span class="hidden sm:inline">PNG</span>
+          </button>
+        </div>
       </div>
     `;
   })();
@@ -2341,71 +3086,10 @@ function renderStatsTab() {
     </div>
   ` : '';
 
+  latestDonutDialCtx = uiState.statsFilterGame === 'all' ? { subset, pCtx } : null;
   const donutCardHtml = uiState.statsFilterGame === 'all' ? `
-    <div class="card-pro rounded-[24px] p-5 anim-in">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <div>
-          <h3 class="font-display text-sm font-extrabold text-ink dark:text-white">
-            ${pCtx.mode === 'vs' ? (isDirectDuel ? 'Juegos jugados juntos' : 'Distribución comparada') : pCtx.mode === 'single' ? `Juegos de ${esc(pCtx.playerA)}` : 'Distribución de tu ludoteca'}
-          </h3>
-          <p class="text-[11px] text-inkMuted dark:text-white/55">Toca cualquier segmento para ver el detalle</p>
-        </div>
-        <div class="seg-control bg-canvas dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12" data-seg-id="donut-mode">
-          <span class="seg-thumb seg-thumb-pine"></span>
-          <button type="button" data-action="set-stats-donut-mode" data-val="plays" data-seg-active="${uiState.statsDonutMode === 'plays' ? 'true' : 'false'}"
-            class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[11px] font-bold ${uiState.statsDonutMode === 'plays' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-            Partidas
-          </button>
-          <button type="button" data-action="set-stats-donut-mode" data-val="hours" data-seg-active="${uiState.statsDonutMode === 'hours' ? 'true' : 'false'}"
-            class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[11px] font-bold ${uiState.statsDonutMode === 'hours' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-            Horas
-          </button>
-        </div>
-      </div>
-
-      <div class="flex flex-col sm:flex-row items-center gap-5">
-        <div class="relative w-[196px] h-[196px] shrink-0">
-          <canvas id="chart-games-donut"></canvas>
-          <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6">
-            <span id="donut-center-val" class="font-display text-2xl font-extrabold text-ink dark:text-white tabular-nums leading-none">
-              ${uiState.statsDonutMode === 'hours' ? `${totalHours}h` : totalPlays}
-            </span>
-            <span id="donut-center-lbl" class="text-[10px] font-extrabold text-ink dark:text-white/90 mt-1 leading-tight line-clamp-2 w-full">
-              ${uiState.statsDonutMode === 'hours' ? 'en mesa' : 'partidas'}
-            </span>
-            <span id="donut-center-sub" class="text-[9.5px] font-semibold text-inkMuted dark:text-white/55 mt-0.5 tabular-nums truncate w-full">
-              ${playedGameIds.length} ${playedGameIds.length === 1 ? 'juego' : 'juegos'}
-            </span>
-          </div>
-        </div>
-
-        <div id="donut-legend-list" class="flex-1 w-full space-y-1">
-          ${(() => {
-            const totalDonutHours = sortedGamesData.reduce((acc, x) => acc + (x.hours || 0), 0) || 1;
-            return sortedGamesData.slice(0, 6).map((item, idx) => {
-              const sharePct = uiState.statsDonutMode === 'hours'
-                ? Math.max(4, Math.round(((item.hours || 0) / totalDonutHours) * 100))
-                : Math.max(4, item.pct);
-              return `
-                <button type="button" data-donut-idx="${idx}" class="donut-legend-row btn-tap">
-                  <div class="flex items-center justify-between gap-2 text-xs">
-                    <div class="flex items-center gap-2 min-w-0">
-                      <span class="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs" style="background:${item.game.color}"></span>
-                      <span class="font-bold text-ink dark:text-white truncate">${esc(getCompactGameName(item.game))}</span>
-                    </div>
-                    <span class="text-inkMuted dark:text-white/60 font-semibold tabular-nums shrink-0">
-                      ${uiState.statsDonutMode === 'hours' ? `${item.hours} h` : `${item.count} (${item.pct}%)`}
-                    </span>
-                  </div>
-                  <div class="donut-bar-track">
-                    <div class="donut-bar-fill" style="width:${sharePct}%; background:${item.game.color};"></div>
-                  </div>
-                </button>
-              `;
-            }).join('');
-          })()}
-        </div>
-      </div>
+    <div id="stats-donut-card" class="card-pro rounded-[24px] p-4 sm:p-5 anim-in">
+      ${buildDonutCardInnerHtml(subset, pCtx)}
     </div>
   ` : '';
 
@@ -2681,10 +3365,12 @@ function renderStatsTab() {
     const nextSlide = heroDeck[(heroActiveIdx + 1) % heroDeck.length];
     return `
       <div class="hero-pager-bar relative z-10">
-        <button type="button" data-action="step-stats-hero" data-delta="-1" class="hero-pager-btn btn-tap">
-          <span>‹</span>
-          <span class="max-w-[78px] truncate">${esc(prevSlide.label)}</span>
-        </button>
+        <div class="hero-pager-side is-left">
+          <button type="button" data-action="step-stats-hero" data-delta="-1" class="hero-pager-btn btn-tap">
+            <span>‹</span>
+            <span class="max-w-[78px] truncate">${esc(prevSlide.label)}</span>
+          </button>
+        </div>
         <div class="hero-pager-dots" role="tablist" aria-label="Cambiar ficha en mesa">
           ${heroDeck.map((s, idx) => `
             <button type="button" data-action="jump-stats-hero" data-idx="${idx}" aria-label="${esc(s.label)}"
@@ -2692,10 +3378,12 @@ function renderStatsTab() {
               style="${idx === heroActiveIdx ? `--dot-col:${s.color};` : ''}"></button>
           `).join('')}
         </div>
-        <button type="button" data-action="step-stats-hero" data-delta="1" class="hero-pager-btn btn-tap">
-          <span class="max-w-[78px] truncate">${esc(nextSlide.label)}</span>
-          <span>›</span>
-        </button>
+        <div class="hero-pager-side is-right">
+          <button type="button" data-action="step-stats-hero" data-delta="1" class="hero-pager-btn btn-tap">
+            <span class="max-w-[78px] truncate">${esc(nextSlide.label)}</span>
+            <span>›</span>
+          </button>
+        </div>
       </div>
     `;
   };
@@ -3079,6 +3767,7 @@ function renderStatsTab() {
   requestAnimationFrame(syncSegmentedControls);
   attachVsHeroSwipe(container);
   attachStatsHeroSwipe(container);
+  attachDonutDialInteraction();
 
   // Montar instancias de Chart.js
   mountStatsCharts({
@@ -3115,100 +3804,7 @@ function mountStatsCharts({ sortedGamesData, chronologicalScored, recentPointsGa
     bodyFont: { family: 'Inter, sans-serif', size: 12 },
   };
 
-  // 1. Donut de juegos (anillo 100% circular sin tooltip superpuesto; detalle integrado en el centro)
-  const donutCanvas = document.getElementById('chart-games-donut');
-  if (donutCanvas && sortedGamesData.length > 0) {
-    const isHours = uiState.statsDonutMode === 'hours';
-    const donutValues = sortedGamesData.map((d) => (isHours ? d.hours : d.count));
-    const activeSlices = donutValues.filter((v) => v > 0).length;
-    const baseColors = sortedGamesData.map((d) => d.game.color);
-    const centerValEl = document.getElementById('donut-center-val');
-    const centerLblEl = document.getElementById('donut-center-lbl');
-    const centerSubEl = document.getElementById('donut-center-sub');
-    const defaultCenterVal = centerValEl ? centerValEl.textContent.trim() : '';
-    const defaultCenterLbl = centerLblEl ? centerLblEl.textContent.trim() : '';
-    const defaultCenterSub = centerSubEl ? centerSubEl.textContent.trim() : '';
-    let selectedDonutIdx = -1;
-
-    const applyDonutSelection = (idx, chartRef) => {
-      selectedDonutIdx = (idx === selectedDonutIdx || idx < 0 || idx >= sortedGamesData.length) ? -1 : idx;
-      document.querySelectorAll('#donut-legend-list [data-donut-idx]').forEach((row) => {
-        row.classList.toggle('is-highlighted', Number(row.dataset.donutIdx) === selectedDonutIdx);
-      });
-      if (centerValEl && centerLblEl) {
-        if (selectedDonutIdx >= 0) {
-          const it = sortedGamesData[selectedDonutIdx];
-          centerValEl.textContent = isHours ? `${it.hours}h` : `${it.pct}%`;
-          centerLblEl.textContent = getCompactGameName(it.game);
-          if (centerSubEl) {
-            centerSubEl.textContent = isHours
-              ? `${it.count} ${it.count === 1 ? 'partida' : 'partidas'} · ${it.pct}%`
-              : `${it.count} ${it.count === 1 ? 'partida' : 'partidas'}`;
-          }
-        } else {
-          centerValEl.textContent = defaultCenterVal;
-          centerLblEl.textContent = defaultCenterLbl;
-          if (centerSubEl) centerSubEl.textContent = defaultCenterSub;
-        }
-      }
-      if (chartRef) {
-        const ds = chartRef.data.datasets[0];
-        ds.backgroundColor = selectedDonutIdx >= 0
-          ? baseColors.map((col, i) => (i === selectedDonutIdx ? col : `${col}42`))
-          : [...baseColors];
-        ds.offset = selectedDonutIdx >= 0 && activeSlices > 1
-          ? baseColors.map((_, i) => (i === selectedDonutIdx ? 5 : 0))
-          : 0;
-        chartRef.setActiveElements(selectedDonutIdx >= 0 ? [{ datasetIndex: 0, index: selectedDonutIdx }] : []);
-        chartRef.update('none');
-      }
-    };
-
-    const ch = new Chart(donutCanvas, {
-      type: 'doughnut',
-      data: {
-        labels: sortedGamesData.map((d) => d.game.name),
-        datasets: [{
-          data: donutValues,
-          backgroundColor: [...baseColors],
-          borderColor: 'transparent',
-          borderWidth: 0,
-          hoverBorderWidth: 0,
-          spacing: 0,
-          offset: 0,
-          hoverOffset: 0,
-        }],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: true,
-        aspectRatio: 1,
-        layout: { padding: 8 },
-        cutout: '70%',
-        onClick: (evt, elems) => {
-          if (elems && elems.length > 0) {
-            applyDonutSelection(elems[0].index, ch);
-          } else {
-            applyDonutSelection(-1, ch);
-          }
-        },
-        plugins: {
-          legend: { display: false },
-          tooltip: { enabled: false },
-        },
-      },
-    });
-    activeChartInstances.push(ch);
-
-    const legendList = document.getElementById('donut-legend-list');
-    if (legendList) {
-      legendList.onclick = (ev) => {
-        const btn = ev.target.closest('[data-donut-idx]');
-        if (!btn) return;
-        applyDonutSelection(Number(btn.dataset.donutIdx), ch);
-      };
-    }
-  }
+  // 1. El Dial de Ludoteca se renderiza en SVG interactivo giratorio (attachDonutDialInteraction)
 
   // 2. Línea de evolución de puntuaciones (solo jugadores del filtro si aplica)
   const evoCanvas = document.getElementById('chart-score-evolution');
