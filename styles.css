@@ -4486,8 +4486,8 @@ html.dark .vs-rivalry-card.is-active {
 /* Dial Giratorio SVG (Distribución de tu ludoteca) */
 .donut-dial-stage {
   position: relative;
-  width: 214px;
-  height: 214px;
+  width: 228px;
+  height: 228px;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -4523,20 +4523,26 @@ html.dark .vs-rivalry-card.is-active {
 .donut-inner-ring.is-visible {
   opacity: 1;
 }
-.donut-center-hud {
+.donut-center-wrap {
   position: absolute;
-  inset: 50% auto auto 50%;
-  transform: translate(-50%, -50%);
-  width: 118px;
-  height: 118px;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 5;
+}
+.donut-center-hud {
+  pointer-events: auto;
+  width: 112px;
+  height: 112px;
   border-radius: 999px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 0.35rem;
-  z-index: 5;
+  padding: 0.3rem;
 }
 .donut-focus-strip {
   padding: 0.58rem 0.68rem;
@@ -4573,3 +4579,34 @@ html.dark .donut-legend-row.is-highlighted {
 @media (min-width: 640px) {
   .sm\:gap-5 { gap: 1.25rem; }
 }
+
+/* === Ludoteca v5.5.1 — Barra de Jugadores Sin Solapes y Utilidades Dial === */
+.stats-player-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+}
+.stats-player-scroll {
+  flex: 1 1 0%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  overflow-x: auto;
+  padding: 0.25rem 0.15rem;
+}
+.stats-player-vs-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-shrink: 0;
+  padding-left: 0.375rem;
+  border-left: 1px solid rgba(20, 36, 30, 0.09);
+}
+html.dark .stats-player-vs-dock {
+  border-left-color: rgba(255, 255, 255, 0.10);
+}
+.max-w-\[96px\] { max-width: 96px; }
+.max-w-\[84px\] { max-width: 84px; }

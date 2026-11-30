@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v57 (v5.5: Dial Giratorio SVG, Filtro 1-Toque + Arena VS y Onda Neón Reactiva)
-const CACHE_NAME = 'ludoteca-offline-v57';
+// Ludoteca — Service Worker Offline v58 (v5.5.1: Correcciones Onda 0-100%, Barra Jugadores y Dial SVG)
+const CACHE_NAME = 'ludoteca-offline-v58';
 const PRECACHE_URLS = [
   './',
   './index.html',
