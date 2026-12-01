@@ -1179,6 +1179,19 @@ function bindGlobalEvents() {
         ensureStatsAndRun('updateStatsDustyPartial');
         break;
       }
+      case 'set-monthly-scope': {
+        uiState.monthlyScope = el.dataset.val === '12m' ? '12m' : '6m';
+        uiState.monthlySelectedKey = '';
+        ensureStatsAndRun('updateStatsMonthlyPartial');
+        break;
+      }
+      case 'select-monthly-bar': {
+        const mk = el.dataset.key || '';
+        uiState.monthlySelectedKey = uiState.monthlySelectedKey === mk ? '' : mk;
+        try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+        ensureStatsAndRun('updateStatsMonthlyPartial');
+        break;
+      }
       case 'open-gamer-ranks': {
         const pCtxNow = resolveStatsPlayerContext();
         const subNow = uiState.statsFilterGame === 'all'

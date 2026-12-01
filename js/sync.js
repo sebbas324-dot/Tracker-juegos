@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v73 (v6.1: Calculadoras en 2 Zonas sin Rebotes + Favoritos con Sello Dorado)
-const CACHE_NAME = 'ludoteca-offline-v73';
+  return `// Ludoteca — Service Worker Offline v7.0 (100 % SVG nativo, sin Chart.js)
+const CACHE_NAME = 'ludoteca-static-v7.0';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -885,7 +885,6 @@ const PRECACHE_URLS = [
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
-  'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js',
   'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap'
 ];
 
@@ -1228,6 +1227,30 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v7.0',
+    date: 'Dic 2026',
+    headline: 'Salto definitivo: 100 % SVG nativo, Estudio de Portada y PNG con Elo',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Adiós a Chart.js: gráficas 100 % SVG nativo', desc: 'Evolución del Rating con scrub táctil y vibración háptica, Corporaciones de TFM y Modos de Victoria migrados a SVG/CSS propio.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Ritmo Mensual interactivo (6M / 12M)', desc: 'Alterna entre 6 y 12 meses y toca cualquier barra para ver partidas, horas en mesa, juego más jugado y líder del mes.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Polvo en la Estantería v7.0', desc: 'Barra visual de antigüedad, etiquetas de temperatura (Pide mesa, Olvidado) y acceso rápido a Reglas en juegos sin estrenar.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Ludoteca Editorial y Estudio de Portada', desc: 'Portadas despejadas (Editar/Eliminar pasan a la Ficha del Juego) y vista previa en vivo al crear o editar juegos.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Tarjetas PNG v7.0 con Elo, Velada y desglose', desc: 'Las tarjetas compartibles muestran ahora deltas de Elo (+pts / −pts), cabecera de Velada y desglose por categorías.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Centro de Control en Sincronización y Perfiles v7.0', desc: 'Cabecera Bento con estado en vivo y lista de perfiles enriquecida con nota Elo y racha activa.' },
+    ],
+  },
+  {
+    version: 'v6.2',
+    date: 'Dic 2026',
+    headline: 'Hoja Editorial de Reglas, Calculadoras en 2 Zonas sin saltos, Favoritos Dorados y PNG v6',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Hoja editorial de Reglas, Setup y Desempates', desc: 'Cada sección (Setup, Turno, Puntuación, Fin) se muestra ahora con icono y color propio, pasos numerados en círculos y una franja dorada dedicada al Desempate al pie.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Calculadoras en 2 zonas y cero saltos de scroll en toda la app', desc: 'La barra de jugadores queda fija fuera del scroll sin rebotes en iOS Safari, y los modales conservan automáticamente tu posición de scroll al pulsar botones, cambiar de perfil o valorar.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Favoritos dorados y chips unificados en Ludoteca y Registrar', desc: 'Pin dorado anclado al icono del juego, tinte cálido en favoritos, filtro ★ ámbar-oro y perfiles con su color propio también en Ludoteca, Reglas y Valoraciones.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Tarjetas PNG con el nuevo emblema Meeple', desc: 'Las tarjetas compartibles de partida y resumen sustituyen el antiguo hexágono por el nuevo isotipo Meeple Marfil-Oro.' },
+    ],
+  },
   {
     version: 'v6.1',
     date: 'Dic 2026',
@@ -1701,9 +1724,36 @@ function openSyncSettingsModal() {
     </div>
   ` : '';
 
-  const banner = (syncState.connected
-    ? `<div class="p-3 rounded-2xl bg-emeraldBrand/12 border border-emeraldBrand/25 text-emeraldBrand dark:text-emerald-300 text-xs font-semibold mb-3">Conectado a Google Sheets${currentPin ? ' con PIN de seguridad' : ''}. Tus partidas y ediciones se sincronizan automáticamente.</div>`
-    : `<div class="p-3 rounded-2xl bg-amber-500/12 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-semibold mb-3">Modo local activo. Tus partidas se guardan en este dispositivo y se subirán solas al conectar.${syncState.errorMessage ? `<div class="mt-1 font-normal opacity-85">${esc(syncState.errorMessage)}</div>` : ''}</div>`) + pendingBlock;
+  const lastSyncTxt = syncState.lastSyncedAt
+    ? new Date(syncState.lastSyncedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+    : 'Sin sincronizar';
+  const banner = `
+    <div class="trophy-hall-hero cover-sheen rounded-[22px] p-4 text-white mb-3.5">
+      <div class="flex items-center justify-between gap-2 relative z-10">
+        <div class="min-w-0">
+          <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase tracking-wider ${
+            syncState.connected
+              ? 'bg-emerald-400/20 border border-emerald-300/35 text-emerald-200'
+              : 'bg-amber-400/20 border border-amber-300/35 text-amber-200'
+          }">
+            <span class="w-1.5 h-1.5 rounded-full ${syncState.connected ? 'bg-emerald-300' : 'bg-amber-300'}"></span>
+            <span>${syncState.connected ? 'Sheets conectado' : 'Modo local'}</span>
+          </div>
+          <div class="font-display text-sm font-extrabold mt-1.5 truncate">
+            ${syncState.connected ? `Sincronización activa${currentPin ? ' · PIN' : ''}` : 'Guardado en este dispositivo'}
+          </div>
+          <div class="text-[10.5px] text-white/65 mt-0.5 tabular-nums">
+            ${matchHistory.length} partidas · ${games.length} juegos · Últ. sync: ${esc(lastSyncTxt)}
+          </div>
+        </div>
+        <div class="hero-stat-plaque is-gold shrink-0">
+          <div class="font-display text-base font-extrabold text-amber-300 leading-none">${esc(APP_VERSION)}</div>
+          <div class="text-[8.5px] font-bold uppercase tracking-wider text-white/65 mt-1">PWA</div>
+        </div>
+      </div>
+      ${!syncState.connected && syncState.errorMessage ? `<div class="mt-2.5 pt-2 border-t border-white/10 text-[10.5px] text-amber-200/90 relative z-10">${esc(syncState.errorMessage)}</div>` : ''}
+    </div>
+  ` + pendingBlock;
 
   const bodyHtml = `
     ${banner}

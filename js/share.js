@@ -22,32 +22,25 @@ function canvasTruncateText(ctx, text, maxW) {
 
 function canvasDrawBrandHex(ctx, cx, cy, r) {
   ctx.save();
-  ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const a = (Math.PI / 3) * i - Math.PI / 2;
-    const x = cx + r * Math.cos(a);
-    const y = cy + r * Math.sin(a);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
-  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  const box = r * 2.1;
+  canvasRoundRect(ctx, cx - box / 2, cy - box / 2, box, box, box * 0.32);
+  ctx.fillStyle = 'rgba(11, 30, 23, 0.85)';
   ctx.fill();
-  ctx.lineWidth = 2.4;
-  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
   ctx.stroke();
 
-  const dots = [
-    { dx: -r * 0.28, dy: -r * 0.16, c: '#FBBF24' },
-    { dx: r * 0.28, dy: -r * 0.16, c: '#34D399' },
-    { dx: 0, dy: r * 0.30, c: '#FB7185' },
-  ];
-  dots.forEach((d) => {
-    ctx.beginPath();
-    ctx.arc(cx + d.dx, cy + d.dy, r * 0.17, 0, Math.PI * 2);
-    ctx.fillStyle = d.c;
-    ctx.fill();
-  });
+  if (typeof Path2D !== 'undefined' && typeof BRAND_MEEPLE_PATH === 'string') {
+    const sc = (box * 0.72) / 36;
+    ctx.translate(cx - 18 * sc, cy - 18 * sc);
+    ctx.scale(sc, sc);
+    const grad = ctx.createLinearGradient(5, 3, 31, 34);
+    grad.addColorStop(0, '#FFFDF6');
+    grad.addColorStop(0.46, '#F9E5B4');
+    grad.addColorStop(1, '#CE861B');
+    ctx.fillStyle = grad;
+    ctx.fill(new Path2D(BRAND_MEEPLE_PATH));
+  }
   ctx.restore();
 }
 
@@ -77,8 +70,28 @@ function buildMatchCardCanvas(match, iconImg = null) {
   const g = getGameById(match.gameId);
   const players = (match.players || []).slice(0, 8);
   const hasNote = Boolean((match.notes || '').trim());
+  const veladaName = String(match.meta?.veladaName || '').trim();
+  const ratingMap = (typeof computeRatingSystem === 'function' && getMatchScoringType(match) !== 'coop')
+    ? (computeRatingSystem(matchHistory, { includeTimeline: false, includeByMatch: true, maxHistory: 0 }).byMatch?.[match.id] || null)
+    : null;
+  const winnerBd = (() => {
+    if (!Array.isArray(match.meta?.breakdown) || match.meta.breakdown.length === 0) return null;
+    const winPl = players.find((p) => p.winner) || players[0];
+    const found = match.meta.breakdown.find((b) => normName(b.jugador) === normName(winPl?.name)) || match.meta.breakdown[0];
+    if (!found) return null;
+    const items = Array.isArray(found.items) && found.items.length > 0
+      ? found.items
+      : [
+          { l: 'Árb', v: found.arboles ?? 0 }, { l: 'Mont', v: found.montanas ?? 0 },
+          { l: 'Camp', v: found.campos ?? 0 }, { l: 'Edif', v: found.edificios ?? 0 },
+          { l: 'Agua', v: found.agua ?? 0 },   { l: 'Anim', v: found.animales ?? 0 },
+          ...(found.espiritu ? [{ l: 'Esp', v: found.espiritu }] : []),
+        ];
+    const clean = items.filter((it) => Number(it.v) !== 0).slice(0, 6);
+    return clean.length > 0 ? { player: found.jugador || winPl?.name || '', items: clean } : null;
+  })();
   const W = 1080;
-  const H = 560 + players.length * 98 + (hasNote ? 128 : 0) + 110;
+  const H = 560 + players.length * 98 + (winnerBd ? 96 : 0) + (hasNote ? 128 : 0) + 110;
 
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -153,10 +166,10 @@ function buildMatchCardCanvas(match, iconImg = null) {
   ctx.lineWidth = 1.6;
   ctx.stroke();
 
-  // Etiqueta superior + Fecha/Duración
+  // Etiqueta superior (incluye Velada si aplica) + Fecha/Duración
   ctx.font = '800 22px "Plus Jakarta Sans", Inter, sans-serif';
-  ctx.fillStyle = 'rgba(255,255,255,0.80)';
-  ctx.fillText('RESULTADO DE PARTIDA', 106, 120);
+  ctx.fillStyle = veladaName ? '#FDE68A' : 'rgba(255,255,255,0.80)';
+  ctx.fillText(veladaName ? `VELADA · ${veladaName.toUpperCase().slice(0, 26)}` : 'RESULTADO DE PARTIDA', 106, 120);
 
   const metaRight = `${formatDisplayDate(match.date, match.createdAtMs)}${match.duration ? `  ·  ${match.duration} min` : ''}`;
   ctx.font = '700 24px Inter, sans-serif';
@@ -251,16 +264,50 @@ function buildMatchCardCanvas(match, iconImg = null) {
     const label = p.tag ? `${p.name}  ·  ${p.tag}` : p.name;
     ctx.fillText(canvasTruncateText(ctx, label, W - 440), 210, curY + 51);
 
-    // Puntuación
-    if (p.score !== null && p.score !== undefined) {
+    // Puntuación + Delta Elo v7.0
+    const rEntry = ratingMap ? ratingMap[normName(p.name)] : null;
+    const hasScore = p.score !== null && p.score !== undefined;
+    let rightCursor = W - 104;
+    if (rEntry && rEntry.delta !== 0) {
+      const dTxt = rEntry.delta > 0 ? `+${rEntry.delta}` : `${rEntry.delta}`;
+      const isPos = rEntry.delta > 0;
+      canvasRoundRect(ctx, rightCursor - 76, curY + 22, 76, 38, 12);
+      ctx.fillStyle = isPos ? 'rgba(52,211,153,0.22)' : 'rgba(251,113,133,0.22)';
+      ctx.fill();
+      ctx.font = '800 22px "Plus Jakarta Sans", Inter, sans-serif';
+      ctx.fillStyle = isPos ? '#6EE7B7' : '#FDA4AF';
+      ctx.textAlign = 'center';
+      ctx.fillText(dTxt, rightCursor - 38, curY + 49);
+      ctx.textAlign = 'left';
+      rightCursor -= 92;
+    }
+    if (hasScore) {
       ctx.textAlign = 'right';
       ctx.font = '800 34px "Plus Jakarta Sans", Inter, sans-serif';
       ctx.fillStyle = p.winner ? '#6EE7B7' : 'rgba(255,255,255,0.88)';
-      ctx.fillText(`${p.score} pts`, W - 104, curY + 52);
+      ctx.fillText(`${p.score} pts`, rightCursor, curY + 52);
       ctx.textAlign = 'left';
     }
     curY += 98;
   });
+
+  // Desglose compacto de categorías del ganador (Harmonies / Wyrmspan / TFM)
+  if (winnerBd) {
+    curY += 6;
+    canvasRoundRect(ctx, 64, curY, W - 128, 76, 20);
+    ctx.fillStyle = 'rgba(255,255,255,0.055)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    const bdLine = winnerBd.items.map((it) => `${it.l}: ${it.v}`).join('   ·   ');
+    ctx.font = '700 22px Inter, sans-serif';
+    ctx.fillStyle = '#FDE68A';
+    ctx.textAlign = 'center';
+    ctx.fillText(canvasTruncateText(ctx, bdLine, W - 180), W / 2, curY + 46);
+    ctx.textAlign = 'left';
+    curY += 90;
+  }
 
   // Nota opcional
   if (hasNote) {

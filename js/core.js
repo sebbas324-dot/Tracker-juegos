@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v6.1';
+const APP_VERSION = 'v7.0';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -738,6 +738,10 @@ let uiState = {
   heatmapDetailExpanded: false,
   dustyTab: 'dusty', // 'dusty' | 'unplayed'
   dustyExpanded: false,
+  monthlyScope: '6m', // '6m' | '12m'
+  monthlySelectedKey: '',
+  ratingChartFocusKey: '',
+  ratingChartSelectedIdx: -1,
 };
 
 let tableToolsState = {
@@ -1944,7 +1948,12 @@ function openModal({ title, subtitle = '', bodyHtml, actions = [], onRestore = n
     backBtn.classList.toggle('hidden', modalNavStack.length === 0);
   }
 
-  document.getElementById('modal-title').textContent = title;
+  const titleEl = document.getElementById('modal-title');
+  const modalBodyEl = document.getElementById('modal-body');
+  const isSameModalUpdate = !wasClosed && titleEl && titleEl.textContent === title;
+  const prevModalScrollTop = isSameModalUpdate ? modalBodyEl.scrollTop : 0;
+
+  titleEl.textContent = title;
   const subEl = document.getElementById('modal-subtitle');
   if (subtitle) {
     subEl.textContent = subtitle;
@@ -1952,9 +1961,9 @@ function openModal({ title, subtitle = '', bodyHtml, actions = [], onRestore = n
   } else {
     subEl.classList.add('hidden');
   }
-  const modalBodyEl = document.getElementById('modal-body');
   modalBodyEl.onclick = null;
   modalBodyEl.innerHTML = bodyHtml;
+  modalBodyEl.scrollTop = isSameModalUpdate ? prevModalScrollTop : 0;
 
   const actionsEl = document.getElementById('modal-actions');
   actionsEl.innerHTML = '';
@@ -2770,10 +2779,16 @@ function openPlayerProfilesModal() {
           </button>
         </div>
 
-        ${list.length > 0 ? `
+        ${list.length > 0 ? (() => {
+          const rSys = typeof computeRatingSystem === 'function'
+            ? computeRatingSystem(matchHistory, { includeTimeline: false, includeByMatch: false, maxHistory: 0 })
+            : null;
+          return `
           <div class="space-y-2">
             ${list.map((p) => {
               const prof = getPlayerProfile(p.name);
+              const rSt = rSys?.byKey?.[p.key] || null;
+              const wr = p.plays > 0 ? Math.round((p.wins / p.plays) * 100) : 0;
               return `
                 <button type="button" data-pp="edit-player" data-key="${esc(p.key)}"
                   class="btn-tap w-full p-3 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 hover:border-emeraldBrand flex items-center justify-between gap-3 text-left">
@@ -2782,16 +2797,22 @@ function openPlayerProfilesModal() {
                       ${esc(prof.initials)}
                     </span>
                     <div class="min-w-0">
-                      <div class="text-sm font-extrabold text-ink dark:text-white truncate">${esc(p.name)}</div>
-                      <div class="text-[11px] text-inkMuted dark:text-white/55 tabular-nums">${p.wins}V / ${p.plays}P · Toca para color, iniciales o fusionar</div>
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="text-sm font-extrabold text-ink dark:text-white truncate">${esc(p.name)}</span>
+                        ${rSt && rSt.currentStreak >= 2 ? renderStreakPillHtml(rSt.currentStreak) : ''}
+                      </div>
+                      <div class="text-[11px] text-inkMuted dark:text-white/55 tabular-nums">${p.wins}V / ${p.plays}P${p.plays > 0 ? ` (${wr}%)` : ''} · Color, iniciales y fusión</div>
                     </div>
                   </div>
-                  <svg class="w-4 h-4 text-inkMuted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
+                  <div class="flex items-center gap-2 shrink-0">
+                    ${rSt ? `<span class="px-2 py-0.5 rounded-lg bg-amber-500/14 text-amber-800 dark:text-amber-300 text-xs font-extrabold tabular-nums">${rSt.note}</span>` : ''}
+                    <svg class="w-4 h-4 text-inkMuted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
+                  </div>
                 </button>
               `;
             }).join('')}
-          </div>
-        ` : `
+          </div>`;
+        })() : `
           <div class="p-6 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-dashed border-[#DFD8CB] dark:border-white/15 text-center text-xs text-inkMuted dark:text-white/55">
             Añade tus jugadores habituales arriba o registra tu primera partida para personalizar colores e iniciales.
           </div>

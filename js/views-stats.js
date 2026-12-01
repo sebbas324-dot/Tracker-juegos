@@ -817,7 +817,7 @@ function buildShelfDustInnerHtml() {
       </div>
     </div>
 
-    <div class="hairline-list stagger-list">
+    <div class="space-y-2 stagger-list">
       ${dustyRows.map((item) => {
         const avgInfo = getGameAverageRating(item.game);
         const avgLabel = avgInfo.count > 0 ? formatAverageRating(avgInfo.avg) : '';
@@ -833,32 +833,55 @@ function buildShelfDustInnerHtml() {
           ? (avgInfo.avg >= 4.0 || gFavAny ? 'is-warm' : 'is-mild')
           : item.days === 0
             ? 'is-fresh'
-            : item.days < 7
+            : item.days < 14
               ? 'is-mild'
-              : item.days < 30
+              : item.days < 45
                 ? 'is-warm'
                 : 'is-hot';
-        const pillText = item.days === null
-          ? (avgLabel ? `★ ${avgLabel}${avgInfo.count > 1 ? ` (${avgInfo.count})` : ''} · Estrenar` : 'Sin notas · Estrenar')
-          : formatDustyLabel(item.days);
+        const tempLabel = item.days === null
+          ? (avgLabel ? `★ ${avgLabel}${avgInfo.count > 1 ? ` (${avgInfo.count})` : ''}` : 'Sin estrenar')
+          : `${formatDustyLabel(item.days)}${item.days >= 45 ? ' · Olvidado' : item.days >= 14 ? ' · Pide mesa' : ''}`;
+        const maxDaysRef = Math.max(30, dustyData.played[0]?.days || 30);
+        const dustPct = item.days === null ? 0 : Math.max(6, Math.min(100, Math.round((item.days / maxDaysRef) * 100)));
+        const barCol = pillTone === 'is-hot' ? '#D04E36' : pillTone === 'is-warm' ? '#D97706' : pillTone === 'is-fresh' ? '#227554' : '#64748B';
+
         return `
-        <div class="hairline-row flex items-center justify-between gap-2.5">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background:${item.game.color}18; color:${item.game.color}; box-shadow: inset 0 0 0 1px ${item.game.color}24;">
-              ${gameIconSvg(item.game.icon, 'w-4 h-4')}
-            </span>
-            <div class="min-w-0">
-              <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(getCompactGameName(item.game))}</div>
-              <div class="mt-0.5 flex items-center gap-1.5 flex-wrap tabular-nums">
-                <span class="dust-pill ${pillTone}" ${raterDetails ? `title="Media del grupo: ${esc(raterDetails)}"` : ''}>${esc(pillText)}</span>
-                ${item.days !== null ? `<span class="text-[10.5px] font-semibold text-inkMuted dark:text-white/50">${item.plays} ${item.plays === 1 ? 'partida' : 'partidas'}</span>` : ''}
+        <div class="dust-row-v7">
+          <div class="flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background:${item.game.color}18; color:${item.game.color}; box-shadow: inset 0 0 0 1px ${item.game.color}26;">
+                ${gameIconSvg(item.game.icon, 'w-4 h-4')}
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(getCompactGameName(item.game))}</span>
+                  ${gFavAny ? `<span class="text-[10px] text-goldBrand shrink-0">★</span>` : ''}
+                </div>
+                <div class="mt-0.5 flex items-center gap-1.5 flex-wrap tabular-nums">
+                  <span class="dust-pill ${pillTone}" ${raterDetails ? `title="Media del grupo: ${esc(raterDetails)}"` : ''}>${esc(tempLabel)}</span>
+                  ${item.days !== null ? `<span class="text-[10px] font-semibold text-inkMuted dark:text-white/50">${item.plays}p</span>` : ''}
+                </div>
               </div>
             </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${item.days === null ? `
+                <button type="button" data-action="open-game-sheet" data-game-id="${esc(item.game.id)}"
+                  class="btn-tap w-8 h-8 rounded-xl bg-white dark:bg-surfaceDark border border-black/[0.07] dark:border-white/10 text-inkMuted dark:text-white/70 inline-flex items-center justify-center"
+                  title="Ver reglas rápidas" aria-label="Reglas">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                </button>
+              ` : ''}
+              <button type="button" data-action="quick-log-game" data-game-id="${esc(item.game.id)}"
+                class="btn-tap px-2.5 h-8 rounded-xl bg-emeraldBrand/12 hover:bg-emeraldBrand/18 text-[11px] font-extrabold text-emeraldBrand dark:text-emerald-300">
+                Sacar →
+              </button>
+            </div>
           </div>
-          <button type="button" data-action="quick-log-game" data-game-id="${esc(item.game.id)}"
-            class="btn-tap shrink-0 px-2.5 py-1.5 rounded-xl bg-canvas dark:bg-surfaceDarkAlt text-[11px] font-extrabold text-emeraldBrand dark:text-emerald-400">
-            Sacar →
-          </button>
+          ${item.days !== null ? `
+            <div class="dust-age-track mt-2">
+              <div class="h-full rounded-full transition-all duration-500" style="width:${dustPct}%; background:${barCol};"></div>
+            </div>
+          ` : ''}
         </div>
       `;
       }).join('')}
@@ -3894,22 +3917,19 @@ function renderStatsTab() {
       ` : '');
 
     const evolutionCardHtml = viewRating.timeline.length >= 2 ? `
-      <div class="card-pro rounded-[24px] p-5 anim-in">
-        <div class="flex items-center justify-between gap-2 mb-3">
+      <div class="card-pro pts-editorial-card rounded-[24px] p-4 sm:p-5 anim-in space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 class="font-display text-sm font-extrabold text-ink dark:text-white">
+            <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">
               ${isSeasonalView ? `Evolución · ${esc(activeSeasonObj.label)}` : 'Evolución del Rating'}
             </h3>
-            <p class="text-[11px] text-inkMuted dark:text-white/55">
-              ${isSeasonalView && activeSeasonObj.hasPriorSeason
-                ? 'Trayectoria desde el Soft Reset 50 % (línea punteada en 5.0)'
-                : 'Trayectoria en escala 0.0 – 10.0 (línea punteada en 5.0)'}
+            <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">
+              Desliza sobre la gráfica · toca un jugador para aislar
             </p>
           </div>
+          <span class="px-2 py-0.5 rounded-lg bg-amber-500/12 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold tabular-nums shrink-0">0–10</span>
         </div>
-        <div class="h-[230px] relative">
-          <canvas id="chart-rating-evolution"></canvas>
-        </div>
+        <div id="rating-evo-svg-slot"></div>
       </div>
     ` : '';
 
@@ -4301,14 +4321,7 @@ function renderStatsTab() {
     </div>
   ` : '';
 
-  const extraChartCardHtml = extraChartConfig ? `
-    <div class="card-pro rounded-[24px] p-5 anim-in">
-      <h3 class="font-display text-sm font-extrabold text-ink dark:text-white mb-3">${esc(extraChartConfig.title)}</h3>
-      <div class="relative w-full h-[210px]">
-        <canvas id="chart-game-extra"></canvas>
-      </div>
-    </div>
-  ` : '';
+  const extraChartCardHtml = extraChartConfig ? buildExtraStatsNativeHtml(extraChartConfig) : '';
 
   // Rango de Mesa / Nivel de Jugón (solo cuando vemos toda la ludoteca)
   const gamerRankData = uiState.statsFilterGame === 'all' ? computeGamerRank(subset) : null;
@@ -4404,20 +4417,8 @@ function renderStatsTab() {
   ` : '';
 
   const monthlyCardHtml = `
-    <div class="card-pro rounded-[24px] p-5 anim-in">
-      <h3 class="font-display text-sm font-extrabold text-ink dark:text-white mb-4">Ritmo mensual (últimos 6 meses)</h3>
-      <div class="grid grid-cols-6 gap-2 items-end h-28 pt-2">
-        ${months.map((mo) => {
-          const hPct = mo.count > 0 ? Math.max(14, Math.round((mo.count / maxMonth) * 100)) : 6;
-          return `
-            <div class="flex flex-col items-center gap-1.5 h-full justify-end">
-              <span class="text-[10px] font-extrabold tabular-nums ${mo.count > 0 ? 'text-ink dark:text-white' : 'text-inkMuted/50'}">${mo.count}</span>
-              <div class="w-full max-w-[34px] rounded-t-xl transition-all ${mo.count > 0 ? 'bg-gradient-to-t from-pine to-emeraldBrand dark:from-emeraldBrand dark:to-emerald-400' : 'bg-black/6 dark:bg-white/10'}" style="height:${hPct}%"></div>
-              <span class="text-[10px] font-bold uppercase text-inkMuted dark:text-white/55">${mo.label}</span>
-            </div>
-          `;
-        }).join('')}
-      </div>
+    <div id="stats-monthly-card" class="card-pro rounded-[24px] p-4 sm:p-5 anim-in space-y-3.5">
+      ${buildMonthlyRhythmInnerHtml(subset)}
     </div>
   `;
 
@@ -4908,87 +4909,195 @@ function renderStatsTab() {
   attachHeatmapSwipe();
   attachPointsCardSwipe();
 
-  // Montar gráficas auxiliares de Chart.js (solo gráfica extra por juego si aplica)
-  mountStatsCharts({ extraChartConfig });
+  // Todas las gráficas son 100% SVG/CSS nativo (cero Chart.js)
 
 }
 
-function mountStatsCharts({ extraChartConfig }) {
-  if (typeof Chart === 'undefined') return;
-  const extraCanvas = document.getElementById('chart-game-extra');
-  if (!extraCanvas || !extraChartConfig) return;
-
-  const isDark = document.documentElement.classList.contains('dark');
-  const textColor = isDark ? 'rgba(242, 239, 233, 0.78)' : '#6A655C';
-  const gridColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(20, 38, 32, 0.07)';
-  const tooltipBg = isDark ? '#0D1311' : '#142620';
-
-  const commonTooltip = {
-    backgroundColor: tooltipBg,
-    titleColor: '#FFFFFF',
-    bodyColor: '#F6F3EC',
-    borderColor: 'rgba(255,255,255,0.12)',
-    borderWidth: 1,
-    padding: 10,
-    cornerRadius: 12,
-    titleFont: { family: 'Plus Jakarta Sans, sans-serif', weight: '700', size: 12 },
-    bodyFont: { family: 'Inter, sans-serif', size: 12 },
-  };
-
-  if (extraChartConfig.type === 'win_modes' || extraChartConfig.type === 'splendor' || extraChartConfig.type === 'lotr_duel') {
-    const activeExtraSlices = extraChartConfig.values.filter((v) => v > 0).length;
-    const ch = new Chart(extraCanvas, {
-      type: 'doughnut',
-      data: {
-        labels: extraChartConfig.labels,
-        datasets: [{
-          data: extraChartConfig.values,
-          backgroundColor: extraChartConfig.colors,
-          borderColor: 'transparent',
-          borderWidth: 0,
-          hoverBorderWidth: 0,
-          spacing: 0,
-          hoverOffset: activeExtraSlices > 1 ? 4 : 0,
-        }],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: '58%',
-        plugins: {
-          legend: {
-            position: 'bottom',
-            labels: { color: textColor, usePointStyle: true, padding: 14, font: { size: 11, weight: '600' } },
-          },
-          tooltip: commonTooltip,
-        },
-      },
-    });
-    activeChartInstances.push(ch);
-  } else if (extraChartConfig.type === 'tfm') {
-    const ch = new Chart(extraCanvas, {
-      type: 'bar',
-      data: {
-        labels: extraChartConfig.labels,
-        datasets: [
-          { label: 'Victorias', data: extraChartConfig.wins, backgroundColor: '#C84B31', borderRadius: 6, barThickness: 16 },
-          { label: 'Otras', data: extraChartConfig.losses, backgroundColor: isDark ? 'rgba(255,255,255,0.16)' : '#E5DEC9', borderRadius: 6, barThickness: 16 },
-        ],
-      },
-      options: {
-        indexAxis: 'y',
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { position: 'bottom', labels: { color: textColor, usePointStyle: true, font: { size: 11, weight: '600' } } },
-          tooltip: commonTooltip,
-        },
-        scales: {
-          x: { stacked: true, beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, precision: 0 } },
-          y: { stacked: true, grid: { display: false }, ticks: { color: textColor, font: { size: 11, weight: '700' } } },
-        },
-      },
-    });
-    activeChartInstances.push(ch);
+function buildExtraStatsNativeHtml(cfg) {
+  if (!cfg) return '';
+  if (cfg.type === 'tfm') {
+    const maxTot = Math.max(1, ...cfg.labels.map((_, i) => (cfg.wins[i] || 0) + (cfg.losses[i] || 0)));
+    return `
+      <div class="card-pro rounded-[24px] p-4 sm:p-5 anim-in space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-display text-sm font-extrabold text-ink dark:text-white">${esc(cfg.title)}</h3>
+          <span class="text-[10.5px] font-bold text-inkMuted dark:text-white/50">Victorias / Partidas</span>
+        </div>
+        <div class="space-y-2.5">
+          ${cfg.labels.map((lbl, i) => {
+            const w = cfg.wins[i] || 0;
+            const l = cfg.losses[i] || 0;
+            const tot = w + l;
+            const totPct = Math.max(8, Math.round((tot / maxTot) * 100));
+            const winShare = tot > 0 ? Math.round((w / tot) * 100) : 0;
+            return `
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span class="font-extrabold text-ink dark:text-white truncate">${esc(lbl)}</span>
+                  <span class="text-[11px] font-extrabold tabular-nums shrink-0">
+                    <span class="text-[#C84B31] dark:text-orange-300">${w}V</span>
+                    <span class="text-inkMuted dark:text-white/50"> / ${tot}P (${winShare}%)</span>
+                  </span>
+                </div>
+                <div class="h-2.5 w-full rounded-full bg-black/[0.06] dark:bg-white/10 overflow-hidden">
+                  <div class="h-full rounded-full flex overflow-hidden" style="width:${totPct}%;">
+                    <div class="h-full bg-[#C84B31]" style="width:${winShare}%;"></div>
+                    <div class="h-full bg-black/15 dark:bg-white/20 flex-1"></div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
   }
+
+  const total = (cfg.values || []).reduce((a, b) => a + (Number(b) || 0), 0) || 1;
+  return `
+    <div class="card-pro rounded-[24px] p-4 sm:p-5 anim-in space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="font-display text-sm font-extrabold text-ink dark:text-white">${esc(cfg.title)}</h3>
+        <span class="text-[10.5px] font-bold text-inkMuted dark:text-white/50 tabular-nums">${total}p</span>
+      </div>
+      <div class="h-3 w-full rounded-full overflow-hidden flex gap-0.5 bg-black/[0.05] dark:bg-white/10">
+        ${cfg.labels.map((lbl, i) => {
+          const v = Number(cfg.values[i]) || 0;
+          const pct = Math.max(4, Math.round((v / total) * 100));
+          return `<div class="h-full" style="width:${pct}%; background:${cfg.colors[i] || '#227554'};" title="${esc(lbl)}: ${v}"></div>`;
+        }).join('')}
+      </div>
+      <div class="space-y-2">
+        ${cfg.labels.map((lbl, i) => {
+          const v = Number(cfg.values[i]) || 0;
+          const pct = Math.round((v / total) * 100);
+          const col = cfg.colors[i] || '#227554';
+          return `
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${col};"></span>
+                <span class="font-bold text-ink dark:text-white truncate">${esc(lbl)}</span>
+              </div>
+              <span class="font-extrabold tabular-nums shrink-0" style="color:${col};">${v} <span class="text-inkMuted dark:text-white/50 font-semibold">(${pct}%)</span></span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function buildMonthlyRhythmInnerHtml(subset) {
+  const is12m = uiState.monthlyScope === '12m';
+  const countMonths = is12m ? 12 : 6;
+  const now = new Date();
+  const buckets = [];
+  for (let i = countMonths - 1; i >= 0; i--) {
+    const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+    const label = dt.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '');
+    const fullLabel = dt.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+    buckets.push({
+      key,
+      label: is12m ? label.slice(0, 1).toUpperCase() : (label.charAt(0).toUpperCase() + label.slice(1)),
+      fullLabel: fullLabel.charAt(0).toUpperCase() + fullLabel.slice(1),
+      matches: [],
+      mins: 0,
+    });
+  }
+  (subset || []).forEach((m) => {
+    const k = String(m.date || '').slice(0, 7);
+    const found = buckets.find((x) => x.key === k);
+    if (found) {
+      found.matches.push(m);
+      found.mins += Number(m.duration) || 0;
+    }
+  });
+  const maxVal = Math.max(1, ...buckets.map((b) => b.matches.length));
+  const totalRangePlays = buckets.reduce((s, b) => s + b.matches.length, 0);
+  const selBucket = uiState.monthlySelectedKey
+    ? buckets.find((b) => b.key === uiState.monthlySelectedKey) || null
+    : null;
+
+  let detailHtml = '';
+  if (selBucket) {
+    const gCounts = {};
+    const pWins = {};
+    selBucket.matches.forEach((m) => {
+      gCounts[m.gameId] = (gCounts[m.gameId] || 0) + 1;
+      if (getMatchScoringType(m) !== 'coop') {
+        (m.players || []).forEach((p) => {
+          if (p.winner && p.name) pWins[p.name] = (pWins[p.name] || 0) + 1;
+        });
+      }
+    });
+    const topGameId = Object.entries(gCounts).sort((a, b) => b[1] - a[1])[0]?.[0];
+    const topGame = topGameId ? getGameById(topGameId) : null;
+    const topWinner = Object.entries(pWins).sort((a, b) => b[1] - a[1])[0];
+    const hrs = (selBucket.mins / 60).toFixed(1);
+    detailHtml = `
+      <div class="monthly-detail-box anim-in">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-display text-xs font-extrabold text-ink dark:text-white">${esc(selBucket.fullLabel)}</span>
+          <span class="px-2 py-0.5 rounded-lg bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[10.5px] font-extrabold tabular-nums">
+            ${selBucket.matches.length}p${selBucket.mins > 0 ? ` · ${hrs}h` : ''}
+          </span>
+        </div>
+        ${selBucket.matches.length > 0 ? `
+          <div class="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-inkMuted dark:text-white/65">
+            ${topGame ? `<span class="inline-flex items-center gap-1 font-bold text-ink dark:text-white"><span class="w-2 h-2 rounded-full" style="background:${topGame.color};"></span>Top: ${esc(getCompactGameName(topGame))} (${gCounts[topGameId]})</span>` : ''}
+            ${topWinner ? `<span>· Líder: <strong class="text-goldBrand dark:text-amber-300">${esc(topWinner[0])} (${topWinner[1]}V)</strong></span>` : ''}
+          </div>
+        ` : `<div class="mt-1 text-[11px] text-inkMuted dark:text-white/50">Sin partidas registradas este mes</div>`}
+      </div>
+    `;
+  }
+
+  return `
+    <div class="flex items-center justify-between gap-2">
+      <div>
+        <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">Ritmo mensual</h3>
+        <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5 tabular-nums">${totalRangePlays} partidas · toca un mes para ver detalle</p>
+      </div>
+      <div class="seg-control bg-canvas dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 shrink-0" data-seg-id="monthly-scope">
+        <span class="seg-thumb seg-thumb-pine"></span>
+        <button type="button" data-action="set-monthly-scope" data-val="6m" data-seg-active="${!is12m ? 'true' : 'false'}"
+          class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold ${!is12m ? 'text-white' : 'text-inkMuted dark:text-white/65'}">6M</button>
+        <button type="button" data-action="set-monthly-scope" data-val="12m" data-seg-active="${is12m ? 'true' : 'false'}"
+          class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold ${is12m ? 'text-white' : 'text-inkMuted dark:text-white/65'}">12M</button>
+      </div>
+    </div>
+
+    <div class="grid ${is12m ? 'grid-cols-12 gap-1' : 'grid-cols-6 gap-2'} items-end h-32 pt-2">
+      ${buckets.map((mo) => {
+        const cnt = mo.matches.length;
+        const hPct = cnt > 0 ? Math.max(14, Math.round((cnt / maxVal) * 100)) : 6;
+        const isSel = uiState.monthlySelectedKey === mo.key;
+        const isPeak = cnt > 0 && cnt === maxVal;
+        return `
+          <button type="button" data-action="select-monthly-bar" data-key="${esc(mo.key)}"
+            class="btn-tap flex flex-col items-center gap-1.5 h-full justify-end group">
+            <span class="text-[10px] font-extrabold tabular-nums ${isSel ? 'text-goldBrand dark:text-amber-300' : (cnt > 0 ? 'text-ink dark:text-white' : 'text-inkMuted/40')}">${cnt > 0 ? cnt : ''}</span>
+            <div class="w-full ${is12m ? 'max-w-[18px]' : 'max-w-[34px]'} rounded-t-xl transition-all ${
+              isSel
+                ? 'bg-gradient-to-t from-amber-600 to-amber-300 shadow-sm'
+                : cnt > 0
+                  ? (isPeak ? 'bg-gradient-to-t from-pine to-emerald-400' : 'bg-gradient-to-t from-pine to-emeraldBrand dark:from-emeraldBrand dark:to-emerald-400')
+                  : 'bg-black/6 dark:bg-white/10'
+            }" style="height:${hPct}%"></div>
+            <span class="text-[9.5px] font-bold uppercase ${isSel ? 'text-amber-700 dark:text-amber-300' : 'text-inkMuted dark:text-white/55'}">${esc(mo.label)}</span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+
+    ${detailHtml}
+  `;
+}
+
+function updateStatsMonthlyPartial() {
+  const card = document.getElementById('stats-monthly-card');
+  if (!card) { renderStatsTab(); return; }
+  card.innerHTML = buildMonthlyRhythmInnerHtml(getCurrentStatsSubset());
+  requestAnimationFrame(syncSegmentedControls);
 }

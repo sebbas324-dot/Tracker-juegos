@@ -834,25 +834,29 @@ function updateLogCarouselOnly() {
   }
   carouselEl.innerHTML = visible.length > 0 ? visible.map((g) => {
     const active = g.id === game.id;
+    const isFav = isGameFavoriteFor(g, activeShelfProf.key);
     const pCount = playCountsByGame[g.id] || 0;
     return `
       <button type="button" data-action="select-game" data-game-id="${esc(g.id)}" ${active ? 'data-active-game-pill="true"' : ''}
         class="btn-tap shrink-0 w-[110px] p-2.5 rounded-[20px] text-left transition-all flex flex-col justify-between gap-2.5 relative overflow-hidden ${
           active
             ? 'text-white cover-sheen carousel-pill-active'
-            : 'carousel-pill text-ink dark:text-white hover:border-black/15 dark:hover:border-white/20'
+            : `carousel-pill ${isFav ? 'is-fav' : ''} text-ink dark:text-white hover:border-black/15 dark:hover:border-white/20`
         }"
         style="${active
           ? `background: linear-gradient(145deg, ${g.color}, ${g.color2 || g.color}); --pill-accent: ${g.color};`
-          : `background-image: radial-gradient(circle at 12% 10%, ${g.color}12 0%, transparent 62%);`}"
+          : (isFav
+              ? `background-image: linear-gradient(155deg, rgba(251, 191, 36, 0.12) 0%, rgba(251, 191, 36, 0.02) 48%, transparent 100%), radial-gradient(circle at 12% 10%, ${g.color}14 0%, transparent 62%);`
+              : `background-image: radial-gradient(circle at 12% 10%, ${g.color}12 0%, transparent 62%);`)}"
       >
         ${active
           ? `<div class="cover-watermark">${gameIconSvg(g.icon, 'w-14 h-14')}</div>`
           : `<span class="carousel-pill-accent" style="background:${g.color};"></span>`}
         <div class="flex items-center justify-between gap-1 relative z-10">
-          <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${active ? 'bg-white/20 border border-white/20 text-white' : ''}"
+          <div class="relative w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${active ? 'bg-white/20 border border-white/20 text-white' : ''}"
             style="${!active ? `background:${g.color}16; color:${g.color}; box-shadow: inset 0 0 0 1px ${g.color}24;` : ''}">
             ${gameIconSvg(g.icon, 'w-4 h-4')}
+            ${isFav ? `<span class="fav-icon-pin ${active ? 'is-on-active' : ''}" title="Favorito (${esc(activeShelfProf.name)})" aria-label="Favorito">★</span>` : ''}
           </div>
           <div class="flex items-center gap-1 shrink-0">
             ${g.quickCalc ? `
@@ -862,7 +866,6 @@ function updateLogCarouselOnly() {
                 </svg>
               </span>
             ` : ''}
-            ${isGameFavoriteFor(g, activeShelfProf.key) ? `<span class="text-[11px] leading-none ${active ? 'text-amber-300' : 'text-goldBrand'}" title="Favorito (${esc(activeShelfProf.name)})">★</span>` : ''}
             ${pCount > 0 ? `
               <span class="text-[10px] font-extrabold tabular-nums px-1.5 py-0.5 rounded-md ${active ? 'bg-black/22 text-white' : 'bg-black/[0.045] dark:bg-white/[0.08] text-inkMuted dark:text-white/55'}">${pCount}</span>
             ` : ''}

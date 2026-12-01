@@ -1433,47 +1433,89 @@ function openSeasonsPalmaresModal(filterGameId = 'all') {
   };
 }
 
-function mountRankingChart(ratingData, highlightedKeys = null) {
-  if (typeof Chart === 'undefined') return;
-  const canvas = document.getElementById('chart-rating-evolution');
-  if (!canvas || !ratingData || ratingData.timeline.length < 2) return;
+let _latestRatingChartCtx = null;
 
+function buildRatingSvgSpline(pts) {
+  if (!Array.isArray(pts) || pts.length === 0) return '';
+  const f = (n) => Number(n).toFixed(2);
+  if (pts.length === 1) return `M${f(pts[0].x)},${f(pts[0].y)}`;
+  if (pts.length === 2) {
+    const dx = (pts[1].x - pts[0].x) / 2;
+    return `M${f(pts[0].x)},${f(pts[0].y)} C${f(pts[0].x + dx)},${f(pts[0].y)} ${f(pts[1].x - dx)},${f(pts[1].y)} ${f(pts[1].x)},${f(pts[1].y)}`;
+  }
+  const n = pts.length;
+  const d = [];
+  const m = new Array(n).fill(0);
+  for (let i = 0; i < n - 1; i++) {
+    const dx = Math.max(1e-3, pts[i + 1].x - pts[i].x);
+    d.push((pts[i + 1].y - pts[i].y) / dx);
+  }
+  m[0] = d[0];
+  m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    m[i] = (d[i - 1] * d[i] <= 0) ? 0 : (d[i - 1] + d[i]) / 2;
+  }
+  for (let i = 0; i < n - 1; i++) {
+    if (Math.abs(d[i]) < 1e-6) { m[i] = 0; m[i + 1] = 0; }
+    else {
+      const a = m[i] / d[i];
+      const b = m[i + 1] / d[i];
+      const h = Math.hypot(a, b);
+      if (h > 3) { m[i] = (3 / h) * a * d[i]; m[i + 1] = (3 / h) * b * d[i]; }
+    }
+  }
+  let path = `M${f(pts[0].x)},${f(pts[0].y)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const dx = (pts[i + 1].x - pts[i].x) / 3;
+    path += ` C${f(pts[i].x + dx)},${f(pts[i].y + m[i] * dx)} ${f(pts[i + 1].x - dx)},${f(pts[i + 1].y - m[i + 1] * dx)} ${f(pts[i + 1].x)},${f(pts[i + 1].y)}`;
+  }
+  return path;
+}
+
+function renderRatingEvolutionSvgHtml(ratingData, highlightedKeys = null) {
+  if (!ratingData || !Array.isArray(ratingData.timeline) || ratingData.timeline.length < 2) return '';
   const isDark = document.documentElement.classList.contains('dark');
-  const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(20,38,32,0.08)';
-  const tickColor = isDark ? 'rgba(242,239,233,0.65)' : '#6B665D';
-  const refColor = isDark ? 'rgba(251,191,36,0.34)' : 'rgba(180,83,9,0.28)';
+  const totalSteps = ratingData.timeline.length;
 
-  // Prioriza jugadores calibrados (3+P) y respeta cualquier jugador resaltado por filtro
-  const baseChartPool = ratingData.hasCalibrated
+  const basePool = ratingData.hasCalibrated
     ? ratingData.players.filter((p) => !p.isCalibrating || (highlightedKeys && highlightedKeys.has(p.key)))
     : [...ratingData.players];
-  let chartPlayers = [...baseChartPool];
-  chartPlayers.sort((a, b) => {
+  const chartPlayers = [...basePool].sort((a, b) => {
     const aIn = highlightedKeys && highlightedKeys.has(a.key) ? 1 : 0;
     const bIn = highlightedKeys && highlightedKeys.has(b.key) ? 1 : 0;
     const rA = a.rank ?? (900 - a.points / 100);
     const rB = b.rank ?? (900 - b.points / 100);
     return (bIn - aIn) || (rA - rB);
-  });
-  chartPlayers = chartPlayers.slice(0, 6);
+  }).slice(0, 6);
+  if (chartPlayers.length === 0) return '';
 
-  const labels = ['Inicio', ...ratingData.timeline.map((t, i) => `#${i + 1}`)];
+  const focusKey = uiState.ratingChartFocusKey && chartPlayers.some((p) => p.key === uiState.ratingChartFocusKey)
+    ? uiState.ratingChartFocusKey
+    : '';
+  const hasFocus = Boolean(focusKey);
+  const selIdx = (uiState.ratingChartSelectedIdx >= 0 && uiState.ratingChartSelectedIdx <= totalSteps)
+    ? uiState.ratingChartSelectedIdx
+    : totalSteps;
+
+  const W = 340;
+  const H = 178;
+  const xLeft = 28;
+  const xRight = W - 12;
+  const yTop = 18;
+  const yBottom = 148;
+  const plotH = yBottom - yTop;
+  const colXs = Array.from({ length: totalSteps + 1 }, (_, i) =>
+    xLeft + (i / Math.max(1, totalSteps)) * (xRight - xLeft)
+  );
+
   const allVals = [5.0];
-  const totalSteps = ratingData.timeline.length;
-  const leaderKey = chartPlayers[0]?.key || '';
-
-  const datasets = chartPlayers.map((pl) => {
-    const col = getPlayerColor(pl.name);
-    const isDimmed = highlightedKeys && highlightedKeys.size > 0 && !highlightedKeys.has(pl.key);
-    const isPrimary = !isDimmed && pl.key === leaderKey;
-
-    // Encuentra la primera partida donde debuta el jugador (arrancando desde su semilla real de temporada o 5.0)
+  const series = chartPlayers.map((pl) => {
     const firstStepIdx = ratingData.timeline.findIndex((step) => step.ratings[pl.key] !== undefined);
-    const series = new Array(totalSteps + 1).fill(null);
-    const seedNote = Number(((pl.startPoints ?? 500) / 100).toFixed(1));
+    const vals = new Array(totalSteps + 1).fill(null);
+    const seedNote = Number(((pl.startPoints ?? 500) / 100).toFixed(2));
     let lastVal = seedNote;
     if (firstStepIdx >= 0) {
-      series[firstStepIdx] = seedNote;
+      vals[firstStepIdx] = seedNote;
       allVals.push(seedNote);
       for (let i = firstStepIdx; i < totalSteps; i++) {
         const step = ratingData.timeline[i];
@@ -1481,144 +1523,270 @@ function mountRankingChart(ratingData, highlightedKeys = null) {
           lastVal = step.ratings[pl.key];
           allVals.push(lastVal);
         }
-        series[i + 1] = lastVal;
+        vals[i + 1] = lastVal;
       }
     }
-
-    const pointRadii = series.map((val, idx) => {
-      if (val === null) return 0;
-      if (idx === totalSteps) return isDimmed ? 3.5 : 5.5;
-      if (idx === firstStepIdx) return 2.4;
-      const stepDelta = ratingData.timeline[idx - 1]?.deltas?.[pl.key];
-      return stepDelta !== undefined ? (totalSteps > 35 ? 0 : (totalSteps > 18 ? 1.4 : 2.2)) : 0;
-    });
-
-    return {
-      label: pl.name,
-      playerKey: pl.key,
-      data: series,
-      borderColor: isDimmed ? (col + '55') : col,
-      backgroundColor: isPrimary
-        ? (ctx) => {
-            const chartArea = ctx.chart.chartArea;
-            if (!chartArea) return col + '22';
-            const g = ctx.chart.ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-            g.addColorStop(0, col + (isDark ? '38' : '2A'));
-            g.addColorStop(1, col + '00');
-            return g;
-          }
-        : col,
-      fill: isPrimary,
-      borderWidth: isDimmed ? 1.7 : (isPrimary ? 3 : 2.4),
-      tension: 0.34,
-      spanGaps: false,
-      pointRadius: pointRadii,
-      pointHoverRadius: 6,
-      pointBackgroundColor: col,
-      pointBorderColor: isDark ? '#111A17' : '#FFFFFF',
-      pointBorderWidth: 1.8,
-    };
+    const rawColor = getPlayerColor(pl.name);
+    const plotColor = isDark ? getPlayerColorOnDark(pl.name) : rawColor;
+    return { pl, key: pl.key, name: pl.name, rawColor, plotColor, vals, firstStepIdx };
   });
 
-  const minVal = Math.max(0, Math.floor((Math.min(...allVals) - 0.35) * 2) / 2);
-  const maxVal = Math.min(10, Math.ceil((Math.max(...allVals) + 0.35) * 2) / 2);
+  const minVal = Math.max(0, Math.floor((Math.min(...allVals) - 0.3) * 2) / 2);
+  const maxVal = Math.min(10, Math.ceil((Math.max(...allVals) + 0.3) * 2) / 2);
+  const valSpan = Math.max(0.5, maxVal - minVal);
+  const valToY = (v) => yBottom - ((v - minVal) / valSpan) * plotH;
 
-  // Línea de referencia horizontal limpia en 5.0 (Base neutra) con etiqueta discreta
-  const baseLinePlugin = {
-    id: 'ratingBaseFiveLine',
-    beforeDatasetsDraw(chart) {
-      const yScale = chart.scales.y;
-      const area = chart.chartArea;
-      if (!yScale || !area) return;
-      const yPos = yScale.getPixelForValue(5.0);
-      if (yPos < area.top || yPos > area.bottom) return;
-      const ctx = chart.ctx;
-      ctx.save();
-      ctx.beginPath();
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = refColor;
-      ctx.lineWidth = 1.25;
-      ctx.moveTo(area.left, yPos);
-      ctx.lineTo(area.right, yPos);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.font = '700 9.5px Inter, system-ui, sans-serif';
-      ctx.fillStyle = refColor;
-      ctx.textAlign = 'right';
-      ctx.fillText('BASE 5.0', area.right - 2, yPos - 5);
-      ctx.restore();
-    },
-  };
+  // Construye puntos y splines
+  series.forEach((s) => {
+    s.pts = [];
+    s.vals.forEach((v, idx) => {
+      if (v !== null) s.pts.push({ idx, x: colXs[idx], y: valToY(v), val: v });
+    });
+    s.pathD = buildRatingSvgSpline(s.pts);
+  });
 
-  activeChartInstances.push(new Chart(canvas, {
-    type: 'line',
-    data: { labels, datasets },
-    plugins: [baseLinePlugin],
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        legend: {
-          display: true,
-          position: 'bottom',
-          labels: {
-            color: tickColor,
-            boxWidth: 10,
-            boxHeight: 10,
-            usePointStyle: true,
-            pointStyle: 'circle',
-            padding: 12,
-            font: { size: 11, weight: '700' },
-          },
-        },
-        tooltip: {
-          backgroundColor: isDark ? '#1A2622' : '#142620',
-          padding: 10,
-          cornerRadius: 12,
-          callbacks: {
-            title: (items) => {
-              const idx = items[0]?.dataIndex ?? 0;
-              if (idx === 0) {
-                return ratingData.isSeasonal && ratingData.seasonMeta?.hasPriorSeason
-                  ? `Inicio ${ratingData.seasonMeta.label} · Soft Reset 50%`
-                  : 'Inicio · Base 5.0 (500 pts)';
-              }
-              const st = ratingData.timeline[idx - 1];
-              return st ? `${st.gameName} · ${st.date}` : `Partida #${idx}`;
-            },
-            label: (ctx) => {
-              const idx = ctx.dataIndex;
-              const val = Number(ctx.parsed.y).toFixed(1);
-              if (idx === 0) return ` ${ctx.dataset.label}: ${val}`;
-              const st = ratingData.timeline[idx - 1];
-              const d = st?.deltas?.[ctx.dataset.playerKey];
-              const dTxt = d !== undefined ? ` (${d > 0 ? '+' : ''}${d} pts)` : '';
-              return ` ${ctx.dataset.label}: ${val}${dTxt}`;
-            },
-          },
-        },
-      },
-      scales: {
-        x: {
-          grid: { display: false },
-          ticks: { color: tickColor, font: { size: 10, weight: '600' }, maxTicksLimit: 8 },
-        },
-        y: {
-          min: minVal,
-          max: maxVal,
-          grid: { color: gridColor },
-          ticks: {
-            color: tickColor,
-            font: { size: 10.5, weight: '600' },
-            callback: (v) => Number(v).toFixed(1),
-          },
-        },
-      },
-    },
-  }));
+  // HUD superior de la partida seleccionada
+  const isStartStep = selIdx === 0;
+  const stepObj = !isStartStep ? ratingData.timeline[selIdx - 1] : null;
+  const hudTitle = isStartStep
+    ? (ratingData.isSeasonal && ratingData.seasonMeta?.hasPriorSeason
+        ? `Inicio ${ratingData.seasonMeta.label} · Soft Reset 50%`
+        : 'Inicio · Base 5.0 (500 pts)')
+    : `${getCompactGameName(stepObj?.gameName || 'Partida')} · ${stepObj?.date || ''}`;
+
+  const hudEntries = series
+    .filter((s) => !hasFocus || s.key === focusKey)
+    .map((s) => {
+      const v = s.vals[selIdx];
+      const d = !isStartStep ? stepObj?.deltas?.[s.key] : undefined;
+      return { ...s, val: v, delta: d };
+    })
+    .filter((x) => x.val !== null)
+    .sort((a, b) => b.val - a.val);
+
+  const hudHtml = `
+    <div class="pts-hero-head">
+      <div class="flex items-center justify-between gap-2 text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55 tabular-nums">
+        <span class="truncate">${esc(hudTitle)}</span>
+        <span class="shrink-0">${isStartStep ? 'Inicio' : `#${selIdx} / ${totalSteps}`}</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-1.5">
+        ${hudEntries.slice(0, 4).map((it) => {
+          const dCls = it.delta > 0 ? 'is-pos' : it.delta < 0 ? 'is-neg' : 'is-flat';
+          const dTxt = it.delta !== undefined ? (it.delta > 0 ? `+${it.delta}` : `${it.delta}`) : '';
+          return `
+            <div class="inline-flex items-center gap-1.5 min-w-0">
+              <span class="pts-duel-dot" style="background:${it.plotColor};"></span>
+              <span class="text-xs font-extrabold truncate" style="color:${it.plotColor};">${esc(it.name)}</span>
+              <span class="font-display text-sm font-extrabold text-ink dark:text-white tabular-nums">${Number(it.val).toFixed(1)}</span>
+              ${dTxt ? `<span class="rating-delta-chip ${dCls}">${dTxt}</span>` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+
+  // Eje Y limpio (3-4 marcas) + línea punteada en 5.0
+  const yTicks = [minVal, Number(((minVal + maxVal) / 2).toFixed(1)), maxVal];
+  const yGridHtml = yTicks.map((tv) => {
+    const ty = valToY(tv);
+    return `
+      <g class="pointer-events-none">
+        <line x1="${xLeft}" y1="${ty.toFixed(1)}" x2="${xRight}" y2="${ty.toFixed(1)}" stroke="${isDark ? 'rgba(255,255,255,0.06)' : 'rgba(20,36,30,0.06)'}" stroke-width="1" />
+        <text x="${xLeft - 5}" y="${(ty + 3).toFixed(1)}" text-anchor="end" fill="${isDark ? 'rgba(255,255,255,0.45)' : 'rgba(109,104,95,0.75)'}" font-size="9" font-weight="700" font-family="Inter,sans-serif">${tv.toFixed(1)}</text>
+      </g>
+    `;
+  }).join('');
+
+  const yFive = valToY(5.0);
+  const baseLineHtml = (5.0 >= minVal && 5.0 <= maxVal) ? `
+    <g class="pointer-events-none">
+      <line x1="${xLeft}" y1="${yFive.toFixed(1)}" x2="${xRight}" y2="${yFive.toFixed(1)}"
+        stroke="${isDark ? 'rgba(251,191,36,0.42)' : 'rgba(180,83,9,0.34)'}" stroke-width="1.2" stroke-dasharray="3.5 3.5" />
+      <text x="${xRight - 2}" y="${Math.max(12, yFive - 4).toFixed(1)}" text-anchor="end"
+        fill="${isDark ? '#FCD34D' : '#92400E'}" font-size="8.5" font-weight="800" font-family="Plus Jakarta Sans,Inter,sans-serif">BASE 5.0</text>
+    </g>
+  ` : '';
+
+  const cursorX = colXs[selIdx];
+  const cursorHtml = `
+    <line x1="${cursorX.toFixed(1)}" y1="${yTop - 4}" x2="${cursorX.toFixed(1)}" y2="${yBottom + 4}"
+      stroke="${isDark ? 'rgba(255,255,255,0.28)' : 'rgba(20,36,30,0.22)'}" stroke-width="1" stroke-dasharray="2.5 2.5" class="pointer-events-none" />
+  `;
+
+  const leaderKey = chartPlayers[0]?.key || '';
+  const uidBase = `revo_${totalSteps}`;
+  const defsHtml = series.map((s, idx) => {
+    const isPrimary = (!hasFocus && s.key === leaderKey) || (hasFocus && s.key === focusKey);
+    if (!isPrimary) return '';
+    return `
+      <linearGradient id="${uidBase}_g${idx}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${s.plotColor}" stop-opacity="${isDark ? '0.24' : '0.14'}" />
+        <stop offset="100%" stop-color="${s.plotColor}" stop-opacity="0" />
+      </linearGradient>
+    `;
+  }).join('');
+
+  const orderedSeries = [...series].sort((a, b) => {
+    const af = hasFocus && a.key === focusKey ? 2 : (a.key === leaderKey ? 1 : 0);
+    const bf = hasFocus && b.key === focusKey ? 2 : (b.key === leaderKey ? 1 : 0);
+    return af - bf;
+  });
+
+  const curvesHtml = orderedSeries.map((s) => {
+    const sIdx = series.indexOf(s);
+    const isDimByFilter = highlightedKeys && highlightedKeys.size > 0 && !highlightedKeys.has(s.key);
+    const isFoc = hasFocus && s.key === focusKey;
+    const isDim = (hasFocus && !isFoc) || (!hasFocus && isDimByFilter);
+    const isPrimary = (!hasFocus && s.key === leaderKey) || isFoc;
+    const areaD = (isPrimary && s.pts.length >= 2)
+      ? `${s.pathD} L${s.pts[s.pts.length - 1].x.toFixed(2)},${yBottom.toFixed(2)} L${s.pts[0].x.toFixed(2)},${yBottom.toFixed(2)} Z`
+      : '';
+    const selPt = s.pts.find((p) => p.idx === selIdx);
+    const lastPt = s.pts[s.pts.length - 1];
+
+    return `
+      <g style="opacity:${isDim ? 0.16 : 1}; transition: opacity 0.2s ease;">
+        ${areaD ? `<path d="${areaD}" fill="url(#${uidBase}_g${sIdx})" />` : ''}
+        ${s.pts.length >= 2 ? `
+          <path d="${s.pathD}" fill="none" stroke="${s.plotColor}" stroke-width="${isPrimary ? 5.5 : 4}" stroke-opacity="${isDark ? 0.14 : 0.08}" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="${s.pathD}" fill="none" stroke="${s.plotColor}" stroke-width="${isPrimary ? 2.8 : 2.1}" stroke-linecap="round" stroke-linejoin="round" />
+        ` : ''}
+        ${selPt ? `
+          <circle cx="${selPt.x.toFixed(2)}" cy="${selPt.y.toFixed(2)}" r="7.5" fill="${s.plotColor}" fill-opacity="${isDark ? '0.24' : '0.16'}" />
+          <circle cx="${selPt.x.toFixed(2)}" cy="${selPt.y.toFixed(2)}" r="4.2" fill="var(--pts-node-bg, #FFFFFF)" stroke="${s.plotColor}" stroke-width="2.3" />
+          <circle cx="${selPt.x.toFixed(2)}" cy="${selPt.y.toFixed(2)}" r="1.6" fill="${s.plotColor}" />
+        ` : (lastPt ? `<circle cx="${lastPt.x.toFixed(2)}" cy="${lastPt.y.toFixed(2)}" r="3.2" fill="${s.plotColor}" />` : '')}
+      </g>
+    `;
+  }).join('');
+
+  // Eje X inferior minimalista (Inicio · mitad · Actual)
+  const midIdx = Math.floor(totalSteps / 2);
+  const xLabelsHtml = `
+    <g class="pointer-events-none" font-size="9" font-weight="700" font-family="Inter,sans-serif" fill="${isDark ? 'rgba(255,255,255,0.45)' : 'rgba(109,104,95,0.75)'}">
+      <text x="${xLeft}" y="${H - 6}" text-anchor="start">Inicio</text>
+      ${totalSteps >= 4 ? `<text x="${colXs[midIdx].toFixed(1)}" y="${H - 6}" text-anchor="middle">#${midIdx}</text>` : ''}
+      <text x="${xRight}" y="${H - 6}" text-anchor="end">#${totalSteps}</text>
+    </g>
+  `;
+
+  const pillsHtml = chartPlayers.length > 1 ? `
+    <div class="pts-clean-pills">
+      ${chartPlayers.map((pl) => {
+        const rawC = getPlayerColor(pl.name);
+        const litC = getPlayerColorOnDark(pl.name);
+        const accent = isDark ? litC : rawC;
+        const isFoc = hasFocus && focusKey === pl.key;
+        const isDim = hasFocus && !isFoc;
+        return `
+          <button type="button" data-revo-player="${esc(pl.key)}"
+            class="pts-clean-pill btn-tap ${isFoc ? 'is-focused' : ''} ${isDim ? 'is-dimmed' : ''}"
+            style="--pl-col:${accent};">
+            ${renderPlayerAvatarHtml(pl.name, 'w-5 h-5 text-[8px] ring-1 ring-white/25')}
+            <span class="font-bold text-ink dark:text-white/90">${esc(pl.name)}</span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+  ` : '';
+
+  return `
+    <div class="space-y-2.5">
+      ${hudHtml}
+      <div class="pts-open-canvas">
+        <svg class="pts-scrub-svg w-full h-auto block overflow-visible" viewBox="0 0 ${W} ${H}"
+          data-revo-scrubber="1" data-col-xs="${colXs.map((v) => v.toFixed(1)).join(',')}" data-sel-idx="${selIdx}" data-vb-w="${W}"
+          role="img" aria-label="Evolución del Rating">
+          ${defsHtml ? `<defs>${defsHtml}</defs>` : ''}
+          ${yGridHtml}
+          ${baseLineHtml}
+          ${cursorHtml}
+          ${curvesHtml}
+          ${xLabelsHtml}
+        </svg>
+      </div>
+      ${pillsHtml}
+    </div>
+  `;
 }
 
+function mountRankingChart(ratingData, highlightedKeys = null) {
+  const slot = document.getElementById('rating-evo-svg-slot');
+  if (!slot || !ratingData || ratingData.timeline.length < 2) return;
+  _latestRatingChartCtx = { ratingData, highlightedKeys };
+  slot.innerHTML = renderRatingEvolutionSvgHtml(ratingData, highlightedKeys);
+
+  if (slot.dataset.revoBound === '1') return;
+  slot.dataset.revoBound = '1';
+
+  slot.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-revo-player]');
+    if (!btn || !_latestRatingChartCtx) return;
+    const k = btn.dataset.revoPlayer || '';
+    uiState.ratingChartFocusKey = uiState.ratingChartFocusKey === k ? '' : k;
+    try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+    slot.innerHTML = renderRatingEvolutionSvgHtml(_latestRatingChartCtx.ratingData, _latestRatingChartCtx.highlightedKeys);
+  });
+
+  let scrubbing = false;
+  let activePointerId = null;
+  let cachedRect = null;
+  let cachedCols = [];
+  let cachedVbW = 340;
+  let lastIdx = -1;
+
+  const findCol = (clientX) => {
+    if (!cachedRect || cachedRect.width <= 0 || cachedCols.length === 0) return -1;
+    const svgX = ((clientX - cachedRect.left) / cachedRect.width) * cachedVbW;
+    let best = 0, bestD = Infinity;
+    for (let i = 0; i < cachedCols.length; i++) {
+      const d = Math.abs(svgX - cachedCols[i]);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  };
+
+  const applyIdx = (idx) => {
+    if (idx < 0 || idx === lastIdx || !_latestRatingChartCtx) return;
+    lastIdx = idx;
+    uiState.ratingChartSelectedIdx = idx;
+    try { if (navigator.vibrate) navigator.vibrate(4); } catch (err) {}
+    slot.innerHTML = renderRatingEvolutionSvgHtml(_latestRatingChartCtx.ratingData, _latestRatingChartCtx.highlightedKeys);
+  };
+
+  const onMove = (e) => {
+    if (!scrubbing || e.pointerId !== activePointerId) return;
+    applyIdx(findCol(e.clientX));
+  };
+  const onEnd = (e) => {
+    if (!scrubbing || (e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
+    scrubbing = false;
+    activePointerId = null;
+    cachedRect = null;
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onEnd);
+    window.removeEventListener('pointercancel', onEnd);
+  };
+
+  slot.addEventListener('pointerdown', (e) => {
+    const svg = e.target.closest ? e.target.closest('[data-revo-scrubber]') : null;
+    if (!svg) return;
+    const cols = String(svg.dataset.colXs || '').split(',').map(Number).filter((v) => !isNaN(v));
+    if (cols.length < 2) return;
+    cachedCols = cols;
+    cachedVbW = Number(svg.dataset.vbW) || 340;
+    cachedRect = svg.getBoundingClientRect();
+    lastIdx = Number(svg.dataset.selIdx);
+    scrubbing = true;
+    activePointerId = e.pointerId;
+    applyIdx(findCol(e.clientX));
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerup', onEnd, { passive: true });
+    window.addEventListener('pointercancel', onEnd, { passive: true });
+  });
+}
 
 // =========================================================================
 // 11B. ANALÍTICA AVANZADA (ÍNDICE H, HEATMAP ANUAL, POLVO) Y TARJETAS PNG
