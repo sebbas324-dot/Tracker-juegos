@@ -2774,7 +2774,7 @@ function renderBadgeCardHtml(badge, uid) {
             <h4 class="font-display text-[13.5px] font-extrabold text-ink dark:text-white leading-tight line-clamp-2">${esc(badge.title)}</h4>
             <p class="text-[11px] font-medium text-inkMuted dark:text-white/55 truncate mt-0.5">${esc(badge.subtitle)}</p>
           </div>
-          <span class="shrink-0 px-2 py-0.5 rounded-lg text-[10.5px] font-extrabold tabular-nums ${pillTone}">${esc(badge.metric)}</span>
+          <span class="shrink-0 px-2 py-0.5 rounded-md font-mono-num text-[10px] font-bold ${pillTone}">${esc(badge.metric)}</span>
         </div>
         <div class="mt-2.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2.5">
           ${holdersAvatarsHtml}

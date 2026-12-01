@@ -2,10 +2,11 @@
 // =========================================================================
 // 13. TAB 4: LUDOTECA (ESTANTERÍA VISUAL + AÑADIR JUEGOS)
 // =========================================================================
-function buildShelfDynamicHtml() {
+function getEnrichedShelfGames() {
   const shelfProfiles = getShelfProfileCandidates();
   const isHome = isShelfHomeMode();
   const activeProfile = getActiveShelfProfile();
+
   const enriched = games.map((g, origIdx) => {
     const gMatches = isHome
       ? matchHistory.filter((m) => m.gameId === g.id)
@@ -65,7 +66,7 @@ function buildShelfDynamicHtml() {
   }
 
   const q = (uiState.shelfSearch || '').trim().toLowerCase();
-  let list = enriched.filter(({ g, favorite, ratingSpread }) => {
+  const list = enriched.filter(({ g, favorite, ratingSpread }) => {
     if (uiState.shelfSort === 'calc' && !g.quickCalc) return false;
     if (uiState.shelfSort === 'favorites' && !favorite) return false;
     if (uiState.shelfSort === 'disagreement' && ratingSpread === null) return false;
@@ -87,103 +88,129 @@ function buildShelfDynamicHtml() {
     list.sort((a, b) => ((b.ratingSpread ?? -1) - (a.ratingSpread ?? -1)) || (b.rating - a.rating) || a.g.name.localeCompare(b.g.name, 'es'));
   }
 
-  return list.length > 0 ? list.map(({ g, playCount, lastMatch, highScore, hasFourMermaids, ratingLabel, ratingTitle, favorite, raters, ratingSpread }) => `
-      <article class="card-pro rounded-[24px] overflow-hidden flex flex-col anim-in">
-        <div class="cover-sheen p-4 text-white" style="background: linear-gradient(135deg, ${g.color}, ${g.color2 || g.color});">
-          <div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>
-          <div class="flex items-start justify-between gap-2 relative z-10">
-            <div class="w-11 h-11 rounded-2xl bg-white/18 border border-white/25 flex items-center justify-center shrink-0 shadow-sm backdrop-blur-xs">
-              ${gameIconSvg(g.icon, 'w-6 h-6')}
-            </div>
-            <div class="flex items-center gap-1">
-              <button type="button" data-action="open-quick-rate" data-game-id="${esc(g.id)}"
-                class="btn-tap px-2 py-1 rounded-full text-[10.5px] font-extrabold tabular-nums transition-all ${
-                  ratingLabel
-                    ? 'bg-amber-400/24 hover:bg-amber-400/35 border border-amber-300/40 text-amber-100'
-                    : 'bg-white/14 hover:bg-white/25 border border-white/20 text-white/85'
-                }"
-                title="${ratingLabel ? (ratingTitle || 'Toca para cambiar valoración') : 'Toca para puntuar este juego'}">
-                ${ratingLabel ? `★ ${ratingLabel}` : '☆ Puntuar'}
-              </button>
-              <span class="px-2.5 py-1 rounded-full bg-black/24 border border-white/15 text-[11px] font-extrabold tabular-nums">
-                ${playCount} p.
-              </span>
-              <button type="button" data-action="${isHome ? 'open-game-sheet' : 'toggle-favorite-game'}" data-game-id="${esc(g.id)}"
-                class="btn-tap w-7 h-7 rounded-full bg-black/24 hover:bg-black/40 border border-white/15 flex items-center justify-center ${favorite ? 'text-amber-300' : 'text-white/75'}"
-                title="${isHome ? 'Ver o editar favoritos y valoraciones por perfil' : (favorite ? `Quitar de favoritos (${esc(activeProfile.name)})` : `Marcar favorito (${esc(activeProfile.name)})`)}" aria-label="Favorito ${esc(g.name)}">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${favorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              </button>
+  return { shelfProfiles, isHome, activeProfile, enriched, list, sharedRatedCount, q };
+}
+
+function renderShelfCardHtml(item, { isHome, activeProfile }) {
+  const { g, playCount, lastMatch, highScore, hasFourMermaids, ratingLabel, ratingTitle, favorite, raters, ratingSpread } = item;
+  const playersSpan = `${g.minPlayers || 1}${g.maxPlayers && g.maxPlayers !== (g.minPlayers || 1) ? `–${g.maxPlayers}` : ''}p`;
+  const durSpan = `${g.defaultDuration || 30}m`;
+
+  return `
+    <article class="card-pro shelf-card anim-in" style="--g-col:${g.color};">
+      <div class="shelf-card-rail" style="background: linear-gradient(90deg, ${g.color}, ${g.color2 || g.color});"></div>
+      <div class="shelf-card-body">
+        <!-- Cabecera editorial limpia -->
+        <div class="flex items-start justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <span class="shelf-game-ico shrink-0"
+              style="background:${g.color}16; color:${g.color}; box-shadow: inset 0 0 0 1px ${g.color}28;">
+              ${gameIconSvg(g.icon, 'w-5 h-5')}
+            </span>
+            <div class="min-w-0 flex-1">
+              <h3 class="font-display text-[15px] font-bold text-ink dark:text-white leading-snug line-clamp-2">${esc(g.name)}</h3>
+              <div class="shelf-meta-sub">
+                ${g.tagline ? `<span class="truncate">${esc(g.tagline)}</span><span class="hist-meta-sep" aria-hidden="true">·</span>` : ''}
+                <span class="font-mono-num whitespace-nowrap">${playersSpan} · ${durSpan}</span>
+              </div>
             </div>
           </div>
-          <h3 class="font-display text-base font-extrabold mt-3.5 leading-tight relative z-10">${esc(g.name)}</h3>
-          <p class="text-[11px] text-white/82 mt-0.5 relative z-10 truncate">${esc(g.tagline || '')} · ${g.minPlayers || 1}${g.maxPlayers && g.maxPlayers !== (g.minPlayers || 1) ? `–${g.maxPlayers}` : ''} jug · ${g.defaultDuration || 30} min</p>
+
+          <!-- Píldora de valoración + contador + favorito -->
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-action="open-quick-rate" data-game-id="${esc(g.id)}"
+              class="btn-tap shelf-rate-pill ${ratingLabel ? 'is-rated' : ''}"
+              title="${ratingLabel ? (ratingTitle || 'Toca para cambiar valoración') : 'Toca para puntuar este juego'}">
+              <span class="star-glyph text-[11px] leading-none">${ratingLabel ? '★' : '☆'}</span>
+              <span class="tabular-nums">${ratingLabel ? ratingLabel : 'Nota'}</span>
+            </button>
+            <span class="shelf-play-pill font-mono-num" title="${playCount} ${playCount === 1 ? 'partida' : 'partidas'}">${playCount}p</span>
+            <button type="button" data-action="${isHome ? 'open-game-sheet' : 'toggle-favorite-game'}" data-game-id="${esc(g.id)}"
+              class="btn-tap shelf-fav-btn ${favorite ? 'is-fav' : ''}"
+              title="${isHome ? 'Ver o editar favoritos y valoraciones por perfil' : (favorite ? `Quitar de favoritos (${esc(activeProfile.name)})` : `Marcar favorito (${esc(activeProfile.name)})`)}"
+              aria-label="Favorito ${esc(g.name)}">
+              <span class="star-glyph text-[13.5px] leading-none">${favorite ? '★' : '☆'}</span>
+            </button>
+          </div>
         </div>
 
-        <div class="p-3.5 flex-1 flex flex-col justify-between gap-3">
-          ${lastMatch ? `
-            <div class="shelf-stat-strip">
-              <div class="min-w-0">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/45">Última</div>
-                <div class="text-xs font-extrabold text-ink dark:text-white truncate mt-0.5">${esc(formatDisplayDate(lastMatch.date, lastMatch.createdAtMs))}</div>
-              </div>
-              <div class="min-w-0">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/45">${hasFourMermaids || highScore !== null ? 'Récord' : 'Últ. ganador'}</div>
-                <div class="text-xs font-extrabold ${hasFourMermaids || highScore !== null ? 'text-goldBrand tabular-nums' : 'text-ink dark:text-white'} truncate mt-0.5">${hasFourMermaids ? '4 Sirenas' : (highScore !== null ? `${highScore} pts` : esc(lastMatch.winnerLabel))}</div>
-              </div>
+        <!-- Tira de telemetría hairline (Última · Récord/Ganador) -->
+        ${lastMatch ? `
+          <div class="shelf-tele-strip">
+            <div class="shelf-tele-cell">
+              <span class="shelf-tele-lbl">Última</span>
+              <span class="shelf-tele-val">${esc(formatDisplayDate(lastMatch.date, lastMatch.createdAtMs))}</span>
             </div>
-          ` : `
-            <div class="py-2 text-xs text-inkMuted dark:text-white/50 italic">
-              ${isHome ? 'Sin partidas registradas todavía' : `Sin partidas de ${esc(activeProfile.name)} todavía`}
-            </div>
-          `}
-
-          ${isHome && uiState.shelfSort === 'disagreement' && raters.length >= 2 ? `
-            <div class="disagree-strip">
-              <div class="flex flex-wrap items-center gap-2 min-w-0 text-[11px] font-semibold text-ink dark:text-white/85 tabular-nums">
-                ${raters.map((r) => `
-                  <span class="inline-flex items-center gap-1">
-                    <span class="w-2 h-2 rounded-full shrink-0" style="background:${r.color};"></span>
-                    <span>${esc(r.name)}</span>
-                    <strong class="text-goldBrand dark:text-amber-300">★${formatStarRating(r.rating)}</strong>
-                  </span>
-                `).join('')}
-              </div>
-              <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold tabular-nums shrink-0 ${
-                ratingSpread === 0
-                  ? 'bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300'
-                  : ratingSpread >= 1.5
-                    ? 'bg-coralBrand/14 text-coralBrand'
-                    : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-              }">
-                ${ratingSpread === 0 ? 'Acuerdo' : `Δ ${ratingSpread.toFixed(1)}`}
+            <div class="shelf-tele-cell is-right">
+              <span class="shelf-tele-lbl">${hasFourMermaids || highScore !== null ? 'Récord' : 'Últ. ganador'}</span>
+              <span class="shelf-tele-val ${hasFourMermaids || highScore !== null ? 'is-record' : ''}">
+                ${hasFourMermaids ? '4 Sirenas' : (highScore !== null ? `${highScore} pts` : esc(lastMatch.winnerLabel))}
               </span>
             </div>
+          </div>
+        ` : `
+          <div class="shelf-empty-strip">
+            ${isHome ? 'Sin partidas registradas todavía' : `Sin partidas de ${esc(activeProfile.name)} todavía`}
+          </div>
+        `}
+
+        ${isHome && uiState.shelfSort === 'disagreement' && raters.length >= 2 ? `
+          <div class="disagree-strip">
+            <div class="flex flex-wrap items-center gap-2 min-w-0 text-[11px] font-semibold text-ink dark:text-white/85 tabular-nums">
+              ${raters.map((r) => `
+                <span class="inline-flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${r.color};"></span>
+                  <span>${esc(r.name)}</span>
+                  <strong class="text-goldBrand dark:text-amber-300"><span class="star-glyph">★</span>${formatStarRating(r.rating)}</strong>
+                </span>
+              `).join('')}
+            </div>
+            <span class="font-mono-num px-2 py-0.5 rounded-lg text-[10px] font-bold shrink-0 ${
+              ratingSpread === 0
+                ? 'bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300'
+                : ratingSpread >= 1.5
+                  ? 'bg-coralBrand/14 text-coralBrand'
+                  : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+            }">
+              ${ratingSpread === 0 ? 'Acuerdo' : `Δ ${ratingSpread.toFixed(1)}`}
+            </span>
+          </div>
+        ` : ''}
+
+        <!-- Pie de acciones técnicas -->
+        <div class="shelf-card-actions">
+          <button type="button" data-action="quick-log-game" data-game-id="${esc(g.id)}"
+            class="btn-tap shelf-act-primary">
+            + Registrar
+          </button>
+          <button type="button" data-action="open-game-sheet" data-game-id="${esc(g.id)}"
+            class="btn-tap shelf-act-btn" title="Chuleta de reglas y valoración">
+            <svg class="w-3.5 h-3.5 text-emeraldBrand dark:text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            <span>Reglas</span>
+          </button>
+          ${g.quickCalc ? `
+            <button type="button" data-action="open-quick-calc-for" data-game-id="${esc(g.id)}" data-calc="${g.quickCalc}"
+              class="btn-tap shelf-act-calc" style="--calc-col:${g.color};" title="Abrir marcador en vivo" aria-label="Calculadora de ${esc(g.name)}">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><line x1="8" y1="7" x2="16" y2="7"/><circle cx="8.5" cy="12" r="0.9" fill="currentColor"/><circle cx="12" cy="12" r="0.9" fill="currentColor"/><circle cx="15.5" cy="12" r="0.9" fill="currentColor"/><circle cx="8.5" cy="16.5" r="0.9" fill="currentColor"/><circle cx="12" cy="16.5" r="0.9" fill="currentColor"/><circle cx="15.5" cy="16.5" r="0.9" fill="currentColor"/></svg>
+              <span>Calc</span>
+            </button>
           ` : ''}
-
-          <div class="flex items-center gap-1.5">
-            <button type="button" data-action="quick-log-game" data-game-id="${esc(g.id)}"
-              class="btn-tap flex-1 py-2 px-3 rounded-xl bg-canvas dark:bg-surfaceDarkAlt hover:bg-pine hover:text-white dark:hover:bg-emeraldBrand text-ink dark:text-white text-xs font-bold border border-black/[0.07] dark:border-white/10 transition-colors">
-              + Registrar
-            </button>
-            <button type="button" data-action="open-game-sheet" data-game-id="${esc(g.id)}"
-              class="btn-tap py-2 px-2.5 rounded-xl bg-canvas dark:bg-surfaceDarkAlt hover:border-emeraldBrand text-ink dark:text-white text-xs font-bold border border-black/[0.07] dark:border-white/10 inline-flex items-center gap-1"
-              title="Chuleta de reglas y valoración">
-              <svg class="w-3.5 h-3.5 text-emeraldBrand dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-              <span>Reglas</span>
-            </button>
-            ${g.quickCalc ? `
-              <button type="button" data-action="open-quick-calc-for" data-game-id="${esc(g.id)}" data-calc="${g.quickCalc}"
-                class="btn-tap py-2 px-2.5 rounded-xl text-xs font-bold text-white shadow-xs" style="background: linear-gradient(135deg, ${g.color}, ${g.color2 || g.color});" title="Abrir marcador en vivo">
-                Marcador
-              </button>
-            ` : ''}
-          </div>
         </div>
-      </article>
-    `).join('') : `
+      </div>
+    </article>
+  `;
+}
+
+function buildShelfDynamicHtml() {
+  const { isHome, activeProfile, list, q } = getEnrichedShelfGames();
+  return list.length > 0
+    ? list.map((item) => renderShelfCardHtml(item, { isHome, activeProfile })).join('')
+    : `
       <div class="col-span-full card-pro rounded-[24px] border-dashed p-8 text-center">
         <p class="text-xs font-semibold text-inkMuted dark:text-white/60">
-          ${uiState.shelfSort === 'favorites' && !q ? (isHome ? 'Nadie ha marcado favoritos ★ todavía' : `${esc(activeProfile.name)} aún no ha marcado favoritos ★`) : `No hay juegos que coincidan con "${esc(uiState.shelfSearch)}"`}
+          ${uiState.shelfSort === 'favorites' && !q
+            ? (isHome ? 'Nadie ha marcado favoritos ★ todavía' : `${esc(activeProfile.name)} aún no ha marcado favoritos ★`)
+            : `No hay juegos que coincidan con "${esc(uiState.shelfSearch)}"`}
         </p>
       </div>
     `;
@@ -197,193 +224,16 @@ function updateShelfGridOnly() {
 
 function renderShelfTab() {
   const container = document.getElementById('view-shelf');
-  const shelfProfiles = getShelfProfileCandidates();
-  const isHome = isShelfHomeMode();
-  const activeProfile = getActiveShelfProfile();
+  const { shelfProfiles, isHome, activeProfile, enriched, list, sharedRatedCount, q } = getEnrichedShelfGames();
 
-  // Precalcula métricas por juego (Home = resumen general con nota promedio; Perfil = filtrado por persona)
-  const enriched = games.map((g, origIdx) => {
-    const gMatches = isHome
-      ? matchHistory.filter((m) => m.gameId === g.id)
-      : matchHistory.filter((m) =>
-          m.gameId === g.id
-          && (m.players || []).some((p) => normName(p.name) === activeProfile.key)
-        );
-    const playCount = gMatches.length;
-    const lastMatch = gMatches[0] || null;
-    let highScore = null;
-    let hasFourMermaids = false;
-    gMatches.forEach((m) => {
-      if (g.id === 'oceanos_de_papel' && isFourMermaidsMatch(m)) {
-        if (isHome) {
-          if ((m.players || []).some((p) => p.winner)) hasFourMermaids = true;
-        } else {
-          const me = (m.players || []).find((p) => normName(p.name) === activeProfile.key);
-          if (me && me.winner) hasFourMermaids = true;
-        }
-      }
-      if (isHome) {
-        if (m.topScore !== null && m.topScore !== undefined && !isNaN(m.topScore)) {
-          const sc = Number(m.topScore);
-          if (highScore === null || (g.lowestWins ? sc < highScore : sc > highScore)) {
-            highScore = sc;
-          }
-        }
-      } else {
-        const me = (m.players || []).find((p) => normName(p.name) === activeProfile.key);
-        if (me && me.score !== null && me.score !== undefined && !isNaN(me.score)) {
-          const sc = Number(me.score);
-          if (highScore === null || (g.lowestWins ? sc < highScore : sc > highScore)) {
-            highScore = sc;
-          }
-        }
-      }
-    });
-    const raters = shelfProfiles
-      .map((sp) => ({ key: sp.key, name: sp.name, color: sp.color, rating: getGameRatingFor(g, sp.key) }))
-      .filter((r) => r.rating > 0);
-    const ratingSpread = raters.length >= 2
-      ? Number((Math.max(...raters.map((r) => r.rating)) - Math.min(...raters.map((r) => r.rating))).toFixed(1))
-      : null;
-
-    const avgInfo = isHome ? getGameAverageRating(g) : null;
-    const rating = isHome ? avgInfo.avg : getGameRatingFor(g, activeProfile.key);
-    const ratingLabel = isHome
-      ? (avgInfo.count > 0 ? formatAverageRating(avgInfo.avg) : '')
-      : (rating ? formatStarRating(rating) : '');
-    const ratingTitle = isHome && raters.length > 0
-      ? raters.map((r) => `${r.name} ★${formatStarRating(r.rating)}`).join(' · ')
-      : '';
-    const ratingCount = isHome ? avgInfo.count : (rating > 0 ? 1 : 0);
-    const favorite = isHome ? isGameFavoriteByAny(g) : isGameFavoriteFor(g, activeProfile.key);
-    return { g, origIdx, playCount, lastMatch, highScore, hasFourMermaids, rating, ratingCount, ratingLabel, ratingTitle, favorite, raters, ratingSpread };
-  });
-
-  const sharedRatedCount = enriched.filter((x) => x.ratingSpread !== null).length;
-  if (uiState.shelfSort === 'disagreement' && (!isHome || sharedRatedCount === 0)) {
-    uiState.shelfSort = 'default';
-  }
-
-  const q = (uiState.shelfSearch || '').trim().toLowerCase();
-  let list = enriched.filter(({ g, favorite, ratingSpread }) => {
-    if (uiState.shelfSort === 'calc' && !g.quickCalc) return false;
-    if (uiState.shelfSort === 'favorites' && !favorite) return false;
-    if (uiState.shelfSort === 'disagreement' && ratingSpread === null) return false;
-    if (!q) return true;
-    return g.name.toLowerCase().includes(q)
-      || (g.tagline || '').toLowerCase().includes(q)
-      || (g.rulesNotes || '').toLowerCase().includes(q);
-  });
-
-  if (uiState.shelfSort === 'most_played') {
-    list.sort((a, b) => (b.playCount - a.playCount) || a.g.name.localeCompare(b.g.name));
-  } else if (uiState.shelfSort === 'az') {
-    list.sort((a, b) => a.g.name.localeCompare(b.g.name, 'es'));
-  } else if (uiState.shelfSort === 'rating') {
-    list.sort((a, b) => (b.rating - a.rating) || (b.playCount - a.playCount));
-  } else if (uiState.shelfSort === 'favorites') {
-    list.sort((a, b) => (b.rating - a.rating) || (b.playCount - a.playCount));
-  } else if (uiState.shelfSort === 'disagreement') {
-    list.sort((a, b) => ((b.ratingSpread ?? -1) - (a.ratingSpread ?? -1)) || (b.rating - a.rating) || a.g.name.localeCompare(b.g.name, 'es'));
-  }
-
-  const cards = list.length > 0 ? list.map(({ g, playCount, lastMatch, highScore, hasFourMermaids, ratingLabel, ratingTitle, favorite, raters, ratingSpread }) => `
-      <article class="card-pro rounded-[24px] overflow-hidden flex flex-col anim-in">
-        <div class="cover-sheen p-4 text-white" style="background: linear-gradient(135deg, ${g.color}, ${g.color2 || g.color});">
-          <div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>
-          <div class="flex items-start justify-between gap-2 relative z-10">
-            <div class="w-11 h-11 rounded-2xl bg-white/18 border border-white/25 flex items-center justify-center shrink-0 shadow-sm backdrop-blur-xs">
-              ${gameIconSvg(g.icon, 'w-6 h-6')}
-            </div>
-            <div class="flex items-center gap-1">
-              <button type="button" data-action="open-quick-rate" data-game-id="${esc(g.id)}"
-                class="btn-tap px-2 py-1 rounded-full text-[10.5px] font-extrabold tabular-nums transition-all ${
-                  ratingLabel
-                    ? 'bg-amber-400/24 hover:bg-amber-400/35 border border-amber-300/40 text-amber-100'
-                    : 'bg-white/14 hover:bg-white/25 border border-white/20 text-white/85'
-                }"
-                title="${ratingLabel ? (ratingTitle || 'Toca para cambiar valoración') : 'Toca para puntuar este juego'}">
-                ${ratingLabel ? `★ ${ratingLabel}` : '☆ Puntuar'}
-              </button>
-              <span class="px-2.5 py-1 rounded-full bg-black/24 border border-white/15 text-[11px] font-extrabold tabular-nums">
-                ${playCount} p.
-              </span>
-              <button type="button" data-action="${isHome ? 'open-game-sheet' : 'toggle-favorite-game'}" data-game-id="${esc(g.id)}"
-                class="btn-tap w-7 h-7 rounded-full bg-black/24 hover:bg-black/40 border border-white/15 flex items-center justify-center ${favorite ? 'text-amber-300' : 'text-white/75'}"
-                title="${isHome ? 'Ver o editar favoritos y valoraciones por perfil' : (favorite ? `Quitar de favoritos (${esc(activeProfile.name)})` : `Marcar favorito (${esc(activeProfile.name)})`)}" aria-label="Favorito ${esc(g.name)}">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${favorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              </button>
-            </div>
-          </div>
-          <h3 class="font-display text-base font-extrabold mt-3.5 leading-tight relative z-10">${esc(g.name)}</h3>
-          <p class="text-[11px] text-white/82 mt-0.5 relative z-10 truncate">${esc(g.tagline || '')} · ${g.minPlayers || 1}${g.maxPlayers && g.maxPlayers !== (g.minPlayers || 1) ? `–${g.maxPlayers}` : ''} jug · ${g.defaultDuration || 30} min</p>
-        </div>
-
-        <div class="p-3.5 flex-1 flex flex-col justify-between gap-3">
-          ${lastMatch ? `
-            <div class="shelf-stat-strip">
-              <div class="min-w-0">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/45">Última</div>
-                <div class="text-xs font-extrabold text-ink dark:text-white truncate mt-0.5">${esc(formatDisplayDate(lastMatch.date, lastMatch.createdAtMs))}</div>
-              </div>
-              <div class="min-w-0">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/45">${hasFourMermaids || highScore !== null ? 'Récord' : 'Últ. ganador'}</div>
-                <div class="text-xs font-extrabold ${hasFourMermaids || highScore !== null ? 'text-goldBrand tabular-nums' : 'text-ink dark:text-white'} truncate mt-0.5">${hasFourMermaids ? '4 Sirenas' : (highScore !== null ? `${highScore} pts` : esc(lastMatch.winnerLabel))}</div>
-              </div>
-            </div>
-          ` : `
-            <div class="py-2 text-xs text-inkMuted dark:text-white/50 italic">
-              ${isHome ? 'Sin partidas registradas todavía' : `Sin partidas de ${esc(activeProfile.name)} todavía`}
-            </div>
-          `}
-
-          ${isHome && uiState.shelfSort === 'disagreement' && raters.length >= 2 ? `
-            <div class="disagree-strip">
-              <div class="flex flex-wrap items-center gap-2 min-w-0 text-[11px] font-semibold text-ink dark:text-white/85 tabular-nums">
-                ${raters.map((r) => `
-                  <span class="inline-flex items-center gap-1">
-                    <span class="w-2 h-2 rounded-full shrink-0" style="background:${r.color};"></span>
-                    <span>${esc(r.name)}</span>
-                    <strong class="text-goldBrand dark:text-amber-300">★${formatStarRating(r.rating)}</strong>
-                  </span>
-                `).join('')}
-              </div>
-              <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold tabular-nums shrink-0 ${
-                ratingSpread === 0
-                  ? 'bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300'
-                  : ratingSpread >= 1.5
-                    ? 'bg-coralBrand/14 text-coralBrand'
-                    : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-              }">
-                ${ratingSpread === 0 ? 'Acuerdo' : `Δ ${ratingSpread.toFixed(1)}`}
-              </span>
-            </div>
-          ` : ''}
-
-          <div class="flex items-center gap-1.5">
-            <button type="button" data-action="quick-log-game" data-game-id="${esc(g.id)}"
-              class="btn-tap flex-1 py-2 px-3 rounded-xl bg-canvas dark:bg-surfaceDarkAlt hover:bg-pine hover:text-white dark:hover:bg-emeraldBrand text-ink dark:text-white text-xs font-bold border border-black/[0.07] dark:border-white/10 transition-colors">
-              + Registrar
-            </button>
-            <button type="button" data-action="open-game-sheet" data-game-id="${esc(g.id)}"
-              class="btn-tap py-2 px-2.5 rounded-xl bg-canvas dark:bg-surfaceDarkAlt hover:border-emeraldBrand text-ink dark:text-white text-xs font-bold border border-black/[0.07] dark:border-white/10 inline-flex items-center gap-1"
-              title="Chuleta de reglas y valoración">
-              <svg class="w-3.5 h-3.5 text-emeraldBrand dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-              <span>Reglas</span>
-            </button>
-            ${g.quickCalc ? `
-              <button type="button" data-action="open-quick-calc-for" data-game-id="${esc(g.id)}" data-calc="${g.quickCalc}"
-                class="btn-tap py-2 px-2.5 rounded-xl text-xs font-bold text-white shadow-xs" style="background: linear-gradient(135deg, ${g.color}, ${g.color2 || g.color});" title="Abrir marcador en vivo">
-                Marcador
-              </button>
-            ` : ''}
-          </div>
-        </div>
-      </article>
-    `).join('') : `
+  const cards = list.length > 0
+    ? list.map((item) => renderShelfCardHtml(item, { isHome, activeProfile })).join('')
+    : `
       <div class="col-span-full card-pro rounded-[24px] border-dashed p-8 text-center">
         <p class="text-xs font-semibold text-inkMuted dark:text-white/60">
-          ${uiState.shelfSort === 'favorites' && !q ? (isHome ? 'Nadie ha marcado favoritos ★ todavía' : `${esc(activeProfile.name)} aún no ha marcado favoritos ★`) : `No hay juegos que coincidan con "${esc(uiState.shelfSearch)}"`}
+          ${uiState.shelfSort === 'favorites' && !q
+            ? (isHome ? 'Nadie ha marcado favoritos ★ todavía' : `${esc(activeProfile.name)} aún no ha marcado favoritos ★`)
+            : `No hay juegos que coincidan con "${esc(uiState.shelfSearch)}"`}
         </p>
       </div>
     `;
@@ -419,7 +269,7 @@ function renderShelfTab() {
       <button type="button" data-action="open-ratings-overview" data-scope="${isHome ? 'all' : esc(activeProfile.key)}"
         class="relative z-10 w-full flex items-center justify-between gap-2 px-1 pb-1 mb-1 border-b border-white/10 text-left hover:opacity-90"
         title="Ver recuento completo de valoraciones">
-        <span class="inline-flex items-center gap-1 text-[8.5px] font-extrabold uppercase tracking-[0.14em] text-amber-200 leading-none">
+        <span class="inline-flex items-center gap-1 font-mono-num text-[8.5px] font-bold uppercase tracking-[0.14em] text-amber-200 leading-none">
           ${gameIconSvg('crown', 'w-2.5 h-2.5 text-amber-300 shrink-0')}
           <span>Podio</span>
         </span>
@@ -440,14 +290,14 @@ function renderShelfTab() {
               </span>
               <span class="text-[10.5px] ${idx === 0 ? 'font-extrabold text-white' : 'font-semibold text-white/85'} truncate leading-tight">${esc(getCompactGameName(item.g))}</span>
             </span>
-            <span class="shelf-top3-score ${idx === 0 ? 'is-first' : ''}">★${item.ratingLabel}</span>
+            <span class="shelf-top3-score ${idx === 0 ? 'is-first' : ''}"><span class="star-glyph">★</span><span>${item.ratingLabel}</span></span>
           </button>
         `).join('')}
       </div>
     </div>
   ` : `
     <div class="shelf-top3-card px-3 py-2 text-right shrink-0">
-      <div class="relative z-10 inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-amber-200 leading-none">
+      <div class="relative z-10 inline-flex items-center gap-1 font-mono-num text-[9px] font-bold uppercase tracking-[0.14em] text-amber-200 leading-none">
         ${gameIconSvg('crown', 'w-2.5 h-2.5 text-amber-300 shrink-0')}
         <span>Podio</span>
       </div>
@@ -470,7 +320,7 @@ function renderShelfTab() {
         const pCol = getPlayerColor(prof.name);
         const pColDark = getPlayerColorOnDark(prof.name);
         const favBadge = prof.favCount > 0
-          ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-extrabold tabular-nums text-amber-700 dark:text-amber-300" title="${prof.favCount} ${prof.favCount === 1 ? 'juego favorito' : 'juegos favoritos'}"><span class="text-goldBrand dark:text-amber-300">★</span>${prof.favCount}</span>`
+          ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-extrabold tabular-nums text-amber-700 dark:text-amber-300" title="${prof.favCount} ${prof.favCount === 1 ? 'juego favorito' : 'juegos favoritos'}"><span class="star-glyph text-goldBrand dark:text-amber-300">★</span>${prof.favCount}</span>`
           : '';
         return `
           <button type="button" data-action="set-shelf-profile" data-key="${esc(prof.key)}"
@@ -494,7 +344,7 @@ function renderShelfTab() {
       <div class="min-w-0">
         <h2 class="font-display text-base font-extrabold text-ink dark:text-white leading-tight truncate">Tu Ludoteca (${games.length})</h2>
         <p class="text-xs text-inkMuted dark:text-white/55 mt-0.5 truncate">${isHome ? 'Promedio general' : `Perfil de <strong class="text-ink dark:text-white">${esc(activeProfile.name)}</strong>`}</p>
-        <p class="text-[10.5px] font-semibold text-emeraldBrand dark:text-emerald-400 mt-1 tabular-nums leading-tight truncate">${ratedTotal} ${ratedTotal === 1 ? 'valorado' : 'valorados'} · ${playedTotal} ${playedTotal === 1 ? 'jugado' : 'jugados'}</p>
+        <p class="font-mono-num text-[10.5px] font-semibold text-emeraldBrand dark:text-emerald-400 mt-1 leading-tight truncate">${ratedTotal} val. · ${playedTotal} jug.</p>
       </div>
       ${miniTop3Html}
     </div>
@@ -503,7 +353,7 @@ function renderShelfTab() {
       <div class="relative">
         <svg class="w-4 h-4 text-inkMuted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
         <input id="shelf-search-input" type="search" value="${esc(uiState.shelfSearch)}" placeholder="Buscar por título o regla..."
-          class="w-full h-10 pl-10 pr-4 card-pro focus:border-emeraldBrand rounded-2xl text-xs sm:text-sm text-ink dark:text-white outline-none" />
+          class="w-full h-10 pl-10 pr-4 card-pro focus:border-emeraldBrand rounded-xl text-xs sm:text-sm text-ink dark:text-white outline-none" />
       </div>
 
       <div class="scroll-strip no-scrollbar">
@@ -513,7 +363,7 @@ function renderShelfTab() {
             return `
               <button type="button" data-action="set-shelf-sort" data-val="favorites"
                 class="btn-tap shrink-0 h-8 log-fav-filter ${isAct ? 'is-active' : ''}">
-                <span class="log-fav-star">★</span>
+                <span class="star-glyph log-fav-star">★</span>
                 <span>Favoritos${favTotal ? ` (${favTotal})` : ''}</span>
               </button>
             `;

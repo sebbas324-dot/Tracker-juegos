@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v8.3 (Fase 3 · Historial Acta Deportiva)
-const CACHE_NAME = 'ludoteca-static-v8.3';
+  return `// Ludoteca — Service Worker Offline v8.4 (Fase 4 · Unificación Total)
+const CACHE_NAME = 'ludoteca-static-v8.4';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1227,6 +1227,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v8.4',
+    date: 'Dic 2026',
+    headline: 'Fase 4 · Unificación estructural de Ludoteca y Stats + pulido fino en Historial',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Ludoteca en formato Hoja Técnica unificada', desc: 'Cada juego adopta el mismo lenguaje de precisión que Registrar e Historial: riel superior de color, icono redondeado limpio, tira hairline de Última/Récord, estrella unificada y botones de acción directos.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Stats unificado y adiós definitivo a superficies crema', desc: 'Rango de Mesa estrena tira de telemetría hairline en 3 columnas, las placas de Insignias pasan a métricas IBM Plex Mono y Calendario, Ranking y Polvo adoptan gris frío técnico.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Historial pulido: icono redondeado, aire y victoria en negrita', desc: 'Corregido el icono cuadrado (ahora redondeado), añadido espaciado limpio entre duración/modo y jugadores cooperativos, y destacada en negrita la forma de victoria.' },
+    ],
+  },
   {
     version: 'v8.3',
     date: 'Dic 2026',

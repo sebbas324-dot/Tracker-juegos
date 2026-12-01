@@ -4379,21 +4379,19 @@ function renderStatsTab() {
           </div>
         </div>
 
-        <!-- 3 micro-indicadores de dominio de ludoteca -->
-        <div class="grid grid-cols-3 gap-2 pt-0.5">
-          <div class="gamer-rank-stat">
-            <div class="text-[9.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/50 truncate">Estrenados</div>
-            <div class="font-display text-xs sm:text-sm font-extrabold text-ink dark:text-white tabular-nums mt-0.5">
-              ${r.uniquePlayed}/${r.totalCollection} <span class="text-[10px] font-bold text-emeraldBrand dark:text-emerald-400">(${r.collectionPct}%)</span>
-            </div>
+        <!-- Tira de telemetría hairline (3 columnas unificadas, cero cajas anidadas) -->
+        <div class="gamer-rank-strip">
+          <div class="gamer-rank-col">
+            <span class="gamer-rank-lbl">Estrenados</span>
+            <span class="gamer-rank-val tabular-nums">${r.uniquePlayed}/${r.totalCollection} <span class="font-mono-num text-[10px] font-semibold text-emeraldBrand dark:text-emerald-400">${r.collectionPct}%</span></span>
           </div>
-          <div class="gamer-rank-stat">
-            <div class="text-[9.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/50 truncate">Tiempo</div>
-            <div class="font-display text-xs sm:text-sm font-extrabold text-ink dark:text-white tabular-nums mt-0.5">${r.totalHours}h</div>
+          <div class="gamer-rank-col">
+            <span class="gamer-rank-lbl">Tiempo</span>
+            <span class="gamer-rank-val tabular-nums">${r.totalHours}h</span>
           </div>
-          <div class="gamer-rank-stat">
-            <div class="text-[9.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/50 truncate">Dominados</div>
-            <div class="font-display text-xs sm:text-sm font-extrabold text-ink dark:text-white tabular-nums mt-0.5">${r.masteredGames} <span class="text-[10px] font-semibold text-inkMuted dark:text-white/50">(3+p)</span></div>
+          <div class="gamer-rank-col">
+            <span class="gamer-rank-lbl">Dominados</span>
+            <span class="gamer-rank-val tabular-nums">${r.masteredGames} <span class="font-mono-num text-[10px] font-medium text-inkMuted dark:text-white/45">3+p</span></span>
           </div>
         </div>
       </div>

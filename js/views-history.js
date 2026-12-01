@@ -462,6 +462,20 @@ function openVeladaEditorModal(existingVeladaId = null) {
   renderModal();
 }
 
+function formatHistoryExtraHtml(extraLabel) {
+  const raw = String(extraLabel || '').trim();
+  if (!raw) return '';
+  const parts = raw.split(/\s*·\s*/).filter(Boolean);
+  return parts.map((part, idx) => {
+    const sep = idx > 0 ? `<span class="hist-meta-sep" aria-hidden="true">·</span>` : '';
+    const mWin = part.match(/^(Victoria|Objetivo)\s*:\s*(.+)$/i);
+    if (mWin) {
+      return `${sep}<span class="hist-extra-meta">${esc(mWin[1])}: <strong class="hist-extra-strong">${esc(mWin[2])}</strong></span>`;
+    }
+    return `${sep}<span class="hist-extra-strong">${esc(part)}</span>`;
+  }).join('');
+}
+
 function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, hideDate = false, showVeladaBadge = false } = {}) {
   const g = getGameById(m.gameId);
   const isExpanded = uiState.expandedMatchId === m.id;
@@ -475,6 +489,7 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
   const dateMeta = !hideDate
     ? `${formatDisplayDate(m.date, m.createdAtMs)}${m.duration ? ` · ${m.duration}m` : ''}`
     : (m.duration ? `${m.duration}m` : '');
+  const extraHtml = formatHistoryExtraHtml(m.extraLabel);
 
   // Cuerpo de resultados: Acta deportiva limpia (filas hairline alineadas, cero pastillas flotantes)
   let resultsHtml = '';
@@ -485,10 +500,10 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
         <span class="hist-coop-pill ${won ? 'is-win' : 'is-loss'}">
           ${won ? '✓ Superado' : '✕ Derrota'}
         </span>
-        <div class="flex items-center flex-wrap gap-x-2.5 gap-y-1 min-w-0 flex-1">
+        <div class="hist-coop-players">
           ${players.map((pl) => `
-            <span class="inline-flex items-center gap-1 text-xs font-semibold text-ink dark:text-white/85">
-              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${getPlayerColor(pl.name)};"></span>
+            <span class="hist-coop-member">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${getPlayerColor(pl.name)};"></span>
               <span>${esc(pl.name)}</span>
             </span>
           `).join('')}
@@ -537,7 +552,7 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
           <!-- Cabecera compacta -->
           <div class="flex items-center justify-between gap-2.5 min-w-0">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
-              <span class="w-8 h-8 rounded-[9px] flex items-center justify-center shrink-0"
+              <span class="hist-game-ico shrink-0"
                 style="background:${g.color}16; color:${g.color}; box-shadow: inset 0 0 0 1px ${g.color}26;">
                 ${gameIconSvg(g.icon, 'w-4 h-4')}
               </span>
@@ -546,14 +561,15 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
                   <h3 class="font-display text-[14.5px] font-bold text-ink dark:text-white leading-tight truncate">${esc(m.gameName)}</h3>
                   ${m.pendingSync ? `<span class="font-mono-num px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[9px] font-bold uppercase shrink-0">Pend.</span>` : ''}
                 </div>
-                <div class="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10.5px] text-inkMuted dark:text-white/55">
+                <div class="hist-meta-row">
                   ${dateMeta ? `<span class="font-mono-num font-medium whitespace-nowrap">${esc(dateMeta)}</span>` : ''}
                   ${showVeladaBadge && m.meta?.veladaId ? `
+                    ${dateMeta ? `<span class="hist-meta-sep" aria-hidden="true">·</span>` : ''}
                     <button type="button" data-action="edit-velada" data-velada-id="${esc(m.meta.veladaId)}" class="velada-tag-pill btn-tap">
                       <span>🌙 ${esc(m.meta.veladaName || 'Velada')}</span>
                     </button>
                   ` : ''}
-                  ${m.extraLabel ? `<span class="hist-extra-meta truncate">${esc(m.extraLabel)}</span>` : ''}
+                  ${extraHtml ? `${(dateMeta || (showVeladaBadge && m.meta?.veladaId)) ? `<span class="hist-meta-sep" aria-hidden="true">·</span>` : ''}${extraHtml}` : ''}
                 </div>
               </div>
             </div>
@@ -568,7 +584,7 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
           ${m.notes ? `<p class="hist-match-note">${esc(m.notes)}</p>` : ''}
         </div>
 
-        <!-- Desglose rápido (visible al pie si existe o dentro del despliegue) -->
+        <!-- Desglose rápido (visible dentro del despliegue si existe) -->
         ${hasBreakdown && isExpanded ? `
           <div class="pt-2">
             <button type="button" data-action="view-harmonies-breakdown" data-id="${esc(m.id)}"
