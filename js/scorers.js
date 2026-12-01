@@ -7,35 +7,60 @@ function tapHaptic(ms = 6) {
   try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
 }
 
-function captureCalcScroll() {
-  const mb = document.getElementById('modal-body');
-  return mb ? mb.scrollTop : 0;
-}
+function openCalcModal({ kind, title, subtitle, bodyHtml, actions, resetScroll = false }) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = bodyHtml;
+  const root = tmp.firstElementChild || tmp;
+  const dockNode = root.querySelector('.calc-sticky-dock');
+  let dockHtml = '';
 
-function bindCalcStickyDock(restoreScrollTop = 0) {
-  const mb = document.getElementById('modal-body');
-  if (!mb) return;
-  const dock = mb.querySelector('.calc-sticky-dock');
-  if (restoreScrollTop > 0) {
-    mb.scrollTop = restoreScrollTop;
+  if (dockNode) {
+    const extras = Array.from(dockNode.querySelectorAll('.calc-dock-extra'));
+    extras.forEach((ex) => {
+      ex.classList.remove('calc-dock-extra');
+      dockNode.parentNode.insertBefore(ex, dockNode);
+    });
+    dockHtml = dockNode.innerHTML;
+    dockNode.remove();
   }
-  if (!dock) {
-    mb.onscroll = null;
+  const paneHtml = tmp.innerHTML;
+
+  const backdrop = document.getElementById('modal-backdrop');
+  const mb = document.getElementById('modal-body');
+  const existingShell = (backdrop && !backdrop.classList.contains('hidden') && mb)
+    ? mb.querySelector(`.calc-shell[data-calc-kind="${kind}"]`)
+    : null;
+
+  if (existingShell) {
+    const dockEl = existingShell.querySelector('.calc-dock-fixed');
+    const paneEl = existingShell.querySelector('.calc-scroll-pane');
+    const prevScrollTop = resetScroll ? 0 : (paneEl ? paneEl.scrollTop : 0);
+    const prevStrip = dockEl ? dockEl.querySelector('.scroll-strip-cards') : null;
+    const prevLeft = prevStrip ? prevStrip.scrollLeft : 0;
+
+    if (dockEl) dockEl.innerHTML = dockHtml;
+    if (paneEl) {
+      paneEl.innerHTML = paneHtml;
+      paneEl.scrollTop = prevScrollTop;
+    }
+    const newStrip = dockEl ? dockEl.querySelector('.scroll-strip-cards') : null;
+    if (newStrip && prevLeft > 0) newStrip.scrollLeft = prevLeft;
     return;
   }
-  let condensed = mb.scrollTop > 26;
-  dock.classList.toggle('is-condensed', condensed);
 
-  mb.onscroll = () => {
-    const y = mb.scrollTop;
-    if (!condensed && y > 32) {
-      condensed = true;
-      dock.classList.add('is-condensed');
-    } else if (condensed && y < 12) {
-      condensed = false;
-      dock.classList.remove('is-condensed');
-    }
-  };
+  const shellHtml = `
+    <div class="calc-shell" data-calc-kind="${esc(kind)}">
+      ${dockHtml ? `<div class="calc-dock-fixed">${dockHtml}</div>` : ''}
+      <div class="calc-scroll-pane">${paneHtml}</div>
+    </div>
+  `;
+
+  openModal({
+    title,
+    subtitle,
+    bodyHtml: shellHtml,
+    actions,
+  });
 }
 
 // =========================================================================
@@ -448,7 +473,6 @@ function calcFlip7Hand() {
 }
 
 function renderFlip7Modal(restoreY = null) {
-  const prevY = restoreY === null ? captureCalcScroll() : restoreY;
   const pl = flip7State.players[flip7State.activeIdx];
   const hand = calcFlip7Hand();
   const totals = flip7State.players.map((p) => p.rounds.reduce((a, b) => a + b, 0));
@@ -566,7 +590,9 @@ function renderFlip7Modal(restoreY = null) {
     </div>
   `;
 
-  openModal({
+  openCalcModal({
+    kind: 'flip7',
+    resetScroll: restoreY === 0,
     title: 'Flip 7 — Marcador en vivo',
     subtitle: 'Aplica ×2 solo a números, luego modificadores y +15',
     bodyHtml,
@@ -593,8 +619,6 @@ function renderFlip7Modal(restoreY = null) {
       },
     ],
   });
-
-  bindCalcStickyDock(prevY);
 
   document.getElementById('modal-body').onclick = (e) => {
     const el = e.target.closest('[data-f7]');
@@ -715,7 +739,6 @@ function calcSushiTotals() {
 }
 
 function renderSushiModal(restoreY = null) {
-  const prevY = restoreY === null ? captureCalcScroll() : restoreY;
   const calc = calcSushiTotals();
   const pl = sushiState.players[sushiState.activeIdx];
   const rd = pl.rounds[sushiState.roundIdx];
@@ -803,7 +826,9 @@ function renderSushiModal(restoreY = null) {
     </div>
   `;
 
-  openModal({
+  openCalcModal({
+    kind: 'sushigo',
+    resetScroll: restoreY === 0,
     title: 'Sushi Go! — 3 Rondas',
     subtitle: 'Makis y pudines se calculan automáticamente entre jugadores',
     bodyHtml,
@@ -831,8 +856,6 @@ function renderSushiModal(restoreY = null) {
       },
     ],
   });
-
-  bindCalcStickyDock(prevY);
 
   document.getElementById('modal-body').onclick = (e) => {
     const el = e.target.closest('[data-sg]');
@@ -895,7 +918,6 @@ function calcSkullKingTotals() {
 }
 
 function renderSkullKingModal(restoreY = null) {
-  const prevY = restoreY === null ? captureCalcScroll() : restoreY;
   const rIdx = skullKingState.roundIdx;
   const rNum = rIdx + 1;
   const totals = calcSkullKingTotals();
@@ -1007,7 +1029,9 @@ function renderSkullKingModal(restoreY = null) {
     </div>
   `;
 
-  openModal({
+  openCalcModal({
+    kind: 'skullking',
+    resetScroll: restoreY === 0,
     title: 'Skull King — 10 Rondas',
     subtitle: 'Acertar = +20/baza (+bonus) · Cero = ±10×ronda · Fallo = −10/dif.',
     bodyHtml,
@@ -1035,8 +1059,6 @@ function renderSkullKingModal(restoreY = null) {
       },
     ],
   });
-
-  bindCalcStickyDock(prevY);
 
   document.getElementById('modal-body').onclick = (e) => {
     const el = e.target.closest('[data-sk]');
@@ -1106,7 +1128,6 @@ function calcFarawayPlayer(p) {
 }
 
 function renderFarawayModal(restoreY = null) {
-  const prevY = restoreY === null ? captureCalcScroll() : restoreY;
   const pl = farawayState.players[farawayState.activeIdx];
   const sums = farawayState.players.map(calcFarawayPlayer);
   const curSum = sums[farawayState.activeIdx];
@@ -1184,7 +1205,9 @@ function renderFarawayModal(restoreY = null) {
     </div>
   `;
 
-  openModal({
+  openCalcModal({
+    kind: 'faraway',
+    resetScroll: restoreY === 0,
     title: 'Faraway — Recuento Inverso',
     subtitle: 'Ve revelando de derecha (8) a izquierda (1) y suma los Santuarios',
     bodyHtml,
@@ -1211,8 +1234,6 @@ function renderFarawayModal(restoreY = null) {
       },
     ],
   });
-
-  bindCalcStickyDock(prevY);
 
   const bodyEl = document.getElementById('modal-body');
   bodyEl.onclick = (e) => {
@@ -1270,7 +1291,6 @@ function openOdinScorer() {
 }
 
 function renderOdinModal(restoreY = null) {
-  const prevY = restoreY === null ? captureCalcScroll() : restoreY;
   const totals = odinState.players.map((p) => p.rounds.reduce((a, b) => a + b, 0));
   const maxTot = Math.max(0, ...totals);
   const minTot = totals.length > 0 ? Math.min(...totals) : 0;
@@ -1356,7 +1376,9 @@ function renderOdinModal(restoreY = null) {
     </div>
   `;
 
-  openModal({
+  openCalcModal({
+    kind: 'odin',
+    resetScroll: restoreY === 0,
     title: 'Odín — Marcador de Rondas',
     subtitle: '1 punto por cada carta en mano · termina al llegar a 15 (gana el menor)',
     bodyHtml,
@@ -1383,8 +1405,6 @@ function renderOdinModal(restoreY = null) {
       },
     ],
   });
-
-  bindCalcStickyDock(prevY);
 
   document.getElementById('modal-body').onclick = (e) => {
     const el = e.target.closest('[data-od]');
@@ -1472,7 +1492,6 @@ function calcHarmoniesPlayer(p, side, spiritEnabled) {
 }
 
 function renderHarmoniesModal(restoreY = null) {
-  const prevY = restoreY === null ? captureCalcScroll() : restoreY;
   const side = harmoniesState.side;
   const spiritOn = harmoniesState.spiritEnabled;
   const pl = harmoniesState.players[harmoniesState.activeIdx];
@@ -1696,7 +1715,9 @@ function renderHarmoniesModal(restoreY = null) {
     </div>
   `;
 
-  openModal({
+  openCalcModal({
+    kind: 'harmonies',
+    resetScroll: restoreY === 0,
     title: 'Harmonies — Calculadora',
     subtitle: 'Desglose visual con fichas sincronizado con Google Sheets',
     bodyHtml,
@@ -1755,8 +1776,6 @@ function renderHarmoniesModal(restoreY = null) {
       },
     ],
   });
-
-  bindCalcStickyDock(prevY);
 
   document.getElementById('modal-body').onclick = (e) => {
     const el = e.target.closest('[data-hm]');
@@ -1834,7 +1853,6 @@ function calcWyrmspanPlayer(p) {
 }
 
 function renderWyrmspanModal(restoreY = null) {
-  const prevY = restoreY === null ? captureCalcScroll() : restoreY;
   const pl = wyrmspanState.players[wyrmspanState.activeIdx];
   const allCalcs = wyrmspanState.players.map(calcWyrmspanPlayer);
   const cur = allCalcs[wyrmspanState.activeIdx];
@@ -1908,7 +1926,9 @@ function renderWyrmspanModal(restoreY = null) {
     </div>
   `;
 
-  openModal({
+  openCalcModal({
+    kind: 'wyrmspan',
+    resetScroll: restoreY === 0,
     title: 'Wyrmspan — Hoja de Puntuación',
     subtitle: 'Suma todas las categorías y aplica desempate automático',
     bodyHtml,
@@ -1974,8 +1994,6 @@ function renderWyrmspanModal(restoreY = null) {
     ],
   });
 
-  bindCalcStickyDock(prevY);
-
   const bodyEl = document.getElementById('modal-body');
   bodyEl.onclick = (e) => {
     const el = e.target.closest('[data-wy]');
@@ -2039,7 +2057,6 @@ function calcTfmPlayer(p) {
 }
 
 function renderTfmModal(restoreY = null) {
-  const prevY = restoreY === null ? captureCalcScroll() : restoreY;
   const pl = tfmState.players[tfmState.activeIdx];
   const allCalcs = tfmState.players.map(calcTfmPlayer);
   const cur = allCalcs[tfmState.activeIdx];
@@ -2236,7 +2253,9 @@ function renderTfmModal(restoreY = null) {
     </div>
   `;
 
-  openModal({
+  openCalcModal({
+    kind: 'tfm',
+    resetScroll: restoreY === 0,
     title: 'Terraforming Mars — Puntuación',
     subtitle: '3 pasos: Marcador, Tablero de Marte y Cartas',
     bodyHtml,
@@ -2297,8 +2316,6 @@ function renderTfmModal(restoreY = null) {
       },
     ],
   });
-
-  bindCalcStickyDock(prevY);
 
   const bodyEl = document.getElementById('modal-body');
   bodyEl.onclick = (e) => {
@@ -2373,7 +2390,6 @@ function calcTtrPlayer(p) {
 }
 
 function renderTtrModal(restoreY = null) {
-  const prevY = restoreY === null ? captureCalcScroll() : restoreY;
   const pl = ttrState.players[ttrState.activeIdx];
   const allCalcs = ttrState.players.map(calcTtrPlayer);
   const cur = allCalcs[ttrState.activeIdx];
@@ -2519,7 +2535,9 @@ function renderTtrModal(restoreY = null) {
     </div>
   `;
 
-  openModal({
+  openCalcModal({
+    kind: 'ttr',
+    resetScroll: restoreY === 0,
     title: 'Ticket to Ride: Europa',
     subtitle: 'Recorridos, estaciones, billetes y Expreso Europeo',
     bodyHtml,
@@ -2579,8 +2597,6 @@ function renderTtrModal(restoreY = null) {
       },
     ],
   });
-
-  bindCalcStickyDock(prevY);
 
   document.getElementById('modal-body').onclick = (e) => {
     const el = e.target.closest('[data-tr]');

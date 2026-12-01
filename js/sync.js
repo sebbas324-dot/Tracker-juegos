@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v72 (v6.1: Calculadoras Visuales v2 — Dock Compacto, Río Interactivo, Trenes a Escala y Marte en 3 Bloques)
-const CACHE_NAME = 'ludoteca-offline-v72';
+  return `// Ludoteca — Service Worker Offline v73 (v6.1: Calculadoras en 2 Zonas sin Rebotes + Favoritos con Sello Dorado)
+const CACHE_NAME = 'ludoteca-offline-v73';
 const PRECACHE_URLS = [
   './',
   './index.html',
