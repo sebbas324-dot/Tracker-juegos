@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v70 (v6.1: Fix Decisor Inteligente)
-const CACHE_NAME = 'ludoteca-offline-v70';
+  return `// Ludoteca — Service Worker Offline v71 (v6.1: Calculadoras Visuales con Fichas 3D y Sticky Dock)
+const CACHE_NAME = 'ludoteca-offline-v71';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1235,6 +1235,7 @@ const PATCH_NOTES_HISTORY = [
     items: [
       { tag: 'Nuevo', cls: 'is-new', title: 'Utilidades de Mesa en Bento Grid', desc: 'Nuevo centro de control visual con 4 herramientas útiles en mesa: ¿A qué jugar? con sorpresa rápida, ¿Quién empieza? (inicial, orden completo o 2 equipos), Dados y Moneda (d4–d100 + Cara/Cruz) y Marcador libre con paso directo al registro.' },
       { tag: 'Visual', cls: 'is-visual', title: 'Registrar más limpio y rápido', desc: 'Dock de cristal para Velada y Elegir, calculadora integrada en la cabecera del juego, botón inteligente ⚡ Última mesa y avatares rápidos compactos.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Calculadoras visuales con fichas 3D y cabecera fija', desc: 'Harmonies estrena pilas de fichas de madera en 3D (árboles, montañas, campos, edificios, ríos e islas); Ticket to Ride añade cadenas de vagones; Terraforming Mars, Wyrmspan, Sushi Go!, Flip 7 y Faraway incorporan iconos propios de mesa y barra fija de jugadores.' },
       { tag: 'Visual', cls: 'is-visual', title: 'Cabecera vectorial Ludoteca 6.1', desc: 'Logotipo vectorial SVG trazado a medida con nitidez retina en iOS Safari y cápsula de cristal neutro.' },
     ],
   },
