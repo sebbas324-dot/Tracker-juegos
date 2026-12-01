@@ -6061,75 +6061,82 @@ html.dark .tt-chip.is-gold {
 html.dark .dark\:ring-\[\#131C19\] { --tw-ring-color: #131C19; }
 html.dark .dark\:bg-\[\#1B2B25\] { background-color: #1B2B25; }
 
-/* === Ludoteca v6.1 — Calculadoras Visuales v2 (Sticky Dock sin Corte + Modo Compacto, Fichas 3D, Río Interactivo y Trenes) === */
-#modal-body:has(.calc-sticky-dock) {
-  padding-top: 0 !important;
+/* === Ludoteca v6.1 — Calculadoras Visuales v3 (Dos Zonas Fijas sin Rebotes, Favoritos con Sello Dorado) === */
+#modal-body:has(.calc-shell) {
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 0 !important;
+  overflow: hidden !important;
 }
-.calc-sticky-dock {
-  position: sticky;
-  top: 0;
-  z-index: 25;
-  margin: 0 -1rem 0.25rem;
-  padding: 0.7rem 1rem 0.55rem;
+.calc-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow: hidden;
+}
+.calc-dock-fixed {
+  flex-shrink: 0;
+  padding: 0.48rem 1rem 0.45rem;
   background: rgba(246, 243, 236, 0.96);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  backdrop-filter: blur(16px) saturate(160%);
-  border-bottom: 1px solid rgba(20, 36, 30, 0.075);
-  transition: padding 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+  border-bottom: 1px solid rgba(20, 36, 30, 0.08);
+  box-shadow: 0 6px 16px -12px rgba(10, 24, 18, 0.22);
+  z-index: 10;
 }
 @media (min-width: 640px) {
-  .calc-sticky-dock {
-    margin: 0 -1.25rem 0.25rem;
-    padding: 0.75rem 1.25rem 0.6rem;
+  .calc-dock-fixed {
+    padding: 0.52rem 1.25rem 0.5rem;
   }
 }
-html.dark .calc-sticky-dock {
+html.dark .calc-dock-fixed {
   background: rgba(14, 22, 19, 0.96);
   border-bottom-color: rgba(255, 255, 255, 0.085);
+  box-shadow: 0 8px 18px -12px rgba(0, 0, 0, 0.65);
 }
-
-/* Estado compacto automático al hacer scroll */
-.calc-sticky-dock.is-condensed {
-  padding-top: 0.42rem;
-  padding-bottom: 0.42rem;
-  box-shadow: 0 8px 20px -12px rgba(10, 24, 18, 0.28);
+.calc-dock-fixed .scroll-strip-cards.is-tight {
+  padding: 0.1rem 0.15rem 0.15rem;
+  margin: 0;
+  gap: 0.45rem;
 }
-html.dark .calc-sticky-dock.is-condensed {
-  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.68);
-}
-.calc-sticky-dock.is-condensed .calc-dock-extra {
-  display: none !important;
-}
-.calc-sticky-dock.is-condensed .scroll-strip-cards.is-tight {
-  padding-top: 0.15rem;
-  padding-bottom: 0.25rem;
-  margin-top: -0.15rem;
-  margin-bottom: -0.25rem;
-}
-.calc-sticky-dock.is-condensed .calc-p-card {
+/* Píldoras compactas constantes (altura fija ~38px, cero rebotes) */
+.calc-dock-fixed .calc-p-card {
   display: inline-flex !important;
   flex-direction: row !important;
   align-items: center !important;
-  gap: 0.45rem !important;
+  gap: 0.48rem !important;
   min-width: auto !important;
-  padding: 0.32rem 0.65rem 0.32rem 0.38rem !important;
+  padding: 0.34rem 0.72rem 0.34rem 0.38rem !important;
   border-radius: 999px !important;
 }
-.calc-sticky-dock.is-condensed .calc-p-head {
-  gap: 0.32rem !important;
+.calc-dock-fixed .calc-p-head {
+  gap: 0.34rem !important;
 }
-.calc-sticky-dock.is-condensed .calc-p-score {
+.calc-dock-fixed .calc-p-score {
   margin-top: 0 !important;
-  font-size: 0.85rem !important;
+  font-size: 0.9rem !important;
   line-height: 1 !important;
 }
-.calc-sticky-dock.is-condensed .calc-p-score .font-display {
-  font-size: 0.85rem !important;
+.calc-dock-fixed .calc-p-score .font-display {
+  font-size: 0.9rem !important;
 }
-.calc-sticky-dock.is-condensed .calc-p-meta,
-.calc-sticky-dock.is-condensed .calc-p-bar,
-.calc-sticky-dock.is-condensed .calc-p-unit {
+.calc-dock-fixed .calc-p-meta,
+.calc-dock-fixed .calc-p-bar,
+.calc-dock-fixed .calc-p-unit {
   display: none !important;
+}
+
+.calc-scroll-pane {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  padding: 0.78rem 1rem 1rem;
+}
+@media (min-width: 640px) {
+  .calc-scroll-pane {
+    padding: 0.85rem 1.25rem 1.15rem;
+  }
 }
 
 /* Escenario interactivo del río de Harmonies */
@@ -6269,6 +6276,77 @@ html.dark .calc-f7-slot {
 }
 .calc-f7-slot.is-filled {
   background-color: #7C3AED;
+}
+
+/* Favoritos renovados en Registrar ("Elige el juego") */
+.carousel-pill.is-fav {
+  border-color: rgba(217, 119, 6, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 251, 235, 0.95),
+    0 3px 10px -4px rgba(217, 119, 6, 0.18);
+}
+html.dark .carousel-pill.is-fav {
+  border-color: rgba(251, 191, 36, 0.26);
+}
+.fav-icon-pin {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #FDE047 0%, #D97706 100%);
+  color: #FFFFFF;
+  font-size: 8.5px;
+  line-height: 1;
+  border: 1.5px solid #FFFFFF;
+  box-shadow: 0 2px 6px -1px rgba(217, 119, 6, 0.55);
+}
+html.dark .fav-icon-pin {
+  border-color: #131C19;
+}
+.fav-icon-pin.is-on-active {
+  border-color: rgba(255, 255, 255, 0.65);
+}
+
+.log-fav-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.25;
+  background: linear-gradient(180deg, rgba(254, 243, 199, 0.72) 0%, rgba(253, 230, 138, 0.36) 100%);
+  border: 1px solid rgba(217, 119, 6, 0.28);
+  color: #92400E;
+  box-shadow: 0 1px 3px rgba(217, 119, 6, 0.08);
+}
+html.dark .log-fav-filter {
+  background: rgba(251, 191, 36, 0.14);
+  border-color: rgba(251, 191, 36, 0.30);
+  color: #FDE68A;
+}
+.log-fav-filter .log-fav-star {
+  color: #D97706;
+  font-size: 11px;
+  line-height: 1;
+}
+html.dark .log-fav-filter .log-fav-star {
+  color: #FBBF24;
+}
+.log-fav-filter.is-active {
+  background: linear-gradient(135deg, #D97706 0%, #F59E0B 100%);
+  border-color: transparent;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px -4px rgba(217, 119, 6, 0.55);
+}
+.log-fav-filter.is-active .log-fav-star {
+  color: #FEF3C7;
 }
 
 .border-\[\#0284C7\]\/25 { border-color: rgba(2, 132, 199, 0.25); }
