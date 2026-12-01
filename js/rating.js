@@ -3786,25 +3786,27 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
   const rightRailPct = 100 - leftRailPct;
   const leaderDotColor = rightRailPct > leftRailPct ? wave.mainColorB : wave.mainColorA;
 
-  const renderColumnRows = (segs, sideName, isRightSide = false) => {
+  const renderColumnRows = (segs, oppSegs, sideName, isRightSide = false) => {
     if (!segs || segs.length === 0) {
       return `<div class="py-3 px-2 text-center text-[10.5px] text-white/35 italic">Sin registros de ${esc(sideName)}</div>`;
     }
     return `
       <div class="vs-pulse-list">
-        ${segs.map((seg) => {
+        ${segs.map((seg, idx) => {
           const isThisFocused = hasFocus && seg.id === focusedSeg.id;
           const isDimmed = hasFocus && !isThisFocused;
+          const oppVal = (oppSegs && oppSegs[idx]) ? (Number(oppSegs[idx].value) || 0) : 0;
+          const isRowWin = (Number(seg.value) || 0) > oppVal;
           return `
             <button type="button" data-action="select-vs-wave-seg" data-seg-id="${esc(seg.id)}"
-              class="vs-pulse-row ${isRightSide ? 'is-right' : ''} btn-tap ${isThisFocused ? 'is-focused' : ''} ${isDimmed ? 'is-dimmed' : ''}"
-              style="--seg-col:${seg.color};"
+              class="vs-pulse-row ${isRightSide ? 'is-right' : ''} ${isRowWin ? 'is-row-win' : ''} btn-tap ${isThisFocused ? 'is-focused' : ''} ${isDimmed ? 'is-dimmed' : ''}"
+              style="--seg-col:${seg.color}; --seg-txt:${seg.textColor};"
               title="${esc(`${seg.focusTitle} · ${seg.focusStat}`)}">
               <span class="flex items-center gap-2 min-w-0 ${isRightSide ? 'flex-row-reverse text-right' : ''}">
                 <span class="vs-pulse-bar" style="background:${seg.color};"></span>
-                <span class="text-[11.5px] font-semibold text-white/88 truncate leading-tight">${esc(seg.label)}</span>
+                <span class="vs-pulse-label truncate leading-tight">${esc(seg.label)}</span>
               </span>
-              <span class="vs-pulse-val font-mono-num" style="color:${isThisFocused ? seg.textColor : 'rgba(255,255,255,0.86)'};">${esc(seg.badge)}</span>
+              <span class="vs-pulse-badge font-mono-num">${esc(seg.badge)}</span>
             </button>
           `;
         }).join('')}
@@ -3971,13 +3973,13 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
         </div>
       `}
 
-      <!-- Tabla comparativa hairline en espejo (cero doble caja) -->
-      <div class="vs-wave-cols grid grid-cols-2 pt-2 border-t border-white/[0.08] relative z-10">
-        <div class="min-w-0 pr-2.5">
-          ${renderColumnRows(wave.leftSegments, pCtx.playerA, false)}
+      <!-- Tabla comparativa en espejo con iluminación por fila ganadora -->
+      <div class="vs-wave-cols grid grid-cols-2 pt-2.5 border-t border-white/[0.08] relative z-10">
+        <div class="min-w-0 pr-2">
+          ${renderColumnRows(wave.leftSegments, wave.rightSegments, pCtx.playerA, false)}
         </div>
-        <div class="min-w-0 pl-2.5 border-l border-white/[0.08]">
-          ${renderColumnRows(wave.rightSegments, pCtx.playerB, true)}
+        <div class="min-w-0 pl-2 border-l border-white/[0.08]">
+          ${renderColumnRows(wave.rightSegments, wave.leftSegments, pCtx.playerB, true)}
         </div>
       </div>
 

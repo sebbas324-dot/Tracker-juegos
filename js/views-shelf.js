@@ -100,37 +100,38 @@ function renderShelfCardHtml(item, { isHome, activeProfile }) {
     <article class="card-pro shelf-card anim-in" style="--g-col:${g.color};">
       <div class="shelf-card-rail" style="background: linear-gradient(90deg, ${g.color}, ${g.color2 || g.color});"></div>
       <div class="shelf-card-body">
-        <!-- Cabecera editorial limpia -->
-        <div class="flex items-start justify-between gap-2.5">
-          <div class="flex items-center gap-2.5 min-w-0 flex-1">
-            <span class="shelf-game-ico shrink-0"
-              style="background:${g.color}16; color:${g.color}; box-shadow: inset 0 0 0 1px ${g.color}28;">
-              ${gameIconSvg(g.icon, 'w-5 h-5')}
-            </span>
-            <div class="min-w-0 flex-1">
-              <h3 class="font-display text-[15px] font-bold text-ink dark:text-white leading-snug line-clamp-2">${esc(g.name)}</h3>
-              <div class="shelf-meta-sub">
-                ${g.tagline ? `<span class="truncate">${esc(g.tagline)}</span><span class="hist-meta-sep" aria-hidden="true">·</span>` : ''}
-                <span class="font-mono-num whitespace-nowrap">${playersSpan} · ${durSpan}</span>
-              </div>
+        <!-- Cabecera editorial limpia (título + píldoras arriba, subtítulo y telemetría anclados debajo) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="shelf-game-ico shrink-0"
+                style="background:${g.color}16; color:${g.color}; box-shadow: inset 0 0 0 1px ${g.color}28;">
+                ${gameIconSvg(g.icon, 'w-5 h-5')}
+              </span>
+              <h3 class="font-display text-[15px] font-bold text-ink dark:text-white leading-tight line-clamp-2 min-w-0">${esc(g.name)}</h3>
+            </div>
+
+            <!-- Píldora de valoración + contador + favorito -->
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-action="open-quick-rate" data-game-id="${esc(g.id)}"
+                class="btn-tap shelf-rate-pill ${ratingLabel ? 'is-rated' : ''}"
+                title="${ratingLabel ? (ratingTitle || 'Toca para cambiar valoración') : 'Toca para puntuar este juego'}">
+                <span class="star-glyph text-[11px] leading-none">${ratingLabel ? '★' : '☆'}</span>
+                <span class="tabular-nums">${ratingLabel ? ratingLabel : 'Nota'}</span>
+              </button>
+              <span class="shelf-play-pill font-mono-num" title="${playCount} ${playCount === 1 ? 'partida' : 'partidas'}">${playCount}p</span>
+              <button type="button" data-action="${isHome ? 'open-game-sheet' : 'toggle-favorite-game'}" data-game-id="${esc(g.id)}"
+                class="btn-tap shelf-fav-btn ${favorite ? 'is-fav' : ''}"
+                title="${isHome ? 'Ver o editar favoritos y valoraciones por perfil' : (favorite ? `Quitar de favoritos (${esc(activeProfile.name)})` : `Marcar favorito (${esc(activeProfile.name)})`)}"
+                aria-label="Favorito ${esc(g.name)}">
+                <span class="star-glyph text-[13.5px] leading-none">${favorite ? '★' : '☆'}</span>
+              </button>
             </div>
           </div>
 
-          <!-- Píldora de valoración + contador + favorito -->
-          <div class="flex items-center gap-1 shrink-0">
-            <button type="button" data-action="open-quick-rate" data-game-id="${esc(g.id)}"
-              class="btn-tap shelf-rate-pill ${ratingLabel ? 'is-rated' : ''}"
-              title="${ratingLabel ? (ratingTitle || 'Toca para cambiar valoración') : 'Toca para puntuar este juego'}">
-              <span class="star-glyph text-[11px] leading-none">${ratingLabel ? '★' : '☆'}</span>
-              <span class="tabular-nums">${ratingLabel ? ratingLabel : 'Nota'}</span>
-            </button>
-            <span class="shelf-play-pill font-mono-num" title="${playCount} ${playCount === 1 ? 'partida' : 'partidas'}">${playCount}p</span>
-            <button type="button" data-action="${isHome ? 'open-game-sheet' : 'toggle-favorite-game'}" data-game-id="${esc(g.id)}"
-              class="btn-tap shelf-fav-btn ${favorite ? 'is-fav' : ''}"
-              title="${isHome ? 'Ver o editar favoritos y valoraciones por perfil' : (favorite ? `Quitar de favoritos (${esc(activeProfile.name)})` : `Marcar favorito (${esc(activeProfile.name)})`)}"
-              aria-label="Favorito ${esc(g.name)}">
-              <span class="star-glyph text-[13.5px] leading-none">${favorite ? '★' : '☆'}</span>
-            </button>
+          <div class="shelf-sub-bar">
+            <span class="shelf-sub-tag">${esc(g.tagline || 'Juego de mesa')}</span>
+            <span class="shelf-sub-specs font-mono-num">${playersSpan} · ${durSpan}</span>
           </div>
         </div>
 

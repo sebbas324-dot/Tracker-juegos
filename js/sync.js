@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v8.4 (Fase 4 · Unificación Total)
-const CACHE_NAME = 'ludoteca-static-v8.4';
+  return `// Ludoteca — Service Worker Offline v8.5 (Pulido Final)
+const CACHE_NAME = 'ludoteca-static-v8.5';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1227,6 +1227,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v8.5',
+    date: 'Dic 2026',
+    headline: 'Pulido final: Pulso del Duelo iluminado por fila, Ludoteca limpia y placa de Nota',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Pulso del Duelo con recuadros numéricos e iluminación por fila', desc: 'Cada cifra va dentro de un cuadrado redondeado técnico y en cada fila horizontal se ilumina en su color la columna que supera a la rival.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Variación en nota (1 decimal) en la ficha de Perfil', desc: 'La placa principal junto a la nota muestra el cambio directo en escala 0.0–10.0 (+0.2 / -0.1) y una píldora ámbar con "-" si no cambió, manteniendo el detalle exacto en puntos Elo en Ranking e Historial.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Ludoteca sin cortes, Evolución de puntos limpia y aire en Registrar', desc: 'Subtítulo a ancho completo con jugadores y duración anclados a la derecha, eliminada la mancha superior derecha en Evolución de puntos y borde blanco inferior limpio bajo Guardar partida.' },
+    ],
+  },
   {
     version: 'v8.4',
     date: 'Dic 2026',

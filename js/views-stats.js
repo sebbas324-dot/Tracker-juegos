@@ -3007,7 +3007,6 @@ function buildUnifiedPointsCardInnerHtml(subset, pCtx, { skipAnim = false } = {}
   });
 
   return `
-    <div class="pts-card-tint" style="--pts-tint:${g.color};"></div>
     <div class="relative z-10 space-y-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="min-w-0">
@@ -3189,7 +3188,6 @@ function updateSingleEvoCardPartial({ skipAnim = false } = {}) {
   if (!card || !latestSingleEvoCtx) { renderStatsTab(); return; }
   const { game, matches, allGameMatches, pCtx } = latestSingleEvoCtx;
   card.innerHTML = `
-    <div class="pts-card-tint" style="--pts-tint:${game.color};"></div>
     <div class="relative z-10 space-y-2.5">
       <div class="flex items-center justify-between gap-2">
         <div>
@@ -4305,7 +4303,6 @@ function renderStatsTab() {
     : null;
   const scoreLineCardHtml = showScoreLineChart ? `
     <div id="stats-single-evo-card" class="card-pro pts-editorial-card rounded-[24px] p-4 sm:p-5 anim-in relative overflow-hidden">
-      <div class="pts-card-tint" style="--pts-tint:${selectedGameObj.color};"></div>
       <div class="relative z-10 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -4627,12 +4624,16 @@ function renderStatsTab() {
           </div>
 
           ${rSt ? (() => {
-            const dCls = rSt.lastDelta > 0 ? 'is-pos' : rSt.lastDelta < 0 ? 'is-neg' : 'is-flat';
-            const dTxt = formatRatingDelta(rSt.lastDelta, rSt.lastHitCap);
+            const prevPts = rSt.points - (Number(rSt.lastDelta) || 0);
+            const prevNoteNum = Number(formatRatingNote(prevPts));
+            const curNoteNum = Number(rSt.note);
+            const noteDiff = Number((curNoteNum - prevNoteNum).toFixed(1));
+            const dCls = noteDiff > 0 ? 'is-pos' : noteDiff < 0 ? 'is-neg' : 'is-unchanged';
+            const dTxt = noteDiff > 0 ? `+${noteDiff.toFixed(1)}` : noteDiff < 0 ? `${noteDiff.toFixed(1)}` : '-';
             return `
               <button type="button" data-action="open-player-rating-detail" data-key="${esc(rSt.key)}"
-                class="hero-stat-plaque is-gold btn-tap" title="Ver radiografía del rating (${rSt.points} pts)">
-                <div class="flex items-center justify-center gap-1">
+                class="hero-stat-plaque is-gold btn-tap" title="Ver radiografía del rating (${rSt.points} pts · último: ${formatRatingDelta(rSt.lastDelta, rSt.lastHitCap)} pts)">
+                <div class="flex items-center justify-center gap-1.5">
                   <span class="font-display text-xl font-extrabold text-amber-300 tabular-nums leading-none">${rSt.note}</span>
                   <span class="podium-delta ${dCls}">${dTxt}</span>
                 </div>
