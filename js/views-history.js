@@ -479,7 +479,9 @@ function formatHistoryExtraHtml(extraLabel) {
 function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, hideDate = false, showVeladaBadge = false } = {}) {
   const g = getGameById(m.gameId);
   const isExpanded = uiState.expandedMatchId === m.id;
-  const isCoop = getMatchScoringType(m) === 'coop';
+  const matchScoringType = getMatchScoringType(m);
+  const isCoop = matchScoringType === 'coop';
+  const isWinnerOnly = matchScoringType === 'winner_only';
   const players = Array.isArray(m.players) ? m.players : [];
   const hasBreakdown = Array.isArray(m.meta?.breakdown) && m.meta.breakdown.length > 0;
   const outerCls = nestedInGroup
@@ -525,7 +527,7 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
                 <span class="hist-rank-slot">
                   ${pl.winner
                     ? `<span class="star-glyph text-[12px] text-amber-500 leading-none" aria-label="Ganador">★</span>`
-                    : `<span class="font-mono-num text-[10px] font-semibold text-inkMuted/65 dark:text-white/40">#${pl.rank || ''}</span>`}
+                    : `<span class="font-mono-num text-[10px] font-semibold text-inkMuted/65 dark:text-white/40">${isWinnerOnly ? '—' : `#${pl.rank || ''}`}</span>`}
                 </span>
                 <span class="w-2 h-2 rounded-full shrink-0" style="background:${getPlayerColor(pl.name)};"></span>
                 <span class="hist-player-name ${pl.winner ? 'is-winner' : ''}">${esc(pl.name)}</span>
@@ -806,7 +808,7 @@ function buildHistoryDynamicHtml() {
                     <div class="hist-score-row ${pl.winner ? 'is-winner' : ''}">
                       <div class="flex items-center gap-2 min-w-0 flex-1">
                         <span class="hist-rank-slot">
-                          ${pl.winner ? `<span class="star-glyph text-[11px] text-amber-500 leading-none">★</span>` : `<span class="font-mono-num text-[10px] text-inkMuted/60 dark:text-white/40">#${pl.rank || ''}</span>`}
+                          ${pl.winner ? `<span class="star-glyph text-[11px] text-amber-500 leading-none">★</span>` : `<span class="font-mono-num text-[10px] text-inkMuted/60 dark:text-white/40">${getMatchScoringType(m) === 'winner_only' ? '—' : `#${pl.rank || ''}`}</span>`}
                         </span>
                         <span class="w-2 h-2 rounded-full shrink-0" style="background:${getPlayerColor(pl.name)};"></span>
                         <span class="hist-player-name ${pl.winner ? 'is-winner' : ''}">${esc(pl.name)}</span>

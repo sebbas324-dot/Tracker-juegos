@@ -1034,6 +1034,10 @@ function bindGlobalEvents() {
         renderShelfTab();
         break;
       }
+      case 'open-shelf-sort-picker': {
+        if (typeof openShelfSortPickerModal === 'function') openShelfSortPickerModal();
+        break;
+      }
       case 'set-shelf-profile': {
         setActiveShelfProfile(el.dataset.key || SHELF_HOME_KEY);
         renderShelfTab();

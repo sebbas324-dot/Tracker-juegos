@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v8.6 (Edición Definitiva)
-const CACHE_NAME = 'ludoteca-static-v8.6';
+  return `// Ludoteca — Service Worker Offline v8.7 (Edición Definitiva)
+const CACHE_NAME = 'ludoteca-static-v8.7';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1227,6 +1227,17 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v8.7',
+    date: 'Dic 2026',
+    headline: 'Ludoteca compacta (Opción A), Calendario sutil, Dial en 2 columnas e Historial sin #2 falsos',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Ludoteca compactada en 2 filas + Podio unificado', desc: 'Buscador, selector Orden ▾ y botón + en una sola barra arriba, perfiles pegados debajo y tarjeta oscura unificada de Tu Ludoteca + Podio a ancho completo.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Leyenda del Dial en 2 columnas', desc: 'Los juegos bajo el anillo se organizan ahora en una cuadrícula de 2 columnas con barra y telemetría compacta, reduciendo casi a la mitad la altura de la tarjeta.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Selección discreta en el Calendario de Actividad', desc: 'Eliminado el doble marco grueso verde+dorado al seleccionar el día actual: ahora muestra un borde fino y limpio sin salto de escala.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Historial sin posiciones falsas en juegos sin puntos', desc: 'En partidas de solo ganador (Virus!, Trío, Last Bullet PvP…) los no ganadores muestran un guion discreto "—" en lugar de repetir #2.' },
+    ],
+  },
   {
     version: 'v8.6',
     date: 'Dic 2026',

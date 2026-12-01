@@ -227,6 +227,66 @@ function updateShelfGridOnly() {
   else renderShelfTab();
 }
 
+function getShelfSortOptions({ isHome, favTotal, sharedRatedCount }) {
+  return [
+    { val: 'default', label: 'Colección', short: 'Orden', desc: 'Orden original de tu ludoteca' },
+    { val: 'favorites', label: `Favoritos${favTotal ? ` (${favTotal})` : ''}`, short: '★ Favs', desc: 'Solo juegos marcados con estrella', isFav: true },
+    { val: 'rating', label: 'Mejor nota', short: 'Nota', desc: 'De mayor a menor valoración' },
+    ...(isHome && sharedRatedCount > 0 ? [{ val: 'disagreement', label: 'Discrepancia', short: 'Discrep.', desc: 'Mayor diferencia de opinión en el grupo' }] : []),
+    { val: 'most_played', label: 'Más jugados', short: 'Jugados', desc: 'Ordenados por número de partidas' },
+    { val: 'az', label: 'Alfabético (A–Z)', short: 'A–Z', desc: 'Orden alfabético por título' },
+    { val: 'calc', label: 'Con marcador', short: 'Calc', desc: 'Juegos con calculadora visual integrada' },
+  ];
+}
+
+function openShelfSortPickerModal() {
+  const { isHome, activeProfile, sharedRatedCount } = getEnrichedShelfGames();
+  const favTotal = games.filter((g) => (isHome ? isGameFavoriteByAny(g) : isGameFavoriteFor(g, activeProfile.key))).length;
+  const opts = getShelfSortOptions({ isHome, favTotal, sharedRatedCount });
+  const current = uiState.shelfSort || 'default';
+
+  const bodyHtml = `
+    <div class="space-y-1.5">
+      ${opts.map((o) => {
+        const isSel = current === o.val;
+        const accent = o.isFav ? '#D97706' : '#227554';
+        return `
+          <button type="button" data-ssp-val="${esc(o.val)}"
+            class="gfp-row btn-tap ${isSel ? 'is-selected' : ''}" style="--gf-col:${accent};">
+            <span class="min-w-0 text-left">
+              <span class="flex items-center gap-1.5 font-display text-xs sm:text-sm font-bold text-ink dark:text-white">
+                ${o.isFav ? `<span class="star-glyph text-amber-500">★</span>` : ''}
+                <span>${esc(o.label)}</span>
+              </span>
+              <span class="block text-[10.5px] text-inkMuted dark:text-white/55 mt-0.5">${esc(o.desc)}</span>
+            </span>
+            ${isSel ? `<span class="gfp-check" style="background:${accent};">✓</span>` : ''}
+          </button>
+        `;
+      }).join('')}
+    </div>
+  `;
+
+  openModal({
+    title: 'Ordenar y filtrar ludoteca',
+    subtitle: isHome ? 'Vista general de la colección' : `Perfil de ${activeProfile.name}`,
+    bodyHtml,
+    actions: [{ label: 'Cerrar' }],
+  });
+
+  const bodyEl = document.getElementById('modal-body');
+  if (bodyEl) {
+    bodyEl.onclick = (e) => {
+      const btn = e.target.closest('[data-ssp-val]');
+      if (!btn) return;
+      uiState.shelfSort = btn.dataset.sspVal || 'default';
+      try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+      closeModal();
+      renderShelfTab();
+    };
+  }
+}
+
 function renderShelfTab() {
   const container = document.getElementById('view-shelf');
   const { shelfProfiles, isHome, activeProfile, enriched, list, sharedRatedCount, q } = getEnrichedShelfGames();
@@ -245,15 +305,9 @@ function renderShelfTab() {
 
   const deletedDefaultsCount = DEFAULT_GAMES.filter((d) => deletedGameIds.includes(d.id) && !games.some((g) => g.id === d.id)).length;
   const favTotal = games.filter((g) => (isHome ? isGameFavoriteByAny(g) : isGameFavoriteFor(g, activeProfile.key))).length;
-  const sortOpts = [
-    { val: 'default', label: 'Colección' },
-    { val: 'favorites', label: `★ Favoritos${favTotal ? ` (${favTotal})` : ''}` },
-    { val: 'rating', label: 'Mejor nota' },
-    ...(isHome && sharedRatedCount > 0 ? [{ val: 'disagreement', label: 'Discrepancia' }] : []),
-    { val: 'most_played', label: 'Más jugados' },
-    { val: 'az', label: 'A–Z' },
-    { val: 'calc', label: 'Con marcador' },
-  ];
+  const sortOpts = getShelfSortOptions({ isHome, favTotal, sharedRatedCount });
+  const activeSortObj = sortOpts.find((o) => o.val === uiState.shelfSort) || sortOpts[0];
+  const isCustomSort = activeSortObj.val !== 'default';
 
   const top3Rated = enriched
     .filter((x) => x.rating > 0)
@@ -269,125 +323,115 @@ function renderShelfTab() {
   const ratedTotal = enriched.filter((x) => x.rating > 0).length;
   const playedTotal = enriched.filter((x) => x.playCount > 0).length;
 
-  const miniTop3Html = top3Rated.length > 0 ? `
-    <div class="shelf-top3-card flex-1 min-w-0" style="max-width: 236px;">
-      <button type="button" data-action="open-ratings-overview" data-scope="${isHome ? 'all' : esc(activeProfile.key)}"
-        class="relative z-10 w-full flex items-center justify-between gap-2 px-1 pb-1 mb-1 border-b border-white/10 text-left hover:opacity-90"
-        title="Ver recuento completo de valoraciones">
-        <span class="inline-flex items-center gap-1 font-mono-num text-[8.5px] font-bold uppercase tracking-[0.14em] text-amber-200 leading-none">
-          ${gameIconSvg('crown', 'w-2.5 h-2.5 text-amber-300 shrink-0')}
+  const unifiedPodioCardHtml = `
+    <section id="shelf-summary-block" class="shelf-podio-hero anim-in ${q ? 'hidden' : ''}">
+      <div class="shelf-podio-top">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 min-w-0">
+            <h2 class="font-display text-sm sm:text-[15px] font-bold text-white leading-tight truncate">Tu Ludoteca</h2>
+            <span class="font-mono-num px-1.5 py-0.5 rounded-md bg-white/10 border border-white/12 text-[10px] font-bold text-white/85 shrink-0">${games.length}</span>
+          </div>
+          <div class="font-mono-num text-[10px] text-white/55 mt-0.5 truncate">
+            ${isHome ? 'Promedio general' : `Perfil · ${esc(activeProfile.name)}`} · ${ratedTotal} val. · ${playedTotal} jug.
+          </div>
+        </div>
+        <button type="button" data-action="open-ratings-overview" data-scope="${isHome ? 'all' : esc(activeProfile.key)}"
+          class="btn-tap shelf-podio-all-btn shrink-0" title="Ver recuento completo de valoraciones">
+          ${gameIconSvg('crown', 'w-3 h-3 text-amber-300 shrink-0')}
           <span>Podio</span>
-        </span>
-        <span class="inline-flex items-center gap-0.5 text-[8.5px] font-bold uppercase tracking-wider text-amber-200/80 truncate leading-none">
-          <span>${isHome ? 'Ver todo' : esc(activeProfile.name)}</span>
-          <span>›</span>
-        </span>
-      </button>
-      <div class="flex flex-col" style="gap: 2.5px;">
-        ${top3Rated.map((item, idx) => `
-          <button type="button" data-action="open-game-sheet" data-game-id="${esc(item.g.id)}"
-            class="shelf-top3-row btn-tap ${idx === 0 ? 'is-first' : ''}"
-            title="${esc(item.g.name)} · ★ ${item.ratingLabel}">
-            <span class="flex items-center gap-1 min-w-0">
-              <span class="shelf-top3-rank is-${idx + 1}">${idx + 1}</span>
-              <span class="shelf-top3-icon" style="background: linear-gradient(145deg, ${item.g.color}, ${item.g.color2 || item.g.color});">
-                ${gameIconSvg(item.g.icon, 'w-2.5 h-2.5')}
-              </span>
-              <span class="text-[10.5px] ${idx === 0 ? 'font-extrabold text-white' : 'font-semibold text-white/85'} truncate leading-tight">${esc(getCompactGameName(item.g))}</span>
-            </span>
-            <span class="shelf-top3-score ${idx === 0 ? 'is-first' : ''}"><span class="star-glyph">★</span><span>${item.ratingLabel}</span></span>
-          </button>
-        `).join('')}
-      </div>
-    </div>
-  ` : `
-    <div class="shelf-top3-card px-3 py-2 text-right shrink-0">
-      <div class="relative z-10 inline-flex items-center gap-1 font-mono-num text-[9px] font-bold uppercase tracking-[0.14em] text-amber-200 leading-none">
-        ${gameIconSvg('crown', 'w-2.5 h-2.5 text-amber-300 shrink-0')}
-        <span>Podio</span>
-      </div>
-      <div class="relative z-10 text-[10.5px] font-medium text-white/60 mt-1 leading-tight">Sin notas aún</div>
-    </div>
-  `;
-
-  container.innerHTML = `
-    <!-- Selector de vista de Ludoteca (Inicio promedio general + perfiles individuales) -->
-    <div class="scroll-strip no-scrollbar">
-      <button type="button" data-action="set-shelf-profile" data-key="${SHELF_HOME_KEY}"
-        class="profile-chip is-icon-only btn-tap shrink-0 ${isHome ? 'is-active' : ''}"
-        title="Vista general (promedio de todos)" aria-label="Inicio general de Ludoteca">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"/>
-        </svg>
-      </button>
-      ${shelfProfiles.map((prof) => {
-        const isAct = !isHome && prof.key === activeProfile.key;
-        const pCol = getPlayerColor(prof.name);
-        const pColDark = getPlayerColorOnDark(prof.name);
-        const favBadge = prof.favCount > 0
-          ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-extrabold tabular-nums text-amber-700 dark:text-amber-300" title="${prof.favCount} ${prof.favCount === 1 ? 'juego favorito' : 'juegos favoritos'}"><span class="star-glyph text-goldBrand dark:text-amber-300">★</span>${prof.favCount}</span>`
-          : '';
-        return `
-          <button type="button" data-action="set-shelf-profile" data-key="${esc(prof.key)}"
-            class="profile-chip is-tinted btn-tap shrink-0 ${isAct ? 'is-active' : ''}"
-            style="--chip-col:${pCol}; --chip-col-dark:${pColDark};">
-            ${renderPlayerAvatarHtml(prof.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
-            <span>${esc(prof.name)}</span>
-            ${favBadge}
-          </button>
-        `;
-      }).join('')}
-      <button type="button" data-action="open-player-profiles"
-        class="pill-chip btn-tap shrink-0 w-8 h-8 rounded-full inline-flex items-center justify-center text-inkMuted dark:text-white/70 hover:text-emeraldBrand"
-        title="Añadir o editar perfiles" aria-label="Gestionar perfiles">
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-      </button>
-    </div>
-
-    <!-- Filtros rápidos + Buscador arriba -->
-    <div class="space-y-2.5">
-      <div class="scroll-strip no-scrollbar">
-        ${sortOpts.map((o) => {
-          const isAct = uiState.shelfSort === o.val;
-          if (o.val === 'favorites') {
-            return `
-              <button type="button" data-action="set-shelf-sort" data-val="favorites"
-                class="btn-tap shrink-0 h-8 log-fav-filter ${isAct ? 'is-active' : ''}">
-                <span class="star-glyph log-fav-star">★</span>
-                <span>Favoritos${favTotal ? ` (${favTotal})` : ''}</span>
-              </button>
-            `;
-          }
-          return `
-            <button type="button" data-action="set-shelf-sort" data-val="${o.val}"
-              class="btn-tap shrink-0 h-8 px-3 rounded-full text-xs font-bold inline-flex items-center justify-center ${isAct ? 'bg-pine dark:bg-emeraldBrand text-white border border-transparent shadow-xs' : 'pill-chip text-inkMuted dark:text-white/75'}">
-              ${o.label}
-            </button>
-          `;
-        }).join('')}
-        <button type="button" data-action="open-add-game"
-          class="btn-tap btn-add-circle shrink-0 w-8 h-8 rounded-full text-white inline-flex items-center justify-center"
-          title="Añadir nuevo juego" aria-label="Añadir nuevo juego">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="opacity-70">›</span>
         </button>
       </div>
 
-      <div class="relative">
-        <svg class="w-4 h-4 text-inkMuted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="shelf-search-input" type="search" value="${esc(uiState.shelfSearch)}" placeholder="Buscar por título o regla..."
-          class="w-full h-10 pl-10 pr-4 card-pro focus:border-emeraldBrand rounded-xl text-xs sm:text-sm text-ink dark:text-white outline-none" />
+      ${top3Rated.length > 0 ? `
+        <div class="shelf-podio-list">
+          ${top3Rated.map((item, idx) => `
+            <button type="button" data-action="open-game-sheet" data-game-id="${esc(item.g.id)}"
+              class="shelf-top3-row is-wide btn-tap ${idx === 0 ? 'is-first' : ''}"
+              title="${esc(item.g.name)} · ★ ${item.ratingLabel}">
+              <span class="flex items-center gap-2 min-w-0 flex-1">
+                <span class="shelf-top3-rank is-${idx + 1}">${idx + 1}</span>
+                <span class="shelf-top3-icon is-md" style="background: linear-gradient(145deg, ${item.g.color}, ${item.g.color2 || item.g.color});">
+                  ${gameIconSvg(item.g.icon, 'w-3 h-3')}
+                </span>
+                <span class="text-xs ${idx === 0 ? 'font-bold text-white' : 'font-semibold text-white/85'} truncate leading-tight">${esc(item.g.name)}</span>
+              </span>
+              <span class="flex items-center gap-2 shrink-0">
+                ${item.playCount > 0 ? `<span class="font-mono-num text-[10px] font-semibold text-white/45">${item.playCount}p</span>` : ''}
+                <span class="shelf-top3-score ${idx === 0 ? 'is-first' : ''}"><span class="star-glyph">★</span><span>${item.ratingLabel}</span></span>
+              </span>
+            </button>
+          `).join('')}
+        </div>
+      ` : `
+        <div class="pt-2.5 text-[11px] text-white/50 text-center">
+          Puntúa tus juegos con ★ para activar el Podio de tu ludoteca
+        </div>
+      `}
+    </section>
+  `;
+
+  container.innerHTML = `
+    <!-- Bloque compacto superior (2 filas: Buscador + Orden ▾ + '+' / Perfiles) -->
+    <div class="space-y-2">
+      <!-- Fila 1: Buscador + Selector compacto Orden ▾ + Botón Añadir -->
+      <div class="shelf-v8-toolbar">
+        <div class="relative hist-v6-search-slot">
+          <svg class="w-4 h-4 text-inkMuted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="shelf-search-input" type="search" value="${esc(uiState.shelfSearch)}" placeholder="Buscar título o regla..."
+            class="w-full pl-9 pr-3 card-pro focus:border-emeraldBrand text-ink dark:text-white outline-none" />
+        </div>
+        <button type="button" data-action="open-shelf-sort-picker"
+          class="shelf-sort-btn btn-tap shrink-0 ${isCustomSort ? (activeSortObj.isFav ? 'is-fav' : 'is-active') : ''}"
+          title="Ordenar o filtrar colección">
+          <span class="truncate max-w-[84px]">${esc(activeSortObj.short)}</span>
+          <svg class="w-3 h-3 opacity-65 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <button type="button" data-action="open-add-game"
+          class="shelf-add-btn btn-tap shrink-0"
+          title="Añadir nuevo juego" aria-label="Añadir nuevo juego">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+
+      <!-- Fila 2: Perfiles de Ludoteca pegados (sin hueco excesivo) -->
+      <div class="stats-player-bar">
+        <div class="stats-player-scroll no-scrollbar">
+          <button type="button" data-action="set-shelf-profile" data-key="${SHELF_HOME_KEY}"
+            class="profile-chip is-icon-only btn-tap shrink-0 ${isHome ? 'is-active' : ''}"
+            title="Vista general (promedio de todos)" aria-label="Inicio general de Ludoteca">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"/>
+            </svg>
+          </button>
+          ${shelfProfiles.map((prof) => {
+            const isAct = !isHome && prof.key === activeProfile.key;
+            const pCol = getPlayerColor(prof.name);
+            const pColDark = getPlayerColorOnDark(prof.name);
+            const favBadge = prof.favCount > 0
+              ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-extrabold tabular-nums text-amber-700 dark:text-amber-300" title="${prof.favCount} ${prof.favCount === 1 ? 'juego favorito' : 'juegos favoritos'}"><span class="star-glyph text-goldBrand dark:text-amber-300">★</span>${prof.favCount}</span>`
+              : '';
+            return `
+              <button type="button" data-action="set-shelf-profile" data-key="${esc(prof.key)}"
+                class="profile-chip is-tinted btn-tap shrink-0 ${isAct ? 'is-active' : ''}"
+                style="--chip-col:${pCol}; --chip-col-dark:${pColDark};">
+                ${renderPlayerAvatarHtml(prof.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
+                <span>${esc(prof.name)}</span>
+                ${favBadge}
+              </button>
+            `;
+          }).join('')}
+          <button type="button" data-action="open-player-profiles"
+            class="pill-chip btn-tap shrink-0 w-8 h-8 rounded-full inline-flex items-center justify-center text-inkMuted dark:text-white/70 hover:text-emeraldBrand"
+            title="Añadir o editar perfiles" aria-label="Gestionar perfiles">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
       </div>
     </div>
 
-    <!-- Resumen de Ludoteca + Mini Podio Top 3 (se oculta al buscar) -->
-    <div id="shelf-summary-block" class="flex items-center justify-between gap-3 px-0.5 ${q ? 'hidden' : ''}">
-      <div class="min-w-0">
-        <h2 class="font-display text-base font-extrabold text-ink dark:text-white leading-tight truncate">Tu Ludoteca (${games.length})</h2>
-        <p class="text-xs text-inkMuted dark:text-white/55 mt-0.5 truncate">${isHome ? 'Promedio general' : `Perfil de <strong class="text-ink dark:text-white">${esc(activeProfile.name)}</strong>`}</p>
-        <p class="font-mono-num text-[10.5px] font-semibold text-emeraldBrand dark:text-emerald-400 mt-1 leading-tight truncate">${ratedTotal} val. · ${playedTotal} jug.</p>
-      </div>
-      ${miniTop3Html}
-    </div>
+    <!-- Tarjeta unificada Tu Ludoteca + Podio a ancho completo -->
+    ${unifiedPodioCardHtml}
 
     <div id="shelf-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 stagger-list">
       ${cards}

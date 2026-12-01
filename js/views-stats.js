@@ -2004,29 +2004,30 @@ function buildDonutCardInnerHtml(subset, pCtx) {
       <div class="flex-1 w-full min-w-0 space-y-2.5">
         <div id="donut-focus-slot">${buildDonutFocusStripHtml(model, selIdx)}</div>
 
-        <div id="donut-legend-list" class="space-y-1">
+        <div id="donut-legend-list" class="donut-legend-grid">
           ${visibleLegend.map((item) => {
             const isAct = selIdx === item.idx;
+            const compactStat = model.mode === 'hours' ? `${item.hours}h` : `${item.count}·${item.pct}%`;
             return `
               <button type="button" data-donut-idx="${item.idx}"
-                class="donut-legend-row btn-tap ${isAct ? 'is-highlighted' : ''}"
+                class="donut-legend-row is-compact btn-tap ${isAct ? 'is-highlighted' : ''}"
                 style="--row-col:${item.color};">
-                <div class="flex items-center justify-between gap-2.5 text-xs">
-                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                    <span class="donut-legend-tile" style="background:${item.color}1A; color:${item.color}; box-shadow: inset 0 0 0 1px ${item.color}2A;">
-                      ${gameIconSvg(item.icon, 'w-3.5 h-3.5')}
-                    </span>
-                    <div class="min-w-0 flex-1">
-                      <div class="font-bold text-ink dark:text-white truncate leading-tight">${esc(item.label)}</div>
-                      <div class="donut-bar-track">
-                        <div class="donut-bar-fill" style="width:${Math.max(5, item.pct)}%; background:${item.color};"></div>
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="donut-legend-tile is-sm" style="background:${item.color}18; color:${item.color}; box-shadow: inset 0 0 0 1px ${item.color}26;">
+                    ${gameIconSvg(item.icon, 'w-3 h-3')}
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[11.5px] font-bold text-ink dark:text-white truncate leading-tight">${esc(item.label)}</div>
+                    <div class="flex items-center gap-1.5 mt-1">
+                      <div class="donut-bar-track is-inline flex-1">
+                        <div class="donut-bar-fill" style="width:${Math.max(6, item.pct)}%; background:${item.color};"></div>
                       </div>
+                      <span class="font-mono-num text-[9.5px] font-bold shrink-0 leading-none ${isAct ? '' : 'text-inkMuted dark:text-white/60'}"
+                        style="${isAct ? `color:${item.color};` : ''}">
+                        ${esc(compactStat)}
+                      </span>
                     </div>
                   </div>
-                  <span class="text-[11px] font-extrabold tabular-nums shrink-0 ${isAct ? '' : 'text-inkMuted dark:text-white/65'}"
-                    style="${isAct ? `color:${item.color};` : ''}">
-                    ${esc(item.statShort)}
-                  </span>
                 </div>
               </button>
             `;
