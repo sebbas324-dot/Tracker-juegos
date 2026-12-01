@@ -8545,3 +8545,141 @@ html.dark .shelf-sub-specs {
 .vs-pulse-row.is-dimmed {
   opacity: 0.25;
 }
+
+
+/* =========================================================================
+   LUDOTECA v8.6 — RADIOGRAFÍA DE PRECISIÓN, PLACA COMPACTA Y PULSO SEMÁNTICO
+   ========================================================================= */
+
+/* Utilidades de color semántico */
+.text-orange-400 { color: #fb923c; }
+.text-emerald-400 { color: #34d399; }
+.text-emerald-300\/90 { color: rgba(110, 231, 183, 0.90); }
+.text-white\/48 { color: rgba(255, 255, 255, 0.48); }
+.text-\[22px\] { font-size: 22px; }
+.text-\[8\.5px\] { font-size: 8.5px; }
+
+/* 1. Radiografía del jugador: instrumento técnico con riel de color y regla 0–10 */
+.rad-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 64% 68% at 8% 0%, color-mix(in srgb, var(--rad-col, #227554) 16%, transparent) 0%, transparent 68%),
+    linear-gradient(180deg, #0E1313 0%, #090C0C 100%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.65);
+}
+.rad-top-rail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--rad-col, #227554) 0%, var(--rad-lit, #34D399) 55%, rgba(251, 191, 36, 0.72) 100%);
+  pointer-events: none;
+}
+.rad-score-plaque {
+  padding: 0.42rem 0.7rem 0.4rem;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.15) 0%, rgba(0, 0, 0, 0.36) 100%);
+  border: 1px solid rgba(252, 211, 77, 0.30);
+  text-align: center;
+  min-width: 68px;
+}
+.rad-peak-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.08rem 0.42rem;
+  border-radius: 6px;
+  background: rgba(251, 191, 36, 0.15);
+  border: 1px solid rgba(252, 211, 77, 0.28);
+  color: #FDE68A;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.rad-scale-track {
+  position: relative;
+  height: 7px;
+  width: 100%;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.10);
+  overflow: visible;
+}
+.rad-tick {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background-color: rgba(255, 255, 255, 0.22);
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 0;
+}
+.rad-tick.is-mid {
+  top: -3.5px;
+  bottom: -3.5px;
+  width: 1.5px;
+  background-color: rgba(255, 255, 255, 0.48);
+}
+.rad-scale-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--rad-col, #227554) 0%, var(--rad-lit, #34D399) 100%);
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 1;
+}
+.rad-scale-tip {
+  position: absolute;
+  right: -1px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 2px solid var(--rad-lit, #34D399);
+  box-shadow: 0 0 8px var(--rad-lit, #34D399);
+  transform: translate(35%, -50%);
+}
+.rad-scale-labels {
+  margin-top: 0.42rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 9px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.44);
+  line-height: 1;
+}
+
+/* 2. Placa de Nota en Perfil Hero: más compacta y proporcionada */
+.hero-stat-plaque {
+  padding: 0.32rem 0.58rem 0.3rem;
+  border-radius: 12px;
+}
+.hero-stat-plaque .font-display {
+  font-size: 1.18rem;
+  line-height: 1;
+}
+.hero-stat-plaque .podium-delta {
+  padding: 0.08rem 0.32rem;
+  font-size: 9px;
+}
+.hero-stat-plaque > div:last-child {
+  margin-top: 0.22rem;
+}
+
+/* 3. Pulso de Liga interactivo (VENTAJA #1 · EN ALZA · PICO RÉCORD) */
+.league-pulse-item.is-interactive {
+  padding: 0.45rem 0.52rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.league-pulse-item.is-interactive:hover {
+  background: rgba(255, 255, 255, 0.075);
+  border-color: rgba(255, 255, 255, 0.16);
+}
