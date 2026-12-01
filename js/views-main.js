@@ -701,8 +701,28 @@ function bindGlobalEvents() {
       }
       case 'set-duration': {
         draft.duration = Number(el.dataset.val);
+        uiState.logDurOpen = false;
         saveDraftLocal();
         renderLogTab();
+        break;
+      }
+      case 'toggle-log-dur': {
+        uiState.logDurOpen = !uiState.logDurOpen;
+        if (uiState.logDurOpen) uiState.timerOpen = false;
+        renderLogTab();
+        break;
+      }
+      case 'toggle-log-notes': {
+        uiState.logNotesOpen = !uiState.logNotesOpen;
+        renderLogTab();
+        if (uiState.logNotesOpen) {
+          const nInp = document.getElementById('draft-notes');
+          if (nInp) setTimeout(() => nInp.focus(), 30);
+        }
+        break;
+      }
+      case 'open-log-game-picker': {
+        if (typeof openLogGamePickerModal === 'function') openLogGamePickerModal();
         break;
       }
       case 'reset-draft-date': {
@@ -1028,6 +1048,7 @@ function bindGlobalEvents() {
       }
       case 'toggle-timer-panel': {
         uiState.timerOpen = !uiState.timerOpen;
+        if (uiState.timerOpen) uiState.logDurOpen = false;
         renderLogTab();
         break;
       }

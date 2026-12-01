@@ -5082,18 +5082,15 @@ function buildMonthlyRhythmInnerHtml(subset) {
         const hPct = cnt > 0 ? Math.max(14, Math.round((cnt / maxVal) * 100)) : 6;
         const isSel = uiState.monthlySelectedKey === mo.key;
         const isPeak = cnt > 0 && cnt === maxVal;
+        const barStateCls = isSel
+          ? 'is-selected'
+          : (cnt > 0 ? (isPeak ? 'is-peak' : 'is-normal') : 'is-empty');
         return `
           <button type="button" data-action="select-monthly-bar" data-key="${esc(mo.key)}"
             class="btn-tap flex flex-col items-center gap-1.5 h-full justify-end group">
-            <span class="text-[10px] font-extrabold tabular-nums ${isSel ? 'text-goldBrand dark:text-amber-300' : (cnt > 0 ? 'text-ink dark:text-white' : 'text-inkMuted/40')}">${cnt > 0 ? cnt : ''}</span>
-            <div class="w-full ${is12m ? 'max-w-[18px]' : 'max-w-[34px]'} rounded-t-xl transition-all ${
-              isSel
-                ? 'bg-gradient-to-t from-amber-600 to-amber-300 shadow-sm'
-                : cnt > 0
-                  ? (isPeak ? 'bg-gradient-to-t from-pine to-emerald-400' : 'bg-gradient-to-t from-pine to-emeraldBrand dark:from-emeraldBrand dark:to-emerald-400')
-                  : 'bg-black/6 dark:bg-white/10'
-            }" style="height:${hPct}%"></div>
-            <span class="text-[9.5px] font-bold uppercase ${isSel ? 'text-amber-700 dark:text-amber-300' : 'text-inkMuted dark:text-white/55'}">${esc(mo.label)}</span>
+            <span class="text-[10.5px] font-extrabold tabular-nums ${isSel ? 'text-goldBrand dark:text-amber-300' : (cnt > 0 ? 'text-ink dark:text-white' : 'text-inkMuted/40')}">${cnt > 0 ? cnt : ''}</span>
+            <div class="monthly-bar w-full ${is12m ? 'max-w-[18px]' : 'max-w-[34px]'} ${barStateCls}" style="height:${hPct}%"></div>
+            <span class="font-mono-num text-[9.5px] font-semibold uppercase ${isSel ? 'text-amber-700 dark:text-amber-300' : 'text-inkMuted dark:text-white/55'}">${esc(mo.label)}</span>
           </button>
         `;
       }).join('')}

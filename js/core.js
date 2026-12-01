@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v8.1';
+const APP_VERSION = 'v8.2';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -729,6 +729,8 @@ let uiState = {
   lastPersonProfileKey: 'sebas',
   openCorpPickerIdx: -1,
   timerOpen: false,
+  logDurOpen: false,
+  logNotesOpen: false,
   expandedMatchId: null,
   heatmapView: 'month', // 'month' | 'year'
   heatmapMonthKey: '', // 'YYYY-MM'
@@ -3030,6 +3032,9 @@ function updateTimerDisplays() {
 
   const applyBtn = document.getElementById('btn-apply-timer');
   if (applyBtn) applyBtn.textContent = `Aplicar (${minsRounded} min)`;
+
+  const pillTimerTxt = document.getElementById('log-pill-timer-text');
+  if (pillTimerTxt) pillTimerTxt.textContent = formatted;
 
   const hdrBtn = document.getElementById('btn-header-timer');
   const hdrTxt = document.getElementById('header-timer-text');

@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v8.1 (Fase 1 · Técnico Suizo)
-const CACHE_NAME = 'ludoteca-static-v8.1';
+  return `// Ludoteca — Service Worker Offline v8.2 (Fase 2 · Registrar Estructural)
+const CACHE_NAME = 'ludoteca-static-v8.2';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1227,6 +1227,17 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v8.2',
+    date: 'Dic 2026',
+    headline: 'Fase 2 · Rediseño estructural de Registrar y ajuste de Ritmo mensual',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Tira compacta de juegos + selector Todos ▾', desc: 'Sustituye el bloque superior gigante por una tira rápida de píldoras de 36px con acceso directo a Recientes, Favoritos, Velada, Elegir y un modal buscador con toda la colección.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Hoja Marcador sin cajas anidadas', desc: 'Cabecera limpia con acento de color del juego, filas hairline de jugadores con corona y puntuación tabular en línea, y controles específicos integrados sin ruido visual.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Barra de telemetría en 1 fila (Fecha · Duración · Crono · Nota)', desc: 'Condensa los metadatos de la partida en una sola línea interactiva con cajones desplegables bajo demanda para guardar casi sin scroll.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Barras nítidas en Ritmo mensual', desc: 'Corregido el degradado faltante en modo claro que desvanecía la barra máxima y la barra seleccionada.' },
+    ],
+  },
   {
     version: 'v8.1',
     date: 'Dic 2026',
