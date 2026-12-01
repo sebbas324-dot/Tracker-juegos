@@ -634,6 +634,21 @@ function bindGlobalEvents() {
         }
         break;
       }
+      case 'apply-last-table': {
+        if (typeof getLastTablePlayersForGame === 'function') {
+          const lt = getLastTablePlayersForGame(draft.gameId);
+          if (lt.names.length > 0) {
+            draft.players = lt.names.map((name) => ({ name, score: '', winner: false, tag: '' }));
+            draft.manualWinnerOverride = false;
+            saveDraftLocal();
+            renderLogTab();
+            try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {}
+            const firstScore = document.querySelector('[data-player-score="0"]');
+            if (firstScore) setTimeout(() => firstScore.focus(), 40);
+          }
+        }
+        break;
+      }
       case 'quick-fill-player': {
         const name = el.dataset.name;
         const emptyIdx = draft.players.findIndex((p) => !p.name.trim());

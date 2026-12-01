@@ -1,4 +1,4 @@
-// Ludoteca v5.3 — Módulo Registrar Partida & Tarjeta de Cierre
+// Ludoteca v6.0 — Módulo Registrar Partida (Dock de Cristal, Calculadora Integrada, Última Mesa y Avatares Rápidos)
 // =========================================================================
 // 9. TAB 1: REGISTRAR PARTIDA (FLUJO ULTRARRÁPIDO + DETALLES POR JUEGO)
 // =========================================================================
@@ -183,6 +183,14 @@ function renderGameExtrasHtml(game) {
   return blocks.join('');
 }
 
+function getLastTablePlayersForGame(gameId) {
+  const byGame = matchHistory.find((m) => m.gameId === gameId && Array.isArray(m.players) && m.players.length > 0);
+  const src = byGame || matchHistory.find((m) => Array.isArray(m.players) && m.players.length > 0);
+  if (!src) return { names: [], fromSameGame: false };
+  const names = [...new Set(src.players.map((p) => String(p.name || '').trim()).filter(Boolean))];
+  return { names, fromSameGame: Boolean(byGame) };
+}
+
 function renderLogTab() {
   const container = document.getElementById('view-log');
   const game = getGameById(draft.gameId);
@@ -273,45 +281,40 @@ function renderLogTab() {
   `;
   const gamePills = buildCarouselPillsHtml();
 
-  const quickCalcBanner = game.quickCalc ? `
-    <button type="button" data-action="open-quick-calc" data-calc="${game.quickCalc}"
-      class="btn-tap cover-sheen w-full p-3.5 rounded-[22px] text-white flex items-center justify-between gap-3 shadow-elevated"
-      style="background: linear-gradient(130deg, ${game.color}, ${game.color2 || game.color});"
-    >
-      <div class="flex items-center gap-3 min-w-0 text-left relative z-10">
-        <div class="w-10 h-10 rounded-2xl bg-white/20 border border-white/20 flex items-center justify-center shrink-0">
-          ${gameIconSvg(game.icon, 'w-5 h-5')}
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <span class="font-display text-sm font-extrabold leading-tight">Marcador de ${esc(game.name)}</span>
-            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-white/20 text-[9px] font-extrabold uppercase tracking-wider">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span>Vivo
-            </span>
-          </div>
-          <div class="text-[11px] text-white/80 mt-0.5 truncate">${({ harmonies: 'Árboles, Montañas, Campos, Edificios, Agua, Animales y Espíritu', wyrmspan: 'Gremio, dragones, huevos, recursos, objetivos y monedas', tfm: 'VT, hitos, recompensas, vegetaciones, ciudades y cartas', ttr: 'Recorridos, estaciones, billetes y Expreso Europeo (+10)', flip7: 'Cartas, ×2, modificadores y +15 por ronda', sushigo: '3 rondas, wasabi, makis y pudines automáticos', skullking: '10 rondas: apuestas, bazas y bonificaciones', faraway: 'Puntuación inversa (Carta 8 → 1) y Santuarios', odin: 'Rondas hasta 15 pts · gana el menor puntaje' })[game.quickCalc] || 'Calculadora rápida de puntuación'}</div>
-        </div>
-      </div>
-      <div class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center shrink-0 relative z-10">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-      </div>
-    </button>
-  ` : '';
-
-  // Chips de jugadores frecuentes no añadidos todavía
-  const currentNamesLower = draft.players.map((p) => p.name.trim().toLowerCase());
+  // Última mesa inteligente + Avatares rápidos compactos (ahorra espacio y acelera el registro)
+  const currentNamesLower = draft.players.map((p) => p.name.trim().toLowerCase()).filter(Boolean);
+  const lastTable = getLastTablePlayersForGame(game.id);
+  const showLastTableBtn = lastTable.names.length > 0 && (
+    lastTable.names.length !== currentNamesLower.length
+    || lastTable.names.some((n) => !currentNamesLower.includes(n.toLowerCase()))
+  );
   const availableChips = frequentPlayers.filter((n) => !currentNamesLower.includes(n.toLowerCase()));
-  const quickPlayerChipsHtml = availableChips.length > 0 ? `
-    <div class="scroll-strip no-scrollbar">
-      <span class="text-[10.5px] font-bold uppercase tracking-wider text-inkMuted/80 dark:text-white/45 shrink-0">Rápido:</span>
-      ${availableChips.map((name) => `
-        <button type="button" data-action="quick-fill-player" data-name="${esc(name)}"
-          class="btn-tap log-quick-chip shrink-0" style="--chip-col:${getPlayerColor(name)};">
-          ${renderPlayerAvatarHtml(name, 'w-5 h-5 text-[8.5px] ring-1 ring-white/25')}
-          <span>${esc(name)}</span>
-          <span class="text-[10px] font-extrabold text-inkMuted/70 dark:text-white/45">+</span>
+  const quickPlayerChipsHtml = (showLastTableBtn || availableChips.length > 0) ? `
+    <div class="log-quick-strip no-scrollbar">
+      ${showLastTableBtn ? `
+        <button type="button" data-action="apply-last-table"
+          class="btn-tap log-last-table-btn shrink-0"
+          title="${lastTable.fromSameGame ? `Cargar última mesa de ${esc(game.name)}: ${esc(lastTable.names.join(', '))}` : `Cargar última mesa jugada: ${esc(lastTable.names.join(', '))}`}">
+          <svg class="w-3 h-3 text-amber-500 dark:text-amber-300 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg>
+          <span>Última mesa</span>
+          <span class="log-last-table-avatars">
+            ${lastTable.names.slice(0, 3).map((nm) => renderPlayerAvatarHtml(nm, 'w-4 h-4 text-[7.5px] ring-1 ring-white dark:ring-[#182420]')).join('')}
+            ${lastTable.names.length > 3 ? `<span class="text-[9px] font-extrabold text-inkMuted dark:text-white/60 ml-0.5">+${lastTable.names.length - 3}</span>` : ''}
+          </span>
         </button>
-      `).join('')}
+      ` : ''}
+      ${availableChips.length > 0 ? `
+        <div class="log-quick-avatars">
+          ${availableChips.map((name) => `
+            <button type="button" data-action="quick-fill-player" data-name="${esc(name)}"
+              class="btn-tap log-avatar-quick-btn shrink-0" style="--chip-col:${getPlayerColor(name)};"
+              title="Añadir a ${esc(name)}" aria-label="Añadir a ${esc(name)}">
+              ${renderPlayerAvatarHtml(name, 'w-7 h-7 text-[10px]')}
+              <span class="log-avatar-plus" aria-hidden="true">+</span>
+            </button>
+          `).join('')}
+        </div>
+      ` : ''}
     </div>
   ` : '';
 
@@ -414,32 +417,38 @@ function renderLogTab() {
           </button>
         </div>
       </div>
-      <div class="scroll-strip no-scrollbar">
-        <button type="button" data-action="set-log-game-mode" data-val="recent"
-          class="btn-tap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border ${uiState.logGameMode === 'recent' ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent shadow-2xs' : 'pill-chip text-inkMuted dark:text-white/70'}">
-          Recientes
-        </button>
-        ${favCount > 0 ? `
-          <button type="button" data-action="set-log-game-mode" data-val="favorites"
-            class="btn-tap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border ${uiState.logGameMode === 'favorites' ? 'bg-goldBrand text-white border-transparent shadow-2xs' : 'pill-chip text-inkMuted dark:text-white/70'}">
-            ★ Favoritos (${favCount})
+      <div class="log-filter-bar">
+        <div class="log-filter-scroll no-scrollbar">
+          <button type="button" data-action="set-log-game-mode" data-val="recent"
+            class="btn-tap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border ${uiState.logGameMode === 'recent' ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent shadow-2xs' : 'pill-chip text-inkMuted dark:text-white/70'}">
+            Recientes
           </button>
-        ` : ''}
-        <button type="button" data-action="set-log-game-mode" data-val="all"
-          class="btn-tap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border ${uiState.logGameMode === 'all' ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent shadow-2xs' : 'pill-chip text-inkMuted dark:text-white/70'}">
-          Todos
-        </button>
-        <div class="flex items-center gap-1.5 ml-auto shrink-0">
-          ${!activeVelada && !draft.editingMatchId ? `
-            <button type="button" data-action="start-velada"
-              class="btn-tap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border border-pine/20 dark:border-emerald-400/30 bg-pine/8 dark:bg-emeraldBrand/18 text-pine dark:text-emerald-300 inline-flex items-center gap-1">
-              <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-              <span>Velada</span>
+          ${favCount > 0 ? `
+            <button type="button" data-action="set-log-game-mode" data-val="favorites"
+              class="btn-tap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border ${uiState.logGameMode === 'favorites' ? 'bg-goldBrand text-white border-transparent shadow-2xs' : 'pill-chip text-inkMuted dark:text-white/70'}">
+              ★ ${favCount}
             </button>
           ` : ''}
+          <button type="button" data-action="set-log-game-mode" data-val="all"
+            class="btn-tap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border ${uiState.logGameMode === 'all' ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent shadow-2xs' : 'pill-chip text-inkMuted dark:text-white/70'}">
+            Todos
+          </button>
+        </div>
+
+        <!-- Cápsula de cristal para Velada y ¿A qué jugar? -->
+        <div class="log-glass-dock shrink-0">
+          ${!activeVelada && !draft.editingMatchId ? `
+            <button type="button" data-action="start-velada"
+              class="btn-tap log-glass-dock-btn" title="Iniciar Velada" aria-label="Iniciar Velada">
+              <svg class="w-3.5 h-3.5 text-emeraldBrand dark:text-emerald-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+              <span>Velada</span>
+            </button>
+            <span class="log-glass-dock-sep" aria-hidden="true"></span>
+          ` : ''}
           <button type="button" data-action="open-table-tools-tab" data-tab="picker"
-            class="btn-tap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300 inline-flex items-center gap-1">
-            <span>¿A qué jugar?</span>
+            class="btn-tap log-glass-dock-btn" title="¿A qué jugar? (selector aleatorio)" aria-label="¿A qué jugar?">
+            <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/></svg>
+            <span>Elegir</span>
           </button>
         </div>
       </div>
@@ -491,7 +500,6 @@ function renderLogTab() {
       `;
     })() : ''}
 
-    ${quickCalcBanner}
 
     ${draft.editingMatchId ? `
       <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/16 via-amber-400/12 to-amber-500/10 border border-amber-500/40 flex items-center justify-between gap-2.5 anim-in">
@@ -527,6 +535,16 @@ function renderLogTab() {
           </div>
         </div>
         <div class="flex items-center gap-1.5 relative z-10 shrink-0">
+          ${game.quickCalc ? `
+            <button type="button" data-action="open-quick-calc" data-calc="${esc(game.quickCalc)}"
+              class="btn-tap log-hdr-calc-btn"
+              title="Abrir marcador en vivo de ${esc(game.name)}" aria-label="Calculadora de ${esc(game.name)}">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="2.5" width="16" height="19" rx="2.5"/><line x1="8" y1="7" x2="16" y2="7"/><circle cx="8.5" cy="12" r="0.85" fill="currentColor"/><circle cx="12" cy="12" r="0.85" fill="currentColor"/><circle cx="15.5" cy="12" r="0.85" fill="currentColor"/><circle cx="8.5" cy="16.5" r="0.85" fill="currentColor"/><circle cx="12" cy="16.5" r="0.85" fill="currentColor"/><circle cx="15.5" cy="16.5" r="0.85" fill="currentColor"/>
+              </svg>
+              <span class="log-calc-live-dot" aria-hidden="true"></span>
+            </button>
+          ` : ''}
           <button type="button" data-action="toggle-favorite-game" data-game-id="${esc(game.id)}"
             class="btn-tap log-hdr-btn w-8 h-8 rounded-full flex items-center justify-center ${isGameFavoriteFor(game, activeShelfProf.key) ? 'text-amber-300' : 'text-white/80'}"
             title="${isGameFavoriteFor(game, activeShelfProf.key) ? `Quitar de favoritos (${esc(activeShelfProf.name)})` : `Añadir a favoritos (${esc(activeShelfProf.name)})`}" aria-label="Favorito">
@@ -556,7 +574,7 @@ function renderLogTab() {
                 Perfiles
               </button>
               <button type="button" data-action="add-draft-player"
-                class="btn-tap px-2.5 py-1 rounded-xl bg-emeraldBrand/12 hover:bg-emeraldBrand/18 text-emeraldBrand dark:text-emerald-300 text-xs font-bold">
+                class="btn-tap px-2.5 py-1 rounded-xl bg-canvas dark:bg-surfaceDarkAlt border border-black/[0.07] dark:border-white/10 text-emeraldBrand dark:text-emerald-300 hover:border-emeraldBrand/45 text-[11px] font-extrabold">
                 + Jugador
               </button>
             </div>
