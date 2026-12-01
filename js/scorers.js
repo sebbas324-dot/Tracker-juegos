@@ -1,31 +1,65 @@
-// Ludoteca v6.1 — Módulo Lazy: 9 Calculadoras Visuales con Fichas, Sticky Dock y Componentes de Mesa
+// Ludoteca v6.1 — Módulo Lazy: 9 Calculadoras Visuales (Sticky Dock Compacto, Fichas 3D, Río Interactivo, Vagones a Escala y Marte en 3 Bloques)
 
 // =========================================================================
-// ICONOGRAFÍA VISUAL DE COMPONENTES DE MESA (SVG A MEDIDA)
+// UTILIDADES VISUALES Y STICKY DOCK INTELIGENTE
 // =========================================================================
 function tapHaptic(ms = 6) {
   try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
 }
 
-// 1) HARMONIES — Pilas de fichas de madera 3D reales
+function captureCalcScroll() {
+  const mb = document.getElementById('modal-body');
+  return mb ? mb.scrollTop : 0;
+}
+
+function bindCalcStickyDock(restoreScrollTop = 0) {
+  const mb = document.getElementById('modal-body');
+  if (!mb) return;
+  const dock = mb.querySelector('.calc-sticky-dock');
+  if (restoreScrollTop > 0) {
+    mb.scrollTop = restoreScrollTop;
+  }
+  if (!dock) {
+    mb.onscroll = null;
+    return;
+  }
+  let condensed = mb.scrollTop > 26;
+  dock.classList.toggle('is-condensed', condensed);
+
+  mb.onscroll = () => {
+    const y = mb.scrollTop;
+    if (!condensed && y > 32) {
+      condensed = true;
+      dock.classList.add('is-condensed');
+    } else if (condensed && y < 12) {
+      condensed = false;
+      dock.classList.remove('is-condensed');
+    }
+  };
+}
+
+// =========================================================================
+// ICONOGRAFÍA VISUAL DE COMPONENTES DE MESA (SVG A MEDIDA)
+// =========================================================================
+
+// 1) HARMONIES — Pilas de fichas 3D sin cortes, Campos lado a lado, Edificio con base multicolor y Río Interactivo
 const HM_DISC_PALETTE = {
-  green:  { top: '#34A853', side: '#1D6B34', rim: '#74DF8E' },
-  brown:  { top: '#9A6338', side: '#5E381A', rim: '#C79266' },
-  grey:   { top: '#94A3B8', side: '#475569', rim: '#CBD5E1' },
-  yellow: { top: '#FACC15', side: '#CA8A04', rim: '#FEF08A' },
+  green:  { top: '#34A853', side: '#1D6B34', rim: '#86EFAC' },
+  brown:  { top: '#9A6338', side: '#5E381A', rim: '#D6A47C' },
+  grey:   { top: '#94A3B8', side: '#475569', rim: '#E2E8F0' },
+  yellow: { top: '#FACC15', side: '#B47804', rim: '#FEF08A' },
   red:    { top: '#EF4444', side: '#991B1B', rim: '#FCA5A5' },
   blue:   { top: '#38BDF8', side: '#0369A1', rim: '#BAE6FD' },
 };
 
 function hmTokenStackSvg(layers = ['green']) {
-  // layers: de abajo hacia arriba, ej. ['brown', 'brown', 'green']
   const count = layers.length;
-  const cx = 20;
-  const rx = 12.5;
-  const ry = 4.6;
-  const h = 6.2;
-  const stepY = 7.4;
-  const baseY = count === 1 ? 22 : (count === 2 ? 26 : 30);
+  const cx = 24;
+  const rx = 13.5;
+  const ry = 4.8;
+  const h = 5.8;
+  const stepY = 7.6;
+  const baseY = count === 1 ? 24 : (count === 2 ? 28 : 32);
 
   const discs = layers.map((colKey, idx) => {
     const c = HM_DISC_PALETTE[colKey] || HM_DISC_PALETTE.green;
@@ -34,82 +68,167 @@ function hmTokenStackSvg(layers = ['green']) {
       <g>
         <path d="M${cx - rx},${cy} v${h} a${rx},${ry} 0 0,0 ${rx * 2},0 v-${h} Z" fill="${c.side}"/>
         <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c.top}" stroke="${c.rim}" stroke-width="0.9"/>
-        <ellipse cx="${cx - 3.2}" cy="${cy - 1.1}" rx="4.2" ry="1.1" fill="#FFFFFF" opacity="0.28"/>
+        <ellipse cx="${cx - 3.6}" cy="${cy - 1.1}" rx="4.4" ry="1.15" fill="#FFFFFF" opacity="0.28"/>
       </g>
     `;
   }).join('');
 
-  return `<svg class="w-10 h-10 shrink-0 drop-shadow-sm" viewBox="0 0 40 40" aria-hidden="true">
-    <ellipse cx="${cx}" cy="${baseY + h + 1.5}" rx="${rx + 1}" ry="4.4" fill="rgba(15,23,42,0.16)"/>
+  return `<svg class="w-11 h-11 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
+    <ellipse cx="${cx}" cy="${baseY + h + 2.2}" rx="${rx + 1.5}" ry="4.5" fill="rgba(15,23,42,0.13)"/>
     ${discs}
   </svg>`;
 }
 
+// Campos: 2 fichas amarillas colocadas LADO A LADO sobre el tablero (nunca apiladas)
 function hmFieldSvg() {
   const c = HM_DISC_PALETTE.yellow;
-  const drawDisc = (cx, cy) => `
+  const disc = (cx, cy) => `
     <g>
-      <path d="M${cx - 8.5},${cy} v5 a8.5,3.4 0 0,0 17,0 v-5 Z" fill="${c.side}"/>
-      <ellipse cx="${cx}" cy="${cy}" rx="8.5" ry="3.4" fill="${c.top}" stroke="${c.rim}" stroke-width="0.8"/>
+      <ellipse cx="${cx}" cy="${cy + 6.4}" rx="9.2" ry="3.4" fill="rgba(15,23,42,0.12)"/>
+      <path d="M${cx - 8.6},${cy} v5.2 a8.6,3.3 0 0,0 17.2,0 v-5.2 Z" fill="${c.side}"/>
+      <ellipse cx="${cx}" cy="${cy}" rx="8.6" ry="3.3" fill="${c.top}" stroke="${c.rim}" stroke-width="0.85"/>
+      <ellipse cx="${cx - 2.3}" cy="${cy - 0.8}" rx="2.8" ry="0.8" fill="#FFFFFF" opacity="0.34"/>
     </g>
   `;
-  return `<svg class="w-10 h-10 shrink-0 drop-shadow-sm" viewBox="0 0 40 40" aria-hidden="true">
-    <ellipse cx="20" cy="28" rx="16" ry="5" fill="rgba(15,23,42,0.12)"/>
-    ${drawDisc(13.5, 22.5)}
-    ${drawDisc(26.5, 19.5)}
+  return `<svg class="w-11 h-11 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
+    ${disc(14, 24)}
+    ${disc(34, 24)}
   </svg>`;
 }
 
+// Edificios: 1 ficha base multicolor (verde, amarillo, marrón, rojo, gris) + 1 ficha roja encima
 function hmBuildingSvg() {
-  const base = HM_DISC_PALETTE.grey;
   const top = HM_DISC_PALETTE.red;
-  return `<svg class="w-10 h-10 shrink-0 drop-shadow-sm" viewBox="0 0 40 40" aria-hidden="true">
-    <ellipse cx="20" cy="31.5" rx="12.5" ry="4.2" fill="rgba(15,23,42,0.15)"/>
-    <path d="M9.5,24.5 v5.5 a10.5,3.8 0 0,0 21,0 v-5.5 Z" fill="${base.side}"/>
-    <ellipse cx="20" cy="24.5" rx="10.5" ry="3.8" fill="${base.top}" stroke="${base.rim}" stroke-width="0.8"/>
-    <path d="M9.5,17.2 v5.5 a10.5,3.8 0 0,0 21,0 v-5.5 Z" fill="${top.side}"/>
-    <ellipse cx="20" cy="17.2" rx="10.5" ry="3.8" fill="${top.top}" stroke="${top.rim}" stroke-width="0.85"/>
-    <circle cx="9.5" cy="9.5" r="2.7" fill="#34A853" stroke="#FFFFFF" stroke-width="0.9"/>
-    <circle cx="20" cy="7.5" r="2.7" fill="#38BDF8" stroke="#FFFFFF" stroke-width="0.9"/>
-    <circle cx="30.5" cy="9.5" r="2.7" fill="#FACC15" stroke="#FFFFFF" stroke-width="0.9"/>
+  const uid = 'hmb_' + Math.floor(Math.random() * 1e6);
+  const cx = 24;
+  const rx = 13.5;
+  const ry = 4.8;
+  const h = 5.8;
+  const baseY = 29;
+  const topY = 21.2;
+
+  // 5 franjas verticales recortadas al cilindro y elipse inferior para mostrar los 5 colores
+  const bands = [
+    { x: 9,    w: 6.0, top: '#34A853', side: '#1D6B34' }, // verde
+    { x: 15.0, w: 5.8, top: '#FACC15', side: '#B47804' }, // amarillo
+    { x: 20.8, w: 6.2, top: '#9A6338', side: '#5E381A' }, // marrón
+    { x: 27.0, w: 5.8, top: '#EF4444', side: '#991B1B' }, // rojo
+    { x: 32.8, w: 6.2, top: '#94A3B8', side: '#475569' }, // gris
+  ];
+
+  return `<svg class="w-11 h-11 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
+    <defs>
+      <clipPath id="${uid}_side">
+        <path d="M${cx - rx},${baseY} v${h} a${rx},${ry} 0 0,0 ${rx * 2},0 v-${h} Z"/>
+      </clipPath>
+      <clipPath id="${uid}_top">
+        <ellipse cx="${cx}" cy="${baseY}" rx="${rx}" ry="${ry}"/>
+      </clipPath>
+    </defs>
+    <ellipse cx="${cx}" cy="${baseY + h + 2.2}" rx="${rx + 1.5}" ry="4.5" fill="rgba(15,23,42,0.14)"/>
+    <!-- Base multicolor (lado + cara superior) -->
+    <g clip-path="url(#${uid}_side)">
+      ${bands.map((b) => `<rect x="${b.x}" y="${baseY - 1}" width="${b.w}" height="${h + ry + 3}" fill="${b.side}"/>`).join('')}
+    </g>
+    <g clip-path="url(#${uid}_top)">
+      ${bands.map((b) => `<rect x="${b.x}" y="${baseY - ry - 1}" width="${b.w}" height="${ry * 2 + 2}" fill="${b.top}"/>`).join('')}
+    </g>
+    <ellipse cx="${cx}" cy="${baseY}" rx="${rx}" ry="${ry}" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="0.7"/>
+    <!-- Ficha roja superior -->
+    <path d="M${cx - rx},${topY} v${h} a${rx},${ry} 0 0,0 ${rx * 2},0 v-${h} Z" fill="${top.side}"/>
+    <ellipse cx="${cx}" cy="${topY}" rx="${rx}" ry="${ry}" fill="${top.top}" stroke="${top.rim}" stroke-width="0.9"/>
+    <ellipse cx="${cx - 3.6}" cy="${topY - 1.1}" rx="4.4" ry="1.15" fill="#FFFFFF" opacity="0.28"/>
+    <!-- 3 puntos superiores recordando 3+ colores alrededor -->
+    <circle cx="14.5" cy="9.5" r="2.6" fill="#34A853"/>
+    <circle cx="24" cy="7.5" r="2.6" fill="#38BDF8"/>
+    <circle cx="33.5" cy="9.5" r="2.6" fill="#FACC15"/>
   </svg>`;
 }
 
-function hmRiverSvg() {
+// Río interactivo vivo: dibuja exactamente N fichas azules serpenteando lado a lado (nunca apiladas)
+function hmInteractiveRiverSvg(len) {
+  const n = Math.max(0, Number(len) || 0);
   const c = HM_DISC_PALETTE.blue;
-  const d = (cx, cy) => `
-    <path d="M${cx - 6.8},${cy} v4.2 a6.8,2.8 0 0,0 13.6,0 v-4.2 Z" fill="${c.side}"/>
-    <ellipse cx="${cx}" cy="${cy}" rx="6.8" ry="2.8" fill="${c.top}" stroke="${c.rim}" stroke-width="0.75"/>
+  if (n === 0) {
+    return `
+      <div class="hm-river-stage is-empty">
+        <svg class="w-full h-11" viewBox="0 0 280 44" aria-hidden="true">
+          <path d="M22,26 Q78,10 140,24 T258,20" fill="none" stroke="#38BDF8" stroke-width="2" stroke-dasharray="5 5" opacity="0.45" stroke-linecap="round"/>
+          <circle cx="140" cy="24" r="4" fill="#38BDF8" opacity="0.35"/>
+        </svg>
+        <span class="text-[10.5px] font-bold text-inkMuted dark:text-white/50">Selecciona la longitud de tu río más largo</span>
+      </div>
+    `;
+  }
+
+  const drawCount = Math.min(n, 9);
+  const extra = n > 9 ? n - 9 : 0;
+  const rx = drawCount >= 8 ? 11.2 : (drawCount >= 6 ? 12.6 : 14);
+  const ry = rx * 0.40;
+  const h = 4.6;
+  const spacing = rx * 2.15;
+  const totalW = (drawCount - 1) * spacing + rx * 2 + (extra > 0 ? 32 : 0);
+  const vbW = Math.max(220, totalW + 24);
+  const startX = (vbW - totalW) / 2 + rx;
+
+  const pts = Array.from({ length: drawCount }, (_, i) => {
+    const x = startX + i * spacing;
+    const wave = drawCount <= 2 ? 0 : Math.sin(i * 1.18) * 6.2;
+    const y = 23 + wave;
+    return { x, y };
+  });
+
+  const pathD = pts.length > 1
+    ? `M${pts[0].x.toFixed(1)},${(pts[0].y + 2).toFixed(1)} ` + pts.slice(1).map((p) => `L${p.x.toFixed(1)},${(p.y + 2).toFixed(1)}`).join(' ')
+    : '';
+
+  const discsHtml = pts.map((p) => `
+    <g>
+      <ellipse cx="${p.x.toFixed(1)}" cy="${(p.y + h + 2).toFixed(1)}" rx="${(rx * 1.02).toFixed(1)}" ry="${(ry * 1.02).toFixed(1)}" fill="rgba(2,132,199,0.18)"/>
+      <path d="M${(p.x - rx).toFixed(1)},${p.y.toFixed(1)} v${h} a${rx.toFixed(1)},${ry.toFixed(1)} 0 0,0 ${(rx * 2).toFixed(1)},0 v-${h} Z" fill="${c.side}"/>
+      <ellipse cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" fill="${c.top}" stroke="${c.rim}" stroke-width="0.9"/>
+      <ellipse cx="${(p.x - rx * 0.28).toFixed(1)}" cy="${(p.y - ry * 0.25).toFixed(1)}" rx="${(rx * 0.34).toFixed(1)}" ry="${(ry * 0.24).toFixed(1)}" fill="#FFFFFF" opacity="0.34"/>
+    </g>
+  `).join('');
+
+  const extraTag = extra > 0
+    ? `<text x="${(pts[pts.length - 1].x + rx + 8).toFixed(1)}" y="27" font-size="11.5" font-weight="800" fill="#0284C7" font-family="Plus Jakarta Sans,Inter,sans-serif">+${extra}</text>`
+    : '';
+
+  return `
+    <div class="hm-river-stage">
+      <svg class="w-full h-12" viewBox="0 0 ${vbW.toFixed(0)} 48" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        ${pathD ? `<path d="${pathD}" fill="none" stroke="#38BDF8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.22"/>` : ''}
+        ${discsHtml}
+        ${extraTag}
+      </svg>
+    </div>
   `;
-  return `<svg class="w-10 h-10 shrink-0 drop-shadow-sm" viewBox="0 0 40 40" aria-hidden="true">
-    ${d(10.5, 24)}
-    ${d(20, 19.5)}
-    ${d(29.5, 15)}
-  </svg>`;
 }
 
 function hmIslandSvg() {
-  return `<svg class="w-10 h-10 shrink-0 drop-shadow-sm" viewBox="0 0 40 40" aria-hidden="true">
-    <ellipse cx="20" cy="22" rx="16" ry="9" fill="#0284C7" opacity="0.22"/>
-    <ellipse cx="20" cy="21" rx="14" ry="7.4" fill="#38BDF8" stroke="#0284C7" stroke-width="1.2"/>
-    <ellipse cx="20" cy="20.2" rx="8.2" ry="4.4" fill="#EAB308"/>
-    <ellipse cx="20" cy="18.6" rx="5.5" ry="3" fill="#2E7D4F"/>
+  return `<svg class="w-11 h-11 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
+    <ellipse cx="24" cy="27" rx="18" ry="9.5" fill="#0284C7" opacity="0.18"/>
+    <ellipse cx="24" cy="25.5" rx="15.5" ry="7.8" fill="#38BDF8" stroke="#0284C7" stroke-width="1.2"/>
+    <ellipse cx="24" cy="24.2" rx="9" ry="4.6" fill="#EAB308"/>
+    <ellipse cx="24" cy="22.4" rx="5.8" ry="3.1" fill="#2E7D4F"/>
   </svg>`;
 }
 
 function hmCubeSvg() {
-  return `<svg class="w-9 h-9 shrink-0 drop-shadow-sm" viewBox="0 0 36 36" aria-hidden="true">
-    <polygon points="18,6 29,12 18,18 7,12" fill="#FDBA74"/>
-    <polygon points="7,12 18,18 18,30 7,24" fill="#EA580C"/>
-    <polygon points="29,12 18,18 18,30 29,24" fill="#C2410C"/>
+  return `<svg class="w-10 h-10 shrink-0" viewBox="0 0 40 40" aria-hidden="true">
+    <ellipse cx="20" cy="33" rx="11" ry="3.5" fill="rgba(15,23,42,0.13)"/>
+    <polygon points="20,7 31,13 20,19 9,13" fill="#FDBA74"/>
+    <polygon points="9,13 20,19 20,31 9,25" fill="#EA580C"/>
+    <polygon points="31,13 20,19 20,31 31,25" fill="#C2410C"/>
   </svg>`;
 }
 
 function hmSpiritSvg() {
-  return `<svg class="w-9 h-9 shrink-0 drop-shadow-sm" viewBox="0 0 36 36" aria-hidden="true">
-    <circle cx="18" cy="18" r="13" fill="#6D5A99" opacity="0.18"/>
-    <polygon points="18,6 21.5,14.5 30,18 21.5,21.5 18,30 14.5,21.5 6,18 14.5,14.5" fill="#7C3AED" stroke="#DDD6FE" stroke-width="1.1" stroke-linejoin="round"/>
-    <circle cx="18" cy="18" r="2.8" fill="#FEF3C7"/>
+  return `<svg class="w-10 h-10 shrink-0" viewBox="0 0 40 40" aria-hidden="true">
+    <circle cx="20" cy="20" r="14" fill="#6D5A99" opacity="0.16"/>
+    <polygon points="20,7 23.6,16.4 33,20 23.6,23.6 20,33 16.4,23.6 7,20 16.4,16.4" fill="#7C3AED" stroke="#DDD6FE" stroke-width="1.1" stroke-linejoin="round"/>
+    <circle cx="20" cy="20" r="3" fill="#FEF3C7"/>
   </svg>`;
 }
 
@@ -131,28 +250,58 @@ function wyrmIconSvg(kind) {
 }
 
 // 3) TERRAFORMING MARS — Losetas hexagonales y recursos
-function tfmIconSvg(kind) {
+function tfmIconSvg(kind, sizeCls = 'w-4 h-4') {
   const map = {
     tr: `<circle cx="12" cy="12" r="8" fill="#C84B31" fill-opacity="0.18" stroke="#C84B31" stroke-width="1.8"/><path d="M7.5 14.5 11 11l2.5 2.5L17 9" fill="none" stroke="#C84B31" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
     milestones: `<polygon points="12,3 14.8,8.8 21,9.7 16.5,14 17.6,20.2 12,17.2 6.4,20.2 7.5,14 3,9.7 9.2,8.8" fill="#F59E0B" fill-opacity="0.24" stroke="#B45309" stroke-width="1.7" stroke-linejoin="round"/>`,
     awards: `<circle cx="12" cy="9" r="5" fill="#D97706" fill-opacity="0.22" stroke="#B45309" stroke-width="1.8"/><path d="M9 14v6l3-2 3 2v-6" fill="none" stroke="#B45309" stroke-width="1.8" stroke-linejoin="round"/>`,
-    greeneries: `<polygon points="12,2.8 20,7.4 20,16.6 12,21.2 4,16.6 4,7.4" fill="#22C55E" fill-opacity="0.22" stroke="#15803D" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 8v8M9.2 12.2 12 9.4l2.8 2.8" fill="none" stroke="#15803D" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`,
-    cities: `<polygon points="12,2.8 20,7.4 20,16.6 12,21.2 4,16.6 4,7.4" fill="#94A3B8" fill-opacity="0.24" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 15.5v-4h3v4M12.5 15.5v-6h3v6" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round"/>`,
+    greeneries: `<polygon points="12,2.4 20.4,7.2 20.4,16.8 12,21.6 3.6,16.8 3.6,7.2" fill="#22C55E" fill-opacity="0.24" stroke="#15803D" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 7.8v8.4M9 12.2 12 9.2l3 3" fill="none" stroke="#15803D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+    cities: `<polygon points="12,2.4 20.4,7.2 20.4,16.8 12,21.6 3.6,16.8 3.6,7.2" fill="#94A3B8" fill-opacity="0.26" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 15.8v-4.2h3v4.2M12.5 15.8v-6.4h3v6.4" fill="none" stroke="#334155" stroke-width="1.65" stroke-linejoin="round"/>`,
     cards: `<rect x="5" y="3.5" width="14" height="17" rx="2.5" fill="#2563EB" fill-opacity="0.14" stroke="#2563EB" stroke-width="1.8"/><circle cx="12" cy="12" r="3.4" fill="#F59E0B" fill-opacity="0.30" stroke="#B45309" stroke-width="1.4"/>`,
     mc: `<rect x="4" y="4" width="16" height="16" rx="3.5" fill="#FACC15" fill-opacity="0.32" stroke="#B45309" stroke-width="1.8"/><text x="12" y="15.2" text-anchor="middle" font-size="9.5" font-weight="800" fill="#92400E" font-family="Inter,sans-serif">M€</text>`,
   };
-  return `<span class="calc-icon-badge shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">${map[kind] || map.tr}</svg></span>`;
+  return `<svg class="${sizeCls}" viewBox="0 0 24 24" aria-hidden="true">${map[kind] || map.tr}</svg>`;
 }
 
-// 4) TICKET TO RIDE — Cadena visual de vagones
-function ttrTrainChainSvg(len) {
-  const show = Math.min(len, 4);
-  const cars = Array.from({ length: show }, (_, i) => {
-    const x = i * 9;
-    return `<rect x="${x}" y="2" width="7.2" height="5.5" rx="1.4" fill="#D97706" stroke="#92400E" stroke-width="0.7"/>`;
+// 4) TICKET TO RIDE — Tren real a escala con los N vagones exactos (1, 2, 3, 4, 6 u 8) sobre vía
+function ttrTrainTrackSvg(len) {
+  const carW = 16;
+  const gap = 3;
+  const step = carW + gap;
+  const totalW = len * carW + (len - 1) * gap;
+  const vbW = totalW + 8;
+
+  const sleepers = Array.from({ length: Math.max(4, len * 2) }, (_, i) => {
+    const sx = 4 + (i / Math.max(1, len * 2 - 1)) * totalW;
+    return `<line x1="${sx.toFixed(1)}" y1="16" x2="${sx.toFixed(1)}" y2="18.6" stroke="rgba(120,53,15,0.28)" stroke-width="1.2" stroke-linecap="round"/>`;
   }).join('');
-  const extra = len > 4 ? `<text x="38" y="7.2" font-size="7.2" font-weight="800" fill="#B45309" font-family="Inter,sans-serif">×${len}</text>` : '';
-  return `<svg class="h-2.5 w-auto shrink-0" viewBox="0 0 ${len > 4 ? 52 : show * 9} 9" aria-hidden="true">${cars}${extra}</svg>`;
+
+  const couplers = Array.from({ length: Math.max(0, len - 1) }, (_, i) => {
+    const x1 = 4 + (i + 1) * carW + i * gap;
+    return `<line x1="${x1}" y1="11.5" x2="${x1 + gap}" y2="11.5" stroke="#78350F" stroke-width="1.6"/>`;
+  }).join('');
+
+  const cars = Array.from({ length: len }, (_, i) => {
+    const x = 4 + i * step;
+    const isLoco = i === 0 && len >= 2;
+    return `
+      <g>
+        <rect x="${x}" y="4.5" width="${carW}" height="9.2" rx="2.2" fill="${isLoco ? '#B45309' : '#D97706'}" stroke="#78350F" stroke-width="0.85"/>
+        <rect x="${x + 1.5}" y="5.4" width="${carW - 3}" height="1.4" rx="0.7" fill="#FEF3C7" opacity="0.48"/>
+        <rect x="${x + 2.6}" y="7.8" width="3.8" height="2.8" rx="0.6" fill="#FFFBEB" opacity="0.82"/>
+        <rect x="${x + 9.4}" y="7.8" width="3.8" height="2.8" rx="0.6" fill="#FFFBEB" opacity="0.82"/>
+        <circle cx="${x + 3.8}" cy="14.4" r="1.4" fill="#451A03"/>
+        <circle cx="${x + carW - 3.8}" cy="14.4" r="1.4" fill="#451A03"/>
+      </g>
+    `;
+  }).join('');
+
+  return `<svg class="h-5 w-auto max-w-full shrink-0" viewBox="0 0 ${vbW} 20" aria-hidden="true">
+    <line x1="2" y1="16.4" x2="${vbW - 2}" y2="16.4" stroke="rgba(120,53,15,0.34)" stroke-width="1.2" stroke-linecap="round"/>
+    ${sleepers}
+    ${couplers}
+    ${cars}
+  </svg>`;
 }
 
 // 5) SUSHI GO! — Mini iconos de sushi
@@ -173,7 +322,6 @@ function hydrateCalculatorFromDraft(kind) {
   const snap = draft.calcSnapshot;
   const clone = (obj) => JSON.parse(JSON.stringify(obj));
 
-  // 1) Precarga exacta 1:1 desde calcSnapshot (todos los 9 marcadores)
   if (snap && snap.kind === kind && snap.state) {
     const st = clone(snap.state);
     if (kind === 'flip7') { flip7State = st; return true; }
@@ -187,7 +335,6 @@ function hydrateCalculatorFromDraft(kind) {
     if (kind === 'ttr') { ttrState = st; return true; }
   }
 
-  // 2) Reconstrucción de respaldo desde desglose legado (partidas previas sin calcSnapshot)
   const bd = (kind === 'harmonies' && Array.isArray(draft.harmoniesBreakdown) && draft.harmoniesBreakdown.length > 0)
     ? draft.harmoniesBreakdown
     : (Array.isArray(draft.scoreBreakdown) && draft.scoreBreakdown.length > 0 ? draft.scoreBreakdown : null);
@@ -289,7 +436,7 @@ function openFlip7Scorer() {
   } else {
     flip7State.players.forEach((p, i) => { p.name = names[i]; });
   }
-  renderFlip7Modal();
+  renderFlip7Modal(0);
 }
 
 function calcFlip7Hand() {
@@ -300,7 +447,8 @@ function calcFlip7Hand() {
   return { numSum, afterX2, modSum, flip7Bonus, total: afterX2 + modSum + flip7Bonus };
 }
 
-function renderFlip7Modal() {
+function renderFlip7Modal(restoreY = null) {
+  const prevY = restoreY === null ? captureCalcScroll() : restoreY;
   const pl = flip7State.players[flip7State.activeIdx];
   const hand = calcFlip7Hand();
   const totals = flip7State.players.map((p) => p.rounds.reduce((a, b) => a + b, 0));
@@ -312,20 +460,20 @@ function renderFlip7Modal() {
     const active = i === flip7State.activeIdx;
     return `
       <button type="button" data-f7="select-player" data-idx="${i}"
-        class="btn-tap shrink-0 min-w-[104px] p-2.5 rounded-2xl border text-left transition-all ${
+        class="btn-tap calc-p-card shrink-0 min-w-[104px] p-2.5 rounded-2xl border text-left transition-all ${
           active
             ? 'bg-[#7C3AED] text-white border-[#7C3AED] shadow-sm'
             : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
         }">
-        <div class="flex items-center gap-1.5 min-w-0">
+        <div class="calc-p-head flex items-center gap-1.5 min-w-0">
           ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
           <div class="text-xs font-bold truncate">${esc(p.name)}</div>
         </div>
-        <div class="mt-1 flex items-baseline justify-between">
+        <div class="calc-p-score mt-1 flex items-baseline justify-between gap-1.5">
           <span class="font-display text-lg font-extrabold tabular-nums">${tot}</span>
-          <span class="text-[10px] opacity-75">R${p.rounds.length}</span>
+          <span class="calc-p-meta text-[10px] opacity-75">R${p.rounds.length}</span>
         </div>
-        <div class="mt-1.5 h-1.5 rounded-full overflow-hidden ${active ? 'bg-white/25' : 'bg-black/8 dark:bg-white/10'}">
+        <div class="calc-p-bar mt-1.5 h-1.5 rounded-full overflow-hidden ${active ? 'bg-white/25' : 'bg-black/8 dark:bg-white/10'}">
           <div class="h-full rounded-full ${tot >= 200 ? 'bg-amber-300' : (active ? 'bg-white' : 'bg-[#7C3AED]')}" style="width:${pct}%"></div>
         </div>
       </button>
@@ -363,11 +511,11 @@ function renderFlip7Modal() {
 
   const bodyHtml = `
     <div class="space-y-3.5">
-      ${maxTotal >= 200 ? `<div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-800 dark:text-amber-200 text-xs font-bold text-center">¡Alguien llegó a 200+ pts! Termina la ronda y pasa los totales al registro.</div>` : ''}
-
       <div class="calc-sticky-dock">
         <div class="scroll-strip-cards is-tight no-scrollbar">${playerStrip}</div>
       </div>
+
+      ${maxTotal >= 200 ? `<div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-800 dark:text-amber-200 text-xs font-bold text-center">¡Alguien llegó a 200+ pts! Termina la ronda y pasa los totales al registro.</div>` : ''}
 
       <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-3">
         <div class="flex items-center justify-between gap-2">
@@ -383,9 +531,7 @@ function renderFlip7Modal() {
           </div>
         </div>
 
-        <div class="grid grid-cols-5 sm:grid-cols-7 gap-1.5">
-          ${numBtns}
-        </div>
+        <div class="grid grid-cols-5 sm:grid-cols-7 gap-1.5">${numBtns}</div>
 
         <div class="grid grid-cols-6 gap-1.5 pt-1">
           <button type="button" data-f7="toggle-x2"
@@ -448,6 +594,8 @@ function renderFlip7Modal() {
     ],
   });
 
+  bindCalcStickyDock(prevY);
+
   document.getElementById('modal-body').onclick = (e) => {
     const el = e.target.closest('[data-f7]');
     if (!el) return;
@@ -506,7 +654,7 @@ function openSushiGoScorer() {
   } else {
     sushiState.players.forEach((p, i) => { p.name = names[i]; });
   }
-  renderSushiModal();
+  renderSushiModal(0);
 }
 
 function calcSushiTotals() {
@@ -566,7 +714,8 @@ function calcSushiTotals() {
   return perPlayer;
 }
 
-function renderSushiModal() {
+function renderSushiModal(restoreY = null) {
+  const prevY = restoreY === null ? captureCalcScroll() : restoreY;
   const calc = calcSushiTotals();
   const pl = sushiState.players[sushiState.activeIdx];
   const rd = pl.rounds[sushiState.roundIdx];
@@ -591,8 +740,7 @@ function renderSushiModal() {
   const bodyHtml = `
     <div class="space-y-3.5">
       <div class="calc-sticky-dock space-y-2">
-        <!-- Selector de ronda -->
-        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-black/5 dark:bg-white/8">
+        <div class="calc-dock-extra grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-black/5 dark:bg-white/8">
           ${[0, 1, 2].map((r) => `
             <button type="button" data-sg="round" data-val="${r}"
               class="btn-tap py-1.5 rounded-xl text-xs font-extrabold ${
@@ -603,26 +751,24 @@ function renderSushiModal() {
           `).join('')}
         </div>
 
-        <!-- Jugadores -->
         <div class="scroll-strip-cards is-tight no-scrollbar">
           ${sushiState.players.map((p, i) => `
             <button type="button" data-sg="player" data-idx="${i}"
-              class="btn-tap shrink-0 min-w-[96px] p-2 rounded-xl border text-left ${
+              class="btn-tap calc-p-card shrink-0 min-w-[96px] p-2 rounded-xl border text-left ${
                 i === sushiState.activeIdx
                   ? 'bg-pine dark:bg-[#E11D48] text-white border-transparent'
                   : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
               }">
-              <div class="flex items-center gap-1.5 min-w-0">
+              <div class="calc-p-head flex items-center gap-1.5 min-w-0">
                 ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
                 <div class="text-[11px] font-bold truncate">${esc(p.name)}</div>
               </div>
-              <div class="font-display text-base font-extrabold tabular-nums mt-0.5">${calc[i].total} <span class="text-[10px] font-medium opacity-75">pts</span></div>
+              <div class="calc-p-score font-display text-base font-extrabold tabular-nums mt-0.5">${calc[i].total} <span class="calc-p-unit text-[10px] font-medium opacity-75">pts</span></div>
             </button>
           `).join('')}
         </div>
       </div>
 
-      <!-- Cartas de la ronda -->
       <div class="px-3.5 py-2 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10">
         ${rowStepper('Tempura (cartas)', 'Cada pareja = 5 pts', 'tempura', rd.tempura)}
         ${rowStepper('Sashimi (cartas)', 'Cada trío = 10 pts', 'sashimi', rd.sashimi)}
@@ -686,6 +832,8 @@ function renderSushiModal() {
     ],
   });
 
+  bindCalcStickyDock(prevY);
+
   document.getElementById('modal-body').onclick = (e) => {
     const el = e.target.closest('[data-sg]');
     if (!el) return;
@@ -726,7 +874,7 @@ function openSkullKingScorer() {
   } else {
     skullKingState.players.forEach((p, i) => { p.name = names[i]; });
   }
-  renderSkullKingModal();
+  renderSkullKingModal(0);
 }
 
 function calcSkullKingRoundPoints(roundNumber, entry) {
@@ -746,7 +894,8 @@ function calcSkullKingTotals() {
   );
 }
 
-function renderSkullKingModal() {
+function renderSkullKingModal(restoreY = null) {
+  const prevY = restoreY === null ? captureCalcScroll() : restoreY;
   const rIdx = skullKingState.roundIdx;
   const rNum = rIdx + 1;
   const totals = calcSkullKingTotals();
@@ -776,11 +925,7 @@ function renderSkullKingModal() {
 
     return `
       <div class="p-3 rounded-2xl bg-white dark:bg-surfaceDarkAlt border transition-all ${
-        exact
-          ? 'border-emeraldBrand/45'
-          : missed
-            ? 'border-coralBrand/35'
-            : 'border-[#E7E0D4] dark:border-white/10'
+        exact ? 'border-emeraldBrand/45' : missed ? 'border-coralBrand/35' : 'border-[#E7E0D4] dark:border-white/10'
       }">
         <div class="flex items-center justify-between gap-2 mb-2.5">
           <div class="flex items-center gap-2 min-w-0">
@@ -843,7 +988,7 @@ function renderSkullKingModal() {
   const bodyHtml = `
     <div class="space-y-3.5">
       <div class="calc-sticky-dock space-y-2">
-        <div class="grid grid-cols-5 gap-1.5">${roundPills}</div>
+        <div class="calc-dock-extra grid grid-cols-5 gap-1.5">${roundPills}</div>
         <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10 text-xs">
           <span class="font-bold text-ink dark:text-white">Ronda ${rNum} · ${rNum} ${rNum === 1 ? 'carta' : 'cartas'}</span>
           <span class="font-extrabold tabular-nums ${anyActiveInRound && tricksSum === rNum ? 'text-emeraldBrand dark:text-emerald-400' : 'text-inkMuted dark:text-white/60'}">
@@ -891,6 +1036,8 @@ function renderSkullKingModal() {
     ],
   });
 
+  bindCalcStickyDock(prevY);
+
   document.getElementById('modal-body').onclick = (e) => {
     const el = e.target.closest('[data-sk]');
     if (!el) return;
@@ -901,7 +1048,7 @@ function renderSkullKingModal() {
       renderSkullKingModal();
     } else if (act === 'next-round') {
       skullKingState.roundIdx = Math.min(9, skullKingState.roundIdx + 1);
-      renderSkullKingModal();
+      renderSkullKingModal(0);
     } else if (act === 'bid' || act === 'won') {
       const pIdx = Number(el.dataset.idx);
       const delta = Number(el.dataset.delta);
@@ -949,7 +1096,7 @@ function openFarawayScorer() {
   } else {
     farawayState.players.forEach((p, i) => { p.name = names[i]; });
   }
-  renderFarawayModal();
+  renderFarawayModal(0);
 }
 
 function calcFarawayPlayer(p) {
@@ -958,7 +1105,8 @@ function calcFarawayPlayer(p) {
   return { regions, sanct, total: regions + sanct };
 }
 
-function renderFarawayModal() {
+function renderFarawayModal(restoreY = null) {
+  const prevY = restoreY === null ? captureCalcScroll() : restoreY;
   const pl = farawayState.players[farawayState.activeIdx];
   const sums = farawayState.players.map(calcFarawayPlayer);
   const curSum = sums[farawayState.activeIdx];
@@ -967,16 +1115,16 @@ function renderFarawayModal() {
     const active = i === farawayState.activeIdx;
     return `
       <button type="button" data-fw="player" data-idx="${i}"
-        class="btn-tap shrink-0 min-w-[98px] p-2.5 rounded-2xl border text-left transition-all ${
+        class="btn-tap calc-p-card shrink-0 min-w-[98px] p-2.5 rounded-2xl border text-left transition-all ${
           active
             ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-sm'
             : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
         }">
-        <div class="flex items-center gap-1.5 min-w-0">
+        <div class="calc-p-head flex items-center gap-1.5 min-w-0">
           ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
           <div class="text-[11px] font-bold truncate">${esc(p.name)}</div>
         </div>
-        <div class="font-display text-lg font-extrabold tabular-nums mt-0.5">${sums[i].total} <span class="text-[10px] font-medium opacity-75">pts</span></div>
+        <div class="calc-p-score font-display text-lg font-extrabold tabular-nums mt-0.5">${sums[i].total} <span class="calc-p-unit text-[10px] font-medium opacity-75">pts</span></div>
       </button>
     `;
   }).join('');
@@ -1064,6 +1212,8 @@ function renderFarawayModal() {
     ],
   });
 
+  bindCalcStickyDock(prevY);
+
   const bodyEl = document.getElementById('modal-body');
   bodyEl.onclick = (e) => {
     const el = e.target.closest('[data-fw]');
@@ -1097,8 +1247,8 @@ function renderFarawayModal() {
       const updated = calcFarawayPlayer(p);
       const subEl = document.getElementById('fw-subtotal-badge');
       if (subEl) subEl.textContent = `Regiones: ${updated.regions} pts`;
-      const activeBtn = bodyEl.querySelector(`[data-fw="player"][data-idx="${farawayState.activeIdx}"] .font-display`);
-      if (activeBtn) activeBtn.innerHTML = `${updated.total} <span class="text-[10px] font-medium opacity-75">pts</span>`;
+      const activeBtn = bodyEl.querySelector(`[data-fw="player"][data-idx="${farawayState.activeIdx}"] .calc-p-score`);
+      if (activeBtn) activeBtn.innerHTML = `${updated.total} <span class="calc-p-unit text-[10px] font-medium opacity-75">pts</span>`;
     });
   });
 }
@@ -1116,10 +1266,11 @@ function openOdinScorer() {
   } else {
     odinState.players.forEach((p, i) => { p.name = names[i]; });
   }
-  renderOdinModal();
+  renderOdinModal(0);
 }
 
-function renderOdinModal() {
+function renderOdinModal(restoreY = null) {
+  const prevY = restoreY === null ? captureCalcScroll() : restoreY;
   const totals = odinState.players.map((p) => p.rounds.reduce((a, b) => a + b, 0));
   const maxTot = Math.max(0, ...totals);
   const minTot = totals.length > 0 ? Math.min(...totals) : 0;
@@ -1132,25 +1283,25 @@ function renderOdinModal() {
     const isLeader = roundsPlayed > 0 && tot === minTot;
     const hitLimit = tot >= 15;
     return `
-      <div class="shrink-0 min-w-[104px] p-2.5 rounded-2xl border ${
+      <div class="calc-p-card shrink-0 min-w-[104px] p-2.5 rounded-2xl border ${
         isLeader
           ? 'bg-gradient-to-br from-[#4F46E5] to-[#312E81] text-white border-transparent shadow-sm'
           : hitLimit
             ? 'bg-coralBrand/10 border-coralBrand/40 text-ink dark:text-white'
             : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
       }">
-        <div class="flex items-center justify-between gap-1">
+        <div class="calc-p-head flex items-center justify-between gap-1">
           <span class="flex items-center gap-1.5 min-w-0">
             ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
             <span class="text-xs font-bold truncate">${esc(p.name)}</span>
           </span>
           ${isLeader ? `<span class="text-amber-300 text-xs shrink-0">★</span>` : ''}
         </div>
-        <div class="mt-1 flex items-baseline justify-between">
+        <div class="calc-p-score mt-1 flex items-baseline justify-between gap-1">
           <span class="font-display text-lg font-extrabold tabular-nums">${tot}</span>
-          <span class="text-[10px] opacity-75">/ 15</span>
+          <span class="calc-p-meta text-[10px] opacity-75">/ 15</span>
         </div>
-        <div class="mt-1.5 h-1.5 rounded-full overflow-hidden ${isLeader ? 'bg-white/25' : 'bg-black/8 dark:bg-white/10'}">
+        <div class="calc-p-bar mt-1.5 h-1.5 rounded-full overflow-hidden ${isLeader ? 'bg-white/25' : 'bg-black/8 dark:bg-white/10'}">
           <div class="h-full rounded-full ${hitLimit ? 'bg-coralBrand' : (isLeader ? 'bg-emerald-300' : 'bg-[#4F46E5]')}" style="width:${pct}%"></div>
         </div>
       </div>
@@ -1185,11 +1336,11 @@ function renderOdinModal() {
 
   const bodyHtml = `
     <div class="space-y-3.5">
-      ${gameEnded ? `<div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-800 dark:text-amber-200 text-xs font-bold text-center">¡Alguien llegó a 15+ pts! Partida terminada · gana quien tenga MENOS puntos.</div>` : ''}
-
       <div class="calc-sticky-dock">
         <div class="scroll-strip-cards is-tight no-scrollbar">${playerStrip}</div>
       </div>
+
+      ${gameEnded ? `<div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-800 dark:text-amber-200 text-xs font-bold text-center">¡Alguien llegó a 15+ pts! Partida terminada · gana quien tenga MENOS puntos.</div>` : ''}
 
       <div class="space-y-2">
         <div class="flex items-center justify-between px-0.5">
@@ -1233,6 +1384,8 @@ function renderOdinModal() {
     ],
   });
 
+  bindCalcStickyDock(prevY);
+
   document.getElementById('modal-body').onclick = (e) => {
     const el = e.target.closest('[data-od]');
     if (!el) return;
@@ -1259,7 +1412,7 @@ function renderOdinModal() {
 }
 
 // -------------------------------------------------------------------------
-// MARCADOR EN VIVO: HARMONIES (CON PILAS DE FICHAS 3D REALES + STICKY DOCK)
+// MARCADOR EN VIVO: HARMONIES (PILAS 3D, CAMPOS LADO A LADO, EDIFICIO MULTICOLOR Y RÍO INTERACTIVO)
 // -------------------------------------------------------------------------
 function openHarmoniesScorer() {
   if (!harmoniesState) hydrateCalculatorFromDraft('harmonies');
@@ -1290,7 +1443,7 @@ function openHarmoniesScorer() {
     harmoniesState.spiritEnabled = Boolean(draft.harmoniesSpirit);
     harmoniesState.players.forEach((p, i) => { p.name = names[i]; });
   }
-  renderHarmoniesModal();
+  renderHarmoniesModal(0);
 }
 
 function calcHarmoniesRiverPts(len) {
@@ -1318,7 +1471,8 @@ function calcHarmoniesPlayer(p, side, spiritEnabled) {
   };
 }
 
-function renderHarmoniesModal() {
+function renderHarmoniesModal(restoreY = null) {
+  const prevY = restoreY === null ? captureCalcScroll() : restoreY;
   const side = harmoniesState.side;
   const spiritOn = harmoniesState.spiritEnabled;
   const pl = harmoniesState.players[harmoniesState.activeIdx];
@@ -1330,17 +1484,17 @@ function renderHarmoniesModal() {
     const active = i === harmoniesState.activeIdx;
     return `
       <button type="button" data-hm="player" data-idx="${i}"
-        class="btn-tap shrink-0 min-w-[108px] p-2.5 rounded-2xl border text-left transition-all ${
+        class="btn-tap calc-p-card shrink-0 min-w-[108px] p-2.5 rounded-2xl border text-left transition-all ${
           active
             ? 'bg-[#2E7D4F] text-white border-[#2E7D4F] shadow-sm'
             : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
         }">
-        <div class="flex items-center gap-1.5 min-w-0">
+        <div class="calc-p-head flex items-center gap-1.5 min-w-0">
           ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
           <div class="text-[11px] font-bold truncate">${esc(p.name)}</div>
         </div>
-        <div class="font-display text-lg font-extrabold tabular-nums leading-tight mt-0.5">${c.total} <span class="text-[10px] font-medium opacity-75">pts</span></div>
-        <div class="text-[9.5px] font-semibold mt-0.5 tabular-nums ${active ? 'text-white/80' : 'text-inkMuted dark:text-white/50'}">P:${c.landscapes} · A:${c.animals}${spiritOn ? ` · E:${c.spirit}` : ''}</div>
+        <div class="calc-p-score font-display text-lg font-extrabold tabular-nums leading-tight mt-0.5">${c.total} <span class="calc-p-unit text-[10px] font-medium opacity-75">pts</span></div>
+        <div class="calc-p-meta text-[9.5px] font-semibold mt-0.5 tabular-nums ${active ? 'text-white/80' : 'text-inkMuted dark:text-white/50'}">P:${c.landscapes} · A:${c.animals}${spiritOn ? ` · E:${c.spirit}` : ''}</div>
       </button>
     `;
   }).join('');
@@ -1368,15 +1522,15 @@ function renderHarmoniesModal() {
   const waterSectionHtml = side === 'A' ? `
     <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-2.5">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          ${hmRiverSvg()}
-          <div class="min-w-0">
-            <div class="text-xs font-extrabold text-ink dark:text-white">Agua · Río más largo</div>
-            <div class="text-[10px] text-inkMuted dark:text-white/55">2→2 · 3→5 · 4→8 · 5→11 · 6→15 · 7+→+4</div>
-          </div>
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold text-ink dark:text-white">Agua · Río más largo</div>
+          <div class="text-[10px] text-inkMuted dark:text-white/55">2→2 · 3→5 · 4→8 · 5→11 · 6→15 · 7+→+4</div>
         </div>
         <span class="px-2 py-0.5 rounded-lg bg-[#2B7A9B]/14 text-[#2B7A9B] dark:text-sky-300 text-xs font-extrabold tabular-nums shrink-0">${cur.water} pts</span>
       </div>
+
+      <!-- Río interactivo que dibuja las N fichas azules exactas -->
+      ${hmInteractiveRiverSvg(pl.riverLen)}
 
       <div class="flex items-center justify-between gap-2">
         <div class="grid grid-cols-7 gap-1 flex-1">
@@ -1384,7 +1538,7 @@ function renderHarmoniesModal() {
             <button type="button" data-hm="set-river" data-val="${len}"
               class="btn-tap h-8 rounded-lg text-[11px] font-extrabold tabular-nums border ${
                 pl.riverLen === len
-                  ? 'bg-[#2B7A9B] text-white border-[#2B7A9B]'
+                  ? 'bg-[#2B7A9B] text-white border-[#2B7A9B] shadow-xs'
                   : 'bg-canvas dark:bg-surfaceDark text-ink dark:text-white/80 border-black/[0.07] dark:border-white/10'
               }">${len}</button>
           `).join('')}
@@ -1411,8 +1565,7 @@ function renderHarmoniesModal() {
   const bodyHtml = `
     <div class="space-y-3">
       <div class="calc-sticky-dock space-y-2">
-        <!-- Configuración Cara A/B + Espíritu -->
-        <div class="flex flex-wrap items-center gap-1.5">
+        <div class="calc-dock-extra flex flex-wrap items-center gap-1.5">
           <button type="button" data-hm="side" data-val="A"
             class="btn-tap flex-1 py-1.5 px-2.5 rounded-xl text-xs font-bold border ${side === 'A' ? 'bg-[#2B7A9B] text-white border-[#2B7A9B]' : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white/80 border-[#E2DACE] dark:border-white/12'}">
             Cara A · Río
@@ -1427,7 +1580,6 @@ function renderHarmoniesModal() {
           </button>
         </div>
 
-        <!-- Selector de jugadores fijo -->
         <div class="scroll-strip-cards is-tight no-scrollbar">${playerStrip}</div>
       </div>
 
@@ -1506,7 +1658,6 @@ function renderHarmoniesModal() {
       </div>
 
       ${spiritOn ? `
-        <!-- Espíritu de la Naturaleza -->
         <div class="p-3.5 rounded-2xl bg-violet-50/80 dark:bg-violet-500/10 border border-violet-300/50 dark:border-violet-400/25 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
             ${hmSpiritSvg()}
@@ -1524,7 +1675,6 @@ function renderHarmoniesModal() {
         </div>
       ` : ''}
 
-      <!-- Desempate: Cubos de animal -->
       <div class="px-3.5 py-2.5 rounded-2xl bg-canvas/80 dark:bg-surfaceDarkAlt/70 border border-black/[0.06] dark:border-white/10 flex items-center justify-between gap-2">
         <div>
           <div class="text-[11px] font-bold text-ink dark:text-white">Cubos de animal (opcional · desempate)</div>
@@ -1537,7 +1687,6 @@ function renderHarmoniesModal() {
         </div>
       </div>
 
-      <!-- Resumen en vivo del jugador activo -->
       <div class="p-3 rounded-2xl bg-pine text-white flex items-center justify-between gap-2">
         <div class="text-[11px] text-white/80 tabular-nums">
           Paisajes <strong class="text-white">${cur.landscapes}</strong> + Animales <strong class="text-white">${cur.animals}</strong>${spiritOn ? ` + Espíritu <strong class="text-white">${cur.spirit}</strong>` : ''}
@@ -1607,6 +1756,8 @@ function renderHarmoniesModal() {
     ],
   });
 
+  bindCalcStickyDock(prevY);
+
   document.getElementById('modal-body').onclick = (e) => {
     const el = e.target.closest('[data-hm]');
     if (!el) return;
@@ -1663,7 +1814,7 @@ function openWyrmspanScorer() {
   } else {
     wyrmspanState.players.forEach((p, i) => { p.name = names[i]; });
   }
-  renderWyrmspanModal();
+  renderWyrmspanModal(0);
 }
 
 function calcWyrmspanPlayer(p) {
@@ -1682,7 +1833,8 @@ function calcWyrmspanPlayer(p) {
   return { guild, dragons, endAbilities, objectives, eggs, cached, tucked, coins, remResources, remResPts, remCards, total };
 }
 
-function renderWyrmspanModal() {
+function renderWyrmspanModal(restoreY = null) {
+  const prevY = restoreY === null ? captureCalcScroll() : restoreY;
   const pl = wyrmspanState.players[wyrmspanState.activeIdx];
   const allCalcs = wyrmspanState.players.map(calcWyrmspanPlayer);
   const cur = allCalcs[wyrmspanState.activeIdx];
@@ -1691,16 +1843,16 @@ function renderWyrmspanModal() {
     const active = i === wyrmspanState.activeIdx;
     return `
       <button type="button" data-wy="player" data-idx="${i}"
-        class="btn-tap shrink-0 min-w-[104px] p-2.5 rounded-2xl border text-left transition-all ${
+        class="btn-tap calc-p-card shrink-0 min-w-[104px] p-2.5 rounded-2xl border text-left transition-all ${
           active
             ? 'bg-[#9B2C4E] text-white border-[#9B2C4E] shadow-sm'
             : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
         }">
-        <div class="flex items-center gap-1.5 min-w-0">
+        <div class="calc-p-head flex items-center gap-1.5 min-w-0">
           ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
           <div class="text-[11px] font-bold truncate">${esc(p.name)}</div>
         </div>
-        <div class="font-display text-lg font-extrabold tabular-nums mt-0.5">${allCalcs[i].total} <span class="text-[10px] font-medium opacity-75">pts</span></div>
+        <div class="calc-p-score font-display text-lg font-extrabold tabular-nums mt-0.5">${allCalcs[i].total} <span class="calc-p-unit text-[10px] font-medium opacity-75">pts</span></div>
       </button>
     `;
   }).join('');
@@ -1822,6 +1974,8 @@ function renderWyrmspanModal() {
     ],
   });
 
+  bindCalcStickyDock(prevY);
+
   const bodyEl = document.getElementById('modal-body');
   bodyEl.onclick = (e) => {
     const el = e.target.closest('[data-wy]');
@@ -1848,14 +2002,14 @@ function renderWyrmspanModal() {
       const upd = calcWyrmspanPlayer(p);
       const totEl = document.getElementById('wy-total-badge');
       if (totEl) totEl.textContent = `${upd.total} pts`;
-      const pillTot = bodyEl.querySelector(`[data-wy="player"][data-idx="${wyrmspanState.activeIdx}"] .font-display`);
-      if (pillTot) pillTot.innerHTML = `${upd.total} <span class="text-[10px] font-medium opacity-75">pts</span>`;
+      const pillTot = bodyEl.querySelector(`[data-wy="player"][data-idx="${wyrmspanState.activeIdx}"] .calc-p-score`);
+      if (pillTot) pillTot.innerHTML = `${upd.total} <span class="calc-p-unit text-[10px] font-medium opacity-75">pts</span>`;
     });
   });
 }
 
 // -------------------------------------------------------------------------
-// MARCADOR EN VIVO: TERRAFORMING MARS (LOSETAS HEXAGONALES + STICKY DOCK)
+// MARCADOR EN VIVO: TERRAFORMING MARS (3 BLOQUES CLAROS: CARRERA · TABLERO · CARTAS)
 // -------------------------------------------------------------------------
 function openTfmScorer() {
   if (!tfmState) hydrateCalculatorFromDraft('tfm');
@@ -1869,7 +2023,7 @@ function openTfmScorer() {
   } else {
     tfmState.players.forEach((p, i) => { p.name = names[i]; });
   }
-  renderTfmModal();
+  renderTfmModal(0);
 }
 
 function calcTfmPlayer(p) {
@@ -1881,10 +2035,11 @@ function calcTfmPlayer(p) {
   const cards = Number(p.cards) || 0;
   const mc = Math.max(0, Number(p.mc) || 0);
   const total = tr + milestonesPts + awardsPts + greeneries + cities + cards;
-  return { tr, milestonesPts, awardsPts, greeneries, cities, cards, mc, total };
+  return { tr, milestonesPts, awardsPts, greeneries, cities, boardPts: greeneries + cities, cards, mc, total };
 }
 
-function renderTfmModal() {
+function renderTfmModal(restoreY = null) {
+  const prevY = restoreY === null ? captureCalcScroll() : restoreY;
   const pl = tfmState.players[tfmState.activeIdx];
   const allCalcs = tfmState.players.map(calcTfmPlayer);
   const cur = allCalcs[tfmState.activeIdx];
@@ -1894,39 +2049,19 @@ function renderTfmModal() {
     const corpTag = draft.players[i]?.tag ? ` · ${draft.players[i].tag}` : '';
     return `
       <button type="button" data-tm="player" data-idx="${i}"
-        class="btn-tap shrink-0 min-w-[108px] p-2.5 rounded-2xl border text-left transition-all ${
+        class="btn-tap calc-p-card shrink-0 min-w-[108px] p-2.5 rounded-2xl border text-left transition-all ${
           active
             ? 'bg-[#C84B31] text-white border-[#C84B31] shadow-sm'
             : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
         }">
-        <div class="flex items-center gap-1.5 min-w-0">
+        <div class="calc-p-head flex items-center gap-1.5 min-w-0">
           ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
           <div class="text-[11px] font-bold truncate">${esc(p.name)}${esc(corpTag)}</div>
         </div>
-        <div class="font-display text-lg font-extrabold tabular-nums mt-0.5">${allCalcs[i].total} <span class="text-[10px] font-medium opacity-75">pts</span></div>
+        <div class="calc-p-score font-display text-lg font-extrabold tabular-nums mt-0.5">${allCalcs[i].total} <span class="calc-p-unit text-[10px] font-medium opacity-75">pts</span></div>
       </button>
     `;
   }).join('');
-
-  const numRow = (label, sub, key, val, allowNeg = false, stepBig = 5) => `
-    <div class="flex items-center justify-between gap-2 py-2.5 border-b border-[#EFEAE0] dark:border-white/8 last:border-0">
-      <div class="flex items-center gap-2.5 min-w-0">
-        ${tfmIconSvg(key)}
-        <div class="min-w-0">
-          <div class="text-xs font-bold text-ink dark:text-white leading-tight">${label}</div>
-          <div class="text-[10px] text-inkMuted dark:text-white/55">${sub}</div>
-        </div>
-      </div>
-      <div class="inline-flex items-center gap-1 shrink-0">
-        ${allowNeg ? `<button type="button" data-tm="step" data-key="${key}" data-delta="-5" class="btn-tap px-1.5 h-8 rounded-lg bg-coralBrand/12 text-coralBrand text-[10.5px] font-extrabold">−5</button>` : ''}
-        <button type="button" data-tm="step" data-key="${key}" data-delta="-1" class="btn-tap w-7 h-8 rounded-lg bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 font-bold text-sm">−</button>
-        <input type="number" inputmode="${allowNeg ? 'text' : 'numeric'}" data-tm-input="${key}" value="${val}" placeholder="0"
-          class="w-12 h-8 text-center input-pro rounded-lg text-xs font-extrabold tabular-nums text-ink dark:text-white outline-none" />
-        <button type="button" data-tm="step" data-key="${key}" data-delta="1" class="btn-tap w-7 h-8 rounded-lg bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 font-bold text-sm">+</button>
-        ${stepBig ? `<button type="button" data-tm="step" data-key="${key}" data-delta="${stepBig}" class="btn-tap px-1.5 h-8 rounded-lg bg-[#C84B31]/14 text-[#C84B31] dark:text-orange-300 text-[10.5px] font-extrabold">+${stepBig}</button>` : ''}
-      </div>
-    </div>
-  `;
 
   const bodyHtml = `
     <div class="space-y-3">
@@ -1934,15 +2069,41 @@ function renderTfmModal() {
         <div class="scroll-strip-cards is-tight no-scrollbar">${playerStrip}</div>
       </div>
 
-      <div class="px-3.5 py-2 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10">
-        ${numRow('Valor de Terraformación (VT)', 'Posición final en el marcador', 'tr', pl.tr, false, 5)}
+      <!-- BLOQUE 1: MARCADOR Y CARRERA -->
+      <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-3.5">
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#EFEAE0] dark:border-white/8">
+          <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">1 · Marcador y Carrera</span>
+          <span id="tm-sec1-badge" class="px-2 py-0.5 rounded-lg bg-[#C84B31]/14 text-[#C84B31] dark:text-orange-300 text-xs font-extrabold tabular-nums">${cur.tr + cur.milestonesPts + cur.awardsPts} pts</span>
+        </div>
 
-        <div class="flex items-center justify-between gap-2 py-2.5 border-b border-[#EFEAE0] dark:border-white/8">
-          <div class="flex items-center gap-2.5 min-w-0">
-            ${tfmIconSvg('milestones')}
-            <div>
-              <div class="text-xs font-bold text-ink dark:text-white">Hitos conseguidos</div>
-              <div class="text-[10px] text-inkMuted dark:text-white/55">5 pts c/u · ahora: +${cur.milestonesPts} pts</div>
+        <!-- VT protagonista -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="calc-icon-badge shrink-0">${tfmIconSvg('tr', 'w-4 h-4')}</span>
+              <div>
+                <div class="text-xs font-extrabold text-ink dark:text-white">Valor de Terraformación (VT)</div>
+                <div class="text-[10px] text-inkMuted dark:text-white/55">Tu posición final en el borde del tablero</div>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-1.5">
+            <button type="button" data-tm="step" data-key="tr" data-delta="-5" class="btn-tap h-9 px-2.5 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-xs font-extrabold text-inkMuted dark:text-white/75">−5</button>
+            <button type="button" data-tm="step" data-key="tr" data-delta="-1" class="btn-tap w-9 h-9 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-base font-extrabold">−</button>
+            <input type="number" inputmode="numeric" data-tm-input="tr" value="${pl.tr}" placeholder="20"
+              class="flex-1 min-w-0 h-9 text-center input-pro rounded-xl font-display text-lg font-extrabold tabular-nums text-ink dark:text-white outline-none" />
+            <button type="button" data-tm="step" data-key="tr" data-delta="1" class="btn-tap w-9 h-9 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-base font-extrabold">+</button>
+            <button type="button" data-tm="step" data-key="tr" data-delta="5" class="btn-tap h-9 px-2.5 rounded-xl bg-[#C84B31]/14 text-[#C84B31] dark:text-orange-300 text-xs font-extrabold">+5</button>
+          </div>
+        </div>
+
+        <!-- Hitos -->
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#EFEAE0] dark:border-white/8">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="calc-icon-badge shrink-0">${tfmIconSvg('milestones', 'w-4 h-4')}</span>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-ink dark:text-white">Hitos</div>
+              <div class="text-[10px] text-inkMuted dark:text-white/55">5 pts c/u · <strong class="text-ink dark:text-white">+${cur.milestonesPts}</strong></div>
             </div>
           </div>
           <div class="grid grid-cols-4 gap-1 shrink-0">
@@ -1953,50 +2114,131 @@ function renderTfmModal() {
           </div>
         </div>
 
-        <div class="py-2.5 border-b border-[#EFEAE0] dark:border-white/8 space-y-2">
+        <!-- Recompensas -->
+        <div class="pt-2 border-t border-[#EFEAE0] dark:border-white/8 space-y-2">
           <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-              ${tfmIconSvg('awards')}
-              <span class="text-xs font-bold text-ink dark:text-white">Recompensas</span>
+            <div class="flex items-center gap-2">
+              <span class="calc-icon-badge shrink-0">${tfmIconSvg('awards', 'w-4 h-4')}</span>
+              <span class="text-xs font-extrabold text-ink dark:text-white">Recompensas</span>
             </div>
             <span class="text-xs font-extrabold text-[#C84B31] dark:text-orange-300 tabular-nums">+${cur.awardsPts} pts</span>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div class="p-2 rounded-xl bg-canvas/80 dark:bg-surfaceDark border border-black/[0.06] dark:border-white/10 flex items-center justify-between">
-              <span class="text-[11px] font-bold text-inkMuted dark:text-white/65">1.º (+5)</span>
-              <div class="inline-flex items-center gap-1">
-                <button type="button" data-tm="step" data-key="awards1st" data-delta="-1" class="btn-tap w-6 h-6 rounded-md bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 text-xs font-bold">−</button>
-                <span class="w-4 text-center text-xs font-extrabold tabular-nums">${pl.awards1st}</span>
-                <button type="button" data-tm="step" data-key="awards1st" data-delta="1" class="btn-tap w-6 h-6 rounded-md bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 text-xs font-bold">+</button>
+              <span class="text-[11px] font-bold text-ink dark:text-white/85">1.º (+5)</span>
+              <div class="calc-stepper is-compact">
+                <button type="button" data-tm="step" data-key="awards1st" data-delta="-1" class="btn-tap calc-step-btn">−</button>
+                <span class="calc-step-val">${pl.awards1st}</span>
+                <button type="button" data-tm="step" data-key="awards1st" data-delta="1" class="btn-tap calc-step-btn">+</button>
               </div>
             </div>
             <div class="p-2 rounded-xl bg-canvas/80 dark:bg-surfaceDark border border-black/[0.06] dark:border-white/10 flex items-center justify-between">
-              <span class="text-[11px] font-bold text-inkMuted dark:text-white/65">2.º (+2)</span>
-              <div class="inline-flex items-center gap-1">
-                <button type="button" data-tm="step" data-key="awards2nd" data-delta="-1" class="btn-tap w-6 h-6 rounded-md bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 text-xs font-bold">−</button>
-                <span class="w-4 text-center text-xs font-extrabold tabular-nums">${pl.awards2nd}</span>
-                <button type="button" data-tm="step" data-key="awards2nd" data-delta="1" class="btn-tap w-6 h-6 rounded-md bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 text-xs font-bold">+</button>
+              <span class="text-[11px] font-bold text-ink dark:text-white/85">2.º (+2)</span>
+              <div class="calc-stepper is-compact">
+                <button type="button" data-tm="step" data-key="awards2nd" data-delta="-1" class="btn-tap calc-step-btn">−</button>
+                <span class="calc-step-val">${pl.awards2nd}</span>
+                <button type="button" data-tm="step" data-key="awards2nd" data-delta="1" class="btn-tap calc-step-btn">+</button>
               </div>
             </div>
           </div>
         </div>
+      </div>
 
-        ${numRow('Losetas de Vegetación', '1 pt por cada loseta propia', 'greeneries', pl.greeneries, false, 3)}
-        ${numRow('Puntos de Ciudades', '1 pt por vegetación adyacente', 'cities', pl.cities, false, 3)}
-        ${numRow('Cartas y Recursos', 'Admite puntos negativos (−)', 'cards', pl.cards, true, 5)}
-        ${numRow('M€ sobrantes (desemp.)', 'No da puntos · resuelve empates', 'mc', pl.mc, false, 10)}
+      <!-- BLOQUE 2: TABLERO DE MARTE (2 TARJETAS LADO A LADO) -->
+      <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[#EFEAE0] dark:border-white/8">
+          <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">2 · Tablero de Marte</span>
+          <span id="tm-sec2-badge" class="px-2 py-0.5 rounded-lg bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-xs font-extrabold tabular-nums">${cur.boardPts} pts</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <!-- Vegetación -->
+          <div class="p-3 rounded-2xl bg-canvas/70 dark:bg-surfaceDark border border-emeraldBrand/20 text-center space-y-2">
+            <div class="flex justify-center">${tfmIconSvg('greeneries', 'w-8 h-8')}</div>
+            <div>
+              <div class="text-xs font-extrabold text-ink dark:text-white">Vegetación</div>
+              <div class="text-[10px] text-inkMuted dark:text-white/55 leading-tight mt-0.5">1 pt por loseta propia</div>
+            </div>
+            <div class="flex items-center justify-center gap-1.5">
+              <button type="button" data-tm="step" data-key="greeneries" data-delta="-1" class="btn-tap w-7 h-8 rounded-lg bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 font-bold text-sm">−</button>
+              <input type="number" inputmode="numeric" data-tm-input="greeneries" value="${pl.greeneries || ''}" placeholder="0"
+                class="w-11 h-8 text-center bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 rounded-lg text-sm font-extrabold tabular-nums text-ink dark:text-white outline-none" />
+              <button type="button" data-tm="step" data-key="greeneries" data-delta="1" class="btn-tap w-7 h-8 rounded-lg bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 font-bold text-sm">+</button>
+            </div>
+          </div>
+
+          <!-- Ciudades -->
+          <div class="p-3 rounded-2xl bg-canvas/70 dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-center space-y-2">
+            <div class="flex justify-center">${tfmIconSvg('cities', 'w-8 h-8')}</div>
+            <div>
+              <div class="text-xs font-extrabold text-ink dark:text-white">Ciudades</div>
+              <div class="text-[10px] text-inkMuted dark:text-white/55 leading-tight mt-0.5">1 pt por bosque junto a ellas</div>
+            </div>
+            <div class="flex items-center justify-center gap-1.5">
+              <button type="button" data-tm="step" data-key="cities" data-delta="-1" class="btn-tap w-7 h-8 rounded-lg bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 font-bold text-sm">−</button>
+              <input type="number" inputmode="numeric" data-tm-input="cities" value="${pl.cities || ''}" placeholder="0"
+                class="w-11 h-8 text-center bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 rounded-lg text-sm font-extrabold tabular-nums text-ink dark:text-white outline-none" />
+              <button type="button" data-tm="step" data-key="cities" data-delta="1" class="btn-tap w-7 h-8 rounded-lg bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 font-bold text-sm">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BLOQUE 3: CARTAS Y DESEMPATE -->
+      <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-3">
+        <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[#EFEAE0] dark:border-white/8">
+          <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">3 · Cartas jugadas</span>
+          <span id="tm-sec3-badge" class="px-2 py-0.5 rounded-lg bg-blue-500/12 text-blue-600 dark:text-blue-300 text-xs font-extrabold tabular-nums">${cur.cards >= 0 ? `+${cur.cards}` : cur.cards} pts</span>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="calc-icon-badge shrink-0">${tfmIconSvg('cards', 'w-4 h-4')}</span>
+            <div>
+              <div class="text-xs font-extrabold text-ink dark:text-white">PV de Cartas y Recursos</div>
+              <div class="text-[10px] text-inkMuted dark:text-white/55">Suma los iconos de planeta de tus cartas (admite negativos)</div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-1.5">
+            <button type="button" data-tm="step" data-key="cards" data-delta="-5" class="btn-tap h-9 px-2.5 rounded-xl bg-coralBrand/12 text-coralBrand text-xs font-extrabold">−5</button>
+            <button type="button" data-tm="step" data-key="cards" data-delta="-1" class="btn-tap w-9 h-9 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-base font-extrabold">−</button>
+            <input type="number" inputmode="text" data-tm-input="cards" value="${pl.cards}" placeholder="0"
+              class="flex-1 min-w-0 h-9 text-center input-pro rounded-xl font-display text-base font-extrabold tabular-nums text-ink dark:text-white outline-none" />
+            <button type="button" data-tm="step" data-key="cards" data-delta="1" class="btn-tap w-9 h-9 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-base font-extrabold">+</button>
+            <button type="button" data-tm="step" data-key="cards" data-delta="5" class="btn-tap h-9 px-2.5 rounded-xl bg-blue-500/12 text-blue-600 dark:text-blue-300 text-xs font-extrabold">+5</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desempate separado -->
+      <div class="px-3.5 py-2.5 rounded-2xl bg-canvas/80 dark:bg-surfaceDarkAlt/70 border border-black/[0.06] dark:border-white/10 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          ${tfmIconSvg('mc', 'w-5 h-5 shrink-0')}
+          <div class="min-w-0">
+            <div class="text-[11px] font-extrabold text-ink dark:text-white truncate">M€ sobrantes (solo desempate)</div>
+            <div class="text-[10px] text-inkMuted dark:text-white/50">No suma puntos · desempata si igualáis</div>
+          </div>
+        </div>
+        <div class="inline-flex items-center gap-1 shrink-0">
+          <button type="button" data-tm="step" data-key="mc" data-delta="-5" class="btn-tap w-7 h-7 rounded-lg bg-white dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-xs font-bold">−5</button>
+          <input type="number" inputmode="numeric" data-tm-input="mc" value="${pl.mc || ''}" placeholder="0"
+            class="w-11 h-7 text-center bg-white dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg text-xs font-extrabold tabular-nums text-ink dark:text-white outline-none" />
+          <button type="button" data-tm="step" data-key="mc" data-delta="5" class="btn-tap w-7 h-7 rounded-lg bg-white dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-xs font-bold">+5</button>
+        </div>
       </div>
 
       <div class="p-3 rounded-2xl bg-[#8B2C18] text-white flex items-center justify-between gap-2">
-        <span class="text-xs font-semibold text-white/85">Total Marte · ${esc(pl.name)}</span>
-        <span id="tm-total-badge" class="font-display text-lg font-extrabold text-amber-300 tabular-nums">${cur.total} pts</span>
+        <div class="text-[11px] text-white/80 tabular-nums truncate">
+          VT <strong class="text-white">${cur.tr}</strong> · H/R <strong class="text-white">${cur.milestonesPts + cur.awardsPts}</strong> · Tablero <strong class="text-white">${cur.boardPts}</strong> · Cartas <strong class="text-white">${cur.cards}</strong>
+        </div>
+        <span id="tm-total-badge" class="font-display text-lg font-extrabold text-amber-300 tabular-nums shrink-0">${cur.total} pts</span>
       </div>
     </div>
   `;
 
   openModal({
     title: 'Terraforming Mars — Puntuación',
-    subtitle: 'VT, Hitos, Recompensas, Tablero, Cartas y desempate por M€',
+    subtitle: '3 pasos: Marcador, Tablero de Marte y Cartas',
     bodyHtml,
     actions: [
       {
@@ -2056,6 +2298,8 @@ function renderTfmModal() {
     ],
   });
 
+  bindCalcStickyDock(prevY);
+
   const bodyEl = document.getElementById('modal-body');
   bodyEl.onclick = (e) => {
     const el = e.target.closest('[data-tm]');
@@ -2087,14 +2331,20 @@ function renderTfmModal() {
       const upd = calcTfmPlayer(p);
       const totEl = document.getElementById('tm-total-badge');
       if (totEl) totEl.textContent = `${upd.total} pts`;
-      const pillTot = bodyEl.querySelector(`[data-tm="player"][data-idx="${tfmState.activeIdx}"] .font-display`);
-      if (pillTot) pillTot.innerHTML = `${upd.total} <span class="text-[10px] font-medium opacity-75">pts</span>`;
+      const s1 = document.getElementById('tm-sec1-badge');
+      if (s1) s1.textContent = `${upd.tr + upd.milestonesPts + upd.awardsPts} pts`;
+      const s2 = document.getElementById('tm-sec2-badge');
+      if (s2) s2.textContent = `${upd.boardPts} pts`;
+      const s3 = document.getElementById('tm-sec3-badge');
+      if (s3) s3.textContent = `${upd.cards >= 0 ? '+' : ''}${upd.cards} pts`;
+      const pillTot = bodyEl.querySelector(`[data-tm="player"][data-idx="${tfmState.activeIdx}"] .calc-p-score`);
+      if (pillTot) pillTot.innerHTML = `${upd.total} <span class="calc-p-unit text-[10px] font-medium opacity-75">pts</span>`;
     });
   });
 }
 
 // -------------------------------------------------------------------------
-// MARCADOR EN VIVO: TICKET TO RIDE: EUROPA (VAGONES VISUALES + STICKY DOCK)
+// MARCADOR EN VIVO: TICKET TO RIDE: EUROPA (TRENES REALES 1..8 A ESCALA + STICKY DOCK)
 // -------------------------------------------------------------------------
 function openTtrScorer() {
   if (!ttrState) hydrateCalculatorFromDraft('ttr');
@@ -2108,7 +2358,7 @@ function openTtrScorer() {
   } else {
     ttrState.players.forEach((p, i) => { p.name = names[i]; });
   }
-  renderTtrModal();
+  renderTtrModal(0);
 }
 
 function calcTtrPlayer(p) {
@@ -2122,7 +2372,8 @@ function calcTtrPlayer(p) {
   return { routesPts, trainsUsed, stationsPts, ticketsPts, ticketsCompleted, longestPts, total };
 }
 
-function renderTtrModal() {
+function renderTtrModal(restoreY = null) {
+  const prevY = restoreY === null ? captureCalcScroll() : restoreY;
   const pl = ttrState.players[ttrState.activeIdx];
   const allCalcs = ttrState.players.map(calcTtrPlayer);
   const cur = allCalcs[ttrState.activeIdx];
@@ -2132,16 +2383,16 @@ function renderTtrModal() {
     const active = i === ttrState.activeIdx;
     return `
       <button type="button" data-tr="player" data-idx="${i}"
-        class="btn-tap shrink-0 min-w-[104px] p-2.5 rounded-2xl border text-left transition-all ${
+        class="btn-tap calc-p-card shrink-0 min-w-[104px] p-2.5 rounded-2xl border text-left transition-all ${
           active
             ? 'bg-[#D97706] text-white border-[#D97706] shadow-sm'
             : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
         }">
-        <div class="flex items-center gap-1.5 min-w-0">
+        <div class="calc-p-head flex items-center gap-1.5 min-w-0">
           ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
           <div class="text-[11px] font-bold truncate">${esc(p.name)}</div>
         </div>
-        <div class="font-display text-lg font-extrabold tabular-nums mt-0.5">${allCalcs[i].total} <span class="text-[10px] font-medium opacity-75">pts</span></div>
+        <div class="calc-p-score font-display text-lg font-extrabold tabular-nums mt-0.5">${allCalcs[i].total} <span class="calc-p-unit text-[10px] font-medium opacity-75">pts</span></div>
       </button>
     `;
   }).join('');
@@ -2162,9 +2413,9 @@ function renderTtrModal() {
         <div class="scroll-strip-cards is-tight no-scrollbar">${playerStrip}</div>
       </div>
 
-      <!-- Recorridos con vagones visuales -->
+      <!-- Recorridos con trenes reales de 1, 2, 3, 4, 6 y 8 vagones exactos -->
       <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center justify-between gap-2 pb-1">
           <div class="min-w-0 flex-1">
             <div class="text-xs font-extrabold text-ink dark:text-white">Recorridos completados</div>
             <div class="flex items-center gap-2 mt-1">
@@ -2176,23 +2427,29 @@ function renderTtrModal() {
           </div>
           <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-800 dark:text-amber-300 text-xs font-extrabold tabular-nums shrink-0">${cur.routesPts} pts</span>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-          ${routeDefs.map((r) => `
-            <div class="p-2.5 rounded-xl bg-canvas/80 dark:bg-surfaceDark border border-black/[0.06] dark:border-white/10 space-y-1.5">
-              <div class="flex items-center justify-between gap-1">
-                ${ttrTrainChainSvg(r.len)}
-                <span class="text-[10px] font-extrabold text-amber-800 dark:text-amber-300 tabular-nums">${r.pts} pts</span>
-              </div>
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-[10.5px] font-bold text-inkMuted dark:text-white/60">${r.len} vag.</span>
-                <div class="inline-flex items-center gap-1">
-                  <button type="button" data-tr="step" data-key="${r.k}" data-delta="-1" class="btn-tap w-6 h-6 rounded-md bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 text-xs font-bold">−</button>
-                  <span class="w-4 text-center text-xs font-extrabold tabular-nums">${pl[r.k]}</span>
-                  <button type="button" data-tr="step" data-key="${r.k}" data-delta="1" class="btn-tap w-6 h-6 rounded-md bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 text-xs font-bold">+</button>
+
+        <div class="space-y-1.5">
+          ${routeDefs.map((r) => {
+            const qty = pl[r.k] || 0;
+            const rowPts = qty * r.pts;
+            return `
+              <div class="px-2.5 py-2 rounded-xl bg-canvas/75 dark:bg-surfaceDark border ${qty > 0 ? 'border-amber-500/35' : 'border-black/[0.06] dark:border-white/10'} flex items-center justify-between gap-2">
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex items-center overflow-hidden">${ttrTrainTrackSvg(r.len)}</div>
+                  <div class="flex items-center gap-1.5 text-[10.5px] tabular-nums">
+                    <span class="font-extrabold text-ink dark:text-white">${r.len} ${r.len === 1 ? 'vagón' : 'vagones'}</span>
+                    <span class="text-inkMuted dark:text-white/55">· ${r.pts} ${r.pts === 1 ? 'pt' : 'pts'}</span>
+                    ${rowPts > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-800 dark:text-amber-300 font-extrabold text-[9.5px]">+${rowPts}</span>` : ''}
+                  </div>
+                </div>
+                <div class="calc-stepper is-compact shrink-0">
+                  <button type="button" data-tr="step" data-key="${r.k}" data-delta="-1" class="btn-tap calc-step-btn">−</button>
+                  <span class="calc-step-val">${qty}</span>
+                  <button type="button" data-tr="step" data-key="${r.k}" data-delta="1" class="btn-tap calc-step-btn">+</button>
                 </div>
               </div>
-            </div>
-          `).join('')}
+            `;
+          }).join('')}
         </div>
       </div>
 
@@ -2322,6 +2579,8 @@ function renderTtrModal() {
       },
     ],
   });
+
+  bindCalcStickyDock(prevY);
 
   document.getElementById('modal-body').onclick = (e) => {
     const el = e.target.closest('[data-tr]');
