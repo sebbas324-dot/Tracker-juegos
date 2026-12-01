@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v8.2 (Nivel 2 Técnico)
-const CACHE_NAME = 'ludoteca-static-v8.2';
+  return `// Ludoteca — Service Worker Offline v8.0 (Edición Técnica)
+const CACHE_NAME = 'ludoteca-static-v8.0';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1227,17 +1227,6 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
-  {
-    version: 'v8.2',
-    date: 'Dic 2026',
-    headline: 'Nivel 2 Técnico: Space Grotesk + JetBrains Mono en toda la interfaz, fondo gris frío y estrella nítida',
-    items: [
-      { tag: 'Visual', cls: 'is-visual', title: 'Proporción tipográfica real en toda la app', desc: 'Space Grotesk como base de la interfaz y JetBrains Mono aplicado a toda la telemetría (.tabular-nums), marcadores, fechas, duraciones y etiquetas técnicas.' },
-      { tag: 'Visual', cls: 'is-visual', title: 'Lienzo gris frío técnico y geometría afilada', desc: 'Sustituido el fondo crema por un gris frío arquitectónico (#EEF1F4) en claro y carbón puro (#090D0D) en oscuro, con controles y tarjetas de líneas más tensas.' },
-      { tag: 'Visual', cls: 'is-visual', title: 'Estrella de favorito limpia y sin sello', desc: 'La estrella de favorito vuelve a su forma limpia y estética sin círculo ni borde grueso.' },
-      { tag: 'Mejora', cls: 'is-fix', title: 'Historial más despejado', desc: 'Marcadores de jugadores sin pastillas de fondo que recarguen cada fila.' },
-    ],
-  },
   {
     version: 'v8.0',
     date: 'Dic 2026',
