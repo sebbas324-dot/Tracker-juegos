@@ -167,12 +167,12 @@ function buildMatchCardCanvas(match, iconImg = null) {
   ctx.stroke();
 
   // Etiqueta superior (incluye Velada si aplica) + Fecha/Duración
-  ctx.font = '800 22px "Plus Jakarta Sans", Inter, sans-serif';
+  ctx.font = '800 22px "Space Grotesk", "Manrope", sans-serif';
   ctx.fillStyle = veladaName ? '#FDE68A' : 'rgba(255,255,255,0.80)';
   ctx.fillText(veladaName ? `VELADA · ${veladaName.toUpperCase().slice(0, 26)}` : 'RESULTADO DE PARTIDA', 106, 120);
 
   const metaRight = `${formatDisplayDate(match.date, match.createdAtMs)}${match.duration ? `  ·  ${match.duration} min` : ''}`;
-  ctx.font = '700 24px Inter, sans-serif';
+  ctx.font = '700 24px "Manrope", sans-serif';
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(255,255,255,0.92)';
   ctx.fillText(metaRight, W - 106, 120);
@@ -193,11 +193,11 @@ function buildMatchCardCanvas(match, iconImg = null) {
     titleMaxW = W - 360;
   }
 
-  ctx.font = '800 52px "Plus Jakarta Sans", Inter, sans-serif';
+  ctx.font = '800 52px "Space Grotesk", "Manrope", sans-serif';
   ctx.fillStyle = '#FFFFFF';
   ctx.fillText(canvasTruncateText(ctx, match.gameName, titleMaxW), titleX, 206);
 
-  ctx.font = '600 25px Inter, sans-serif';
+  ctx.font = '600 25px "Manrope", sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.86)';
   const subLine = match.extraLabel || g.tagline || 'Diario de Ludoteca';
   ctx.fillText(canvasTruncateText(ctx, subLine, titleMaxW), titleX, 256);
@@ -214,17 +214,17 @@ function buildMatchCardCanvas(match, iconImg = null) {
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.font = '800 20px Inter, sans-serif';
+  ctx.font = '800 20px "Manrope", sans-serif';
   ctx.fillStyle = '#FCD34D';
   ctx.fillText(getMatchScoringType(match) === 'coop' ? 'RESULTADO DEL EQUIPO' : 'CAMPEÓN EN MESA', 104, curY + 44);
 
-  ctx.font = '800 40px "Plus Jakarta Sans", Inter, sans-serif';
+  ctx.font = '800 40px "Space Grotesk", "Manrope", sans-serif';
   ctx.fillStyle = '#FFFFFF';
   ctx.fillText(canvasTruncateText(ctx, match.winnerLabel || '—', W - 380), 104, curY + 96);
 
   if (match.topScore !== null && match.topScore !== undefined) {
     ctx.textAlign = 'right';
-    ctx.font = '800 46px "Plus Jakarta Sans", Inter, sans-serif';
+    ctx.font = '800 46px "Space Grotesk", "Manrope", sans-serif';
     ctx.fillStyle = '#FBBF24';
     ctx.fillText(`${match.topScore} pts`, W - 104, curY + 86);
     ctx.textAlign = 'left';
@@ -243,7 +243,7 @@ function buildMatchCardCanvas(match, iconImg = null) {
     ctx.stroke();
 
     // Posición
-    ctx.font = '800 26px "Plus Jakarta Sans", Inter, sans-serif';
+    ctx.font = '800 26px "Space Grotesk", "Manrope", sans-serif';
     ctx.fillStyle = p.winner ? '#FBBF24' : 'rgba(255,255,255,0.55)';
     ctx.fillText(p.winner ? '★' : `#${p.rank || ''}`, 96, curY + 50);
 
@@ -252,14 +252,14 @@ function buildMatchCardCanvas(match, iconImg = null) {
     ctx.arc(166, curY + 41, 24, 0, Math.PI * 2);
     ctx.fillStyle = prof.color;
     ctx.fill();
-    ctx.font = '800 20px "Plus Jakarta Sans", Inter, sans-serif';
+    ctx.font = '800 20px "Space Grotesk", "Manrope", sans-serif';
     ctx.fillStyle = '#FFFFFF';
     ctx.textAlign = 'center';
     ctx.fillText(prof.initials, 166, curY + 48);
     ctx.textAlign = 'left';
 
     // Nombre + tag
-    ctx.font = '700 30px "Plus Jakarta Sans", Inter, sans-serif';
+    ctx.font = '700 30px "Space Grotesk", "Manrope", sans-serif';
     ctx.fillStyle = '#FFFFFF';
     const label = p.tag ? `${p.name}  ·  ${p.tag}` : p.name;
     ctx.fillText(canvasTruncateText(ctx, label, W - 440), 210, curY + 51);
@@ -274,7 +274,7 @@ function buildMatchCardCanvas(match, iconImg = null) {
       canvasRoundRect(ctx, rightCursor - 76, curY + 22, 76, 38, 12);
       ctx.fillStyle = isPos ? 'rgba(52,211,153,0.22)' : 'rgba(251,113,133,0.22)';
       ctx.fill();
-      ctx.font = '800 22px "Plus Jakarta Sans", Inter, sans-serif';
+      ctx.font = '800 22px "Space Grotesk", "Manrope", sans-serif';
       ctx.fillStyle = isPos ? '#6EE7B7' : '#FDA4AF';
       ctx.textAlign = 'center';
       ctx.fillText(dTxt, rightCursor - 38, curY + 49);
@@ -283,7 +283,7 @@ function buildMatchCardCanvas(match, iconImg = null) {
     }
     if (hasScore) {
       ctx.textAlign = 'right';
-      ctx.font = '800 34px "Plus Jakarta Sans", Inter, sans-serif';
+      ctx.font = '800 34px "Space Grotesk", "Manrope", sans-serif';
       ctx.fillStyle = p.winner ? '#6EE7B7' : 'rgba(255,255,255,0.88)';
       ctx.fillText(`${p.score} pts`, rightCursor, curY + 52);
       ctx.textAlign = 'left';
@@ -301,7 +301,7 @@ function buildMatchCardCanvas(match, iconImg = null) {
     ctx.lineWidth = 1.4;
     ctx.stroke();
     const bdLine = winnerBd.items.map((it) => `${it.l}: ${it.v}`).join('   ·   ');
-    ctx.font = '700 22px Inter, sans-serif';
+    ctx.font = '700 22px "Manrope", sans-serif';
     ctx.fillStyle = '#FDE68A';
     ctx.textAlign = 'center';
     ctx.fillText(canvasTruncateText(ctx, bdLine, W - 180), W / 2, curY + 46);
@@ -317,7 +317,7 @@ function buildMatchCardCanvas(match, iconImg = null) {
     ctx.fill();
     ctx.fillStyle = '#34D399';
     ctx.fillRect(64, curY + 18, 6, 56);
-    ctx.font = 'italic 500 24px Inter, sans-serif';
+    ctx.font = 'italic 500 24px "Manrope", sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.78)';
     ctx.fillText(canvasTruncateText(ctx, `"${match.notes.trim()}"`, W - 180), 96, curY + 55);
     curY += 116;
@@ -326,11 +326,11 @@ function buildMatchCardCanvas(match, iconImg = null) {
   // Pie de marca
   const footY = H - 72;
   canvasDrawBrandHex(ctx, 94, footY - 8, 22);
-  ctx.font = '800 24px "Plus Jakarta Sans", Inter, sans-serif';
+  ctx.font = '800 24px "Space Grotesk", "Manrope", sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.85)';
   ctx.fillText('Ludoteca', 130, footY);
   ctx.textAlign = 'right';
-  ctx.font = '600 22px Inter, sans-serif';
+  ctx.font = '600 22px "Manrope", sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.45)';
   ctx.fillText('Diario de Partidas', W - 76, footY);
   ctx.textAlign = 'left';
@@ -373,15 +373,15 @@ function buildRecapCardCanvas({ title, subtitle, matches, playerCtx = null }) {
 
   // Cabecera
   canvasDrawBrandHex(ctx, 102, 112, 28);
-  ctx.font = '800 24px "Plus Jakarta Sans", Inter, sans-serif';
+  ctx.font = '800 24px "Space Grotesk", "Manrope", sans-serif';
   ctx.fillStyle = '#FCD34D';
   ctx.fillText('LUDOTECA · RESUMEN', 148, 120);
 
-  ctx.font = '800 62px "Plus Jakarta Sans", Inter, sans-serif';
+  ctx.font = '800 62px "Space Grotesk", "Manrope", sans-serif';
   ctx.fillStyle = '#FFFFFF';
   ctx.fillText(canvasTruncateText(ctx, title, W - 140), 74, 214);
 
-  ctx.font = '600 26px Inter, sans-serif';
+  ctx.font = '600 26px "Manrope", sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.68)';
   ctx.fillText(canvasTruncateText(ctx, subtitle, W - 140), 74, 258);
 
@@ -410,11 +410,11 @@ function buildRecapCardCanvas({ title, subtitle, matches, playerCtx = null }) {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    ctx.font = '800 18px Inter, sans-serif';
+    ctx.font = '800 18px "Manrope", sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.62)';
     ctx.fillText(k.label, x + 22, y + 44);
 
-    ctx.font = '800 46px "Plus Jakarta Sans", Inter, sans-serif';
+    ctx.font = '800 46px "Space Grotesk", "Manrope", sans-serif';
     ctx.fillStyle = k.accent;
     ctx.fillText(k.val, x + 22, y + 112);
   });
@@ -429,7 +429,7 @@ function buildRecapCardCanvas({ title, subtitle, matches, playerCtx = null }) {
   const maxGamePlays = Math.max(1, ...topGames.map((x) => x.count));
 
   let curY = 498;
-  ctx.font = '800 24px "Plus Jakarta Sans", Inter, sans-serif';
+  ctx.font = '800 24px "Space Grotesk", "Manrope", sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.88)';
   ctx.fillText('TOP JUEGOS EN MESA', 74, curY);
   curY += 24;
@@ -443,16 +443,16 @@ function buildRecapCardCanvas({ title, subtitle, matches, playerCtx = null }) {
 
   topGames.forEach((item, idx) => {
     const ry = curY + 46 + idx * 70;
-    ctx.font = '800 22px "Plus Jakarta Sans", Inter, sans-serif';
+    ctx.font = '800 22px "Space Grotesk", "Manrope", sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
     ctx.fillText(`#${idx + 1}`, 106, ry);
 
-    ctx.font = '700 26px "Plus Jakarta Sans", Inter, sans-serif';
+    ctx.font = '700 26px "Space Grotesk", "Manrope", sans-serif';
     ctx.fillStyle = '#FFFFFF';
     ctx.fillText(canvasTruncateText(ctx, item.game.name, 490), 158, ry);
 
     ctx.textAlign = 'right';
-    ctx.font = '800 24px Inter, sans-serif';
+    ctx.font = '800 24px "Manrope", sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
     ctx.fillText(`${item.count} ${item.count === 1 ? 'partida' : 'partidas'}`, W - 108, ry);
     ctx.textAlign = 'left';
@@ -500,7 +500,7 @@ function buildRecapCardCanvas({ title, subtitle, matches, playerCtx = null }) {
     .slice(0, 3);
 
   curY += 446;
-  ctx.font = '800 24px "Plus Jakarta Sans", Inter, sans-serif';
+  ctx.font = '800 24px "Space Grotesk", "Manrope", sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.88)';
   ctx.fillText(hasCompInRecap ? 'PODIO DE JUGADORES · NOTA 0–10' : 'PODIO DE JUGADORES', 74, curY);
   curY += 24;
@@ -523,12 +523,12 @@ function buildRecapCardCanvas({ title, subtitle, matches, playerCtx = null }) {
     ctx.fillStyle = prof.color;
     ctx.fill();
     ctx.textAlign = 'center';
-    ctx.font = '800 22px "Plus Jakarta Sans", Inter, sans-serif';
+    ctx.font = '800 22px "Space Grotesk", "Manrope", sans-serif';
     ctx.fillStyle = '#FFFFFF';
     ctx.fillText(prof.initials, px + 54, curY + 64);
     ctx.textAlign = 'left';
 
-    ctx.font = '800 22px Inter, sans-serif';
+    ctx.font = '800 22px "Manrope", sans-serif';
     ctx.fillStyle = idx === 0 ? '#FBBF24' : 'rgba(255,255,255,0.55)';
     ctx.fillText(`#${idx + 1}`, px + 92, curY + 64);
 
@@ -537,28 +537,28 @@ function buildRecapCardCanvas({ title, subtitle, matches, playerCtx = null }) {
       ctx.fillStyle = idx === 0 ? 'rgba(251, 191, 36, 0.24)' : 'rgba(255, 255, 255, 0.10)';
       ctx.fill();
       ctx.textAlign = 'center';
-      ctx.font = '800 24px "Plus Jakarta Sans", Inter, sans-serif';
+      ctx.font = '800 24px "Space Grotesk", "Manrope", sans-serif';
       ctx.fillStyle = idx === 0 ? '#FDE68A' : '#6EE7B7';
       ctx.fillText(pl.ratingInfo.note, px + pCardW - 56, curY + 63);
       ctx.textAlign = 'left';
     }
 
-    ctx.font = '800 28px "Plus Jakarta Sans", Inter, sans-serif';
+    ctx.font = '800 28px "Space Grotesk", "Manrope", sans-serif';
     ctx.fillStyle = '#FFFFFF';
     ctx.fillText(canvasTruncateText(ctx, pl.name, pCardW - 44), px + 24, curY + 122);
 
-    ctx.font = '700 22px Inter, sans-serif';
+    ctx.font = '700 22px "Manrope", sans-serif';
     ctx.fillStyle = '#6EE7B7';
     ctx.fillText(`${pl.wins}V / ${pl.plays}P · ${rate}%`, px + 24, curY + 166);
   });
 
   // Pie de marca
   const footY = H - 72;
-  ctx.font = '600 22px Inter, sans-serif';
+  ctx.font = '600 22px "Manrope", sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.55)';
   ctx.fillText(`Generado el ${formatDisplayDate(todayISO())}`, 74, footY);
   ctx.textAlign = 'right';
-  ctx.font = '800 22px "Plus Jakarta Sans", Inter, sans-serif';
+  ctx.font = '800 22px "Space Grotesk", "Manrope", sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.78)';
   ctx.fillText('Ludoteca · Diario de Partidas', W - 74, footY);
   ctx.textAlign = 'left';

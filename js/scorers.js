@@ -217,7 +217,7 @@ function hmInteractiveRiverSvg(len) {
   `).join('');
 
   const extraTag = extra > 0
-    ? `<text x="${(pts[pts.length - 1].x + rx + 8).toFixed(1)}" y="27" font-size="11.5" font-weight="800" fill="#0284C7" font-family="Plus Jakarta Sans,Inter,sans-serif">+${extra}</text>`
+    ? `<text x="${(pts[pts.length - 1].x + rx + 8).toFixed(1)}" y="27" font-size="11.5" font-weight="800" fill="#0284C7" font-family="Manrope, sans-serif">+${extra}</text>`
     : '';
 
   return `

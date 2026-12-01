@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v8.0 (Edición Técnica)
-const CACHE_NAME = 'ludoteca-static-v8.0';
+  return `// Ludoteca — Service Worker Offline v8.1 (Fase 1 · Técnico Suizo)
+const CACHE_NAME = 'ludoteca-static-v8.1';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -885,7 +885,7 @@ const PRECACHE_URLS = [
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap'
+  'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap'
 ];
 
 self.addEventListener('install', (event) => {
@@ -1227,6 +1227,17 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v8.1',
+    date: 'Dic 2026',
+    headline: 'Fase 1 · Técnico Suizo (Space Grotesk + Manrope + IBM Plex Mono) y pulido de precisión',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Sistema tipográfico real en toda la app (adiós a Inter)', desc: 'Space Grotesk gobierna el 100 % de títulos y controles, Manrope sustituye a Inter en toda la interfaz y cifras grandes tabulares, e IBM Plex Mono queda reservado a micro-telemetría (deltas, crono y fechas).' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Evolución de Puntos simétrica y sin colisiones', desc: 'Eliminada la píldora central (+25 >) que rompía la simetría: ahora ambos marcadores abrazan un eje central limpio, el margen pasa a la cabecera y la etiqueta de Récord esquiva automáticamente los nodos.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Estrella unificada y limpia en toda la app', desc: 'Corregido el glifo de estrella en notas (★ 5.0), ganadores y favoritos para que mantenga siempre la silueta llena y estética, sin herencia monoespaciada.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Lienzo gris frío técnico y contraste afinado', desc: 'Sustituido el fondo crema residual por un gris frío arquitectónico (#F1F3F5) en claro y carbón puro en oscuro.' },
+    ],
+  },
   {
     version: 'v8.0',
     date: 'Dic 2026',

@@ -2541,12 +2541,12 @@ function buildEditorialScoreContentHtml({
   }
 
   const W = 340;
-  const H = 166;
+  const H = 172;
   const xPad = matches.length <= 3 ? 28 : 20;
   const xLeft = xPad;
   const xRight = W - xPad;
-  const yTop = 24;
-  const yBottom = 132;
+  const yTop = 30;
+  const yBottom = 136;
   const plotH = yBottom - yTop;
   const colXs = matches.map((_, idx) =>
     xLeft + (idx / (matches.length - 1)) * (xRight - xLeft)
@@ -2630,7 +2630,7 @@ function buildEditorialScoreContentHtml({
               <span class="pts-duel-name" style="color:${rangeEntries[0].plotColor};">${esc(rangeEntries[0].name)}</span>
               ${renderRangeChip(rangeEntries[0].diff)}
             </div>
-            <span class="pts-duel-gap is-tie">Δ</span>
+            <span class="pts-duel-divider" aria-hidden="true"></span>
             <div class="pts-duel-side is-right">
               ${renderRangeChip(rangeEntries[1].diff)}
               <span class="pts-duel-name" style="color:${rangeEntries[1].plotColor};">${esc(rangeEntries[1].name)}</span>
@@ -2676,8 +2676,8 @@ function buildEditorialScoreContentHtml({
       </div>
     `;
   } else if (series.length === 2) {
-    // Marcador simétrico en espejo con lados fijos al arrastrar el dedo:
-    // ● Sebas 144★   ‹ +25   119 Raquel ●
+    // Marcador estrictamente simétrico alrededor del eje central (v8.1):
+    // ● Raquel  119  |  144 ★  Sebas ●   (margen +25 en la fila superior sin romper simetría)
     const leftS = series[0];
     const rightS = series[1];
     const leftPt = leftS.pts.find((p) => p.mIdx === selIdx) || null;
@@ -2693,18 +2693,11 @@ function buildEditorialScoreContentHtml({
     }
 
     const margin = (lVal !== null && rVal !== null) ? Math.abs(lVal - rVal) : null;
-    let gapHtml = `<span class="pts-duel-gap is-tie">vs</span>`;
-    if (margin === 0) {
-      gapHtml = `<span class="pts-duel-gap is-tie">=</span>`;
-    } else if (margin !== null && margin > 0) {
-      const leadIsLeft = leftWins && !rightWins ? true : (rightWins && !leftWins ? false : (isLowestWins ? lVal < rVal : lVal > rVal));
-      const leadCol = leadIsLeft ? leftS.plotColor : rightS.plotColor;
-      gapHtml = leadIsLeft
-        ? `<span class="pts-duel-gap is-lead" style="--gap-col:${leadCol};">‹ +${margin}</span>`
-        : `<span class="pts-duel-gap is-lead" style="--gap-col:${leadCol};">+${margin} ›</span>`;
-    }
+    const marginBadgeHtml = margin === 0
+      ? `<span class="pts-margin-tag">Empate</span>`
+      : (margin !== null && margin > 0 ? `<span class="pts-margin-tag">+${margin}</span>` : '');
 
-    // Micro-barra proporcional de 2.5px debajo del marcador
+    // Micro-barra proporcional de 3px debajo del marcador
     let pulseBarHtml = '';
     if (lVal !== null && rVal !== null) {
       const aPos = Math.max(0, lVal);
@@ -2715,27 +2708,32 @@ function buildEditorialScoreContentHtml({
       const rightPct = 100 - leftPct;
       pulseBarHtml = `
         <div class="pts-duel-pulse" aria-hidden="true">
-          <span class="pts-duel-pulse-seg" style="width:${leftPct}%; background:${leftS.plotColor}; opacity:${leftWins || !rightWins ? 0.92 : 0.42};"></span>
-          <span class="pts-duel-pulse-seg" style="width:${rightPct}%; background:${rightS.plotColor}; opacity:${rightWins || !leftWins ? 0.92 : 0.42};"></span>
+          <span class="pts-duel-pulse-seg" style="width:${leftPct}%; background:${leftS.plotColor}; opacity:${leftWins || !rightWins ? 0.92 : 0.40};"></span>
+          <span class="pts-duel-pulse-seg" style="width:${rightPct}%; background:${rightS.plotColor}; opacity:${rightWins || !leftWins ? 0.92 : 0.40};"></span>
         </div>
       `;
     }
 
     heroScoreHtml = `
       <div class="pts-hero-head">
-        <div class="flex items-center justify-between gap-2 text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55 tabular-nums">
-          <span>${esc(selDateLbl)} · Partida #${selIdx + 1}</span>
+        <div class="flex items-center justify-between gap-2 text-[10.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/55 font-mono-num">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="truncate">${esc(selDateLbl)} · Partida #${selIdx + 1}</span>
+            ${marginBadgeHtml}
+          </div>
           ${topRightActionHtml}
         </div>
-        <div class="pts-duel-board mt-2">
+        <div class="pts-duel-board mt-2.5">
           <div class="pts-duel-side is-left">
             <span class="pts-duel-dot" style="background:${leftS.plotColor};"></span>
             <span class="pts-duel-name" style="color:${leftS.plotColor};">${esc(leftS.name)}</span>
-            <span class="pts-duel-score ${leftWins ? 'is-winner' : 'is-runner'}">${lVal !== null ? lVal : '—'}${leftWins ? '<sup class="pts-win-star">★</sup>' : ''}</span>
+            ${leftWins ? `<span class="pts-win-star" aria-label="Ganador">★</span>` : ''}
+            <span class="pts-duel-score ${leftWins ? 'is-winner' : 'is-runner'}">${lVal !== null ? lVal : '—'}</span>
           </div>
-          ${gapHtml}
+          <span class="pts-duel-divider" aria-hidden="true"></span>
           <div class="pts-duel-side is-right">
-            <span class="pts-duel-score ${rightWins ? 'is-winner' : 'is-runner'}">${rightWins ? '<sup class="pts-win-star">★</sup>' : ''}${rVal !== null ? rVal : '—'}</span>
+            <span class="pts-duel-score ${rightWins ? 'is-winner' : 'is-runner'}">${rVal !== null ? rVal : '—'}</span>
+            ${rightWins ? `<span class="pts-win-star" aria-label="Ganador">★</span>` : ''}
             <span class="pts-duel-name" style="color:${rightS.plotColor};">${esc(rightS.name)}</span>
             <span class="pts-duel-dot" style="background:${rightS.plotColor};"></span>
           </div>
@@ -2801,15 +2799,26 @@ function buildEditorialScoreContentHtml({
   let recordLineSvg = '';
   if (allTimeRecord !== null && allTimeRecord >= yMinVal && allTimeRecord <= yMaxVal) {
     const ry = valToY(allTimeRecord);
-    const recLabelY = Math.max(12, ry - 5);
+    // Coloca la etiqueta en el lado libre para evitar cualquier colisión con los nodos de la curva
+    const rightCrowded = series.some((s) => s.pts.some((pt) => pt.x >= W * 0.54 && Math.abs(pt.y - ry) < 22));
+    const leftCrowded = series.some((s) => s.pts.some((pt) => pt.x <= W * 0.46 && Math.abs(pt.y - ry) < 22));
+    const placeLeft = rightCrowded && !leftCrowded;
+    const recText = `★ ${isLowestWins ? 'Mín' : 'Récord'} ${allTimeRecord}`;
+    const pillW = Math.max(58, recText.length * 5.6 + 10);
+    const recLabelY = (rightCrowded && leftCrowded) ? Math.max(13, ry - 13) : Math.max(13, ry - 7);
+    const textX = placeLeft ? 10 : (W - 10);
+    const anchor = placeLeft ? 'start' : 'end';
+    const rectX = placeLeft ? 6 : (W - 6 - pillW);
     recordLineSvg = `
       <g class="pointer-events-none">
         <line x1="6" y1="${ry.toFixed(1)}" x2="${W - 6}" y2="${ry.toFixed(1)}"
-          stroke="${isDark ? 'rgba(251,191,36,0.42)' : 'rgba(212,138,23,0.45)'}" stroke-width="1.15" stroke-dasharray="3.5 3.5" />
-        <text x="${W - 6}" y="${recLabelY.toFixed(1)}" text-anchor="end"
-          fill="${isDark ? '#FCD34D' : '#92400E'}" font-size="9" font-weight="800"
-          font-family="Plus Jakarta Sans, Inter, sans-serif">
-          ★ ${isLowestWins ? 'Mín' : 'Récord'} ${allTimeRecord}
+          stroke="${isDark ? 'rgba(251,191,36,0.38)' : 'rgba(212,138,23,0.42)'}" stroke-width="1.1" stroke-dasharray="3.5 3.5" />
+        <rect x="${rectX.toFixed(1)}" y="${(recLabelY - 10.5).toFixed(1)}" width="${pillW.toFixed(1)}" height="14" rx="4"
+          fill="var(--pts-node-bg)" fill-opacity="0.88" />
+        <text x="${textX.toFixed(1)}" y="${recLabelY.toFixed(1)}" text-anchor="${anchor}"
+          fill="${isDark ? '#FCD34D' : '#92400E'}" font-size="9.5" font-weight="800"
+          font-family="Manrope, -apple-system, sans-serif">
+          ${recText}
         </text>
       </g>
     `;
@@ -2892,12 +2901,12 @@ function buildEditorialScoreContentHtml({
     const pillW = Math.max(38, dTxt.length * 6.2 + 12);
     return `
       <g class="pointer-events-none">
-        ${isSelCol ? `<rect x="${(cx - pillW / 2).toFixed(1)}" y="141" width="${pillW.toFixed(1)}" height="19" rx="9.5" fill="${isDark ? '#227554' : '#12241E'}" />` : ''}
-        ${isAnchorCol ? `<rect x="${(cx - pillW / 2).toFixed(1)}" y="141" width="${pillW.toFixed(1)}" height="19" rx="9.5" fill="none" stroke="${gCol}" stroke-width="1.3" />` : ''}
-        <text x="${cx.toFixed(1)}" y="154" text-anchor="middle"
+        ${isSelCol ? `<rect x="${(cx - pillW / 2).toFixed(1)}" y="146" width="${pillW.toFixed(1)}" height="19" rx="9.5" fill="${isDark ? '#227554' : '#12241E'}" />` : ''}
+        ${isAnchorCol ? `<rect x="${(cx - pillW / 2).toFixed(1)}" y="146" width="${pillW.toFixed(1)}" height="19" rx="9.5" fill="none" stroke="${gCol}" stroke-width="1.3" />` : ''}
+        <text x="${cx.toFixed(1)}" y="159" text-anchor="middle"
           fill="${isSelCol ? '#FFFFFF' : (isAnchorCol ? gCol : 'var(--pts-date-muted)')}"
-          font-size="9.5" font-weight="${(isSelCol || isAnchorCol) ? '800' : '600'}"
-          font-family="Inter, sans-serif">
+          font-size="9.2" font-weight="${(isSelCol || isAnchorCol) ? '700' : '500'}"
+          font-family="IBM Plex Mono, monospace">
           ${esc(dTxt)}
         </text>
       </g>

@@ -1594,7 +1594,7 @@ function renderRatingEvolutionSvgHtml(ratingData, highlightedKeys = null) {
     return `
       <g class="pointer-events-none">
         <line x1="${xLeft}" y1="${ty.toFixed(1)}" x2="${xRight}" y2="${ty.toFixed(1)}" stroke="${isDark ? 'rgba(255,255,255,0.06)' : 'rgba(20,36,30,0.06)'}" stroke-width="1" />
-        <text x="${xLeft - 5}" y="${(ty + 3).toFixed(1)}" text-anchor="end" fill="${isDark ? 'rgba(255,255,255,0.45)' : 'rgba(109,104,95,0.75)'}" font-size="9" font-weight="700" font-family="Inter,sans-serif">${tv.toFixed(1)}</text>
+        <text x="${xLeft - 5}" y="${(ty + 3).toFixed(1)}" text-anchor="end" fill="${isDark ? 'rgba(255,255,255,0.45)' : 'rgba(109,104,95,0.75)'}" font-size="9" font-weight="700" font-family="IBM Plex Mono, monospace">${tv.toFixed(1)}</text>
       </g>
     `;
   }).join('');
@@ -1605,7 +1605,7 @@ function renderRatingEvolutionSvgHtml(ratingData, highlightedKeys = null) {
       <line x1="${xLeft}" y1="${yFive.toFixed(1)}" x2="${xRight}" y2="${yFive.toFixed(1)}"
         stroke="${isDark ? 'rgba(251,191,36,0.42)' : 'rgba(180,83,9,0.34)'}" stroke-width="1.2" stroke-dasharray="3.5 3.5" />
       <text x="${xRight - 2}" y="${Math.max(12, yFive - 4).toFixed(1)}" text-anchor="end"
-        fill="${isDark ? '#FCD34D' : '#92400E'}" font-size="8.5" font-weight="800" font-family="Plus Jakarta Sans,Inter,sans-serif">BASE 5.0</text>
+        fill="${isDark ? '#FCD34D' : '#92400E'}" font-size="8.5" font-weight="800" font-family="Manrope, sans-serif">BASE 5.0</text>
     </g>
   ` : '';
 
@@ -1665,7 +1665,7 @@ function renderRatingEvolutionSvgHtml(ratingData, highlightedKeys = null) {
   // Eje X inferior minimalista (Inicio · mitad · Actual)
   const midIdx = Math.floor(totalSteps / 2);
   const xLabelsHtml = `
-    <g class="pointer-events-none" font-size="9" font-weight="700" font-family="Inter,sans-serif" fill="${isDark ? 'rgba(255,255,255,0.45)' : 'rgba(109,104,95,0.75)'}">
+    <g class="pointer-events-none" font-size="9" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${isDark ? 'rgba(255,255,255,0.45)' : 'rgba(109,104,95,0.75)'}">
       <text x="${xLeft}" y="${H - 6}" text-anchor="start">Inicio</text>
       ${totalSteps >= 4 ? `<text x="${colXs[midIdx].toFixed(1)}" y="${H - 6}" text-anchor="middle">#${midIdx}</text>` : ''}
       <text x="${xRight}" y="${H - 6}" text-anchor="end">#${totalSteps}</text>
@@ -3877,7 +3877,7 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
       <div class="flex items-end justify-between gap-3 relative z-10 px-0.5">
         <div class="min-w-0">
           <div class="flex items-baseline gap-1.5">
-            <span class="font-mono-num text-2xl sm:text-3xl font-extrabold leading-none" style="color:${wave.mainColorA};">
+            <span class="vs-pulse-pct text-2xl sm:text-3xl font-extrabold leading-none" style="color:${wave.mainColorA};">
               ${wave.leftPct}<span class="text-sm font-bold opacity-75">%</span>
             </span>
             <span class="font-mono-num text-[11px] font-bold text-white/55">${esc(leftValDisp)}</span>
@@ -3891,7 +3891,7 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
         <div class="min-w-0 text-right">
           <div class="flex items-baseline justify-end gap-1.5">
             <span class="font-mono-num text-[11px] font-bold text-white/55">${esc(rightValDisp)}</span>
-            <span class="font-mono-num text-2xl sm:text-3xl font-extrabold leading-none" style="color:${wave.mainColorB};">
+            <span class="vs-pulse-pct text-2xl sm:text-3xl font-extrabold leading-none" style="color:${wave.mainColorB};">
               ${wave.rightPct}<span class="text-sm font-bold opacity-75">%</span>
             </span>
           </div>
@@ -3931,7 +3931,7 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
           <!-- Eje vertical de mayoría (50% / N victorias) -->
           <g class="pointer-events-none">
             <line x1="${midPt.x}" y1="8" x2="${midPt.x}" y2="76" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="2.5 2.5" />
-            <text x="${midPt.x}" y="90" text-anchor="middle" fill="rgba(255,255,255,0.58)" font-size="9.5" font-weight="700" font-family="JetBrains Mono, monospace">${esc(wave.majorityVal)}</text>
+            <text x="${midPt.x}" y="90" text-anchor="middle" fill="rgba(255,255,255,0.58)" font-size="9.5" font-weight="700" font-family="IBM Plex Mono, monospace">${esc(wave.majorityVal)}</text>
           </g>
 
           <!-- Nodo preciso en la frontera de dominio -->
