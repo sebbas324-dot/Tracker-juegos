@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v8.0 (Edición Técnica)
-const CACHE_NAME = 'ludoteca-static-v8.0';
+// Ludoteca — Service Worker Offline v8.2 (Nivel 2 Técnico)
+const CACHE_NAME = 'ludoteca-static-v8.2';
 const PRECACHE_URLS = [
   './',
   './index.html',

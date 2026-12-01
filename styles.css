@@ -6868,3 +6868,162 @@ html.dark .trophy-medal-stage {
 .text-white\/88 { color: rgba(255, 255, 255, 0.88); }
 .text-white\/35 { color: rgba(255, 255, 255, 0.35); }
 .bg-white\/\[0\.06\] { background-color: rgba(255, 255, 255, 0.06); }
+
+/* =========================================================================
+   LUDOTECA v8.2 — NIVEL 2: ESTÉTICA TÉCNICA TOTAL + ESTRELLA NÍTIDA
+   ========================================================================= */
+
+/* 1. Tipografía dominante: Space Grotesk + JetBrains Mono en toda la telemetría */
+body {
+  font-family: 'Space Grotesk', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -0.015em;
+}
+.rules-row-body,
+.changelog-tag + div p,
+#modal-body p {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  letter-spacing: 0em;
+}
+
+.font-mono-num,
+.tabular-nums,
+.kpi-card-emerald .font-display,
+.kpi-card-blue .font-display,
+.kpi-card-violet .font-display,
+.kpi-card-gold .font-display,
+.pts-duel-score,
+.pts-duel-gap,
+.rating-delta-chip,
+.podium-delta,
+.shelf-top3-score,
+.rating-score-badge,
+.header-version-glass,
+#live-timer-display,
+#header-timer-text,
+#nav-history-badge,
+.cal-day-num,
+.cal-day-mult,
+.vitrina-count-pill,
+.gamer-rank-stat .font-display,
+.gamer-rank-stat .text-xs,
+.gamer-rank-stat .text-sm {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+/* Micro-etiquetas técnicas en JetBrains Mono */
+.bento-eyebrow,
+.gamer-rank-card .uppercase,
+.kpi-card-emerald .uppercase,
+.kpi-card-blue .uppercase,
+.kpi-card-violet .uppercase,
+.kpi-card-gold .uppercase,
+.rules-row-head,
+.hero-stat-plaque .uppercase,
+.vs-score-plaque .uppercase {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
+  letter-spacing: 0.06em !important;
+}
+
+/* 2. Estrella de favorito más estética (sin halo ni borde grueso tipo sello) */
+.fav-icon-pin {
+  top: -3px;
+  right: -3px;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #EAB308;
+  font-size: 13px;
+  line-height: 1;
+  filter: drop-shadow(0 1px 2px rgba(180, 83, 9, 0.35));
+}
+html.dark .fav-icon-pin {
+  border: 0 !important;
+  color: #FACC15;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
+}
+.fav-icon-pin.is-on-active {
+  color: #FEF08A;
+  border: 0 !important;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
+}
+
+/* 3. Lienzo técnico gris frío en claro y carbón puro en oscuro */
+html, body {
+  background-color: #0B0F0E;
+  background-image: linear-gradient(180deg, #0B0F0E 0px, #0B0F0E 170px, #EEF1F4 170px, #EEF1F4 100%);
+}
+html.dark, html.dark body {
+  background-color: #070A0A;
+  background-image: linear-gradient(180deg, #070A0A 0px, #070A0A 170px, #090D0D 170px, #090D0D 100%);
+}
+#app-bg {
+  background-color: #EEF1F4;
+  background-image: none;
+}
+html.dark #app-bg {
+  background-color: #090D0D;
+  background-image: none;
+}
+
+/* 4. Tarjetas y controles más afilados y técnicos */
+.card-pro {
+  background-color: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.09);
+  box-shadow: 0 1px 2px rgba(15, 23, 28, 0.035);
+}
+html.dark .card-pro {
+  background-color: #111616;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.input-pro,
+.picker-slot {
+  background-color: #F6F8FA;
+  border-color: rgba(15, 23, 28, 0.10);
+  border-radius: 10px;
+}
+html.dark .input-pro,
+html.dark .picker-slot {
+  background-color: #161D1C;
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+.profile-chip,
+.game-filter-pill,
+.season-pill,
+.log-quick-chip,
+.log-last-table-btn,
+.hist-v6-velada-btn,
+.hist-v6-mode-btn {
+  border-radius: 10px;
+}
+.profile-chip.is-icon-only {
+  border-radius: 10px;
+}
+.log-avatar-quick-btn {
+  border-radius: 11px;
+}
+
+/* Historial más limpio: sin pastilla de fondo detrás de los jugadores, puntuación directa */
+.ledger-row-btn .px-2\.5.py-1.rounded-xl,
+.ledger-row-btn .px-2.py-1.rounded-xl {
+  background: transparent !important;
+  border-color: transparent !important;
+  padding-left: 0.15rem !important;
+  padding-right: 0.15rem !important;
+}
+.session-group-card,
+.day-session-card {
+  border-radius: 16px;
+}
+.session-match-item {
+  border-radius: 12px;
+}
