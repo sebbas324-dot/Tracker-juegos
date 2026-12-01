@@ -464,80 +464,123 @@ function openVeladaEditorModal(existingVeladaId = null) {
 
 function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, hideDate = false, showVeladaBadge = false } = {}) {
   const g = getGameById(m.gameId);
+  const isExpanded = uiState.expandedMatchId === m.id;
+  const isCoop = getMatchScoringType(m) === 'coop';
+  const players = Array.isArray(m.players) ? m.players : [];
+  const hasBreakdown = Array.isArray(m.meta?.breakdown) && m.meta.breakdown.length > 0;
   const outerCls = nestedInGroup
-    ? 'session-match-item overflow-hidden'
-    : 'card-pro rounded-[22px] overflow-hidden anim-in';
+    ? `hist-match-nested ${isExpanded ? 'is-expanded' : ''}`
+    : `card-pro hist-match-card anim-in ${isExpanded ? 'is-expanded' : ''}`;
+
+  const dateMeta = !hideDate
+    ? `${formatDisplayDate(m.date, m.createdAtMs)}${m.duration ? ` · ${m.duration}m` : ''}`
+    : (m.duration ? `${m.duration}m` : '');
+
+  // Cuerpo de resultados: Acta deportiva limpia (filas hairline alineadas, cero pastillas flotantes)
+  let resultsHtml = '';
+  if (isCoop) {
+    const won = Boolean(m.meta?.coopWon);
+    resultsHtml = `
+      <div class="hist-coop-row">
+        <span class="hist-coop-pill ${won ? 'is-win' : 'is-loss'}">
+          ${won ? '✓ Superado' : '✕ Derrota'}
+        </span>
+        <div class="flex items-center flex-wrap gap-x-2.5 gap-y-1 min-w-0 flex-1">
+          ${players.map((pl) => `
+            <span class="inline-flex items-center gap-1 text-xs font-semibold text-ink dark:text-white/85">
+              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${getPlayerColor(pl.name)};"></span>
+              <span>${esc(pl.name)}</span>
+            </span>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else {
+    resultsHtml = `
+      <div class="hist-score-sheet">
+        ${players.map((pl) => {
+          const rInfo = globalRatings.byMatch[m.id]?.[normName(pl.name)] || null;
+          const dCls = rInfo ? (rInfo.delta > 0 ? 'is-pos' : rInfo.delta < 0 ? 'is-neg' : 'is-flat') : '';
+          const dTxt = rInfo ? (rInfo.hitCap && rInfo.delta === 0 ? '+0' : (rInfo.delta > 0 ? `+${rInfo.delta}` : `${rInfo.delta}`)) : '';
+          const dTitle = rInfo ? `Rating: ${formatRatingNote(rInfo.before)} → ${formatRatingNote(rInfo.after)} (${formatRatingDelta(rInfo.delta, rInfo.hitCap)} pts)` : '';
+          const hasScore = pl.score !== null && pl.score !== undefined && !isNaN(pl.score);
+          return `
+            <div class="hist-score-row ${pl.winner ? 'is-winner' : ''}">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                <span class="hist-rank-slot">
+                  ${pl.winner
+                    ? `<span class="star-glyph text-[12px] text-amber-500 leading-none" aria-label="Ganador">★</span>`
+                    : `<span class="font-mono-num text-[10px] font-semibold text-inkMuted/65 dark:text-white/40">#${pl.rank || ''}</span>`}
+                </span>
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${getPlayerColor(pl.name)};"></span>
+                <span class="hist-player-name ${pl.winner ? 'is-winner' : ''}">${esc(pl.name)}</span>
+                ${pl.tag ? `<span class="hist-player-tag">${esc(pl.tag)}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                ${hasScore ? `<span class="hist-player-score tabular-nums ${pl.winner ? 'is-winner' : ''}">${pl.score}</span>` : ''}
+                ${rInfo ? `<span class="rating-delta-chip is-col ${dCls}" title="${esc(dTitle)}">${dTxt}</span>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
 
   return `
-    <article class="${outerCls}">
-      <div class="flex">
-        <div class="w-1.5 shrink-0" style="background: linear-gradient(180deg, ${g.color}, ${g.color2 || g.color});"></div>
-        <div class="flex-1 p-3.5 sm:p-4 min-w-0">
-          <!-- Cabecera a ancho completo -->
-          <div class="flex items-start gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border" style="background:${g.color}14; border-color:${g.color}28; color:${g.color};">
-              ${gameIconSvg(g.icon, 'w-5 h-5')}
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-start justify-between gap-2">
-                <h3 class="font-display text-[15px] font-extrabold text-ink dark:text-white leading-tight">${esc(m.gameName)}</h3>
-                <div class="flex items-center gap-1 shrink-0">
-                  ${m.topScore !== null ? `<span class="px-2 py-0.5 rounded-lg bg-amber-500/14 border border-amber-500/20 text-amber-800 dark:text-amber-300 text-[11px] font-extrabold tabular-nums">${m.topScore} pts</span>` : ''}
-                  ${m.pendingSync ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-[9.5px] font-extrabold uppercase tracking-wider">Pendiente</span>` : ''}
+    <article class="${outerCls}" style="--g-col:${g.color};">
+      <div class="hist-match-rail" style="background:${g.color};"></div>
+      <div class="hist-match-inner">
+        <!-- Zona táctil principal: toca para desplegar acciones -->
+        <div data-action="toggle-history-match" data-id="${esc(m.id)}" role="button" tabindex="0"
+          class="hist-match-hit" aria-expanded="${isExpanded ? 'true' : 'false'}">
+          <!-- Cabecera compacta -->
+          <div class="flex items-center justify-between gap-2.5 min-w-0">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="w-8 h-8 rounded-[9px] flex items-center justify-center shrink-0"
+                style="background:${g.color}16; color:${g.color}; box-shadow: inset 0 0 0 1px ${g.color}26;">
+                ${gameIconSvg(g.icon, 'w-4 h-4')}
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <h3 class="font-display text-[14.5px] font-bold text-ink dark:text-white leading-tight truncate">${esc(m.gameName)}</h3>
+                  ${m.pendingSync ? `<span class="font-mono-num px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[9px] font-bold uppercase shrink-0">Pend.</span>` : ''}
+                </div>
+                <div class="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10.5px] text-inkMuted dark:text-white/55">
+                  ${dateMeta ? `<span class="font-mono-num font-medium whitespace-nowrap">${esc(dateMeta)}</span>` : ''}
+                  ${showVeladaBadge && m.meta?.veladaId ? `
+                    <button type="button" data-action="edit-velada" data-velada-id="${esc(m.meta.veladaId)}" class="velada-tag-pill btn-tap">
+                      <span>🌙 ${esc(m.meta.veladaName || 'Velada')}</span>
+                    </button>
+                  ` : ''}
+                  ${m.extraLabel ? `<span class="hist-extra-meta truncate">${esc(m.extraLabel)}</span>` : ''}
                 </div>
               </div>
-              <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-inkMuted dark:text-white/60">
-                ${!hideDate
-                  ? `<span class="font-semibold tabular-nums" style="white-space:nowrap;">${esc(formatDisplayDate(m.date, m.createdAtMs))}${m.duration ? ` · ${m.duration} min` : ''}</span>`
-                  : (m.duration ? `<span class="font-semibold tabular-nums" style="white-space:nowrap;">${m.duration} min</span>` : '')}
-                ${showVeladaBadge && m.meta?.veladaId ? `
-                  <button type="button" data-action="edit-velada" data-velada-id="${esc(m.meta.veladaId)}" class="velada-tag-pill btn-tap">
-                    <span>🌙 ${esc(m.meta.veladaName || 'Velada')}</span>
-                  </button>
-                ` : ''}
-                ${m.extraLabel ? `<span class="px-2 py-0.5 rounded-lg bg-black/[0.045] dark:bg-white/[0.08] text-[10.5px] font-semibold text-inkMuted dark:text-white/70">${esc(m.extraLabel)}</span>` : ''}
-              </div>
             </div>
+            <span class="hist-match-chev shrink-0 ${isExpanded ? 'is-open' : ''}" aria-hidden="true">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
           </div>
 
-          <!-- Jugadores -->
-          <div class="mt-3 pt-2.5 border-t border-black/[0.05] dark:border-white/[0.06] flex flex-wrap gap-1.5">
-            ${(m.players || []).map((pl) => {
-              const rInfo = globalRatings.byMatch[m.id]?.[normName(pl.name)] || null;
-              const dCls = rInfo ? (rInfo.delta > 0 ? 'is-pos' : rInfo.delta < 0 ? 'is-neg' : 'is-flat') : '';
-              const dTxt = rInfo ? (rInfo.hitCap && rInfo.delta === 0 ? '+0' : (rInfo.delta > 0 ? `+${rInfo.delta}` : `${rInfo.delta}`)) : '';
-              const dTitle = rInfo ? `Rating: ${formatRatingNote(rInfo.before)} → ${formatRatingNote(rInfo.after)} (${formatRatingDelta(rInfo.delta, rInfo.hitCap)} pts)` : '';
-              return `
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs border ${
-                pl.winner
-                  ? 'bg-gradient-to-r from-amber-50 to-amber-50/40 dark:from-amber-500/15 dark:to-amber-500/5 border-amber-400/40 text-ink dark:text-white font-bold'
-                  : 'bg-canvas/75 dark:bg-surfaceDarkAlt border-black/[0.06] dark:border-white/[0.08] text-ink dark:text-white/85 font-medium'
-              }">
-                ${pl.winner
-                  ? `<svg class="w-3.5 h-3.5 text-goldBrand shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17 5 7l5 4 2-6 2 6 5-4 2 10H3Z"/></svg>`
-                  : `<span class="text-[10px] font-bold text-inkMuted/70 dark:text-white/40">#${pl.rank || ''}</span>`}
-                <span class="w-2 h-2 rounded-full shrink-0" style="background:${getPlayerColor(pl.name)};"></span>
-                <span>${esc(pl.name)}</span>
-                ${pl.score !== null && pl.score !== undefined ? `<strong class="tabular-nums text-emeraldBrand dark:text-emerald-400">${pl.score}</strong>` : ''}
-                ${rInfo ? `<span class="rating-delta-chip ${dCls}" title="${esc(dTitle)}">${dTxt}</span>` : ''}
-                ${pl.tag ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-black/[0.05] dark:bg-white/10 text-inkMuted dark:text-white/60">${esc(pl.tag)}</span>` : ''}
-              </span>
-            `;
-            }).join('')}
+          <!-- Acta de puntuación -->
+          ${resultsHtml}
+
+          ${m.notes ? `<p class="hist-match-note">${esc(m.notes)}</p>` : ''}
+        </div>
+
+        <!-- Desglose rápido (visible al pie si existe o dentro del despliegue) -->
+        ${hasBreakdown && isExpanded ? `
+          <div class="pt-2">
+            <button type="button" data-action="view-harmonies-breakdown" data-id="${esc(m.id)}"
+              class="btn-tap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold" style="background:${g.color}16; color:${g.color};">
+              Ver desglose por categorías →
+            </button>
           </div>
+        ` : ''}
 
-          ${Array.isArray(m.meta?.breakdown) && m.meta.breakdown.length > 0 ? `
-            <div class="mt-2.5">
-              <button type="button" data-action="view-harmonies-breakdown" data-id="${esc(m.id)}"
-                class="btn-tap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold" style="background:${g.color}18; color:${g.color};">
-                Ver desglose por categorías →
-              </button>
-            </div>
-          ` : ''}
-          ${m.notes ? `<p class="mt-2.5 text-xs text-inkMuted dark:text-white/60 italic bg-canvas/60 dark:bg-surfaceDarkAlt/60 rounded-xl px-3 py-2 border-l-2 border-emeraldBrand/45">${esc(m.notes)}</p>` : ''}
-
-          <!-- Barra de acciones inferior ligera sin cajas -->
-          <div class="mt-2.5 pt-2 border-t border-black/[0.05] dark:border-white/[0.06] grid grid-cols-4 gap-1">
+        <!-- Barra de acciones plegable (oculta hasta tocar la partida) -->
+        ${isExpanded ? `
+          <div class="hist-actions-drawer anim-in">
             <button type="button" data-action="share-match-png" data-id="${esc(m.id)}"
               class="btn-tap history-action-btn is-blue" title="Exportar tarjeta PNG" aria-label="Compartir PNG">
               <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -567,7 +610,7 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
               <span>Borrar</span>
             </button>
           </div>
-        </div>
+        ` : ''}
       </div>
     </article>
   `;
@@ -709,7 +752,7 @@ function buildHistoryDynamicHtml() {
                 </span>
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 min-w-0">
-                    ${me?.winner ? `<svg class="w-3.5 h-3.5 text-goldBrand shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17 5 7l5 4 2-6 2 6 5-4 2 10H3Z"/></svg>` : ''}
+                    ${me?.winner ? `<span class="star-glyph text-[12px] text-amber-500 shrink-0 leading-none">★</span>` : ''}
                     <span class="text-xs sm:text-sm font-extrabold text-ink dark:text-white truncate">${esc(getCompactGameNameById(m.gameId, m.gameName))}</span>
                     ${me?.score !== null && me?.score !== undefined ? `<span class="text-[11px] font-extrabold text-emeraldBrand dark:text-emerald-400 tabular-nums shrink-0">${me.score} pts</span>` : ''}
                     ${m.pendingSync ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[9px] font-extrabold uppercase shrink-0">Pend.</span>` : ''}
@@ -737,22 +780,26 @@ function buildHistoryDynamicHtml() {
                   <span class="shrink-0 font-extrabold tabular-nums whitespace-nowrap">#${rankTr.prev} → #${rankTr.next}</span>
                 </div>
               ` : ''}
-              <div class="flex flex-wrap gap-1.5">
+              <div class="hist-score-sheet is-compact">
                 ${(m.players || []).map((pl) => {
                   const plR = globalRatings.byMatch[m.id]?.[normName(pl.name)] || null;
                   const plCls = plR ? (plR.delta > 0 ? 'is-pos' : plR.delta < 0 ? 'is-neg' : 'is-flat') : '';
                   const plTxt = plR ? (plR.delta > 0 ? `+${plR.delta}` : `${plR.delta}`) : '';
+                  const hasSc = pl.score !== null && pl.score !== undefined && !isNaN(pl.score);
                   return `
-                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] border ${
-                      pl.winner
-                        ? 'bg-amber-50/80 dark:bg-amber-500/12 border-amber-400/40 text-ink dark:text-white font-bold'
-                        : 'bg-canvas/75 dark:bg-surfaceDarkAlt border-black/[0.06] dark:border-white/[0.08] text-ink dark:text-white/80 font-medium'
-                    }">
-                      <span class="w-2 h-2 rounded-full shrink-0" style="background:${getPlayerColor(pl.name)};"></span>
-                      <span>${esc(pl.name)}</span>
-                      ${pl.score !== null && pl.score !== undefined ? `<strong class="tabular-nums text-emeraldBrand dark:text-emerald-400">${pl.score}</strong>` : ''}
-                      ${plR ? `<span class="rating-delta-chip ${plCls}">${plTxt}</span>` : ''}
-                    </span>
+                    <div class="hist-score-row ${pl.winner ? 'is-winner' : ''}">
+                      <div class="flex items-center gap-2 min-w-0 flex-1">
+                        <span class="hist-rank-slot">
+                          ${pl.winner ? `<span class="star-glyph text-[11px] text-amber-500 leading-none">★</span>` : `<span class="font-mono-num text-[10px] text-inkMuted/60 dark:text-white/40">#${pl.rank || ''}</span>`}
+                        </span>
+                        <span class="w-2 h-2 rounded-full shrink-0" style="background:${getPlayerColor(pl.name)};"></span>
+                        <span class="hist-player-name ${pl.winner ? 'is-winner' : ''}">${esc(pl.name)}</span>
+                      </div>
+                      <div class="flex items-center gap-2 shrink-0">
+                        ${hasSc ? `<span class="hist-player-score tabular-nums ${pl.winner ? 'is-winner' : ''}">${pl.score}</span>` : ''}
+                        ${plR ? `<span class="rating-delta-chip is-col ${plCls}">${plTxt}</span>` : ''}
+                      </div>
+                    </div>
                   `;
                 }).join('')}
               </div>
@@ -952,7 +999,7 @@ function buildHistoryDynamicHtml() {
         </div>
 
         ${!isCollapsed ? `
-          <div class="session-body space-y-2">
+          <div class="hist-group-stack">
             ${grp.matches.map((m) => renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup: true, hideDate: false, showVeladaBadge: false })).join('')}
           </div>
         ` : ''}
@@ -974,8 +1021,8 @@ function buildHistoryDynamicHtml() {
             <span class="font-display text-xs font-extrabold text-ink dark:text-white truncate">
               ${esc(formatSessionDateLabel(grp.dateIso))}
             </span>
-            <span class="text-[11px] font-semibold text-inkMuted dark:text-white/55 tabular-nums shrink-0">
-              · ${grp.matches.length} partidas${durText ? ` · ${durText}` : ''}
+            <span class="font-mono-num text-[10.5px] font-medium text-inkMuted dark:text-white/55 shrink-0">
+              ${grp.matches.length}p${durText ? ` · ${durText}` : ''}
             </span>
           </div>
           <svg class="w-3.5 h-3.5 text-inkMuted dark:text-white/50 shrink-0 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${isCollapsed ? '0deg' : '180deg'});">
@@ -984,7 +1031,7 @@ function buildHistoryDynamicHtml() {
         </button>
 
         ${!isCollapsed ? `
-          <div class="day-session-body space-y-2">
+          <div class="hist-group-stack">
             ${grp.matches.map((m) => renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup: true, hideDate: true, showVeladaBadge: false })).join('')}
           </div>
         ` : ''}

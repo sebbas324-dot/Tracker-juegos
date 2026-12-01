@@ -401,6 +401,8 @@ function formatCompactTelemetryDate(iso) {
 
 function renderLogTab() {
   const container = document.getElementById('view-log');
+  const prevCarouselEl = document.getElementById('log-game-carousel');
+  const prevCarouselScrollLeft = prevCarouselEl ? prevCarouselEl.scrollLeft : 0;
   const game = getGameById(draft.gameId);
   syncAutoWinners();
 
@@ -641,17 +643,17 @@ function renderLogTab() {
     <div class="card-pro log-sheet overflow-hidden anim-in ${draft.editingMatchId ? 'ring-2 ring-amber-400/60' : ''}">
       <div class="log-sheet-rail" style="background: linear-gradient(90deg, ${game.color}, ${game.color2 || game.color});"></div>
 
-      <!-- Cabecera limpia de la Hoja -->
+      <!-- Cabecera limpia de la Hoja (iconos compactos, cero textos cortados) -->
       <div class="log-sheet-hdr">
-        <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
           <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
             style="background:${game.color}18; color:${game.color}; box-shadow: inset 0 0 0 1px ${game.color}2A;">
             ${gameIconSvg(game.icon, 'w-5 h-5')}
           </span>
-          <div class="min-w-0">
-            <div class="font-display text-[15.5px] font-bold text-ink dark:text-white leading-tight truncate">${esc(game.name)}</div>
-            <div class="text-[11px] text-inkMuted dark:text-white/55 truncate mt-0.5">
-              ${esc(game.tagline || 'Registro rápido')} · <span class="font-mono-num">${game.minPlayers || 1}${game.maxPlayers && game.maxPlayers !== (game.minPlayers || 1) ? `–${game.maxPlayers}` : ''}p</span>
+          <div class="min-w-0 flex-1">
+            <div class="font-display text-[15px] font-bold text-ink dark:text-white leading-snug line-clamp-2">${esc(game.name)}</div>
+            <div class="text-[11px] text-inkMuted dark:text-white/55 leading-tight truncate mt-0.5">
+              ${esc(game.tagline || 'Registro rápido')}
             </div>
           </div>
         </div>
@@ -659,11 +661,10 @@ function renderLogTab() {
         <div class="flex items-center gap-1 shrink-0">
           ${game.quickCalc ? `
             <button type="button" data-action="open-quick-calc" data-calc="${esc(game.quickCalc)}"
-              class="btn-tap log-calc-chip" style="--calc-col:${game.color};"
+              class="btn-tap log-hdr-ico is-calc relative" style="--calc-col:${game.color};"
               title="Abrir calculadora de ${esc(game.name)}" aria-label="Calculadora de ${esc(game.name)}">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
               <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><line x1="8" y1="7" x2="16" y2="7"/><circle cx="8.5" cy="12" r="0.9" fill="currentColor"/><circle cx="12" cy="12" r="0.9" fill="currentColor"/><circle cx="15.5" cy="12" r="0.9" fill="currentColor"/><circle cx="8.5" cy="16.5" r="0.9" fill="currentColor"/><circle cx="12" cy="16.5" r="0.9" fill="currentColor"/><circle cx="15.5" cy="16.5" r="0.9" fill="currentColor"/></svg>
-              <span>Calc</span>
+              <span class="log-calc-dot" aria-hidden="true"></span>
             </button>
           ` : ''}
           <button type="button" data-action="toggle-favorite-game" data-game-id="${esc(game.id)}"
@@ -825,6 +826,11 @@ function renderLogTab() {
       </div>
     </div>
   `;
+
+  const newCarouselEl = document.getElementById('log-game-carousel');
+  if (newCarouselEl && prevCarouselScrollLeft > 0) {
+    newCarouselEl.scrollLeft = prevCarouselScrollLeft;
+  }
 
   bindLogInputs();
 }

@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v8.2 (Fase 2 · Registrar Estructural)
-const CACHE_NAME = 'ludoteca-static-v8.2';
+  return `// Ludoteca — Service Worker Offline v8.3 (Fase 3 · Historial Acta Deportiva)
+const CACHE_NAME = 'ludoteca-static-v8.3';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1227,6 +1227,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v8.3',
+    date: 'Dic 2026',
+    headline: 'Fase 3 · Historial estilo acta deportiva y ajustes finos en Registrar',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Historial en formato acta deportiva limpia', desc: 'Sustituidas las pastillas amarillas y grises por filas hairline alineadas con posición, estrella limpia, puntuación tabular y delta Elo en columna.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Acciones plegables al toque (PNG · Editar · Repetir · Borrar)', desc: 'Cada partida mantiene oculta la barra de acciones hasta que la tocas, reduciendo el ruido visual a la mitad y eliminando el efecto caja-dentro-de-caja en sesiones del día.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Registrar sin textos cortados y barra de juegos estable', desc: 'La calculadora pasa a botón solo icono para liberar espacio al título del juego y la barra superior ya no rebota ni da vueltas al tocar cualquier píldora.' },
+    ],
+  },
   {
     version: 'v8.2',
     date: 'Dic 2026',

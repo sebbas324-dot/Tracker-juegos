@@ -538,10 +538,19 @@ function bindGlobalEvents() {
         uiState.logSearchOpen = false;
         saveDraftLocal();
         renderLogTab();
-        setTimeout(() => {
-          const activePill = document.querySelector('[data-active-game-pill="true"]');
-          if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-        }, 30);
+        requestAnimationFrame(() => {
+          const strip = document.getElementById('log-game-carousel');
+          const activePill = strip?.querySelector('[data-active-game-pill="true"]');
+          if (strip && activePill) {
+            const sRect = strip.getBoundingClientRect();
+            const pRect = activePill.getBoundingClientRect();
+            if (pRect.left < sRect.left + 4) {
+              strip.scrollBy({ left: pRect.left - sRect.left - 8, behavior: 'smooth' });
+            } else if (pRect.right > sRect.right - 4) {
+              strip.scrollBy({ left: pRect.right - sRect.right + 8, behavior: 'smooth' });
+            }
+          }
+        });
         break;
       }
       case 'quick-log-game': {
@@ -762,6 +771,14 @@ function bindGlobalEvents() {
       case 'toggle-ledger-match': {
         const mid = el.dataset.id;
         uiState.expandedHistoryLedgerId = uiState.expandedHistoryLedgerId === mid ? null : mid;
+        try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+        updateHistoryDynamicRegion();
+        break;
+      }
+      case 'toggle-history-match': {
+        const mid = el.dataset.id;
+        uiState.expandedMatchId = uiState.expandedMatchId === mid ? null : mid;
+        try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
         updateHistoryDynamicRegion();
         break;
       }
