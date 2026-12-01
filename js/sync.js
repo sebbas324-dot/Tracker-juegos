@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v69 (v6.1: Utilidades de Mesa en Bento Grid)
-const CACHE_NAME = 'ludoteca-offline-v69';
+  return `// Ludoteca — Service Worker Offline v70 (v6.1: Fix Decisor Inteligente)
+const CACHE_NAME = 'ludoteca-offline-v70';
 const PRECACHE_URLS = [
   './',
   './index.html',

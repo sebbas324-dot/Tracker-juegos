@@ -90,9 +90,10 @@ function getPickerCandidates() {
 }
 
 function getGameLastPlayedBadge(gameId, lastPlayedMap) {
-  const iso = lastPlayedMap[gameId];
+  const iso = lastPlayedMap && lastPlayedMap[gameId];
   if (!iso) return 'Sin estrenar';
-  const days = daysSinceISO(iso);
+  const days = typeof getDaysSinceLastPlay === 'function' ? getDaysSinceLastPlay(gameId) : null;
+  if (days === null || isNaN(days)) return 'Sin estrenar';
   if (days <= 0) return 'Hoy';
   if (days === 1) return 'Ayer';
   if (days < 30) return `Hace ${days} días`;
