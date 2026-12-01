@@ -6530,3 +6530,341 @@ html.dark .monthly-detail-box {
   background: linear-gradient(155deg, rgba(26, 38, 34, 0.88) 0%, rgba(19, 28, 25, 0.82) 100%);
   border-color: rgba(255, 255, 255, 0.085);
 }
+
+/* =========================================================================
+   LUDOTECA v8.0 — EDICIÓN TÉCNICA (Precisión, Contraste y Cero Ruido IA)
+   ========================================================================= */
+
+/* 1. Tipografía: Space Grotesk (Display) + JetBrains Mono (Telemetría) */
+.font-display {
+  font-family: 'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif !important;
+  letter-spacing: -0.025em !important;
+}
+.font-mono-num,
+.kpi-card-emerald .font-display,
+.kpi-card-blue .font-display,
+.kpi-card-violet .font-display,
+.kpi-card-gold .font-display,
+.pts-duel-score,
+.pts-duel-gap,
+.rating-delta-chip,
+.podium-delta,
+.shelf-top3-score,
+.rating-score-badge,
+.header-version-glass,
+#live-timer-display,
+#header-timer-text,
+#nav-history-badge,
+.cal-day-num,
+.cal-day-mult,
+.vitrina-count-pill {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+/* 2. Lienzo arquitectónico limpio (adiós a manchas radiales pastel) */
+html, body {
+  background-color: #0B0F0E;
+  background-image: linear-gradient(180deg, #0B0F0E 0px, #0B0F0E 170px, #F2F1EC 170px, #F2F1EC 100%);
+}
+html.dark, html.dark body {
+  background-color: #070A09;
+  background-image: linear-gradient(180deg, #070A09 0px, #070A09 170px, #090C0C 170px, #090C0C 100%);
+}
+#app-bg {
+  background-color: #F2F1EC;
+  background-image: none;
+}
+html.dark #app-bg {
+  background-color: #090C0C;
+  background-image: none;
+}
+
+/* 3. Geometría más tensa y bordes nítidos de 1px */
+.rounded-\[26px\] { border-radius: 18px; }
+.rounded-\[24px\] { border-radius: 16px; }
+.rounded-\[22px\] { border-radius: 14px; }
+.rounded-\[18px\] { border-radius: 18px; }
+.rounded-t-\[28px\] { border-top-left-radius: 20px; border-top-right-radius: 20px; }
+@media (min-width: 640px) {
+  .sm\:rounded-\[28px\] { border-radius: 20px; }
+}
+
+.card-pro {
+  background-color: #FFFFFF;
+  border: 1px solid rgba(15, 23, 20, 0.10);
+  box-shadow: 0 1px 2px rgba(15, 23, 20, 0.04);
+}
+html.dark .card-pro {
+  background-color: #111615;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+/* 4. Adiós a la textura de puntitos y brillos artificiales en portadas */
+.cover-sheen::after {
+  display: none !important;
+}
+.cover-sheen::before {
+  background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.02) 0%, rgba(0, 0, 0, 0.10) 55%, rgba(0, 0, 0, 0.34) 100%);
+}
+.cover-watermark {
+  opacity: 0.10;
+}
+
+/* 5. Cabecera y Barra Inferior técnicas */
+.header-pro {
+  background: #0B1110 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: none !important;
+}
+html.dark .header-pro {
+  background: #070A09 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+.header-pro::before,
+.header-pro::after {
+  display: none !important;
+}
+.header-brand-icon {
+  border-radius: 10px !important;
+  background: #131B19 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
+}
+.header-glass-dock {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: none;
+}
+.header-version-glass {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+  border-radius: 6px;
+}
+
+#bottom-nav {
+  background-color: rgba(255, 255, 255, 0.94);
+  border-top: 1px solid rgba(15, 23, 20, 0.09);
+  box-shadow: none;
+}
+html.dark #bottom-nav {
+  background-color: rgba(11, 15, 14, 0.94);
+  border-top: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow: none;
+}
+.nav-btn .nav-ind {
+  display: block;
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 0;
+  height: 2px;
+  border-radius: 999px;
+  background-color: #12241E;
+  transform: translateX(-50%);
+  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+html.dark .nav-btn .nav-ind {
+  background-color: #34D399;
+}
+.nav-btn.is-active .nav-ind {
+  width: 24px;
+}
+.nav-btn.is-active .nav-icon-wrap {
+  background: rgba(18, 36, 30, 0.085) !important;
+  color: #0E1F19 !important;
+  box-shadow: none !important;
+  border-radius: 10px;
+}
+html.dark .nav-btn.is-active .nav-icon-wrap {
+  background: rgba(52, 211, 153, 0.14) !important;
+  color: #6EE7B7 !important;
+  box-shadow: none !important;
+}
+
+/* 6. KPIs técnicos: fondo limpio + barra superior de acento de 2.5px */
+.kpi-card-emerald,
+.kpi-card-blue,
+.kpi-card-violet,
+.kpi-card-gold {
+  background-image: none !important;
+  border-color: rgba(15, 23, 20, 0.10) !important;
+}
+html.dark .kpi-card-emerald,
+html.dark .kpi-card-blue,
+html.dark .kpi-card-violet,
+html.dark .kpi-card-gold {
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.085) !important;
+}
+.kpi-card-emerald::before,
+.kpi-card-blue::before,
+.kpi-card-violet::before,
+.kpi-card-gold::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  pointer-events: none;
+}
+.kpi-card-emerald::before { background: #227554; }
+.kpi-card-blue::before    { background: #2563EB; }
+.kpi-card-violet::before  { background: #7C3AED; }
+.kpi-card-gold::before    { background: #D48A17; }
+
+/* 7. Tarjetas Hero en Grafito Obsidiana limpio (sin niebla verde-marrón repetida) */
+.ranking-arena-hero,
+.trophy-hall-hero,
+.stats-hero-dark,
+.vs-duel-hero,
+.bento-hero-picker,
+.velada-live-banner,
+.shelf-top3-card {
+  background: #0C100F !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  box-shadow: 0 10px 28px -16px rgba(0, 0, 0, 0.55) !important;
+}
+html.dark .ranking-arena-hero,
+html.dark .trophy-hall-hero,
+html.dark .stats-hero-dark,
+html.dark .vs-duel-hero,
+html.dark .bento-hero-picker,
+html.dark .velada-live-banner,
+html.dark .shelf-top3-card {
+  background: #0C100F !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+}
+.velada-hdr-wrap,
+.session-hdr-btn {
+  background: #101514 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.podium-avatar-glow::before,
+.vs-avatar-wrap::before {
+  display: none !important;
+}
+
+/* 8. Placas de Insignias sobrias (cero degradados pastel) */
+.trophy-plaque {
+  border-radius: 14px;
+  background: #FFFFFF !important;
+  border-color: rgba(15, 23, 20, 0.10) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 20, 0.04) !important;
+}
+html.dark .trophy-plaque {
+  background: #111615 !important;
+  border-color: rgba(255, 255, 255, 0.085) !important;
+  box-shadow: none !important;
+}
+.trophy-medal-stage {
+  background: rgba(15, 23, 20, 0.04) !important;
+  border-radius: 12px;
+}
+html.dark .trophy-medal-stage {
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+/* 9. Botón VS sobrio en grafito */
+.stats-vs-pill {
+  background: #111615 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: 0.02em;
+}
+.stats-vs-pill.is-active {
+  background: #0B0F0E !important;
+  border-color: rgba(251, 191, 36, 0.45) !important;
+}
+
+/* 10. Remake Pulso del Duelo (ex-Onda Neón): cero niebla, tabla hairline limpia */
+.vs-pulse-hero {
+  background: #0B0E0E !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  box-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.65) !important;
+}
+.vs-pulse-top-rail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  display: flex;
+  overflow: hidden;
+  z-index: 15;
+}
+.vs-pulse-top-rail > span {
+  height: 100%;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.vs-pulse-list {
+  display: flex;
+  flex-direction: column;
+}
+.vs-pulse-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.42rem 0.35rem;
+  border-radius: 0.5rem;
+  border: 1px solid transparent;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+  background: transparent;
+  text-align: left;
+  transition: background-color 0.14s ease, border-color 0.14s ease, opacity 0.18s ease;
+}
+.vs-pulse-row:last-child {
+  border-bottom-color: transparent;
+}
+.vs-pulse-row.is-right {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+.vs-pulse-row:hover {
+  background: rgba(255, 255, 255, 0.045);
+}
+.vs-pulse-row.is-focused {
+  background: rgba(255, 255, 255, 0.075);
+  border-color: var(--seg-col, rgba(255, 255, 255, 0.35));
+}
+.vs-pulse-row.is-dimmed {
+  opacity: 0.30;
+}
+.vs-pulse-bar {
+  width: 3px;
+  height: 14px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.vs-pulse-val {
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.vs-wave-metric-bar {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 0.55rem;
+}
+.vs-wave-metric-btn.is-active {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+}
+.vs-wave-focus-bar {
+  background: rgba(255, 255, 255, 0.055);
+  border-radius: 0.65rem;
+  box-shadow: none;
+}
+.border-white\/\[0\.08\] { border-color: rgba(255, 255, 255, 0.08); }
+.text-white\/42 { color: rgba(255, 255, 255, 0.42); }
+.text-white\/88 { color: rgba(255, 255, 255, 0.88); }
+.text-white\/35 { color: rgba(255, 255, 255, 0.35); }
+.bg-white\/\[0\.06\] { background-color: rgba(255, 255, 255, 0.06); }
