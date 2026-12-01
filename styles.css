@@ -6353,3 +6353,180 @@ html.dark .log-fav-filter .log-fav-star {
 .bg-emeraldBrand\/8 { background-color: rgba(34, 117, 84, 0.08); }
 .w-auto { width: auto; }
 .opacity-65 { opacity: 0.65; }
+
+/* === Ludoteca v6.2 — Hoja Editorial de Reglas, Setup y Desempates === */
+.rules-sheet-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(20, 36, 30, 0.085);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 6px 20px -12px rgba(18, 36, 30, 0.14);
+}
+.rules-sheet-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--gs-col, #227554) 0%, rgba(245, 158, 11, 0.75) 100%);
+  opacity: 0.85;
+  pointer-events: none;
+}
+html.dark .rules-sheet-card {
+  background-color: #15211D;
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.055),
+    0 10px 24px -14px rgba(0, 0, 0, 0.65);
+}
+.rules-sheet-list {
+  padding: 0.35rem 0.9rem;
+}
+.rules-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.72rem;
+  padding: 0.72rem 0;
+  border-bottom: 1px solid rgba(20, 36, 30, 0.065);
+}
+.rules-row:last-child {
+  border-bottom-width: 0;
+}
+html.dark .rules-row {
+  border-bottom-color: rgba(255, 255, 255, 0.075);
+}
+.rules-badge-icon {
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.rules-badge-icon.is-setup { background: rgba(34, 117, 84, 0.13); color: #1B6346; }
+html.dark .rules-badge-icon.is-setup { background: rgba(52, 211, 153, 0.16); color: #6EE7B7; }
+.rules-badge-icon.is-turn { background: rgba(37, 99, 235, 0.12); color: #1D4ED8; }
+html.dark .rules-badge-icon.is-turn { background: rgba(96, 165, 250, 0.16); color: #93C5FD; }
+.rules-badge-icon.is-score { background: rgba(245, 158, 11, 0.15); color: #B45309; }
+html.dark .rules-badge-icon.is-score { background: rgba(251, 191, 36, 0.17); color: #FCD34D; }
+.rules-badge-icon.is-end { background: rgba(208, 78, 54, 0.13); color: #B83D28; }
+html.dark .rules-badge-icon.is-end { background: rgba(251, 113, 133, 0.16); color: #FDA4AF; }
+.rules-badge-icon.is-note { background: rgba(124, 58, 237, 0.12); color: #6D28D9; }
+html.dark .rules-badge-icon.is-note { background: rgba(167, 139, 250, 0.16); color: #C4B5FD; }
+
+.rules-row-head {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  line-height: 1.15;
+  margin-bottom: 0.22rem;
+}
+.rules-row-head.is-setup { color: #1B6346; }
+html.dark .rules-row-head.is-setup { color: #6EE7B7; }
+.rules-row-head.is-turn { color: #1D4ED8; }
+html.dark .rules-row-head.is-turn { color: #93C5FD; }
+.rules-row-head.is-score { color: #B45309; }
+html.dark .rules-row-head.is-score { color: #FCD34D; }
+.rules-row-head.is-end { color: #B83D28; }
+html.dark .rules-row-head.is-end { color: #FDA4AF; }
+.rules-row-head.is-note { color: #6D28D9; }
+html.dark .rules-row-head.is-note { color: #C4B5FD; }
+
+.rules-row-body {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #2A2824;
+}
+html.dark .rules-row-body {
+  color: rgba(255, 255, 255, 0.86);
+}
+.rules-step-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 999px;
+  margin-right: 0.28rem;
+  background-color: rgba(20, 36, 30, 0.085);
+  color: #181715;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+  vertical-align: baseline;
+}
+html.dark .rules-step-badge {
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+}
+.rules-tiebreak-box {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.65rem 0.9rem;
+  background: linear-gradient(95deg, rgba(245, 158, 11, 0.13) 0%, rgba(254, 243, 199, 0.35) 100%);
+  border-top: 1px solid rgba(217, 119, 6, 0.22);
+}
+html.dark .rules-tiebreak-box {
+  background: linear-gradient(95deg, rgba(251, 191, 36, 0.14) 0%, rgba(245, 158, 11, 0.06) 100%);
+  border-top-color: rgba(251, 191, 36, 0.22);
+}
+.rules-tiebreak-tag {
+  padding: 0.16rem 0.48rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #D97706, #F59E0B);
+  color: #FFFFFF;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  flex-shrink: 0;
+}
+
+/* === Ludoteca v7.0 — Ritmo Mensual Interactivo, Polvo v7 y Gráficas SVG Nativas === */
+.grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.h-32 { height: 8rem; }
+.max-w-\[18px\] { max-width: 18px; }
+.gap-x-3 { column-gap: 0.75rem; }
+
+.dust-row-v7 {
+  padding: 0.65rem 0.75rem;
+  border-radius: 1rem;
+  background-color: rgba(244, 240, 232, 0.55);
+  border: 1px solid rgba(20, 36, 30, 0.06);
+}
+html.dark .dust-row-v7 {
+  background-color: rgba(255, 255, 255, 0.035);
+  border-color: rgba(255, 255, 255, 0.075);
+}
+.dust-age-track {
+  height: 3.5px;
+  width: 100%;
+  border-radius: 999px;
+  background-color: rgba(20, 36, 30, 0.075);
+  overflow: hidden;
+}
+html.dark .dust-age-track {
+  background-color: rgba(255, 255, 255, 0.09);
+}
+
+.monthly-detail-box {
+  padding: 0.72rem 0.85rem;
+  border-radius: 1rem;
+  background: linear-gradient(155deg, rgba(244, 240, 232, 0.85) 0%, rgba(250, 248, 243, 0.72) 100%);
+  border: 1px solid rgba(20, 36, 30, 0.07);
+}
+html.dark .monthly-detail-box {
+  background: linear-gradient(155deg, rgba(26, 38, 34, 0.88) 0%, rgba(19, 28, 25, 0.82) 100%);
+  border-color: rgba(255, 255, 255, 0.085);
+}

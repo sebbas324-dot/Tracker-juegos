@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v73 (v6.1: Calculadoras en 2 Zonas sin Rebotes + Favoritos con Sello Dorado)
-const CACHE_NAME = 'ludoteca-offline-v73';
+// Ludoteca — Service Worker Offline v7.0 (100 % SVG nativo, sin Chart.js)
+const CACHE_NAME = 'ludoteca-static-v7.0';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -20,7 +20,6 @@ const PRECACHE_URLS = [
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
-  'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js',
   'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap'
 ];
 
