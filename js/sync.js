@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v7.0 (100 % SVG nativo, sin Chart.js)
-const CACHE_NAME = 'ludoteca-static-v7.0';
+  return `// Ludoteca — Service Worker Offline v8.0 (Edición Técnica)
+const CACHE_NAME = 'ludoteca-static-v8.0';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -885,7 +885,7 @@ const PRECACHE_URLS = [
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap'
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap'
 ];
 
 self.addEventListener('install', (event) => {
@@ -1227,6 +1227,17 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v8.0',
+    date: 'Dic 2026',
+    headline: 'Edición Técnica: diseño propio afilado, telemetría mono y remake de Pulso del Duelo',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Nueva identidad tipográfica (Space Grotesk + JetBrains Mono)', desc: 'Títulos más arquitectónicos y cifras de telemetría (Elo, deltas, marcadores, porcentajes y crono) en tipografía monoespaciada de precisión.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Remake de Onda Neón → Pulso del Duelo', desc: 'Eliminada la niebla radial y las dobles cajas: lienzo grafito limpio, barra superior proporcional de dominio, curva vectorial nítida y tabla comparativa hairline.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Geometría tensa y cero ruido visual', desc: 'Bordes nítidos de 1px, radios más firmes, portadas mate sin trama de puntitos, KPIs con barra superior de acento y superficies oscuras en grafito obsidiana.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Cabecera, barra inferior, botón VS y Trofeos refinados', desc: 'Indicador técnico en la navegación inferior, botón VS sobrio en grafito y placas de insignias limpias sin fondos pastel.' },
+    ],
+  },
   {
     version: 'v7.0',
     date: 'Dic 2026',

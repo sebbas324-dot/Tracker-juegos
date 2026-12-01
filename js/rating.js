@@ -3722,7 +3722,7 @@ function renderVsPagerBarHtml(activeSlideIdx, rawColA, rawColB) {
       <div class="hero-pager-side is-right">
         ${!isWave ? `
           <button type="button" data-action="step-vs-hero" data-delta="1" class="hero-pager-btn btn-tap">
-            <span>Onda Neón</span>
+            <span>Pulso</span>
             <span>›</span>
           </button>
         ` : `
@@ -3781,61 +3781,30 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
   const frontierPt = wave.hasBoth ? sampleVsWavePointAt(wave.exactLeftPct) : null;
   const focusedPathD = hasFocus ? buildVsWaveSubpath(focusedSeg.startPct, focusedSeg.endPct) : '';
 
-  // Fondo reactivo real (0% a 100%): en 0%-100% el vencedor domina todo el lienzo sin rastro del rival
-  const [rA, gA, bA] = wave.glowRgbA || [180, 30, 210];
-  const [rB, gB, bB] = wave.glowRgbB || [18, 95, 210];
   const rawLeftPct = Number.isFinite(Number(wave.exactLeftPct)) ? Number(wave.exactLeftPct) : 50;
-  const shareA = Math.max(0, Math.min(1, rawLeftPct / 100));
-  const shareB = 1 - shareA;
-  const leaderDotColor = shareB > shareA ? wave.mainColorB : wave.mainColorA;
-
-  const bgLayers = [];
-  if (hasFocus) {
-    bgLayers.push(`radial-gradient(ellipse 56% 52% at 50% 42%, ${focusedSeg.color}30 0%, transparent 66%)`);
-  }
-  if (shareA <= 0.005) {
-    bgLayers.push(`radial-gradient(ellipse 108% 76% at 54% 28%, rgba(${rB},${gB},${bB},0.48) 0%, transparent 72%)`);
-    bgLayers.push(`linear-gradient(135deg, rgba(${rB},${gB},${bB},0.10) 0%, rgba(${rB},${gB},${bB},0.18) 100%)`);
-  } else if (shareB <= 0.005) {
-    bgLayers.push(`radial-gradient(ellipse 108% 76% at 46% 28%, rgba(${rA},${gA},${bA},0.48) 0%, transparent 72%)`);
-    bgLayers.push(`linear-gradient(135deg, rgba(${rA},${gA},${bA},0.18) 0%, rgba(${rA},${gA},${bA},0.10) 100%)`);
-  } else {
-    const cxA = Math.round(shareA * 46);
-    const cxB = Math.round(100 - shareB * 46);
-    const rxA = Math.round(18 + shareA * 82);
-    const rxB = Math.round(18 + shareB * 82);
-    const alphaA = (0.06 + shareA * 0.46).toFixed(2);
-    const alphaB = (0.06 + shareB * 0.46).toFixed(2);
-    const washA = (0.02 + shareA * 0.16).toFixed(2);
-    const washB = (0.02 + shareB * 0.16).toFixed(2);
-    const splitLow = Math.max(4, (shareA * 100) - 8).toFixed(1);
-    const splitHigh = Math.min(96, (shareA * 100) + 8).toFixed(1);
-    bgLayers.push(`radial-gradient(ellipse ${rxA}% 68% at ${cxA}% 28%, rgba(${rA},${gA},${bA},${alphaA}) 0%, transparent 68%)`);
-    bgLayers.push(`radial-gradient(ellipse ${rxB}% 68% at ${cxB}% 28%, rgba(${rB},${gB},${bB},${alphaB}) 0%, transparent 68%)`);
-    bgLayers.push(`linear-gradient(90deg, rgba(${rA},${gA},${bA},${washA}) 0%, rgba(${rA},${gA},${bA},${(Number(washA) * 0.45).toFixed(2)}) ${splitLow}%, rgba(${rB},${gB},${bB},${(Number(washB) * 0.45).toFixed(2)}) ${splitHigh}%, rgba(${rB},${gB},${bB},${washB}) 100%)`);
-  }
-  bgLayers.push('linear-gradient(162deg, #07080B 0%, #0B0D12 52%, #07080B 100%)');
-  const waveBg = bgLayers.join(', ');
+  const leftRailPct = Math.max(0, Math.min(100, rawLeftPct));
+  const rightRailPct = 100 - leftRailPct;
+  const leaderDotColor = rightRailPct > leftRailPct ? wave.mainColorB : wave.mainColorA;
 
   const renderColumnRows = (segs, sideName, isRightSide = false) => {
     if (!segs || segs.length === 0) {
-      return `<div class="py-3 px-2 text-center text-[10.5px] text-white/40 italic">Sin registros de ${esc(sideName)}</div>`;
+      return `<div class="py-3 px-2 text-center text-[10.5px] text-white/35 italic">Sin registros de ${esc(sideName)}</div>`;
     }
     return `
-      <div class="space-y-1.5">
+      <div class="vs-pulse-list">
         ${segs.map((seg) => {
           const isThisFocused = hasFocus && seg.id === focusedSeg.id;
           const isDimmed = hasFocus && !isThisFocused;
           return `
             <button type="button" data-action="select-vs-wave-seg" data-seg-id="${esc(seg.id)}"
-              class="vs-wave-row ${isRightSide ? 'is-right' : ''} btn-tap ${isThisFocused ? 'is-focused' : ''} ${isDimmed ? 'is-dimmed' : ''}"
+              class="vs-pulse-row ${isRightSide ? 'is-right' : ''} btn-tap ${isThisFocused ? 'is-focused' : ''} ${isDimmed ? 'is-dimmed' : ''}"
               style="--seg-col:${seg.color};"
               title="${esc(`${seg.focusTitle} · ${seg.focusStat}`)}">
-              <span class="flex items-center gap-1.5 min-w-0 ${isRightSide ? 'flex-row-reverse text-right' : ''}">
-                <span class="vs-wave-swatch" style="background:${seg.color}; box-shadow: 0 0 8px ${seg.color};"></span>
-                <span class="text-[11px] font-bold text-white/92 truncate leading-tight">${esc(seg.label)}</span>
+              <span class="flex items-center gap-2 min-w-0 ${isRightSide ? 'flex-row-reverse text-right' : ''}">
+                <span class="vs-pulse-bar" style="background:${seg.color};"></span>
+                <span class="text-[11.5px] font-semibold text-white/88 truncate leading-tight">${esc(seg.label)}</span>
               </span>
-              <span class="vs-wave-box-val" style="background:${seg.color}22; border-color:${seg.color}66; color:${seg.textColor};">${esc(seg.badge)}</span>
+              <span class="vs-pulse-val font-mono-num" style="color:${isThisFocused ? seg.textColor : 'rgba(255,255,255,0.86)'};">${esc(seg.badge)}</span>
             </button>
           `;
         }).join('')}
@@ -3860,7 +3829,7 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
       `).join('')}
     </div>
   ` : (wave.metricsList[0] ? `
-    <span class="px-2 py-0.5 rounded-lg bg-white/10 border border-white/12 text-[10px] font-bold text-white/75 shrink-0">
+    <span class="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[10px] font-bold text-white/70 shrink-0">
       ${esc(wave.metricsList[0].label)}
     </span>
   ` : '');
@@ -3874,20 +3843,19 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
             ${gameIconSvg(gameObj.icon, 'w-3 h-3')}
           </span>
           <span class="font-display text-xs font-extrabold text-white truncate">${esc(getCompactGameName(gameObj))}</span>
-          ${!hasMultiMetrics && wave.metricsList[0] ? `<span class="px-2 py-0.5 rounded-md bg-white/10 border border-white/12 text-[9.5px] font-bold text-white/75 shrink-0">${esc(wave.metricsList[0].label)}</span>` : ''}
         </div>
-        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/10 border border-white/14 text-[9px] font-extrabold uppercase tracking-[0.13em] text-amber-200 shrink-0">
-          <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${leaderDotColor}; box-shadow: 0 0 6px ${leaderDotColor};"></span>
-          <span>Onda Neón</span>
+        <span class="inline-flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-white/55 font-mono-num shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${leaderDotColor};"></span>
+          <span>PULSO</span>
         </span>
       </div>
       ${hasMultiMetrics ? metricBarHtml : ''}
     </div>
   ` : `
     <div class="flex items-center justify-between gap-2 mb-3.5 relative z-10">
-      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/14 text-[9.5px] font-extrabold uppercase tracking-[0.13em] text-amber-200 shrink-0">
-        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${leaderDotColor}; box-shadow: 0 0 6px ${leaderDotColor};"></span>
-        <span>Onda Neón</span>
+      <span class="inline-flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-white/55 font-mono-num shrink-0">
+        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${leaderDotColor};"></span>
+        <span>PULSO DEL DUELO</span>
       </span>
       ${metricBarHtml}
     </div>
@@ -3895,84 +3863,86 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
 
   return `
     <div data-vs-hero-swipe data-deck-len="2"
-      class="vs-duel-hero stats-hero-swipe cover-sheen rounded-[26px] p-4 sm:p-5 text-white ${skipWaveAnim ? '' : animCls}"
-      style="background:${waveBg};">
+      class="vs-duel-hero vs-pulse-hero stats-hero-swipe rounded-[18px] p-4 sm:p-5 text-white ${skipWaveAnim ? '' : animCls}">
+
+      <!-- Barra superior de dominio proporcional (2px nítidos, cero niebla) -->
+      <div class="vs-pulse-top-rail" aria-hidden="true">
+        <span style="width:${leftRailPct.toFixed(1)}%; background:${wave.mainColorA};"></span>
+        <span style="width:${rightRailPct.toFixed(1)}%; background:${wave.mainColorB};"></span>
+      </div>
 
       ${headerHtml}
 
-      <!-- Grandes porcentajes enfrentados y avatares nítidos -->
+      <!-- Telemetría enfrentada nítida sin blur -->
       <div class="flex items-end justify-between gap-3 relative z-10 px-0.5">
         <div class="min-w-0">
           <div class="flex items-baseline gap-1.5">
-            <span class="font-display text-2xl sm:text-3xl font-extrabold tabular-nums leading-none" style="color:${wave.mainColorA}; text-shadow: 0 0 20px rgba(${rA},${gA},${bA},0.65);">
-              ${wave.leftPct}<span class="text-sm font-bold opacity-80">%</span>
+            <span class="font-mono-num text-2xl sm:text-3xl font-extrabold leading-none" style="color:${wave.mainColorA};">
+              ${wave.leftPct}<span class="text-sm font-bold opacity-75">%</span>
             </span>
-            <span class="text-[11px] font-extrabold text-white/65 tabular-nums">${esc(leftValDisp)}</span>
+            <span class="font-mono-num text-[11px] font-bold text-white/55">${esc(leftValDisp)}</span>
           </div>
           <div class="flex items-center gap-1.5 mt-1.5 min-w-0">
-            ${renderPlayerAvatarHtml(pCtx.playerA, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
-            <span class="text-xs font-extrabold text-white/90 truncate">${esc(pCtx.playerA)}</span>
+            ${renderPlayerAvatarHtml(pCtx.playerA, 'w-5 h-5 text-[8.5px] ring-1 ring-white/20')}
+            <span class="text-xs font-bold text-white/88 truncate">${esc(pCtx.playerA)}</span>
           </div>
         </div>
 
         <div class="min-w-0 text-right">
           <div class="flex items-baseline justify-end gap-1.5">
-            <span class="text-[11px] font-extrabold text-white/65 tabular-nums">${esc(rightValDisp)}</span>
-            <span class="font-display text-2xl sm:text-3xl font-extrabold tabular-nums leading-none" style="color:${wave.mainColorB}; text-shadow: 0 0 20px rgba(${rB},${gB},${bB},0.65);">
-              ${wave.rightPct}<span class="text-sm font-bold opacity-80">%</span>
+            <span class="font-mono-num text-[11px] font-bold text-white/55">${esc(rightValDisp)}</span>
+            <span class="font-mono-num text-2xl sm:text-3xl font-extrabold leading-none" style="color:${wave.mainColorB};">
+              ${wave.rightPct}<span class="text-sm font-bold opacity-75">%</span>
             </span>
           </div>
           <div class="flex items-center justify-end gap-1.5 mt-1.5 min-w-0">
-            <span class="text-xs font-extrabold text-white/90 truncate">${esc(pCtx.playerB)}</span>
-            ${renderPlayerAvatarHtml(pCtx.playerB, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
+            <span class="text-xs font-bold text-white/88 truncate">${esc(pCtx.playerB)}</span>
+            ${renderPlayerAvatarHtml(pCtx.playerB, 'w-5 h-5 text-[8.5px] ring-1 ring-white/20')}
           </div>
         </div>
       </div>
 
-      <!-- Escenario SVG de la Onda Neón Continua -->
-      <div class="vs-wave-stage relative z-10 mt-1.5">
-        <svg class="w-full h-auto block overflow-visible ${skipWaveAnim ? '' : 'vs-wave-svg'}" viewBox="0 0 360 98" role="img" aria-label="Gráfica Onda Neón del duelo">
+      <!-- Escenario SVG vectorial afilado -->
+      <div class="vs-wave-stage relative z-10 mt-2">
+        <svg class="w-full h-auto block overflow-visible ${skipWaveAnim ? '' : 'vs-wave-svg'}" viewBox="0 0 360 98" role="img" aria-label="Gráfica Pulso del Duelo">
           <defs>
             <linearGradient id="${gradUid}" x1="10" y1="0" x2="350" y2="0" gradientUnits="userSpaceOnUse">
               ${gradStopsHtml}
             </linearGradient>
           </defs>
 
-          <!-- Tubo neón continuo completo (se atenúa suavemente al aislar un bloque) -->
-          <g class="vs-wave-tube-base" style="opacity:${hasFocus ? 0.22 : 1};">
-            <path d="${VS_WAVE_FULL_CUBIC_D}" fill="none" stroke="url(#${gradUid})" stroke-width="16" stroke-opacity="0.16" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="${VS_WAVE_FULL_CUBIC_D}" fill="none" stroke="url(#${gradUid})" stroke-width="9.5" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="${VS_WAVE_FULL_CUBIC_D}" fill="none" stroke="url(#${gradUid})" stroke-width="4.6" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="${VS_WAVE_FULL_CUBIC_D}" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-opacity="0.62" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- Línea guía horizontal de telemetría -->
+          <line x1="10" y1="44" x2="350" y2="44" stroke="rgba(255,255,255,0.06)" stroke-width="1" class="pointer-events-none" />
+
+          <!-- Curva vectorial nítida (un halo sutil + trazo principal preciso) -->
+          <g class="vs-wave-tube-base" style="opacity:${hasFocus ? 0.18 : 1};">
+            <path d="${VS_WAVE_FULL_CUBIC_D}" fill="none" stroke="url(#${gradUid})" stroke-width="8.5" stroke-opacity="0.16" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="${VS_WAVE_FULL_CUBIC_D}" fill="none" stroke="url(#${gradUid})" stroke-width="3.4" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round" />
           </g>
 
-          <!-- Resaltado luminoso del tramo aislado al tocar -->
+          <!-- Tramo aislado al tocar -->
           ${hasFocus && focusedPathD ? `
             <g class="vs-wave-focus-glow pointer-events-none">
-              <path d="${focusedPathD}" fill="none" stroke="${focusedSeg.color}" stroke-width="19" stroke-opacity="0.22" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="${focusedPathD}" fill="none" stroke="${focusedSeg.color}" stroke-width="12" stroke-opacity="0.45" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="${focusedPathD}" fill="none" stroke="${focusedSeg.color}" stroke-width="5.6" stroke-opacity="1" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="${focusedPathD}" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-opacity="0.86" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="${focusedPathD}" fill="none" stroke="${focusedSeg.color}" stroke-width="10" stroke-opacity="0.22" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="${focusedPathD}" fill="none" stroke="${focusedSeg.color}" stroke-width="4.2" stroke-opacity="1" stroke-linecap="round" stroke-linejoin="round" />
             </g>
           ` : ''}
 
-          <!-- Línea vertical central de mayoría (50% / N victorias) POR ENCIMA de la onda, clavada en x=180 -->
+          <!-- Eje vertical de mayoría (50% / N victorias) -->
           <g class="pointer-events-none">
-            <line x1="${midPt.x}" y1="6" x2="${midPt.x}" y2="77" stroke="rgba(7,8,11,0.55)" stroke-width="3" stroke-linecap="round" />
-            <line x1="${midPt.x}" y1="6" x2="${midPt.x}" y2="77" stroke="rgba(255,255,255,0.62)" stroke-width="1.25" stroke-dasharray="2.6 2.6" />
-            <line x1="${midPt.x - 4.5}" y1="6" x2="${midPt.x + 4.5}" y2="6" stroke="rgba(255,255,255,0.48)" stroke-width="1.2" stroke-linecap="round" />
-            <text x="${midPt.x}" y="91" text-anchor="middle" fill="rgba(255,255,255,0.78)" font-size="9.5" font-weight="800" font-family="Plus Jakarta Sans, Inter, sans-serif" letter-spacing="0.02em">${esc(wave.majorityVal)}</text>
+            <line x1="${midPt.x}" y1="8" x2="${midPt.x}" y2="76" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="2.5 2.5" />
+            <text x="${midPt.x}" y="90" text-anchor="middle" fill="rgba(255,255,255,0.58)" font-size="9.5" font-weight="700" font-family="JetBrains Mono, monospace">${esc(wave.majorityVal)}</text>
           </g>
 
-          <!-- Punto de choque brillante en la frontera exacta entre ambos jugadores -->
+          <!-- Nodo preciso en la frontera de dominio -->
           ${frontierPt ? `
-            <g class="pointer-events-none" style="opacity:${hasFocus ? 0.45 : 1};">
-              <circle cx="${frontierPt.x}" cy="${frontierPt.y}" r="8" fill="#FFFFFF" fill-opacity="0.18" />
-              <circle cx="${frontierPt.x}" cy="${frontierPt.y}" r="3.6" fill="#FFFFFF" fill-opacity="0.98" />
+            <g class="pointer-events-none" style="opacity:${hasFocus ? 0.4 : 1};">
+              <circle cx="${frontierPt.x}" cy="${frontierPt.y}" r="5.5" fill="#0B0E0E" stroke="#FFFFFF" stroke-width="1.8" />
+              <circle cx="${frontierPt.x}" cy="${frontierPt.y}" r="2" fill="#FFFFFF" />
             </g>
           ` : ''}
 
-          <!-- Áreas táctiles invisibles sobre la curva para aislar cualquier bloque al toque -->
+          <!-- Áreas táctiles invisibles sobre la curva -->
           ${wave.allWaveSegments.map((seg) => {
             const hitD = buildVsWaveSubpath(seg.startPct, seg.endPct);
             return hitD
@@ -3982,31 +3952,31 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
         </svg>
       </div>
 
-      <!-- Lectura interactiva limpia (sin cortes) -->
+      <!-- Lectura interactiva al aislar -->
       ${focusedSeg ? `
         <button type="button" data-action="select-vs-wave-seg" data-seg-id="${esc(focusedSeg.id)}"
           class="vs-wave-focus-bar btn-tap relative z-10 mt-1 mb-2.5" style="--seg-col:${focusedSeg.color};">
-          <span class="flex items-start gap-2 min-w-0 flex-1">
-            <span class="w-2.5 h-2.5 rounded-full shrink-0 mt-1" style="background:${focusedSeg.color}; box-shadow: 0 0 8px ${focusedSeg.color};"></span>
+          <span class="flex items-center gap-2 min-w-0 flex-1">
+            <span class="w-1 h-6 rounded-full shrink-0" style="background:${focusedSeg.color};"></span>
             <span class="min-w-0 flex-1 leading-snug">
-              <span class="block text-[11px] font-extrabold text-white">${esc(focusedSeg.focusTitle)}</span>
-              <span class="block text-[10.5px] font-semibold mt-0.5" style="color:${focusedSeg.textColor};">${esc(focusedSeg.focusStat)}</span>
+              <span class="block text-[11px] font-bold text-white">${esc(focusedSeg.focusTitle)}</span>
+              <span class="block text-[10.5px] font-semibold font-mono-num mt-0.5" style="color:${focusedSeg.textColor};">${esc(focusedSeg.focusStat)}</span>
             </span>
           </span>
-          <span class="w-5 h-5 rounded-full bg-white/10 inline-flex items-center justify-center text-[10px] font-extrabold text-white/70 shrink-0">✕</span>
+          <span class="w-5 h-5 rounded-md bg-white/10 inline-flex items-center justify-center text-[10px] font-bold text-white/65 shrink-0">✕</span>
         </button>
       ` : `
-        <div class="text-center text-[10.5px] font-medium text-white/50 mt-0.5 mb-2.5 relative z-10 leading-snug">
+        <div class="text-center text-[10px] font-medium text-white/42 mt-0.5 mb-2.5 relative z-10 leading-snug">
           ${esc(wave.caption)}
         </div>
       `}
 
-      <!-- Dos columnas en espejo exacto con separador clavado al 50.0% -->
-      <div class="vs-wave-cols grid grid-cols-2 pt-2.5 border-t border-white/10 relative z-10">
+      <!-- Tabla comparativa hairline en espejo (cero doble caja) -->
+      <div class="vs-wave-cols grid grid-cols-2 pt-2 border-t border-white/[0.08] relative z-10">
         <div class="min-w-0 pr-2.5">
           ${renderColumnRows(wave.leftSegments, pCtx.playerA, false)}
         </div>
-        <div class="min-w-0 pl-2.5 border-l border-white/10">
+        <div class="min-w-0 pl-2.5 border-l border-white/[0.08]">
           ${renderColumnRows(wave.rightSegments, pCtx.playerB, true)}
         </div>
       </div>
@@ -4061,9 +4031,7 @@ function renderVsDuelCardHtml(vs, pCtx, gameObj, subset = null) {
           ? `<div class="mt-1.5 text-center text-[10.5px] font-medium text-white/65 leading-tight truncate">${globalFooterParts.join(' · ')}</div>`
           : '');
 
-  const heroBg = onlyCoop
-    ? 'radial-gradient(ellipse 65% 60% at 15% 15%, rgba(52, 211, 153, 0.24) 0%, transparent 65%), radial-gradient(ellipse 65% 60% at 85% 15%, rgba(251, 191, 36, 0.18) 0%, transparent 65%), linear-gradient(155deg, #081511 0%, #10261E 54%, #1A170D 100%)'
-    : `radial-gradient(ellipse 58% 65% at 10% 24%, ${rawColA}36 0%, transparent 64%), radial-gradient(ellipse 58% 65% at 90% 24%, ${rawColB}36 0%, transparent 64%), linear-gradient(155deg, #081410 0%, #0F231C 52%, #111916 100%)`;
+  const heroBg = '#0B0F0E';
 
   const animCls = uiState.vsHeroDir === 'right'
     ? 'hero-slide-right'

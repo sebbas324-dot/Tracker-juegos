@@ -3321,7 +3321,6 @@ function renderStatsTab() {
         <div class="inline-flex items-center gap-1.5 shrink-0">
           <button type="button" data-action="open-stats-player-filter"
             class="stats-vs-pill is-active btn-tap"
-            style="background: linear-gradient(125deg, ${getPlayerColor(pCtx.playerA)}, #162B23 50%, ${getPlayerColor(pCtx.playerB)});"
             title="Cambiar duelo Cara a Cara">
             <span class="avatar-stack is-badge">
               ${renderPlayerAvatarHtml(pCtx.playerA, 'w-5 h-5 text-[8px] ring-1 ring-white/50')}
