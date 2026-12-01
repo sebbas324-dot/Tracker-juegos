@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v8.2 (Fase 2 · Registrar Estructural)
-const CACHE_NAME = 'ludoteca-static-v8.2';
+// Ludoteca — Service Worker Offline v8.3 (Fase 3 · Historial Acta Deportiva)
+const CACHE_NAME = 'ludoteca-static-v8.3';
 const PRECACHE_URLS = [
   './',
   './index.html',

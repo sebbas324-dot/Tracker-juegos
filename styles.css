@@ -7635,3 +7635,330 @@ html.dark .log-telemetry-drawer {
 .log-sheet-foot {
   padding: 0.72rem 0.95rem 0.85rem;
 }
+
+
+/* =========================================================================
+   LUDOTECA v8.3 — FASE 3: HISTORIAL ACTA DEPORTIVA + PULIDO REGISTRAR
+   ========================================================================= */
+
+/* Pulido Registrar: Calculadora solo icono con micro-indicador vivo */
+.log-hdr-ico.is-calc {
+  background-color: color-mix(in srgb, var(--calc-col, #227554) 13%, #FFFFFF);
+  border-color: color-mix(in srgb, var(--calc-col, #227554) 30%, transparent);
+  color: var(--calc-col, #227554);
+}
+html.dark .log-hdr-ico.is-calc {
+  background-color: color-mix(in srgb, var(--calc-col, #34D399) 22%, #111616);
+  border-color: color-mix(in srgb, var(--calc-col, #34D399) 42%, transparent);
+  color: #FFFFFF;
+}
+.log-calc-dot {
+  position: absolute;
+  top: -1.5px;
+  right: -1.5px;
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 999px;
+  background-color: #10B981;
+  border: 1.5px solid #FFFFFF;
+}
+html.dark .log-calc-dot {
+  border-color: #111616;
+}
+
+/* Fase 3 · Barra de herramientas limpia en Historial */
+.hist-v6-search-slot input {
+  border-radius: 10px !important;
+  background-color: #FFFFFF !important;
+  border: 1px solid rgba(15, 23, 28, 0.09) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 28, 0.03) !important;
+}
+html.dark .hist-v6-search-slot input {
+  background-color: #111616 !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+.hist-v6-velada-btn,
+.hist-v6-mode-btn {
+  border-radius: 10px;
+  border-color: rgba(15, 23, 28, 0.09);
+  box-shadow: 0 1px 2px rgba(15, 23, 28, 0.03);
+}
+html.dark .hist-v6-velada-btn,
+html.dark .hist-v6-mode-btn {
+  background-color: #111616;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+/* Fase 3 · Tarjeta de Partida estilo Acta Deportiva */
+.hist-match-card {
+  position: relative;
+  display: flex;
+  border-radius: 16px;
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.hist-match-card.is-expanded {
+  border-color: rgba(34, 117, 84, 0.30);
+}
+html.dark .hist-match-card.is-expanded {
+  border-color: rgba(52, 211, 153, 0.28);
+}
+
+.hist-match-nested {
+  position: relative;
+  display: flex;
+  background-color: #FFFFFF;
+  border-bottom: 1px solid rgba(15, 23, 28, 0.075);
+}
+.hist-match-nested:last-child {
+  border-bottom-width: 0;
+}
+html.dark .hist-match-nested {
+  background-color: #111616;
+  border-bottom-color: rgba(255, 255, 255, 0.075);
+}
+.hist-match-nested.is-expanded {
+  background-color: rgba(34, 117, 84, 0.025);
+}
+html.dark .hist-match-nested.is-expanded {
+  background-color: rgba(52, 211, 153, 0.04);
+}
+
+.hist-match-rail {
+  width: 3px;
+  flex-shrink: 0;
+}
+.hist-match-inner {
+  flex: 1 1 0%;
+  min-width: 0;
+  padding: 0.72rem 0.85rem;
+}
+.hist-match-hit {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hist-match-chev {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(100, 108, 118, 0.65);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, color 0.15s ease;
+}
+.hist-match-chev.is-open {
+  transform: rotate(180deg);
+  background-color: rgba(15, 23, 28, 0.06);
+  color: #161513;
+}
+html.dark .hist-match-chev {
+  color: rgba(255, 255, 255, 0.42);
+}
+html.dark .hist-match-chev.is-open {
+  background-color: rgba(255, 255, 255, 0.09);
+  color: #FFFFFF;
+}
+
+.hist-extra-meta {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #6B7280;
+}
+html.dark .hist-extra-meta {
+  color: rgba(255, 255, 255, 0.50);
+}
+.hist-extra-meta::before {
+  content: "· ";
+  opacity: 0.55;
+}
+
+/* Acta de puntuación hairline (cero pastillas amarillas/grises) */
+.hist-score-sheet {
+  margin-top: 0.55rem;
+  border-top: 1px solid rgba(15, 23, 28, 0.065);
+}
+html.dark .hist-score-sheet {
+  border-top-color: rgba(255, 255, 255, 0.07);
+}
+.hist-score-sheet.is-compact {
+  margin-top: 0;
+  border-top-width: 0;
+}
+.hist-score-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.34rem 0.2rem;
+  border-bottom: 1px solid rgba(15, 23, 28, 0.05);
+}
+.hist-score-row:last-child {
+  border-bottom-width: 0;
+  padding-bottom: 0.1rem;
+}
+html.dark .hist-score-row {
+  border-bottom-color: rgba(255, 255, 255, 0.055);
+}
+.hist-score-row.is-winner {
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.10) 0%, transparent 72%);
+  border-radius: 6px;
+}
+html.dark .hist-score-row.is-winner {
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.11) 0%, transparent 72%);
+}
+.hist-rank-slot {
+  width: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.hist-player-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #525860;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hist-player-name.is-winner {
+  font-weight: 800;
+  color: #161513;
+}
+html.dark .hist-player-name {
+  color: rgba(255, 255, 255, 0.68);
+}
+html.dark .hist-player-name.is-winner {
+  color: #FFFFFF;
+}
+.hist-player-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 0.08rem 0.36rem;
+  border-radius: 5px;
+  background-color: rgba(15, 23, 28, 0.05);
+  color: #6B7280;
+  flex-shrink: 0;
+}
+html.dark .hist-player-tag {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.60);
+}
+.hist-player-score {
+  font-size: 14px;
+  font-weight: 700;
+  color: rgba(22, 21, 19, 0.55);
+  min-width: 28px;
+  text-align: right;
+}
+.hist-player-score.is-winner {
+  font-weight: 800;
+  color: #161513;
+}
+html.dark .hist-player-score {
+  color: rgba(255, 255, 255, 0.55);
+}
+html.dark .hist-player-score.is-winner {
+  color: #FFFFFF;
+}
+
+/* Cooperativo limpio en Historial */
+.hist-coop-row {
+  margin-top: 0.55rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid rgba(15, 23, 28, 0.065);
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+html.dark .hist-coop-row {
+  border-top-color: rgba(255, 255, 255, 0.07);
+}
+.hist-coop-pill {
+  padding: 0.14rem 0.48rem;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.hist-coop-pill.is-win {
+  background-color: rgba(34, 117, 84, 0.13);
+  color: #165B40;
+}
+html.dark .hist-coop-pill.is-win {
+  background-color: rgba(52, 211, 153, 0.16);
+  color: #6EE7B7;
+}
+.hist-coop-pill.is-loss {
+  background-color: rgba(208, 78, 54, 0.13);
+  color: #B83D28;
+}
+html.dark .hist-coop-pill.is-loss {
+  background-color: rgba(251, 113, 133, 0.16);
+  color: #FDA4AF;
+}
+
+.hist-match-note {
+  margin-top: 0.45rem;
+  padding: 0.35rem 0.6rem;
+  border-left: 2px solid rgba(34, 117, 84, 0.45);
+  background-color: rgba(15, 23, 28, 0.03);
+  border-radius: 0 7px 7px 0;
+  font-size: 11.5px;
+  font-style: italic;
+  color: #525860;
+}
+html.dark .hist-match-note {
+  background-color: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.65);
+}
+
+/* Barra de acciones desplegable (oculta hasta tocar la partida) */
+.hist-actions-drawer {
+  margin-top: 0.55rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed rgba(15, 23, 28, 0.10);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+html.dark .hist-actions-drawer {
+  border-top-color: rgba(255, 255, 255, 0.10);
+}
+
+/* Grupos de Día y Veladas sin efecto caja-dentro-de-caja */
+.session-group-card,
+.day-session-card {
+  border-radius: 16px;
+  border: 1px solid rgba(15, 23, 28, 0.09);
+  background-color: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(15, 23, 28, 0.035);
+}
+html.dark .session-group-card,
+html.dark .day-session-card {
+  border-color: rgba(255, 255, 255, 0.085);
+  background-color: #111616;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+.day-session-hdr {
+  background-color: #F6F8FA;
+  border-bottom: 1px solid rgba(15, 23, 28, 0.075);
+  padding: 0.58rem 0.85rem;
+}
+.day-session-hdr:hover {
+  background-color: #EFF2F6;
+}
+html.dark .day-session-hdr {
+  background-color: #151C1B;
+  border-bottom-color: rgba(255, 255, 255, 0.075);
+}
+html.dark .day-session-hdr:hover {
+  background-color: #192221;
+}
+.hist-group-stack {
+  display: flex;
+  flex-direction: column;
+}
