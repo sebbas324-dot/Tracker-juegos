@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v67 (v6.0: Separación Compacta Entre Wordmark y Subtítulo)
-const CACHE_NAME = 'ludoteca-offline-v67';
+// Ludoteca — Service Worker Offline v68 (v6.0: Registrar Renovado con Dock de Cristal, Calculadora Integrada y Última Mesa)
+const CACHE_NAME = 'ludoteca-offline-v68';
 const PRECACHE_URLS = [
   './',
   './index.html',
