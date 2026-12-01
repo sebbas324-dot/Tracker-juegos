@@ -7962,3 +7962,438 @@ html.dark .day-session-hdr:hover {
   display: flex;
   flex-direction: column;
 }
+
+
+/* =========================================================================
+   LUDOTECA v8.4 — FASE 4: UNIFICACIÓN STATS & LUDOTECA + PULIDO HISTORIAL
+   ========================================================================= */
+
+/* Utilidades faltantes en hoja estática */
+.rounded-\[9px\] { border-radius: 9px; }
+.gap-x-1\.5 { column-gap: 0.375rem; }
+.gap-x-2\.5 { column-gap: 0.625rem; }
+.gap-y-0\.5 { row-gap: 0.125rem; }
+.gap-y-1 { row-gap: 0.25rem; }
+.pt-1\.5 { padding-top: 0.375rem; }
+.py-7 { padding-top: 1.75rem; padding-bottom: 1.75rem; }
+.text-\[12px\] { font-size: 12px; }
+.text-\[14px\] { font-size: 14px; }
+.text-\[14\.5px\] { font-size: 14.5px; }
+.tracking-\[0\.11em\] { letter-spacing: 0.11em; }
+.text-inkMuted\/55 { color: rgba(109, 104, 95, 0.55); }
+.text-inkMuted\/65 { color: rgba(109, 104, 95, 0.65); }
+.border-black\/\[0\.10\] { border-color: rgba(0, 0, 0, 0.10); }
+.w-1 { width: 0.25rem; }
+
+/* Pulido Historial: icono redondeado, espaciados limpios y forma de victoria en negrita */
+.hist-game-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.hist-meta-row {
+  margin-top: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.38rem;
+  row-gap: 0.18rem;
+  font-size: 11px;
+  line-height: 1.25;
+  color: #6B7280;
+}
+html.dark .hist-meta-row {
+  color: rgba(255, 255, 255, 0.52);
+}
+.hist-meta-sep {
+  opacity: 0.48;
+  user-select: none;
+}
+.hist-extra-meta {
+  font-size: 11px;
+  font-weight: 500;
+  color: #525860;
+}
+.hist-extra-meta::before {
+  content: none !important;
+}
+html.dark .hist-extra-meta {
+  color: rgba(255, 255, 255, 0.60);
+}
+.hist-extra-strong {
+  font-weight: 800;
+  color: #161513;
+}
+html.dark .hist-extra-strong {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.hist-coop-players {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.72rem;
+  row-gap: 0.25rem;
+  min-width: 0;
+  flex: 1 1 0%;
+}
+.hist-coop-member {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1F2428;
+  white-space: nowrap;
+}
+html.dark .hist-coop-member {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* Fase 4 · Fichas de Ludoteca (Hoja Técnica Unificada) */
+.shelf-card {
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.shelf-card-rail {
+  height: 3px;
+  width: 100%;
+  flex-shrink: 0;
+}
+.shelf-card-body {
+  padding: 0.82rem 0.9rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.68rem;
+  flex: 1 1 0%;
+}
+.shelf-game-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.shelf-meta-sub {
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 0.34rem;
+  font-size: 11px;
+  color: #6B7280;
+  min-width: 0;
+}
+html.dark .shelf-meta-sub {
+  color: rgba(255, 255, 255, 0.52);
+}
+.shelf-rate-pill {
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0 0.48rem;
+  border-radius: 8px;
+  background-color: rgba(15, 23, 28, 0.05);
+  border: 1px solid rgba(15, 23, 28, 0.08);
+  color: #525860;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+html.dark .shelf-rate-pill {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.72);
+}
+.shelf-rate-pill.is-rated {
+  background-color: rgba(245, 158, 11, 0.13);
+  border-color: rgba(217, 119, 6, 0.28);
+  color: #92400E;
+}
+html.dark .shelf-rate-pill.is-rated {
+  background-color: rgba(251, 191, 36, 0.16);
+  border-color: rgba(251, 191, 36, 0.30);
+  color: #FDE68A;
+}
+.shelf-play-pill {
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.44rem;
+  border-radius: 8px;
+  background-color: rgba(15, 23, 28, 0.045);
+  color: #525860;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+html.dark .shelf-play-pill {
+  background-color: rgba(255, 255, 255, 0.065);
+  color: rgba(255, 255, 255, 0.65);
+}
+.shelf-fav-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(15, 23, 28, 0.045);
+  color: rgba(100, 108, 118, 0.55);
+}
+.shelf-fav-btn.is-fav {
+  background-color: rgba(245, 158, 11, 0.13);
+  color: #D97706;
+}
+html.dark .shelf-fav-btn {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.40);
+}
+html.dark .shelf-fav-btn.is-fav {
+  background-color: rgba(251, 191, 36, 0.16);
+  color: #FBBF24;
+}
+
+.shelf-tele-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid rgba(15, 23, 28, 0.07);
+  border-bottom: 1px solid rgba(15, 23, 28, 0.07);
+  padding: 0.48rem 0;
+}
+html.dark .shelf-tele-strip {
+  border-top-color: rgba(255, 255, 255, 0.075);
+  border-bottom-color: rgba(255, 255, 255, 0.075);
+}
+.shelf-tele-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-right: 0.65rem;
+}
+.shelf-tele-cell.is-right {
+  padding-right: 0;
+  padding-left: 0.7rem;
+  border-left: 1px solid rgba(15, 23, 28, 0.07);
+}
+html.dark .shelf-tele-cell.is-right {
+  border-left-color: rgba(255, 255, 255, 0.075);
+}
+.shelf-tele-lbl {
+  font-family: var(--font-mono) !important;
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #6B7280;
+  line-height: 1.1;
+}
+html.dark .shelf-tele-lbl {
+  color: rgba(255, 255, 255, 0.45);
+}
+.shelf-tele-val {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #161513;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.dark .shelf-tele-val {
+  color: #FFFFFF;
+}
+.shelf-tele-val.is-record {
+  color: #B45309;
+  font-variant-numeric: tabular-nums;
+}
+html.dark .shelf-tele-val.is-record {
+  color: #FCD34D;
+}
+.shelf-empty-strip {
+  padding: 0.48rem 0;
+  border-top: 1px solid rgba(15, 23, 28, 0.07);
+  border-bottom: 1px solid rgba(15, 23, 28, 0.07);
+  font-size: 11.5px;
+  font-style: italic;
+  color: #7A828C;
+}
+html.dark .shelf-empty-strip {
+  border-top-color: rgba(255, 255, 255, 0.075);
+  border-bottom-color: rgba(255, 255, 255, 0.075);
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.shelf-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+}
+.shelf-act-primary {
+  flex: 1 1 0%;
+  height: 34px;
+  border-radius: 9px;
+  background-color: #F4F6F8;
+  border: 1px solid rgba(15, 23, 28, 0.09);
+  color: #161513;
+  font-family: var(--font-display) !important;
+  font-size: 12px;
+  font-weight: 700;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.shelf-act-primary:hover {
+  background-color: #12241E;
+  border-color: #12241E;
+  color: #FFFFFF;
+}
+html.dark .shelf-act-primary {
+  background-color: #161D1C;
+  border-color: rgba(255, 255, 255, 0.10);
+  color: #FFFFFF;
+}
+html.dark .shelf-act-primary:hover {
+  background-color: #227554;
+  border-color: #227554;
+}
+.shelf-act-btn {
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0 0.68rem;
+  border-radius: 9px;
+  background-color: #F4F6F8;
+  border: 1px solid rgba(15, 23, 28, 0.09);
+  color: #2A2F35;
+  font-family: var(--font-display) !important;
+  font-size: 12px;
+  font-weight: 700;
+}
+.shelf-act-btn:hover {
+  border-color: rgba(34, 117, 84, 0.45);
+}
+html.dark .shelf-act-btn {
+  background-color: #161D1C;
+  border-color: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.88);
+}
+.shelf-act-calc {
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  padding: 0 0.62rem;
+  border-radius: 9px;
+  background-color: color-mix(in srgb, var(--calc-col, #227554) 13%, #FFFFFF);
+  border: 1px solid color-mix(in srgb, var(--calc-col, #227554) 32%, transparent);
+  color: var(--calc-col, #227554);
+  font-family: var(--font-display) !important;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+html.dark .shelf-act-calc {
+  background-color: color-mix(in srgb, var(--calc-col, #34D399) 22%, #111616);
+  border-color: color-mix(in srgb, var(--calc-col, #34D399) 42%, transparent);
+  color: #FFFFFF;
+}
+
+/* Fase 4 · Rango de Mesa: tira de telemetría hairline (sin 3 cajas beige) */
+.gamer-rank-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid rgba(15, 23, 28, 0.075);
+  padding-top: 0.62rem;
+}
+html.dark .gamer-rank-strip {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+.gamer-rank-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 0.45rem;
+  border-left: 1px solid rgba(15, 23, 28, 0.075);
+}
+.gamer-rank-col:first-child {
+  padding-left: 0;
+  border-left-width: 0;
+}
+html.dark .gamer-rank-col {
+  border-left-color: rgba(255, 255, 255, 0.08);
+}
+.gamer-rank-lbl {
+  font-family: var(--font-mono) !important;
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #6B7280;
+  line-height: 1.1;
+}
+html.dark .gamer-rank-lbl {
+  color: rgba(255, 255, 255, 0.45);
+}
+.gamer-rank-val {
+  font-size: 13px;
+  font-weight: 800;
+  color: #161513;
+  line-height: 1.2;
+}
+html.dark .gamer-rank-val {
+  color: #FFFFFF;
+}
+
+/* Fase 4 · Unificación final de superficies secundarias (gris frío técnico, cero crema residual) */
+.cal-month-dock,
+.cal-detail-box,
+.cal-detail-empty,
+.dust-row-v7,
+.monthly-detail-box,
+.ranking-row-card,
+.recap-elo-row,
+.reset-preview-row {
+  background: #F6F8FA !important;
+  border-color: rgba(15, 23, 28, 0.08) !important;
+}
+html.dark .cal-month-dock,
+html.dark .cal-detail-box,
+html.dark .cal-detail-empty,
+html.dark .dust-row-v7,
+html.dark .monthly-detail-box,
+html.dark .ranking-row-card,
+html.dark .recap-elo-row,
+html.dark .reset-preview-row {
+  background: #151C1B !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+.ranking-row-card.is-highlighted {
+  background: rgba(34, 117, 84, 0.06) !important;
+  border-color: rgba(34, 117, 84, 0.25) !important;
+}
+html.dark .ranking-row-card.is-highlighted {
+  background: rgba(52, 211, 153, 0.09) !important;
+  border-color: rgba(52, 211, 153, 0.25) !important;
+}
+.pts-game-tab {
+  background-color: #F4F6F8;
+  border-color: rgba(15, 23, 28, 0.08);
+}
+html.dark .pts-game-tab {
+  background-color: #161D1C;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+.stats-seg-rail {
+  background-color: rgba(15, 23, 28, 0.055);
+  border-color: rgba(15, 23, 28, 0.06);
+}
+.bg-canvas { background-color: #F4F6F8; }
