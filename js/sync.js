@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v68 (v6.0: Registrar Renovado con Dock de Cristal, Calculadora Integrada y Última Mesa)
-const CACHE_NAME = 'ludoteca-offline-v68';
+  return `// Ludoteca — Service Worker Offline v69 (v6.1: Utilidades de Mesa en Bento Grid)
+const CACHE_NAME = 'ludoteca-offline-v69';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1228,6 +1228,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v6.1',
+    date: 'Dic 2026',
+    headline: 'Utilidades de Mesa en Bento Grid, Registrar renovado y cabecera vectorial nítida',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Utilidades de Mesa en Bento Grid', desc: 'Nuevo centro de control visual con 4 herramientas útiles en mesa: ¿A qué jugar? con sorpresa rápida, ¿Quién empieza? (inicial, orden completo o 2 equipos), Dados y Moneda (d4–d100 + Cara/Cruz) y Marcador libre con paso directo al registro.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Registrar más limpio y rápido', desc: 'Dock de cristal para Velada y Elegir, calculadora integrada en la cabecera del juego, botón inteligente ⚡ Última mesa y avatares rápidos compactos.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Cabecera vectorial Ludoteca 6.1', desc: 'Logotipo vectorial SVG trazado a medida con nitidez retina en iOS Safari y cápsula de cristal neutro.' },
+    ],
+  },
   {
     version: 'v6.0',
     date: 'Nov 2026',
