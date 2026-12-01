@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v8.4 (Fase 4 · Unificación Total)
-const CACHE_NAME = 'ludoteca-static-v8.4';
+// Ludoteca — Service Worker Offline v8.5 (Pulido Final)
+const CACHE_NAME = 'ludoteca-static-v8.5';
 const PRECACHE_URLS = [
   './',
   './index.html',

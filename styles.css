@@ -8397,3 +8397,151 @@ html.dark .pts-game-tab {
   border-color: rgba(15, 23, 28, 0.06);
 }
 .bg-canvas { background-color: #F4F6F8; }
+
+
+/* =========================================================================
+   LUDOTECA v8.5 — PULIDO FINAL DE PRECISIÓN
+   ========================================================================= */
+
+/* 1. Ludoteca: subtítulo a ancho completo y datos anclados a la derecha */
+.shelf-game-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.shelf-sub-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  min-width: 0;
+}
+.shelf-sub-tag {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #6B7280;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1 1 0%;
+}
+html.dark .shelf-sub-tag {
+  color: rgba(255, 255, 255, 0.56);
+}
+.shelf-sub-specs {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #525860;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+html.dark .shelf-sub-specs {
+  color: rgba(255, 255, 255, 0.52);
+}
+
+/* 2. Evolución de puntos: lienzo 100% limpio sin mancha en esquina superior derecha */
+.pts-card-tint {
+  display: none !important;
+}
+
+/* 3. Placa de Nota Hero: píldora ámbar limpia con '-' cuando el decimal no cambia */
+.podium-delta.is-unchanged {
+  background: rgba(245, 158, 11, 0.22);
+  border: 1px solid rgba(251, 191, 36, 0.40);
+  color: #FDE68A;
+  min-width: 24px;
+  justify-content: center;
+}
+
+/* 4. Registrar: margen blanco inferior nítido y sombra contenida en CTA */
+.log-sheet-foot {
+  padding: 0.8rem 0.95rem 1.05rem;
+}
+.log-sheet-foot .btn-primary-pro {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 4px 10px -4px rgba(16, 37, 30, 0.36);
+}
+
+/* 5. Pulso del Duelo: números en cuadrado redondeado + iluminación por fila ganadora */
+.vs-pulse-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.vs-pulse-row {
+  min-height: 34px;
+  padding: 0.36rem 0.42rem;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.045);
+  background: rgba(255, 255, 255, 0.018);
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.18s ease, transform 0.12s ease;
+}
+.vs-pulse-row:last-child {
+  border-bottom-color: rgba(255, 255, 255, 0.045);
+}
+.vs-pulse-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.78);
+}
+.vs-pulse-badge {
+  min-width: 24px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 6.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.065);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  color: rgba(255, 255, 255, 0.84);
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+/* Iluminación de fila ganadora en el color exacto de su jugador/tramo */
+.vs-pulse-row.is-row-win {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--seg-col, #34D399) 22%, rgba(11, 14, 14, 0.85)) 0%, color-mix(in srgb, var(--seg-col, #34D399) 9%, rgba(11, 14, 14, 0.92)) 100%);
+  border-color: color-mix(in srgb, var(--seg-col, #34D399) 52%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 14px -7px var(--seg-col, #34D399);
+}
+.vs-pulse-row.is-right.is-row-win {
+  background: linear-gradient(270deg, color-mix(in srgb, var(--seg-col, #34D399) 22%, rgba(11, 14, 14, 0.85)) 0%, color-mix(in srgb, var(--seg-col, #34D399) 9%, rgba(11, 14, 14, 0.92)) 100%);
+}
+.vs-pulse-row.is-row-win .vs-pulse-label {
+  font-weight: 700;
+  color: #FFFFFF;
+}
+.vs-pulse-row.is-row-win .vs-pulse-badge {
+  background: color-mix(in srgb, var(--seg-col, #34D399) 30%, rgba(11, 14, 14, 0.85));
+  border-color: color-mix(in srgb, var(--seg-col, #34D399) 75%, #FFFFFF);
+  color: #FFFFFF;
+  box-shadow: 0 0 10px -3px var(--seg-col, #34D399);
+}
+.vs-pulse-row.is-row-win .vs-pulse-bar {
+  box-shadow: 0 0 8px var(--seg-col, #34D399);
+}
+
+/* Estado aislado al tocar */
+.vs-pulse-row.is-focused {
+  background: color-mix(in srgb, var(--seg-col, #34D399) 24%, rgba(11, 14, 14, 0.82));
+  border-color: var(--seg-col, rgba(255, 255, 255, 0.5));
+  box-shadow: 0 0 16px -6px var(--seg-col, #34D399);
+}
+.vs-pulse-row.is-focused .vs-pulse-label {
+  color: #FFFFFF;
+  font-weight: 700;
+}
+.vs-pulse-row.is-focused .vs-pulse-badge {
+  background: var(--seg-col, #34D399);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #FFFFFF;
+}
+.vs-pulse-row.is-dimmed {
+  opacity: 0.25;
+}
