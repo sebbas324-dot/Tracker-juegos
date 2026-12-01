@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v70 (v6.1: Fix Decisor Inteligente)
-const CACHE_NAME = 'ludoteca-offline-v70';
+// Ludoteca — Service Worker Offline v71 (v6.1: Calculadoras Visuales con Fichas 3D y Sticky Dock)
+const CACHE_NAME = 'ludoteca-offline-v71';
 const PRECACHE_URLS = [
   './',
   './index.html',
