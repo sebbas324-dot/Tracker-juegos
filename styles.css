@@ -7045,3 +7045,593 @@ html.dark .pts-margin-tag {
 .text-white\/88 { color: rgba(255, 255, 255, 0.88); }
 .text-white\/35 { color: rgba(255, 255, 255, 0.35); }
 .bg-white\/\[0\.06\] { background-color: rgba(255, 255, 255, 0.06); }
+
+
+/* =========================================================================
+   LUDOTECA v8.2 — FASE 2: REGISTRAR ESTRUCTURAL + FIX RITMO MENSUAL
+   ========================================================================= */
+
+/* Fix utilidades faltantes en modo claro + barras limpias de Ritmo Mensual */
+.to-emerald-400 { --grad-to: #34d399; }
+.to-amber-300 { --grad-to: #fcd34d; }
+
+.monthly-bar {
+  border-radius: 7px 7px 3px 3px;
+  transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease;
+}
+.monthly-bar.is-empty {
+  background: rgba(15, 23, 28, 0.08);
+}
+html.dark .monthly-bar.is-empty {
+  background: rgba(255, 255, 255, 0.09);
+}
+.monthly-bar.is-normal {
+  background: linear-gradient(180deg, #2B8A64 0%, #1B5E43 100%);
+}
+html.dark .monthly-bar.is-normal {
+  background: linear-gradient(180deg, #34D399 0%, #1E6D4E 100%);
+}
+.monthly-bar.is-peak {
+  background: linear-gradient(180deg, #10B981 0%, #124933 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+html.dark .monthly-bar.is-peak {
+  background: linear-gradient(180deg, #6EE7B7 0%, #10B981 100%);
+  box-shadow: 0 0 12px -4px rgba(52, 211, 153, 0.45);
+}
+.monthly-bar.is-selected {
+  background: linear-gradient(180deg, #FBBF24 0%, #D97706 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 12px -4px rgba(217, 119, 6, 0.55);
+}
+
+/* Fase 2 · Tira Superior Compacta de Registrar */
+.log-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.log-mode-chip {
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0 0.62rem;
+  border-radius: 999px;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.09);
+  color: #525860;
+  font-family: var(--font-display) !important;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+html.dark .log-mode-chip {
+  background-color: #131A19;
+  border-color: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.72);
+}
+.log-mode-chip.is-active {
+  background-color: #12241E;
+  border-color: #12241E;
+  color: #FFFFFF;
+}
+html.dark .log-mode-chip.is-active {
+  background-color: #227554;
+  border-color: #227554;
+  color: #FFFFFF;
+}
+.log-mode-chip.is-fav {
+  color: #B45309;
+  border-color: rgba(217, 119, 6, 0.26);
+  background-color: rgba(254, 243, 199, 0.45);
+}
+html.dark .log-mode-chip.is-fav {
+  color: #FCD34D;
+  border-color: rgba(251, 191, 36, 0.28);
+  background-color: rgba(251, 191, 36, 0.12);
+}
+.log-mode-chip.is-fav.is-active {
+  background-color: #D97706;
+  border-color: #D97706;
+  color: #FFFFFF;
+}
+.log-mode-chip.is-picker {
+  color: #181715;
+}
+html.dark .log-mode-chip.is-picker {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.log-quick-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 999px;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.09);
+}
+html.dark .log-quick-dock {
+  background-color: #131A19;
+  border-color: rgba(255, 255, 255, 0.10);
+}
+.log-dock-sep {
+  width: 1px;
+  height: 12px;
+  background-color: rgba(15, 23, 28, 0.10);
+}
+html.dark .log-dock-sep {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+.log-dock-btn {
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.48rem;
+  border-radius: 999px;
+  font-family: var(--font-display) !important;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: #2A2E33;
+}
+.log-dock-btn:hover {
+  background-color: rgba(15, 23, 28, 0.05);
+}
+html.dark .log-dock-btn {
+  color: rgba(255, 255, 255, 0.85);
+}
+html.dark .log-dock-btn:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Tira horizontal compacta de juegos (38px de alto en vez de 105px) */
+.log-pill-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding: 0.12rem 0.05rem 0.2rem;
+}
+.log-game-pill {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0 0.65rem 0 0.34rem;
+  border-radius: 999px;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.09);
+  color: #1F2428;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+html.dark .log-game-pill {
+  background-color: #111616;
+  border-color: rgba(255, 255, 255, 0.09);
+  color: rgba(255, 255, 255, 0.86);
+}
+.log-game-pill.is-active {
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px -5px rgba(15, 23, 28, 0.42);
+}
+.log-game-pill-ico {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.log-game-pill-name {
+  font-family: var(--font-display) !important;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.log-game-pill-cnt {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.62;
+  line-height: 1;
+}
+.log-game-pill.is-active .log-game-pill-cnt {
+  opacity: 0.85;
+}
+
+/* Fase 2 · Hoja Marcador Unificada */
+.log-sheet {
+  border-radius: 18px;
+}
+.log-sheet-rail {
+  height: 3px;
+  width: 100%;
+}
+.log-sheet-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.8rem 0.95rem;
+  border-bottom: 1px solid rgba(15, 23, 28, 0.075);
+}
+html.dark .log-sheet-hdr {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+.log-calc-chip {
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0 0.58rem;
+  border-radius: 9px;
+  background-color: color-mix(in srgb, var(--calc-col, #227554) 13%, #FFFFFF);
+  border: 1px solid color-mix(in srgb, var(--calc-col, #227554) 35%, transparent);
+  color: var(--calc-col, #227554);
+  font-family: var(--font-display) !important;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+html.dark .log-calc-chip {
+  background-color: color-mix(in srgb, var(--calc-col, #34D399) 22%, #111616);
+  border-color: color-mix(in srgb, var(--calc-col, #34D399) 45%, transparent);
+  color: #FFFFFF;
+}
+.log-hdr-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(15, 23, 28, 0.045);
+  border: 1px solid transparent;
+  color: #525860;
+}
+.log-hdr-ico:hover {
+  background-color: rgba(15, 23, 28, 0.085);
+  color: #161513;
+}
+.log-hdr-ico.is-fav {
+  color: #D97706;
+  background-color: rgba(245, 158, 11, 0.12);
+}
+html.dark .log-hdr-ico {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.68);
+}
+html.dark .log-hdr-ico:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+}
+html.dark .log-hdr-ico.is-fav {
+  color: #FBBF24;
+  background-color: rgba(251, 191, 36, 0.16);
+}
+
+/* Sección Marcador (cero cajas anidadas, filas hairline) */
+.log-sheet-section {
+  padding: 0.78rem 0.95rem 0.65rem;
+}
+.log-ledger {
+  border-top: 1px solid rgba(15, 23, 28, 0.075);
+  border-bottom: 1px solid rgba(15, 23, 28, 0.075);
+}
+html.dark .log-ledger {
+  border-top-color: rgba(255, 255, 255, 0.08);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+.log-ledger-row {
+  position: relative;
+  padding: 0.48rem 0.25rem 0.48rem 0.42rem;
+  border-bottom: 1px solid rgba(15, 23, 28, 0.065);
+  transition: background-color 0.16s ease;
+}
+.log-ledger-row:last-child {
+  border-bottom-width: 0;
+}
+html.dark .log-ledger-row {
+  border-bottom-color: rgba(255, 255, 255, 0.065);
+}
+.log-ledger-row.has-player::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 999px;
+  background-color: var(--pl-accent, #227554);
+  opacity: 0.85;
+}
+.log-ledger-row.is-winner {
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.13) 0%, rgba(251, 191, 36, 0.02) 78%);
+}
+html.dark .log-ledger-row.is-winner {
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.14) 0%, rgba(251, 191, 36, 0.01) 78%);
+}
+
+.log-win-toggle {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background-color: rgba(15, 23, 28, 0.045);
+  border: 1px solid rgba(15, 23, 28, 0.07);
+  color: rgba(100, 108, 118, 0.55);
+  transition: all 0.15s ease;
+}
+.log-win-toggle:hover {
+  color: #D97706;
+  border-color: rgba(217, 119, 6, 0.35);
+}
+.log-win-toggle.is-winner {
+  background: linear-gradient(135deg, #F59E0B, #D97706);
+  border-color: transparent;
+  color: #FFFFFF;
+  box-shadow: 0 3px 10px -4px rgba(217, 119, 6, 0.65);
+}
+html.dark .log-win-toggle {
+  background-color: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, 0.09);
+  color: rgba(255, 255, 255, 0.35);
+}
+html.dark .log-win-toggle.is-winner {
+  background: linear-gradient(135deg, #FBBF24, #D97706);
+  color: #142620;
+}
+
+.log-coop-idx {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background-color: rgba(15, 23, 28, 0.05);
+  color: #64748B;
+  font-size: 11px;
+  font-weight: 700;
+}
+html.dark .log-coop-idx {
+  background-color: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.60);
+}
+
+.log-name-input {
+  height: 34px;
+  padding: 0 0.45rem;
+  border-radius: 8px;
+  background-color: transparent;
+  border: 1px solid transparent;
+  font-family: var(--font-ui) !important;
+  font-size: 14px;
+  font-weight: 700;
+  color: #161513;
+  outline: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.log-name-input:focus {
+  background-color: #F6F8FA;
+  border-color: rgba(34, 117, 84, 0.45);
+}
+html.dark .log-name-input {
+  color: #FFFFFF;
+}
+html.dark .log-name-input:focus {
+  background-color: #161D1C;
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+.log-score-input {
+  width: 68px;
+  height: 36px;
+  padding: 0 0.45rem;
+  border-radius: 9px;
+  text-align: center;
+  background-color: #F4F6F8;
+  border: 1px solid rgba(15, 23, 28, 0.10);
+  font-family: var(--font-ui) !important;
+  font-size: 17px;
+  font-weight: 800;
+  color: #12241E;
+  outline: none;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.log-score-input:focus {
+  background-color: #FFFFFF;
+  border-color: #227554;
+  box-shadow: 0 0 0 2.5px rgba(34, 117, 84, 0.14);
+}
+html.dark .log-score-input {
+  background-color: #161D1C;
+  border-color: rgba(255, 255, 255, 0.11);
+  color: #FFFFFF;
+}
+html.dark .log-score-input:focus {
+  background-color: #1B2423;
+  border-color: #34D399;
+  box-shadow: 0 0 0 2.5px rgba(52, 211, 153, 0.16);
+}
+.log-ledger-row.is-winner .log-score-input {
+  border-color: rgba(217, 119, 6, 0.42);
+  color: #92400E;
+}
+html.dark .log-ledger-row.is-winner .log-score-input {
+  border-color: rgba(251, 191, 36, 0.40);
+  color: #FDE68A;
+}
+
+/* Extras inline sin caja gris anidada */
+.log-extras-strip {
+  padding: 0.62rem 0.95rem;
+  border-bottom: 1px solid rgba(15, 23, 28, 0.075);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+html.dark .log-extras-strip {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+.log-extra-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.log-extra-row.is-wrap {
+  align-items: flex-start;
+}
+.log-extra-label {
+  font-family: var(--font-mono) !important;
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #6D685F;
+  width: 54px;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+html.dark .log-extra-label {
+  color: rgba(255, 255, 255, 0.48);
+}
+.log-extra-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.log-opt-pill {
+  height: 27px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.6rem;
+  border-radius: 8px;
+  background-color: #F4F6F8;
+  border: 1px solid rgba(15, 23, 28, 0.085);
+  color: #3F464D;
+  font-family: var(--font-display) !important;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+html.dark .log-opt-pill {
+  background-color: #161D1C;
+  border-color: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.78);
+}
+.log-opt-pill.is-dashed {
+  border-style: dashed;
+}
+.log-opt-pill.is-active {
+  background-color: var(--opt-col, #227554);
+  border-color: var(--opt-col, #227554);
+  color: #FFFFFF;
+}
+
+/* Barra de Telemetría en 1 fila (Fecha · Duración · Crono · Nota) */
+.log-telemetry-wrap {
+  padding: 0.65rem 0.95rem 0.75rem;
+  background-color: rgba(241, 243, 245, 0.45);
+  border-bottom: 1px solid rgba(15, 23, 28, 0.07);
+}
+html.dark .log-telemetry-wrap {
+  background-color: rgba(255, 255, 255, 0.02);
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+.log-telemetry-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.log-tele-pill {
+  position: relative;
+  height: 32px;
+  flex: 1 1 0%;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0 0.55rem;
+  border-radius: 9px;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.095);
+  color: #2A2F35;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+html.dark .log-tele-pill {
+  background-color: #151C1B;
+  border-color: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.85);
+}
+.log-tele-pill.is-open {
+  border-color: #227554;
+  background-color: rgba(34, 117, 84, 0.08);
+  color: #14533A;
+}
+html.dark .log-tele-pill.is-open {
+  border-color: #34D399;
+  background-color: rgba(52, 211, 153, 0.14);
+  color: #6EE7B7;
+}
+.log-tele-pill.is-accent {
+  border-color: rgba(217, 119, 6, 0.38);
+  color: #92400E;
+}
+html.dark .log-tele-pill.is-accent {
+  border-color: rgba(251, 191, 36, 0.36);
+  color: #FDE68A;
+}
+.log-tele-pill.is-live {
+  background-color: #165B40;
+  border-color: #165B40;
+  color: #FFFFFF;
+}
+.log-tele-mini {
+  height: 32px;
+  padding: 0 0.5rem;
+  border-radius: 9px;
+  background-color: rgba(34, 117, 84, 0.12);
+  color: #165B40;
+  font-size: 10.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+html.dark .log-tele-mini {
+  background-color: rgba(52, 211, 153, 0.16);
+  color: #6EE7B7;
+}
+.log-telemetry-drawer {
+  margin-top: 0.55rem;
+  padding-top: 0.55rem;
+  border-top: 1px dashed rgba(15, 23, 28, 0.10);
+}
+html.dark .log-telemetry-drawer {
+  border-top-color: rgba(255, 255, 255, 0.10);
+}
+
+/* Pie integrado con CTA principal */
+.log-sheet-foot {
+  padding: 0.72rem 0.95rem 0.85rem;
+}
