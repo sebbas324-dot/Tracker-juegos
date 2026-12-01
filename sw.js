@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v8.0 (Edición Técnica)
-const CACHE_NAME = 'ludoteca-static-v8.0';
+// Ludoteca — Service Worker Offline v8.1 (Fase 1 · Técnico Suizo)
+const CACHE_NAME = 'ludoteca-static-v8.1';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -20,7 +20,7 @@ const PRECACHE_URLS = [
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap'
+  'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap'
 ];
 
 self.addEventListener('install', (event) => {

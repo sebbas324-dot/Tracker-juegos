@@ -8,7 +8,7 @@
 html {
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-ui);
 }
 body {
   margin: 0;
@@ -58,7 +58,7 @@ img, svg, video, canvas {
   display: none !important;
 }
 .font-display {
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   letter-spacing: -0.02em;
 }
 @keyframes ludoPulse {
@@ -223,7 +223,7 @@ img, svg, video, canvas {
       background: linear-gradient(135deg, rgba(251, 191, 36, 0.24), rgba(212, 138, 23, 0.12));
       border: 1px solid rgba(252, 211, 77, 0.38);
       color: #FDE68A;
-      font-family: 'Inter', system-ui, sans-serif;
+      font-family: var(--font-ui);
       font-size: 9px;
       font-weight: 800;
       line-height: 1.15;
@@ -613,7 +613,7 @@ img, svg, video, canvas {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+      font-family: var(--font-display);
       font-size: 9px;
       font-weight: 800;
       line-height: 1;
@@ -1304,7 +1304,7 @@ img, svg, video, canvas {
 .font-medium { font-weight: 500; }
 .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
 .font-normal { font-weight: 400; }
-.font-sans { font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif; }
+.font-sans { font-family: var(--font-ui); }
 .font-semibold { font-weight: 600; }
 .gap-0\.5 { gap: 0.125rem; }
 .gap-1 { gap: 0.25rem; }
@@ -2064,7 +2064,7 @@ html.dark .rating-mid-mark {
   height: 1.15rem;
   padding: 0 0.42rem;
   border-radius: 999px;
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 9.5px;
   font-weight: 800;
   line-height: 1;
@@ -2554,7 +2554,7 @@ html.dark .ledger-row-expand {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 8.5px;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -2850,7 +2850,7 @@ html.dark .form-dots-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 9px;
   font-weight: 800;
   line-height: 1;
@@ -2987,7 +2987,7 @@ html.dark .rating-tier-card.rt-low {
   gap: 0.22rem;
   padding: 0.24rem 0.55rem;
   border-radius: 0.72rem;
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 13px;
   font-weight: 800;
   line-height: 1;
@@ -3046,7 +3046,7 @@ html.dark .rating-score-badge.rt-low {
   gap: 0.3rem;
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.02em;
@@ -3505,7 +3505,7 @@ button.podium-slot {
   height: 17px;
   padding: 0 5px;
   border-radius: 999px;
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 9.5px;
   font-weight: 800;
   line-height: 1;
@@ -3548,7 +3548,7 @@ button.podium-slot {
 }
 
 .vitrina-label {
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 10px;
   font-weight: 700;
   line-height: 1.15;
@@ -3569,7 +3569,7 @@ button.podium-slot {
   margin-top: 0.22rem;
   padding: 0.13rem 0.42rem;
   border-radius: 0.45rem;
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 9.5px;
   font-weight: 800;
   line-height: 1.1;
@@ -4329,7 +4329,7 @@ html.dark .gamer-tier-row.is-current {
   border-radius: 0.42rem;
   background: rgba(0, 0, 0, 0.34);
   border: 1px solid rgba(255, 255, 255, 0.22);
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 10.5px;
   font-weight: 800;
   line-height: 1;
@@ -4659,7 +4659,7 @@ html.dark .cal-nav-btn {
   transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, box-shadow 0.16s ease;
 }
 .cal-day-num {
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 12.5px;
   font-weight: 700;
 }
@@ -5007,7 +5007,7 @@ html.dark .pts-clean-pill.is-focused {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: rgba(253, 230, 138, 0.86);
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font-ui);
   font-size: 9.5px;
   font-weight: 700;
   line-height: 1.2;
@@ -5264,7 +5264,7 @@ html.dark .stats-game-chip.is-active.is-all {
   align-self: center;
 }
 .pts-duel-name {
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 13.5px;
   font-weight: 800;
   line-height: 1.1;
@@ -5273,7 +5273,7 @@ html.dark .stats-game-chip.is-active.is-all {
   white-space: nowrap;
 }
 .pts-duel-score {
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 22px;
   font-weight: 800;
   line-height: 1;
@@ -5311,7 +5311,7 @@ html.dark .pts-win-star {
   height: 22px;
   padding: 0 0.5rem;
   border-radius: 999px;
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 10px;
   font-weight: 800;
   line-height: 1;
@@ -5418,7 +5418,7 @@ html.dark .dark\:text-amber-300\/65 { color: rgba(252, 211, 77, 0.65); }
   border: 1px solid rgba(255, 255, 255, 0.19);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
   color: rgba(255, 255, 255, 0.92);
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 9px;
   font-weight: 700;
   line-height: 1;
@@ -5946,7 +5946,7 @@ html.dark .bento-tile {
   background: rgba(255, 255, 255, 0.13);
   border: 1px solid rgba(255, 255, 255, 0.20);
   color: #FFFFFF;
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 12px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -6208,7 +6208,7 @@ html.dark .calc-step-btn {
 .calc-step-val {
   min-width: 1.65rem;
   text-align: center;
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 0.8rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -6421,7 +6421,7 @@ html.dark .rules-badge-icon.is-end { background: rgba(251, 113, 133, 0.16); colo
 html.dark .rules-badge-icon.is-note { background: rgba(167, 139, 250, 0.16); color: #C4B5FD; }
 
 .rules-row-head {
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
@@ -6458,7 +6458,7 @@ html.dark .rules-row-body {
   margin-right: 0.28rem;
   background-color: rgba(20, 36, 30, 0.085);
   color: #181715;
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 9.5px;
   font-weight: 800;
   line-height: 1;
@@ -6485,7 +6485,7 @@ html.dark .rules-tiebreak-box {
   border-radius: 999px;
   background: linear-gradient(135deg, #D97706, #F59E0B);
   color: #FFFFFF;
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 9.5px;
   font-weight: 800;
   text-transform: uppercase;
@@ -6532,48 +6532,150 @@ html.dark .monthly-detail-box {
 }
 
 /* =========================================================================
-   LUDOTECA v8.0 — EDICIÓN TÉCNICA (Precisión, Contraste y Cero Ruido IA)
+   LUDOTECA v8.1 — FASE 1: OPCIÓN A (TÉCNICO SUIZO) + PULIDO DE PRECISIÓN
+   Space Grotesk (Display) · Manrope (UI + Números Tabulares) · IBM Plex Mono (Micro-telemetría)
    ========================================================================= */
-
-/* 1. Tipografía: Space Grotesk (Display) + JetBrains Mono (Telemetría) */
-.font-display {
-  font-family: 'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif !important;
-  letter-spacing: -0.025em !important;
+:root {
+  --font-display: 'Space Grotesk', 'Manrope', system-ui, -apple-system, sans-serif;
+  --font-ui: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-star: -apple-system, BlinkMacSystemFont, 'Manrope', system-ui, sans-serif;
 }
-.font-mono-num,
+
+/* 1. Tipografía unificada por roles (Opción A · Técnico Suizo) */
+html, body, .font-sans {
+  font-family: var(--font-ui) !important;
+}
+
+.font-display,
+h1, h2, h3, h4,
+.nav-btn span:last-child,
+.seg-btn,
+.profile-chip,
+.game-filter-pill,
+.game-filter-active-btn,
+.season-pill,
+.palmares-btn,
+.pts-game-tab,
+.pts-duel-name,
+.bento-hero-cta {
+  font-family: var(--font-display) !important;
+  letter-spacing: -0.02em;
+}
+
+/* Cifras grandes y puntuaciones: Manrope geométrica tabular (limpia y elegante, nunca terminal) */
+.tabular-nums,
 .kpi-card-emerald .font-display,
 .kpi-card-blue .font-display,
 .kpi-card-violet .font-display,
 .kpi-card-gold .font-display,
 .pts-duel-score,
-.pts-duel-gap,
+.rating-score-badge,
+.shelf-top3-score,
+.cal-day-num,
+.vs-pulse-pct {
+  font-family: var(--font-ui) !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+
+/* Micro-telemetría arquitectónica: IBM Plex Mono únicamente en deltas, códigos, crono y micro-etiquetas */
+.font-mono,
+.font-mono-num,
 .rating-delta-chip,
 .podium-delta,
-.shelf-top3-score,
-.rating-score-badge,
+.pts-margin-tag,
 .header-version-glass,
 #live-timer-display,
 #header-timer-text,
 #nav-history-badge,
-.cal-day-num,
 .cal-day-mult,
-.vitrina-count-pill {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
+.vitrina-count-pill,
+.vs-pulse-val,
+.bento-eyebrow,
+.rules-row-head,
+.kpi-card-emerald .uppercase,
+.kpi-card-blue .uppercase,
+.kpi-card-violet .uppercase,
+.kpi-card-gold .uppercase,
+.hero-stat-plaque .uppercase,
+.vs-score-plaque .uppercase,
+.gamer-rank-card .uppercase {
+  font-family: var(--font-mono) !important;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
 }
 
-/* 2. Lienzo arquitectónico limpio (adiós a manchas radiales pastel) */
+/* 2. Estrella unificada (misma silueta estética y llena que Wyrmspan ★ en toda la app) */
+.star-glyph,
+.rating-score-badge > span:first-child,
+.shelf-top3-score > span:first-child,
+.pts-win-star,
+.log-fav-star {
+  font-family: var(--font-star) !important;
+  font-style: normal;
+}
+.pts-win-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+  color: #D97706;
+  margin: 0;
+  vertical-align: middle;
+  transform: translateY(-1px);
+  flex-shrink: 0;
+}
+html.dark .pts-win-star {
+  color: #FBBF24;
+}
+.rating-score-badge {
+  gap: 0.28rem;
+  font-weight: 800;
+}
+.rating-score-badge > span:first-child {
+  font-size: 12.5px;
+  line-height: 1;
+  transform: translateY(-0.5px);
+}
+.fav-icon-pin {
+  top: -3px;
+  right: -3px;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #D97706;
+  font-family: var(--font-star) !important;
+  font-size: 13px;
+  line-height: 1;
+  filter: drop-shadow(0 1px 2px rgba(180, 83, 9, 0.30));
+}
+html.dark .fav-icon-pin {
+  border: 0 !important;
+  color: #FBBF24;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
+}
+.fav-icon-pin.is-on-active {
+  color: #FEF08A;
+  border: 0 !important;
+}
+
+/* 3. Lienzo arquitectónico limpio (gris frío sutil en claro, obsidiana en oscuro) */
 html, body {
-  background-color: #0B0F0E;
-  background-image: linear-gradient(180deg, #0B0F0E 0px, #0B0F0E 170px, #F2F1EC 170px, #F2F1EC 100%);
+  background-color: #0B100F;
+  background-image: linear-gradient(180deg, #0B100F 0px, #0B100F 170px, #F1F3F5 170px, #F1F3F5 100%);
 }
 html.dark, html.dark body {
-  background-color: #070A09;
-  background-image: linear-gradient(180deg, #070A09 0px, #070A09 170px, #090C0C 170px, #090C0C 100%);
+  background-color: #070A0A;
+  background-image: linear-gradient(180deg, #070A0A 0px, #070A0A 170px, #090C0C 170px, #090C0C 100%);
 }
 #app-bg {
-  background-color: #F2F1EC;
+  background-color: #F1F3F5;
   background-image: none;
 }
 html.dark #app-bg {
@@ -6581,7 +6683,7 @@ html.dark #app-bg {
   background-image: none;
 }
 
-/* 3. Geometría más tensa y bordes nítidos de 1px */
+/* 4. Geometría tensa y bordes nítidos de 1px */
 .rounded-\[26px\] { border-radius: 18px; }
 .rounded-\[24px\] { border-radius: 16px; }
 .rounded-\[22px\] { border-radius: 14px; }
@@ -6593,16 +6695,27 @@ html.dark #app-bg {
 
 .card-pro {
   background-color: #FFFFFF;
-  border: 1px solid rgba(15, 23, 20, 0.10);
-  box-shadow: 0 1px 2px rgba(15, 23, 20, 0.04);
+  border: 1px solid rgba(15, 23, 28, 0.09);
+  box-shadow: 0 1px 2px rgba(15, 23, 28, 0.035);
 }
 html.dark .card-pro {
-  background-color: #111615;
+  background-color: #111616;
   border: 1px solid rgba(255, 255, 255, 0.085);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
-/* 4. Adiós a la textura de puntitos y brillos artificiales en portadas */
+.input-pro,
+.picker-slot {
+  background-color: #F6F8FA;
+  border-color: rgba(15, 23, 28, 0.10);
+}
+html.dark .input-pro,
+html.dark .picker-slot {
+  background-color: #161D1C;
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+/* 5. Portadas mate editoriales (sin trama de puntitos) */
 .cover-sheen::after {
   display: none !important;
 }
@@ -6613,14 +6726,14 @@ html.dark .card-pro {
   opacity: 0.10;
 }
 
-/* 5. Cabecera y Barra Inferior técnicas */
+/* 6. Cabecera y Barra Inferior técnicas */
 .header-pro {
   background: #0B1110 !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
   box-shadow: none !important;
 }
 html.dark .header-pro {
-  background: #070A09 !important;
+  background: #070A0A !important;
   border-bottom-color: rgba(255, 255, 255, 0.08) !important;
 }
 .header-pro::before,
@@ -6646,12 +6759,12 @@ html.dark .header-pro {
 }
 
 #bottom-nav {
-  background-color: rgba(255, 255, 255, 0.94);
-  border-top: 1px solid rgba(15, 23, 20, 0.09);
+  background-color: rgba(255, 255, 255, 0.95);
+  border-top: 1px solid rgba(15, 23, 28, 0.09);
   box-shadow: none;
 }
 html.dark #bottom-nav {
-  background-color: rgba(11, 15, 14, 0.94);
+  background-color: rgba(11, 15, 14, 0.95);
   border-top: 1px solid rgba(255, 255, 255, 0.085);
   box-shadow: none;
 }
@@ -6685,13 +6798,13 @@ html.dark .nav-btn.is-active .nav-icon-wrap {
   box-shadow: none !important;
 }
 
-/* 6. KPIs técnicos: fondo limpio + barra superior de acento de 2.5px */
+/* 7. KPIs técnicos con barra superior de acento de 2.5px */
 .kpi-card-emerald,
 .kpi-card-blue,
 .kpi-card-violet,
 .kpi-card-gold {
   background-image: none !important;
-  border-color: rgba(15, 23, 20, 0.10) !important;
+  border-color: rgba(15, 23, 28, 0.09) !important;
 }
 html.dark .kpi-card-emerald,
 html.dark .kpi-card-blue,
@@ -6717,7 +6830,7 @@ html.dark .kpi-card-gold {
 .kpi-card-violet::before  { background: #7C3AED; }
 .kpi-card-gold::before    { background: #D48A17; }
 
-/* 7. Tarjetas Hero en Grafito Obsidiana limpio (sin niebla verde-marrón repetida) */
+/* 8. Tarjetas Hero en Grafito Obsidiana limpio */
 .ranking-arena-hero,
 .trophy-hall-hero,
 .stats-hero-dark,
@@ -6749,32 +6862,32 @@ html.dark .shelf-top3-card {
   display: none !important;
 }
 
-/* 8. Placas de Insignias sobrias (cero degradados pastel) */
+/* 9. Placas de Insignias sobrias */
 .trophy-plaque {
   border-radius: 14px;
   background: #FFFFFF !important;
-  border-color: rgba(15, 23, 20, 0.10) !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 20, 0.04) !important;
+  border-color: rgba(15, 23, 28, 0.09) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 28, 0.04) !important;
 }
 html.dark .trophy-plaque {
-  background: #111615 !important;
+  background: #111616 !important;
   border-color: rgba(255, 255, 255, 0.085) !important;
   box-shadow: none !important;
 }
 .trophy-medal-stage {
-  background: rgba(15, 23, 20, 0.04) !important;
+  background: rgba(15, 23, 28, 0.04) !important;
   border-radius: 12px;
 }
 html.dark .trophy-medal-stage {
   background: rgba(255, 255, 255, 0.05) !important;
 }
 
-/* 9. Botón VS sobrio en grafito */
+/* 10. Botón VS sobrio en grafito */
 .stats-vs-pill {
   background: #111615 !important;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
   box-shadow: none !important;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: var(--font-mono) !important;
   letter-spacing: 0.02em;
 }
 .stats-vs-pill.is-active {
@@ -6782,7 +6895,71 @@ html.dark .trophy-medal-stage {
   border-color: rgba(251, 191, 36, 0.45) !important;
 }
 
-/* 10. Remake Pulso del Duelo (ex-Onda Neón): cero niebla, tabla hairline limpia */
+/* 11. Marcador Simétrico de Evolución de Puntos (v8.1 — cero pill central asimétrica) */
+.pts-duel-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.85rem;
+}
+.pts-duel-side {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-width: 0;
+}
+.pts-duel-side.is-left {
+  justify-content: flex-end;
+}
+.pts-duel-side.is-right {
+  justify-content: flex-start;
+}
+.pts-duel-divider {
+  width: 1px;
+  height: 20px;
+  background-color: rgba(15, 23, 28, 0.14);
+  flex-shrink: 0;
+}
+html.dark .pts-duel-divider {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+.pts-duel-score {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  flex-shrink: 0;
+}
+.pts-duel-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pts-margin-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.42rem;
+  border-radius: 6px;
+  background-color: rgba(212, 138, 23, 0.13);
+  border: 1px solid rgba(212, 138, 23, 0.24);
+  color: #92400E;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-transform: none;
+  letter-spacing: 0;
+  flex-shrink: 0;
+}
+html.dark .pts-margin-tag {
+  background-color: rgba(251, 191, 36, 0.15);
+  border-color: rgba(251, 191, 36, 0.28);
+  color: #FDE68A;
+}
+
+/* 12. Pulso del Duelo (v8.0+ refinado con Manrope + IBM Plex Mono) */
 .vs-pulse-hero {
   background: #0B0E0E !important;
   border: 1px solid rgba(255, 255, 255, 0.11) !important;
@@ -6845,7 +7022,7 @@ html.dark .trophy-medal-stage {
 }
 .vs-pulse-val {
   font-size: 11.5px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   flex-shrink: 0;
 }
