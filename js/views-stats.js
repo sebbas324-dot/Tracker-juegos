@@ -3542,30 +3542,45 @@ function renderStatsTab() {
 
     const pulseItems = [];
     if (gapPts !== null) {
+      const isCloseDuel = gapPts <= 30;
+      const gapTip = gapPts === 0
+        ? `${leader.name} y ${runnerUp.name} empatan en cabeza (${leader.points} pts)`
+        : `${leader.name} aventaja a ${runnerUp.name} por ${gapPts} pts`;
       pulseItems.push({
-        label: gapPts <= 30 ? 'Duelo al rojo' : 'Ventaja #1',
-        value: gapPts === 0 ? 'Empatados' : `${gapPts} pts`,
-        accent: gapPts <= 30 ? 'text-amber-300' : 'text-emerald-300',
+        label: isCloseDuel ? 'Duelo al rojo' : 'Ventaja #1',
+        name: '',
+        metric: gapPts === 0 ? 'Empatados' : `${gapPts} pts`,
+        metricCls: isCloseDuel ? 'text-orange-400' : 'text-white',
+        actionAttr: `data-action="toast-vs-duel" data-msg="${esc(gapTip)}"`,
       });
     }
     if (hotRiser) {
+      const riseVal = isSeasonalView ? hotRiser.seasonDelta : hotRiser.lastDelta;
+      const isBigRise = isSeasonalView ? (riseVal >= 25) : (riseVal >= 14);
       pulseItems.push({
         label: isSeasonalView ? 'Mayor subida' : 'En alza',
-        value: `${hotRiser.name} +${isSeasonalView ? hotRiser.seasonDelta : hotRiser.lastDelta}`,
-        accent: 'text-emerald-300',
+        name: hotRiser.name,
+        metric: `+${riseVal}`,
+        metricCls: isBigRise ? 'text-emerald-400' : 'text-white',
+        actionAttr: `data-action="open-player-rating-detail" data-key="${esc(hotRiser.key)}" data-season-id="${esc(activeSeasonId)}"`,
       });
     }
     if (isSeasonalView && activeSeasonObj.isCurrent) {
+      const daysLeft = activeSeasonObj.daysRemaining;
       pulseItems.push({
         label: 'Cierre temp.',
-        value: `${activeSeasonObj.daysRemaining} ${activeSeasonObj.daysRemaining === 1 ? 'día' : 'días'}`,
-        accent: 'text-amber-200',
+        name: '',
+        metric: `${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}`,
+        metricCls: daysLeft <= 7 ? 'text-orange-400' : 'text-white',
+        actionAttr: 'data-action="open-seasons-palmares"',
       });
     } else if (peakHolder) {
       pulseItems.push({
         label: isSeasonalView ? 'Pico temp.' : 'Pico récord',
-        value: `${peakHolder.peakNote} · ${peakHolder.name}`,
-        accent: 'text-amber-200',
+        name: peakHolder.name,
+        metric: peakHolder.peakNote,
+        metricCls: 'text-amber-300',
+        actionAttr: `data-action="open-player-rating-detail" data-key="${esc(peakHolder.key)}" data-season-id="${esc(activeSeasonId)}"`,
       });
     }
 
@@ -3682,10 +3697,13 @@ function renderStatsTab() {
         ${pulseItems.length >= 2 ? `
           <div class="mt-3.5 league-pulse-grid ${pulseItems.length === 2 ? 'is-duo' : ''} relative z-10">
             ${pulseItems.map((it) => `
-              <div class="league-pulse-item">
-                <div class="text-[9px] font-bold uppercase tracking-wider text-white/50 truncate">${esc(it.label)}</div>
-                <div class="text-[11px] font-extrabold ${it.accent} truncate tabular-nums mt-0.5">${esc(it.value)}</div>
-              </div>
+              <button type="button" ${it.actionAttr} class="league-pulse-item is-interactive btn-tap text-left">
+                <div class="font-mono-num text-[8.5px] font-semibold uppercase tracking-wider text-white/48 truncate">${esc(it.label)}</div>
+                <div class="flex items-baseline gap-1 mt-1 min-w-0">
+                  ${it.name ? `<span class="text-[11px] font-bold text-white truncate">${esc(it.name)}</span>` : ''}
+                  <span class="font-mono-num text-[11px] font-extrabold ${it.metricCls} shrink-0">${esc(it.metric)}</span>
+                </div>
+              </button>
             `).join('')}
           </div>
         ` : `

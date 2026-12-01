@@ -219,6 +219,10 @@ function buildShelfDynamicHtml() {
 
 function updateShelfGridOnly() {
   const grid = document.getElementById('shelf-cards-grid');
+  const summaryEl = document.getElementById('shelf-summary-block');
+  if (summaryEl) {
+    summaryEl.classList.toggle('hidden', Boolean((uiState.shelfSearch || '').trim()));
+  }
   if (grid) grid.innerHTML = buildShelfDynamicHtml();
   else renderShelfTab();
 }
@@ -340,23 +344,8 @@ function renderShelfTab() {
       </button>
     </div>
 
-    <!-- Resumen de Ludoteca + Mini Podio Top 3 -->
-    <div class="flex items-center justify-between gap-3 px-0.5">
-      <div class="min-w-0">
-        <h2 class="font-display text-base font-extrabold text-ink dark:text-white leading-tight truncate">Tu Ludoteca (${games.length})</h2>
-        <p class="text-xs text-inkMuted dark:text-white/55 mt-0.5 truncate">${isHome ? 'Promedio general' : `Perfil de <strong class="text-ink dark:text-white">${esc(activeProfile.name)}</strong>`}</p>
-        <p class="font-mono-num text-[10.5px] font-semibold text-emeraldBrand dark:text-emerald-400 mt-1 leading-tight truncate">${ratedTotal} val. · ${playedTotal} jug.</p>
-      </div>
-      ${miniTop3Html}
-    </div>
-
+    <!-- Filtros rápidos + Buscador arriba -->
     <div class="space-y-2.5">
-      <div class="relative">
-        <svg class="w-4 h-4 text-inkMuted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="shelf-search-input" type="search" value="${esc(uiState.shelfSearch)}" placeholder="Buscar por título o regla..."
-          class="w-full h-10 pl-10 pr-4 card-pro focus:border-emeraldBrand rounded-xl text-xs sm:text-sm text-ink dark:text-white outline-none" />
-      </div>
-
       <div class="scroll-strip no-scrollbar">
         ${sortOpts.map((o) => {
           const isAct = uiState.shelfSort === o.val;
@@ -382,6 +371,22 @@ function renderShelfTab() {
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         </button>
       </div>
+
+      <div class="relative">
+        <svg class="w-4 h-4 text-inkMuted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="shelf-search-input" type="search" value="${esc(uiState.shelfSearch)}" placeholder="Buscar por título o regla..."
+          class="w-full h-10 pl-10 pr-4 card-pro focus:border-emeraldBrand rounded-xl text-xs sm:text-sm text-ink dark:text-white outline-none" />
+      </div>
+    </div>
+
+    <!-- Resumen de Ludoteca + Mini Podio Top 3 (se oculta al buscar) -->
+    <div id="shelf-summary-block" class="flex items-center justify-between gap-3 px-0.5 ${q ? 'hidden' : ''}">
+      <div class="min-w-0">
+        <h2 class="font-display text-base font-extrabold text-ink dark:text-white leading-tight truncate">Tu Ludoteca (${games.length})</h2>
+        <p class="text-xs text-inkMuted dark:text-white/55 mt-0.5 truncate">${isHome ? 'Promedio general' : `Perfil de <strong class="text-ink dark:text-white">${esc(activeProfile.name)}</strong>`}</p>
+        <p class="font-mono-num text-[10.5px] font-semibold text-emeraldBrand dark:text-emerald-400 mt-1 leading-tight truncate">${ratedTotal} val. · ${playedTotal} jug.</p>
+      </div>
+      ${miniTop3Html}
     </div>
 
     <div id="shelf-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 stagger-list">

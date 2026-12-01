@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v8.5 (Pulido Final)
-const CACHE_NAME = 'ludoteca-static-v8.5';
+  return `// Ludoteca — Service Worker Offline v8.6 (Edición Definitiva)
+const CACHE_NAME = 'ludoteca-static-v8.6';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1227,6 +1227,17 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v8.6',
+    date: 'Dic 2026',
+    headline: 'Radiografía de precisión, pulso semántico interactivo y nueva jerarquía en Ludoteca',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Radiografía del jugador rediseñada', desc: 'Riel superior de 3px con el color del jugador, placa dorada para la nota y regla de precisión 0.0–10.0 con marcas de escala, punta iluminada y etiqueta de pico máximo.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Pulso de Ranking semántico, simétrico e interactivo', desc: 'Orden unificado Nombre + Dato (Sebas +15 y Sebas 5.6), colores solo en hitos críticos (naranja en duelos ajustados, esmeralda en subidas fuertes, dorado en récord) y salto directo a la Radiografía al tocar.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Placa de Nota más compacta y cabecera 1-línea en Registrar', desc: 'Proporción recortada en la placa de nota del perfil y etiqueta MARCADOR · 2P · 👑 en una sola línea sin saltos.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Ludoteca reordenada: filtros y buscador arriba', desc: 'Sube los filtros y el buscador a la parte superior dejando el resumen y el Podio debajo, ocultándose automáticamente mientras buscas.' },
+    ],
+  },
   {
     version: 'v8.5',
     date: 'Dic 2026',

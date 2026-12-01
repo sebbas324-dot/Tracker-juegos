@@ -686,8 +686,8 @@ function renderLogTab() {
       <!-- Bloque de Jugadores y Marcador -->
       <div class="log-sheet-section">
         <div class="flex items-center justify-between gap-2 mb-2">
-          <span class="font-mono-num text-[10px] font-semibold uppercase tracking-[0.11em] text-inkMuted dark:text-white/50">
-            Marcador · ${draft.players.length} ${draft.players.length === 1 ? 'jug.' : 'jugs.'}${effScoring === 'winner_only' ? ' · toca corona' : ''}
+          <span class="font-mono-num text-[10px] font-semibold uppercase tracking-[0.11em] text-inkMuted dark:text-white/50 whitespace-nowrap truncate">
+            Marcador · ${draft.players.length}P${effScoring === 'winner_only' ? ' · 👑' : ''}
           </span>
           <div class="flex items-center gap-1.5">
             <button type="button" data-action="open-player-profiles"

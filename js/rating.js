@@ -1024,43 +1024,58 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeas
 
     const bodyHtml = `
       <div class="space-y-4">
-        <!-- Cabecera de ficha -->
-        <div class="ranking-arena-hero cover-sheen rounded-[24px] p-4 text-white border border-white/10">
+        <!-- Cabecera de ficha: Instrumento de Precisión (v8.6) -->
+        <div class="rad-hero rounded-[18px] p-4 text-white" style="--rad-col:${getPlayerColor(st.name)}; --rad-lit:${getPlayerColorOnDark(st.name)};">
+          <div class="rad-top-rail" aria-hidden="true"></div>
           <div class="flex items-center justify-between gap-3 relative z-10">
             <div class="flex items-center gap-3 min-w-0">
-              <span class="podium-avatar-glow" style="--glow-col:${getPlayerColor(st.name)};">
-                ${renderPlayerAvatarHtml(st.name, 'w-12 h-12 text-sm ring-2 ring-white/25 relative z-10')}
+              <span class="relative inline-flex shrink-0">
+                ${renderPlayerAvatarHtml(st.name, 'w-11 h-11 text-sm ring-2 ring-white/25')}
+                ${st.rank === 1 ? `<span class="vs-leader-crown is-left" title="#1 Líder">${gameIconSvg('crown', 'w-2.5 h-2.5')}</span>` : ''}
               </span>
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="font-display text-base font-extrabold truncate">${esc(st.name)}</span>
-                  <span class="px-2 py-0.5 rounded-lg bg-white/12 border border-white/15 text-[10px] font-extrabold tabular-nums">${st.rank ? `#${st.rank}` : `${st.ratedPlays}/3P`}</span>
+                  <span class="font-mono-num px-1.5 py-0.5 rounded-md bg-white/10 border border-white/15 text-[10px] font-bold">${st.rank ? `#${st.rank}` : `${st.ratedPlays}/3P`}</span>
                   <span class="tier-pill is-on-dark" style="color:${tierInfo.color};">${esc(tierInfo.label)}</span>
-                  ${st.isFormerLeader ? `<span class="px-2 py-0.5 rounded-lg bg-amber-400/20 border border-amber-300/35 text-[10px] font-extrabold text-amber-200">Exlíder</span>` : ''}
-                  ${st.provisional ? `<span class="px-2 py-0.5 rounded-lg bg-white/12 text-[10px] font-bold text-white/75">Prov.</span>` : ''}
+                  ${st.isFormerLeader ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-300/35 text-[9.5px] font-extrabold text-amber-200">Exlíder</span>` : ''}
+                  ${st.provisional ? `<span class="px-1.5 py-0.5 rounded-md bg-white/10 text-[9.5px] font-bold text-white/70">Prov.</span>` : ''}
                 </div>
                 <div class="flex items-center gap-2 mt-1 text-[11px] text-white/70 tabular-nums">
-                  <span>${st.wins}V / ${st.ratedPlays}P (${st.winRate}%)</span>
+                  <span class="font-mono-num">${st.wins}V/${st.ratedPlays}P · ${st.winRate}%</span>
                   ${renderStreakPillHtml(st.currentStreak, { onDark: true })}
                 </div>
               </div>
             </div>
-            <div class="px-3.5 py-2 rounded-2xl bg-black/30 border border-white/15 text-center shrink-0">
-              <div class="font-display text-2xl font-extrabold text-amber-300 tabular-nums leading-none">${st.note}</div>
-              <div class="text-[9.5px] font-bold text-white/60 tabular-nums mt-0.5">${st.points} pts</div>
+            <div class="rad-score-plaque shrink-0">
+              <div class="font-display text-[22px] font-extrabold text-amber-300 tabular-nums leading-none">${st.note}</div>
+              <div class="font-mono-num text-[9.5px] font-semibold text-amber-100/70 mt-1 leading-none">${st.points} pts</div>
             </div>
           </div>
 
-          <div class="mt-3.5 relative z-10 space-y-1.5">
-            <div class="rating-bar-track bg-white/15">
+          <!-- Regla de precisión 0.0 – 10.0 con marcas de escala y etiqueta de pico -->
+          <div class="mt-4 pt-3 border-t border-white/[0.08] relative z-10">
+            <div class="flex items-center justify-between gap-2 mb-2 text-[9.5px]">
+              <span class="font-mono-num font-semibold uppercase tracking-wider text-white/45">Escala 0–10</span>
+              ${st.peakPoints > st.points + 3
+                ? `<span class="rad-peak-chip font-mono-num">★ Máx ${st.peakNote}</span>`
+                : `<span class="font-mono-num font-semibold text-emerald-300/90">En su máximo (${st.peakNote})</span>`}
+            </div>
+            <div class="rad-scale-track">
+              <span class="rad-tick" style="left:25%;" aria-hidden="true"></span>
+              <span class="rad-tick is-mid" style="left:50%;" aria-hidden="true"></span>
+              <span class="rad-tick" style="left:75%;" aria-hidden="true"></span>
               ${st.peakPoints > st.points + 3 ? `<span class="rating-peak-trail" style="left:${pctBar}%; width:${Math.max(1, peakPctBar - pctBar)}%;"></span>` : ''}
-              <div class="h-full rounded-full transition-all duration-500 relative z-[1]" style="width:${pctBar}%; background:${getPlayerColorOnDark(st.name)};"></div>
-              <span class="rating-mid-mark" style="background:rgba(255,255,255,0.45);"></span>
+              <div class="rad-scale-fill" style="width:${pctBar}%;">
+                <span class="rad-scale-tip" aria-hidden="true"></span>
+              </div>
               ${st.peakPoints > st.points + 3 ? `<span class="rating-peak-dot" style="left:${peakPctBar}%;" title="Pico histórico: ${st.peakNote}"></span>` : ''}
             </div>
-            <div class="flex items-center justify-between text-[9.5px] font-bold text-white/55 tabular-nums">
+            <div class="rad-scale-labels font-mono-num">
               <span>0.0</span>
-              <span>Base 5.0</span>
+              <span>2.5</span>
+              <span class="text-white/75 font-bold">5.0</span>
+              <span>7.5</span>
               <span>10.0</span>
             </div>
           </div>
