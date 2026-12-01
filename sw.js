@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v68 (v6.0: Registrar Renovado con Dock de Cristal, Calculadora Integrada y Última Mesa)
-const CACHE_NAME = 'ludoteca-offline-v68';
+// Ludoteca — Service Worker Offline v69 (v6.1: Utilidades de Mesa en Bento Grid)
+const CACHE_NAME = 'ludoteca-offline-v69';
 const PRECACHE_URLS = [
   './',
   './index.html',
