@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v8.8';
+const APP_VERSION = 'v9.0';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -1988,8 +1988,10 @@ function openModal({ title, subtitle = '', bodyHtml, actions = [], onRestore = n
 
   const card = document.getElementById('modal-card');
   if (card) {
-    card.classList.remove('is-dragging', 'is-snapping');
+    card.classList.remove('is-dragging', 'is-snapping', 'is-calc-mode');
     card.style.transform = '';
+    card.style.removeProperty('--calc-accent');
+    delete card.dataset.calcKind;
   }
   backdrop.style.backgroundColor = '';
   backdrop.classList.remove('hidden');
@@ -2006,8 +2008,10 @@ function closeModal() {
   const backdrop = document.getElementById('modal-backdrop');
   const card = document.getElementById('modal-card');
   if (card) {
-    card.classList.remove('is-dragging', 'is-snapping');
+    card.classList.remove('is-dragging', 'is-snapping', 'is-calc-mode');
     card.style.transform = '';
+    card.style.removeProperty('--calc-accent');
+    delete card.dataset.calcKind;
   }
   backdrop.style.backgroundColor = '';
   backdrop.classList.add('hidden');

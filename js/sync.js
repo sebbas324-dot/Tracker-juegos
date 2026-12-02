@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v8.8 (Calculadoras Multipaso)
-const CACHE_NAME = 'ludoteca-static-v8.8';
+  return `// Ludoteca — Service Worker Offline v9.0 (Instrumento de Mesa)
+const CACHE_NAME = 'ludoteca-static-v9.0';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1227,6 +1227,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v9.0',
+    date: 'Dic 2026',
+    headline: 'Calculadoras «Instrumento de Mesa»: carcasa oscura unificada y rediseño total de Wyrmspan, Marte y Skull King',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Carcasa Oscura Unificada para las 9 calculadoras', desc: 'Cabecera grafito obsidiana con riel superior de color por juego (adiós definitivo al dock beige y a los títulos duplicados), tarjetas por jugador con acento lateral de 3.5px y steppers ergonómicos.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Wyrmspan y Terraforming Mars en 5 pestañas fijas sin cortes', desc: 'Marcador en vivo integrado en cabecera, líneas hairline a ancho completo (sin sub-cajas apretadas), selectores R1–R4 y Rec. 1–3 a ancho completo, puestos 1.º/2.º/3.º sin columna negra de "—" y podio final oscuro.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Skull King 9.0 con consola oscura y Tabla con flechas ▲/▼', desc: 'Cabecera oscura limpia sin avisos duplicados, indicador lateral de acierto/fallo, cajón de bonus 1–13 integrado y clasificación final de ronda en bloque oscuro con cambios de posición.' },
+    ],
+  },
   {
     version: 'v8.8',
     date: 'Dic 2026',
