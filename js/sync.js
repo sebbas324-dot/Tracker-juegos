@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v9.0 (Instrumento de Mesa)
-const CACHE_NAME = 'ludoteca-static-v9.0';
+  return `// Ludoteca — Service Worker Offline v9.1 (Calculadoras Luminosas)
+const CACHE_NAME = 'ludoteca-static-v9.1';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1227,6 +1227,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v9.1',
+    date: 'Dic 2026',
+    headline: 'Calculadoras luminosas y aireadas: tono claro limpio y 1 categoría por pantalla',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Tono claro puro en las 9 calculadoras (adiós al bloque negro)', desc: 'Cabecera y dock en blanco limpio con riel superior de 3px en el color del juego, pestañas luminosas y tabla final editorial coherente con Historial (con modo oscuro automático).' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Una sola fila espaciosa por jugador en Wyrmspan y Marte', desc: 'Eliminadas las tarjetas con 3 apartados apilados: cada grupo tiene sub-pestañas a ancho completo (Gremio | Dragones | Fin, Huevos | Almac. | Solap., Vegetación | Ciudades | Cartas) para mostrar siempre 1 fila cómoda y aireada por jugador.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Flujo lineal inteligente con Siguiente y deslizamiento', desc: 'Al pulsar Siguiente o deslizar, avanzas categoría a categoría con total fluidez, manteniendo arriba las 5 pestañas fijas para saltar directo donde quieras.' },
+    ],
+  },
   {
     version: 'v9.0',
     date: 'Dic 2026',

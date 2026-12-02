@@ -64,7 +64,7 @@ function attachCalcSwipe(onStepDelta) {
     if (!paneEl._wizSwipeCb || !e.touches || e.touches.length !== 1) return;
     const tag = (e.target.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea') return;
-    if (e.target.closest && e.target.closest('.wiz-dark-tabs, .scroll-strip-cards, .no-swipe')) return;
+    if (e.target.closest && e.target.closest('.wiz-tabs-bar, .wiz-seg-bar, .scroll-strip-cards, .no-swipe')) return;
     sx = e.touches[0].clientX;
     sy = e.touches[0].clientY;
     dx = 0; axis = ''; active = true;
@@ -178,7 +178,7 @@ function renderWizLiveBoardHtml(players, totals, resetAttr) {
           const isLead = hasScores && tot === maxVal;
           return `
             <span class="wiz-live-chip ${isLead ? 'is-leader' : ''}" data-wiz-live-chip="${i}">
-              <span class="w-2 h-2 rounded-full shrink-0" style="background:${getPlayerColorOnDark(p.name)};"></span>
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${getPlayerColor(p.name)};"></span>
               <span class="wiz-live-name">${esc(p.name)}</span>
               <strong class="font-mono-num wiz-live-val" data-wiz-live-val="${i}">${tot}</strong>
             </span>
@@ -1025,7 +1025,7 @@ function renderSushiModal(restoreY = null) {
 }
 
 // -------------------------------------------------------------------------
-// MARCADOR EN VIVO: SKULL KING v9.0 (CONSOLA OSCURA · MAZO 1–13 · TABLA CON ▲/▼)
+// MARCADOR EN VIVO: SKULL KING v9.1 (CLARO Y AIREADO · MAZO 1–13 · TABLA ▲/▼)
 // -------------------------------------------------------------------------
 function makeEmptySkRound() {
   return { bid: 0, won: 0, skPirates: 0, mermaidSk: 0, extraBonus: 0, bonus: 0, active: false };
@@ -1061,7 +1061,7 @@ function openSkullKingScorer() {
   if (!skullKingState || !Array.isArray(skullKingState.players) || skullKingState.players.length !== names.length) {
     skullKingState = {
       roundIdx: 0,
-      phase: 'bids', // 'bids' | 'tricks' | 'standings'
+      phase: 'bids',
       roundsMenuOpen: false,
       openBonusIdx: -1,
       players: names.map((name) => ({
@@ -1138,13 +1138,13 @@ function renderSkullKingModal(restoreY = null) {
   const tricksOver = tricksSum > rNum;
 
   const roundJumpHtml = skullKingState.roundsMenuOpen ? `
-    <div class="sk-dark-rgrid anim-in">
+    <div class="sk-rgrid anim-in">
       ${Array.from({ length: 10 }, (_, idx) => {
         const done = skullKingState.players.some((p) => p.rounds[idx].active);
         const cur = idx === rIdx;
         return `
           <button type="button" data-sk="round" data-val="${idx}"
-            class="btn-tap sk-dark-rchip font-mono-num ${cur ? 'is-current' : (done ? 'is-done' : '')}">
+            class="btn-tap sk-rchip font-mono-num ${cur ? 'is-current' : (done ? 'is-done' : '')}">
             R${idx + 1}
           </button>
         `;
@@ -1154,37 +1154,37 @@ function renderSkullKingModal(restoreY = null) {
 
   let statusPillHtml = '';
   if (phase === 'bids') {
-    statusPillHtml = `<span class="sk-dark-stat font-mono-num">Ap: ${bidsSum}/${rNum}</span>`;
+    statusPillHtml = `<span class="sk-stat-tag font-mono-num">Ap: ${bidsSum}/${rNum}</span>`;
   } else if (phase === 'tricks') {
     const cls = tricksMatch ? 'is-ok' : (tricksOver ? 'is-warn' : '');
     const txt = tricksMatch ? `Bazas ${tricksSum}/${rNum} ✓` : (tricksOver ? `Sobran ${tricksSum - rNum}` : `Bazas ${tricksSum}/${rNum}`);
-    statusPillHtml = `<span class="sk-dark-stat font-mono-num ${cls}">${txt}</span>`;
+    statusPillHtml = `<span class="sk-stat-tag font-mono-num ${cls}">${txt}</span>`;
   } else {
-    statusPillHtml = `<span class="sk-dark-stat font-mono-num is-gold">R${rNum}/10</span>`;
+    statusPillHtml = `<span class="sk-stat-tag font-mono-num is-gold">Ronda ${rNum}/10</span>`;
   }
 
   const dockHtml = `
-    <div class="calc-sticky-dock space-y-2">
+    <div class="calc-sticky-dock space-y-2.5">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1 min-w-0">
+        <div class="flex items-center gap-1.5 min-w-0">
           <button type="button" data-sk="step-round" data-delta="-1" ${rIdx === 0 ? 'disabled' : ''}
-            class="btn-tap wiz-dark-ico disabled:opacity-30" aria-label="Ronda anterior">
+            class="btn-tap wiz-ico-btn disabled:opacity-30" aria-label="Ronda anterior">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
           </button>
-          <button type="button" data-sk="toggle-rounds-menu" class="btn-tap sk-dark-rtrigger">
-            <span class="font-display text-xs font-bold text-white">Ronda ${rNum}</span>
-            <span class="font-mono-num text-[10px] text-white/55">· ${rNum} ${rNum === 1 ? 'carta' : 'cartas'}</span>
-            <svg class="w-3 h-3 text-white/50 transition-transform" style="transform:rotate(${skullKingState.roundsMenuOpen ? '180deg' : '0deg'});" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          <button type="button" data-sk="toggle-rounds-menu" class="btn-tap sk-rtrigger">
+            <span class="font-display text-xs font-bold text-ink dark:text-white">Ronda ${rNum}</span>
+            <span class="font-mono-num text-[10.5px] text-inkMuted dark:text-white/55">· ${rNum} ${rNum === 1 ? 'carta' : 'cartas'}</span>
+            <svg class="w-3 h-3 text-inkMuted dark:text-white/50 transition-transform" style="transform:rotate(${skullKingState.roundsMenuOpen ? '180deg' : '0deg'});" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <button type="button" data-sk="step-round" data-delta="1" ${rIdx === 9 ? 'disabled' : ''}
-            class="btn-tap wiz-dark-ico disabled:opacity-30" aria-label="Siguiente ronda">
+            class="btn-tap wiz-ico-btn disabled:opacity-30" aria-label="Siguiente ronda">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
           </button>
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
           ${statusPillHtml}
-          <button type="button" data-sk="reset-all" class="btn-tap wiz-dark-ico" title="Reiniciar Skull King" aria-label="Reiniciar">
+          <button type="button" data-sk="reset-all" class="btn-tap wiz-ico-btn" title="Reiniciar Skull King" aria-label="Reiniciar">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
           </button>
         </div>
@@ -1192,14 +1192,14 @@ function renderSkullKingModal(restoreY = null) {
 
       ${roundJumpHtml}
 
-      <div class="wiz-dark-tabs is-3" role="tablist">
+      <div class="wiz-tabs-bar is-3" role="tablist">
         ${[
           { id: 'bids', label: 'Apuestas' },
           { id: 'tricks', label: 'Bazas' },
           { id: 'standings', label: 'Tabla' },
         ].map((t) => `
           <button type="button" data-sk="phase" data-val="${t.id}" role="tab" aria-selected="${phase === t.id ? 'true' : 'false'}"
-            class="btn-tap wiz-dark-tab ${phase === t.id ? 'is-active' : ''}">
+            class="btn-tap wiz-tab-btn ${phase === t.id ? 'is-active' : ''}">
             <span>${t.label}</span>
           </button>
         `).join('')}
@@ -1211,18 +1211,18 @@ function renderSkullKingModal(restoreY = null) {
 
   if (phase === 'bids') {
     mainContentHtml = `
-      <div class="space-y-2 anim-in">
+      <div class="space-y-3 anim-in">
         ${skullKingState.players.map((p, pIdx) => {
           const rd = p.rounds[rIdx];
           const prevTot = prevTotals[pIdx];
           return `
-            <div class="wiz-p-card" style="--p-col:${getPlayerColor(p.name)};">
-              <div class="wiz-p-single">
-                <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                  ${renderPlayerAvatarHtml(p.name, 'w-8 h-8 text-[10px]')}
+            <div class="wiz-card" style="--p-col:${getPlayerColor(p.name)};">
+              <div class="wiz-card-row">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                  ${renderPlayerAvatarHtml(p.name, 'w-9 h-9 text-[11px]')}
                   <div class="min-w-0">
-                    <div class="font-display text-[14px] font-bold text-ink dark:text-white truncate leading-tight">${esc(p.name)}</div>
-                    <div class="font-mono-num text-[10.5px] text-inkMuted dark:text-white/50 mt-0.5">${prevTot} pts acum.</div>
+                    <div class="font-display text-[15px] font-bold text-ink dark:text-white truncate leading-tight">${esc(p.name)}</div>
+                    <div class="font-mono-num text-[11px] text-inkMuted dark:text-white/50 mt-0.5">${prevTot} pts acum.</div>
                   </div>
                 </div>
                 <div class="wiz-stepper-v9 shrink-0">
@@ -1238,7 +1238,7 @@ function renderSkullKingModal(restoreY = null) {
     `;
   } else if (phase === 'tricks') {
     mainContentHtml = `
-      <div class="space-y-2 anim-in">
+      <div class="space-y-3 anim-in">
         ${skullKingState.players.map((p, pIdx) => {
           const rd = p.rounds[rIdx];
           const bonusVal = getSkullKingEntryBonus(rd);
@@ -1251,20 +1251,20 @@ function renderSkullKingModal(restoreY = null) {
           const deltaTxt = !rd.active ? '—' : (rPts > 0 ? `+${rPts}` : `${rPts}`);
 
           return `
-            <div class="wiz-p-card" style="--p-col:${railCol};">
-              <div class="wiz-p-single">
-                <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                  ${renderPlayerAvatarHtml(p.name, 'w-8 h-8 text-[10px]')}
+            <div class="wiz-card" style="--p-col:${railCol};">
+              <div class="wiz-card-row">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                  ${renderPlayerAvatarHtml(p.name, 'w-9 h-9 text-[11px]')}
                   <div class="min-w-0">
-                    <div class="font-display text-[14px] font-bold text-ink dark:text-white truncate leading-tight">${esc(p.name)}</div>
-                    <div class="flex items-center gap-1.5 mt-0.5">
-                      <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/55">Ap. ${rd.bid}</span>
+                    <div class="font-display text-[15px] font-bold text-ink dark:text-white truncate leading-tight">${esc(p.name)}</div>
+                    <div class="flex items-center gap-1.5 mt-1">
+                      <span class="font-mono-num text-[10.5px] font-semibold text-inkMuted dark:text-white/55">Ap. ${rd.bid}</span>
                       <span class="rating-delta-chip ${deltaCls}">${deltaTxt}</span>
                     </div>
                   </div>
                 </div>
 
-                <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex items-center gap-2 shrink-0">
                   ${exact ? `
                     <button type="button" data-sk="toggle-bonus" data-idx="${pIdx}"
                       class="btn-tap sk-bonus-btn font-mono-num ${bonusVal > 0 ? 'has-bonus' : ''} ${bonusOpen ? 'is-open' : ''}"
@@ -1324,7 +1324,7 @@ function renderSkullKingModal(restoreY = null) {
       </div>
     `;
   } else {
-    // Paso 3: Tabla clasificatoria en Bloque Oscuro (estilo Podio) con flechas ▲/▼
+    // Paso 3: Tabla clasificatoria editorial clara (coherente con Historial) con ▲/▼
     const prevRanks = rIdx > 0 ? computeDenseRanks(prevTotals) : null;
     const curRanks = computeDenseRanks(cumTotals);
     const prevHasAny = rIdx > 0 && skullKingState.players.some((p) => p.rounds[rIdx - 1].active);
@@ -1353,43 +1353,43 @@ function renderSkullKingModal(restoreY = null) {
     const anyScored = ranked.some((r) => r.active || r.total !== 0);
 
     mainContentHtml = `
-      <div class="wiz-podium-dark anim-in" style="--pod-accent:#D97706;">
-        <div class="wiz-podium-head">
-          <span class="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.12em] text-amber-300">Clasificación · Ronda ${rNum}</span>
-          <span class="font-mono-num text-[9.5px] font-semibold uppercase tracking-wider text-white/45">Ronda · Total</span>
+      <div class="wiz-board-card anim-in">
+        <div class="wiz-board-head">
+          <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.11em] text-inkMuted dark:text-white/55">Clasificación · Ronda ${rNum}</span>
+          <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">Ronda · Total</span>
         </div>
-        <div class="wiz-podium-list">
+        <div class="wiz-board-list">
           ${ranked.map((row) => {
             const isLeader = anyScored && row.total === topVal;
             const dCls = !row.active ? 'is-flat' : (row.roundPts > 0 ? 'is-pos' : (row.roundPts < 0 ? 'is-neg' : 'is-flat'));
             const dTxt = !row.active ? '—' : (row.roundPts > 0 ? `+${row.roundPts}` : `${row.roundPts}`);
             const moveHtml = row.rankDiff > 0
-              ? `<span class="wiz-rank-move is-up font-mono-num" title="Subió ${row.rankDiff}">▲${row.rankDiff}</span>`
+              ? `<span class="wiz-move-tag is-up font-mono-num" title="Subió ${row.rankDiff}">▲${row.rankDiff}</span>`
               : row.rankDiff < 0
-                ? `<span class="wiz-rank-move is-down font-mono-num" title="Bajó ${Math.abs(row.rankDiff)}">▼${Math.abs(row.rankDiff)}</span>`
+                ? `<span class="wiz-move-tag is-down font-mono-num" title="Bajó ${Math.abs(row.rankDiff)}">▼${Math.abs(row.rankDiff)}</span>`
                 : '';
             return `
-              <div class="wiz-podium-row ${isLeader ? 'is-leader' : ''}">
-                <div class="flex items-center gap-2 min-w-0 flex-1">
-                  <span class="wiz-podium-rank">
+              <div class="wiz-board-row ${isLeader ? 'is-leader' : ''}">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                  <span class="wiz-board-rank">
                     ${isLeader
-                      ? `<span class="star-glyph text-[13px] text-amber-400 leading-none">★</span>`
-                      : `<span class="font-mono-num text-[10.5px] font-bold text-white/45">#${row.rank}</span>`}
+                      ? `<span class="star-glyph text-[14px] text-amber-500 leading-none">★</span>`
+                      : `<span class="font-mono-num text-[11px] font-bold text-inkMuted/70 dark:text-white/45">#${row.rank}</span>`}
                   </span>
-                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getPlayerColorOnDark(row.name)};"></span>
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getPlayerColor(row.name)};"></span>
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-1.5 min-w-0">
-                      <span class="font-display text-[13.5px] ${isLeader ? 'font-extrabold text-white' : 'font-bold text-white/85'} truncate leading-tight">${esc(row.name)}</span>
+                      <span class="font-display text-[14.5px] ${isLeader ? 'font-extrabold text-ink dark:text-white' : 'font-bold text-ink/85 dark:text-white/85'} truncate leading-tight">${esc(row.name)}</span>
                       ${moveHtml}
                     </div>
-                    <div class="font-mono-num text-[10px] text-white/48 mt-0.5 truncate">
+                    <div class="font-mono-num text-[10.5px] text-inkMuted dark:text-white/50 mt-0.5 truncate">
                       ${row.active ? `Ap. ${row.bid} · ${row.won}b${row.bonus > 0 ? ` · +${row.bonus} bon.` : ''}` : 'Sin puntuar'}
                     </div>
                   </div>
                 </div>
                 <div class="flex items-center gap-2.5 shrink-0">
-                  <span class="wiz-dark-delta font-mono-num ${dCls}">${dTxt}</span>
-                  <span class="wiz-podium-total tabular-nums ${isLeader ? 'is-leader' : ''}">${row.total}</span>
+                  <span class="rating-delta-chip is-col ${dCls}">${dTxt}</span>
+                  <span class="wiz-board-total tabular-nums ${isLeader ? 'is-leader' : ''}">${row.total}</span>
                 </div>
               </div>
             `;
@@ -2292,7 +2292,7 @@ function renderHarmoniesModal(restoreY = null) {
 }
 
 // -------------------------------------------------------------------------
-// MARCADOR EN VIVO: WYRMSPAN v9.0 (5 PESTAÑAS FIJAS · LÍNEAS HAIRLINE · PODIO OSCURO)
+// MARCADOR EN VIVO: WYRMSPAN v9.1 (CLARO Y AIREADO · 1 FILA POR JUGADOR + SUB-PESTAÑAS)
 // -------------------------------------------------------------------------
 const WYRMSPAN_OBJ_TABLE = [
   [4, 1, 0], // Ronda 1
@@ -2301,12 +2301,48 @@ const WYRMSPAN_OBJ_TABLE = [
   [7, 4, 3], // Ronda 4
 ];
 
-const WYRMSPAN_STEPS = [
-  { id: 'dragons',    label: 'Dragones',  sub: 'Gremio, PV impresos y fin de partida' },
-  { id: 'objectives', label: 'Objetivos', sub: 'Objetivos públicos R1–R4 (empates automáticos)' },
-  { id: 'caves',      label: 'Cuevas',    sub: 'Huevos, almacenados y cartas solapadas' },
-  { id: 'coins',      label: 'Monedas',   sub: 'Monedas (1 pt) y recursos sobrantes (÷4)' },
-  { id: 'summary',    label: 'Final',     sub: 'Clasificación y desempate oficial' },
+const WYRMSPAN_GROUPS = [
+  {
+    id: 'dragons',
+    label: 'Dragones',
+    subs: [
+      { id: 'guild',        label: 'Gremio',   hint: 'Losetas y puntos del Gremio de Dragones', key: 'guild',        quick5: true,  dot: '#E11D48' },
+      { id: 'dragons',      label: 'Dragones', hint: 'Puntos impresos en los dragones jugados', key: 'dragons',      quick5: true,  dot: '#9D174D' },
+      { id: 'endAbilities', label: 'Fin',      hint: 'Habilidades de final de partida',         key: 'endAbilities', quick5: true,  dot: '#7C3AED' },
+    ],
+  },
+  {
+    id: 'objectives',
+    label: 'Objetivos',
+    subs: [
+      { id: 'r0', label: 'R1', round: 0 },
+      { id: 'r1', label: 'R2', round: 1 },
+      { id: 'r2', label: 'R3', round: 2 },
+      { id: 'r3', label: 'R4', round: 3 },
+    ],
+  },
+  {
+    id: 'caves',
+    label: 'Cuevas',
+    subs: [
+      { id: 'eggs',   label: 'Huevos', hint: '1 pt por cada huevo en tus cuevas',          key: 'eggs',   quick5: false, dot: '#D97706' },
+      { id: 'cached', label: 'Almac.', hint: '1 pt por recurso almacenado sobre dragones', key: 'cached', quick5: false, dot: '#0D9488' },
+      { id: 'tucked', label: 'Solap.', hint: '1 pt por carta solapada debajo de dragones', key: 'tucked', quick5: false, dot: '#2563EB' },
+    ],
+  },
+  {
+    id: 'coins',
+    label: 'Monedas',
+    subs: [
+      { id: 'coins',        label: 'Monedas',  hint: '1 pt por cada moneda sobrante',           key: 'coins',        quick5: false, dot: '#D97706' },
+      { id: 'remResources', label: 'Recursos', hint: 'Cada 4 recursos sobrantes suman 1 pt',    key: 'remResources', quick5: false, dot: '#10B981', div4: true },
+    ],
+  },
+  {
+    id: 'summary',
+    label: 'Final',
+    subs: [{ id: 'final', label: 'Resumen' }],
+  },
 ];
 
 function computeWyrmspanObjectivePointsForAll(players) {
@@ -2362,13 +2398,14 @@ function openWyrmspanScorer() {
   if (!wyrmspanState || !Array.isArray(wyrmspanState.players) || wyrmspanState.players.length !== names.length) {
     wyrmspanState = {
       stepIdx: 0,
-      objRoundIdx: 0,
+      subIdx: 0,
       tiebreakOpen: false,
       players: names.map((name) => normalizeWyrmspanPlayer({}, name)),
     };
   } else {
-    wyrmspanState.stepIdx = Math.max(0, Math.min(WYRMSPAN_STEPS.length - 1, Number(wyrmspanState.stepIdx) || 0));
-    wyrmspanState.objRoundIdx = Math.max(0, Math.min(3, Number(wyrmspanState.objRoundIdx) || 0));
+    wyrmspanState.stepIdx = Math.max(0, Math.min(WYRMSPAN_GROUPS.length - 1, Number(wyrmspanState.stepIdx) || 0));
+    const maxSub = WYRMSPAN_GROUPS[wyrmspanState.stepIdx].subs.length - 1;
+    wyrmspanState.subIdx = Math.max(0, Math.min(maxSub, Number(wyrmspanState.subIdx) || 0));
     wyrmspanState.players = wyrmspanState.players.map((p, i) => normalizeWyrmspanPlayer(p, names[i]));
   }
   renderWyrmspanModal(0);
@@ -2395,6 +2432,30 @@ function calcWyrmspanAll(players) {
       return { guild, dragons, endAbilities, objectives, eggs, cached, tucked, coins, remResources, remResPts, remCards, total };
     }),
   };
+}
+
+function advanceLinearWizard(state, groups, delta) {
+  let g = state.stepIdx;
+  let s = state.subIdx;
+  if (delta > 0) {
+    if (s + 1 < groups[g].subs.length) { s++; }
+    else if (g + 1 < groups.length) { g++; s = 0; }
+    else return false;
+  } else {
+    if (s - 1 >= 0) { s--; }
+    else if (g - 1 >= 0) { g--; s = groups[g].subs.length - 1; }
+    else return false;
+  }
+  state.stepIdx = g;
+  state.subIdx = s;
+  return true;
+}
+
+function getNextLinearLabel(stepIdx, subIdx, groups) {
+  const curGroup = groups[stepIdx];
+  if (subIdx + 1 < curGroup.subs.length) return curGroup.subs[subIdx + 1].label;
+  if (stepIdx + 1 < groups.length) return groups[stepIdx + 1].label;
+  return '';
 }
 
 function applyWyrmspanToDraft() {
@@ -2448,9 +2509,13 @@ function applyWyrmspanToDraft() {
 }
 
 function renderWyrmspanModal(restoreY = null) {
-  const stepIdx = Math.max(0, Math.min(WYRMSPAN_STEPS.length - 1, Number(wyrmspanState.stepIdx) || 0));
+  const stepIdx = Math.max(0, Math.min(WYRMSPAN_GROUPS.length - 1, Number(wyrmspanState.stepIdx) || 0));
   wyrmspanState.stepIdx = stepIdx;
-  const stepMeta = WYRMSPAN_STEPS[stepIdx];
+  const group = WYRMSPAN_GROUPS[stepIdx];
+  const subIdx = Math.max(0, Math.min(group.subs.length - 1, Number(wyrmspanState.subIdx) || 0));
+  wyrmspanState.subIdx = subIdx;
+  const sub = group.subs[subIdx];
+
   const players = wyrmspanState.players;
   const { calcs, objPerRound } = calcWyrmspanAll(players);
   const liveTotals = calcs.map((c) => c.total);
@@ -2463,14 +2528,21 @@ function renderWyrmspanModal(restoreY = null) {
     false,
   ];
 
+  const isSubFilled = (gIdx, sIdx) => {
+    const s = WYRMSPAN_GROUPS[gIdx].subs[sIdx];
+    if (gIdx === 1) return players.some((p) => p.objRanks[s.round] > 0);
+    if (s.key) return players.some((p) => (Number(p[s.key]) || 0) > 0);
+    return false;
+  };
+
   const dockHtml = `
-    <div class="calc-sticky-dock space-y-2">
+    <div class="calc-sticky-dock space-y-2.5">
       ${renderWizLiveBoardHtml(players, liveTotals, 'data-wy="reset-all"')}
-      <div class="wiz-dark-tabs is-5" role="tablist">
-        ${WYRMSPAN_STEPS.map((st, idx) => `
+      <div class="wiz-tabs-bar is-5" role="tablist">
+        ${WYRMSPAN_GROUPS.map((gr, idx) => `
           <button type="button" data-wy="step-tab" data-idx="${idx}" role="tab" aria-selected="${idx === stepIdx ? 'true' : 'false'}"
-            class="btn-tap wiz-dark-tab ${idx === stepIdx ? 'is-active' : ''} ${stepDone[idx] ? 'is-done' : ''}">
-            <span>${esc(st.label)}</span>
+            class="btn-tap wiz-tab-btn ${idx === stepIdx ? 'is-active' : ''} ${stepDone[idx] ? 'is-done' : ''}">
+            <span>${esc(gr.label)}</span>
           </button>
         `).join('')}
       </div>
@@ -2479,65 +2551,22 @@ function renderWyrmspanModal(restoreY = null) {
 
   let contentHtml = '';
 
-  if (stepIdx === 0) {
-    const fields = [
-      { key: 'guild',        label: 'Gremio',         dot: '#E11D48' },
-      { key: 'dragons',      label: 'Dragones PV',    dot: '#9D174D' },
-      { key: 'endAbilities', label: 'Fin de partida', dot: '#7C3AED' },
-    ];
-    contentHtml = `
-      <div class="space-y-2.5 anim-in">
-        ${players.map((p, i) => {
-          const subTot = calcs[i].guild + calcs[i].dragons + calcs[i].endAbilities;
-          return `
-            <div class="wiz-p-card" style="--p-col:${getPlayerColor(p.name)};">
-              <div class="wiz-p-head">
-                <div class="flex items-center gap-2 min-w-0">
-                  ${renderPlayerAvatarHtml(p.name, 'w-6 h-6 text-[9px]')}
-                  <span class="font-display text-[13.5px] font-bold text-ink dark:text-white truncate">${esc(p.name)}</span>
-                </div>
-                <span class="font-mono-num text-[11px] font-bold ${subTot > 0 ? 'text-ink dark:text-white' : 'text-inkMuted dark:text-white/45'}" data-wy-sub="${i}">+${subTot}</span>
-              </div>
-              <div class="wiz-p-fields">
-                ${fields.map((f) => `
-                  <div class="wiz-field-row">
-                    <div class="flex items-center gap-2 min-w-0 flex-1">
-                      <span class="w-2 h-2 rounded-full shrink-0" style="background:${f.dot};"></span>
-                      <span class="text-[12.5px] font-semibold text-ink dark:text-white/88 truncate">${f.label}</span>
-                    </div>
-                    <div class="wiz-num-v9 shrink-0">
-                      <button type="button" data-wy="bump" data-idx="${i}" data-key="${f.key}" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
-                      <input type="number" inputmode="numeric" data-wy-in="${f.key}" data-idx="${i}" value="${p[f.key] || ''}" placeholder="0"
-                        class="wiz-v9-input tabular-nums" />
-                      <button type="button" data-wy="bump" data-idx="${i}" data-key="${f.key}" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
-                      <button type="button" data-wy="bump" data-idx="${i}" data-key="${f.key}" data-delta="5" class="btn-tap wiz-v9-quick" style="--q-col:${f.dot};">+5</button>
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    `;
-  } else if (stepIdx === 1) {
-    const oR = wyrmspanState.objRoundIdx;
+  if (stepIdx === 1) {
+    // Objetivos Públicos R1–R4 (sub-barra limpia + 1 tarjeta amplia por jugador)
+    const oR = sub.round;
     const ptsTable = WYRMSPAN_OBJ_TABLE[oR];
     const hasTieThisRound = [1, 2, 3].some((rk) => players.filter((p) => p.objRanks[oR] === rk).length > 1);
 
     contentHtml = `
-      <div class="space-y-2.5 anim-in">
+      <div class="space-y-3.5 anim-in">
         <div class="wiz-seg-card">
           <div class="wiz-seg-bar is-4">
-            ${[0, 1, 2, 3].map((r) => {
-              const hasAny = players.some((p) => p.objRanks[r] > 0);
-              return `
-                <button type="button" data-wy="obj-round" data-val="${r}"
-                  class="btn-tap wiz-seg-btn font-mono-num ${oR === r ? 'is-active' : ''} ${hasAny ? 'is-filled' : ''}" style="--seg-col:#9D174D;">
-                  <span>R${r + 1}</span>
-                </button>
-              `;
-            }).join('')}
+            ${group.subs.map((s, sIdx) => `
+              <button type="button" data-wy="sub-tab" data-val="${sIdx}"
+                class="btn-tap wiz-seg-btn font-mono-num ${subIdx === sIdx ? 'is-active' : ''} ${isSubFilled(1, sIdx) ? 'is-filled' : ''}" style="--seg-col:#9D174D;">
+                <span>${s.label}</span>
+              </button>
+            `).join('')}
           </div>
           <div class="wiz-seg-meta font-mono-num">
             <span>Ronda ${oR + 1} · <strong>1.º</strong> ${ptsTable[0]} · <strong>2.º</strong> ${ptsTable[1]} · <strong>3.º</strong> ${ptsTable[2]}</span>
@@ -2545,19 +2574,19 @@ function renderWyrmspanModal(restoreY = null) {
           </div>
         </div>
 
-        <div class="space-y-2">
+        <div class="space-y-3">
           ${players.map((p, i) => {
             const curRank = p.objRanks[oR] || 0;
             const roundPts = objPerRound[oR][i] || 0;
             return `
-              <div class="wiz-p-card" style="--p-col:${getPlayerColor(p.name)};">
-                <div class="wiz-p-single">
-                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                    ${renderPlayerAvatarHtml(p.name, 'w-8 h-8 text-[10px]')}
+              <div class="wiz-card" style="--p-col:${getPlayerColor(p.name)};">
+                <div class="wiz-card-row">
+                  <div class="flex items-center gap-3 min-w-0 flex-1">
+                    ${renderPlayerAvatarHtml(p.name, 'w-9 h-9 text-[11px]')}
                     <div class="min-w-0">
-                      <div class="font-display text-[14px] font-bold text-ink dark:text-white truncate leading-tight">${esc(p.name)}</div>
-                      <div class="font-mono-num text-[10.5px] text-inkMuted dark:text-white/55 mt-0.5">
-                        Total: <strong class="text-ink dark:text-white">${calcs[i].objectives}</strong>${roundPts > 0 ? ` <span class="text-emeraldBrand dark:text-emerald-400">(+${roundPts})</span>` : ''}
+                      <div class="font-display text-[15px] font-bold text-ink dark:text-white truncate leading-tight">${esc(p.name)}</div>
+                      <div class="font-mono-num text-[11px] text-inkMuted dark:text-white/55 mt-0.5">
+                        Obj. <strong class="text-ink dark:text-white">${calcs[i].objectives}</strong>${roundPts > 0 ? ` <span class="text-emeraldBrand dark:text-emerald-400">(+${roundPts})</span>` : ''}
                       </div>
                     </div>
                   </div>
@@ -2577,99 +2606,66 @@ function renderWyrmspanModal(restoreY = null) {
         </div>
       </div>
     `;
-  } else if (stepIdx === 2) {
-    const fields = [
-      { key: 'eggs',   label: 'Huevos',           dot: '#D97706' },
-      { key: 'cached', label: 'Rec. almacenados', dot: '#0D9488' },
-      { key: 'tucked', label: 'Cartas solapadas', dot: '#2563EB' },
-    ];
+  } else if (stepIdx < 4) {
+    // Dragones (Gremio | Dragones | Fin), Cuevas (Huevos | Almac. | Solap.), Monedas (Monedas | Recursos)
+    // SIEMPRE 1 sola tarjeta amplia y cómoda por jugador
+    const colsCls = group.subs.length === 2 ? 'is-2' : 'is-3';
     contentHtml = `
-      <div class="space-y-2.5 anim-in">
-        ${players.map((p, i) => {
-          const subTot = calcs[i].eggs + calcs[i].cached + calcs[i].tucked;
-          return `
-            <div class="wiz-p-card" style="--p-col:${getPlayerColor(p.name)};">
-              <div class="wiz-p-head">
-                <div class="flex items-center gap-2 min-w-0">
-                  ${renderPlayerAvatarHtml(p.name, 'w-6 h-6 text-[9px]')}
-                  <span class="font-display text-[13.5px] font-bold text-ink dark:text-white truncate">${esc(p.name)}</span>
-                </div>
-                <span class="font-mono-num text-[11px] font-bold ${subTot > 0 ? 'text-ink dark:text-white' : 'text-inkMuted dark:text-white/45'}" data-wy-sub="${i}">+${subTot}</span>
-              </div>
-              <div class="wiz-p-fields">
-                ${fields.map((f) => `
-                  <div class="wiz-field-row">
-                    <div class="flex items-center gap-2 min-w-0 flex-1">
-                      <span class="w-2 h-2 rounded-full shrink-0" style="background:${f.dot};"></span>
-                      <span class="text-[12.5px] font-semibold text-ink dark:text-white/88 truncate">${f.label}</span>
-                    </div>
-                    <div class="wiz-stepper-v9 shrink-0">
-                      <button type="button" data-wy="bump" data-idx="${i}" data-key="${f.key}" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
-                      <input type="number" inputmode="numeric" data-wy-in="${f.key}" data-idx="${i}" value="${p[f.key] || ''}" placeholder="0"
-                        class="wiz-v9-input is-inline tabular-nums" />
-                      <button type="button" data-wy="bump" data-idx="${i}" data-key="${f.key}" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    `;
-  } else if (stepIdx === 3) {
-    contentHtml = `
-      <div class="space-y-2.5 anim-in">
-        ${players.map((p, i) => {
-          const subTot = calcs[i].coins + calcs[i].remResPts;
-          return `
-            <div class="wiz-p-card" style="--p-col:${getPlayerColor(p.name)};">
-              <div class="wiz-p-head">
-                <div class="flex items-center gap-2 min-w-0">
-                  ${renderPlayerAvatarHtml(p.name, 'w-6 h-6 text-[9px]')}
-                  <span class="font-display text-[13.5px] font-bold text-ink dark:text-white truncate">${esc(p.name)}</span>
-                </div>
-                <span class="font-mono-num text-[11px] font-bold ${subTot > 0 ? 'text-ink dark:text-white' : 'text-inkMuted dark:text-white/45'}" data-wy-sub="${i}">+${subTot}</span>
-              </div>
-              <div class="wiz-p-fields">
-                <div class="wiz-field-row">
-                  <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <span class="w-2 h-2 rounded-full shrink-0" style="background:#D97706;"></span>
-                    <div class="min-w-0">
-                      <span class="text-[12.5px] font-semibold text-ink dark:text-white/88">Monedas</span>
-                      <span class="font-mono-num text-[10px] text-inkMuted dark:text-white/45 ml-1.5">1 pt</span>
-                    </div>
-                  </div>
-                  <div class="wiz-stepper-v9 shrink-0">
-                    <button type="button" data-wy="bump" data-idx="${i}" data-key="coins" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
-                    <input type="number" inputmode="numeric" data-wy-in="coins" data-idx="${i}" value="${p.coins || ''}" placeholder="0"
-                      class="wiz-v9-input is-inline tabular-nums" />
-                    <button type="button" data-wy="bump" data-idx="${i}" data-key="coins" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
-                  </div>
-                </div>
+      <div class="space-y-3.5 anim-in">
+        <div class="wiz-seg-card">
+          <div class="wiz-seg-bar ${colsCls}">
+            ${group.subs.map((s, sIdx) => `
+              <button type="button" data-wy="sub-tab" data-val="${sIdx}"
+                class="btn-tap wiz-seg-btn ${subIdx === sIdx ? 'is-active' : ''} ${isSubFilled(stepIdx, sIdx) ? 'is-filled' : ''}" style="--seg-col:#9D174D;">
+                <span>${esc(s.label)}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="wiz-seg-meta">
+            <span class="flex items-center gap-1.5 min-w-0 truncate">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${sub.dot};"></span>
+              <span class="truncate">${esc(sub.hint)}</span>
+            </span>
+          </div>
+        </div>
 
-                <div class="wiz-field-row">
-                  <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <span class="w-2 h-2 rounded-full shrink-0" style="background:#10B981;"></span>
-                    <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
-                      <span class="text-[12.5px] font-semibold text-ink dark:text-white/88">Recursos</span>
-                      <span class="font-mono-num px-1.5 py-0.5 rounded bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[10px] font-bold" data-wy-respts="${i}">+${calcs[i].remResPts} pts</span>
-                    </div>
-                  </div>
-                  <div class="wiz-stepper-v9 shrink-0">
-                    <button type="button" data-wy="bump" data-idx="${i}" data-key="remResources" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
-                    <input type="number" inputmode="numeric" data-wy-in="remResources" data-idx="${i}" value="${p.remResources || ''}" placeholder="0"
-                      class="wiz-v9-input is-inline tabular-nums" />
-                    <button type="button" data-wy="bump" data-idx="${i}" data-key="remResources" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+        <div class="space-y-3">
+          ${players.map((p, i) => `
+            <div class="wiz-card" style="--p-col:${getPlayerColor(p.name)};">
+              <div class="wiz-card-row">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                  ${renderPlayerAvatarHtml(p.name, 'w-9 h-9 text-[11px]')}
+                  <div class="min-w-0">
+                    <div class="font-display text-[15px] font-bold text-ink dark:text-white truncate leading-tight">${esc(p.name)}</div>
+                    ${sub.div4
+                      ? `<div class="mt-1"><span class="font-mono-num px-1.5 py-0.5 rounded bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[10.5px] font-bold" data-wy-respts="${i}">+${calcs[i].remResPts} pts (÷4)</span></div>`
+                      : `<div class="font-mono-num text-[11px] text-inkMuted dark:text-white/50 mt-0.5" data-wy-run="${i}">Total ${calcs[i].total} pts</div>`}
                   </div>
                 </div>
+                ${sub.quick5 ? `
+                  <div class="wiz-num-v9 shrink-0">
+                    <button type="button" data-wy="bump" data-idx="${i}" data-key="${sub.key}" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
+                    <input type="number" inputmode="numeric" data-wy-in="${sub.key}" data-idx="${i}" value="${p[sub.key] || ''}" placeholder="0"
+                      class="wiz-v9-input tabular-nums" />
+                    <button type="button" data-wy="bump" data-idx="${i}" data-key="${sub.key}" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+                    <button type="button" data-wy="bump" data-idx="${i}" data-key="${sub.key}" data-delta="5" class="btn-tap wiz-v9-quick" style="--q-col:${sub.dot};">+5</button>
+                  </div>
+                ` : `
+                  <div class="wiz-stepper-v9 shrink-0">
+                    <button type="button" data-wy="bump" data-idx="${i}" data-key="${sub.key}" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
+                    <input type="number" inputmode="numeric" data-wy-in="${sub.key}" data-idx="${i}" value="${p[sub.key] || ''}" placeholder="0"
+                      class="wiz-v9-input is-inline tabular-nums" />
+                    <button type="button" data-wy="bump" data-idx="${i}" data-key="${sub.key}" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+                  </div>
+                `}
               </div>
             </div>
-          `;
-        }).join('')}
+          `).join('')}
+        </div>
       </div>
     `;
   } else {
+    // Paso Final: Clasificación editorial clara + Desempate oficial
     const maxScore = Math.max(...calcs.map((c) => c.total));
     const tiedTop = calcs.map((c, i) => (c.total === maxScore ? i : -1)).filter((i) => i >= 0);
     const hasTopTie = tiedTop.length > 1 && maxScore > 0;
@@ -2686,13 +2682,13 @@ function renderWyrmspanModal(restoreY = null) {
     const showTieBlock = hasTopTie || Boolean(wyrmspanState.tiebreakOpen);
 
     contentHtml = `
-      <div class="space-y-2.5 anim-in">
-        <div class="wiz-podium-dark" style="--pod-accent:#9D174D;">
-          <div class="wiz-podium-head">
-            <span class="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.12em] text-amber-300">Clasificación Final · Wyrmspan</span>
-            <span class="font-mono-num text-[9.5px] font-semibold uppercase tracking-wider text-white/45">Puntos</span>
+      <div class="space-y-3 anim-in">
+        <div class="wiz-board-card">
+          <div class="wiz-board-head">
+            <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.11em] text-inkMuted dark:text-white/55">Clasificación Final · Wyrmspan</span>
+            <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">Puntos</span>
           </div>
-          <div class="wiz-podium-list">
+          <div class="wiz-board-list">
             ${ranked.map((row, pos) => {
               const isWin = hasTopTie
                 ? (row.calc.total === maxScore && row.tk === bestTk)
@@ -2700,22 +2696,22 @@ function renderWyrmspanModal(restoreY = null) {
               const c = row.calc;
               const cues = c.eggs + c.cached + c.tucked;
               return `
-                <div class="wiz-podium-row ${isWin ? 'is-leader' : ''}">
-                  <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <span class="wiz-podium-rank">
+                <div class="wiz-board-row ${isWin ? 'is-leader' : ''}">
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <span class="wiz-board-rank">
                       ${isWin
-                        ? `<span class="star-glyph text-[13px] text-amber-400 leading-none">★</span>`
-                        : `<span class="font-mono-num text-[10.5px] font-bold text-white/45">#${pos + 1}</span>`}
+                        ? `<span class="star-glyph text-[14px] text-amber-500 leading-none">★</span>`
+                        : `<span class="font-mono-num text-[11px] font-bold text-inkMuted/70 dark:text-white/45">#${pos + 1}</span>`}
                     </span>
-                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getPlayerColorOnDark(row.name)};"></span>
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getPlayerColor(row.name)};"></span>
                     <div class="min-w-0 flex-1">
-                      <div class="font-display text-[13.5px] ${isWin ? 'font-extrabold text-white' : 'font-bold text-white/85'} truncate leading-tight">${esc(row.name)}</div>
-                      <div class="font-mono-num text-[9.5px] text-white/48 mt-0.5 truncate">
+                      <div class="font-display text-[14.5px] ${isWin ? 'font-extrabold text-ink dark:text-white' : 'font-bold text-ink/85 dark:text-white/85'} truncate leading-tight">${esc(row.name)}</div>
+                      <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50 mt-0.5 truncate">
                         Gr:${c.guild} · Dr:${c.dragons + c.endAbilities} · Obj:${c.objectives} · Cue:${cues} · Mon:${c.coins + c.remResPts}
                       </div>
                     </div>
                   </div>
-                  <span class="wiz-podium-total tabular-nums ${isWin ? 'is-leader' : ''}">${c.total}</span>
+                  <span class="wiz-board-total tabular-nums ${isWin ? 'is-leader' : ''}">${c.total}</span>
                 </div>
               `;
             }).join('')}
@@ -2723,19 +2719,19 @@ function renderWyrmspanModal(restoreY = null) {
         </div>
 
         ${showTieBlock ? `
-          <div class="wiz-p-card ${hasTopTie ? 'is-tie-card' : ''}" style="--p-col:#D97706;">
-            <div class="wiz-p-head">
+          <div class="wiz-card ${hasTopTie ? 'is-tie-card' : ''}" style="--p-col:#D97706;">
+            <div class="wiz-card-head">
               <div>
-                <div class="font-display text-xs font-bold text-ink dark:text-white">${hasTopTie ? 'Empate en cabeza · Desempate' : 'Cartas en mano (desempate)'}</div>
-                <div class="font-mono-num text-[9.5px] text-inkMuted dark:text-white/50">Monedas &gt; Recursos &gt; Cartas</div>
+                <div class="font-display text-xs font-bold text-ink dark:text-white">${hasTopTie ? 'Empate en cabeza · Desempate oficial' : 'Cartas en mano (desempate)'}</div>
+                <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50">Monedas &gt; Recursos &gt; Cartas en mano</div>
               </div>
             </div>
-            <div class="wiz-p-fields">
+            <div class="wiz-card-list">
               ${players.map((p, i) => `
-                <div class="wiz-field-row">
+                <div class="wiz-card-subrow">
                   <div class="min-w-0 flex-1">
                     <div class="text-xs font-bold text-ink dark:text-white truncate">${esc(p.name)}</div>
-                    <div class="font-mono-num text-[9.5px] text-inkMuted dark:text-white/50">${p.coins} mon · ${p.remResources} rec</div>
+                    <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50">${p.coins} mon · ${p.remResources} rec</div>
                   </div>
                   <div class="wiz-stepper-v9 is-compact shrink-0">
                     <button type="button" data-wy="bump" data-idx="${i}" data-key="remCards" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
@@ -2756,14 +2752,15 @@ function renderWyrmspanModal(restoreY = null) {
     `;
   }
 
-  const isLast = stepIdx === WYRMSPAN_STEPS.length - 1;
+  const isFirst = stepIdx === 0 && subIdx === 0;
+  const isLast = stepIdx === WYRMSPAN_GROUPS.length - 1;
+  const nextLabel = getNextLinearLabel(stepIdx, subIdx, WYRMSPAN_GROUPS);
   const actions = [
     {
-      label: stepIdx === 0 ? 'Cerrar' : '← Anterior',
-      keepOpen: stepIdx > 0,
+      label: isFirst ? 'Cerrar' : '← Anterior',
+      keepOpen: !isFirst,
       onClick: () => {
-        if (stepIdx > 0) {
-          wyrmspanState.stepIdx = stepIdx - 1;
+        if (!isFirst && advanceLinearWizard(wyrmspanState, WYRMSPAN_GROUPS, -1)) {
           tapHaptic(5);
           renderWyrmspanModal(0);
         }
@@ -2776,14 +2773,15 @@ function renderWyrmspanModal(restoreY = null) {
           onClick: () => applyWyrmspanToDraft(),
         }
       : {
-          label: `Siguiente: ${WYRMSPAN_STEPS[stepIdx + 1].label} →`,
+          label: `Siguiente: ${nextLabel} →`,
           className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white',
           style: 'background:#9D174D;',
           keepOpen: true,
           onClick: () => {
-            wyrmspanState.stepIdx = stepIdx + 1;
-            tapHaptic(6);
-            renderWyrmspanModal(0);
+            if (advanceLinearWizard(wyrmspanState, WYRMSPAN_GROUPS, 1)) {
+              tapHaptic(6);
+              renderWyrmspanModal(0);
+            }
           },
         },
   ];
@@ -2793,13 +2791,11 @@ function renderWyrmspanModal(restoreY = null) {
     resetScroll: restoreY === 0,
     syncActions: true,
     title: 'Wyrmspan',
-    subtitle: stepMeta.sub,
+    subtitle: stepIdx === 4 ? 'Resumen final y desempate' : `${group.label} · ${sub.label}`,
     bodyHtml: `<div>${dockHtml}${contentHtml}</div>`,
     actions,
     onSwipeStep: (delta) => {
-      const next = Math.max(0, Math.min(WYRMSPAN_STEPS.length - 1, wyrmspanState.stepIdx + delta));
-      if (next !== wyrmspanState.stepIdx) {
-        wyrmspanState.stepIdx = next;
+      if (advanceLinearWizard(wyrmspanState, WYRMSPAN_GROUPS, delta)) {
         tapHaptic(6);
         renderWyrmspanModal(0);
       }
@@ -2814,6 +2810,10 @@ function renderWyrmspanModal(restoreY = null) {
     const act = el.dataset.wy;
     if (act === 'step-tab') {
       wyrmspanState.stepIdx = Number(el.dataset.idx) || 0;
+      wyrmspanState.subIdx = 0;
+      renderWyrmspanModal(0);
+    } else if (act === 'sub-tab') {
+      wyrmspanState.subIdx = Number(el.dataset.val) || 0;
       renderWyrmspanModal(0);
     } else if (act === 'bump') {
       const i = Number(el.dataset.idx);
@@ -2821,13 +2821,10 @@ function renderWyrmspanModal(restoreY = null) {
       const d = Number(el.dataset.delta);
       wyrmspanState.players[i][k] = Math.max(0, (Number(wyrmspanState.players[i][k]) || 0) + d);
       renderWyrmspanModal();
-    } else if (act === 'obj-round') {
-      wyrmspanState.objRoundIdx = Number(el.dataset.val) || 0;
-      renderWyrmspanModal();
     } else if (act === 'set-obj-rank') {
       const i = Number(el.dataset.idx);
       const rk = Number(el.dataset.rank) || 0;
-      const oR = wyrmspanState.objRoundIdx;
+      const oR = WYRMSPAN_GROUPS[1].subs[wyrmspanState.subIdx].round;
       wyrmspanState.players[i].objRanks[oR] = wyrmspanState.players[i].objRanks[oR] === rk ? 0 : rk;
       renderWyrmspanModal();
     } else if (act === 'toggle-tiebreak') {
@@ -2846,30 +2843,39 @@ function renderWyrmspanModal(restoreY = null) {
       wyrmspanState.players[i][k] = Math.max(0, Number(e.target.value) || 0);
       const { calcs: upd } = calcWyrmspanAll(wyrmspanState.players);
       syncWizLiveBoardDom(upd.map((c) => c.total));
-      const subEl = bodyEl.querySelector(`[data-wy-sub="${i}"]`);
-      if (subEl) {
-        const subVal = stepIdx === 0
-          ? (upd[i].guild + upd[i].dragons + upd[i].endAbilities)
-          : stepIdx === 2
-            ? (upd[i].eggs + upd[i].cached + upd[i].tucked)
-            : (upd[i].coins + upd[i].remResPts);
-        subEl.textContent = `+${subVal}`;
-      }
+      const runEl = bodyEl.querySelector(`[data-wy-run="${i}"]`);
+      if (runEl) runEl.textContent = `Total ${upd[i].total} pts`;
       const resEl = bodyEl.querySelector(`[data-wy-respts="${i}"]`);
-      if (resEl) resEl.textContent = `+${upd[i].remResPts} pts`;
+      if (resEl) resEl.textContent = `+${upd[i].remResPts} pts (÷4)`;
     });
   });
 }
 
 // -------------------------------------------------------------------------
-// MARCADOR EN VIVO: TERRAFORMING MARS v9.0 (5 PESTAÑAS FIJAS · PODIO OSCURO)
+// MARCADOR EN VIVO: TERRAFORMING MARS v9.1 (CLARO Y AIREADO · 1 FILA POR JUGADOR)
 // -------------------------------------------------------------------------
-const TFM_STEPS = [
-  { id: 'tr',         label: 'VT',      sub: 'Valor de Terraformación final en el borde' },
-  { id: 'milestones', label: 'Hitos',   sub: 'Hasta 3 hitos reclamados (+5 pts c/u)' },
-  { id: 'awards',     label: 'Premios', sub: 'Recompensas financiadas (1.º +5 · 2.º +2)' },
-  { id: 'mars',       label: 'Marte',   sub: 'Vegetaciones, ciudades y cartas PV' },
-  { id: 'summary',    label: 'Final',   sub: 'Clasificación y desempate por M€' },
+const TFM_GROUPS = [
+  { id: 'tr',         label: 'VT',      subs: [{ id: 'tr', label: 'VT', hint: 'Posición final en el borde del tablero' }] },
+  { id: 'milestones', label: 'Hitos',   subs: [{ id: 'ms', label: 'Hitos', hint: 'Hasta 3 hitos reclamados en la partida (+5 pts c/u)' }] },
+  {
+    id: 'awards',
+    label: 'Premios',
+    subs: [
+      { id: 'a0', label: 'Rec. 1', aIdx: 0 },
+      { id: 'a1', label: 'Rec. 2', aIdx: 1 },
+      { id: 'a2', label: 'Rec. 3', aIdx: 2 },
+    ],
+  },
+  {
+    id: 'mars',
+    label: 'Marte',
+    subs: [
+      { id: 'greeneries', label: 'Vegetación', hint: '1 pt por cada loseta de vegetación propia',          key: 'greeneries', dot: '#16A34A', allowNeg: false },
+      { id: 'cities',     label: 'Ciudades',   hint: '1 pt por cada vegetación adyacente a tus ciudades',  key: 'cities',     dot: '#64748B', allowNeg: false },
+      { id: 'cards',      label: 'Cartas PV',  hint: 'Suma de PV en cartas jugadas (admite negativos)',    key: 'cards',      dot: '#2563EB', allowNeg: true },
+    ],
+  },
+  { id: 'summary', label: 'Final', subs: [{ id: 'final', label: 'Resumen' }] },
 ];
 
 function computeTfmSharedPoints(state) {
@@ -2943,7 +2949,7 @@ function openTfmScorer() {
   if (!tfmState || !Array.isArray(tfmState.players) || tfmState.players.length !== names.length) {
     tfmState = {
       stepIdx: 0,
-      awardTabIdx: 0,
+      subIdx: 0,
       tiebreakOpen: false,
       milestoneOwners: [-1, -1, -1],
       awards: [
@@ -2964,8 +2970,9 @@ function openTfmScorer() {
       })),
     };
   } else {
-    tfmState.stepIdx = Math.max(0, Math.min(TFM_STEPS.length - 1, Number(tfmState.stepIdx) || 0));
-    tfmState.awardTabIdx = Math.max(0, Math.min(2, Number(tfmState.awardTabIdx) || 0));
+    tfmState.stepIdx = Math.max(0, Math.min(TFM_GROUPS.length - 1, Number(tfmState.stepIdx) || 0));
+    const maxSub = TFM_GROUPS[tfmState.stepIdx].subs.length - 1;
+    tfmState.subIdx = Math.max(0, Math.min(maxSub, Number(tfmState.subIdx) || 0));
     if (!Array.isArray(tfmState.milestoneOwners) || tfmState.milestoneOwners.length !== 3) {
       tfmState.milestoneOwners = [-1, -1, -1];
       let slot = 0;
@@ -3042,9 +3049,13 @@ function applyTfmToDraft() {
 }
 
 function renderTfmModal(restoreY = null) {
-  const stepIdx = Math.max(0, Math.min(TFM_STEPS.length - 1, Number(tfmState.stepIdx) || 0));
+  const stepIdx = Math.max(0, Math.min(TFM_GROUPS.length - 1, Number(tfmState.stepIdx) || 0));
   tfmState.stepIdx = stepIdx;
-  const stepMeta = TFM_STEPS[stepIdx];
+  const group = TFM_GROUPS[stepIdx];
+  const subIdx = Math.max(0, Math.min(group.subs.length - 1, Number(tfmState.subIdx) || 0));
+  tfmState.subIdx = subIdx;
+  const sub = group.subs[subIdx];
+
   const players = tfmState.players;
   const isTwoPlayers = players.length <= 2;
   const { calcs, perAward } = calcTfmAll(tfmState);
@@ -3059,13 +3070,13 @@ function renderTfmModal(restoreY = null) {
   ];
 
   const dockHtml = `
-    <div class="calc-sticky-dock space-y-2">
+    <div class="calc-sticky-dock space-y-2.5">
       ${renderWizLiveBoardHtml(players, liveTotals, 'data-tm="reset-all"')}
-      <div class="wiz-dark-tabs is-5" role="tablist">
-        ${TFM_STEPS.map((st, idx) => `
+      <div class="wiz-tabs-bar is-5" role="tablist">
+        ${TFM_GROUPS.map((gr, idx) => `
           <button type="button" data-tm="step-tab" data-idx="${idx}" role="tab" aria-selected="${idx === stepIdx ? 'true' : 'false'}"
-            class="btn-tap wiz-dark-tab ${idx === stepIdx ? 'is-active' : ''} ${stepDone[idx] ? 'is-done' : ''}">
-            <span>${esc(st.label)}</span>
+            class="btn-tap wiz-tab-btn ${idx === stepIdx ? 'is-active' : ''} ${stepDone[idx] ? 'is-done' : ''}">
+            <span>${esc(gr.label)}</span>
           </button>
         `).join('')}
       </div>
@@ -3075,22 +3086,23 @@ function renderTfmModal(restoreY = null) {
   let contentHtml = '';
 
   if (stepIdx === 0) {
+    // Paso 1: VT (1 tarjeta amplia por jugador)
     contentHtml = `
-      <div class="space-y-2.5 anim-in">
+      <div class="space-y-3 anim-in">
         ${players.map((p, i) => {
           const corp = draft.players[i]?.tag || '';
           return `
-            <div class="wiz-p-card" style="--p-col:${getPlayerColor(p.name)};">
-              <div class="wiz-p-head">
-                <div class="flex items-center gap-2 min-w-0">
-                  ${renderPlayerAvatarHtml(p.name, 'w-6 h-6 text-[9px]')}
-                  <span class="font-display text-[13.5px] font-bold text-ink dark:text-white truncate">${esc(p.name)}</span>
-                  ${corp ? `<span class="font-mono-num px-1.5 py-0.5 rounded bg-black/[0.05] dark:bg-white/10 text-[9.5px] font-semibold text-inkMuted dark:text-white/60 truncate">${esc(corp)}</span>` : ''}
+            <div class="wiz-card" style="--p-col:${getPlayerColor(p.name)};">
+              <div class="wiz-card-head">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  ${renderPlayerAvatarHtml(p.name, 'w-7 h-7 text-[10px]')}
+                  <span class="font-display text-[14.5px] font-bold text-ink dark:text-white truncate">${esc(p.name)}</span>
+                  ${corp ? `<span class="font-mono-num px-1.5 py-0.5 rounded bg-black/[0.05] dark:bg-white/10 text-[10px] font-semibold text-inkMuted dark:text-white/60 truncate">${esc(corp)}</span>` : ''}
                 </div>
-                <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/50">VT</span>
+                <span class="font-mono-num text-[11px] font-semibold text-inkMuted dark:text-white/50" data-tm-run="${i}">Total ${calcs[i].total}</span>
               </div>
-              <div class="p-3 pt-2.5">
-                <div class="flex items-center gap-1.5">
+              <div class="p-3.5 pt-3">
+                <div class="flex items-center gap-2">
                   <button type="button" data-tm="bump" data-idx="${i}" data-key="tr" data-delta="-5" class="btn-tap wiz-v9-quick is-neg">−5</button>
                   <button type="button" data-tm="bump" data-idx="${i}" data-key="tr" data-delta="-1" class="btn-tap wiz-v9-btn is-lg">−</button>
                   <input type="number" inputmode="numeric" data-tm-in="tr" data-idx="${i}" value="${p.tr}" placeholder="20"
@@ -3105,20 +3117,21 @@ function renderTfmModal(restoreY = null) {
       </div>
     `;
   } else if (stepIdx === 1) {
+    // Paso 2: Hitos (3 tarjetas amplias)
     contentHtml = `
-      <div class="space-y-2.5 anim-in">
+      <div class="space-y-3 anim-in">
         ${[0, 1, 2].map((slotIdx) => {
           const owner = tfmState.milestoneOwners[slotIdx];
-          const railCol = owner >= 0 ? getPlayerColor(players[owner].name) : '#94A3B8';
+          const railCol = owner >= 0 ? getPlayerColor(players[owner].name) : '#CBD5E1';
           return `
-            <div class="wiz-p-card" style="--p-col:${railCol};">
-              <div class="wiz-p-head">
-                <span class="font-mono-num text-[10.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/55">Hito ${slotIdx + 1}</span>
-                <span class="font-mono-num text-[10.5px] font-bold ${owner >= 0 ? 'text-emeraldBrand dark:text-emerald-400' : 'text-inkMuted/60 dark:text-white/35'}">
+            <div class="wiz-card" style="--p-col:${railCol};">
+              <div class="wiz-card-head">
+                <span class="font-mono-num text-[11px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/55">Hito ${slotIdx + 1}</span>
+                <span class="font-mono-num text-[11px] font-bold ${owner >= 0 ? 'text-emeraldBrand dark:text-emerald-400' : 'text-inkMuted/65 dark:text-white/35'}">
                   ${owner >= 0 ? `${esc(players[owner].name)} · +5 pts` : 'Disponible · +5 pts'}
                 </span>
               </div>
-              <div class="p-3 pt-2.5 flex flex-wrap gap-1.5">
+              <div class="p-3.5 pt-3 flex flex-wrap gap-2">
                 ${players.map((p, pIdx) => {
                   const isSel = owner === pIdx;
                   const pCol = getPlayerColor(p.name);
@@ -3126,7 +3139,7 @@ function renderTfmModal(restoreY = null) {
                     <button type="button" data-tm="set-milestone" data-slot="${slotIdx}" data-owner="${pIdx}"
                       class="btn-tap wiz-owner-chip ${isSel ? 'is-selected' : ''}"
                       style="${isSel ? `--own-col:${pCol};` : ''}">
-                      ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[8.5px] ring-1 ring-white/25')}
+                      ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
                       <span>${esc(p.name)}</span>
                       ${isSel ? `<span class="text-[10px] opacity-85">✓</span>` : ''}
                     </button>
@@ -3139,7 +3152,8 @@ function renderTfmModal(restoreY = null) {
       </div>
     `;
   } else if (stepIdx === 2) {
-    const aTab = tfmState.awardTabIdx;
+    // Paso 3: Premios / Recompensas (Rec. 1 | Rec. 2 | Rec. 3 + 1 tarjeta amplia por jugador)
+    const aTab = sub.aIdx;
     const ranks = tfmState.awards[aTab] || [];
     const firstCount = ranks.filter((r) => r === 1).length;
     const secondBlocked = isTwoPlayers || firstCount >= 2;
@@ -3148,15 +3162,15 @@ function renderTfmModal(restoreY = null) {
       : (firstCount >= 2 ? 'Empate en 1.º (+5 c/u) · sin 2.º' : '1.º (+5 pts) · 2.º (+2 pts)');
 
     contentHtml = `
-      <div class="space-y-2.5 anim-in">
+      <div class="space-y-3.5 anim-in">
         <div class="wiz-seg-card">
           <div class="wiz-seg-bar is-3">
-            ${[0, 1, 2].map((aIdx) => {
-              const hasAny = (tfmState.awards[aIdx] || []).some((r) => r > 0);
+            ${group.subs.map((s, sIdx) => {
+              const hasAny = (tfmState.awards[s.aIdx] || []).some((r) => r > 0);
               return `
-                <button type="button" data-tm="award-tab" data-val="${aIdx}"
-                  class="btn-tap wiz-seg-btn font-mono-num ${aTab === aIdx ? 'is-active' : ''} ${hasAny ? 'is-filled' : ''}" style="--seg-col:#C2410C;">
-                  <span>Rec. ${aIdx + 1}</span>
+                <button type="button" data-tm="sub-tab" data-val="${sIdx}"
+                  class="btn-tap wiz-seg-btn font-mono-num ${subIdx === sIdx ? 'is-active' : ''} ${hasAny ? 'is-filled' : ''}" style="--seg-col:#C2410C;">
+                  <span>${s.label}</span>
                 </button>
               `;
             }).join('')}
@@ -3167,19 +3181,19 @@ function renderTfmModal(restoreY = null) {
           </div>
         </div>
 
-        <div class="space-y-2">
+        <div class="space-y-3">
           ${players.map((p, i) => {
             const curRank = ranks[i] || 0;
             const awardPtsNow = perAward[aTab][i] || 0;
             return `
-              <div class="wiz-p-card" style="--p-col:${getPlayerColor(p.name)};">
-                <div class="wiz-p-single">
-                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                    ${renderPlayerAvatarHtml(p.name, 'w-8 h-8 text-[10px]')}
+              <div class="wiz-card" style="--p-col:${getPlayerColor(p.name)};">
+                <div class="wiz-card-row">
+                  <div class="flex items-center gap-3 min-w-0 flex-1">
+                    ${renderPlayerAvatarHtml(p.name, 'w-9 h-9 text-[11px]')}
                     <div class="min-w-0">
-                      <div class="font-display text-[14px] font-bold text-ink dark:text-white truncate leading-tight">${esc(p.name)}</div>
-                      <div class="font-mono-num text-[10.5px] text-inkMuted dark:text-white/55 mt-0.5">
-                        Total: <strong class="text-ink dark:text-white">${calcs[i].awardsPts}</strong>${awardPtsNow > 0 ? ` <span class="text-emeraldBrand dark:text-emerald-400">(+${awardPtsNow})</span>` : ''}
+                      <div class="font-display text-[15px] font-bold text-ink dark:text-white truncate leading-tight">${esc(p.name)}</div>
+                      <div class="font-mono-num text-[11px] text-inkMuted dark:text-white/55 mt-0.5">
+                        Total <strong class="text-ink dark:text-white">${calcs[i].awardsPts}</strong>${awardPtsNow > 0 ? ` <span class="text-emeraldBrand dark:text-emerald-400">(+${awardPtsNow})</span>` : ''}
                       </div>
                     </div>
                   </div>
@@ -3201,67 +3215,74 @@ function renderTfmModal(restoreY = null) {
       </div>
     `;
   } else if (stepIdx === 3) {
+    // Paso 4: Marte (Vegetación | Ciudades | Cartas PV — 1 sola categoría visible a la vez!)
     contentHtml = `
-      <div class="space-y-2.5 anim-in">
-        ${players.map((p, i) => {
-          const subTot = calcs[i].boardPts + calcs[i].cards;
-          return `
-            <div class="wiz-p-card" style="--p-col:${getPlayerColor(p.name)};">
-              <div class="wiz-p-head">
-                <div class="flex items-center gap-2 min-w-0">
-                  ${renderPlayerAvatarHtml(p.name, 'w-6 h-6 text-[9px]')}
-                  <span class="font-display text-[13.5px] font-bold text-ink dark:text-white truncate">${esc(p.name)}</span>
+      <div class="space-y-3.5 anim-in">
+        <div class="wiz-seg-card">
+          <div class="wiz-seg-bar is-3">
+            ${group.subs.map((s, sIdx) => {
+              const hasAny = players.some((p) => (Number(p[s.key]) || 0) !== 0);
+              return `
+                <button type="button" data-tm="sub-tab" data-val="${sIdx}"
+                  class="btn-tap wiz-seg-btn ${subIdx === sIdx ? 'is-active' : ''} ${hasAny ? 'is-filled' : ''}" style="--seg-col:#C2410C;">
+                  <span>${esc(s.label)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+          <div class="wiz-seg-meta">
+            <span class="flex items-center gap-1.5 min-w-0 truncate">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${sub.dot};"></span>
+              <span class="truncate">${esc(sub.hint)}</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          ${players.map((p, i) => sub.allowNeg ? `
+            <div class="wiz-card" style="--p-col:${getPlayerColor(p.name)};">
+              <div class="wiz-card-head">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  ${renderPlayerAvatarHtml(p.name, 'w-7 h-7 text-[10px]')}
+                  <span class="font-display text-[14.5px] font-bold text-ink dark:text-white truncate">${esc(p.name)}</span>
                 </div>
-                <span class="font-mono-num text-[11px] font-bold ${subTot > 0 ? 'text-ink dark:text-white' : (subTot < 0 ? 'text-coralBrand' : 'text-inkMuted dark:text-white/45')}" data-tm-sub="${i}">${subTot >= 0 ? `+${subTot}` : subTot}</span>
+                <span class="font-mono-num text-[11px] font-semibold text-inkMuted dark:text-white/50" data-tm-run="${i}">Total ${calcs[i].total}</span>
               </div>
-              <div class="wiz-p-fields">
-                <div class="wiz-field-row">
-                  <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <span class="w-2 h-2 rounded-full shrink-0" style="background:#16A34A;"></span>
-                    <span class="text-[12.5px] font-semibold text-ink dark:text-white/88 truncate">Vegetación</span>
-                  </div>
-                  <div class="wiz-stepper-v9 shrink-0">
-                    <button type="button" data-tm="bump" data-idx="${i}" data-key="greeneries" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
-                    <input type="number" inputmode="numeric" data-tm-in="greeneries" data-idx="${i}" value="${p.greeneries || ''}" placeholder="0"
-                      class="wiz-v9-input is-inline tabular-nums" />
-                    <button type="button" data-tm="bump" data-idx="${i}" data-key="greeneries" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
-                  </div>
-                </div>
-
-                <div class="wiz-field-row">
-                  <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <span class="w-2 h-2 rounded-full shrink-0" style="background:#64748B;"></span>
-                    <span class="text-[12.5px] font-semibold text-ink dark:text-white/88 truncate">Ciudades</span>
-                  </div>
-                  <div class="wiz-stepper-v9 shrink-0">
-                    <button type="button" data-tm="bump" data-idx="${i}" data-key="cities" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
-                    <input type="number" inputmode="numeric" data-tm-in="cities" data-idx="${i}" value="${p.cities || ''}" placeholder="0"
-                      class="wiz-v9-input is-inline tabular-nums" />
-                    <button type="button" data-tm="bump" data-idx="${i}" data-key="cities" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
-                  </div>
-                </div>
-
-                <div class="wiz-field-row">
-                  <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <span class="w-2 h-2 rounded-full shrink-0" style="background:#2563EB;"></span>
-                    <span class="text-[12.5px] font-semibold text-ink dark:text-white/88 truncate">Cartas PV</span>
-                  </div>
-                  <div class="wiz-num-v9 shrink-0">
-                    <button type="button" data-tm="bump" data-idx="${i}" data-key="cards" data-delta="-5" class="btn-tap wiz-v9-quick is-neg">−5</button>
-                    <button type="button" data-tm="bump" data-idx="${i}" data-key="cards" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
-                    <input type="number" inputmode="text" data-tm-in="cards" data-idx="${i}" value="${p.cards}" placeholder="0"
-                      class="wiz-v9-input tabular-nums ${p.cards < 0 ? 'is-neg-val' : ''}" />
-                    <button type="button" data-tm="bump" data-idx="${i}" data-key="cards" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
-                    <button type="button" data-tm="bump" data-idx="${i}" data-key="cards" data-delta="5" class="btn-tap wiz-v9-quick" style="--q-col:#2563EB;">+5</button>
-                  </div>
+              <div class="p-3.5 pt-3">
+                <div class="flex items-center gap-2">
+                  <button type="button" data-tm="bump" data-idx="${i}" data-key="${sub.key}" data-delta="-5" class="btn-tap wiz-v9-quick is-neg">−5</button>
+                  <button type="button" data-tm="bump" data-idx="${i}" data-key="${sub.key}" data-delta="-1" class="btn-tap wiz-v9-btn is-lg">−</button>
+                  <input type="number" inputmode="text" data-tm-in="${sub.key}" data-idx="${i}" value="${p[sub.key]}" placeholder="0"
+                    class="wiz-v9-input is-hero flex-1 tabular-nums ${p[sub.key] < 0 ? 'is-neg-val' : ''}" />
+                  <button type="button" data-tm="bump" data-idx="${i}" data-key="${sub.key}" data-delta="1" class="btn-tap wiz-v9-btn is-lg">+</button>
+                  <button type="button" data-tm="bump" data-idx="${i}" data-key="${sub.key}" data-delta="5" class="btn-tap wiz-v9-quick" style="--q-col:${sub.dot};">+5</button>
                 </div>
               </div>
             </div>
-          `;
-        }).join('')}
+          ` : `
+            <div class="wiz-card" style="--p-col:${getPlayerColor(p.name)};">
+              <div class="wiz-card-row">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                  ${renderPlayerAvatarHtml(p.name, 'w-9 h-9 text-[11px]')}
+                  <div class="min-w-0">
+                    <div class="font-display text-[15px] font-bold text-ink dark:text-white truncate leading-tight">${esc(p.name)}</div>
+                    <div class="font-mono-num text-[11px] text-inkMuted dark:text-white/50 mt-0.5" data-tm-run="${i}">Total ${calcs[i].total} pts</div>
+                  </div>
+                </div>
+                <div class="wiz-stepper-v9 shrink-0">
+                  <button type="button" data-tm="bump" data-idx="${i}" data-key="${sub.key}" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
+                  <input type="number" inputmode="numeric" data-tm-in="${sub.key}" data-idx="${i}" value="${p[sub.key] || ''}" placeholder="0"
+                    class="wiz-v9-input is-inline tabular-nums" />
+                  <button type="button" data-tm="bump" data-idx="${i}" data-key="${sub.key}" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
       </div>
     `;
   } else {
+    // Paso 5: Final — Clasificación editorial clara + Desempate por M€
     const maxScore = Math.max(...calcs.map((c) => c.total));
     const tiedTop = calcs.map((c, i) => (c.total === maxScore ? i : -1)).filter((i) => i >= 0);
     const hasTopTie = tiedTop.length > 1 && maxScore > 0;
@@ -3275,35 +3296,35 @@ function renderTfmModal(restoreY = null) {
     })).sort((a, b) => (b.calc.total - a.calc.total) || (b.calc.mc - a.calc.mc));
 
     contentHtml = `
-      <div class="space-y-2.5 anim-in">
-        <div class="wiz-podium-dark" style="--pod-accent:#C2410C;">
-          <div class="wiz-podium-head">
-            <span class="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.12em] text-amber-300">Clasificación Final · Marte</span>
-            <span class="font-mono-num text-[9.5px] font-semibold uppercase tracking-wider text-white/45">Puntos</span>
+      <div class="space-y-3 anim-in">
+        <div class="wiz-board-card">
+          <div class="wiz-board-head">
+            <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.11em] text-inkMuted dark:text-white/55">Clasificación Final · Marte</span>
+            <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">Puntos</span>
           </div>
-          <div class="wiz-podium-list">
+          <div class="wiz-board-list">
             ${ranked.map((row, pos) => {
               const isWin = hasTopTie
                 ? (row.calc.total === maxScore && row.calc.mc === maxMcTop)
                 : (row.calc.total === maxScore && maxScore > 0);
               const c = row.calc;
               return `
-                <div class="wiz-podium-row ${isWin ? 'is-leader' : ''}">
-                  <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <span class="wiz-podium-rank">
+                <div class="wiz-board-row ${isWin ? 'is-leader' : ''}">
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <span class="wiz-board-rank">
                       ${isWin
-                        ? `<span class="star-glyph text-[13px] text-amber-400 leading-none">★</span>`
-                        : `<span class="font-mono-num text-[10.5px] font-bold text-white/45">#${pos + 1}</span>`}
+                        ? `<span class="star-glyph text-[14px] text-amber-500 leading-none">★</span>`
+                        : `<span class="font-mono-num text-[11px] font-bold text-inkMuted/70 dark:text-white/45">#${pos + 1}</span>`}
                     </span>
-                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getPlayerColorOnDark(row.name)};"></span>
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getPlayerColor(row.name)};"></span>
                     <div class="min-w-0 flex-1">
-                      <div class="font-display text-[13.5px] ${isWin ? 'font-extrabold text-white' : 'font-bold text-white/85'} truncate leading-tight">${esc(row.name)}</div>
-                      <div class="font-mono-num text-[9.5px] text-white/48 mt-0.5 truncate">
+                      <div class="font-display text-[14.5px] ${isWin ? 'font-extrabold text-ink dark:text-white' : 'font-bold text-ink/85 dark:text-white/85'} truncate leading-tight">${esc(row.name)}</div>
+                      <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50 mt-0.5 truncate">
                         VT:${c.tr} · H/R:${c.milestonesPts + c.awardsPts} · Tab:${c.boardPts} · Car:${c.cards}
                       </div>
                     </div>
                   </div>
-                  <span class="wiz-podium-total tabular-nums ${isWin ? 'is-leader' : ''}">${c.total}</span>
+                  <span class="wiz-board-total tabular-nums ${isWin ? 'is-leader' : ''}">${c.total}</span>
                 </div>
               `;
             }).join('')}
@@ -3311,16 +3332,16 @@ function renderTfmModal(restoreY = null) {
         </div>
 
         ${showTieBlock ? `
-          <div class="wiz-p-card ${hasTopTie ? 'is-tie-card' : ''}" style="--p-col:#D97706;">
-            <div class="wiz-p-head">
+          <div class="wiz-card ${hasTopTie ? 'is-tie-card' : ''}" style="--p-col:#D97706;">
+            <div class="wiz-card-head">
               <div>
                 <div class="font-display text-xs font-bold text-ink dark:text-white">${hasTopTie ? 'Empate en cabeza · M€ sobrantes' : 'M€ sobrantes (desempate)'}</div>
-                <div class="font-mono-num text-[9.5px] text-inkMuted dark:text-white/50">No suma puntos · desempata quien tenga más M€</div>
+                <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50">No suma puntos · desempata quien tenga más M€</div>
               </div>
             </div>
-            <div class="wiz-p-fields">
+            <div class="wiz-card-list">
               ${players.map((p, i) => `
-                <div class="wiz-field-row">
+                <div class="wiz-card-subrow">
                   <span class="text-xs font-bold text-ink dark:text-white truncate flex-1">${esc(p.name)}</span>
                   <div class="wiz-num-v9 shrink-0">
                     <button type="button" data-tm="bump" data-idx="${i}" data-key="mc" data-delta="-5" class="btn-tap wiz-v9-btn">−5</button>
@@ -3341,14 +3362,15 @@ function renderTfmModal(restoreY = null) {
     `;
   }
 
-  const isLast = stepIdx === TFM_STEPS.length - 1;
+  const isFirst = stepIdx === 0 && subIdx === 0;
+  const isLast = stepIdx === TFM_GROUPS.length - 1;
+  const nextLabel = getNextLinearLabel(stepIdx, subIdx, TFM_GROUPS);
   const actions = [
     {
-      label: stepIdx === 0 ? 'Cerrar' : '← Anterior',
-      keepOpen: stepIdx > 0,
+      label: isFirst ? 'Cerrar' : '← Anterior',
+      keepOpen: !isFirst,
       onClick: () => {
-        if (stepIdx > 0) {
-          tfmState.stepIdx = stepIdx - 1;
+        if (!isFirst && advanceLinearWizard(tfmState, TFM_GROUPS, -1)) {
           tapHaptic(5);
           renderTfmModal(0);
         }
@@ -3361,14 +3383,15 @@ function renderTfmModal(restoreY = null) {
           onClick: () => applyTfmToDraft(),
         }
       : {
-          label: `Siguiente: ${TFM_STEPS[stepIdx + 1].label} →`,
+          label: `Siguiente: ${nextLabel} →`,
           className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white',
           style: 'background:#C2410C;',
           keepOpen: true,
           onClick: () => {
-            tfmState.stepIdx = stepIdx + 1;
-            tapHaptic(6);
-            renderTfmModal(0);
+            if (advanceLinearWizard(tfmState, TFM_GROUPS, 1)) {
+              tapHaptic(6);
+              renderTfmModal(0);
+            }
           },
         },
   ];
@@ -3378,13 +3401,11 @@ function renderTfmModal(restoreY = null) {
     resetScroll: restoreY === 0,
     syncActions: true,
     title: 'Terraforming Mars',
-    subtitle: stepMeta.sub,
+    subtitle: stepIdx === 4 ? 'Resumen final y desempate' : (group.subs.length > 1 ? `${group.label} · ${sub.label}` : sub.hint),
     bodyHtml: `<div>${dockHtml}${contentHtml}</div>`,
     actions,
     onSwipeStep: (delta) => {
-      const next = Math.max(0, Math.min(TFM_STEPS.length - 1, tfmState.stepIdx + delta));
-      if (next !== tfmState.stepIdx) {
-        tfmState.stepIdx = next;
+      if (advanceLinearWizard(tfmState, TFM_GROUPS, delta)) {
         tapHaptic(6);
         renderTfmModal(0);
       }
@@ -3399,6 +3420,10 @@ function renderTfmModal(restoreY = null) {
     const act = el.dataset.tm;
     if (act === 'step-tab') {
       tfmState.stepIdx = Number(el.dataset.idx) || 0;
+      tfmState.subIdx = 0;
+      renderTfmModal(0);
+    } else if (act === 'sub-tab') {
+      tfmState.subIdx = Number(el.dataset.val) || 0;
       renderTfmModal(0);
     } else if (act === 'bump') {
       const i = Number(el.dataset.idx);
@@ -3412,13 +3437,10 @@ function renderTfmModal(restoreY = null) {
       const owner = Number(el.dataset.owner);
       tfmState.milestoneOwners[slot] = tfmState.milestoneOwners[slot] === owner ? -1 : owner;
       renderTfmModal();
-    } else if (act === 'award-tab') {
-      tfmState.awardTabIdx = Number(el.dataset.val) || 0;
-      renderTfmModal();
     } else if (act === 'set-award') {
       const i = Number(el.dataset.idx);
       const rk = Number(el.dataset.rank) || 0;
-      const aTab = tfmState.awardTabIdx;
+      const aTab = TFM_GROUPS[2].subs[tfmState.subIdx].aIdx;
       tfmState.awards[aTab][i] = tfmState.awards[aTab][i] === rk ? 0 : rk;
       renderTfmModal();
     } else if (act === 'toggle-tiebreak') {
@@ -3441,11 +3463,8 @@ function renderTfmModal(restoreY = null) {
       }
       const { calcs: upd } = calcTfmAll(tfmState);
       syncWizLiveBoardDom(upd.map((c) => c.total));
-      const subEl = bodyEl.querySelector(`[data-tm-sub="${i}"]`);
-      if (subEl) {
-        const subVal = upd[i].boardPts + upd[i].cards;
-        subEl.textContent = subVal >= 0 ? `+${subVal}` : `${subVal}`;
-      }
+      const runEl = bodyEl.querySelector(`[data-tm-run="${i}"]`);
+      if (runEl) runEl.textContent = `Total ${upd[i].total}${stepIdx === 0 || (stepIdx === 3 && sub.allowNeg) ? '' : ' pts'}`;
     });
   });
 }
