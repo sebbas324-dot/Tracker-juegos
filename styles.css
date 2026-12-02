@@ -10431,3 +10431,78 @@ html.dark .streak-avatar-badge {
   width: 8.5px;
   height: 8.5px;
 }
+
+
+/* =========================================================================
+   LUDOTECA v9.3 — PODIO SIMÉTRICO (DELTA CENTRADO + BROCHE DE RACHA EN BORDE)
+   ========================================================================= */
+.ranking-podium-grid.has-streak-brooch {
+  margin-bottom: 0.45rem;
+}
+
+.podium-slot {
+  overflow: visible;
+}
+.podium-slot.has-brooch {
+  padding-bottom: 0.92rem;
+}
+.podium-slot.is-first.has-brooch {
+  padding-bottom: 0.96rem;
+}
+
+.podium-delta.is-stacked {
+  padding: 0.1rem 0.42rem;
+  font-size: 9.5px;
+  line-height: 1.1;
+}
+
+.podium-streak-brooch {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%, 50%);
+  z-index: 20;
+  height: 19px;
+  min-width: 34px;
+  padding: 0 7px 0 6px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+  background-color: #0C100F;
+  border: 1px solid rgba(252, 211, 77, 0.50);
+  font-family: var(--font-mono) !important;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #FDE68A;
+  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+.podium-streak-brooch.is-first {
+  border-color: rgba(252, 211, 77, 0.56);
+  color: #FDE68A;
+}
+.podium-streak-brooch.is-second {
+  border-color: rgba(203, 213, 225, 0.36);
+  color: #E2E8F0;
+}
+.podium-streak-brooch.is-third {
+  border-color: rgba(217, 119, 6, 0.44);
+  color: #FDBA74;
+}
+.podium-streak-brooch.is-hot {
+  border-color: rgba(251, 146, 60, 0.68);
+  color: #FDBA74;
+  box-shadow: 0 2px 10px -2px rgba(234, 88, 12, 0.45);
+}
+.podium-streak-brooch .podium-brooch-flame {
+  width: 9.5px;
+  height: 9.5px;
+  color: #F97316;
+}
+.podium-streak-brooch.is-hot .podium-brooch-flame {
+  color: #FB7185;
+}

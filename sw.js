@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v9.2 (Podio y Rachas Refinados)
-const CACHE_NAME = 'ludoteca-static-v9.2';
+// Ludoteca — Service Worker Offline v9.3 (Podio Simétrico)
+const CACHE_NAME = 'ludoteca-static-v9.3';
 const PRECACHE_URLS = [
   './',
   './index.html',
