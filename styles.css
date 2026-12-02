@@ -10641,3 +10641,76 @@ html.dark .vs-hairline-btn:hover {
   background-color: rgba(255, 255, 255, 0.035);
 }
 
+
+
+/* =========================================================================
+   LUDOTECA v9.6 — PALMARÉS LIMPIO Y TERRITORIOS DEL DUELO EN 2 COLUMNAS
+   ========================================================================= */
+.palmares-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.palmares-eyebrow-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.52rem;
+  border-radius: 7px;
+  background: rgba(251, 191, 36, 0.18);
+  border: 1px solid rgba(252, 211, 77, 0.34);
+  font-family: var(--font-mono) !important;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #FDE68A;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+.palmares-game-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  max-width: 100%;
+  padding: 0.18rem 0.52rem;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: var(--font-display) !important;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.90);
+  line-height: 1.25;
+}
+
+.vs-territory-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+.vs-territory-cell {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  padding: 0.55rem 0.62rem;
+  border-radius: 14px;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.08);
+  box-shadow: 0 2px 6px -4px rgba(15, 23, 28, 0.06);
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.vs-territory-cell:hover {
+  background-color: #F7F9FB;
+  border-color: rgba(15, 23, 28, 0.14);
+}
+html.dark .vs-territory-cell {
+  background-color: #141B1A;
+  border-color: rgba(255, 255, 255, 0.085);
+  box-shadow: none;
+}
+html.dark .vs-territory-cell:hover {
+  background-color: #1A2322;
+  border-color: rgba(255, 255, 255, 0.15);
+}

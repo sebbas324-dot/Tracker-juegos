@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v9.5';
+const APP_VERSION = 'v9.6';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL

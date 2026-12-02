@@ -840,6 +840,7 @@ function bindGlobalEvents() {
         uiState.vsWaveFocusId = '';
         uiState.trophyHallSlide = 0;
         uiState.badgesVsFilter = 'all';
+        uiState.ratingChartSelectedIdx = -1;
         uiState.badgesVsFilter = 'all';
         uiState.ptsCardGameIdx = 0;
         uiState.ptsCardDir = '';
@@ -965,6 +966,7 @@ function bindGlobalEvents() {
       }
       case 'set-ranking-season': {
         uiState.rankingSeasonId = el.dataset.val || 'all';
+        uiState.ratingChartSelectedIdx = -1;
         ensureStatsAndRun('renderStatsTab');
         break;
       }
@@ -974,7 +976,16 @@ function bindGlobalEvents() {
       }
       case 'toggle-reset-preview': {
         uiState.rankingResetPreviewOpen = !uiState.rankingResetPreviewOpen;
-        ensureStatsAndRun('renderStatsTab');
+        const panel = document.getElementById('ranking-reset-preview-panel');
+        const chev = document.getElementById('ranking-reset-preview-chevron');
+        if (panel) {
+          panel.classList.toggle('hidden', !uiState.rankingResetPreviewOpen);
+          el.setAttribute('aria-expanded', uiState.rankingResetPreviewOpen ? 'true' : 'false');
+          if (chev) chev.style.transform = `rotate(${uiState.rankingResetPreviewOpen ? '180deg' : '0deg'})`;
+          try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+        } else {
+          ensureStatsAndRun('renderStatsTab');
+        }
         break;
       }
       case 'open-player-rating-detail': {

@@ -1876,22 +1876,22 @@ function openVsDuelDetailModal() {
         <span class="font-mono-num text-[10px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/55">Territorios del duelo</span>
         <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">${territories.length} ${territories.length === 1 ? 'juego' : 'juegos'}</span>
       </div>
-      <div class="card-pro rounded-[18px] overflow-hidden vs-hairline-list">
+      <div class="vs-territory-grid">
         ${territories.map((t) => {
           const dec = Math.max(1, t.wA + t.wB);
           const pA = Math.round((t.wA / dec) * 100);
           const pB = 100 - pA;
           return `
             <button type="button" data-vs-modal-game="${esc(t.game.id)}"
-              class="btn-tap vs-hairline-btn w-full text-left px-3.5 py-2.5">
-              <div class="flex items-center justify-between gap-2 mb-1.5">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="w-5 h-5 rounded-md flex items-center justify-center text-white shrink-0" style="background:${t.game.color};">
-                    ${gameIconSvg(t.game.icon, 'w-3 h-3')}
+              class="btn-tap vs-territory-cell" title="Filtrar duelo en ${esc(t.game.name)}">
+              <div class="flex items-center justify-between gap-1.5 mb-1.5">
+                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                  <span class="w-4 h-4 rounded-md flex items-center justify-center text-white shrink-0" style="background:${t.game.color};">
+                    ${gameIconSvg(t.game.icon, 'w-2.5 h-2.5')}
                   </span>
-                  <span class="text-xs font-bold text-ink dark:text-white truncate">${esc(getCompactGameName(t.game))}</span>
+                  <span class="text-[11px] font-bold text-ink dark:text-white truncate">${esc(getCompactGameName(t.game))}</span>
                 </div>
-                <div class="flex items-center gap-1.5 font-mono-num text-xs font-extrabold shrink-0 tabular-nums">
+                <div class="flex items-center gap-0.5 font-mono-num text-[10.5px] font-extrabold shrink-0 tabular-nums">
                   <span style="color:${colA};">${t.wA}</span>
                   <span class="vs-sep-light">–</span>
                   <span style="color:${colB};">${t.wB}</span>
@@ -4420,43 +4420,43 @@ function renderStatsTab() {
     `);
 
     // Bloque compacto de Previsión de Soft Reset (en Temporada Activa) o acceso a Palmarés (en Histórico)
-    const seasonExtraCardHtml = isSeasonalView && activeSeasonObj.isCurrent && activeSeasonObj.nextSeasonPreview.length > 0
-      ? `
-        <div class="card-pro rounded-[22px] p-3.5 sm:p-4 anim-in">
-          <button type="button" data-action="toggle-reset-preview"
-            class="btn-tap w-full flex items-center justify-between gap-2 text-left">
-            <div class="min-w-0">
-              <div class="text-xs font-extrabold text-ink dark:text-white flex items-center gap-1.5">
-                <span>Proyección de Soft Reset → ${esc(activeSeasonObj.nextSeason.label)}</span>
+    const buildResetPreviewCardHtml = (previewList) => `
+      <div class="card-pro rounded-[22px] p-3.5 sm:p-4 anim-in">
+        <button type="button" data-action="toggle-reset-preview" aria-expanded="${uiState.rankingResetPreviewOpen ? 'true' : 'false'}"
+          class="btn-tap w-full flex items-center justify-between gap-2 text-left">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-ink dark:text-white flex items-center gap-1.5">
+              <span>Proyección de Soft Reset → ${esc(activeSeasonObj.nextSeason.label)}</span>
+            </div>
+            <div class="text-[10.5px] text-inkMuted dark:text-white/55 mt-0.5 tabular-nums">
+              Cierra el ${esc(formatDisplayDate(activeSeasonObj.endIso))} (en ${activeSeasonObj.daysRemaining} ${activeSeasonObj.daysRemaining === 1 ? 'día' : 'días'}) · 50 % hacia 5.0
+            </div>
+          </div>
+          <svg id="ranking-reset-preview-chevron" class="w-4 h-4 text-inkMuted dark:text-white/55 shrink-0 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${uiState.rankingResetPreviewOpen ? '180deg' : '0deg'});">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+        <div id="ranking-reset-preview-panel" class="${uiState.rankingResetPreviewOpen ? '' : 'hidden'} mt-3 pt-3 border-t border-black/[0.06] dark:border-white/[0.08] space-y-1.5 anim-in">
+          ${previewList.map((item) => `
+            <div class="reset-preview-row">
+              <div class="flex items-center gap-2 min-w-0">
+                ${renderPlayerAvatarHtml(item.name, 'w-6 h-6 text-[9px]')}
+                <span class="text-xs font-bold text-ink dark:text-white truncate">${esc(item.name)}</span>
               </div>
-              <div class="text-[10.5px] text-inkMuted dark:text-white/55 mt-0.5 tabular-nums">
-                Cierra el ${esc(formatDisplayDate(activeSeasonObj.endIso))} (en ${activeSeasonObj.daysRemaining} ${activeSeasonObj.daysRemaining === 1 ? 'día' : 'días'}) · 50 % hacia 5.0
+              <div class="flex items-center gap-1.5 shrink-0 tabular-nums text-xs">
+                <span class="font-semibold text-inkMuted dark:text-white/55">${item.currentNote}</span>
+                <span class="text-[10px] text-inkMuted/60">→</span>
+                <span class="font-extrabold text-emeraldBrand dark:text-emerald-300">${item.nextStartNote}</span>
+                <span class="text-[10px] font-bold text-inkMuted/70 dark:text-white/45">(${item.deltaOnReset > 0 ? `+${item.deltaOnReset}` : item.deltaOnReset})</span>
               </div>
             </div>
-            <svg class="w-4 h-4 text-inkMuted dark:text-white/55 shrink-0 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${uiState.rankingResetPreviewOpen ? '180deg' : '0deg'});">
-              <path d="m6 9 6 6 6-6"/>
-            </svg>
-          </button>
-          ${uiState.rankingResetPreviewOpen ? `
-            <div class="mt-3 pt-3 border-t border-black/[0.06] dark:border-white/[0.08] space-y-1.5 anim-in">
-              ${activeSeasonObj.nextSeasonPreview.slice(0, 8).map((item) => `
-                <div class="reset-preview-row">
-                  <div class="flex items-center gap-2 min-w-0">
-                    ${renderPlayerAvatarHtml(item.name, 'w-6 h-6 text-[9px]')}
-                    <span class="text-xs font-bold text-ink dark:text-white truncate">${esc(item.name)}</span>
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0 tabular-nums text-xs">
-                    <span class="font-semibold text-inkMuted dark:text-white/55">${item.currentNote}</span>
-                    <span class="text-[10px] text-inkMuted/60">→</span>
-                    <span class="font-extrabold text-emeraldBrand dark:text-emerald-300">${item.nextStartNote}</span>
-                    <span class="text-[10px] font-bold text-inkMuted/70 dark:text-white/45">(${item.deltaOnReset > 0 ? `+${item.deltaOnReset}` : item.deltaOnReset})</span>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          ` : ''}
+          `).join('')}
         </div>
-      `
+      </div>
+    `;
+
+    const seasonExtraCardHtml = isSeasonalView && activeSeasonObj.isCurrent && activeSeasonObj.nextSeasonPreview.length > 0
+      ? buildResetPreviewCardHtml(activeSeasonObj.nextSeasonPreview.slice(0, 8))
       : (!isSeasonalView && seasonsEngine.closedSeasons.length > 0 ? `
         <button type="button" data-action="open-seasons-palmares"
           class="btn-tap card-pro rounded-[22px] p-3.5 sm:p-4 w-full text-left flex items-center justify-between gap-3 hover:border-amber-500/45 anim-in">
@@ -4679,18 +4679,62 @@ function renderStatsTab() {
           </div>
         `;
 
+        // Evolución EXCLUSIVA de enfrentamientos directos entre A y B (sin partidas con terceros sin el rival)
+        const duelOnlyMatches = sharedScopeMatches.map((m) => ({
+          ...m,
+          players: (m.players || []).filter((p) => {
+            const pk = normName(p.name);
+            return pk === pCtx.keyA || pk === pCtx.keyB;
+          }),
+        })).filter((m) => m.players.length >= 2);
+
+        const vsDuelRating = duelOnlyMatches.length > 0
+          ? computeRatingSystem(duelOnlyMatches, { includeTimeline: true, includeByMatch: true })
+          : null;
+
+        if (vsDuelRating && uiState.ratingChartSelectedIdx > vsDuelRating.timeline.length) {
+          uiState.ratingChartSelectedIdx = -1;
+        }
+
+        const vsEvolutionCardHtml = vsDuelRating && vsDuelRating.timeline.length >= 1 ? `
+          <div class="card-pro pts-editorial-card rounded-[24px] p-4 sm:p-5 anim-in space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">
+                  ${isSeasonalView ? `Evolución del Duelo · ${esc(activeSeasonObj.label)}` : 'Evolución del Duelo'}
+                </h3>
+                <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">
+                  Solo enfrentamientos directos (${duelOnlyMatches.length} ${duelOnlyMatches.length === 1 ? 'partida' : 'partidas'}) · toca un jugador
+                </p>
+              </div>
+              <span class="px-2 py-0.5 rounded-lg bg-amber-500/12 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold tabular-nums shrink-0">VS</span>
+            </div>
+            <div id="rating-evo-svg-slot"></div>
+          </div>
+        ` : '';
+
+        const vsSeasonExtraHtml = isSeasonalView && activeSeasonObj.isCurrent && activeSeasonObj.nextSeasonPreview.length > 0
+          ? (() => {
+              const pairPreview = activeSeasonObj.nextSeasonPreview.filter((it) => it.key === pCtx.keyA || it.key === pCtx.keyB);
+              return pairPreview.length > 0 ? buildResetPreviewCardHtml(pairPreview) : '';
+            })()
+          : '';
+
         container.innerHTML = `
           ${topControlsHtml}
           <div class="space-y-4 ${subTabAnimCls}">
             ${seasonBarHtml}
             ${vsRankingHeroHtml}
             ${vsRankingRowsHtml}
+            ${vsSeasonExtraHtml}
             ${vsEloBreakdownHtml}
-            ${evolutionCardHtml}
+            ${vsEvolutionCardHtml}
           </div>
         `;
         requestAnimationFrame(syncSegmentedControls);
-        mountRankingChart(viewRating, highlightKeys, { onlyHighlighted: true });
+        if (vsDuelRating && vsDuelRating.timeline.length >= 1) {
+          mountRankingChart(vsDuelRating, highlightKeys, { onlyHighlighted: true, allowSingleStep: true });
+        }
         return;
       }
     }

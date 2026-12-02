@@ -1283,11 +1283,16 @@ function openSeasonsPalmaresModal(filterGameId = 'all') {
 
   const heroHtml = `
     <div class="trophy-hall-hero cover-sheen rounded-[22px] p-4 text-white">
-      <div class="flex items-center justify-between gap-2 relative z-10">
-        <div class="min-w-0">
-          <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/35 text-[9.5px] font-extrabold uppercase tracking-wider text-amber-200">
-            <span>Palmarés trimestral</span>
-            ${gameScopeObj ? `<span>· ${esc(gameScopeObj.name)}</span>` : ''}
+      <div class="flex items-start justify-between gap-2.5 relative z-10">
+        <div class="min-w-0 flex-1">
+          <div class="palmares-badge-row">
+            <span class="palmares-eyebrow-pill">Palmarés trimestral</span>
+            ${gameScopeObj ? `
+              <span class="palmares-game-pill">
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${gameScopeObj.color};"></span>
+                <span class="truncate">${esc(getCompactGameName(gameScopeObj))}</span>
+              </span>
+            ` : ''}
           </div>
           <div class="font-display text-base font-extrabold leading-snug mt-2">
             ${closedSeasons.length > 0
@@ -1520,7 +1525,8 @@ function buildRatingSvgSpline(pts) {
 }
 
 function renderRatingEvolutionSvgHtml(ratingData, highlightedKeys = null, opts = {}) {
-  if (!ratingData || !Array.isArray(ratingData.timeline) || ratingData.timeline.length < 2) return '';
+  const minSteps = opts && opts.allowSingleStep ? 1 : 2;
+  if (!ratingData || !Array.isArray(ratingData.timeline) || ratingData.timeline.length < minSteps) return '';
   const isDark = document.documentElement.classList.contains('dark');
   const totalSteps = ratingData.timeline.length;
 
@@ -1763,7 +1769,8 @@ function renderRatingEvolutionSvgHtml(ratingData, highlightedKeys = null, opts =
 
 function mountRankingChart(ratingData, highlightedKeys = null, opts = {}) {
   const slot = document.getElementById('rating-evo-svg-slot');
-  if (!slot || !ratingData || ratingData.timeline.length < 2) return;
+  const minSteps = opts && opts.allowSingleStep ? 1 : 2;
+  if (!slot || !ratingData || !Array.isArray(ratingData.timeline) || ratingData.timeline.length < minSteps) return;
   _latestRatingChartCtx = { ratingData, highlightedKeys, opts };
   slot.innerHTML = renderRatingEvolutionSvgHtml(ratingData, highlightedKeys, opts);
 

@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v9.5 (Pulido Modo VS)
-const CACHE_NAME = 'ludoteca-static-v9.5';
+  return `// Ludoteca — Service Worker Offline v9.6 (Duelo Directo y Pulido)
+const CACHE_NAME = 'ludoteca-static-v9.6';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1227,6 +1227,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v9.6',
+    date: 'Dic 2026',
+    headline: 'Gráfica VS solo de duelos directos, Territorios en 2 columnas, Palmarés limpio y Soft Reset instantáneo',
+    items: [
+      { tag: 'Mejora', cls: 'is-fix', title: 'Evolución del Duelo exclusiva de enfrentamientos directos', desc: 'En Ranking VS la gráfica calcula únicamente las partidas donde coincidieron ambos jugadores (sin mezclar partidas jugadas contra terceros), funcionando incluso con 1 cruce.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Territorios del duelo en 2 columnas y Palmarés sin deformación', desc: 'Los juegos de Territorios del duelo pasan a cuadrícula compacta de 2 columnas dentro de la Radiografía, y el encabezado de Palmarés por juego separa la etiqueta del trimestre y el chip del juego sin partirse.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Acordeón instantáneo para Proyección de Soft Reset', desc: 'Desplegar la previsión del próximo trimestre alterna directamente en pantalla sin reconstruir la pestaña ni perder el scroll, disponible también en modo VS.' },
+    ],
+  },
   {
     version: 'v9.5',
     date: 'Dic 2026',
