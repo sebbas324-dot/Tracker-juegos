@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v9.1 (Calculadoras Luminosas)
-const CACHE_NAME = 'ludoteca-static-v9.1';
+  return `// Ludoteca — Service Worker Offline v9.2 (Podio y Rachas Refinados)
+const CACHE_NAME = 'ludoteca-static-v9.2';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1227,6 +1227,15 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v9.2',
+    date: 'Dic 2026',
+    headline: 'Podio con variación de nota (+0.1 / =), burbuja de racha en avatar y nueva llama',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Variación de nota en el Podio y "=" gris unificado', desc: 'El Podio muestra ahora la variación de nota (+0.1, -0.2, =) sin repetir los puntos de la lista inferior, unificando también el "=" neutro gris en la placa de perfil/VS cuando no cambia la décima.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Burbuja de racha anclada al avatar + nueva silueta de llama', desc: 'La racha pasa a una micro-burbuja en la esquina superior derecha del avatar tanto en el Podio (centrando de nuevo la corona #1) como en Clasificación por Nota (recuperando la etiqueta de rango junto al nombre), con un icono de llama sólido y limpio.' },
+    ],
+  },
   {
     version: 'v9.1',
     date: 'Dic 2026',

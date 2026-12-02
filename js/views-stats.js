@@ -3596,27 +3596,28 @@ function renderStatsTab() {
           : 'ring-2 ring-amber-600/60';
       const tier = getRatingTierInfo(pl.points);
       const shownDelta = isSeasonalView ? pl.seasonDelta : pl.lastDelta;
-      const dCls = shownDelta > 0 ? 'is-pos' : shownDelta < 0 ? 'is-neg' : 'is-flat';
-      const dTxt = !isSeasonalView && pl.lastHitCap && pl.lastDelta === 0
-        ? '+0'
-        : (shownDelta > 0 ? `+${shownDelta}` : `${shownDelta}`);
+      const noteDelta = getRatingNoteDeltaInfo(pl.points, shownDelta);
+      const showStreak = pl.currentStreak >= 2 && !(isSeasonalView && activeSeasonObj.isClosed);
+      const podiumDeltaTitle = isSeasonalView
+        ? `Balance de temporada (${shownDelta > 0 ? `+${shownDelta}` : shownDelta} pts)`
+        : `Variación de nota (${formatRatingDelta(pl.lastDelta, pl.lastHitCap)} pts)`;
       return `
         <button type="button" data-action="open-player-rating-detail" data-key="${esc(pl.key)}" data-season-id="${esc(activeSeasonId)}"
           class="podium-slot btn-tap ${slotCls} ${isFocused ? 'is-vs-focus' : ''}">
-          <div class="flex items-center justify-center gap-1 mb-1">
+          <div class="flex items-center justify-center mb-1">
             ${isFirst
               ? `<span class="podium-crown-halo">${gameIconSvg('crown', 'w-3 h-3')}</span>`
               : `<span class="podium-medal is-${pl.rank}">#${pl.rank}</span>`}
-            ${pl.currentStreak >= 2 && !(isSeasonalView && activeSeasonObj.isClosed) ? renderStreakPillHtml(pl.currentStreak, { onDark: true }) : ''}
           </div>
           <span class="podium-avatar-glow" style="--glow-col:${getPlayerColor(pl.name)};">
             ${renderPlayerAvatarHtml(pl.name, `${isFirst ? 'w-11 h-11 text-xs' : 'w-9 h-9 text-[11px]'} ${ringCls} relative z-10`)}
+            ${showStreak ? renderAvatarStreakBadgeHtml(pl.currentStreak, { surface: 'dark' }) : ''}
           </span>
           <div class="font-display text-xs sm:text-sm font-extrabold text-white truncate max-w-full mt-1.5 leading-tight">${esc(pl.name)}</div>
           <div class="text-[9.5px] font-bold leading-none mt-0.5" style="color:${tier.color};">${esc(tier.label)}</div>
           <div class="flex items-center justify-center gap-1 mt-1.5">
             <span class="font-display ${isFirst ? 'text-2xl' : 'text-xl'} font-extrabold ${isFirst ? 'text-amber-300' : 'text-white'} tabular-nums leading-none">${pl.note}</span>
-            <span class="podium-delta ${dCls}" title="${isSeasonalView ? 'Balance de temporada' : 'Última partida'}">${dTxt}</span>
+            <span class="podium-delta ${noteDelta.cls}" title="${podiumDeltaTitle}">${noteDelta.txt}</span>
           </div>
           <div class="text-[9.5px] font-semibold text-white/55 tabular-nums mt-1">${pl.wins}V/${pl.ratedPlays}P · ${pl.winRate}%</div>
         </button>
@@ -3676,11 +3677,11 @@ function renderStatsTab() {
             <div class="flex items-center gap-3 min-w-0">
               <span class="podium-avatar-glow" style="--glow-col:${getPlayerColor(leader.name)};">
                 ${renderPlayerAvatarHtml(leader.name, 'w-12 h-12 text-sm ring-2 ring-amber-400/60 relative z-10')}
+                ${!(isSeasonalView && activeSeasonObj.isClosed) ? renderAvatarStreakBadgeHtml(leader.currentStreak, { surface: 'dark' }) : ''}
               </span>
               <div class="min-w-0">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-amber-200 flex items-center gap-1.5">
                   <span>${isSeasonalView && activeSeasonObj.isClosed ? 'Campeón de temporada' : '#1 Líder actual'}</span>
-                  ${renderStreakPillHtml(leader.currentStreak, { onDark: true })}
                 </div>
                 <div class="font-display text-lg font-extrabold leading-tight truncate mt-0.5">${esc(leader.name)}</div>
                 <div class="text-[11px] text-white/70 mt-0.5 truncate tabular-nums">
@@ -3737,11 +3738,10 @@ function renderStatsTab() {
       const playerCol = getPlayerColor(pl.name);
       const playerTitles = !isSeasonalView ? (seasonsEngine.palmares.byPlayerKey[pl.key]?.titles || 0) : 0;
 
+      const showRowStreak = pl.currentStreak >= 2 && !(isSeasonalView && activeSeasonObj.isClosed);
       const primaryBadgeHtml = pl.isCalibrating
         ? `<span class="px-1.5 py-0.5 rounded-md bg-black/[0.06] dark:bg-white/10 text-[9.5px] font-bold text-inkMuted dark:text-white/55 tabular-nums shrink-0">${pl.ratedPlays}/3P</span>`
-        : (pl.currentStreak >= 2 && !(isSeasonalView && activeSeasonObj.isClosed)
-            ? renderStreakPillHtml(pl.currentStreak)
-            : `<span class="tier-pill ${tier.cls}">${esc(tier.label)}</span>`);
+        : `<span class="tier-pill ${tier.cls}">${esc(tier.label)}</span>`;
 
       const sublineTxt = isSeasonalView
         ? `${pl.wins}V/${pl.ratedPlays}P · Inicio ${pl.startNote} (${pl.seasonDelta > 0 ? `+${pl.seasonDelta}` : pl.seasonDelta} temp.)`
@@ -3762,7 +3762,10 @@ function renderStatsTab() {
                       ? 'bg-gradient-to-br from-amber-600 to-amber-800 text-amber-50'
                       : 'bg-black/[0.06] dark:bg-white/10 text-inkMuted dark:text-white/65'
               }">${pl.rank ? `#${pl.rank}` : '—'}</span>
-              ${renderPlayerAvatarHtml(pl.name, 'w-8 h-8 text-[11px]')}
+              <span class="avatar-badge-anchor shrink-0">
+                ${renderPlayerAvatarHtml(pl.name, 'w-8 h-8 text-[11px]')}
+                ${showRowStreak ? renderAvatarStreakBadgeHtml(pl.currentStreak, { surface: 'light', compact: true }) : ''}
+              </span>
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 min-w-0">
                   <span class="text-sm font-extrabold text-ink dark:text-white truncate">${esc(pl.name)}</span>
@@ -4643,12 +4646,7 @@ function renderStatsTab() {
           </div>
 
           ${rSt ? (() => {
-            const prevPts = rSt.points - (Number(rSt.lastDelta) || 0);
-            const prevNoteNum = Number(formatRatingNote(prevPts));
-            const curNoteNum = Number(rSt.note);
-            const noteDiff = Number((curNoteNum - prevNoteNum).toFixed(1));
-            const dCls = noteDiff > 0 ? 'is-pos' : noteDiff < 0 ? 'is-neg' : 'is-unchanged';
-            const dTxt = noteDiff > 0 ? `+${noteDiff.toFixed(1)}` : noteDiff < 0 ? `${noteDiff.toFixed(1)}` : '-';
+            const { cls: dCls, txt: dTxt } = getRatingNoteDeltaInfo(rSt.points, rSt.lastDelta);
             return `
               <button type="button" data-action="open-player-rating-detail" data-key="${esc(rSt.key)}"
                 class="hero-stat-plaque is-gold btn-tap" title="Ver radiografía del rating (${rSt.points} pts · último: ${formatRatingDelta(rSt.lastDelta, rSt.lastHitCap)} pts)">

@@ -50,7 +50,7 @@ function getGameWeightInfo(g) {
 }
 
 function flameIconSvg(cls = 'w-3 h-3') {
-  return `<svg class="${cls} shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.6 2.2c.4 2.5-.6 4.4-2.1 5.8-1.3 1.2-2.2 2.4-2.2 4.1 0 1.4.8 2.6 2.1 3.1-.5-.8-.6-1.8-.1-2.7.5-.9 1.4-1.5 2-2.5.4 1.5 1.5 2.4 2 3.7.4 1 .2 2.1-.5 2.9 1.7-.7 3-2.5 3-4.7 0-2.6-1.4-4.7-2.6-6.2-.5-.7-1.1-2-1.6-3.5Zm-.6 19.6a6.8 6.8 0 0 1-6.8-6.8c0-3 1.5-5.3 3.4-7.1 1.6-1.5 2.9-3.1 3.2-5.7.1-.5.8-.7 1.1-.3 1.4 1.8 2.5 3.1 3.7 4.7 1.4 1.8 2.2 4 2.2 6.4 0 4.9-3 8.8-6.8 8.8Z"/></svg>`;
+  return `<svg class="${cls} shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.2 22c-4.5 0-7.7-3.2-7.7-7.6 0-2.7 1.2-5.1 3-7 .3-.3.8-.1.8.3 0 1 .4 1.9 1.1 2.5.4-3 2.1-5.8 4.8-8.3.3-.3.9-.1.9.4 0 2.1 1 3.9 2.3 5.5 1.4 1.8 2.4 3.9 2.4 6.6 0 4.4-3.2 7.6-7.6 7.6Z"/></svg>`;
 }
 
 function renderStreakPillHtml(streak, { onDark = false } = {}) {
@@ -60,9 +60,33 @@ function renderStreakPillHtml(streak, { onDark = false } = {}) {
   return `<span class="streak-pill ${hotCls}" title="Racha activa: ${n} victorias seguidas">${flameIconSvg('w-3 h-3')}<span>${n}</span></span>`;
 }
 
+function renderAvatarStreakBadgeHtml(streak, { surface = 'light', compact = false } = {}) {
+  const n = Number(streak) || 0;
+  if (n < 2) return '';
+  const cls = [
+    'streak-avatar-badge',
+    surface === 'dark' ? 'is-on-dark' : '',
+    compact ? 'is-compact' : '',
+    n >= 4 ? 'is-hot' : '',
+  ].filter(Boolean).join(' ');
+  const icoCls = compact ? 'w-2.5 h-2.5' : 'w-2.5 h-2.5';
+  return `<span class="${cls}" title="Racha activa: ${n} victorias seguidas">${flameIconSvg(icoCls)}<span>${n}</span></span>`;
+}
+
 function formatRatingNote(points) {
   const clamped = Math.max(0, Math.min(1000, Number(points) || 0));
   return (clamped / 100).toFixed(1);
+}
+
+function getRatingNoteDeltaInfo(currentPoints, deltaPoints) {
+  const curPts = Number(currentPoints) || 0;
+  const prevPts = curPts - (Number(deltaPoints) || 0);
+  const curNoteNum = Number(formatRatingNote(curPts));
+  const prevNoteNum = Number(formatRatingNote(prevPts));
+  const diff = Number((curNoteNum - prevNoteNum).toFixed(1));
+  const cls = diff > 0 ? 'is-pos' : diff < 0 ? 'is-neg' : 'is-flat';
+  const txt = diff > 0 ? `+${diff.toFixed(1)}` : diff < 0 ? `${diff.toFixed(1)}` : '=';
+  return { diff, cls, txt };
 }
 
 function formatRatingDelta(delta, hitCap = false) {
