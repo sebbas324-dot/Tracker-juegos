@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v9.1 (Calculadoras Luminosas)
-const CACHE_NAME = 'ludoteca-static-v9.1';
+// Ludoteca — Service Worker Offline v9.0 (Instrumento de Mesa)
+const CACHE_NAME = 'ludoteca-static-v9.0';
 const PRECACHE_URLS = [
   './',
   './index.html',
