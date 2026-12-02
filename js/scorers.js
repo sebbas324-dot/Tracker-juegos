@@ -7,7 +7,75 @@ function tapHaptic(ms = 6) {
   try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
 }
 
-function openCalcModal({ kind, title, subtitle, bodyHtml, actions, resetScroll = false }) {
+function renderModalActionsBar(actions = []) {
+  const actionsEl = document.getElementById('modal-actions');
+  if (!actionsEl) return;
+  actionsEl.innerHTML = '';
+  if (!Array.isArray(actions) || actions.length === 0) {
+    actionsEl.classList.add('hidden');
+    return;
+  }
+  actionsEl.classList.remove('hidden');
+  actions.forEach((act) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = act.label;
+    if (act.disabled) btn.disabled = true;
+    btn.className = act.className || 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/15 text-ink dark:text-white';
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      if (!act.keepOpen) closeModal();
+      if (typeof act.onClick === 'function') act.onClick();
+    });
+    actionsEl.appendChild(btn);
+  });
+}
+
+function attachCalcSwipe(onStepDelta) {
+  const paneEl = document.querySelector('#modal-body .calc-scroll-pane');
+  if (!paneEl) return;
+  paneEl._wizSwipeCb = typeof onStepDelta === 'function' ? onStepDelta : null;
+  if (paneEl.dataset.wizSwipeBound === '1') return;
+  paneEl.dataset.wizSwipeBound = '1';
+
+  let sx = 0, sy = 0, dx = 0, axis = '', active = false;
+  paneEl.addEventListener('touchstart', (e) => {
+    if (!paneEl._wizSwipeCb || !e.touches || e.touches.length !== 1) return;
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea') return;
+    if (e.target.closest && e.target.closest('.wiz-step-strip, .scroll-strip-cards, .no-swipe')) return;
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+    dx = 0; axis = ''; active = true;
+  }, { passive: true });
+
+  paneEl.addEventListener('touchmove', (e) => {
+    if (!active || !e.touches || e.touches.length !== 1) return;
+    const mx = e.touches[0].clientX - sx;
+    const my = e.touches[0].clientY - sy;
+    if (!axis) {
+      if (Math.abs(mx) < 14 && Math.abs(my) < 14) return;
+      if (Math.abs(mx) > Math.abs(my) * 1.45) axis = 'x';
+      else { axis = 'y'; active = false; return; }
+    }
+    if (axis === 'x') {
+      if (e.cancelable) e.preventDefault();
+      dx = mx;
+    }
+  }, { passive: false });
+
+  const end = () => {
+    if (!active) return;
+    active = false;
+    if (axis === 'x' && Math.abs(dx) >= 54 && typeof paneEl._wizSwipeCb === 'function') {
+      paneEl._wizSwipeCb(dx < 0 ? 1 : -1);
+    }
+  };
+  paneEl.addEventListener('touchend', end, { passive: true });
+  paneEl.addEventListener('touchcancel', end, { passive: true });
+}
+
+function openCalcModal({ kind, title, subtitle, bodyHtml, actions, resetScroll = false, syncActions = false, onSwipeStep = null }) {
   const tmp = document.createElement('div');
   tmp.innerHTML = bodyHtml;
   const root = tmp.firstElementChild || tmp;
@@ -35,16 +103,36 @@ function openCalcModal({ kind, title, subtitle, bodyHtml, actions, resetScroll =
     const dockEl = existingShell.querySelector('.calc-dock-fixed');
     const paneEl = existingShell.querySelector('.calc-scroll-pane');
     const prevScrollTop = resetScroll ? 0 : (paneEl ? paneEl.scrollTop : 0);
-    const prevStrip = dockEl ? dockEl.querySelector('.scroll-strip-cards') : null;
+    const prevStrip = dockEl ? dockEl.querySelector('.scroll-strip-cards, .wiz-step-strip') : null;
     const prevLeft = prevStrip ? prevStrip.scrollLeft : 0;
 
+    if (subtitle !== undefined) {
+      const subEl = document.getElementById('modal-subtitle');
+      if (subEl) {
+        subEl.textContent = subtitle || '';
+        subEl.classList.toggle('hidden', !subtitle);
+      }
+    }
     if (dockEl) dockEl.innerHTML = dockHtml;
     if (paneEl) {
       paneEl.innerHTML = paneHtml;
       paneEl.scrollTop = prevScrollTop;
     }
-    const newStrip = dockEl ? dockEl.querySelector('.scroll-strip-cards') : null;
+    const newStrip = dockEl ? dockEl.querySelector('.scroll-strip-cards, .wiz-step-strip') : null;
     if (newStrip && prevLeft > 0) newStrip.scrollLeft = prevLeft;
+    if (newStrip && newStrip.classList.contains('wiz-step-strip')) {
+      const actChip = newStrip.querySelector('.wiz-step-pill.is-active');
+      if (actChip) {
+        const sR = newStrip.getBoundingClientRect();
+        const cR = actChip.getBoundingClientRect();
+        if (cR.left < sR.left + 4) newStrip.scrollBy({ left: cR.left - sR.left - 8, behavior: 'smooth' });
+        else if (cR.right > sR.right - 4) newStrip.scrollBy({ left: cR.right - sR.right + 8, behavior: 'smooth' });
+      }
+    }
+    if (syncActions && Array.isArray(actions)) {
+      renderModalActionsBar(actions);
+    }
+    attachCalcSwipe(onSwipeStep);
     return;
   }
 
@@ -61,6 +149,7 @@ function openCalcModal({ kind, title, subtitle, bodyHtml, actions, resetScroll =
     bodyHtml: shellHtml,
     actions,
   });
+  attachCalcSwipe(onSwipeStep);
 }
 
 // =========================================================================
@@ -883,19 +972,62 @@ function renderSushiModal(restoreY = null) {
 }
 
 // -------------------------------------------------------------------------
-// MARCADOR EN VIVO: SKULL KING (10 RONDAS, APUESTAS, BAZAS Y BONOS)
+// MARCADOR EN VIVO: SKULL KING v8.8 (MAZO 1–13 · 3 PASOS: APUESTAS · BAZAS · TABLA)
 // -------------------------------------------------------------------------
+function makeEmptySkRound() {
+  return { bid: 0, won: 0, skPirates: 0, mermaidSk: 0, extraBonus: 0, bonus: 0, active: false };
+}
+
+function normalizeSkRound(rd) {
+  const base = makeEmptySkRound();
+  if (!rd || typeof rd !== 'object') return base;
+  base.bid = Math.max(0, Number(rd.bid) || 0);
+  base.won = Math.max(0, Number(rd.won) || 0);
+  base.active = Boolean(rd.active);
+  base.skPirates = Math.max(0, Number(rd.skPirates) || 0);
+  base.mermaidSk = rd.mermaidSk ? 1 : 0;
+  if (rd.extraBonus !== undefined) {
+    base.extraBonus = Number(rd.extraBonus) || 0;
+    base.bonus = base.skPirates * 30 + base.mermaidSk * 50 + base.extraBonus;
+  } else {
+    const legBonus = Math.max(0, Number(rd.bonus) || 0);
+    base.extraBonus = legBonus;
+    base.bonus = legBonus;
+  }
+  return base;
+}
+
+function getSkullKingEntryBonus(entry) {
+  if (!entry) return 0;
+  return Math.max(0, (Number(entry.skPirates) || 0) * 30 + (entry.mermaidSk ? 50 : 0) + (Number(entry.extraBonus) || 0));
+}
+
 function openSkullKingScorer() {
   if (!skullKingState) hydrateCalculatorFromDraft('skullking');
   const names = draft.players.map((p, i) => p.name.trim() || `Jugador ${i + 1}`);
-  const makeEmptyRounds = () => Array.from({ length: 10 }, () => ({ bid: 0, won: 0, bonus: 0, active: false }));
-  if (!skullKingState || skullKingState.players.length !== names.length) {
+  if (!skullKingState || !Array.isArray(skullKingState.players) || skullKingState.players.length !== names.length) {
     skullKingState = {
       roundIdx: 0,
-      players: names.map((name) => ({ name, rounds: makeEmptyRounds() })),
+      phase: 'bids', // 'bids' | 'tricks' | 'standings'
+      roundsMenuOpen: false,
+      openBonusIdx: -1,
+      players: names.map((name) => ({
+        name,
+        rounds: Array.from({ length: 10 }, makeEmptySkRound),
+      })),
     };
   } else {
-    skullKingState.players.forEach((p, i) => { p.name = names[i]; });
+    if (!['bids', 'tricks', 'standings'].includes(skullKingState.phase)) skullKingState.phase = 'bids';
+    skullKingState.roundsMenuOpen = false;
+    skullKingState.openBonusIdx = -1;
+    skullKingState.players.forEach((p, i) => {
+      p.name = names[i];
+      if (!Array.isArray(p.rounds) || p.rounds.length !== 10) {
+        p.rounds = Array.from({ length: 10 }, makeEmptySkRound);
+      } else {
+        p.rounds = p.rounds.map(normalizeSkRound);
+      }
+    });
   }
   renderSkullKingModal(0);
 }
@@ -904,160 +1036,410 @@ function calcSkullKingRoundPoints(roundNumber, entry) {
   if (!entry || !entry.active) return 0;
   const bid = Number(entry.bid) || 0;
   const won = Number(entry.won) || 0;
-  const bonus = Number(entry.bonus) || 0;
+  const bonus = getSkullKingEntryBonus(entry);
   if (bid === 0) {
     return won === 0 ? (10 * roundNumber + bonus) : (-10 * roundNumber);
   }
   return bid === won ? (20 * bid + bonus) : (-10 * Math.abs(bid - won));
 }
 
-function calcSkullKingTotals() {
-  return skullKingState.players.map((p) =>
-    p.rounds.reduce((sum, entry, idx) => sum + calcSkullKingRoundPoints(idx + 1, entry), 0)
-  );
+function calcSkullKingTotals(upToRoundIdx = 9) {
+  const maxR = Math.min(9, Math.max(0, Number(upToRoundIdx)));
+  return skullKingState.players.map((p) => {
+    let sum = 0;
+    for (let i = 0; i <= maxR; i++) {
+      sum += calcSkullKingRoundPoints(i + 1, p.rounds[i]);
+    }
+    return sum;
+  });
+}
+
+function applySkullKingToDraft() {
+  draft.calcSnapshot = { kind: 'skullking', state: JSON.parse(JSON.stringify(skullKingState)) };
+  const fin = calcSkullKingTotals(9);
+  fin.forEach((tot, idx) => {
+    if (draft.players[idx]) draft.players[idx].score = String(tot);
+  });
+  draft.manualWinnerOverride = false;
+  syncAutoWinners();
+  saveDraftLocal();
+  renderLogTab();
+  showToast('Totales de Skull King pasados al registro', 'success');
 }
 
 function renderSkullKingModal(restoreY = null) {
-  const rIdx = skullKingState.roundIdx;
+  const rIdx = Math.max(0, Math.min(9, Number(skullKingState.roundIdx) || 0));
+  skullKingState.roundIdx = rIdx;
   const rNum = rIdx + 1;
-  const totals = calcSkullKingTotals();
-  const tricksSum = skullKingState.players.reduce((s, p) => s + (p.rounds[rIdx].active ? p.rounds[rIdx].won : 0), 0);
-  const anyActiveInRound = skullKingState.players.some((p) => p.rounds[rIdx].active);
+  const phase = skullKingState.phase || 'bids';
+  const prevTotals = rIdx > 0 ? calcSkullKingTotals(rIdx - 1) : skullKingState.players.map(() => 0);
+  const cumTotals = calcSkullKingTotals(rIdx);
+  const allTotals = calcSkullKingTotals(9);
+  const bidsSum = skullKingState.players.reduce((s, p) => s + (Number(p.rounds[rIdx].bid) || 0), 0);
+  const tricksSum = skullKingState.players.reduce((s, p) => s + (Number(p.rounds[rIdx].won) || 0), 0);
+  const tricksMatch = tricksSum === rNum;
+  const tricksOver = tricksSum > rNum;
 
-  const roundPills = Array.from({ length: 10 }, (_, idx) => {
-    const done = skullKingState.players.some((p) => p.rounds[idx].active);
-    const current = idx === rIdx;
-    return `
-      <button type="button" data-sk="round" data-val="${idx}"
-        class="btn-tap h-8 rounded-xl text-[11px] font-extrabold tabular-nums border relative ${
-          current
-            ? 'bg-[#1E293B] text-white border-[#1E293B] shadow-xs'
-            : done
-              ? 'bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 border-emeraldBrand/30'
-              : 'bg-white dark:bg-surfaceDarkAlt text-inkMuted dark:text-white/60 border-[#E2DACE] dark:border-white/12'
-        }">R${idx + 1}</button>
-    `;
-  }).join('');
+  const roundJumpHtml = skullKingState.roundsMenuOpen ? `
+    <div class="sk-round-grid anim-in">
+      ${Array.from({ length: 10 }, (_, idx) => {
+        const done = skullKingState.players.some((p) => p.rounds[idx].active);
+        const cur = idx === rIdx;
+        return `
+          <button type="button" data-sk="round" data-val="${idx}"
+            class="btn-tap sk-round-chip font-mono-num ${cur ? 'is-current' : (done ? 'is-done' : '')}">
+            R${idx + 1}
+          </button>
+        `;
+      }).join('')}
+    </div>
+  ` : '';
 
-  const playerCards = skullKingState.players.map((p, pIdx) => {
-    const rd = p.rounds[rIdx];
-    const rPts = calcSkullKingRoundPoints(rNum, rd);
-    const exact = rd.active && rd.bid === rd.won;
-    const missed = rd.active && rd.bid !== rd.won;
+  const phaseTabsHtml = `
+    <div class="sk-phase-bar" role="tablist">
+      ${[
+        { id: 'bids', label: '1. Apuestas' },
+        { id: 'tricks', label: '2. Bazas' },
+        { id: 'standings', label: '3. Tabla' },
+      ].map((t) => `
+        <button type="button" data-sk="phase" data-val="${t.id}" role="tab" aria-selected="${phase === t.id ? 'true' : 'false'}"
+          class="btn-tap sk-phase-btn ${phase === t.id ? 'is-active' : ''}">
+          ${t.label}
+        </button>
+      `).join('')}
+    </div>
+  `;
 
-    return `
-      <div class="p-3 rounded-2xl bg-white dark:bg-surfaceDarkAlt border transition-all ${
-        exact ? 'border-emeraldBrand/45' : missed ? 'border-coralBrand/35' : 'border-[#E7E0D4] dark:border-white/10'
-      }">
-        <div class="flex items-center justify-between gap-2 mb-2.5">
-          <div class="flex items-center gap-2 min-w-0">
-            ${renderPlayerAvatarHtml(p.name, 'w-7 h-7 text-[10px]')}
-            <div class="min-w-0">
-              <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(p.name)}</div>
-              <div class="text-[10.5px] font-semibold text-inkMuted dark:text-white/55 tabular-nums">Acumulado: <strong class="text-ink dark:text-white">${totals[pIdx]} pts</strong></div>
-            </div>
-          </div>
-          <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold tabular-nums ${
-            !rd.active
-              ? 'bg-black/[0.05] dark:bg-white/10 text-inkMuted dark:text-white/50'
-              : rPts >= 0
-                ? 'bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300'
-                : 'bg-coralBrand/14 text-coralBrand'
-          }">
-            ${!rd.active ? 'Sin punt.' : `${rPts >= 0 ? '+' : ''}${rPts} pts`}
-          </span>
+  const headerStatPill = phase === 'bids'
+    ? `<span class="sk-stat-pill font-mono-num">Ap: ${bidsSum}/${rNum}</span>`
+    : `<span class="sk-stat-pill font-mono-num ${tricksMatch ? 'is-ok' : (tricksOver ? 'is-warn' : '')}">Bazas ${tricksSum}/${rNum}</span>`;
+
+  const dockHtml = `
+    <div class="calc-sticky-dock space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1 min-w-0">
+          <button type="button" data-sk="step-round" data-delta="-1" ${rIdx === 0 ? 'disabled' : ''}
+            class="btn-tap sk-nav-ico disabled:opacity-35" aria-label="Ronda anterior">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <button type="button" data-sk="toggle-rounds-menu"
+            class="btn-tap sk-round-trigger">
+            <span class="font-display text-xs font-bold text-ink dark:text-white">Ronda ${rNum}</span>
+            <span class="font-mono-num text-[10.5px] text-inkMuted dark:text-white/55">· ${rNum} ${rNum === 1 ? 'carta' : 'cartas'}</span>
+            <svg class="w-3 h-3 text-inkMuted dark:text-white/50 transition-transform" style="transform:rotate(${skullKingState.roundsMenuOpen ? '180deg' : '0deg'});" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <button type="button" data-sk="step-round" data-delta="1" ${rIdx === 9 ? 'disabled' : ''}
+            class="btn-tap sk-nav-ico disabled:opacity-35" aria-label="Siguiente ronda">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
         </div>
 
-        <div class="grid grid-cols-2 gap-2">
-          <div class="p-2 rounded-xl bg-canvas/80 dark:bg-surfaceDark border border-black/[0.06] dark:border-white/10 flex items-center justify-between">
-            <span class="text-[11px] font-bold text-inkMuted dark:text-white/60">Apuesta</span>
-            <div class="inline-flex items-center gap-1">
-              <button type="button" data-sk="bid" data-idx="${pIdx}" data-delta="-1" class="btn-tap w-7 h-7 rounded-lg bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 font-bold text-sm">−</button>
-              <span class="w-5 text-center text-xs font-extrabold tabular-nums">${rd.bid}</span>
-              <button type="button" data-sk="bid" data-idx="${pIdx}" data-delta="1" class="btn-tap w-7 h-7 rounded-lg bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 font-bold text-sm">+</button>
-            </div>
-          </div>
-
-          <div class="p-2 rounded-xl bg-canvas/80 dark:bg-surfaceDark border border-black/[0.06] dark:border-white/10 flex items-center justify-between">
-            <span class="text-[11px] font-bold text-inkMuted dark:text-white/60">Bazas</span>
-            <div class="inline-flex items-center gap-1">
-              <button type="button" data-sk="won" data-idx="${pIdx}" data-delta="-1" class="btn-tap w-7 h-7 rounded-lg bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 font-bold text-sm">−</button>
-              <span class="w-5 text-center text-xs font-extrabold tabular-nums">${rd.won}</span>
-              <button type="button" data-sk="won" data-idx="${pIdx}" data-delta="1" class="btn-tap w-7 h-7 rounded-lg bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 font-bold text-sm">+</button>
-            </div>
-          </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          ${headerStatPill}
+          <button type="button" data-sk="reset-all" class="btn-tap sk-nav-ico" title="Reiniciar partida de Skull King" aria-label="Reiniciar">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
         </div>
+      </div>
 
-        <div class="mt-2 flex items-center justify-between gap-1.5 flex-wrap">
-          <div class="flex items-center gap-1 flex-wrap">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/50">Bonus${rd.bonus ? ` (+${rd.bonus})` : ''}:</span>
-            ${[10, 20, 30, 40].map((b) => `
-              <button type="button" data-sk="bonus" data-idx="${pIdx}" data-delta="${b}" ${missed ? 'disabled' : ''}
-                class="btn-tap px-1.5 py-0.5 rounded-lg text-[10.5px] font-bold border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300 disabled:opacity-35">+${b}</button>
-            `).join('')}
-            ${rd.bonus > 0 ? `<button type="button" data-sk="bonus-clear" data-idx="${pIdx}" class="btn-tap px-1.5 py-0.5 rounded-lg text-[10px] font-bold text-coralBrand">✕</button>` : ''}
-          </div>
-          ${!rd.active ? `
-            <button type="button" data-sk="zero-ok" data-idx="${pIdx}" class="btn-tap px-2 py-0.5 rounded-lg bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[10.5px] font-bold">
-              0/0 ✓ (+${10 * rNum})
-            </button>
-          ` : ''}
+      ${roundJumpHtml}
+      ${phaseTabsHtml}
+    </div>
+  `;
+
+  let mainContentHtml = '';
+
+  if (phase === 'bids') {
+    mainContentHtml = `
+      <div class="wiz-sheet anim-in">
+        <div class="wiz-sheet-head">
+          <span class="font-mono-num text-[10px] font-semibold uppercase tracking-[0.1em] text-inkMuted dark:text-white/50">Apuestas · Ronda ${rNum}</span>
+          <span class="font-mono-num text-[10px] text-inkMuted dark:text-white/50">0 a ${rNum}</span>
+        </div>
+        <div class="wiz-ledger">
+          ${skullKingState.players.map((p, pIdx) => {
+            const rd = p.rounds[rIdx];
+            const prevTot = prevTotals[pIdx];
+            return `
+              <div class="wiz-row">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                  ${renderPlayerAvatarHtml(p.name, 'w-7 h-7 text-[9.5px]')}
+                  <div class="min-w-0">
+                    <div class="text-[13px] font-bold text-ink dark:text-white truncate leading-tight">${esc(p.name)}</div>
+                    <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50 mt-0.5">${prevTot} pts</div>
+                  </div>
+                </div>
+                <div class="wiz-stepper shrink-0">
+                  <button type="button" data-sk="bid" data-idx="${pIdx}" data-delta="-1" class="btn-tap wiz-step-btn" aria-label="Restar apuesta">−</button>
+                  <span class="wiz-step-val tabular-nums ${rd.bid > 0 ? 'text-ink dark:text-white' : 'text-inkMuted dark:text-white/65'}">${rd.bid}</span>
+                  <button type="button" data-sk="bid" data-idx="${pIdx}" data-delta="1" class="btn-tap wiz-step-btn" aria-label="Sumar apuesta">+</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
         </div>
       </div>
     `;
-  }).join('');
+  } else if (phase === 'tricks') {
+    mainContentHtml = `
+      <div class="wiz-sheet anim-in">
+        <div class="wiz-sheet-head">
+          <span class="font-mono-num text-[10px] font-semibold uppercase tracking-[0.1em] text-inkMuted dark:text-white/50">Bazas ganadas · Ronda ${rNum}</span>
+          <span class="font-mono-num text-[10px] ${tricksMatch ? 'text-emeraldBrand dark:text-emerald-400 font-bold' : (tricksOver ? 'text-coralBrand font-bold' : 'text-inkMuted dark:text-white/50')}">
+            ${tricksMatch ? 'Cuadran ✓' : (tricksOver ? `Sobran ${tricksSum - rNum}` : `Faltan ${rNum - tricksSum}`)}
+          </span>
+        </div>
+        <div class="wiz-ledger">
+          ${skullKingState.players.map((p, pIdx) => {
+            const rd = p.rounds[rIdx];
+            const bonusVal = getSkullKingEntryBonus(rd);
+            const rPts = calcSkullKingRoundPoints(rNum, rd);
+            const exact = rd.active && rd.bid === rd.won;
+            const missed = rd.active && rd.bid !== rd.won;
+            const bonusOpen = skullKingState.openBonusIdx === pIdx && exact;
+            const deltaCls = !rd.active ? 'is-flat' : (rPts > 0 ? 'is-pos' : (rPts < 0 ? 'is-neg' : 'is-flat'));
+            const deltaTxt = !rd.active ? '—' : (rPts > 0 ? `+${rPts}` : `${rPts}`);
+
+            return `
+              <div class="wiz-row-block ${exact ? 'is-ok-row' : (missed ? 'is-miss-row' : '')}">
+                <div class="wiz-row is-compact">
+                  <div class="flex items-center gap-2 min-w-0 flex-1">
+                    ${renderPlayerAvatarHtml(p.name, 'w-7 h-7 text-[9.5px]')}
+                    <div class="min-w-0">
+                      <div class="text-[13px] font-bold text-ink dark:text-white truncate leading-tight">${esc(p.name)}</div>
+                      <div class="flex items-center gap-1.5 mt-0.5">
+                        <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/55">Ap. ${rd.bid}</span>
+                        <span class="rating-delta-chip ${deltaCls}">${deltaTxt}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${exact ? `
+                      <button type="button" data-sk="toggle-bonus" data-idx="${pIdx}"
+                        class="btn-tap sk-bonus-trigger font-mono-num ${bonusVal > 0 ? 'has-bonus' : ''} ${bonusOpen ? 'is-open' : ''}"
+                        title="Añadir bonus de captura">
+                        ${bonusVal > 0 ? `+${bonusVal}` : '+ Bonus'}
+                      </button>
+                    ` : ''}
+                    <div class="wiz-stepper is-sm">
+                      <button type="button" data-sk="won" data-idx="${pIdx}" data-delta="-1" class="btn-tap wiz-step-btn" aria-label="Restar baza">−</button>
+                      <span class="wiz-step-val tabular-nums">${rd.won}</span>
+                      <button type="button" data-sk="won" data-idx="${pIdx}" data-delta="1" class="btn-tap wiz-step-btn" aria-label="Sumar baza">+</button>
+                    </div>
+                  </div>
+                </div>
+
+                ${bonusOpen ? `
+                  <div class="sk-bonus-drawer anim-in">
+                    <div class="sk-bonus-item">
+                      <div class="min-w-0">
+                        <div class="text-[11.5px] font-bold text-ink dark:text-white leading-tight">Skull King captura Pirata</div>
+                        <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50">+30 pts por pirata</div>
+                      </div>
+                      <div class="wiz-stepper is-sm shrink-0">
+                        <button type="button" data-sk="sk-pirate" data-idx="${pIdx}" data-delta="-1" class="btn-tap wiz-step-btn">−</button>
+                        <span class="wiz-step-val tabular-nums">${rd.skPirates}</span>
+                        <button type="button" data-sk="sk-pirate" data-idx="${pIdx}" data-delta="1" class="btn-tap wiz-step-btn">+</button>
+                      </div>
+                    </div>
+
+                    <div class="sk-bonus-item">
+                      <div class="min-w-0">
+                        <div class="text-[11.5px] font-bold text-ink dark:text-white leading-tight">Sirena captura al Skull King</div>
+                        <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50">+50 pts</div>
+                      </div>
+                      <button type="button" data-sk="sk-mermaid" data-idx="${pIdx}"
+                        class="btn-tap sk-toggle-chip font-mono-num ${rd.mermaidSk ? 'is-on' : ''}">
+                        ${rd.mermaidSk ? '✓ +50' : '+50'}
+                      </button>
+                    </div>
+
+                    <div class="sk-bonus-item">
+                      <div class="min-w-0">
+                        <div class="text-[11.5px] font-bold text-ink dark:text-white leading-tight">Otro bonus</div>
+                        <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50">Ajuste libre (±10)</div>
+                      </div>
+                      <div class="wiz-stepper is-sm shrink-0">
+                        <button type="button" data-sk="sk-extra" data-idx="${pIdx}" data-delta="-10" class="btn-tap wiz-step-btn">−</button>
+                        <span class="wiz-step-val font-mono-num text-[11px]">${rd.extraBonus}</span>
+                        <button type="button" data-sk="sk-extra" data-idx="${pIdx}" data-delta="10" class="btn-tap wiz-step-btn">+</button>
+                      </div>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  } else {
+    // Paso 3: Tabla de clasificación tras Ronda N (estética acta deportiva de Historial)
+    const ranked = skullKingState.players.map((p, idx) => {
+      const rd = p.rounds[rIdx];
+      const rPts = calcSkullKingRoundPoints(rNum, rd);
+      const bVal = getSkullKingEntryBonus(rd);
+      return {
+        idx,
+        name: p.name,
+        total: cumTotals[idx],
+        roundPts: rPts,
+        active: rd.active,
+        bid: rd.bid,
+        won: rd.won,
+        bonus: bVal,
+      };
+    }).sort((a, b) => (b.total - a.total) || (b.roundPts - a.roundPts) || a.name.localeCompare(b.name, 'es'));
+
+    let lastRank = 1;
+    ranked.forEach((row, i) => {
+      if (i > 0 && row.total === ranked[i - 1].total) row.rank = lastRank;
+      else { row.rank = i + 1; lastRank = i + 1; }
+    });
+    const topVal = ranked.length > 0 ? ranked[0].total : 0;
+    const anyScored = ranked.some((r) => r.active || r.total !== 0);
+
+    mainContentHtml = `
+      <div class="wiz-sheet anim-in">
+        <div class="wiz-sheet-head">
+          <span class="font-mono-num text-[10px] font-semibold uppercase tracking-[0.1em] text-inkMuted dark:text-white/50">Clasificación tras Ronda ${rNum}</span>
+          <span class="font-mono-num text-[10px] text-inkMuted dark:text-white/50">Ronda · Total</span>
+        </div>
+        <div class="wiz-ledger">
+          ${ranked.map((row) => {
+            const isLeader = anyScored && row.total === topVal;
+            const dCls = !row.active ? 'is-flat' : (row.roundPts > 0 ? 'is-pos' : (row.roundPts < 0 ? 'is-neg' : 'is-flat'));
+            const dTxt = !row.active ? '—' : (row.roundPts > 0 ? `+${row.roundPts}` : `${row.roundPts}`);
+            return `
+              <div class="hist-score-row wiz-standings-row ${isLeader ? 'is-winner' : ''}">
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                  <span class="hist-rank-slot">
+                    ${isLeader
+                      ? `<span class="star-glyph text-[12px] text-amber-500 leading-none">★</span>`
+                      : `<span class="font-mono-num text-[10px] font-semibold text-inkMuted/65 dark:text-white/40">#${row.rank}</span>`}
+                  </span>
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${getPlayerColor(row.name)};"></span>
+                  <div class="min-w-0 flex-1">
+                    <div class="hist-player-name ${isLeader ? 'is-winner' : ''}">${esc(row.name)}</div>
+                    <div class="font-mono-num text-[9.5px] text-inkMuted dark:text-white/50 mt-0.5 truncate">
+                      ${row.active ? `Ap. ${row.bid} · ${row.won}b${row.bonus > 0 ? ` · +${row.bonus} bon.` : ''}` : 'Sin puntuar en R' + rNum}
+                    </div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="rating-delta-chip is-col ${dCls}">${dTxt}</span>
+                  <span class="wiz-standings-total tabular-nums ${isLeader ? 'is-winner' : ''}">${row.total}</span>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  let actions = [];
+  if (phase === 'bids') {
+    actions = [
+      {
+        label: 'Guardar ya',
+        className: 'btn-tap px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/15 text-inkMuted dark:text-white/75',
+        onClick: () => applySkullKingToDraft(),
+      },
+      {
+        label: 'Anotar bazas →',
+        className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white',
+        keepOpen: true,
+        onClick: () => {
+          skullKingState.players.forEach((p) => { p.rounds[rIdx].active = true; });
+          skullKingState.phase = 'tricks';
+          skullKingState.openBonusIdx = -1;
+          tapHaptic(7);
+          renderSkullKingModal(0);
+        },
+      },
+    ];
+  } else if (phase === 'tricks') {
+    actions = [
+      {
+        label: '← Apuestas',
+        className: 'btn-tap px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/15 text-ink dark:text-white',
+        keepOpen: true,
+        onClick: () => {
+          skullKingState.phase = 'bids';
+          skullKingState.openBonusIdx = -1;
+          renderSkullKingModal(0);
+        },
+      },
+      {
+        label: 'Ver clasificación →',
+        className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+        keepOpen: true,
+        onClick: () => {
+          skullKingState.players.forEach((p) => { p.rounds[rIdx].active = true; });
+          skullKingState.phase = 'standings';
+          skullKingState.openBonusIdx = -1;
+          tapHaptic(8);
+          renderSkullKingModal(0);
+        },
+      },
+    ];
+  } else if (rIdx < 9) {
+    actions = [
+      {
+        label: 'Finalizar',
+        className: 'btn-tap px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/15 text-inkMuted dark:text-white/75',
+        onClick: () => applySkullKingToDraft(),
+      },
+      {
+        label: `Ir a Ronda ${rNum + 1} →`,
+        className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white',
+        keepOpen: true,
+        onClick: () => {
+          skullKingState.roundIdx = rIdx + 1;
+          skullKingState.phase = 'bids';
+          skullKingState.openBonusIdx = -1;
+          skullKingState.roundsMenuOpen = false;
+          tapHaptic(8);
+          renderSkullKingModal(0);
+        },
+      },
+    ];
+  } else {
+    actions = [
+      {
+        label: '← Bazas',
+        className: 'btn-tap px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/15 text-ink dark:text-white',
+        keepOpen: true,
+        onClick: () => {
+          skullKingState.phase = 'tricks';
+          renderSkullKingModal(0);
+        },
+      },
+      {
+        label: 'Pasar totales al registro',
+        className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+        onClick: () => applySkullKingToDraft(),
+      },
+    ];
+  }
 
   const bodyHtml = `
-    <div class="space-y-3.5">
-      <div class="calc-sticky-dock space-y-2">
-        <div class="calc-dock-extra grid grid-cols-5 gap-1.5">${roundPills}</div>
-        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10 text-xs">
-          <span class="font-bold text-ink dark:text-white">Ronda ${rNum} · ${rNum} ${rNum === 1 ? 'carta' : 'cartas'}</span>
-          <span class="font-extrabold tabular-nums ${anyActiveInRound && tricksSum === rNum ? 'text-emeraldBrand dark:text-emerald-400' : 'text-inkMuted dark:text-white/60'}">
-            Bazas: ${tricksSum}/${rNum}
-          </span>
-        </div>
-      </div>
-
-      <div class="space-y-2.5">${playerCards}</div>
-
-      ${rIdx < 9 ? `
-        <button type="button" data-sk="next-round" class="btn-tap w-full py-2.5 rounded-xl bg-[#1E293B] text-white text-xs font-extrabold">
-          Pasar a Ronda ${rNum + 1} →
-        </button>
-      ` : ''}
+    <div class="space-y-3">
+      ${dockHtml}
+      ${mainContentHtml}
     </div>
   `;
 
   openCalcModal({
     kind: 'skullking',
     resetScroll: restoreY === 0,
-    title: 'Skull King — 10 Rondas',
-    subtitle: 'Acertar = +20/baza (+bonus) · Cero = ±10×ronda · Fallo = −10/dif.',
+    syncActions: true,
+    title: 'Skull King — Marcador',
+    subtitle: `Mazo 1–13 · Ronda ${rNum}/10 · ${phase === 'bids' ? 'Apuestas' : phase === 'tricks' ? 'Bazas y Bonus' : 'Clasificación'}`,
     bodyHtml,
-    actions: [
-      {
-        label: 'Reiniciar',
-        keepOpen: true,
-        onClick: () => { skullKingState = null; openSkullKingScorer(); },
-      },
-      {
-        label: 'Pasar totales al registro',
-        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
-        onClick: () => {
-          draft.calcSnapshot = { kind: 'skullking', state: JSON.parse(JSON.stringify(skullKingState)) };
-          const fin = calcSkullKingTotals();
-          fin.forEach((tot, idx) => {
-            if (draft.players[idx]) draft.players[idx].score = String(tot);
-          });
-          draft.manualWinnerOverride = false;
-          syncAutoWinners();
-          saveDraftLocal();
-          renderLogTab();
-          showToast('Totales de Skull King pasados al registro', 'success');
-        },
-      },
-    ],
+    actions,
   });
 
   document.getElementById('modal-body').onclick = (e) => {
@@ -1065,37 +1447,74 @@ function renderSkullKingModal(restoreY = null) {
     if (!el) return;
     tapHaptic(6);
     const act = el.dataset.sk;
-    if (act === 'round') {
-      skullKingState.roundIdx = Number(el.dataset.val);
+    if (act === 'toggle-rounds-menu') {
+      skullKingState.roundsMenuOpen = !skullKingState.roundsMenuOpen;
       renderSkullKingModal();
-    } else if (act === 'next-round') {
-      skullKingState.roundIdx = Math.min(9, skullKingState.roundIdx + 1);
+    } else if (act === 'round') {
+      skullKingState.roundIdx = Number(el.dataset.val) || 0;
+      skullKingState.roundsMenuOpen = false;
+      skullKingState.openBonusIdx = -1;
+      const anyDone = skullKingState.players.some((p) => p.rounds[skullKingState.roundIdx].active);
+      skullKingState.phase = anyDone ? 'tricks' : 'bids';
       renderSkullKingModal(0);
-    } else if (act === 'bid' || act === 'won') {
+    } else if (act === 'step-round') {
+      const nextR = Math.max(0, Math.min(9, rIdx + (Number(el.dataset.delta) || 0)));
+      if (nextR !== rIdx) {
+        skullKingState.roundIdx = nextR;
+        skullKingState.roundsMenuOpen = false;
+        skullKingState.openBonusIdx = -1;
+        skullKingState.phase = 'bids';
+        renderSkullKingModal(0);
+      }
+    } else if (act === 'phase') {
+      const nextP = el.dataset.val || 'bids';
+      if (nextP !== 'bids') {
+        skullKingState.players.forEach((p) => { p.rounds[rIdx].active = true; });
+      }
+      skullKingState.phase = nextP;
+      skullKingState.openBonusIdx = -1;
+      renderSkullKingModal(0);
+    } else if (act === 'bid') {
       const pIdx = Number(el.dataset.idx);
       const delta = Number(el.dataset.delta);
-      const rd = skullKingState.players[pIdx].rounds[skullKingState.roundIdx];
-      rd.active = true;
-      rd[act] = Math.max(0, Math.min(skullKingState.roundIdx + 1, rd[act] + delta));
+      const rd = skullKingState.players[pIdx].rounds[rIdx];
+      rd.bid = Math.max(0, Math.min(rNum, (Number(rd.bid) || 0) + delta));
       renderSkullKingModal();
-    } else if (act === 'zero-ok') {
-      const pIdx = Number(el.dataset.idx);
-      const rd = skullKingState.players[pIdx].rounds[skullKingState.roundIdx];
-      rd.active = true;
-      rd.bid = 0;
-      rd.won = 0;
-      renderSkullKingModal();
-    } else if (act === 'bonus') {
+    } else if (act === 'won') {
       const pIdx = Number(el.dataset.idx);
       const delta = Number(el.dataset.delta);
-      const rd = skullKingState.players[pIdx].rounds[skullKingState.roundIdx];
+      const rd = skullKingState.players[pIdx].rounds[rIdx];
       rd.active = true;
-      rd.bonus = Math.max(0, rd.bonus + delta);
+      rd.won = Math.max(0, Math.min(rNum, (Number(rd.won) || 0) + delta));
+      if (rd.bid !== rd.won && skullKingState.openBonusIdx === pIdx) {
+        skullKingState.openBonusIdx = -1;
+      }
       renderSkullKingModal();
-    } else if (act === 'bonus-clear') {
+    } else if (act === 'toggle-bonus') {
       const pIdx = Number(el.dataset.idx);
-      skullKingState.players[pIdx].rounds[skullKingState.roundIdx].bonus = 0;
+      skullKingState.openBonusIdx = skullKingState.openBonusIdx === pIdx ? -1 : pIdx;
       renderSkullKingModal();
+    } else if (act === 'sk-pirate') {
+      const pIdx = Number(el.dataset.idx);
+      const rd = skullKingState.players[pIdx].rounds[rIdx];
+      rd.skPirates = Math.max(0, Math.min(6, (Number(rd.skPirates) || 0) + (Number(el.dataset.delta) || 0)));
+      rd.bonus = getSkullKingEntryBonus(rd);
+      renderSkullKingModal();
+    } else if (act === 'sk-mermaid') {
+      const pIdx = Number(el.dataset.idx);
+      const rd = skullKingState.players[pIdx].rounds[rIdx];
+      rd.mermaidSk = rd.mermaidSk ? 0 : 1;
+      rd.bonus = getSkullKingEntryBonus(rd);
+      renderSkullKingModal();
+    } else if (act === 'sk-extra') {
+      const pIdx = Number(el.dataset.idx);
+      const rd = skullKingState.players[pIdx].rounds[rIdx];
+      rd.extraBonus = Math.max(0, (Number(rd.extraBonus) || 0) + (Number(el.dataset.delta) || 0));
+      rd.bonus = getSkullKingEntryBonus(rd);
+      renderSkullKingModal();
+    } else if (act === 'reset-all') {
+      skullKingState = null;
+      openSkullKingScorer();
     }
   };
 }
@@ -1818,180 +2237,577 @@ function renderHarmoniesModal(restoreY = null) {
 }
 
 // -------------------------------------------------------------------------
-// MARCADOR EN VIVO: WYRMSPAN (ICONOS TEMÁTICOS + STICKY DOCK)
+// MARCADOR EN VIVO: WYRMSPAN v8.8 (ASISTENTE MULTIPASO + OBJETIVOS R1–R4)
 // -------------------------------------------------------------------------
+const WYRMSPAN_OBJ_TABLE = [
+  [4, 1, 0], // Ronda 1
+  [5, 2, 1], // Ronda 2
+  [6, 3, 2], // Ronda 3
+  [7, 4, 3], // Ronda 4
+];
+
+const WYRMSPAN_STEPS = [
+  { id: 'guild',      label: 'Gremio',    title: 'Gremio de Dragones',    sub: 'Losetas y puntos del Gremio' },
+  { id: 'dragons',    label: 'Dragones',  title: 'Dragones y Habilidades', sub: 'PV impresos y poderes de final de partida' },
+  { id: 'objectives', label: 'Objetivos', title: 'Objetivos Públicos',     sub: 'Asigna 1.º, 2.º y 3.º por ronda (empates automáticos)' },
+  { id: 'caves',      label: 'Cuevas',    title: 'Recursos en Cuevas',     sub: 'Huevos, almacenados y cartas solapadas (1 pt c/u)' },
+  { id: 'coins',      label: 'Monedas',   title: 'Monedas y Sobrantes',    sub: '1 pt por moneda · cada 4 recursos = 1 pt' },
+  { id: 'summary',    label: 'Resumen',   title: 'Resumen Final',          sub: 'Clasificación y desempate oficial' },
+];
+
+function computeWyrmspanObjectivePointsForAll(players) {
+  const n = players.length;
+  const totals = new Array(n).fill(0);
+  const perRound = [new Array(n).fill(0), new Array(n).fill(0), new Array(n).fill(0), new Array(n).fill(0)];
+
+  for (let r = 0; r < 4; r++) {
+    const ptsTable = WYRMSPAN_OBJ_TABLE[r];
+    for (let rank = 1; rank <= 3; rank++) {
+      const tiedIdxs = [];
+      for (let i = 0; i < n; i++) {
+        const pr = Array.isArray(players[i].objRanks) ? players[i].objRanks[r] : 0;
+        if (pr === rank) tiedIdxs.push(i);
+      }
+      if (tiedIdxs.length === 0) continue;
+      const startSlot = rank - 1;
+      let sumPts = 0;
+      for (let k = 0; k < tiedIdxs.length; k++) {
+        sumPts += ptsTable[startSlot + k] ?? 0;
+      }
+      const each = Math.floor(sumPts / tiedIdxs.length);
+      tiedIdxs.forEach((i) => {
+        perRound[r][i] = each;
+        totals[i] += each;
+      });
+    }
+  }
+  return { totals, perRound };
+}
+
+function normalizeWyrmspanPlayer(p, fallbackName) {
+  const hasRanks = Array.isArray(p?.objRanks) && p.objRanks.length === 4;
+  return {
+    name: fallbackName || p?.name || 'Jugador',
+    guild: Math.max(0, Number(p?.guild) || 0),
+    dragons: Math.max(0, Number(p?.dragons) || 0),
+    endAbilities: Math.max(0, Number(p?.endAbilities) || 0),
+    objRanks: hasRanks ? p.objRanks.map((v) => Math.max(0, Math.min(3, Number(v) || 0))) : [0, 0, 0, 0],
+    legacyObjectives: !hasRanks ? Math.max(0, Number(p?.objectives) || 0) : Math.max(0, Number(p?.legacyObjectives) || 0),
+    eggs: Math.max(0, Number(p?.eggs) || 0),
+    cached: Math.max(0, Number(p?.cached) || 0),
+    tucked: Math.max(0, Number(p?.tucked) || 0),
+    coins: Math.max(0, Number(p?.coins) || 0),
+    remResources: Math.max(0, Number(p?.remResources) || 0),
+    remCards: Math.max(0, Number(p?.remCards) || 0),
+  };
+}
+
 function openWyrmspanScorer() {
   if (!wyrmspanState) hydrateCalculatorFromDraft('wyrmspan');
   const names = draft.players.map((p, i) => p.name.trim() || `Jugador ${i + 1}`);
-  const makePlayer = (name) => ({
-    name,
-    guild: 0, dragons: 0, endAbilities: 0, objectives: 0,
-    eggs: 0, cached: 0, tucked: 0, coins: 0, remResources: 0, remCards: 0,
-  });
-  if (!wyrmspanState || wyrmspanState.players.length !== names.length) {
-    wyrmspanState = { activeIdx: 0, players: names.map(makePlayer) };
+  if (!wyrmspanState || !Array.isArray(wyrmspanState.players) || wyrmspanState.players.length !== names.length) {
+    wyrmspanState = {
+      stepIdx: 0,
+      objRoundIdx: 0,
+      tiebreakOpen: false,
+      players: names.map((name) => normalizeWyrmspanPlayer({}, name)),
+    };
   } else {
-    wyrmspanState.players.forEach((p, i) => { p.name = names[i]; });
+    wyrmspanState.stepIdx = Math.max(0, Math.min(WYRMSPAN_STEPS.length - 1, Number(wyrmspanState.stepIdx) || 0));
+    wyrmspanState.objRoundIdx = Math.max(0, Math.min(3, Number(wyrmspanState.objRoundIdx) || 0));
+    wyrmspanState.players = wyrmspanState.players.map((p, i) => normalizeWyrmspanPlayer(p, names[i]));
   }
   renderWyrmspanModal(0);
 }
 
-function calcWyrmspanPlayer(p) {
-  const guild = Math.max(0, Number(p.guild) || 0);
-  const dragons = Math.max(0, Number(p.dragons) || 0);
-  const endAbilities = Math.max(0, Number(p.endAbilities) || 0);
-  const objectives = Math.max(0, Number(p.objectives) || 0);
-  const eggs = Math.max(0, Number(p.eggs) || 0);
-  const cached = Math.max(0, Number(p.cached) || 0);
-  const tucked = Math.max(0, Number(p.tucked) || 0);
-  const coins = Math.max(0, Number(p.coins) || 0);
-  const remResources = Math.max(0, Number(p.remResources) || 0);
-  const remResPts = Math.floor(remResources / 4);
-  const remCards = Math.max(0, Number(p.remCards) || 0);
-  const total = guild + dragons + endAbilities + objectives + eggs + cached + tucked + coins + remResPts;
-  return { guild, dragons, endAbilities, objectives, eggs, cached, tucked, coins, remResources, remResPts, remCards, total };
+function calcWyrmspanAll(players) {
+  const objCalc = computeWyrmspanObjectivePointsForAll(players);
+  const anyObjRankSet = players.some((p) => Array.isArray(p.objRanks) && p.objRanks.some((r) => r > 0));
+  return {
+    objPerRound: objCalc.perRound,
+    calcs: players.map((p, i) => {
+      const guild = Math.max(0, Number(p.guild) || 0);
+      const dragons = Math.max(0, Number(p.dragons) || 0);
+      const endAbilities = Math.max(0, Number(p.endAbilities) || 0);
+      const objectives = anyObjRankSet ? objCalc.totals[i] : Math.max(0, Number(p.legacyObjectives) || 0);
+      const eggs = Math.max(0, Number(p.eggs) || 0);
+      const cached = Math.max(0, Number(p.cached) || 0);
+      const tucked = Math.max(0, Number(p.tucked) || 0);
+      const coins = Math.max(0, Number(p.coins) || 0);
+      const remResources = Math.max(0, Number(p.remResources) || 0);
+      const remResPts = Math.floor(remResources / 4);
+      const remCards = Math.max(0, Number(p.remCards) || 0);
+      const total = guild + dragons + endAbilities + objectives + eggs + cached + tucked + coins + remResPts;
+      return { guild, dragons, endAbilities, objectives, eggs, cached, tucked, coins, remResources, remResPts, remCards, total };
+    }),
+  };
+}
+
+function applyWyrmspanToDraft() {
+  draft.calcSnapshot = { kind: 'wyrmspan', state: JSON.parse(JSON.stringify(wyrmspanState)) };
+  const { calcs } = calcWyrmspanAll(wyrmspanState.players);
+  draft.scoreBreakdown = wyrmspanState.players.map((p, idx) => ({
+    kind: 'wyrmspan',
+    jugador: p.name,
+    total: calcs[idx].total,
+    items: [
+      { l: 'Gremio', v: calcs[idx].guild },
+      { l: 'Dragones', v: calcs[idx].dragons },
+      { l: 'Fin partida', v: calcs[idx].endAbilities },
+      { l: 'Objetivos', v: calcs[idx].objectives },
+      { l: 'Huevos', v: calcs[idx].eggs },
+      { l: 'Almacenados', v: calcs[idx].cached },
+      { l: 'Solapadas', v: calcs[idx].tucked },
+      { l: 'Monedas', v: calcs[idx].coins },
+      { l: 'Rec. (÷4)', v: calcs[idx].remResPts },
+    ],
+    tieNote: `Desempate: ${calcs[idx].coins} mon · ${calcs[idx].remResources} rec · ${calcs[idx].remCards} cartas`,
+  }));
+
+  calcs.forEach((c, idx) => {
+    if (draft.players[idx]) draft.players[idx].score = String(c.total);
+  });
+
+  const maxScore = Math.max(...calcs.map((c) => c.total));
+  const tied = calcs.map((c, idx) => (c.total === maxScore ? idx : -1)).filter((i) => i >= 0);
+  if (tied.length > 1) {
+    const tieKey = (i) => calcs[i].coins * 10000 + calcs[i].remResources * 100 + calcs[i].remCards;
+    const bestTk = Math.max(...tied.map(tieKey));
+    const minTk = Math.min(...tied.map(tieKey));
+    if (bestTk > minTk) {
+      draft.manualWinnerOverride = true;
+      draft.players.forEach((p, idx) => { p.winner = tied.includes(idx) && tieKey(idx) === bestTk; });
+      showToast('Totales de Wyrmspan pasados (desempate aplicado)', 'success');
+    } else {
+      draft.manualWinnerOverride = false;
+      syncAutoWinners();
+      showToast('Totales y desglose de Wyrmspan pasados', 'success');
+    }
+  } else {
+    draft.manualWinnerOverride = false;
+    syncAutoWinners();
+    showToast('Totales y desglose de Wyrmspan pasados', 'success');
+  }
+
+  saveDraftLocal();
+  renderLogTab();
 }
 
 function renderWyrmspanModal(restoreY = null) {
-  const pl = wyrmspanState.players[wyrmspanState.activeIdx];
-  const allCalcs = wyrmspanState.players.map(calcWyrmspanPlayer);
-  const cur = allCalcs[wyrmspanState.activeIdx];
+  const stepIdx = Math.max(0, Math.min(WYRMSPAN_STEPS.length - 1, Number(wyrmspanState.stepIdx) || 0));
+  wyrmspanState.stepIdx = stepIdx;
+  const stepMeta = WYRMSPAN_STEPS[stepIdx];
+  const players = wyrmspanState.players;
+  const { calcs, objPerRound } = calcWyrmspanAll(players);
 
-  const playerStrip = wyrmspanState.players.map((p, i) => {
-    const active = i === wyrmspanState.activeIdx;
-    return `
-      <button type="button" data-wy="player" data-idx="${i}"
-        class="btn-tap calc-p-card shrink-0 min-w-[104px] p-2.5 rounded-2xl border text-left transition-all ${
-          active
-            ? 'bg-[#9B2C4E] text-white border-[#9B2C4E] shadow-sm'
-            : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
-        }">
-        <div class="calc-p-head flex items-center gap-1.5 min-w-0">
-          ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
-          <div class="text-[11px] font-bold truncate">${esc(p.name)}</div>
+  const stepDone = [
+    players.some((p) => p.guild > 0),
+    players.some((p) => p.dragons > 0 || p.endAbilities > 0),
+    players.some((p) => p.objRanks.some((r) => r > 0) || p.legacyObjectives > 0),
+    players.some((p) => p.eggs > 0 || p.cached > 0 || p.tucked > 0),
+    players.some((p) => p.coins > 0 || p.remResources > 0),
+    false,
+  ];
+
+  const dockHtml = `
+    <div class="calc-sticky-dock">
+      <div class="flex items-center gap-1.5">
+        <div class="wiz-step-strip no-scrollbar flex-1">
+          ${WYRMSPAN_STEPS.map((st, idx) => `
+            <button type="button" data-wy="step-tab" data-idx="${idx}"
+              class="btn-tap wiz-step-pill ${idx === stepIdx ? 'is-active' : ''}" style="--wiz-col:#831843;">
+              <span class="wiz-step-dot ${stepDone[idx] ? 'is-done' : ''}"></span>
+              <span>${esc(st.label)}</span>
+            </button>
+          `).join('')}
         </div>
-        <div class="calc-p-score font-display text-lg font-extrabold tabular-nums mt-0.5">${allCalcs[i].total} <span class="calc-p-unit text-[10px] font-medium opacity-75">pts</span></div>
-      </button>
+        <button type="button" data-wy="reset-all" class="btn-tap sk-nav-ico shrink-0" title="Reiniciar Wyrmspan" aria-label="Reiniciar">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+      </div>
+    </div>
+  `;
+
+  let contentHtml = '';
+
+  if (stepIdx === 0) {
+    // Paso 1: Gremio de Dragones
+    contentHtml = `
+      <div class="wiz-sheet anim-in">
+        <div class="wiz-sheet-head">
+          <div class="flex items-center gap-2">
+            ${wyrmIconSvg('guild')}
+            <div>
+              <div class="font-display text-xs font-bold text-ink dark:text-white leading-tight">${stepMeta.title}</div>
+              <div class="text-[10.5px] text-inkMuted dark:text-white/55">${stepMeta.sub}</div>
+            </div>
+          </div>
+        </div>
+        <div class="wiz-ledger">
+          ${players.map((p, i) => `
+            <div class="wiz-row">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                ${renderPlayerAvatarHtml(p.name, 'w-7 h-7 text-[9.5px]')}
+                <div class="min-w-0">
+                  <div class="text-[13px] font-bold text-ink dark:text-white truncate leading-tight">${esc(p.name)}</div>
+                  <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50 mt-0.5" data-wy-run="${i}">Total ${calcs[i].total} pts</div>
+                </div>
+              </div>
+              <div class="wiz-num-group shrink-0">
+                <button type="button" data-wy="bump" data-idx="${i}" data-key="guild" data-delta="-1" class="btn-tap wiz-step-btn">−</button>
+                <input type="number" inputmode="numeric" data-wy-in="guild" data-idx="${i}" value="${p.guild || ''}" placeholder="0"
+                  class="wiz-num-input tabular-nums" />
+                <button type="button" data-wy="bump" data-idx="${i}" data-key="guild" data-delta="1" class="btn-tap wiz-step-btn">+</button>
+                <button type="button" data-wy="bump" data-idx="${i}" data-key="guild" data-delta="5" class="btn-tap wiz-quick-btn" style="--wiz-col:#831843;">+5</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
     `;
-  }).join('');
-
-  const numRow = (label, sub, key, val, quickStep = 5, accent = '#9B2C4E') => `
-    <div class="flex items-center justify-between gap-2 py-2.5 border-b border-[#EFEAE0] dark:border-white/8 last:border-0">
-      <div class="flex items-center gap-2.5 min-w-0">
-        ${wyrmIconSvg(key)}
-        <div class="min-w-0">
-          <div class="text-xs font-bold text-ink dark:text-white leading-tight">${label}</div>
-          <div class="text-[10px] text-inkMuted dark:text-white/55">${sub}</div>
+  } else if (stepIdx === 1) {
+    // Paso 2: Dragones (PV impresos) + Habilidades de Fin
+    contentHtml = `
+      <div class="wiz-sheet anim-in">
+        <div class="wiz-sheet-head">
+          <div class="flex items-center gap-2">
+            ${wyrmIconSvg('dragons')}
+            <div>
+              <div class="font-display text-xs font-bold text-ink dark:text-white leading-tight">${stepMeta.title}</div>
+              <div class="text-[10.5px] text-inkMuted dark:text-white/55">${stepMeta.sub}</div>
+            </div>
+          </div>
+        </div>
+        <div class="wiz-ledger">
+          ${players.map((p, i) => `
+            <div class="wiz-row-block p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${renderPlayerAvatarHtml(p.name, 'w-6 h-6 text-[9px]')}
+                  <span class="text-[13px] font-bold text-ink dark:text-white truncate">${esc(p.name)}</span>
+                </div>
+                <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/55" data-wy-run="${i}">Total ${calcs[i].total} pts</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="wiz-sub-box">
+                  <span class="wiz-sub-lbl">Dragones PV</span>
+                  <div class="wiz-num-group is-tight mt-1">
+                    <button type="button" data-wy="bump" data-idx="${i}" data-key="dragons" data-delta="-1" class="btn-tap wiz-step-btn">−</button>
+                    <input type="number" inputmode="numeric" data-wy-in="dragons" data-idx="${i}" value="${p.dragons || ''}" placeholder="0" class="wiz-num-input is-sm tabular-nums" />
+                    <button type="button" data-wy="bump" data-idx="${i}" data-key="dragons" data-delta="1" class="btn-tap wiz-step-btn">+</button>
+                    <button type="button" data-wy="bump" data-idx="${i}" data-key="dragons" data-delta="5" class="btn-tap wiz-quick-btn" style="--wiz-col:#831843;">+5</button>
+                  </div>
+                </div>
+                <div class="wiz-sub-box">
+                  <span class="wiz-sub-lbl">Fin partida</span>
+                  <div class="wiz-num-group is-tight mt-1">
+                    <button type="button" data-wy="bump" data-idx="${i}" data-key="endAbilities" data-delta="-1" class="btn-tap wiz-step-btn">−</button>
+                    <input type="number" inputmode="numeric" data-wy-in="endAbilities" data-idx="${i}" value="${p.endAbilities || ''}" placeholder="0" class="wiz-num-input is-sm tabular-nums" />
+                    <button type="button" data-wy="bump" data-idx="${i}" data-key="endAbilities" data-delta="1" class="btn-tap wiz-step-btn">+</button>
+                    <button type="button" data-wy="bump" data-idx="${i}" data-key="endAbilities" data-delta="5" class="btn-tap wiz-quick-btn" style="--wiz-col:#7C3AED;">+5</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
         </div>
       </div>
-      <div class="inline-flex items-center gap-1 shrink-0">
-        <button type="button" data-wy="step" data-key="${key}" data-delta="-1" class="btn-tap w-7 h-8 rounded-lg bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 font-bold text-sm">−</button>
-        <input type="number" inputmode="numeric" data-wy-input="${key}" value="${val || ''}" placeholder="0"
-          class="w-12 h-8 text-center input-pro rounded-lg text-xs font-extrabold tabular-nums text-ink dark:text-white outline-none" />
-        <button type="button" data-wy="step" data-key="${key}" data-delta="1" class="btn-tap w-7 h-8 rounded-lg bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 font-bold text-sm">+</button>
-        ${quickStep ? `<button type="button" data-wy="step" data-key="${key}" data-delta="${quickStep}" class="btn-tap px-1.5 h-8 rounded-lg text-[10.5px] font-extrabold" style="background:${accent}18; color:${accent};">+${quickStep}</button>` : ''}
-      </div>
-    </div>
-  `;
+    `;
+  } else if (stepIdx === 2) {
+    // Paso 3: Objetivos Públicos R1–R4 con 1.º / 2.º / 3.º y empates automáticos
+    const oR = wyrmspanState.objRoundIdx;
+    const ptsTable = WYRMSPAN_OBJ_TABLE[oR];
+    contentHtml = `
+      <div class="wiz-sheet anim-in">
+        <div class="wiz-sheet-head flex-col items-stretch gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              ${wyrmIconSvg('objectives')}
+              <div class="min-w-0">
+                <div class="font-display text-xs font-bold text-ink dark:text-white leading-tight">${stepMeta.title}</div>
+                <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55">R${oR + 1}: 1.º=${ptsTable[0]} · 2.º=${ptsTable[1]} · 3.º=${ptsTable[2]}</div>
+              </div>
+            </div>
+          </div>
 
-  const bodyHtml = `
-    <div class="space-y-3">
-      <div class="calc-sticky-dock">
-        <div class="scroll-strip-cards is-tight no-scrollbar">${playerStrip}</div>
-      </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            ${[0, 1, 2, 3].map((r) => {
+              const hasAny = players.some((p) => p.objRanks[r] > 0);
+              return `
+                <button type="button" data-wy="obj-round" data-val="${r}"
+                  class="btn-tap wiz-subtab font-mono-num ${oR === r ? 'is-active' : (hasAny ? 'is-filled' : '')}" style="--wiz-col:#831843;">
+                  R${r + 1}${hasAny && oR !== r ? ' ·' : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
 
-      <div class="px-3.5 py-2 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10">
-        ${numRow('Gremio de Dragones', 'Losetas de bonificación del Gremio', 'guild', pl.guild, 5)}
-        ${numRow('Dragones (pts impresos)', 'Valor impreso en cada dragón jugado', 'dragons', pl.dragons, 5)}
-        ${numRow('Habilidades de fin', 'Puntos por efectos de final de partida', 'endAbilities', pl.endAbilities, 5)}
-        ${numRow('Objetivos públicos', 'Suma de las 4 rondas', 'objectives', pl.objectives, 2)}
+        <div class="wiz-ledger">
+          ${players.map((p, i) => {
+            const curRank = p.objRanks[oR] || 0;
+            const roundPts = objPerRound[oR][i] || 0;
+            return `
+              <div class="wiz-row">
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                  ${renderPlayerAvatarHtml(p.name, 'w-7 h-7 text-[9.5px]')}
+                  <div class="min-w-0">
+                    <div class="text-[13px] font-bold text-ink dark:text-white truncate leading-tight">${esc(p.name)}</div>
+                    <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5">
+                      Obj. total: <strong class="text-ink dark:text-white">${calcs[i].objectives}</strong>${roundPts > 0 ? ` <span class="text-emeraldBrand dark:text-emerald-400">(+${roundPts} R${oR + 1})</span>` : ''}
+                    </div>
+                  </div>
+                </div>
+                <div class="wiz-rank-group shrink-0">
+                  ${[1, 2, 3, 0].map((rk) => {
+                    const lbl = rk === 0 ? '—' : `${rk}.º`;
+                    const isOn = curRank === rk;
+                    return `
+                      <button type="button" data-wy="set-obj-rank" data-idx="${i}" data-rank="${rk}"
+                        class="btn-tap wiz-rank-btn ${isOn ? (rk === 1 ? 'is-1' : rk === 2 ? 'is-2' : rk === 3 ? 'is-3' : 'is-0') : ''}">
+                        ${lbl}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
       </div>
+    `;
+  } else if (stepIdx === 3) {
+    // Paso 4: Cuevas (Huevos · Almacenados · Solapadas — 1 pt c/u)
+    contentHtml = `
+      <div class="wiz-sheet anim-in">
+        <div class="wiz-sheet-head">
+          <div class="flex items-center gap-2">
+            ${wyrmIconSvg('eggs')}
+            <div>
+              <div class="font-display text-xs font-bold text-ink dark:text-white leading-tight">${stepMeta.title}</div>
+              <div class="text-[10.5px] text-inkMuted dark:text-white/55">${stepMeta.sub}</div>
+            </div>
+          </div>
+        </div>
+        <div class="wiz-ledger">
+          ${players.map((p, i) => `
+            <div class="wiz-row-block p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${renderPlayerAvatarHtml(p.name, 'w-6 h-6 text-[9px]')}
+                  <span class="text-[13px] font-bold text-ink dark:text-white truncate">${esc(p.name)}</span>
+                </div>
+                <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/55" data-wy-run="${i}">Total ${calcs[i].total} pts</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                ${[
+                  { k: 'eggs', l: 'Huevos', v: p.eggs },
+                  { k: 'cached', l: 'Almac.', v: p.cached },
+                  { k: 'tucked', l: 'Solap.', v: p.tucked },
+                ].map((c) => `
+                  <div class="wiz-sub-box text-center">
+                    <span class="wiz-sub-lbl">${c.l}</span>
+                    <div class="wiz-stepper is-xs mt-1 mx-auto">
+                      <button type="button" data-wy="bump" data-idx="${i}" data-key="${c.k}" data-delta="-1" class="btn-tap wiz-step-btn">−</button>
+                      <span class="wiz-step-val tabular-nums">${c.v}</span>
+                      <button type="button" data-wy="bump" data-idx="${i}" data-key="${c.k}" data-delta="1" class="btn-tap wiz-step-btn">+</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else if (stepIdx === 4) {
+    // Paso 5: Monedas (1 pt) + Recursos sobrantes (÷4)
+    contentHtml = `
+      <div class="wiz-sheet anim-in">
+        <div class="wiz-sheet-head">
+          <div class="flex items-center gap-2">
+            ${wyrmIconSvg('coins')}
+            <div>
+              <div class="font-display text-xs font-bold text-ink dark:text-white leading-tight">${stepMeta.title}</div>
+              <div class="text-[10.5px] text-inkMuted dark:text-white/55">${stepMeta.sub}</div>
+            </div>
+          </div>
+        </div>
+        <div class="wiz-ledger">
+          ${players.map((p, i) => `
+            <div class="wiz-row-block p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${renderPlayerAvatarHtml(p.name, 'w-6 h-6 text-[9px]')}
+                  <span class="text-[13px] font-bold text-ink dark:text-white truncate">${esc(p.name)}</span>
+                </div>
+                <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/55" data-wy-run="${i}">Total ${calcs[i].total} pts</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="wiz-sub-box">
+                  <span class="wiz-sub-lbl">Monedas (1 pt)</span>
+                  <div class="wiz-stepper is-sm mt-1">
+                    <button type="button" data-wy="bump" data-idx="${i}" data-key="coins" data-delta="-1" class="btn-tap wiz-step-btn">−</button>
+                    <span class="wiz-step-val tabular-nums">${p.coins}</span>
+                    <button type="button" data-wy="bump" data-idx="${i}" data-key="coins" data-delta="1" class="btn-tap wiz-step-btn">+</button>
+                  </div>
+                </div>
+                <div class="wiz-sub-box">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="wiz-sub-lbl">Recursos</span>
+                    <span class="font-mono-num text-[9.5px] font-bold text-emeraldBrand dark:text-emerald-400">+${calcs[i].remResPts} pt</span>
+                  </div>
+                  <div class="wiz-stepper is-sm mt-1">
+                    <button type="button" data-wy="bump" data-idx="${i}" data-key="remResources" data-delta="-1" class="btn-tap wiz-step-btn">−</button>
+                    <span class="wiz-step-val tabular-nums">${p.remResources}</span>
+                    <button type="button" data-wy="bump" data-idx="${i}" data-key="remResources" data-delta="1" class="btn-tap wiz-step-btn">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else {
+    // Paso 6: Resumen Final + Desempate inteligente
+    const maxScore = Math.max(...calcs.map((c) => c.total));
+    const tiedTop = calcs.map((c, i) => (c.total === maxScore ? i : -1)).filter((i) => i >= 0);
+    const hasTopTie = tiedTop.length > 1 && maxScore > 0;
+    const tieKey = (i) => calcs[i].coins * 10000 + calcs[i].remResources * 100 + calcs[i].remCards;
 
-      <div class="px-3.5 py-2 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10">
-        ${numRow('Huevos', '1 pt por cada huevo en tus cuevas', 'eggs', pl.eggs, 5, '#D97706')}
-        ${numRow('Recursos almacenados', '1 pt por recurso sobre dragones', 'cached', pl.cached, 5, '#0D9488')}
-        ${numRow('Cartas solapadas', '1 pt por carta debajo de dragones', 'tucked', pl.tucked, 5, '#2563EB')}
-      </div>
+    const ranked = players.map((p, i) => ({
+      idx: i,
+      name: p.name,
+      calc: calcs[i],
+      tk: tieKey(i),
+    })).sort((a, b) => (b.calc.total - a.calc.total) || (b.tk - a.tk));
 
-      <div class="px-3.5 py-2 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10">
-        ${numRow('Monedas restantes', '1 pt c/u · 1.er desempate oficial', 'coins', pl.coins, 0, '#B45309')}
-        ${numRow('Recursos sobrantes', `4 = 1 pt · ahora: +${cur.remResPts} pts · 2.º desemp.`, 'remResources', pl.remResources, 4, '#227554')}
-        ${numRow('Cartas en mano', '0 pts · 3.er desempate oficial', 'remCards', pl.remCards, 0, '#64748B')}
-      </div>
+    const bestTk = hasTopTie ? Math.max(...tiedTop.map(tieKey)) : 0;
+    const showTieBlock = hasTopTie || Boolean(wyrmspanState.tiebreakOpen);
 
-      <div class="p-3 rounded-2xl bg-[#6B1A33] text-white flex items-center justify-between gap-2">
-        <span class="text-xs font-semibold text-white/85">Total de ${esc(pl.name)}</span>
-        <span id="wy-total-badge" class="font-display text-lg font-extrabold text-amber-300 tabular-nums">${cur.total} pts</span>
+    contentHtml = `
+      <div class="space-y-3 anim-in">
+        <div class="wiz-sheet">
+          <div class="wiz-sheet-head">
+            <span class="font-mono-num text-[10px] font-semibold uppercase tracking-[0.1em] text-inkMuted dark:text-white/50">Clasificación Final · Wyrmspan</span>
+            <span class="font-mono-num text-[10px] text-inkMuted dark:text-white/50">Total</span>
+          </div>
+          <div class="wiz-ledger">
+            ${ranked.map((row, pos) => {
+              const isWin = hasTopTie
+                ? (row.calc.total === maxScore && row.tk === bestTk)
+                : (row.calc.total === maxScore && maxScore > 0);
+              const c = row.calc;
+              const cues = c.eggs + c.cached + c.tucked;
+              return `
+                <div class="hist-score-row wiz-standings-row ${isWin ? 'is-winner' : ''}">
+                  <div class="flex items-center gap-2 min-w-0 flex-1">
+                    <span class="hist-rank-slot">
+                      ${isWin
+                        ? `<span class="star-glyph text-[12px] text-amber-500 leading-none">★</span>`
+                        : `<span class="font-mono-num text-[10px] font-semibold text-inkMuted/65 dark:text-white/40">#${pos + 1}</span>`}
+                    </span>
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background:${getPlayerColor(row.name)};"></span>
+                    <div class="min-w-0 flex-1">
+                      <div class="hist-player-name ${isWin ? 'is-winner' : ''}">${esc(row.name)}</div>
+                      <div class="font-mono-num text-[9.5px] text-inkMuted dark:text-white/50 mt-0.5 truncate">
+                        Gr:${c.guild} · Dr:${c.dragons + c.endAbilities} · Obj:${c.objectives} · Cue:${cues} · Mon:${c.coins + c.remResPts}
+                      </div>
+                    </div>
+                  </div>
+                  <span class="wiz-standings-total tabular-nums ${isWin ? 'is-winner' : ''}">${c.total}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Desempate inteligente: visible si hay empate, discreto si no -->
+        ${showTieBlock ? `
+          <div class="wiz-sheet ${hasTopTie ? 'is-tie-alert' : ''}">
+            <div class="wiz-sheet-head">
+              <div>
+                <div class="font-display text-xs font-bold text-ink dark:text-white">${hasTopTie ? 'Empate detectado · Desempate oficial' : 'Cartas en mano (3.er desempate)'}</div>
+                <div class="text-[10px] text-inkMuted dark:text-white/55">Monedas &gt; Recursos sobrantes &gt; Cartas en mano</div>
+              </div>
+            </div>
+            <div class="wiz-ledger">
+              ${players.map((p, i) => `
+                <div class="wiz-row is-compact">
+                  <div class="min-w-0 flex-1">
+                    <div class="text-xs font-bold text-ink dark:text-white truncate">${esc(p.name)}</div>
+                    <div class="font-mono-num text-[9.5px] text-inkMuted dark:text-white/50">${p.coins} mon · ${p.remResources} rec</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="font-mono-num text-[9.5px] text-inkMuted dark:text-white/50">Cartas</span>
+                    <div class="wiz-stepper is-xs">
+                      <button type="button" data-wy="bump" data-idx="${i}" data-key="remCards" data-delta="-1" class="btn-tap wiz-step-btn">−</button>
+                      <span class="wiz-step-val tabular-nums">${p.remCards}</span>
+                      <button type="button" data-wy="bump" data-idx="${i}" data-key="remCards" data-delta="1" class="btn-tap wiz-step-btn">+</button>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : `
+          <button type="button" data-wy="toggle-tiebreak"
+            class="btn-tap w-full py-2 px-3 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.07] dark:border-white/10 text-[11px] font-bold text-inkMuted dark:text-white/60">
+            + Anotar cartas en mano (desempate opcional)
+          </button>
+        `}
       </div>
-    </div>
-  `;
+    `;
+  }
+
+  const isLast = stepIdx === WYRMSPAN_STEPS.length - 1;
+  const actions = [
+    {
+      label: stepIdx === 0 ? 'Cerrar' : '← Anterior',
+      keepOpen: stepIdx > 0,
+      onClick: () => {
+        if (stepIdx > 0) {
+          wyrmspanState.stepIdx = stepIdx - 1;
+          tapHaptic(5);
+          renderWyrmspanModal(0);
+        }
+      },
+    },
+    isLast
+      ? {
+          label: 'Pasar totales al registro',
+          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+          onClick: () => applyWyrmspanToDraft(),
+        }
+      : {
+          label: `Siguiente: ${WYRMSPAN_STEPS[stepIdx + 1].label} →`,
+          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white',
+          keepOpen: true,
+          onClick: () => {
+            wyrmspanState.stepIdx = stepIdx + 1;
+            tapHaptic(6);
+            renderWyrmspanModal(0);
+          },
+        },
+  ];
 
   openCalcModal({
     kind: 'wyrmspan',
     resetScroll: restoreY === 0,
-    title: 'Wyrmspan — Hoja de Puntuación',
-    subtitle: 'Suma todas las categorías y aplica desempate automático',
-    bodyHtml,
-    actions: [
-      {
-        label: 'Reiniciar',
-        keepOpen: true,
-        onClick: () => { wyrmspanState = null; openWyrmspanScorer(); },
-      },
-      {
-        label: 'Pasar totales al registro',
-        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
-        onClick: () => {
-          draft.calcSnapshot = { kind: 'wyrmspan', state: JSON.parse(JSON.stringify(wyrmspanState)) };
-          const calcs = wyrmspanState.players.map(calcWyrmspanPlayer);
-          draft.scoreBreakdown = wyrmspanState.players.map((p, idx) => ({
-            kind: 'wyrmspan',
-            jugador: p.name,
-            total: calcs[idx].total,
-            items: [
-              { l: 'Gremio', v: calcs[idx].guild },
-              { l: 'Dragones', v: calcs[idx].dragons },
-              { l: 'Fin partida', v: calcs[idx].endAbilities },
-              { l: 'Objetivos', v: calcs[idx].objectives },
-              { l: 'Huevos', v: calcs[idx].eggs },
-              { l: 'Almacenados', v: calcs[idx].cached },
-              { l: 'Solapadas', v: calcs[idx].tucked },
-              { l: 'Monedas', v: calcs[idx].coins },
-              { l: 'Rec. (÷4)', v: calcs[idx].remResPts },
-            ],
-            tieNote: `Desempate: ${calcs[idx].coins} mon · ${calcs[idx].remResources} rec · ${calcs[idx].remCards} cartas`,
-          }));
-
-          calcs.forEach((c, idx) => {
-            if (draft.players[idx]) draft.players[idx].score = String(c.total);
-          });
-
-          const maxScore = Math.max(...calcs.map((c) => c.total));
-          const tied = calcs.map((c, idx) => (c.total === maxScore ? idx : -1)).filter((i) => i >= 0);
-          if (tied.length > 1) {
-            const tieKey = (i) => calcs[i].coins * 10000 + calcs[i].remResources * 100 + calcs[i].remCards;
-            const bestTk = Math.max(...tied.map(tieKey));
-            const minTk = Math.min(...tied.map(tieKey));
-            if (bestTk > minTk) {
-              draft.manualWinnerOverride = true;
-              draft.players.forEach((p, idx) => { p.winner = tied.includes(idx) && tieKey(idx) === bestTk; });
-              showToast('Totales de Wyrmspan pasados (desempate aplicado)', 'success');
-            } else {
-              draft.manualWinnerOverride = false;
-              syncAutoWinners();
-              showToast('Totales y desglose de Wyrmspan pasados', 'success');
-            }
-          } else {
-            draft.manualWinnerOverride = false;
-            syncAutoWinners();
-            showToast('Totales y desglose de Wyrmspan pasados', 'success');
-          }
-
-          saveDraftLocal();
-          renderLogTab();
-        },
-      },
-    ],
+    syncActions: true,
+    title: 'Wyrmspan — Puntuación',
+    subtitle: `Paso ${stepIdx + 1}/${WYRMSPAN_STEPS.length} · ${stepMeta.title}`,
+    bodyHtml: `<div class="space-y-3">${dockHtml}${contentHtml}</div>`,
+    actions,
+    onSwipeStep: (delta) => {
+      const next = Math.max(0, Math.min(WYRMSPAN_STEPS.length - 1, wyrmspanState.stepIdx + delta));
+      if (next !== wyrmspanState.stepIdx) {
+        wyrmspanState.stepIdx = next;
+        tapHaptic(6);
+        renderWyrmspanModal(0);
+      }
+    },
   });
 
   const bodyEl = document.getElementById('modal-body');
@@ -2000,321 +2816,637 @@ function renderWyrmspanModal(restoreY = null) {
     if (!el) return;
     tapHaptic(6);
     const act = el.dataset.wy;
-    if (act === 'player') {
-      wyrmspanState.activeIdx = Number(el.dataset.idx);
-      renderWyrmspanModal();
-    } else if (act === 'step') {
+    if (act === 'step-tab') {
+      wyrmspanState.stepIdx = Number(el.dataset.idx) || 0;
+      renderWyrmspanModal(0);
+    } else if (act === 'bump') {
+      const i = Number(el.dataset.idx);
       const k = el.dataset.key;
       const d = Number(el.dataset.delta);
-      const p = wyrmspanState.players[wyrmspanState.activeIdx];
-      p[k] = Math.max(0, (Number(p[k]) || 0) + d);
+      wyrmspanState.players[i][k] = Math.max(0, (Number(wyrmspanState.players[i][k]) || 0) + d);
       renderWyrmspanModal();
+    } else if (act === 'obj-round') {
+      wyrmspanState.objRoundIdx = Number(el.dataset.val) || 0;
+      renderWyrmspanModal();
+    } else if (act === 'set-obj-rank') {
+      const i = Number(el.dataset.idx);
+      const rk = Number(el.dataset.rank) || 0;
+      const oR = wyrmspanState.objRoundIdx;
+      wyrmspanState.players[i].objRanks[oR] = wyrmspanState.players[i].objRanks[oR] === rk ? 0 : rk;
+      renderWyrmspanModal();
+    } else if (act === 'toggle-tiebreak') {
+      wyrmspanState.tiebreakOpen = !wyrmspanState.tiebreakOpen;
+      renderWyrmspanModal();
+    } else if (act === 'reset-all') {
+      wyrmspanState = null;
+      openWyrmspanScorer();
     }
   };
 
-  bodyEl.querySelectorAll('[data-wy-input]').forEach((inp) => {
+  bodyEl.querySelectorAll('[data-wy-in]').forEach((inp) => {
     inp.addEventListener('input', (e) => {
-      const k = e.target.dataset.wyInput;
-      const p = wyrmspanState.players[wyrmspanState.activeIdx];
-      p[k] = Math.max(0, Number(e.target.value) || 0);
-      const upd = calcWyrmspanPlayer(p);
-      const totEl = document.getElementById('wy-total-badge');
-      if (totEl) totEl.textContent = `${upd.total} pts`;
-      const pillTot = bodyEl.querySelector(`[data-wy="player"][data-idx="${wyrmspanState.activeIdx}"] .calc-p-score`);
-      if (pillTot) pillTot.innerHTML = `${upd.total} <span class="calc-p-unit text-[10px] font-medium opacity-75">pts</span>`;
+      const i = Number(e.target.dataset.idx);
+      const k = e.target.dataset.wyIn;
+      wyrmspanState.players[i][k] = Math.max(0, Number(e.target.value) || 0);
+      const { calcs: upd } = calcWyrmspanAll(wyrmspanState.players);
+      const runEl = bodyEl.querySelector(`[data-wy-run="${i}"]`);
+      if (runEl) runEl.textContent = `Total ${upd[i].total} pts`;
     });
   });
 }
 
 // -------------------------------------------------------------------------
-// MARCADOR EN VIVO: TERRAFORMING MARS (3 BLOQUES CLAROS: CARRERA · TABLERO · CARTAS)
+// MARCADOR EN VIVO: TERRAFORMING MARS v8.8 (ASISTENTE MULTIPASO COMPARTIDO)
 // -------------------------------------------------------------------------
+const TFM_STEPS = [
+  { id: 'tr',         label: 'VT',          title: 'Valor de Terraformación', sub: 'Posición final en el borde del tablero' },
+  { id: 'milestones', label: 'Hitos',       title: 'Hitos Reclamados',        sub: 'Máximo 3 hitos en mesa · +5 pts cada uno' },
+  { id: 'awards',     label: 'Recompensas', title: 'Recompensas Financiadas', sub: 'Máximo 3 recompensas · 1.º (+5) · 2.º (+2)' },
+  { id: 'board',      label: 'Tablero',     title: 'Tablero de Marte',        sub: 'Vegetaciones propias y bosques junto a tus ciudades' },
+  { id: 'cards',      label: 'Cartas',      title: 'Cartas Jugadas',          sub: 'Suma de iconos PV (admite valores negativos)' },
+  { id: 'summary',    label: 'Resumen',     title: 'Resumen Final',           sub: 'Clasificación y desempate por M€' },
+];
+
+function computeTfmSharedPoints(state) {
+  const n = state.players.length;
+  const isTwoPlayers = n <= 2;
+  const milestonePts = new Array(n).fill(0);
+  const awardsPts = new Array(n).fill(0);
+  const perAward = [new Array(n).fill(0), new Array(n).fill(0), new Array(n).fill(0)];
+
+  if (Array.isArray(state.milestoneOwners)) {
+    state.milestoneOwners.forEach((ownerIdx) => {
+      if (ownerIdx >= 0 && ownerIdx < n) milestonePts[ownerIdx] += 5;
+    });
+  }
+
+  if (Array.isArray(state.awards)) {
+    for (let a = 0; a < 3; a++) {
+      const ranks = Array.isArray(state.awards[a]) ? state.awards[a] : [];
+      const firsts = [];
+      const seconds = [];
+      for (let i = 0; i < n; i++) {
+        if (ranks[i] === 1) firsts.push(i);
+        else if (ranks[i] === 2) seconds.push(i);
+      }
+      firsts.forEach((i) => {
+        perAward[a][i] = 5;
+        awardsPts[i] += 5;
+      });
+      // Regla oficial TFM: en 2 jugadores no puntúa el 2.º; en 3+ jugadores si empatan 2+ por el 1.º tampoco hay 2.º
+      if (!isTwoPlayers && firsts.length === 1) {
+        seconds.forEach((i) => {
+          perAward[a][i] = 2;
+          awardsPts[i] += 2;
+        });
+      }
+    }
+  }
+
+  return { milestonePts, awardsPts, perAward };
+}
+
+function calcTfmAll(state) {
+  const shared = computeTfmSharedPoints(state);
+  const hasSharedM = Array.isArray(state.milestoneOwners) && state.milestoneOwners.some((o) => o >= 0);
+  const hasSharedA = Array.isArray(state.awards) && state.awards.some((arr) => Array.isArray(arr) && arr.some((r) => r > 0));
+
+  return {
+    perAward: shared.perAward,
+    calcs: state.players.map((p, i) => {
+      const tr = Math.max(0, Number(p.tr) || 0);
+      const milestonesPts = hasSharedM ? shared.milestonePts[i] : Math.max(0, Number(p.legacyMilestones) || 0) * 5;
+      const awardsPts = hasSharedA
+        ? shared.awardsPts[i]
+        : (Math.max(0, Number(p.legacyAwards1st) || 0) * 5 + Math.max(0, Number(p.legacyAwards2nd) || 0) * 2);
+      const greeneries = Math.max(0, Number(p.greeneries) || 0);
+      const cities = Math.max(0, Number(p.cities) || 0);
+      const boardPts = greeneries + cities;
+      const cards = Number(p.cards) || 0;
+      const mc = Math.max(0, Number(p.mc) || 0);
+      const total = tr + milestonesPts + awardsPts + boardPts + cards;
+      return { tr, milestonesPts, awardsPts, greeneries, cities, boardPts, cards, mc, total };
+    }),
+  };
+}
+
 function openTfmScorer() {
   if (!tfmState) hydrateCalculatorFromDraft('tfm');
   const names = draft.players.map((p, i) => p.name.trim() || `Jugador ${i + 1}`);
-  const makePlayer = (name) => ({
-    name, tr: 20, milestones: 0, awards1st: 0, awards2nd: 0,
-    greeneries: 0, cities: 0, cards: 0, mc: 0,
-  });
-  if (!tfmState || tfmState.players.length !== names.length) {
-    tfmState = { activeIdx: 0, players: names.map(makePlayer) };
+  const gObj = getGameById('terraforming_mars');
+  const defaultTr = isDraftSoloMode(gObj) ? 14 : 20;
+
+  if (!tfmState || !Array.isArray(tfmState.players) || tfmState.players.length !== names.length) {
+    tfmState = {
+      stepIdx: 0,
+      awardTabIdx: 0,
+      tiebreakOpen: false,
+      milestoneOwners: [-1, -1, -1],
+      awards: [
+        new Array(names.length).fill(0),
+        new Array(names.length).fill(0),
+        new Array(names.length).fill(0),
+      ],
+      players: names.map((name) => ({
+        name,
+        tr: defaultTr,
+        greeneries: 0,
+        cities: 0,
+        cards: 0,
+        mc: 0,
+        legacyMilestones: 0,
+        legacyAwards1st: 0,
+        legacyAwards2nd: 0,
+      })),
+    };
   } else {
-    tfmState.players.forEach((p, i) => { p.name = names[i]; });
+    tfmState.stepIdx = Math.max(0, Math.min(TFM_STEPS.length - 1, Number(tfmState.stepIdx) || 0));
+    tfmState.awardTabIdx = Math.max(0, Math.min(2, Number(tfmState.awardTabIdx) || 0));
+    if (!Array.isArray(tfmState.milestoneOwners) || tfmState.milestoneOwners.length !== 3) {
+      tfmState.milestoneOwners = [-1, -1, -1];
+      let slot = 0;
+      tfmState.players.forEach((p, idx) => {
+        const cnt = Math.max(0, Number(p.milestones) || 0);
+        for (let k = 0; k < cnt && slot < 3; k++) tfmState.milestoneOwners[slot++] = idx;
+      });
+    }
+    if (!Array.isArray(tfmState.awards) || tfmState.awards.length !== 3) {
+      tfmState.awards = [
+        new Array(names.length).fill(0),
+        new Array(names.length).fill(0),
+        new Array(names.length).fill(0),
+      ];
+    } else {
+      tfmState.awards = tfmState.awards.map((arr) =>
+        Array.from({ length: names.length }, (_, i) => (Array.isArray(arr) ? (Number(arr[i]) || 0) : 0))
+      );
+    }
+    tfmState.players.forEach((p, i) => {
+      p.name = names[i];
+      if (p.milestones !== undefined && p.legacyMilestones === undefined) p.legacyMilestones = Number(p.milestones) || 0;
+      if (p.awards1st !== undefined && p.legacyAwards1st === undefined) p.legacyAwards1st = Number(p.awards1st) || 0;
+      if (p.awards2nd !== undefined && p.legacyAwards2nd === undefined) p.legacyAwards2nd = Number(p.awards2nd) || 0;
+    });
   }
   renderTfmModal(0);
 }
 
-function calcTfmPlayer(p) {
-  const tr = Math.max(0, Number(p.tr) || 0);
-  const milestonesPts = Math.max(0, Number(p.milestones) || 0) * 5;
-  const awardsPts = Math.max(0, Number(p.awards1st) || 0) * 5 + Math.max(0, Number(p.awards2nd) || 0) * 2;
-  const greeneries = Math.max(0, Number(p.greeneries) || 0);
-  const cities = Math.max(0, Number(p.cities) || 0);
-  const cards = Number(p.cards) || 0;
-  const mc = Math.max(0, Number(p.mc) || 0);
-  const total = tr + milestonesPts + awardsPts + greeneries + cities + cards;
-  return { tr, milestonesPts, awardsPts, greeneries, cities, boardPts: greeneries + cities, cards, mc, total };
+function applyTfmToDraft() {
+  draft.calcSnapshot = { kind: 'tfm', state: JSON.parse(JSON.stringify(tfmState)) };
+  const { calcs } = calcTfmAll(tfmState);
+  draft.scoreBreakdown = tfmState.players.map((p, idx) => ({
+    kind: 'tfm',
+    jugador: p.name,
+    total: calcs[idx].total,
+    items: [
+      { l: 'VT', v: calcs[idx].tr },
+      { l: 'Hitos', v: calcs[idx].milestonesPts },
+      { l: 'Recompensas', v: calcs[idx].awardsPts },
+      { l: 'Vegetación', v: calcs[idx].greeneries },
+      { l: 'Ciudades', v: calcs[idx].cities },
+      { l: 'Cartas', v: calcs[idx].cards },
+    ],
+    tieNote: calcs[idx].mc > 0 ? `M€ sobrantes: ${calcs[idx].mc}` : '',
+  }));
+
+  calcs.forEach((c, idx) => {
+    if (draft.players[idx]) draft.players[idx].score = String(c.total);
+  });
+
+  const maxScore = Math.max(...calcs.map((c) => c.total));
+  const tied = calcs.map((c, idx) => (c.total === maxScore ? idx : -1)).filter((i) => i >= 0);
+  if (tied.length > 1) {
+    const maxMc = Math.max(...tied.map((i) => calcs[i].mc));
+    const minMc = Math.min(...tied.map((i) => calcs[i].mc));
+    if (maxMc > minMc) {
+      draft.manualWinnerOverride = true;
+      draft.players.forEach((p, idx) => { p.winner = tied.includes(idx) && calcs[idx].mc === maxMc; });
+      showToast('Totales de Marte pasados (desempate por M€)', 'success');
+    } else {
+      draft.manualWinnerOverride = false;
+      syncAutoWinners();
+      showToast('Totales y desglose de Marte pasados', 'success');
+    }
+  } else {
+    draft.manualWinnerOverride = false;
+    syncAutoWinners();
+    showToast('Totales y desglose de Marte pasados', 'success');
+  }
+
+  saveDraftLocal();
+  renderLogTab();
 }
 
 function renderTfmModal(restoreY = null) {
-  const pl = tfmState.players[tfmState.activeIdx];
-  const allCalcs = tfmState.players.map(calcTfmPlayer);
-  const cur = allCalcs[tfmState.activeIdx];
+  const stepIdx = Math.max(0, Math.min(TFM_STEPS.length - 1, Number(tfmState.stepIdx) || 0));
+  tfmState.stepIdx = stepIdx;
+  const stepMeta = TFM_STEPS[stepIdx];
+  const players = tfmState.players;
+  const isTwoPlayers = players.length <= 2;
+  const { calcs, perAward } = calcTfmAll(tfmState);
 
-  const playerStrip = tfmState.players.map((p, i) => {
-    const active = i === tfmState.activeIdx;
-    const corpTag = draft.players[i]?.tag ? ` · ${draft.players[i].tag}` : '';
-    return `
-      <button type="button" data-tm="player" data-idx="${i}"
-        class="btn-tap calc-p-card shrink-0 min-w-[108px] p-2.5 rounded-2xl border text-left transition-all ${
-          active
-            ? 'bg-[#C84B31] text-white border-[#C84B31] shadow-sm'
-            : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
-        }">
-        <div class="calc-p-head flex items-center gap-1.5 min-w-0">
-          ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
-          <div class="text-[11px] font-bold truncate">${esc(p.name)}${esc(corpTag)}</div>
+  const stepDone = [
+    players.some((p) => p.tr !== 20),
+    tfmState.milestoneOwners.some((o) => o >= 0),
+    tfmState.awards.some((arr) => arr.some((r) => r > 0)),
+    players.some((p) => p.greeneries > 0 || p.cities > 0),
+    players.some((p) => p.cards !== 0),
+    false,
+  ];
+
+  const dockHtml = `
+    <div class="calc-sticky-dock">
+      <div class="flex items-center gap-1.5">
+        <div class="wiz-step-strip no-scrollbar flex-1">
+          ${TFM_STEPS.map((st, idx) => `
+            <button type="button" data-tm="step-tab" data-idx="${idx}"
+              class="btn-tap wiz-step-pill ${idx === stepIdx ? 'is-active' : ''}" style="--wiz-col:#B4451F;">
+              <span class="wiz-step-dot ${stepDone[idx] ? 'is-done' : ''}"></span>
+              <span>${esc(st.label)}</span>
+            </button>
+          `).join('')}
         </div>
-        <div class="calc-p-score font-display text-lg font-extrabold tabular-nums mt-0.5">${allCalcs[i].total} <span class="calc-p-unit text-[10px] font-medium opacity-75">pts</span></div>
-      </button>
-    `;
-  }).join('');
-
-  const bodyHtml = `
-    <div class="space-y-3">
-      <div class="calc-sticky-dock">
-        <div class="scroll-strip-cards is-tight no-scrollbar">${playerStrip}</div>
-      </div>
-
-      <!-- BLOQUE 1: MARCADOR Y CARRERA -->
-      <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-3.5">
-        <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#EFEAE0] dark:border-white/8">
-          <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">1 · Marcador y Carrera</span>
-          <span id="tm-sec1-badge" class="px-2 py-0.5 rounded-lg bg-[#C84B31]/14 text-[#C84B31] dark:text-orange-300 text-xs font-extrabold tabular-nums">${cur.tr + cur.milestonesPts + cur.awardsPts} pts</span>
-        </div>
-
-        <!-- VT protagonista -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="calc-icon-badge shrink-0">${tfmIconSvg('tr', 'w-4 h-4')}</span>
-              <div>
-                <div class="text-xs font-extrabold text-ink dark:text-white">Valor de Terraformación (VT)</div>
-                <div class="text-[10px] text-inkMuted dark:text-white/55">Tu posición final en el borde del tablero</div>
-              </div>
-            </div>
-          </div>
-          <div class="flex items-center justify-between gap-1.5">
-            <button type="button" data-tm="step" data-key="tr" data-delta="-5" class="btn-tap h-9 px-2.5 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-xs font-extrabold text-inkMuted dark:text-white/75">−5</button>
-            <button type="button" data-tm="step" data-key="tr" data-delta="-1" class="btn-tap w-9 h-9 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-base font-extrabold">−</button>
-            <input type="number" inputmode="numeric" data-tm-input="tr" value="${pl.tr}" placeholder="20"
-              class="flex-1 min-w-0 h-9 text-center input-pro rounded-xl font-display text-lg font-extrabold tabular-nums text-ink dark:text-white outline-none" />
-            <button type="button" data-tm="step" data-key="tr" data-delta="1" class="btn-tap w-9 h-9 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-base font-extrabold">+</button>
-            <button type="button" data-tm="step" data-key="tr" data-delta="5" class="btn-tap h-9 px-2.5 rounded-xl bg-[#C84B31]/14 text-[#C84B31] dark:text-orange-300 text-xs font-extrabold">+5</button>
-          </div>
-        </div>
-
-        <!-- Hitos -->
-        <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#EFEAE0] dark:border-white/8">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="calc-icon-badge shrink-0">${tfmIconSvg('milestones', 'w-4 h-4')}</span>
-            <div class="min-w-0">
-              <div class="text-xs font-extrabold text-ink dark:text-white">Hitos</div>
-              <div class="text-[10px] text-inkMuted dark:text-white/55">5 pts c/u · <strong class="text-ink dark:text-white">+${cur.milestonesPts}</strong></div>
-            </div>
-          </div>
-          <div class="grid grid-cols-4 gap-1 shrink-0">
-            ${[0, 1, 2, 3].map((n) => `
-              <button type="button" data-tm="set" data-key="milestones" data-val="${n}"
-                class="btn-tap w-8 h-8 rounded-lg text-xs font-extrabold border ${pl.milestones === n ? 'bg-[#C84B31] text-white border-[#C84B31]' : 'bg-canvas dark:bg-surfaceDark text-ink dark:text-white/80 border-black/[0.07] dark:border-white/10'}">${n}</button>
-            `).join('')}
-          </div>
-        </div>
-
-        <!-- Recompensas -->
-        <div class="pt-2 border-t border-[#EFEAE0] dark:border-white/8 space-y-2">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="calc-icon-badge shrink-0">${tfmIconSvg('awards', 'w-4 h-4')}</span>
-              <span class="text-xs font-extrabold text-ink dark:text-white">Recompensas</span>
-            </div>
-            <span class="text-xs font-extrabold text-[#C84B31] dark:text-orange-300 tabular-nums">+${cur.awardsPts} pts</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div class="p-2 rounded-xl bg-canvas/80 dark:bg-surfaceDark border border-black/[0.06] dark:border-white/10 flex items-center justify-between">
-              <span class="text-[11px] font-bold text-ink dark:text-white/85">1.º (+5)</span>
-              <div class="calc-stepper is-compact">
-                <button type="button" data-tm="step" data-key="awards1st" data-delta="-1" class="btn-tap calc-step-btn">−</button>
-                <span class="calc-step-val">${pl.awards1st}</span>
-                <button type="button" data-tm="step" data-key="awards1st" data-delta="1" class="btn-tap calc-step-btn">+</button>
-              </div>
-            </div>
-            <div class="p-2 rounded-xl bg-canvas/80 dark:bg-surfaceDark border border-black/[0.06] dark:border-white/10 flex items-center justify-between">
-              <span class="text-[11px] font-bold text-ink dark:text-white/85">2.º (+2)</span>
-              <div class="calc-stepper is-compact">
-                <button type="button" data-tm="step" data-key="awards2nd" data-delta="-1" class="btn-tap calc-step-btn">−</button>
-                <span class="calc-step-val">${pl.awards2nd}</span>
-                <button type="button" data-tm="step" data-key="awards2nd" data-delta="1" class="btn-tap calc-step-btn">+</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- BLOQUE 2: TABLERO DE MARTE (2 TARJETAS LADO A LADO) -->
-      <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-2.5">
-        <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[#EFEAE0] dark:border-white/8">
-          <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">2 · Tablero de Marte</span>
-          <span id="tm-sec2-badge" class="px-2 py-0.5 rounded-lg bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-xs font-extrabold tabular-nums">${cur.boardPts} pts</span>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <!-- Vegetación -->
-          <div class="p-3 rounded-2xl bg-canvas/70 dark:bg-surfaceDark border border-emeraldBrand/20 text-center space-y-2">
-            <div class="flex justify-center">${tfmIconSvg('greeneries', 'w-8 h-8')}</div>
-            <div>
-              <div class="text-xs font-extrabold text-ink dark:text-white">Vegetación</div>
-              <div class="text-[10px] text-inkMuted dark:text-white/55 leading-tight mt-0.5">1 pt por loseta propia</div>
-            </div>
-            <div class="flex items-center justify-center gap-1.5">
-              <button type="button" data-tm="step" data-key="greeneries" data-delta="-1" class="btn-tap w-7 h-8 rounded-lg bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 font-bold text-sm">−</button>
-              <input type="number" inputmode="numeric" data-tm-input="greeneries" value="${pl.greeneries || ''}" placeholder="0"
-                class="w-11 h-8 text-center bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 rounded-lg text-sm font-extrabold tabular-nums text-ink dark:text-white outline-none" />
-              <button type="button" data-tm="step" data-key="greeneries" data-delta="1" class="btn-tap w-7 h-8 rounded-lg bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 font-bold text-sm">+</button>
-            </div>
-          </div>
-
-          <!-- Ciudades -->
-          <div class="p-3 rounded-2xl bg-canvas/70 dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-center space-y-2">
-            <div class="flex justify-center">${tfmIconSvg('cities', 'w-8 h-8')}</div>
-            <div>
-              <div class="text-xs font-extrabold text-ink dark:text-white">Ciudades</div>
-              <div class="text-[10px] text-inkMuted dark:text-white/55 leading-tight mt-0.5">1 pt por bosque junto a ellas</div>
-            </div>
-            <div class="flex items-center justify-center gap-1.5">
-              <button type="button" data-tm="step" data-key="cities" data-delta="-1" class="btn-tap w-7 h-8 rounded-lg bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 font-bold text-sm">−</button>
-              <input type="number" inputmode="numeric" data-tm-input="cities" value="${pl.cities || ''}" placeholder="0"
-                class="w-11 h-8 text-center bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 rounded-lg text-sm font-extrabold tabular-nums text-ink dark:text-white outline-none" />
-              <button type="button" data-tm="step" data-key="cities" data-delta="1" class="btn-tap w-7 h-8 rounded-lg bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 font-bold text-sm">+</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- BLOQUE 3: CARTAS Y DESEMPATE -->
-      <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-3">
-        <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[#EFEAE0] dark:border-white/8">
-          <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">3 · Cartas jugadas</span>
-          <span id="tm-sec3-badge" class="px-2 py-0.5 rounded-lg bg-blue-500/12 text-blue-600 dark:text-blue-300 text-xs font-extrabold tabular-nums">${cur.cards >= 0 ? `+${cur.cards}` : cur.cards} pts</span>
-        </div>
-
-        <div class="space-y-2">
-          <div class="flex items-center gap-2">
-            <span class="calc-icon-badge shrink-0">${tfmIconSvg('cards', 'w-4 h-4')}</span>
-            <div>
-              <div class="text-xs font-extrabold text-ink dark:text-white">PV de Cartas y Recursos</div>
-              <div class="text-[10px] text-inkMuted dark:text-white/55">Suma los iconos de planeta de tus cartas (admite negativos)</div>
-            </div>
-          </div>
-          <div class="flex items-center justify-between gap-1.5">
-            <button type="button" data-tm="step" data-key="cards" data-delta="-5" class="btn-tap h-9 px-2.5 rounded-xl bg-coralBrand/12 text-coralBrand text-xs font-extrabold">−5</button>
-            <button type="button" data-tm="step" data-key="cards" data-delta="-1" class="btn-tap w-9 h-9 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-base font-extrabold">−</button>
-            <input type="number" inputmode="text" data-tm-input="cards" value="${pl.cards}" placeholder="0"
-              class="flex-1 min-w-0 h-9 text-center input-pro rounded-xl font-display text-base font-extrabold tabular-nums text-ink dark:text-white outline-none" />
-            <button type="button" data-tm="step" data-key="cards" data-delta="1" class="btn-tap w-9 h-9 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-base font-extrabold">+</button>
-            <button type="button" data-tm="step" data-key="cards" data-delta="5" class="btn-tap h-9 px-2.5 rounded-xl bg-blue-500/12 text-blue-600 dark:text-blue-300 text-xs font-extrabold">+5</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Desempate separado -->
-      <div class="px-3.5 py-2.5 rounded-2xl bg-canvas/80 dark:bg-surfaceDarkAlt/70 border border-black/[0.06] dark:border-white/10 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          ${tfmIconSvg('mc', 'w-5 h-5 shrink-0')}
-          <div class="min-w-0">
-            <div class="text-[11px] font-extrabold text-ink dark:text-white truncate">M€ sobrantes (solo desempate)</div>
-            <div class="text-[10px] text-inkMuted dark:text-white/50">No suma puntos · desempata si igualáis</div>
-          </div>
-        </div>
-        <div class="inline-flex items-center gap-1 shrink-0">
-          <button type="button" data-tm="step" data-key="mc" data-delta="-5" class="btn-tap w-7 h-7 rounded-lg bg-white dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-xs font-bold">−5</button>
-          <input type="number" inputmode="numeric" data-tm-input="mc" value="${pl.mc || ''}" placeholder="0"
-            class="w-11 h-7 text-center bg-white dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg text-xs font-extrabold tabular-nums text-ink dark:text-white outline-none" />
-          <button type="button" data-tm="step" data-key="mc" data-delta="5" class="btn-tap w-7 h-7 rounded-lg bg-white dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-xs font-bold">+5</button>
-        </div>
-      </div>
-
-      <div class="p-3 rounded-2xl bg-[#8B2C18] text-white flex items-center justify-between gap-2">
-        <div class="text-[11px] text-white/80 tabular-nums truncate">
-          VT <strong class="text-white">${cur.tr}</strong> · H/R <strong class="text-white">${cur.milestonesPts + cur.awardsPts}</strong> · Tablero <strong class="text-white">${cur.boardPts}</strong> · Cartas <strong class="text-white">${cur.cards}</strong>
-        </div>
-        <span id="tm-total-badge" class="font-display text-lg font-extrabold text-amber-300 tabular-nums shrink-0">${cur.total} pts</span>
+        <button type="button" data-tm="reset-all" class="btn-tap sk-nav-ico shrink-0" title="Reiniciar Terraforming Mars" aria-label="Reiniciar">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
       </div>
     </div>
   `;
 
+  let contentHtml = '';
+
+  if (stepIdx === 0) {
+    // Paso 1: Valor de Terraformación (VT)
+    contentHtml = `
+      <div class="wiz-sheet anim-in">
+        <div class="wiz-sheet-head">
+          <div class="flex items-center gap-2">
+            <span class="calc-icon-badge shrink-0">${tfmIconSvg('tr', 'w-4 h-4')}</span>
+            <div>
+              <div class="font-display text-xs font-bold text-ink dark:text-white leading-tight">${stepMeta.title}</div>
+              <div class="text-[10.5px] text-inkMuted dark:text-white/55">${stepMeta.sub}</div>
+            </div>
+          </div>
+        </div>
+        <div class="wiz-ledger">
+          ${players.map((p, i) => {
+            const corp = draft.players[i]?.tag ? ` · ${draft.players[i].tag}` : '';
+            return `
+              <div class="wiz-row-block p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    ${renderPlayerAvatarHtml(p.name, 'w-6 h-6 text-[9px]')}
+                    <span class="text-[13px] font-bold text-ink dark:text-white truncate">${esc(p.name)}<span class="text-[11px] font-semibold text-inkMuted dark:text-white/50">${esc(corp)}</span></span>
+                  </div>
+                  <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/55" data-tm-run="${i}">Total ${calcs[i].total} pts</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-tm="bump" data-idx="${i}" data-key="tr" data-delta="-5" class="btn-tap wiz-quick-btn is-neg">−5</button>
+                  <button type="button" data-tm="bump" data-idx="${i}" data-key="tr" data-delta="-1" class="btn-tap wiz-step-btn">−</button>
+                  <input type="number" inputmode="numeric" data-tm-in="tr" data-idx="${i}" value="${p.tr}" placeholder="20"
+                    class="wiz-num-input flex-1 tabular-nums" />
+                  <button type="button" data-tm="bump" data-idx="${i}" data-key="tr" data-delta="1" class="btn-tap wiz-step-btn">+</button>
+                  <button type="button" data-tm="bump" data-idx="${i}" data-key="tr" data-delta="5" class="btn-tap wiz-quick-btn" style="--wiz-col:#B4451F;">+5</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  } else if (stepIdx === 1) {
+    // Paso 2: Hitos compartidos (3 ranuras)
+    contentHtml = `
+      <div class="wiz-sheet anim-in">
+        <div class="wiz-sheet-head">
+          <div class="flex items-center gap-2">
+            <span class="calc-icon-badge shrink-0">${tfmIconSvg('milestones', 'w-4 h-4')}</span>
+            <div>
+              <div class="font-display text-xs font-bold text-ink dark:text-white leading-tight">${stepMeta.title}</div>
+              <div class="text-[10.5px] text-inkMuted dark:text-white/55">${stepMeta.sub}</div>
+            </div>
+          </div>
+        </div>
+        <div class="wiz-ledger">
+          ${[0, 1, 2].map((slotIdx) => {
+            const owner = tfmState.milestoneOwners[slotIdx];
+            return `
+              <div class="wiz-row-block p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono-num text-[10.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/55">Hito ${slotIdx + 1}</span>
+                  <span class="font-mono-num text-[10px] font-bold ${owner >= 0 ? 'text-emeraldBrand dark:text-emerald-400' : 'text-inkMuted/60 dark:text-white/35'}">
+                    ${owner >= 0 ? `${esc(players[owner].name)} · +5 pts` : 'Sin reclamar'}
+                  </span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${players.map((p, pIdx) => {
+                    const isSel = owner === pIdx;
+                    const pCol = getPlayerColor(p.name);
+                    return `
+                      <button type="button" data-tm="set-milestone" data-slot="${slotIdx}" data-owner="${pIdx}"
+                        class="btn-tap wiz-owner-chip ${isSel ? 'is-selected' : ''}"
+                        style="${isSel ? `--own-col:${pCol};` : ''}">
+                        ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[8.5px] ring-1 ring-white/25')}
+                        <span>${esc(p.name)}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                  <button type="button" data-tm="set-milestone" data-slot="${slotIdx}" data-owner="-1"
+                    class="btn-tap wiz-owner-chip is-none ${owner === -1 ? 'is-selected' : ''}">
+                    Nadie
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  } else if (stepIdx === 2) {
+    // Paso 3: Recompensas (Rec. 1–3 con regla oficial de 2 jugadores y empates)
+    const aTab = tfmState.awardTabIdx;
+    const ranks = tfmState.awards[aTab] || [];
+    const firstCount = ranks.filter((r) => r === 1).length;
+    const secondBlocked = isTwoPlayers || firstCount >= 2;
+
+    contentHtml = `
+      <div class="wiz-sheet anim-in">
+        <div class="wiz-sheet-head flex-col items-stretch gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="calc-icon-badge shrink-0">${tfmIconSvg('awards', 'w-4 h-4')}</span>
+              <div class="min-w-0">
+                <div class="font-display text-xs font-bold text-ink dark:text-white leading-tight">${stepMeta.title}</div>
+                <div class="text-[10px] text-inkMuted dark:text-white/55">
+                  ${isTwoPlayers ? 'En 2 jugadores solo puntúa el 1.º (+5 pts)' : (firstCount >= 2 ? 'Empate en 1.º (+5 c/u) · sin 2.º puesto' : '1.º (+5 pts) · 2.º (+2 pts)')}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            ${[0, 1, 2].map((aIdx) => {
+              const hasAny = (tfmState.awards[aIdx] || []).some((r) => r > 0);
+              return `
+                <button type="button" data-tm="award-tab" data-val="${aIdx}"
+                  class="btn-tap wiz-subtab font-mono-num ${aTab === aIdx ? 'is-active' : (hasAny ? 'is-filled' : '')}" style="--wiz-col:#B4451F;">
+                  Rec. ${aIdx + 1}${hasAny && aTab !== aIdx ? ' ·' : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="wiz-ledger">
+          ${players.map((p, i) => {
+            const curRank = ranks[i] || 0;
+            const awardPtsNow = perAward[aTab][i] || 0;
+            return `
+              <div class="wiz-row">
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                  ${renderPlayerAvatarHtml(p.name, 'w-7 h-7 text-[9.5px]')}
+                  <div class="min-w-0">
+                    <div class="text-[13px] font-bold text-ink dark:text-white truncate leading-tight">${esc(p.name)}</div>
+                    <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5">
+                      Rec. total: <strong class="text-ink dark:text-white">${calcs[i].awardsPts}</strong>${awardPtsNow > 0 ? ` <span class="text-emeraldBrand dark:text-emerald-400">(+${awardPtsNow})</span>` : ''}
+                    </div>
+                  </div>
+                </div>
+                <div class="wiz-rank-group shrink-0">
+                  <button type="button" data-tm="set-award" data-idx="${i}" data-rank="1"
+                    class="btn-tap wiz-rank-btn ${curRank === 1 ? 'is-1' : ''}">1.º</button>
+                  ${!isTwoPlayers ? `
+                    <button type="button" data-tm="set-award" data-idx="${i}" data-rank="2" ${secondBlocked && curRank !== 2 ? 'disabled' : ''}
+                      class="btn-tap wiz-rank-btn disabled:opacity-35 ${curRank === 2 && !secondBlocked ? 'is-2' : ''}">2.º</button>
+                  ` : ''}
+                  <button type="button" data-tm="set-award" data-idx="${i}" data-rank="0"
+                    class="btn-tap wiz-rank-btn ${curRank === 0 ? 'is-0' : ''}">—</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  } else if (stepIdx === 3) {
+    // Paso 4: Tablero de Marte (Vegetaciones y Ciudades lado a lado)
+    contentHtml = `
+      <div class="wiz-sheet anim-in">
+        <div class="wiz-sheet-head">
+          <div class="flex items-center gap-2">
+            <span class="calc-icon-badge shrink-0">${tfmIconSvg('greeneries', 'w-4 h-4')}</span>
+            <div>
+              <div class="font-display text-xs font-bold text-ink dark:text-white leading-tight">${stepMeta.title}</div>
+              <div class="text-[10.5px] text-inkMuted dark:text-white/55">${stepMeta.sub}</div>
+            </div>
+          </div>
+        </div>
+        <div class="wiz-ledger">
+          ${players.map((p, i) => `
+            <div class="wiz-row-block p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${renderPlayerAvatarHtml(p.name, 'w-6 h-6 text-[9px]')}
+                  <span class="text-[13px] font-bold text-ink dark:text-white truncate">${esc(p.name)}</span>
+                </div>
+                <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/55" data-tm-run="${i}">Total ${calcs[i].total} pts</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="wiz-sub-box">
+                  <div class="flex items-center gap-1.5">
+                    ${tfmIconSvg('greeneries', 'w-3.5 h-3.5 shrink-0')}
+                    <span class="wiz-sub-lbl">Vegetación</span>
+                  </div>
+                  <div class="wiz-num-group is-tight mt-1.5">
+                    <button type="button" data-tm="bump" data-idx="${i}" data-key="greeneries" data-delta="-1" class="btn-tap wiz-step-btn">−</button>
+                    <input type="number" inputmode="numeric" data-tm-in="greeneries" data-idx="${i}" value="${p.greeneries || ''}" placeholder="0" class="wiz-num-input is-sm tabular-nums" />
+                    <button type="button" data-tm="bump" data-idx="${i}" data-key="greeneries" data-delta="1" class="btn-tap wiz-step-btn">+</button>
+                  </div>
+                </div>
+                <div class="wiz-sub-box">
+                  <div class="flex items-center gap-1.5">
+                    ${tfmIconSvg('cities', 'w-3.5 h-3.5 shrink-0')}
+                    <span class="wiz-sub-lbl">Ciudades</span>
+                  </div>
+                  <div class="wiz-num-group is-tight mt-1.5">
+                    <button type="button" data-tm="bump" data-idx="${i}" data-key="cities" data-delta="-1" class="btn-tap wiz-step-btn">−</button>
+                    <input type="number" inputmode="numeric" data-tm-in="cities" data-idx="${i}" value="${p.cities || ''}" placeholder="0" class="wiz-num-input is-sm tabular-nums" />
+                    <button type="button" data-tm="bump" data-idx="${i}" data-key="cities" data-delta="1" class="btn-tap wiz-step-btn">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else if (stepIdx === 4) {
+    // Paso 5: Cartas jugadas (admite negativos)
+    contentHtml = `
+      <div class="wiz-sheet anim-in">
+        <div class="wiz-sheet-head">
+          <div class="flex items-center gap-2">
+            <span class="calc-icon-badge shrink-0">${tfmIconSvg('cards', 'w-4 h-4')}</span>
+            <div>
+              <div class="font-display text-xs font-bold text-ink dark:text-white leading-tight">${stepMeta.title}</div>
+              <div class="text-[10.5px] text-inkMuted dark:text-white/55">${stepMeta.sub}</div>
+            </div>
+          </div>
+        </div>
+        <div class="wiz-ledger">
+          ${players.map((p, i) => `
+            <div class="wiz-row-block p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${renderPlayerAvatarHtml(p.name, 'w-6 h-6 text-[9px]')}
+                  <span class="text-[13px] font-bold text-ink dark:text-white truncate">${esc(p.name)}</span>
+                </div>
+                <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/55" data-tm-run="${i}">Total ${calcs[i].total} pts</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-tm="bump" data-idx="${i}" data-key="cards" data-delta="-5" class="btn-tap wiz-quick-btn is-neg">−5</button>
+                <button type="button" data-tm="bump" data-idx="${i}" data-key="cards" data-delta="-1" class="btn-tap wiz-step-btn">−</button>
+                <input type="number" inputmode="text" data-tm-in="cards" data-idx="${i}" value="${p.cards}" placeholder="0"
+                  class="wiz-num-input flex-1 tabular-nums" />
+                <button type="button" data-tm="bump" data-idx="${i}" data-key="cards" data-delta="1" class="btn-tap wiz-step-btn">+</button>
+                <button type="button" data-tm="bump" data-idx="${i}" data-key="cards" data-delta="5" class="btn-tap wiz-quick-btn" style="--wiz-col:#2563EB;">+5</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else {
+    // Paso 6: Resumen Final + M€ desempate inteligente
+    const maxScore = Math.max(...calcs.map((c) => c.total));
+    const tiedTop = calcs.map((c, i) => (c.total === maxScore ? i : -1)).filter((i) => i >= 0);
+    const hasTopTie = tiedTop.length > 1 && maxScore > 0;
+    const maxMcTop = hasTopTie ? Math.max(...tiedTop.map((i) => calcs[i].mc)) : 0;
+    const showTieBlock = hasTopTie || Boolean(tfmState.tiebreakOpen);
+
+    const ranked = players.map((p, i) => ({
+      idx: i,
+      name: p.name,
+      calc: calcs[i],
+    })).sort((a, b) => (b.calc.total - a.calc.total) || (b.calc.mc - a.calc.mc));
+
+    contentHtml = `
+      <div class="space-y-3 anim-in">
+        <div class="wiz-sheet">
+          <div class="wiz-sheet-head">
+            <span class="font-mono-num text-[10px] font-semibold uppercase tracking-[0.1em] text-inkMuted dark:text-white/50">Clasificación Final · Marte</span>
+            <span class="font-mono-num text-[10px] text-inkMuted dark:text-white/50">Total</span>
+          </div>
+          <div class="wiz-ledger">
+            ${ranked.map((row, pos) => {
+              const isWin = hasTopTie
+                ? (row.calc.total === maxScore && row.calc.mc === maxMcTop)
+                : (row.calc.total === maxScore && maxScore > 0);
+              const c = row.calc;
+              return `
+                <div class="hist-score-row wiz-standings-row ${isWin ? 'is-winner' : ''}">
+                  <div class="flex items-center gap-2 min-w-0 flex-1">
+                    <span class="hist-rank-slot">
+                      ${isWin
+                        ? `<span class="star-glyph text-[12px] text-amber-500 leading-none">★</span>`
+                        : `<span class="font-mono-num text-[10px] font-semibold text-inkMuted/65 dark:text-white/40">#${pos + 1}</span>`}
+                    </span>
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background:${getPlayerColor(row.name)};"></span>
+                    <div class="min-w-0 flex-1">
+                      <div class="hist-player-name ${isWin ? 'is-winner' : ''}">${esc(row.name)}</div>
+                      <div class="font-mono-num text-[9.5px] text-inkMuted dark:text-white/50 mt-0.5 truncate">
+                        VT:${c.tr} · H/R:${c.milestonesPts + c.awardsPts} · Tab:${c.boardPts} · Car:${c.cards}
+                      </div>
+                    </div>
+                  </div>
+                  <span class="wiz-standings-total tabular-nums ${isWin ? 'is-winner' : ''}">${c.total}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        ${showTieBlock ? `
+          <div class="wiz-sheet ${hasTopTie ? 'is-tie-alert' : ''}">
+            <div class="wiz-sheet-head">
+              <div class="flex items-center gap-2">
+                ${tfmIconSvg('mc', 'w-4 h-4 shrink-0')}
+                <div>
+                  <div class="font-display text-xs font-bold text-ink dark:text-white">${hasTopTie ? 'Empate detectado · M€ sobrantes' : 'M€ sobrantes (desempate)'}</div>
+                  <div class="text-[10px] text-inkMuted dark:text-white/55">No suma puntos · desempata quien tenga más M€</div>
+                </div>
+              </div>
+            </div>
+            <div class="wiz-ledger">
+              ${players.map((p, i) => `
+                <div class="wiz-row is-compact">
+                  <span class="text-xs font-bold text-ink dark:text-white truncate flex-1">${esc(p.name)}</span>
+                  <div class="wiz-num-group is-tight shrink-0">
+                    <button type="button" data-tm="bump" data-idx="${i}" data-key="mc" data-delta="-5" class="btn-tap wiz-step-btn">−5</button>
+                    <input type="number" inputmode="numeric" data-tm-in="mc" data-idx="${i}" value="${p.mc || ''}" placeholder="0" class="wiz-num-input is-sm tabular-nums" />
+                    <button type="button" data-tm="bump" data-idx="${i}" data-key="mc" data-delta="5" class="btn-tap wiz-step-btn">+5</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : `
+          <button type="button" data-tm="toggle-tiebreak"
+            class="btn-tap w-full py-2 px-3 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.07] dark:border-white/10 text-[11px] font-bold text-inkMuted dark:text-white/60">
+            + Anotar M€ sobrantes (desempate opcional)
+          </button>
+        `}
+      </div>
+    `;
+  }
+
+  const isLast = stepIdx === TFM_STEPS.length - 1;
+  const actions = [
+    {
+      label: stepIdx === 0 ? 'Cerrar' : '← Anterior',
+      keepOpen: stepIdx > 0,
+      onClick: () => {
+        if (stepIdx > 0) {
+          tfmState.stepIdx = stepIdx - 1;
+          tapHaptic(5);
+          renderTfmModal(0);
+        }
+      },
+    },
+    isLast
+      ? {
+          label: 'Pasar totales al registro',
+          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+          onClick: () => applyTfmToDraft(),
+        }
+      : {
+          label: `Siguiente: ${TFM_STEPS[stepIdx + 1].label} →`,
+          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white',
+          keepOpen: true,
+          onClick: () => {
+            tfmState.stepIdx = stepIdx + 1;
+            tapHaptic(6);
+            renderTfmModal(0);
+          },
+        },
+  ];
+
   openCalcModal({
     kind: 'tfm',
     resetScroll: restoreY === 0,
+    syncActions: true,
     title: 'Terraforming Mars — Puntuación',
-    subtitle: '3 pasos: Marcador, Tablero de Marte y Cartas',
-    bodyHtml,
-    actions: [
-      {
-        label: 'Reiniciar',
-        keepOpen: true,
-        onClick: () => { tfmState = null; openTfmScorer(); },
-      },
-      {
-        label: 'Pasar totales al registro',
-        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
-        onClick: () => {
-          draft.calcSnapshot = { kind: 'tfm', state: JSON.parse(JSON.stringify(tfmState)) };
-          const calcs = tfmState.players.map(calcTfmPlayer);
-          draft.scoreBreakdown = tfmState.players.map((p, idx) => ({
-            kind: 'tfm',
-            jugador: p.name,
-            total: calcs[idx].total,
-            items: [
-              { l: 'VT', v: calcs[idx].tr },
-              { l: 'Hitos', v: calcs[idx].milestonesPts },
-              { l: 'Recompensas', v: calcs[idx].awardsPts },
-              { l: 'Vegetación', v: calcs[idx].greeneries },
-              { l: 'Ciudades', v: calcs[idx].cities },
-              { l: 'Cartas', v: calcs[idx].cards },
-            ],
-            tieNote: calcs[idx].mc > 0 ? `M€ sobrantes: ${calcs[idx].mc}` : '',
-          }));
-
-          calcs.forEach((c, idx) => {
-            if (draft.players[idx]) draft.players[idx].score = String(c.total);
-          });
-
-          const maxScore = Math.max(...calcs.map((c) => c.total));
-          const tied = calcs.map((c, idx) => (c.total === maxScore ? idx : -1)).filter((i) => i >= 0);
-          if (tied.length > 1) {
-            const maxMc = Math.max(...tied.map((i) => calcs[i].mc));
-            const minMc = Math.min(...tied.map((i) => calcs[i].mc));
-            if (maxMc > minMc) {
-              draft.manualWinnerOverride = true;
-              draft.players.forEach((p, idx) => { p.winner = tied.includes(idx) && calcs[idx].mc === maxMc; });
-              showToast('Totales de Marte pasados (desempate por M€)', 'success');
-            } else {
-              draft.manualWinnerOverride = false;
-              syncAutoWinners();
-              showToast('Totales y desglose de Marte pasados', 'success');
-            }
-          } else {
-            draft.manualWinnerOverride = false;
-            syncAutoWinners();
-            showToast('Totales y desglose de Marte pasados', 'success');
-          }
-
-          saveDraftLocal();
-          renderLogTab();
-        },
-      },
-    ],
+    subtitle: `Paso ${stepIdx + 1}/${TFM_STEPS.length} · ${stepMeta.title}`,
+    bodyHtml: `<div class="space-y-3">${dockHtml}${contentHtml}</div>`,
+    actions,
+    onSwipeStep: (delta) => {
+      const next = Math.max(0, Math.min(TFM_STEPS.length - 1, tfmState.stepIdx + delta));
+      if (next !== tfmState.stepIdx) {
+        tfmState.stepIdx = next;
+        tapHaptic(6);
+        renderTfmModal(0);
+      }
+    },
   });
 
   const bodyEl = document.getElementById('modal-body');
@@ -2323,39 +3455,50 @@ function renderTfmModal(restoreY = null) {
     if (!el) return;
     tapHaptic(6);
     const act = el.dataset.tm;
-    const p = tfmState.players[tfmState.activeIdx];
-    if (act === 'player') {
-      tfmState.activeIdx = Number(el.dataset.idx);
-      renderTfmModal();
-    } else if (act === 'set') {
-      p[el.dataset.key] = Number(el.dataset.val) || 0;
-      renderTfmModal();
-    } else if (act === 'step') {
+    if (act === 'step-tab') {
+      tfmState.stepIdx = Number(el.dataset.idx) || 0;
+      renderTfmModal(0);
+    } else if (act === 'bump') {
+      const i = Number(el.dataset.idx);
       const k = el.dataset.key;
       const d = Number(el.dataset.delta);
-      const next = (Number(p[k]) || 0) + d;
-      p[k] = k === 'cards' ? next : Math.max(0, next);
+      const next = (Number(tfmState.players[i][k]) || 0) + d;
+      tfmState.players[i][k] = k === 'cards' ? next : Math.max(0, next);
       renderTfmModal();
+    } else if (act === 'set-milestone') {
+      const slot = Number(el.dataset.slot);
+      const owner = Number(el.dataset.owner);
+      tfmState.milestoneOwners[slot] = tfmState.milestoneOwners[slot] === owner ? -1 : owner;
+      renderTfmModal();
+    } else if (act === 'award-tab') {
+      tfmState.awardTabIdx = Number(el.dataset.val) || 0;
+      renderTfmModal();
+    } else if (act === 'set-award') {
+      const i = Number(el.dataset.idx);
+      const rk = Number(el.dataset.rank) || 0;
+      const aTab = tfmState.awardTabIdx;
+      tfmState.awards[aTab][i] = tfmState.awards[aTab][i] === rk ? 0 : rk;
+      renderTfmModal();
+    } else if (act === 'toggle-tiebreak') {
+      tfmState.tiebreakOpen = !tfmState.tiebreakOpen;
+      renderTfmModal();
+    } else if (act === 'reset-all') {
+      tfmState = null;
+      openTfmScorer();
     }
   };
 
-  bodyEl.querySelectorAll('[data-tm-input]').forEach((inp) => {
+  bodyEl.querySelectorAll('[data-tm-in]').forEach((inp) => {
     inp.addEventListener('input', (e) => {
-      const k = e.target.dataset.tmInput;
-      const p = tfmState.players[tfmState.activeIdx];
+      const i = Number(e.target.dataset.idx);
+      const k = e.target.dataset.tmIn;
       const num = Number(e.target.value);
-      if (!isNaN(num)) p[k] = k === 'cards' ? num : Math.max(0, num);
-      const upd = calcTfmPlayer(p);
-      const totEl = document.getElementById('tm-total-badge');
-      if (totEl) totEl.textContent = `${upd.total} pts`;
-      const s1 = document.getElementById('tm-sec1-badge');
-      if (s1) s1.textContent = `${upd.tr + upd.milestonesPts + upd.awardsPts} pts`;
-      const s2 = document.getElementById('tm-sec2-badge');
-      if (s2) s2.textContent = `${upd.boardPts} pts`;
-      const s3 = document.getElementById('tm-sec3-badge');
-      if (s3) s3.textContent = `${upd.cards >= 0 ? '+' : ''}${upd.cards} pts`;
-      const pillTot = bodyEl.querySelector(`[data-tm="player"][data-idx="${tfmState.activeIdx}"] .calc-p-score`);
-      if (pillTot) pillTot.innerHTML = `${upd.total} <span class="calc-p-unit text-[10px] font-medium opacity-75">pts</span>`;
+      if (!isNaN(num)) {
+        tfmState.players[i][k] = k === 'cards' ? num : Math.max(0, num);
+      }
+      const { calcs: upd } = calcTfmAll(tfmState);
+      const runEl = bodyEl.querySelector(`[data-tm-run="${i}"]`);
+      if (runEl) runEl.textContent = `Total ${upd[i].total} pts`;
     });
   });
 }

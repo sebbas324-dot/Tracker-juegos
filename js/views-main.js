@@ -246,11 +246,12 @@ function bindGlobalEvents() {
     if (e.target.id === 'modal-backdrop') closeModal();
   });
 
-  // Gesto nativo de cierre arrastrando hacia abajo (swipe-to-dismiss) en modales móvil
+  // Gesto nativo de cierre arrastrando hacia abajo EXCLUSIVO de la cabecera/tirador (v8.8: cero cierres accidentales al hacer scroll)
   (() => {
     const backdrop = document.getElementById('modal-backdrop');
     const card = document.getElementById('modal-card');
     const modalBody = document.getElementById('modal-body');
+    const modalActions = document.getElementById('modal-actions');
     if (!backdrop || !card || !modalBody) return;
 
     let startY = 0;
@@ -263,11 +264,12 @@ function bindGlobalEvents() {
     card.addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1) return;
       if (backdrop.classList.contains('hidden')) return;
+      // Jamás interceptar toques dentro del cuerpo desplazable ni de la barra de botones
+      if (modalBody.contains(e.target)) return;
+      if (modalActions && modalActions.contains(e.target)) return;
       const tag = (e.target.tagName || '').toLowerCase();
-      if (tag === 'input' || tag === 'textarea') return;
-      if (e.target.closest && e.target.closest('[data-star-scrubber]')) return;
-      const inBody = modalBody.contains(e.target);
-      if (inBody && modalBody.scrollTop > 2) return;
+      if (tag === 'input' || tag === 'textarea' || tag === 'button') return;
+      if (e.target.closest && e.target.closest('button, [data-star-scrubber]')) return;
       startY = e.touches[0].clientY;
       startX = e.touches[0].clientX;
       startTime = Date.now();
@@ -281,12 +283,8 @@ function bindGlobalEvents() {
       const dy = e.touches[0].clientY - startY;
       const dx = Math.abs(e.touches[0].clientX - startX);
       if (!dragging) {
-        if (dy < 8 || dx > dy) {
+        if (dy < 10 || dx > dy) {
           if (dy < -8 || dx > 14) eligible = false;
-          return;
-        }
-        if (modalBody.contains(e.target) && modalBody.scrollTop > 2) {
-          eligible = false;
           return;
         }
         dragging = true;
@@ -294,12 +292,13 @@ function bindGlobalEvents() {
         card.classList.add('is-dragging');
       }
       if (dy > 0) {
+        if (e.cancelable) e.preventDefault();
         currentDy = dy;
         card.style.transform = `translate3d(0, ${dy}px, 0)`;
         const fade = Math.max(0.12, 0.55 * (1 - Math.min(1, dy / 340)));
         backdrop.style.backgroundColor = `rgba(0, 0, 0, ${fade.toFixed(3)})`;
       }
-    }, { passive: true });
+    }, { passive: false });
 
     const finishDrag = () => {
       if (!dragging) {

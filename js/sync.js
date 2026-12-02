@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v8.7 (Edición Definitiva)
-const CACHE_NAME = 'ludoteca-static-v8.7';
+  return `// Ludoteca — Service Worker Offline v8.8 (Calculadoras Multipaso)
+const CACHE_NAME = 'ludoteca-static-v8.8';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1227,6 +1227,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v8.8',
+    date: 'Dic 2026',
+    headline: 'Scroll fluido en modales + Calculadoras multipaso para Wyrmspan, Terraforming Mars y Skull King',
+    items: [
+      { tag: 'Mejora', cls: 'is-fix', title: 'Fix definitivo del scroll en todos los modales', desc: 'El arrastre hacia abajo para cerrar queda restringido a la cabecera superior, eliminando cierres accidentales al desplazarte dentro de calculadoras, reglas, radiografía o veladas.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Skull King en 3 pasos (Apuestas · Bazas · Tabla) para mazo 1–13', desc: 'Filas compactas donde caben hasta 8 jugadores, cajón + Bonus con motivos reales (+30 SK captura Pirata, +50 Sirena captura SK, ±10 otro) y tabla clasificatoria tras cada ronda con variación verde/roja.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Asistente por pasos para Wyrmspan y Terraforming Mars', desc: 'Recuento simultáneo para toda la mesa deslizando entre categorías: Objetivos públicos R1–R4 con 1.º/2.º/3.º y empates automáticos en Wyrmspan, e Hitos/Recompensas compartidas (con regla de 2 jugadores) en Terraforming Mars.' },
+    ],
+  },
   {
     version: 'v8.7',
     date: 'Dic 2026',

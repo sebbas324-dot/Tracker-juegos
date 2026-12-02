@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v8.7';
+const APP_VERSION = 'v8.8';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -569,10 +569,10 @@ const DEFAULT_RULES_NOTES = {
     '• Victoria: Gana al instante el primer jugador con 3 grupos completos de propiedades de colores distintos.',
   ].join('\n'),
   skull_king: [
-    '• Setup: 10 rondas; en la ronda N se reparten N cartas a cada jugador.',
+    '• Setup: 10 rondas (mazo clásico 1–13 por palo); en la ronda N se reparten N cartas a cada jugador.',
     '• Ronda: 1) Apuesta simultánea de cuántas bazas ganarás (0 a N). 2) Juego de bazas siguiendo el palo inicial (verde, morado, amarillo o negro/triunfo); las cartas especiales pueden jugarse en cualquier momento.',
-    '• Jerarquía: Escape (pierde) < Colores < Negro (triunfo) < Piratas/Sirenas/Skull King. Triángulo: Pirata vence a Sirena, Skull King vence a Pirata y Sirena vence al Skull King (+40 bonus).',
-    '• Puntuación: Acertar (>0): +20/baza + bonus (14 color +10, 14 negro +20, capturas +20/+30/+40). Fallar (>0): −10 por diferencia (sin bonus). Apostar 0: +10×ronda si aciertas, −10×ronda si fallas.',
+    '• Jerarquía: Escape (pierde) < Colores (1–13) < Negro triunfo (1–13) < Piratas / Sirenas / Skull King. Triángulo: Pirata vence a Sirena, Skull King vence a Pirata (+30 bonus) y Sirena vence al Skull King (+50 bonus).',
+    '• Puntuación: Acertar (>0): +20/baza + bonus (+30 por cada Pirata capturado por Skull King, +50 si Sirena captura al Skull King). Fallar (>0): −10 por diferencia (sin bonus). Apostar 0: +10×ronda si aciertas, −10×ronda si fallas.',
   ].join('\n'),
   faraway: [
     '• Setup: 3 cartas de Región en mano por jugador y (N+1) cartas de Región visibles en el centro.',
@@ -2256,11 +2256,18 @@ function loadLocalData() {
   if (paletteMigrated) gamesChanged = true;
 
   // Inyecta o actualiza chuletas base de reglas (respeta cualquier nota editada por el usuario)
+  const LEGACY_SKULL_KING_V2 = [
+    '• Setup: 10 rondas; en la ronda N se reparten N cartas a cada jugador.',
+    '• Ronda: 1) Apuesta simultánea de cuántas bazas ganarás (0 a N). 2) Juego de bazas siguiendo el palo inicial (verde, morado, amarillo o negro/triunfo); las cartas especiales pueden jugarse en cualquier momento.',
+    '• Jerarquía: Escape (pierde) < Colores < Negro (triunfo) < Piratas/Sirenas/Skull King. Triángulo: Pirata vence a Sirena, Skull King vence a Pirata y Sirena vence al Skull King (+40 bonus).',
+    '• Puntuación: Acertar (>0): +20/baza + bonus (14 color +10, 14 negro +20, capturas +20/+30/+40). Fallar (>0): −10 por diferencia (sin bonus). Apostar 0: +10×ronda si aciertas, −10×ronda si fallas.',
+  ].join('\n').trim();
   games.forEach((g) => {
     if (!DEFAULT_RULES_NOTES[g.id]) return;
     const curNotes = typeof g.rulesNotes === 'string' ? g.rulesNotes.trim() : '';
     const legacyNotes = LEGACY_RULES_NOTES_V1[g.id] ? LEGACY_RULES_NOTES_V1[g.id].trim() : '';
-    if (g.rulesNotes === undefined || curNotes === '' || (legacyNotes && curNotes === legacyNotes)) {
+    const isOldSkV2 = g.id === 'skull_king' && curNotes === LEGACY_SKULL_KING_V2;
+    if (g.rulesNotes === undefined || curNotes === '' || (legacyNotes && curNotes === legacyNotes) || isOldSkV2) {
       g.rulesNotes = DEFAULT_RULES_NOTES[g.id];
       gamesChanged = true;
     }
