@@ -1422,25 +1422,25 @@ function buildTrophyHallCardHtml(badgesData, pCtx, uidSeed = 'th', gameObj = nul
       const tiedGames = gameRows.filter((g) => g.cA === g.cB).length;
 
       bodyHtml = gameRows.length > 0 ? `
-        <div class="space-y-1.5 relative z-10">
-          ${gameRows.slice(0, 6).map((gr) => {
+        <div class="vs-medal-games-grid relative z-10">
+          ${gameRows.slice(0, 10).map((gr) => {
             const pA = Math.round((gr.cA / gr.total) * 100);
             const pB = 100 - pA;
-            const winClsA = gr.cA > gr.cB ? 'font-extrabold' : 'opacity-65';
-            const winClsB = gr.cB > gr.cA ? 'font-extrabold' : 'opacity-65';
+            const winClsA = gr.cA > gr.cB ? 'font-extrabold' : 'opacity-60';
+            const winClsB = gr.cB > gr.cA ? 'font-extrabold' : 'opacity-60';
             return `
               <button type="button" data-action="filter-stats-game" data-val="${esc(gr.game.id)}"
-                class="vs-medal-game-row btn-tap" title="Filtrar insignias de ${esc(gr.game.name)}">
-                <div class="flex items-center justify-between gap-2 mb-1">
-                  <div class="flex items-center gap-1.5 min-w-0">
+                class="vs-medal-game-cell btn-tap" title="Filtrar insignias de ${esc(gr.game.name)}">
+                <div class="flex items-center justify-between gap-1.5 mb-1.5">
+                  <div class="flex items-center gap-1.5 min-w-0 flex-1">
                     <span class="w-4 h-4 rounded-md flex items-center justify-center shrink-0 text-white" style="background:${gr.game.color};">
                       ${gameIconSvg(gr.game.icon, 'w-2.5 h-2.5')}
                     </span>
-                    <span class="text-[11.5px] font-bold text-white truncate">${esc(getCompactGameName(gr.game))}</span>
+                    <span class="text-[11px] font-bold text-white truncate">${esc(getCompactGameName(gr.game))}</span>
                   </div>
-                  <div class="flex items-center gap-1.5 font-mono-num text-[11px] shrink-0 tabular-nums">
+                  <div class="flex items-center gap-0.5 font-mono-num text-[10.5px] shrink-0 tabular-nums">
                     <span class="${winClsA}" style="color:${colA};">${gr.cA}</span>
-                    <span class="text-white/30">–</span>
+                    <span class="vs-sep-dim">–</span>
                     <span class="${winClsB}" style="color:${colB};">${gr.cB}</span>
                   </div>
                 </div>
@@ -1452,9 +1452,9 @@ function buildTrophyHallCardHtml(badgesData, pCtx, uidSeed = 'th', gameObj = nul
             `;
           }).join('')}
         </div>
-        ${gameRows.length > 6 ? `<div class="mt-2 text-center font-mono-num text-[10px] text-white/45 relative z-10">+${gameRows.length - 6} juegos más abajo</div>` : ''}
-        <div class="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between gap-2 text-[10.5px] font-mono-num text-white/65 relative z-10">
-          <span>Juegos dominados: <strong style="color:${colA};">${domA}</strong> – <strong style="color:${colB};">${domB}</strong>${tiedGames > 0 ? ` · ${tiedGames} emp.` : ''}</span>
+        ${gameRows.length > 10 ? `<div class="mt-2 text-center font-mono-num text-[10px] text-white/45 relative z-10">+${gameRows.length - 10} juegos más abajo</div>` : ''}
+        <div class="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between gap-2 text-[10px] font-mono-num text-white/65 relative z-10">
+          <span>Dominio: <strong style="color:${colA};">${domA}</strong> – <strong style="color:${colB};">${domB}</strong>${tiedGames > 0 ? ` · ${tiedGames} emp.` : ''}</span>
           <span class="text-white/40">Toca un juego</span>
         </div>
       ` : `
@@ -1483,7 +1483,7 @@ function buildTrophyHallCardHtml(badgesData, pCtx, uidSeed = 'th', gameObj = nul
                 <div class="flex items-center justify-between gap-2">
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5 min-w-0">
-                      ${b.tier === 'gold' ? `<span class="star-glyph text-[10px] text-amber-400">★</span>` : `<span class="w-1.5 h-1.5 rounded-full bg-white/35 shrink-0"></span>`}
+                      ${b.tier === 'gold' ? `<span class="star-glyph text-[10px] text-amber-400">★</span>` : `<span class="w-1.5 h-1.5 rounded-full bg-white/25 shrink-0"></span>`}
                       <span class="text-[11.5px] font-bold text-white truncate">${esc(b.title)}</span>
                     </div>
                     <div class="font-mono-num text-[9.5px] text-white/50 mt-0.5 truncate">${esc(b.valueLabel || b.subtitle || '')}</div>
@@ -1520,7 +1520,7 @@ function buildTrophyHallCardHtml(badgesData, pCtx, uidSeed = 'th', gameObj = nul
             <span class="inline-flex items-center gap-1" style="color:${colA};">
               <span class="w-1.5 h-1.5 rounded-full" style="background:${colA};"></span>${rowA.total}
             </span>
-            <span class="text-white/30">·</span>
+            <span class="vs-sep-dim">·</span>
             <span class="inline-flex items-center gap-1" style="color:${colB};">
               <span class="w-1.5 h-1.5 rounded-full" style="background:${colB};"></span>${rowB.total}
             </span>
@@ -1536,7 +1536,11 @@ function buildTrophyHallCardHtml(badgesData, pCtx, uidSeed = 'th', gameObj = nul
   // ==================== SLIDE MEDALLERO (DUELO DE MEDALLAS EN VS / MEDALLERO GENERAL) ====================
   if (activeSlide.kind === 'medallero') {
     const totalAssigned = mRows.reduce((s, r) => s + (r.total || 0), 0) || 1;
-    const totalGolds = mRows.reduce((s, r) => s + (r.gold || 0), 0);
+    const allDistinctBadges = [
+      ...(badgesData.globalBadges || []),
+      ...(badgesData.gameSections || []).flatMap((s) => s.badges || []),
+    ];
+    const totalGolds = allDistinctBadges.filter((b) => b.tier === 'gold').length;
     const vitrinaOffset = isVs ? 2 : 1;
 
     const ordered = mRows.length >= 3
@@ -1591,21 +1595,21 @@ function buildTrophyHallCardHtml(badgesData, pCtx, uidSeed = 'th', gameObj = nul
       return `<div class="vs-dom-seg" style="width:${wPct}%; background: linear-gradient(90deg, ${getPlayerColor(row.name)}, ${getPlayerColorOnDark(row.name)});" title="${esc(row.name)}: ${row.total} medallas"></div>`;
     }).join('');
 
-    // Tira de 3 métricas del Duelo de Medallas en modo VS
+    // Tira de 3 métricas del Duelo de Medallas en modo VS (idéntica en escala y limpieza al Podio)
     let vsMedalPulseHtml = '';
     if (isVs && mRows.length >= 2) {
       const topR = mRows[0];
       const secR = mRows[1];
       const diffMed = topR.total - secR.total;
       const diffGold = topR.gold - secR.gold;
-      const advTxt = diffMed === 0
-        ? 'Empate'
-        : `+${diffMed} med.${diffGold > 0 ? ` · +${diffGold}★` : ''}`;
+      const advHtml = diffMed === 0
+        ? `<span>Empate</span>`
+        : `<span>+${diffMed}</span>${diffGold > 0 ? `<span class="text-white/50 font-semibold">·</span><span class="inline-flex items-center gap-0.5">+${diffGold}<span class="star-glyph text-[9.5px]">★</span></span>` : `<span class="text-white/60 font-semibold">med.</span>`}`;
 
       let midLabel = 'Oros';
-      let midVal = `${topR.gold} – ${secR.gold}`;
-      let fortLabel = 'Exclusivas';
-      let fortVal = `${topR.showcase.length} tipos`;
+      let midHtml = `<span>${topR.gold} – ${secR.gold}</span>`;
+      let fortLabel = 'Reparto';
+      let fortHtml = `<span>${Math.round((topR.total / totalAssigned) * 100)}% – ${Math.round((secR.total / totalAssigned) * 100)}%</span>`;
 
       if (!gameObj) {
         let dTop = 0, dSec = 0;
@@ -1626,27 +1630,26 @@ function buildTrophyHallCardHtml(badgesData, pCtx, uidSeed = 'th', gameObj = nul
           }
         });
         midLabel = 'Juegos dom.';
-        midVal = `${dTop} – ${dSec}`;
+        midHtml = `<span>${dTop} – ${dSec}</span>`;
         fortLabel = 'Fortaleza';
-        fortVal = bestG ? `${bestG.name} (${bestG.cnt})` : '—';
-      } else {
-        fortLabel = 'Reparto';
-        fortVal = `${Math.round((topR.total / totalAssigned) * 100)}% – ${Math.round((secR.total / totalAssigned) * 100)}%`;
+        fortHtml = bestG
+          ? `<span class="truncate">${esc(bestG.name)}</span><span class="shrink-0 text-white/60">(${bestG.cnt})</span>`
+          : `<span>—</span>`;
       }
 
       vsMedalPulseHtml = `
         <div class="mt-3 league-pulse-grid relative z-10">
           <div class="league-pulse-item">
-            <span class="league-pulse-label">Ventaja</span>
-            <span class="league-pulse-value text-amber-300 truncate">${esc(advTxt)}</span>
+            <div class="league-pulse-label">Ventaja</div>
+            <div class="league-pulse-value text-amber-300">${advHtml}</div>
           </div>
           <div class="league-pulse-item">
-            <span class="league-pulse-label">${esc(midLabel)}</span>
-            <span class="league-pulse-value text-white truncate">${esc(midVal)}</span>
+            <div class="league-pulse-label">${esc(midLabel)}</div>
+            <div class="league-pulse-value text-white">${midHtml}</div>
           </div>
           <div class="league-pulse-item">
-            <span class="league-pulse-label">${esc(fortLabel)}</span>
-            <span class="league-pulse-value text-emerald-300 truncate">${esc(fortVal)}</span>
+            <div class="league-pulse-label">${esc(fortLabel)}</div>
+            <div class="league-pulse-value text-emerald-300">${fortHtml}</div>
           </div>
         </div>
       `;
@@ -1831,21 +1834,23 @@ function openVsDuelDetailModal() {
     else byGame[match.gameId].ties++;
   });
 
-  const bestStreakTxt = bestStreakA === 0 && bestStreakB === 0
-    ? '—'
-    : bestStreakA >= bestStreakB
-      ? `${nameA} · ${bestStreakA} seg.`
-      : `${nameB} · ${bestStreakB} seg.`;
+  const bestStreakName = bestStreakA === 0 && bestStreakB === 0 ? '' : (bestStreakA >= bestStreakB ? nameA : nameB);
+  const bestStreakVal = Math.max(bestStreakA, bestStreakB);
+  const bestStreakHtml = bestStreakVal > 0
+    ? `<span class="truncate text-white/85 font-bold">${esc(bestStreakName)}</span><span class="shrink-0 text-white">${bestStreakVal}V</span>`
+    : `<span>—</span>`;
 
-  const curStreakTxt = vsSummary.activeStreak
-    ? `${vsSummary.activeStreak.name} · ${vsSummary.activeStreak.count} seg.`
-    : (sharedComp.length > 0
-        ? (sharedComp[sharedComp.length - 1].h2h.outcome === 'A'
-            ? `${nameA} · 1V`
-            : sharedComp[sharedComp.length - 1].h2h.outcome === 'B'
-              ? `${nameB} · 1V`
-              : 'Empate')
-        : '—');
+  let curStreakHtml = `<span>—</span>`;
+  if (vsSummary.activeStreak) {
+    curStreakHtml = `<span class="truncate text-white/85 font-bold">${esc(vsSummary.activeStreak.name)}</span><span class="shrink-0 text-amber-300">${vsSummary.activeStreak.count}V</span>`;
+  } else if (sharedComp.length > 0) {
+    const lo = sharedComp[sharedComp.length - 1].h2h.outcome;
+    if (lo === 'A' || lo === 'B') {
+      curStreakHtml = `<span class="truncate text-white/85 font-bold">${esc(lo === 'A' ? nameA : nameB)}</span><span class="shrink-0 text-amber-300">1V</span>`;
+    } else {
+      curStreakHtml = `<span class="text-white/70">Empate</span>`;
+    }
+  }
 
   const avgMarginTxt = marginCnt > 0 ? `${(marginSum / marginCnt).toFixed(1)} pts` : `${vsSummary.ties} emp.`;
   const avgMarginLbl = marginCnt > 0 ? 'Margen medio' : 'Empates';
@@ -1871,14 +1876,14 @@ function openVsDuelDetailModal() {
         <span class="font-mono-num text-[10px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/55">Territorios del duelo</span>
         <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">${territories.length} ${territories.length === 1 ? 'juego' : 'juegos'}</span>
       </div>
-      <div class="card-pro rounded-[18px] overflow-hidden divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+      <div class="card-pro rounded-[18px] overflow-hidden vs-hairline-list">
         ${territories.map((t) => {
           const dec = Math.max(1, t.wA + t.wB);
           const pA = Math.round((t.wA / dec) * 100);
           const pB = 100 - pA;
           return `
             <button type="button" data-vs-modal-game="${esc(t.game.id)}"
-              class="btn-tap w-full text-left px-3.5 py-2.5 hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors">
+              class="btn-tap vs-hairline-btn w-full text-left px-3.5 py-2.5">
               <div class="flex items-center justify-between gap-2 mb-1.5">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="w-5 h-5 rounded-md flex items-center justify-center text-white shrink-0" style="background:${t.game.color};">
@@ -1888,7 +1893,7 @@ function openVsDuelDetailModal() {
                 </div>
                 <div class="flex items-center gap-1.5 font-mono-num text-xs font-extrabold shrink-0 tabular-nums">
                   <span style="color:${colA};">${t.wA}</span>
-                  <span class="text-inkMuted/40 dark:text-white/30">–</span>
+                  <span class="vs-sep-light">–</span>
                   <span style="color:${colB};">${t.wB}</span>
                 </div>
               </div>
@@ -1910,7 +1915,7 @@ function openVsDuelDetailModal() {
         <span class="font-mono-num text-[10px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/55">Últimos enfrentamientos</span>
         <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">${recentMatches.length} recientes</span>
       </div>
-      <div class="card-pro rounded-[18px] overflow-hidden divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+      <div class="card-pro rounded-[18px] overflow-hidden vs-hairline-list">
         ${recentMatches.map(({ match, h2h }) => {
           const g = getGameById(match.gameId);
           const dTxt = formatDisplayDate(match.date, match.createdAtMs).replace(/\s+\d{4}$/, '');
@@ -1928,9 +1933,9 @@ function openVsDuelDetailModal() {
                   <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50 truncate">${esc(dTxt)} · ${esc(winName)}</div>
                 </div>
               </div>
-              <div class="font-mono-num text-xs font-extrabold tabular-nums shrink-0">
+              <div class="font-mono-num text-xs font-extrabold tabular-nums shrink-0 flex items-center gap-1">
                 ${hasSc
-                  ? `<span style="color:${h2h.outcome === 'A' ? colA : ''};" class="${h2h.outcome === 'A' ? '' : 'text-inkMuted dark:text-white/55'}">${sA}</span><span class="text-inkMuted/40 mx-1">–</span><span style="color:${h2h.outcome === 'B' ? colB : ''};" class="${h2h.outcome === 'B' ? '' : 'text-inkMuted dark:text-white/55'}">${sB}</span>`
+                  ? `<span style="color:${h2h.outcome === 'A' ? colA : ''};" class="${h2h.outcome === 'A' ? '' : 'text-inkMuted dark:text-white/55'}">${sA}</span><span class="vs-sep-light">–</span><span style="color:${h2h.outcome === 'B' ? colB : ''};" class="${h2h.outcome === 'B' ? '' : 'text-inkMuted dark:text-white/55'}">${sB}</span>`
                   : `<span class="px-2 py-0.5 rounded-md bg-black/[0.05] dark:bg-white/10 text-[10px] font-bold" style="color:${winCol};">${esc(winName)}</span>`}
               </div>
             </div>
@@ -1974,16 +1979,16 @@ function openVsDuelDetailModal() {
 
         <div class="mt-3.5 league-pulse-grid">
           <div class="league-pulse-item">
-            <span class="league-pulse-label">Racha actual</span>
-            <span class="league-pulse-value text-amber-300 truncate">${esc(curStreakTxt)}</span>
+            <div class="league-pulse-label">Racha actual</div>
+            <div class="league-pulse-value">${curStreakHtml}</div>
           </div>
           <div class="league-pulse-item">
-            <span class="league-pulse-label">Mejor racha</span>
-            <span class="league-pulse-value text-white truncate">${esc(bestStreakTxt)}</span>
+            <div class="league-pulse-label">Mejor racha</div>
+            <div class="league-pulse-value">${bestStreakHtml}</div>
           </div>
           <div class="league-pulse-item">
-            <span class="league-pulse-label">${esc(avgMarginLbl)}</span>
-            <span class="league-pulse-value text-emerald-300 truncate">${esc(avgMarginTxt)}</span>
+            <div class="league-pulse-label">${esc(avgMarginLbl)}</div>
+            <div class="league-pulse-value text-emerald-300"><span>${esc(avgMarginTxt)}</span></div>
           </div>
         </div>
 
@@ -4541,21 +4546,22 @@ function renderStatsTab() {
           const noteDelta = getRatingNoteDeltaInfo(pl.points, shownDelta);
           const showStreak = pl.currentStreak >= 2 && !(isSeasonalView && activeSeasonObj.isClosed);
           const rankLabel = pl.rank ? `#${pl.rank}` : 'Calib.';
+          const medalCls = pl.rank === 2 ? 'is-2' : (pl.rank === 3 ? 'is-3' : 'is-2');
           const ringCls = isDuelLeader ? 'ring-2 ring-amber-400/65' : 'ring-2 ring-slate-300/45';
           const slotCls = isDuelLeader ? 'is-first' : 'is-second';
           return `
             <button type="button" data-action="open-player-rating-detail" data-key="${esc(pl.key)}" data-season-id="${esc(activeSeasonId)}"
               class="podium-slot btn-tap ${slotCls} ${showStreak ? 'has-brooch' : ''}">
               <div class="flex items-center justify-center mb-1">
-                ${isDuelLeader
-                  ? `<span class="podium-crown-halo" title="Líder del duelo en Ranking">${gameIconSvg('crown', 'w-3 h-3')}</span>`
-                  : `<span class="podium-medal is-${pl.rank || 2}">${rankLabel}</span>`}
+                ${pl.rank === 1
+                  ? `<span class="podium-crown-halo" title="#1 de la liga">${gameIconSvg('crown', 'w-3 h-3')}</span>`
+                  : `<span class="podium-medal ${medalCls}">${rankLabel}</span>`}
               </div>
               <span class="podium-avatar-glow" style="--glow-col:${getPlayerColor(pl.name)};">
                 ${renderPlayerAvatarHtml(pl.name, `w-11 h-11 text-xs ${ringCls} relative z-10`)}
               </span>
               <div class="font-display text-xs sm:text-sm font-extrabold text-white truncate max-w-full mt-1.5 leading-tight">${esc(pl.name)}</div>
-              <div class="text-[9.5px] font-bold leading-none mt-0.5" style="color:${tier.color};">${esc(tier.label)} · ${rankLabel}</div>
+              <div class="text-[9.5px] font-bold leading-none mt-0.5" style="color:${tier.color};">${esc(tier.label)}</div>
               <div class="flex flex-col items-center justify-center mt-1.5">
                 <span class="font-display text-2xl font-extrabold ${isDuelLeader ? 'text-amber-300' : 'text-white'} tabular-nums leading-none">${pl.note}</span>
                 <span class="podium-delta is-stacked ${noteDelta.cls} mt-1">${noteDelta.txt}</span>
@@ -4592,22 +4598,24 @@ function renderStatsTab() {
 
             <div class="mt-3.5 league-pulse-grid relative z-10">
               <div class="league-pulse-item" title="${esc(`${duLead.name} supera a ${duTrail.name} por ${gapPairPts} pts (+${gapPairNote} de nota)`)}">
-                <span class="league-pulse-label">Brecha</span>
-                <span class="league-pulse-value ${gapPairPts <= 30 ? 'text-orange-400' : 'text-amber-300'} truncate">
-                  ${gapPairPts === 0 ? 'Empatados' : `${esc(duLead.name)} +${gapPairPts}`}
-                </span>
+                <div class="league-pulse-label">Brecha</div>
+                <div class="league-pulse-value">
+                  ${gapPairPts === 0
+                    ? `<span class="text-white/80">Empatados</span>`
+                    : `<span class="truncate text-white/85 font-bold">${esc(duLead.name)}</span><span class="shrink-0 ${gapPairPts <= 30 ? 'text-orange-400' : 'text-amber-300'}">+${gapPairPts}</span>`}
+                </div>
               </div>
               <div class="league-pulse-item" title="Saldo neto de puntos Elo intercambiados solo en partidas juntos">
-                <span class="league-pulse-label">Elo en duelos</span>
-                <span class="league-pulse-value text-white truncate">
-                  ${eloDuelName ? `<span class="text-white/75 font-semibold">${esc(eloDuelName)}</span> ` : ''}<span class="${netEloA !== 0 ? 'text-emerald-400' : 'text-white/70'}">${eloDuelVal}</span>
-                </span>
+                <div class="league-pulse-label">Elo en duelos</div>
+                <div class="league-pulse-value">
+                  ${eloDuelName ? `<span class="truncate text-white/85 font-bold">${esc(eloDuelName)}</span>` : ''}<span class="shrink-0 ${netEloA !== 0 ? 'text-emerald-400' : 'text-white/70'}">${eloDuelVal}</span>
+                </div>
               </div>
               <div class="league-pulse-item" title="Última partida puntuable entre ambos">
-                <span class="league-pulse-label">Último cruce</span>
-                <span class="league-pulse-value truncate">
-                  ${lastCrossName ? `<span class="text-white/75 font-semibold">${esc(lastCrossName)}</span> ` : ''}<span class="${lastCrossCls}">${esc(lastCrossMetric)}</span>
-                </span>
+                <div class="league-pulse-label">Último cruce</div>
+                <div class="league-pulse-value">
+                  ${lastCrossName ? `<span class="truncate text-white/85 font-bold">${esc(lastCrossName)}</span>` : ''}<span class="shrink-0 ${lastCrossCls}">${esc(lastCrossMetric)}</span>
+                </div>
               </div>
             </div>
           </div>
@@ -4629,7 +4637,7 @@ function renderStatsTab() {
               </div>
               <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/50">${eloGamesList.length} juegos</span>
             </div>
-            <div class="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+            <div class="vs-hairline-list">
               ${eloGamesList.slice(0, 6).map((eg) => {
                 const g = getGameById(eg.gameId);
                 const net = Math.round(eg.netA);
@@ -4637,7 +4645,7 @@ function renderStatsTab() {
                 const winC = net > 0 ? colA : colB;
                 return `
                   <button type="button" data-action="filter-stats-game" data-val="${esc(eg.gameId)}"
-                    class="btn-tap w-full py-2 flex items-center justify-between gap-2 text-left">
+                    class="btn-tap vs-hairline-btn w-full py-2 px-1 flex items-center justify-between gap-2 text-left rounded-lg">
                     <div class="flex items-center gap-2 min-w-0">
                       <span class="w-5 h-5 rounded-md flex items-center justify-center text-white shrink-0" style="background:${g.color};">
                         ${gameIconSvg(g.icon, 'w-3 h-3')}
@@ -4646,7 +4654,7 @@ function renderStatsTab() {
                       <span class="font-mono-num text-[10px] text-inkMuted dark:text-white/45 shrink-0">${eg.duels}p</span>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0 font-mono-num text-xs font-extrabold">
-                      <span class="text-[11px] font-bold truncate max-w-[80px]" style="color:${winC};">${esc(winN)}</span>
+                      <span class="text-[11px] font-bold truncate max-w-[78px]" style="color:${winC};">${esc(winN)}</span>
                       <span class="rating-delta-chip is-pos">+${Math.abs(net)}</span>
                     </div>
                   </button>
@@ -4719,8 +4727,8 @@ function renderStatsTab() {
     const matchesBadgeFilter = (b) => {
       if (!isVsBadges || bFilter === 'all') return true;
       if (bFilter === 'gold') return b.tier === 'gold';
-      if (bFilter === 'A') return (b.holders || []).some((nm) => normName(nm) === pCtx.keyA);
-      if (bFilter === 'B') return (b.holders || []).some((nm) => normName(nm) === pCtx.keyB);
+      if (bFilter === 'A') return !b.isTeamBadge && (b.holders || []).some((nm) => normName(nm) === pCtx.keyA);
+      if (bFilter === 'B') return !b.isTeamBadge && (b.holders || []).some((nm) => normName(nm) === pCtx.keyB);
       return true;
     };
 
@@ -4729,8 +4737,8 @@ function renderStatsTab() {
       ...(scopedBadges.gameSections || []).flatMap((s) => s.badges || []),
     ];
     const cntAll = allBadgesInView.length;
-    const cntA = isVsBadges ? allBadgesInView.filter((b) => (b.holders || []).some((nm) => normName(nm) === pCtx.keyA)).length : 0;
-    const cntB = isVsBadges ? allBadgesInView.filter((b) => (b.holders || []).some((nm) => normName(nm) === pCtx.keyB)).length : 0;
+    const cntA = isVsBadges ? allBadgesInView.filter((b) => !b.isTeamBadge && (b.holders || []).some((nm) => normName(nm) === pCtx.keyA)).length : 0;
+    const cntB = isVsBadges ? allBadgesInView.filter((b) => !b.isTeamBadge && (b.holders || []).some((nm) => normName(nm) === pCtx.keyB)).length : 0;
     const cntGold = allBadgesInView.filter((b) => b.tier === 'gold').length;
 
     const vsFilterBarHtml = isVsBadges && cntAll > 0 ? `

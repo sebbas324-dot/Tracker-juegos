@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v9.4 (Modo VS Dedicado)
-const CACHE_NAME = 'ludoteca-static-v9.4';
+// Ludoteca — Service Worker Offline v9.5 (Pulido Modo VS)
+const CACHE_NAME = 'ludoteca-static-v9.5';
 const PRECACHE_URLS = [
   './',
   './index.html',

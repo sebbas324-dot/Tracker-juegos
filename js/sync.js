@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v9.4 (Modo VS Dedicado)
-const CACHE_NAME = 'ludoteca-static-v9.4';
+  return `// Ludoteca — Service Worker Offline v9.5 (Pulido Modo VS)
+const CACHE_NAME = 'ludoteca-static-v9.5';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1227,6 +1227,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v9.5',
+    date: 'Dic 2026',
+    headline: 'Pulido visual del Modo VS: métricas compactas, Reparto en 2 columnas y Pulso limpio',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Cajas de métricas compactas y sin desbordes', desc: 'Estilizado completo de las 3 cajas inferiores en Radiografía del Duelo, Duelo · Ranking y Duelo de Medallas (etiquetas de 8.5px en mayúsculas y valores de 11px en una sola línea sin cortes).' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Reparto por Juego en 2 columnas + contadores cuadrando al 100 %', desc: 'El Slide 1 de Insignias VS pasa a cuadrícula de 2 columnas mostrando hasta 10 juegos a la vez, y los filtros rápidos coinciden exactamente con el medallero individual y los oros únicos.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Limpieza en Pulso del Duelo y Duelo · Ranking', desc: 'Eliminada la línea horizontal central del gráfico de Pulso, quitada la duplicación de #1/#2 bajo el nombre en Duelo · Ranking y añadidos separadores hairline limpios en los desgloses.' },
+    ],
+  },
   {
     version: 'v9.4',
     date: 'Dic 2026',

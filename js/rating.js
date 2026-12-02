@@ -4001,9 +4001,6 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
             </linearGradient>
           </defs>
 
-          <!-- Línea guía horizontal de telemetría -->
-          <line x1="10" y1="44" x2="350" y2="44" stroke="rgba(255,255,255,0.06)" stroke-width="1" class="pointer-events-none" />
-
           <!-- Curva vectorial nítida (un halo sutil + trazo principal preciso) -->
           <g class="vs-wave-tube-base" style="opacity:${hasFocus ? 0.18 : 1};">
             <path d="${VS_WAVE_FULL_CUBIC_D}" fill="none" stroke="url(#${gradUid})" stroke-width="8.5" stroke-opacity="0.16" stroke-linecap="round" stroke-linejoin="round" />
