@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v9.3 (Podio Simétrico)
-const CACHE_NAME = 'ludoteca-static-v9.3';
+  return `// Ludoteca — Service Worker Offline v9.4 (Modo VS Dedicado)
+const CACHE_NAME = 'ludoteca-static-v9.4';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1227,6 +1227,17 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v9.4',
+    date: 'Dic 2026',
+    headline: 'Modo VS dedicado en Ranking, Insignias y Radiografía del Duelo + colores reales en el Pulso',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Ranking en Modo VS (Duelo de Rating)', desc: 'Sustituye el podio general por un cara a cara dedicado con brecha exacta, saldo Elo en duelos compartidos, último cruce, balance por juego y gráfica de evolución aislada a sus 2 curvas.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Insignias en Modo VS y por juego (sin repetir Stats)', desc: 'Elimina el Pulso duplicado, añade deck de 4 slides (Reparto por juego → Duelo de Medallas → Vitrinas), funciona también al filtrar 1 juego e incluye filtros rápidos (Todas · Jugador A · Jugador B · Solo Oro).' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Radiografía del Duelo al tocar el marcador central', desc: 'Tocar la placa de victorias/duelos en Stats VS abre la vista ampliada con racha cara a cara, últimos 5 cruces, territorios juego por juego y enfrentamientos recientes.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Colores reales en el Pulso del Duelo y estrella nítida en Radiografía', desc: 'Los perfiles neutros (como gris pizarra) y cromáticos conservan su color real en la onda sin virar a azul/rosa neón, y la estrella de Máx en Radiografía usa el glifo limpio.' },
+    ],
+  },
   {
     version: 'v9.3',
     date: 'Dic 2026',

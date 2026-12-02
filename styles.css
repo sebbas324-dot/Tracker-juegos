@@ -10506,3 +10506,55 @@ html.dark .streak-avatar-badge {
 .podium-streak-brooch.is-hot .podium-brooch-flame {
   color: #FB7185;
 }
+
+
+/* =========================================================================
+   LUDOTECA v9.4 — MODO VS DEDICADO (RANKING, INSIGNIAS Y RADIOGRAFÍA DUELO)
+   ========================================================================= */
+button.vs-score-plaque {
+  cursor: pointer;
+  color: inherit;
+  transition: transform 0.14s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+button.vs-score-plaque:hover {
+  border-color: rgba(255, 255, 255, 0.24);
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.vs-medal-game-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.52rem 0.68rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+button.vs-medal-game-row:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.vs-mini-split-track {
+  display: flex;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.vs-mini-split-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  min-width: 6px;
+}
+.vs-mini-split-track.is-light {
+  height: 6px;
+  background: rgba(15, 23, 28, 0.08);
+}
+html.dark .vs-mini-split-track.is-light {
+  background: rgba(255, 255, 255, 0.09);
+}

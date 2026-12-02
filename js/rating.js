@@ -1090,7 +1090,7 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeas
             <div class="flex items-center justify-between gap-2 mb-2 text-[9.5px]">
               <span class="font-mono-num font-semibold uppercase tracking-wider text-white/45">Escala 0–10</span>
               ${st.peakPoints > st.points + 3
-                ? `<span class="rad-peak-chip font-mono-num">★ Máx ${st.peakNote}</span>`
+                ? `<span class="rad-peak-chip font-mono-num"><span class="star-glyph">★</span> Máx ${st.peakNote}</span>`
                 : `<span class="font-mono-num font-semibold text-emerald-300/90">En su máximo (${st.peakNote})</span>`}
             </div>
             <div class="rad-scale-track">
@@ -1519,14 +1519,16 @@ function buildRatingSvgSpline(pts) {
   return path;
 }
 
-function renderRatingEvolutionSvgHtml(ratingData, highlightedKeys = null) {
+function renderRatingEvolutionSvgHtml(ratingData, highlightedKeys = null, opts = {}) {
   if (!ratingData || !Array.isArray(ratingData.timeline) || ratingData.timeline.length < 2) return '';
   const isDark = document.documentElement.classList.contains('dark');
   const totalSteps = ratingData.timeline.length;
 
-  const basePool = ratingData.hasCalibrated
-    ? ratingData.players.filter((p) => !p.isCalibrating || (highlightedKeys && highlightedKeys.has(p.key)))
-    : [...ratingData.players];
+  const basePool = (opts && opts.onlyHighlighted && highlightedKeys && highlightedKeys.size > 0)
+    ? ratingData.players.filter((p) => highlightedKeys.has(p.key))
+    : (ratingData.hasCalibrated
+        ? ratingData.players.filter((p) => !p.isCalibrating || (highlightedKeys && highlightedKeys.has(p.key)))
+        : [...ratingData.players]);
   const chartPlayers = [...basePool].sort((a, b) => {
     const aIn = highlightedKeys && highlightedKeys.has(a.key) ? 1 : 0;
     const bIn = highlightedKeys && highlightedKeys.has(b.key) ? 1 : 0;
@@ -1759,11 +1761,11 @@ function renderRatingEvolutionSvgHtml(ratingData, highlightedKeys = null) {
   `;
 }
 
-function mountRankingChart(ratingData, highlightedKeys = null) {
+function mountRankingChart(ratingData, highlightedKeys = null, opts = {}) {
   const slot = document.getElementById('rating-evo-svg-slot');
   if (!slot || !ratingData || ratingData.timeline.length < 2) return;
-  _latestRatingChartCtx = { ratingData, highlightedKeys };
-  slot.innerHTML = renderRatingEvolutionSvgHtml(ratingData, highlightedKeys);
+  _latestRatingChartCtx = { ratingData, highlightedKeys, opts };
+  slot.innerHTML = renderRatingEvolutionSvgHtml(ratingData, highlightedKeys, opts);
 
   if (slot.dataset.revoBound === '1') return;
   slot.dataset.revoBound = '1';
@@ -1774,7 +1776,7 @@ function mountRankingChart(ratingData, highlightedKeys = null) {
     const k = btn.dataset.revoPlayer || '';
     uiState.ratingChartFocusKey = uiState.ratingChartFocusKey === k ? '' : k;
     try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
-    slot.innerHTML = renderRatingEvolutionSvgHtml(_latestRatingChartCtx.ratingData, _latestRatingChartCtx.highlightedKeys);
+    slot.innerHTML = renderRatingEvolutionSvgHtml(_latestRatingChartCtx.ratingData, _latestRatingChartCtx.highlightedKeys, _latestRatingChartCtx.opts);
   });
 
   let scrubbing = false;
@@ -1800,7 +1802,7 @@ function mountRankingChart(ratingData, highlightedKeys = null) {
     lastIdx = idx;
     uiState.ratingChartSelectedIdx = idx;
     try { if (navigator.vibrate) navigator.vibrate(4); } catch (err) {}
-    slot.innerHTML = renderRatingEvolutionSvgHtml(_latestRatingChartCtx.ratingData, _latestRatingChartCtx.highlightedKeys);
+    slot.innerHTML = renderRatingEvolutionSvgHtml(_latestRatingChartCtx.ratingData, _latestRatingChartCtx.highlightedKeys, _latestRatingChartCtx.opts);
   };
 
   const onMove = (e) => {
@@ -2732,14 +2734,14 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
     'amethyst:star':    { label: 'Espíritu',    order: 10 },
     'emerald:team':     { label: 'Equipo',      order: 11 },
   };
-  const makeMedalRow = (nm) => ({ name: nm, total: 0, gold: 0, other: 0, byType: {}, showcase: [] });
+  const makeMedalRow = (nm) => ({ name: nm, total: 0, gold: 0, other: 0, globalCount: 0, gameCount: 0, byGame: {}, byType: {}, showcase: [] });
 
   const medalCounts = {};
   if (playerCtx?.mode === 'vs') {
     medalCounts[playerCtx.playerA] = makeMedalRow(playerCtx.playerA);
     medalCounts[playerCtx.playerB] = makeMedalRow(playerCtx.playerB);
   }
-  const countBadgeList = (list) => {
+  const countBadgeList = (list, sourceGame = null) => {
     list.forEach((b) => {
       if (b.isTeamBadge) return;
       const typeKey = `${b.tier || 'gold'}:${b.symbol || 'trophy'}`;
@@ -2750,6 +2752,16 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
         row.total += 1;
         if (b.tier === 'gold') row.gold += 1;
         else row.other += 1;
+        if (sourceGame) {
+          row.gameCount += 1;
+          if (!row.byGame[sourceGame.id]) {
+            row.byGame[sourceGame.id] = { gameId: sourceGame.id, gameName: sourceGame.name, count: 0, gold: 0 };
+          }
+          row.byGame[sourceGame.id].count += 1;
+          if (b.tier === 'gold') row.byGame[sourceGame.id].gold += 1;
+        } else {
+          row.globalCount += 1;
+        }
         if (!row.byType[typeKey]) {
           row.byType[typeKey] = {
             key: typeKey,
@@ -2766,8 +2778,8 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
       });
     });
   };
-  countBadgeList(globalBadges);
-  gameSections.forEach((sec) => countBadgeList(sec.badges));
+  countBadgeList(globalBadges, null);
+  gameSections.forEach((sec) => countBadgeList(sec.badges, sec.game));
 
   const medalTable = Object.values(medalCounts)
     .map((row) => {
@@ -3074,52 +3086,81 @@ function computeEqualizedGlowRgb(hue, sat = 88, targetY = 0.28) {
 function buildVsNeonPalettes(baseHexA, baseHexB, countA, countB) {
   const hslA = hexToHslTuple(baseHexA);
   const hslB = hexToHslTuple(baseHexB);
+  const isNeutralA = hslA.s < 28;
+  const isNeutralB = hslB.s < 28;
   let hA = hslA.h;
   let hB = hslB.h;
 
-  // Si ambos jugadores tienen colores muy parecidos, separa suavemente sus matices
+  // Solo separa matices si AMBOS colores son cromáticos y demasiado cercanos entre sí
   let diff = ((hB - hA + 540) % 360) - 180;
-  if (Math.abs(diff) < 46) {
+  if (!isNeutralA && !isNeutralB && Math.abs(diff) < 34) {
     const pushDir = diff >= 0 ? 1 : -1;
-    hA = (hA - pushDir * 24 + 360) % 360;
-    hB = (hB + pushDir * 24 + 360) % 360;
+    hA = (hA - pushDir * 18 + 360) % 360;
+    hB = (hB + pushDir * 18 + 360) % 360;
     diff = ((hB - hA + 540) % 360) - 180;
   }
 
-  // Deriva sutil y continua alejándose del rival sin saltos bruscos
   const awayA = diff >= 0 ? -1 : 1;
   const awayB = -awayA;
 
-  const buildMonotonicSide = (baseH, awayDir, count) => {
+  const sideSat = (hsl, isNeutral) => isNeutral
+    ? Math.max(8, Math.min(20, hsl.s))
+    : Math.max(58, Math.min(84, hsl.s + 6));
+
+  const sA = sideSat(hslA, isNeutralA);
+  const sB = sideSat(hslB, isNeutralB);
+
+  const buildMonotonicSide = (baseH, baseS, isNeutral, awayDir, count) => {
     const n = Math.max(1, count);
-    // Rango de luminosidad adaptado a la cantidad de bloques (sin saltos bruscos con 2 bloques)
-    const lMin = n === 1 ? 52 : n === 2 ? 48 : n === 3 ? 46 : 44;
-    const lMax = n === 1 ? 52 : n === 2 ? 63 : n === 3 ? 68 : 74;
-    const hSpan = n === 1 ? 0 : n === 2 ? 12 : n === 3 ? 17 : 22;
+    if (isNeutral) {
+      // Gris pizarra / plata luminosa real sobre fondo oscuro (nunca se fuerza a azul neón)
+      const lMin = n === 1 ? 68 : n === 2 ? 60 : 54;
+      const lMax = n === 1 ? 68 : n === 2 ? 78 : 82;
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        const ratio = n === 1 ? 0 : i / (n - 1);
+        const l = lMin + ratio * (lMax - lMin);
+        const textL = Math.min(92, l + 12);
+        out.push({
+          color: hslToHexColor(baseH, baseS, l),
+          textColor: hslToHexColor(baseH, Math.max(6, baseS - 2), textL),
+        });
+      }
+      return out;
+    }
+
+    const lMin = n === 1 ? 58 : n === 2 ? 52 : n === 3 ? 50 : 48;
+    const lMax = n === 1 ? 58 : n === 2 ? 68 : n === 3 ? 72 : 76;
+    const hSpan = n === 1 ? 0 : n === 2 ? 7 : n === 3 ? 10 : 12;
     const out = [];
     for (let i = 0; i < n; i++) {
       const ratio = n === 1 ? 0 : i / (n - 1);
       const h = baseH + awayDir * (ratio * hSpan);
-      const s = 92 - ratio * 6;
+      const s = Math.max(48, baseS - ratio * 5);
       const l = lMin + ratio * (lMax - lMin);
-      const textL = Math.max(67, Math.min(84, l + 15));
+      const textL = Math.max(70, Math.min(86, l + 14));
       out.push({
         color: hslToHexColor(h, s, l),
-        textColor: hslToHexColor(h, Math.min(96, s + 4), textL),
+        textColor: hslToHexColor(h, Math.min(88, s + 3), textL),
       });
     }
     return out;
   };
 
+  const mainL_A = isNeutralA ? 74 : 64;
+  const mainL_B = isNeutralB ? 74 : 64;
+  const glowL_A = isNeutralA ? 62 : 52;
+  const glowL_B = isNeutralB ? 62 : 52;
+
   return {
-    left: buildMonotonicSide(hA, awayA, countA),
-    right: buildMonotonicSide(hB, awayB, countB),
-    mainA: hslToHexColor(hA, 92, 62),
-    mainB: hslToHexColor(hB, 92, 62),
-    glowA: hslToHexColor(hA, 92, 50),
-    glowB: hslToHexColor(hB, 92, 50),
-    glowRgbA: computeEqualizedGlowRgb(hA, 88, 0.28),
-    glowRgbB: computeEqualizedGlowRgb(hB, 88, 0.28),
+    left: buildMonotonicSide(hA, sA, isNeutralA, awayA, countA),
+    right: buildMonotonicSide(hB, sB, isNeutralB, awayB, countB),
+    mainA: hslToHexColor(hA, sA, mainL_A),
+    mainB: hslToHexColor(hB, sB, mainL_B),
+    glowA: hslToHexColor(hA, sA, glowL_A),
+    glowB: hslToHexColor(hB, sB, glowL_B),
+    glowRgbA: computeEqualizedGlowRgb(hA, sA, 0.28),
+    glowRgbB: computeEqualizedGlowRgb(hB, sB, 0.28),
   };
 }
 
@@ -4135,8 +4176,8 @@ function renderVsDuelCardHtml(vs, pCtx, gameObj, subset = null) {
           </div>
         </div>
 
-        <!-- Marcador central -->
-        <div class="vs-score-plaque">
+        <!-- Marcador central (tocable para abrir la Radiografía del Duelo) -->
+        <button type="button" data-action="open-vs-duel-detail" class="vs-score-plaque btn-tap" title="Ver radiografía completa del duelo">
           <div class="font-display text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight leading-none flex items-center justify-center gap-2">
             ${onlyCoop ? `
               <span class="text-emerald-300">${vs.coopSharedWins}</span>
@@ -4149,7 +4190,7 @@ function renderVsDuelCardHtml(vs, pCtx, gameObj, subset = null) {
             `}
           </div>
           <div class="text-[9px] font-extrabold uppercase tracking-[0.12em] text-white/55 mt-1 tabular-nums">${centerSubLabel}</div>
-        </div>
+        </button>
 
         <!-- Jugador B -->
         <div class="flex items-center justify-end gap-2.5 min-w-0 text-right">

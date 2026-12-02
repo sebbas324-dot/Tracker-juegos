@@ -838,6 +838,9 @@ function bindGlobalEvents() {
       case 'filter-stats-game': {
         uiState.statsFilterGame = el.dataset.val;
         uiState.vsWaveFocusId = '';
+        uiState.trophyHallSlide = 0;
+        uiState.badgesVsFilter = 'all';
+        uiState.badgesVsFilter = 'all';
         uiState.ptsCardGameIdx = 0;
         uiState.ptsCardDir = '';
         uiState.ptsFocusPlayerKey = '';
@@ -889,6 +892,7 @@ function bindGlobalEvents() {
         uiState.statsDonutSelectedIdx = -1;
         uiState.statsDonutExpanded = false;
         uiState.trophyHallSlide = 0;
+        uiState.badgesVsFilter = 'all';
         uiState.ptsCardGameIdx = 0;
         uiState.ptsCardDir = '';
         uiState.ptsFocusPlayerKey = '';
@@ -946,6 +950,15 @@ function bindGlobalEvents() {
         ensureStatsAndRun('jumpTrophyHallSlide', Number(el.dataset.idx) || 0);
         break;
       }
+      case 'open-vs-duel-detail': {
+        ensureStatsAndRun('openVsDuelDetailModal');
+        break;
+      }
+      case 'set-badges-vs-filter': {
+        uiState.badgesVsFilter = el.dataset.val || 'all';
+        ensureStatsAndRun('renderStatsTab');
+        break;
+      }
       case 'open-rating-info': {
         openRatingInfoModal();
         break;
@@ -988,6 +1001,7 @@ function bindGlobalEvents() {
         uiState.statsDonutSelectedIdx = -1;
         uiState.statsDonutExpanded = false;
         uiState.trophyHallSlide = 0;
+        uiState.badgesVsFilter = 'all';
         uiState.trophyHallDir = '';
         uiState.ptsCardGameIdx = 0;
         uiState.ptsCardDir = '';
