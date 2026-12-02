@@ -73,6 +73,14 @@ function renderAvatarStreakBadgeHtml(streak, { surface = 'light', compact = fals
   return `<span class="${cls}" title="Racha activa: ${n} victorias seguidas">${flameIconSvg(icoCls)}<span>${n}</span></span>`;
 }
 
+function renderPodiumStreakBroochHtml(streak, rank = 1) {
+  const n = Number(streak) || 0;
+  if (n < 2) return '';
+  const rankCls = rank === 1 ? 'is-first' : (rank === 2 ? 'is-second' : 'is-third');
+  const hotCls = n >= 4 ? 'is-hot' : '';
+  return `<span class="podium-streak-brooch ${rankCls} ${hotCls}" title="Racha activa: ${n} victorias seguidas">${flameIconSvg('podium-brooch-flame')}<span>${n}</span></span>`;
+}
+
 function formatRatingNote(points) {
   const clamped = Math.max(0, Math.min(1000, Number(points) || 0));
   return (clamped / 100).toFixed(1);

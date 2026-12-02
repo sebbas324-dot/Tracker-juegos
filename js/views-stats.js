@@ -3603,7 +3603,7 @@ function renderStatsTab() {
         : `Variación de nota (${formatRatingDelta(pl.lastDelta, pl.lastHitCap)} pts)`;
       return `
         <button type="button" data-action="open-player-rating-detail" data-key="${esc(pl.key)}" data-season-id="${esc(activeSeasonId)}"
-          class="podium-slot btn-tap ${slotCls} ${isFocused ? 'is-vs-focus' : ''}">
+          class="podium-slot btn-tap ${slotCls} ${isFocused ? 'is-vs-focus' : ''} ${showStreak ? 'has-brooch' : ''}">
           <div class="flex items-center justify-center mb-1">
             ${isFirst
               ? `<span class="podium-crown-halo">${gameIconSvg('crown', 'w-3 h-3')}</span>`
@@ -3611,15 +3611,15 @@ function renderStatsTab() {
           </div>
           <span class="podium-avatar-glow" style="--glow-col:${getPlayerColor(pl.name)};">
             ${renderPlayerAvatarHtml(pl.name, `${isFirst ? 'w-11 h-11 text-xs' : 'w-9 h-9 text-[11px]'} ${ringCls} relative z-10`)}
-            ${showStreak ? renderAvatarStreakBadgeHtml(pl.currentStreak, { surface: 'dark' }) : ''}
           </span>
           <div class="font-display text-xs sm:text-sm font-extrabold text-white truncate max-w-full mt-1.5 leading-tight">${esc(pl.name)}</div>
           <div class="text-[9.5px] font-bold leading-none mt-0.5" style="color:${tier.color};">${esc(tier.label)}</div>
-          <div class="flex items-center justify-center gap-1 mt-1.5">
+          <div class="flex flex-col items-center justify-center mt-1.5">
             <span class="font-display ${isFirst ? 'text-2xl' : 'text-xl'} font-extrabold ${isFirst ? 'text-amber-300' : 'text-white'} tabular-nums leading-none">${pl.note}</span>
-            <span class="podium-delta ${noteDelta.cls}" title="${podiumDeltaTitle}">${noteDelta.txt}</span>
+            <span class="podium-delta is-stacked ${noteDelta.cls} mt-1" title="${podiumDeltaTitle}">${noteDelta.txt}</span>
           </div>
-          <div class="text-[9.5px] font-semibold text-white/55 tabular-nums mt-1">${pl.wins}V/${pl.ratedPlays}P · ${pl.winRate}%</div>
+          <div class="text-[9.5px] font-semibold text-white/55 tabular-nums mt-1.5">${pl.wins}V/${pl.ratedPlays}P · ${pl.winRate}%</div>
+          ${showStreak ? renderPodiumStreakBroochHtml(pl.currentStreak, pl.rank) : ''}
         </button>
       `;
     };
@@ -3668,7 +3668,7 @@ function renderStatsTab() {
         ${closedChampStrip}
 
         ${podiumPool.length >= 2 ? `
-          <div class="ranking-podium-grid ${podiumPool.length === 2 ? 'is-duo' : ''} relative z-10">
+          <div class="ranking-podium-grid ${podiumPool.length === 2 ? 'is-duo' : ''} ${orderedPodium.some((p) => p.currentStreak >= 2 && !(isSeasonalView && activeSeasonObj.isClosed)) ? 'has-streak-brooch' : ''} relative z-10">
             ${orderedPodium.map(renderPodiumSlot).join('')}
           </div>
         ` : `

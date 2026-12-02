@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v9.2 (Podio y Rachas Refinados)
-const CACHE_NAME = 'ludoteca-static-v9.2';
+  return `// Ludoteca — Service Worker Offline v9.3 (Podio Simétrico)
+const CACHE_NAME = 'ludoteca-static-v9.3';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1227,6 +1227,15 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v9.3',
+    date: 'Dic 2026',
+    headline: 'Podio simétrico: variación centrada bajo la nota y broche de racha integrado en el borde',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Notas del Podio centradas con variación debajo', desc: 'La píldora de variación (+0.1, -0.2, =) pasa debajo de cada nota sobre el mismo eje vertical para que las notas del Podio queden perfectamente centradas sin desplazarse.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Broche de racha integrado en el borde inferior del Podio', desc: 'La racha en el Podio se separa del avatar y se integra como un sello oscuro cortando el borde inferior a juego con cada puesto (#1 dorado, #2 plata, #3 bronce), manteniendo la micro-burbuja naranja en Clasificación por Nota.' },
+    ],
+  },
   {
     version: 'v9.2',
     date: 'Dic 2026',
