@@ -9523,12 +9523,14 @@ html.dark .sk-toggle-chip {
 
 
 /* =========================================================================
-   LUDOTECA v9.0 — CALCULADORAS «INSTRUMENTO DE MESA» (CARCASA OSCURA UNIFICADA)
+   LUDOTECA v9.1 — CALCULADORAS LUMINOSAS Y AIREADAS (TONO CLARO + MODO OSCURO)
    ========================================================================= */
 
-/* Utilidades estáticas verificadas para v9.0 */
+/* Utilidades estáticas verificadas */
 .text-\[13px\] { font-size: 13px; }
 .text-\[13\.5px\] { font-size: 13.5px; }
+.text-\[14\.5px\] { font-size: 14.5px; }
+.text-\[15px\] { font-size: 15px; }
 .text-\[12\.5px\] { font-size: 12.5px; }
 .text-amber-400 { color: #fbbf24; }
 .ml-1\.5 { margin-left: 0.375rem; }
@@ -9537,15 +9539,15 @@ html.dark .sk-toggle-chip {
 html.dark .dark\:border-white\/14 { border-color: rgba(255, 255, 255, 0.14); }
 html.dark .dark\:text-white\/88 { color: rgba(255, 255, 255, 0.88); }
 
-/* 1. Carcasa Oscura Unificada (#modal-card.is-calc-mode) para las 9 calculadoras */
+/* 1. Carcasa Limpia y Luminosa (#modal-card.is-calc-mode) para las 9 calculadoras */
 #modal-card.is-calc-mode {
   position: relative;
-  background-color: #EEF1F5;
-  border-color: rgba(15, 23, 28, 0.12);
+  background-color: #F4F6F9;
+  border-color: rgba(15, 23, 28, 0.10);
 }
 html.dark #modal-card.is-calc-mode {
-  background-color: #080B0B;
-  border-color: rgba(255, 255, 255, 0.11);
+  background-color: #090D0C;
+  border-color: rgba(255, 255, 255, 0.10);
 }
 #modal-card.is-calc-mode::before {
   content: "";
@@ -9553,103 +9555,81 @@ html.dark #modal-card.is-calc-mode {
   top: 0;
   left: 0;
   right: 0;
-  height: 3.5px;
-  background: linear-gradient(90deg, var(--calc-accent, #227554) 0%, color-mix(in srgb, var(--calc-accent, #227554) 68%, #FBBF24) 100%);
+  height: 3px;
+  background: var(--calc-accent, #227554);
   z-index: 30;
   pointer-events: none;
 }
 
-/* Tirador móvil + Cabecera superior fundidos en grafito obsidiana */
+/* Tirador móvil + Cabecera en blanco puro (en oscuro: grafito suave) */
 #modal-card.is-calc-mode > div:nth-child(1) {
-  background-color: #0C100F;
+  background-color: #FFFFFF;
   padding-top: 0.65rem;
 }
-#modal-card.is-calc-mode > div:nth-child(1) > div {
-  background-color: rgba(255, 255, 255, 0.24) !important;
+html.dark #modal-card.is-calc-mode > div:nth-child(1) {
+  background-color: #111616;
 }
 #modal-card.is-calc-mode > div:nth-child(2) {
-  background:
-    radial-gradient(ellipse 65% 95% at 8% 0%, color-mix(in srgb, var(--calc-accent, #227554) 18%, transparent) 0%, transparent 70%),
-    #0C100F;
-  border-bottom-color: rgba(255, 255, 255, 0.07) !important;
+  background-color: #FFFFFF;
+  border-bottom-color: rgba(15, 23, 28, 0.065) !important;
   padding-top: 0.55rem;
-  padding-bottom: 0.6rem;
+  padding-bottom: 0.65rem;
 }
-#modal-card.is-calc-mode #modal-title {
-  color: #FFFFFF !important;
-}
-#modal-card.is-calc-mode #modal-subtitle {
-  color: rgba(255, 255, 255, 0.56) !important;
-}
-#modal-card.is-calc-mode #modal-close-x,
-#modal-card.is-calc-mode #modal-back-btn {
-  background-color: rgba(255, 255, 255, 0.10) !important;
-  color: rgba(255, 255, 255, 0.85) !important;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-#modal-card.is-calc-mode #modal-close-x:hover,
-#modal-card.is-calc-mode #modal-back-btn:hover {
-  background-color: rgba(255, 255, 255, 0.18) !important;
+html.dark #modal-card.is-calc-mode > div:nth-child(2) {
+  background-color: #111616;
+  border-bottom-color: rgba(255, 255, 255, 0.075) !important;
 }
 
-/* Dock fijo fundido en el mismo obsidiana (adiós definitivo al fondo beige) */
+/* Dock fijo en blanco limpio (sin beige antiguo y sin mancha negra) */
 #modal-card.is-calc-mode .calc-dock-fixed {
-  background: #0C100F !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
-  box-shadow: 0 8px 20px -14px rgba(0, 0, 0, 0.65) !important;
-  padding: 0.45rem 0.95rem 0.62rem !important;
+  background: #FFFFFF !important;
+  border-bottom: 1px solid rgba(15, 23, 28, 0.08) !important;
+  box-shadow: 0 4px 14px -10px rgba(15, 23, 28, 0.12) !important;
+  padding: 0.55rem 1rem 0.72rem !important;
+}
+html.dark #modal-card.is-calc-mode .calc-dock-fixed {
+  background: #111616 !important;
+  border-bottom-color: rgba(255, 255, 255, 0.085) !important;
+  box-shadow: 0 6px 18px -12px rgba(0, 0, 0, 0.55) !important;
 }
 
-/* Adaptación automática de las píldoras de jugadores en las otras 6 calculadoras */
-#modal-card.is-calc-mode .calc-dock-fixed .calc-p-card.bg-white {
-  background-color: rgba(255, 255, 255, 0.08) !important;
-  border-color: rgba(255, 255, 255, 0.14) !important;
-  color: rgba(255, 255, 255, 0.88) !important;
-}
-#modal-card.is-calc-mode .calc-dock-fixed .calc-p-card.bg-white .text-ink {
-  color: #FFFFFF !important;
-}
-#modal-card.is-calc-mode .calc-dock-fixed .calc-p-card.bg-white .text-inkMuted {
-  color: rgba(255, 255, 255, 0.60) !important;
-}
-
-/* Limpieza de restos beige en steppers e iconos heredados de las otras 6 calculadoras */
+/* Limpieza de restos beige en steppers e iconos de las otras 6 calculadoras */
 #modal-card.is-calc-mode .calc-stepper {
-  background-color: #EEF1F4;
-  border-color: rgba(15, 23, 28, 0.085);
+  background-color: #EEF1F5;
+  border-color: rgba(15, 23, 28, 0.08);
 }
 html.dark #modal-card.is-calc-mode .calc-stepper {
-  background-color: #151D1C;
+  background-color: #161E1D;
   border-color: rgba(255, 255, 255, 0.10);
 }
 #modal-card.is-calc-mode .calc-icon-badge {
-  background-color: #F4F6F8;
-  border-color: rgba(15, 23, 28, 0.075);
+  background-color: #F4F6F9;
+  border-color: rgba(15, 23, 28, 0.07);
 }
 html.dark #modal-card.is-calc-mode .calc-icon-badge {
   background-color: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.09);
 }
 
-/* Lienzo interior limpio y pie de acciones equilibrado */
+/* Lienzo interior con aire generoso y pie blanco limpio */
 #modal-card.is-calc-mode .calc-scroll-pane {
-  padding: 0.78rem 0.9rem 1rem;
-  background-color: #EEF1F5;
+  padding: 1rem 1rem 1.25rem;
+  background-color: #F4F6F9;
 }
 html.dark #modal-card.is-calc-mode .calc-scroll-pane {
-  background-color: #080B0B;
+  background-color: #090D0C;
 }
 #modal-card.is-calc-mode #modal-actions {
   background-color: #FFFFFF;
   border-top: 1px solid rgba(15, 23, 28, 0.08);
-  padding: 0.7rem 0.95rem 0.85rem;
+  padding: 0.78rem 1rem 0.92rem;
 }
 html.dark #modal-card.is-calc-mode #modal-actions {
-  background-color: #0E1312;
-  border-top-color: rgba(255, 255, 255, 0.09);
+  background-color: #111616;
+  border-top-color: rgba(255, 255, 255, 0.085);
 }
 
-/* 2. Marcador en vivo + Pestañas oscuras fijas (5 o 3 columnas, cero recortes) */
+/* 2. Marcador en vivo luminoso + Pestañas limpias (5 o 3 columnas, sin recortes) */
 .wiz-live-row {
   display: flex;
   align-items: center;
@@ -9659,94 +9639,122 @@ html.dark #modal-card.is-calc-mode #modal-actions {
 .wiz-live-scroll {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.38rem;
   overflow-x: auto;
   min-width: 0;
 }
 .wiz-live-chip {
-  height: 26px;
+  height: 28px;
   display: inline-flex;
   align-items: center;
-  gap: 0.34rem;
-  padding: 0 0.55rem;
+  gap: 0.36rem;
+  padding: 0 0.62rem;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.065);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  color: rgba(255, 255, 255, 0.82);
-  font-size: 11px;
+  background-color: #F4F6F9;
+  border: 1px solid rgba(15, 23, 28, 0.08);
+  color: #374151;
+  font-size: 11.5px;
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
+html.dark .wiz-live-chip {
+  background-color: rgba(255, 255, 255, 0.065);
+  border-color: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.80);
+}
 .wiz-live-chip.is-leader {
-  background: rgba(251, 191, 36, 0.14);
-  border-color: rgba(252, 211, 77, 0.35);
+  background-color: #FEF3C7;
+  border-color: rgba(217, 119, 6, 0.32);
+  color: #92400E;
+}
+html.dark .wiz-live-chip.is-leader {
+  background-color: rgba(251, 191, 36, 0.16);
+  border-color: rgba(252, 211, 77, 0.34);
   color: #FEF3C7;
 }
 .wiz-live-name {
-  max-width: 68px;
+  max-width: 72px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .wiz-live-val {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
+  color: #161513;
+}
+html.dark .wiz-live-val {
   color: #FFFFFF;
 }
 .wiz-live-chip.is-leader .wiz-live-val {
+  color: #B45309;
+}
+html.dark .wiz-live-chip.is-leader .wiz-live-val {
   color: #FCD34D;
 }
 
-.wiz-dark-ico {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+.wiz-dark-ico,
+.wiz-ico-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.82);
+  background-color: #F4F6F9;
+  border: 1px solid rgba(15, 23, 28, 0.085);
+  color: #4B5563;
   flex-shrink: 0;
 }
-.wiz-dark-ico:hover {
-  background: rgba(255, 255, 255, 0.15);
-  color: #FFFFFF;
+.wiz-dark-ico:hover,
+.wiz-ico-btn:hover {
+  background-color: #E8ECF2;
+  color: #161513;
+}
+html.dark .wiz-dark-ico,
+html.dark .wiz-ico-btn {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.80);
 }
 
-.wiz-dark-tabs {
+.wiz-tabs-bar {
   display: grid;
   width: 100%;
   gap: 3px;
   padding: 3px;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.065);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background-color: #EEF1F6;
+  border: 1px solid rgba(15, 23, 28, 0.06);
 }
-.wiz-dark-tabs.is-5 {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+html.dark .wiz-tabs-bar {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.08);
 }
-.wiz-dark-tabs.is-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.wiz-dark-tab {
+.wiz-tabs-bar.is-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.wiz-tabs-bar.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.wiz-tab-btn {
   position: relative;
-  height: 30px;
-  padding: 0 2px;
-  border-radius: 8px;
+  height: 32px;
+  padding: 0 3px;
+  border-radius: 9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-display) !important;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.56);
+  color: #64748B;
   white-space: nowrap;
   overflow: hidden;
-  transition: background-color 0.16s ease, color 0.16s ease;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
-.wiz-dark-tab.is-done::after {
+html.dark .wiz-tab-btn {
+  color: rgba(255, 255, 255, 0.56);
+}
+.wiz-tab-btn.is-done::after {
   content: "";
   position: absolute;
   bottom: 3px;
@@ -9754,173 +9762,178 @@ html.dark #modal-card.is-calc-mode #modal-actions {
   width: 14px;
   height: 2px;
   border-radius: 999px;
-  background-color: #34D399;
+  background-color: #10B981;
   transform: translateX(-50%);
 }
-.wiz-dark-tab.is-active {
+.wiz-tab-btn.is-active {
+  background-color: #FFFFFF;
+  color: var(--calc-accent, #12241E);
+  box-shadow: 0 1px 4px rgba(15, 23, 28, 0.10), 0 0 0 1px rgba(15, 23, 28, 0.05);
+}
+html.dark .wiz-tab-btn.is-active {
   background-color: var(--calc-accent, #227554);
   color: #FFFFFF;
   box-shadow: 0 2px 8px -3px rgba(0, 0, 0, 0.55);
 }
-.wiz-dark-tab.is-active.is-done::after {
+html.dark .wiz-tab-btn.is-active.is-done::after {
   background-color: rgba(255, 255, 255, 0.80);
 }
 
-/* 3. Tarjetas limpias por jugador (borde izquierdo de 3.5px, cero cajas anidadas) */
-.wiz-p-card {
+/* 3. Tarjetas espaciosas (1 sola fila por jugador, aire generoso) */
+.wiz-card {
   position: relative;
-  border-radius: 14px;
+  border-radius: 16px;
   background-color: #FFFFFF;
-  border: 1px solid rgba(15, 23, 28, 0.085);
-  box-shadow: 0 1px 3px rgba(15, 23, 28, 0.04);
+  border: 1px solid rgba(15, 23, 28, 0.075);
+  box-shadow: 0 2px 8px -4px rgba(15, 23, 28, 0.07);
   overflow: hidden;
-  padding-left: 3.5px;
+  padding-left: 4px;
 }
-.wiz-p-card::before {
+.wiz-card::before {
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
-  width: 3.5px;
+  width: 4px;
   background-color: var(--p-col, #227554);
 }
-html.dark .wiz-p-card {
-  background-color: #111616;
+html.dark .wiz-card {
+  background-color: #121817;
   border-color: rgba(255, 255, 255, 0.085);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
-.wiz-p-card.is-tie-card {
-  border-color: rgba(217, 119, 6, 0.48);
+.wiz-card.is-tie-card {
+  border-color: rgba(217, 119, 6, 0.45);
 }
 
-.wiz-p-head {
+.wiz-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.92rem 0.95rem;
+}
+.wiz-card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.58rem 0.8rem;
-  border-bottom: 1px solid rgba(15, 23, 28, 0.065);
+  padding: 0.68rem 0.95rem;
+  border-bottom: 1px solid rgba(15, 23, 28, 0.06);
 }
-html.dark .wiz-p-head {
+html.dark .wiz-card-head {
   border-bottom-color: rgba(255, 255, 255, 0.075);
 }
-.wiz-p-single {
+.wiz-card-list > .wiz-card-subrow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.55rem;
-  padding: 0.68rem 0.8rem;
-}
-.wiz-p-fields > .wiz-field-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.52rem 0.8rem;
+  gap: 0.65rem;
+  padding: 0.68rem 0.95rem;
   border-bottom: 1px solid rgba(15, 23, 28, 0.055);
 }
-.wiz-p-fields > .wiz-field-row:last-child {
+.wiz-card-list > .wiz-card-subrow:last-child {
   border-bottom-width: 0;
 }
-html.dark .wiz-p-fields > .wiz-field-row {
+html.dark .wiz-card-list > .wiz-card-subrow {
   border-bottom-color: rgba(255, 255, 255, 0.065);
 }
 
-/* 4. Steppers e inputs v9.0 (ergonómicos 34px, alto contraste) */
+/* 4. Steppers e inputs cómodos (36px táctil) */
 .wiz-stepper-v9 {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 2.5px;
-  border-radius: 10px;
-  background-color: #EEF1F5;
-  border: 1px solid rgba(15, 23, 28, 0.08);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  background-color: #F1F4F8;
+  border: 1px solid rgba(15, 23, 28, 0.075);
 }
 html.dark .wiz-stepper-v9 {
-  background-color: #161E1D;
+  background-color: #182120;
   border-color: rgba(255, 255, 255, 0.10);
 }
 .wiz-v9-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 7.5px;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background-color: #FFFFFF;
   color: #161513;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 800;
   line-height: 1;
-  box-shadow: 0 1px 2px rgba(15, 23, 28, 0.07);
+  box-shadow: 0 1px 3px rgba(15, 23, 28, 0.08);
   flex-shrink: 0;
 }
 .wiz-v9-btn.is-lg {
-  width: 38px;
-  height: 38px;
-  font-size: 17px;
+  width: 40px;
+  height: 40px;
+  font-size: 18px;
 }
 html.dark .wiz-v9-btn {
-  background-color: #202B2A;
+  background-color: #222E2D;
   color: #FFFFFF;
   box-shadow: none;
 }
 .wiz-v9-val {
-  min-width: 28px;
+  min-width: 32px;
   text-align: center;
-  font-size: 15.5px;
+  font-size: 16.5px;
   font-weight: 800;
   line-height: 1;
-  color: rgba(22, 21, 19, 0.45);
+  color: rgba(22, 21, 19, 0.42);
 }
 .wiz-v9-val.is-set {
   color: #161513;
 }
 html.dark .wiz-v9-val {
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.42);
 }
 html.dark .wiz-v9-val.is-set {
   color: #FFFFFF;
 }
 .wiz-stepper-v9.is-compact .wiz-v9-btn {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   font-size: 15px;
 }
 .wiz-stepper-v9.is-compact .wiz-v9-val {
-  min-width: 24px;
-  font-size: 14.5px;
+  min-width: 26px;
+  font-size: 15px;
 }
 
 .wiz-num-v9 {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 .wiz-v9-input {
-  width: 46px;
-  height: 34px;
+  width: 48px;
+  height: 36px;
   text-align: center;
-  border-radius: 8px;
-  background-color: #F2F4F7;
-  border: 1px solid rgba(15, 23, 28, 0.11);
+  border-radius: 9px;
+  background-color: #F4F6F9;
+  border: 1px solid rgba(15, 23, 28, 0.10);
   font-family: var(--font-ui) !important;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 800;
   color: #161513;
   outline: none;
 }
 .wiz-v9-input.is-inline {
-  width: 40px;
-  height: 30px;
+  width: 42px;
+  height: 32px;
   background-color: transparent;
   border-color: transparent;
-  font-size: 15px;
+  font-size: 16px;
 }
 .wiz-v9-input.is-hero {
-  height: 38px;
-  font-size: 19px;
+  height: 40px;
+  font-size: 20px;
 }
 .wiz-v9-input:focus {
   background-color: #FFFFFF;
@@ -9931,7 +9944,7 @@ html.dark .wiz-v9-val.is-set {
   border-color: rgba(225, 29, 72, 0.35);
 }
 html.dark .wiz-v9-input {
-  background-color: #161E1D;
+  background-color: #182120;
   border-color: rgba(255, 255, 255, 0.12);
   color: #FFFFFF;
 }
@@ -9940,22 +9953,22 @@ html.dark .wiz-v9-input.is-inline {
   border-color: transparent;
 }
 html.dark .wiz-v9-input:focus {
-  background-color: #1D2726;
+  background-color: #1F2A29;
   border-color: #34D399;
 }
 .wiz-v9-quick {
-  height: 34px;
-  padding: 0 8px;
-  border-radius: 8px;
+  height: 36px;
+  padding: 0 9px;
+  border-radius: 9px;
   font-family: var(--font-mono) !important;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
-  background-color: color-mix(in srgb, var(--q-col, #227554) 13%, #FFFFFF);
+  background-color: color-mix(in srgb, var(--q-col, #227554) 12%, #FFFFFF);
   color: var(--q-col, #227554);
   flex-shrink: 0;
 }
 html.dark .wiz-v9-quick {
-  background-color: color-mix(in srgb, var(--q-col, #34D399) 24%, #111616);
+  background-color: color-mix(in srgb, var(--q-col, #34D399) 24%, #121817);
   color: #FFFFFF;
 }
 .wiz-v9-quick.is-neg {
@@ -9967,15 +9980,16 @@ html.dark .wiz-v9-quick.is-neg {
   color: #FDA4AF;
 }
 
-/* 5. Control segmentado a ancho completo (R1–R4 / Rec. 1–3) + Medallas limpias sin '—' negro */
+/* 5. Sub-selector a ancho completo (Gremio|Dragones|Fin, R1–R4, Huevos|Almac.|Solap.) */
 .wiz-seg-card {
-  border-radius: 14px;
+  border-radius: 15px;
   background-color: #FFFFFF;
-  border: 1px solid rgba(15, 23, 28, 0.085);
-  padding: 0.55rem 0.65rem 0.5rem;
+  border: 1px solid rgba(15, 23, 28, 0.075);
+  box-shadow: 0 2px 6px -4px rgba(15, 23, 28, 0.06);
+  padding: 0.6rem 0.72rem 0.56rem;
 }
 html.dark .wiz-seg-card {
-  background-color: #111616;
+  background-color: #121817;
   border-color: rgba(255, 255, 255, 0.085);
 }
 .wiz-seg-bar {
@@ -9983,34 +9997,36 @@ html.dark .wiz-seg-card {
   width: 100%;
   gap: 4px;
   padding: 3px;
-  border-radius: 10px;
-  background-color: #EEF1F5;
+  border-radius: 11px;
+  background-color: #EEF1F6;
 }
 html.dark .wiz-seg-bar {
-  background-color: #161E1D;
+  background-color: #182120;
 }
 .wiz-seg-bar.is-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .wiz-seg-bar.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wiz-seg-bar.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .wiz-seg-btn {
   position: relative;
-  height: 32px;
-  border-radius: 7.5px;
+  height: 34px;
+  border-radius: 8.5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  font-family: var(--font-display) !important;
   font-size: 12px;
   font-weight: 700;
-  color: #525860;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  color: #64748B;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 html.dark .wiz-seg-btn {
-  color: rgba(255, 255, 255, 0.62);
+  color: rgba(255, 255, 255, 0.60);
 }
 .wiz-seg-btn.is-filled::after {
   content: "";
   position: absolute;
-  bottom: 3px;
+  bottom: 3.5px;
   left: 50%;
   width: 12px;
   height: 2px;
@@ -10021,60 +10037,62 @@ html.dark .wiz-seg-btn {
 .wiz-seg-btn.is-active {
   background-color: var(--seg-col, #12241E);
   color: #FFFFFF;
-  box-shadow: 0 2px 6px -2px rgba(15, 23, 28, 0.35);
+  box-shadow: 0 2px 6px -2px rgba(15, 23, 28, 0.30);
 }
 .wiz-seg-btn.is-active.is-filled::after {
-  background-color: rgba(255, 255, 255, 0.8);
+  background-color: rgba(255, 255, 255, 0.80);
 }
 
 .wiz-seg-meta {
-  margin-top: 0.48rem;
+  margin-top: 0.55rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  font-size: 10.5px;
-  color: #525860;
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748B;
   padding: 0 0.15rem;
 }
 html.dark .wiz-seg-meta {
   color: rgba(255, 255, 255, 0.58);
 }
 .wiz-tie-badge {
-  padding: 0.08rem 0.42rem;
+  padding: 0.1rem 0.45rem;
   border-radius: 6px;
   background: rgba(245, 158, 11, 0.16);
   color: #B45309;
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
 }
 html.dark .wiz-tie-badge {
   color: #FCD34D;
 }
 
+/* Medallas 1.º / 2.º / 3.º amplias sin botón negro '—' */
 .wiz-medal-group {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 .wiz-medal-btn {
-  min-width: 38px;
-  height: 34px;
-  padding: 0 8px;
-  border-radius: 9px;
-  background-color: #F2F4F7;
-  border: 1px solid rgba(15, 23, 28, 0.09);
+  min-width: 42px;
+  height: 36px;
+  padding: 0 9px;
+  border-radius: 10px;
+  background-color: #F2F4F8;
+  border: 1px solid rgba(15, 23, 28, 0.085);
   color: #525860;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   transition: all 0.15s ease;
 }
 .wiz-medal-btn.is-wide {
-  min-width: 56px;
-  padding: 0 10px;
+  min-width: 60px;
+  padding: 0 11px;
 }
 html.dark .wiz-medal-btn {
-  background-color: #17201F;
+  background-color: #182120;
   border-color: rgba(255, 255, 255, 0.11);
   color: rgba(255, 255, 255, 0.72);
 }
@@ -10097,186 +10115,208 @@ html.dark .wiz-medal-btn {
   box-shadow: 0 3px 10px -4px rgba(146, 64, 14, 0.55);
 }
 
-/* 6. Bloque Oscuro de Clasificación / Podio Final (estilo Podio & Pulso del Duelo) */
-.wiz-podium-dark {
-  position: relative;
+/* 6. Tabla / Clasificación Editorial Clara (coherente con Historial en claro y oscuro) */
+.wiz-board-card {
   border-radius: 16px;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.085);
+  box-shadow: 0 2px 10px -5px rgba(15, 23, 28, 0.08);
   overflow: hidden;
-  background:
-    radial-gradient(ellipse 65% 55% at 10% 0%, color-mix(in srgb, var(--pod-accent, #D97706) 15%, transparent) 0%, transparent 65%),
-    #0C100F;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  box-shadow: 0 12px 28px -18px rgba(0, 0, 0, 0.65);
 }
-.wiz-podium-dark::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2.5px;
-  background: linear-gradient(90deg, var(--pod-accent, #D97706) 0%, #FBBF24 100%);
+html.dark .wiz-board-card {
+  background-color: #121817;
+  border-color: rgba(255, 255, 255, 0.09);
 }
-.wiz-podium-head {
+.wiz-board-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.72rem 0.9rem 0.58rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 0.72rem 1rem;
+  background-color: #F7F9FB;
+  border-bottom: 1px solid rgba(15, 23, 28, 0.07);
 }
-.wiz-podium-list {
+html.dark .wiz-board-head {
+  background-color: #161E1D;
+  border-bottom-color: rgba(255, 255, 255, 0.075);
+}
+.wiz-board-list {
   display: flex;
   flex-direction: column;
 }
-.wiz-podium-row {
+.wiz-board-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.6rem;
-  padding: 0.65rem 0.9rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.065);
+  gap: 0.75rem;
+  padding: 0.82rem 1rem;
+  border-bottom: 1px solid rgba(15, 23, 28, 0.06);
 }
-.wiz-podium-row:last-child {
+.wiz-board-row:last-child {
   border-bottom-width: 0;
 }
-.wiz-podium-row.is-leader {
-  background: linear-gradient(90deg, rgba(251, 191, 36, 0.14) 0%, rgba(251, 191, 36, 0.02) 75%);
+html.dark .wiz-board-row {
+  border-bottom-color: rgba(255, 255, 255, 0.07);
 }
-.wiz-podium-rank {
-  width: 20px;
+.wiz-board-row.is-leader {
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.11) 0%, rgba(245, 158, 11, 0.02) 78%);
+}
+html.dark .wiz-board-row.is-leader {
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.15) 0%, rgba(251, 191, 36, 0.02) 78%);
+}
+.wiz-board-rank {
+  width: 22px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
-.wiz-podium-total {
-  font-size: 19px;
+.wiz-board-total {
+  font-size: 20px;
   font-weight: 800;
-  min-width: 36px;
+  min-width: 38px;
   text-align: right;
-  color: rgba(255, 255, 255, 0.80);
+  color: rgba(22, 21, 19, 0.68);
   line-height: 1;
 }
-.wiz-podium-total.is-leader {
+.wiz-board-total.is-leader {
+  color: #161513;
+}
+html.dark .wiz-board-total {
+  color: rgba(255, 255, 255, 0.72);
+}
+html.dark .wiz-board-total.is-leader {
   color: #FCD34D;
 }
 
-.wiz-dark-delta {
-  min-width: 38px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10.5px;
+.wiz-move-tag {
+  font-size: 9.5px;
   font-weight: 700;
-}
-.wiz-dark-delta.is-pos {
-  background: rgba(16, 185, 129, 0.18);
-  border: 1px solid rgba(52, 211, 153, 0.30);
-  color: #6EE7B7;
-}
-.wiz-dark-delta.is-neg {
-  background: rgba(244, 63, 94, 0.18);
-  border: 1px solid rgba(251, 113, 133, 0.30);
-  color: #FDA4AF;
-}
-.wiz-dark-delta.is-flat {
-  background: rgba(255, 255, 255, 0.07);
-  color: rgba(255, 255, 255, 0.50);
-}
-
-.wiz-rank-move {
-  font-size: 9px;
-  font-weight: 700;
-  padding: 0.05rem 0.32rem;
-  border-radius: 4px;
+  padding: 0.06rem 0.35rem;
+  border-radius: 5px;
   line-height: 1.2;
   flex-shrink: 0;
 }
-.wiz-rank-move.is-up {
-  background: rgba(16, 185, 129, 0.18);
+.wiz-move-tag.is-up {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+html.dark .wiz-move-tag.is-up {
+  background-color: rgba(16, 185, 129, 0.20);
   color: #6EE7B7;
 }
-.wiz-rank-move.is-down {
-  background: rgba(244, 63, 94, 0.18);
+.wiz-move-tag.is-down {
+  background-color: rgba(225, 29, 72, 0.12);
+  color: #BE123C;
+}
+html.dark .wiz-move-tag.is-down {
+  background-color: rgba(244, 63, 94, 0.20);
   color: #FDA4AF;
 }
 
-/* 7. Controles oscuros de Skull King v9.0 */
-.sk-dark-rtrigger {
+/* 7. Controles luminosos de Skull King v9.1 */
+.sk-rtrigger {
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0 0.65rem;
+  border-radius: 9px;
+  background-color: #F4F6F9;
+  border: 1px solid rgba(15, 23, 28, 0.085);
+  white-space: nowrap;
+}
+html.dark .sk-rtrigger {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.sk-stat-tag {
   height: 28px;
   display: inline-flex;
   align-items: center;
-  gap: 0.28rem;
-  padding: 0 0.58rem;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  white-space: nowrap;
-}
-.sk-dark-stat {
-  height: 26px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 0.55rem;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  color: rgba(255, 255, 255, 0.78);
+  padding: 0 0.6rem;
+  border-radius: 9px;
+  background-color: #F4F6F9;
+  border: 1px solid rgba(15, 23, 28, 0.08);
+  color: #4B5563;
   font-size: 10.5px;
   font-weight: 700;
 }
-.sk-dark-stat.is-ok {
-  background: rgba(16, 185, 129, 0.20);
-  border-color: rgba(52, 211, 153, 0.35);
+html.dark .sk-stat-tag {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.11);
+  color: rgba(255, 255, 255, 0.78);
+}
+.sk-stat-tag.is-ok {
+  background-color: rgba(16, 185, 129, 0.13);
+  border-color: rgba(16, 185, 129, 0.30);
+  color: #047857;
+}
+html.dark .sk-stat-tag.is-ok {
+  background-color: rgba(16, 185, 129, 0.20);
   color: #6EE7B7;
 }
-.sk-dark-stat.is-warn {
-  background: rgba(244, 63, 94, 0.22);
-  border-color: rgba(251, 113, 133, 0.38);
+.sk-stat-tag.is-warn {
+  background-color: rgba(225, 29, 72, 0.11);
+  border-color: rgba(225, 29, 72, 0.28);
+  color: #BE123C;
+}
+html.dark .sk-stat-tag.is-warn {
+  background-color: rgba(244, 63, 94, 0.20);
   color: #FDA4AF;
 }
-.sk-dark-stat.is-gold {
-  background: rgba(251, 191, 36, 0.16);
-  border-color: rgba(252, 211, 77, 0.34);
+.sk-stat-tag.is-gold {
+  background-color: #FEF3C7;
+  border-color: rgba(217, 119, 6, 0.30);
+  color: #B45309;
+}
+html.dark .sk-stat-tag.is-gold {
+  background-color: rgba(251, 191, 36, 0.16);
   color: #FCD34D;
 }
-.sk-dark-rgrid {
+
+.sk-rgrid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
+  gap: 5px;
 }
-.sk-dark-rchip {
-  height: 26px;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  color: rgba(255, 255, 255, 0.62);
-  font-size: 10.5px;
+.sk-rchip {
+  height: 28px;
+  border-radius: 8px;
+  background-color: #F4F6F9;
+  border: 1px solid rgba(15, 23, 28, 0.08);
+  color: #64748B;
+  font-size: 11px;
   font-weight: 700;
 }
-.sk-dark-rchip.is-done {
-  background: rgba(16, 185, 129, 0.16);
-  border-color: rgba(52, 211, 153, 0.32);
+html.dark .sk-rchip {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.62);
+}
+.sk-rchip.is-done {
+  background-color: rgba(16, 185, 129, 0.11);
+  border-color: rgba(16, 185, 129, 0.28);
+  color: #047857;
+}
+html.dark .sk-rchip.is-done {
+  background-color: rgba(16, 185, 129, 0.16);
   color: #6EE7B7;
 }
-.sk-dark-rchip.is-current {
-  background: #D97706;
+.sk-rchip.is-current {
+  background-color: #D97706;
   border-color: #D97706;
   color: #FFFFFF;
 }
 
 .sk-bonus-btn {
-  height: 30px;
-  padding: 0 0.55rem;
-  border-radius: 8px;
+  height: 32px;
+  padding: 0 0.6rem;
+  border-radius: 9px;
   background-color: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(217, 119, 6, 0.30);
   color: #B45309;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
 }
 .sk-bonus-btn.has-bonus,
@@ -10298,20 +10338,20 @@ html.dark .sk-bonus-btn.is-open {
 }
 
 .sk-bonus-tray {
-  border-top: 1px dashed rgba(217, 119, 6, 0.32);
-  background-color: #F7F8FA;
-  padding: 0.4rem 0.8rem 0.45rem;
+  border-top: 1px dashed rgba(217, 119, 6, 0.30);
+  background-color: #F8FAFC;
+  padding: 0.5rem 0.95rem 0.55rem;
 }
 html.dark .sk-bonus-tray {
-  background-color: #151C1B;
+  background-color: #161E1D;
   border-top-color: rgba(251, 191, 36, 0.25);
 }
 .sk-bonus-line {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.38rem 0;
+  gap: 0.6rem;
+  padding: 0.45rem 0;
   border-bottom: 1px solid rgba(15, 23, 28, 0.06);
 }
 .sk-bonus-line:last-child {
@@ -10320,4 +10360,74 @@ html.dark .sk-bonus-tray {
 }
 html.dark .sk-bonus-line {
   border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+
+
+/* =========================================================================
+   LUDOTECA v9.2 — BURBUJA DE RACHA EN AVATAR + DELTA NEUTRO '=' UNIFICADO
+   ========================================================================= */
+.podium-delta.is-flat {
+  background: rgba(255, 255, 255, 0.13);
+  color: rgba(255, 255, 255, 0.72);
+  min-width: 22px;
+  justify-content: center;
+}
+
+.avatar-badge-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.streak-avatar-badge {
+  position: absolute;
+  top: -4px;
+  right: -7px;
+  z-index: 20;
+  height: 16px;
+  min-width: 24px;
+  padding: 0 4.5px 0 3.5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5px;
+  font-family: var(--font-mono) !important;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%);
+  border: 2px solid #F6F8FA;
+  box-shadow: 0 2px 5px -1px rgba(234, 88, 12, 0.42);
+  pointer-events: none;
+}
+html.dark .streak-avatar-badge {
+  border-color: #151C1B;
+}
+.streak-avatar-badge.is-compact {
+  top: -4px;
+  right: -6px;
+  height: 15px;
+  min-width: 22px;
+  padding: 0 4px 0 3px;
+  font-size: 8.5px;
+}
+.streak-avatar-badge.is-on-dark {
+  border-color: #161918;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.48);
+}
+.streak-avatar-badge.is-hot {
+  background: linear-gradient(135deg, #EA580C 0%, #E11D48 100%);
+  box-shadow: 0 2px 6px -1px rgba(225, 29, 72, 0.50);
+}
+.streak-avatar-badge svg {
+  width: 9px;
+  height: 9px;
+}
+.streak-avatar-badge.is-compact svg {
+  width: 8.5px;
+  height: 8.5px;
 }
