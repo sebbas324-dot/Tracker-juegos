@@ -3440,35 +3440,43 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
       const eloByGame = computePairwiseEloBetweenPlayers(idSet, keyA, keyB, duelOnlyShared);
       const leftRaw = [];
       const rightRaw = [];
+      let totalNetA = 0;
       Object.values(eloByGame).forEach((eg) => {
         const gA = Math.round(eg.gainA);
         const gB = Math.round(eg.gainB);
         const net = Math.round(eg.netA);
+        totalNetA += net;
         const shortName = getCompactGameNameById(eg.gameId, eg.gameName);
-        const netTxt = net > 0 ? `${nameA} +${net} neto` : net < 0 ? `${nameB} +${Math.abs(net)} neto` : 'Empate neto';
-        if (gA > 0) {
+        if (net > 0) {
+          const histPart = gB > 0 ? ` (+${gA} / -${gB})` : ` (${eg.duels} ${eg.duels === 1 ? 'duelo' : 'duelos'})`;
           leftRaw.push({
             key: eg.gameId,
             label: shortName,
-            value: gA,
-            badge: `+${gA}`,
+            value: net,
+            badge: `+${net}`,
             badgePrefix: '+',
             focusTitle: `${shortName} (${eg.weightLabel})`,
-            focusStat: `${nameA} +${gA} Elo · ${netTxt}`,
+            focusStat: `${nameA} +${net} neto${histPart}`,
           });
-        }
-        if (gB > 0) {
+        } else if (net < 0) {
+          const absNet = Math.abs(net);
+          const histPart = gA > 0 ? ` (+${gB} / -${gA})` : ` (${eg.duels} ${eg.duels === 1 ? 'duelo' : 'duelos'})`;
           rightRaw.push({
             key: eg.gameId,
             label: shortName,
-            value: gB,
-            badge: `+${gB}`,
+            value: absNet,
+            badge: `+${absNet}`,
             badgePrefix: '+',
             focusTitle: `${shortName} (${eg.weightLabel})`,
-            focusStat: `${nameB} +${gB} Elo · ${netTxt}`,
+            focusStat: `${nameB} +${absNet} neto${histPart}`,
           });
         }
       });
+      const captionNet = totalNetA > 0
+        ? `Balance neto: ${nameA} +${totalNetA} · toca para aislar`
+        : totalNetA < 0
+          ? `Balance neto: ${nameB} +${Math.abs(totalNetA)} · toca para aislar`
+          : 'Balance neto: Empate · toca para aislar';
       const builtElo = buildResult({
         metricId: 'elo',
         metricsList: globalMetrics,
@@ -3476,7 +3484,7 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
         rightItemsRaw: rightRaw,
         unitShort: 'pts',
         majorityMode: 'pct',
-        caption: 'Elo ganado al rival · toca para aislar',
+        caption: captionNet,
       });
       if (builtElo) return builtElo;
     }
@@ -4420,10 +4428,10 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
   };
 
   const leftValDisp = wave.metricId === 'elo'
-    ? `+${wave.leftTotal}`
+    ? (wave.leftTotal > 0 ? `+${wave.leftTotal}` : '0')
     : `${wave.leftTotal}${wave.unitShort === 'V' ? 'V' : ` ${wave.unitShort}`}`;
   const rightValDisp = wave.metricId === 'elo'
-    ? `+${wave.rightTotal}`
+    ? (wave.rightTotal > 0 ? `+${wave.rightTotal}` : '0')
     : `${wave.rightTotal}${wave.unitShort === 'V' ? 'V' : ` ${wave.unitShort}`}`;
 
   const metricBarHtml = wave.metricsList.length > 1 ? `
