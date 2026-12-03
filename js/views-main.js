@@ -835,8 +835,8 @@ function bindGlobalEvents() {
         uiState.vsRadarAxis = '';
         uiState.trophyHallSlide = 0;
         uiState.badgesVsFilter = 'all';
+        uiState.vsMedalGroupKey = '';
         uiState.ratingChartSelectedIdx = -1;
-        uiState.badgesVsFilter = 'all';
         uiState.ptsCardGameIdx = 0;
         uiState.ptsCardDir = '';
         uiState.ptsFocusPlayerKey = '';
@@ -890,6 +890,7 @@ function bindGlobalEvents() {
         uiState.statsDonutExpanded = false;
         uiState.trophyHallSlide = 0;
         uiState.badgesVsFilter = 'all';
+        uiState.vsMedalGroupKey = '';
         uiState.ptsCardGameIdx = 0;
         uiState.ptsCardDir = '';
         uiState.ptsFocusPlayerKey = '';
@@ -955,8 +956,13 @@ function bindGlobalEvents() {
         ensureStatsAndRun('openVsDuelDetailModal');
         break;
       }
+      case 'toggle-vs-medal-group': {
+        ensureStatsAndRun('toggleVsMedalGroup', el.dataset.groupKey || '');
+        break;
+      }
       case 'set-badges-vs-filter': {
         uiState.badgesVsFilter = el.dataset.val || 'all';
+        uiState.vsMedalGroupKey = '';
         ensureStatsAndRun('renderStatsTab');
         break;
       }
@@ -1026,6 +1032,7 @@ function bindGlobalEvents() {
         uiState.statsDonutExpanded = false;
         uiState.trophyHallSlide = 0;
         uiState.badgesVsFilter = 'all';
+        uiState.vsMedalGroupKey = '';
         uiState.trophyHallDir = '';
         uiState.ptsCardGameIdx = 0;
         uiState.ptsCardDir = '';
@@ -1470,6 +1477,7 @@ function openGameFilterPickerModal(scope = 'stats') {
       else if (typeof renderHistoryTab === 'function') renderHistoryTab();
     } else {
       uiState.statsFilterGame = val || 'all';
+      uiState.vsMedalGroupKey = '';
       uiState.vsWaveFocusId = '';
         uiState.vsRadarAxis = '';
       uiState.ptsCardGameIdx = 0;

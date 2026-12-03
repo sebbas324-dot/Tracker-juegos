@@ -753,6 +753,7 @@ let uiState = {
   trophyHallSlide: 0,
   trophyHallDir: '',
   badgesVsFilter: 'all',
+  vsMedalGroupKey: '',
   statsDonutMode: 'plays', // 'plays' | 'hours' | 'weight'
   statsDonutSelectedIdx: -1,
   statsDonutExpanded: false,
@@ -1199,6 +1200,123 @@ function getCompactGameNameById(gameId, fallbackName = '') {
   const g = gameId ? games.find((x) => x.id === gameId) : null;
   if (g) return getCompactGameName(g);
   return shortenLongGameTitle(fallbackName || gameId || '');
+}
+
+const GAME_SHORT_CODES_BY_ID = {
+  wyrmspan: 'WYR',
+  splendor_duel: 'SPD',
+  terraforming_mars: 'TFM',
+  harmonies: 'HRM',
+  lotr_duel: 'LRD',
+  lotr_battle: 'BFME',
+  jaipur: 'JAI',
+  unstable_unicorns: 'UU',
+  oceanos_de_papel: 'SSP',
+  last_bullet: 'LB',
+  splendor_marvel: 'SPM',
+  azul_duel: 'AZD',
+  ttr_europa: 'TTR',
+  monopoly_deal: 'MND',
+  skull_king: 'SK',
+  faraway: 'FAR',
+  trio: 'TRÍO',
+  virus: 'VRS!',
+  odin: 'ODÍN',
+  got_five: 'G5!',
+  the_mind: 'MIND',
+  pandemic: 'PND',
+  sky_team: 'SKY',
+  flip_7: 'F7',
+  sleeping_queens: 'SQ',
+  exploding_kittens: 'EK',
+  sushi_go: 'SGO!',
+};
+
+const GAME_SHORT_CODES_BY_NAME = {
+  'wyrmspan': 'WYR',
+  'splendor duel': 'SPD',
+  'terraforming mars': 'TFM',
+  'harmonies': 'HRM',
+  'lotr: duel': 'LRD',
+  'lord of the rings: duel': 'LRD',
+  'lotr: battle': 'BFME',
+  'lord of the rings: battle for middle-earth': 'BFME',
+  'jaipur': 'JAI',
+  'unstable unicorns': 'UU',
+  'sea salt & paper': 'SSP',
+  'last bullet': 'LB',
+  'splendor marvel': 'SPM',
+  'azul duel': 'AZD',
+  'ticket to ride: europa': 'TTR',
+  'ticket to ride': 'TTR',
+  'monopoly deal': 'MND',
+  'skull king': 'SK',
+  'faraway': 'FAR',
+  'trio': 'TRÍO',
+  'virus!': 'VRS!',
+  'virus': 'VRS!',
+  'odin': 'ODÍN',
+  'got five!': 'G5!',
+  'got five': 'G5!',
+  'the mind': 'MIND',
+  'pandemic': 'PND',
+  'sky team': 'SKY',
+  'flip 7': 'F7',
+  'sleeping queens': 'SQ',
+  'exploding kittens': 'EK',
+  'sushi go!': 'SGO!',
+  'sushi go': 'SGO!',
+};
+
+function normalizeShortCodeKey(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function getGameShortCode(game) {
+  if (!game) return '—';
+  if (typeof game.shortCode === 'string' && game.shortCode.trim()) {
+    return game.shortCode.trim().toUpperCase();
+  }
+  if (game.id && GAME_SHORT_CODES_BY_ID[game.id]) {
+    return GAME_SHORT_CODES_BY_ID[game.id];
+  }
+  const fullKey = normalizeShortCodeKey(game.name);
+  if (GAME_SHORT_CODES_BY_NAME[fullKey]) return GAME_SHORT_CODES_BY_NAME[fullKey];
+
+  const compactKey = normalizeShortCodeKey(getCompactGameName(game));
+  if (GAME_SHORT_CODES_BY_NAME[compactKey]) return GAME_SHORT_CODES_BY_NAME[compactKey];
+
+  const stopWords = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'y', 'the', 'of', 'for', 'and', 'to']);
+  const words = String(game.name || '')
+    .replace(/[&:+/·—–-]/g, ' ')
+    .replace(/[^\p{L}\p{N}\s]/gu, '')
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w && !stopWords.has(w.toLowerCase()));
+
+  if (words.length === 0) {
+    return String(game.name || 'JUG').trim().slice(0, 3).toUpperCase();
+  }
+  if (words.length === 1) {
+    return (words[0].length <= 4 ? words[0] : words[0].slice(0, 3)).toUpperCase();
+  }
+  return words
+    .slice(0, 4)
+    .map((w) => (/^\d+$/.test(w) ? w : w[0]))
+    .join('')
+    .toUpperCase();
+}
+
+function getGameShortCodeById(gameId, fallbackName = '') {
+  if (gameId && GAME_SHORT_CODES_BY_ID[gameId]) return GAME_SHORT_CODES_BY_ID[gameId];
+  const g = gameId ? games.find((x) => x.id === gameId) : null;
+  if (g) return getGameShortCode(g);
+  return getGameShortCode({ id: gameId, name: fallbackName });
 }
 
 function gameIconSvg(iconName, cls = 'w-5 h-5') {
