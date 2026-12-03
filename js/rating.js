@@ -1329,7 +1329,7 @@ function openSeasonsPalmaresModal(filterGameId = 'all') {
             class="btn-tap w-full p-2.5 rounded-xl flex items-center justify-between gap-2.5 text-left ${
               idx === 0 && row.titles > 0
                 ? 'bg-gradient-to-r from-amber-50/90 to-white dark:from-amber-500/15 dark:to-surfaceDarkAlt border border-amber-400/35'
-                : 'bg-canvas/70 dark:bg-surfaceDark border border-black/[0.05] dark:border-white/[0.07]'
+                : 'bg-canvas/70 dark:bg-surfaceDark border border-black/[0.05] dark:border-white/[0.08]'
             }">
             <div class="flex items-center gap-2.5 min-w-0">
               <span class="w-6 h-6 rounded-lg flex items-center justify-center font-display text-[11px] font-extrabold shrink-0 ${
@@ -3932,6 +3932,8 @@ function computeVsRadarModel(subset, pCtx, gameObj) {
     label: 'Victoria',
     scoreA: vicA,
     scoreB: vicB,
+    shortA: `${vicA}%`,
+    shortB: `${vicB}%`,
     statA: `${vicA}% (${winsA}V)`,
     statB: `${vicB}% (${winsB}V)`,
   });
@@ -3946,6 +3948,8 @@ function computeVsRadarModel(subset, pCtx, gameObj) {
       label: 'Estrategia',
       scoreA: stA,
       scoreB: stB,
+      shortA: `${stA}%`,
+      shortB: `${stB}%`,
       statA: hasStrat ? `${stA}% peso` : `${stA}%`,
       statB: hasStrat ? `${stB}% peso` : `${stB}%`,
     });
@@ -3956,6 +3960,8 @@ function computeVsRadarModel(subset, pCtx, gameObj) {
       label: 'Momento',
       scoreA: momA,
       scoreB: momB,
+      shortA: `${momA}`,
+      shortB: `${momB}`,
       statA: `${last5WinsA}/${last5.length} rec. · R${bestA}`,
       statB: `${last5WinsB}/${last5.length} rec. · R${bestB}`,
     });
@@ -3976,6 +3982,8 @@ function computeVsRadarModel(subset, pCtx, gameObj) {
       label: 'Versatilidad',
       scoreA: verA,
       scoreB: verB,
+      shortA: `${domA}`,
+      shortB: `${domB}`,
       statA: `${domA}/${gameList.length} juegos`,
       statB: `${domB}/${gameList.length} juegos`,
     });
@@ -3999,6 +4007,8 @@ function computeVsRadarModel(subset, pCtx, gameObj) {
         label: 'Puntuación',
         scoreA: scA,
         scoreB: scB,
+        shortA: `${Math.round(avgA)}`,
+        shortB: `${Math.round(avgB)}`,
         statA: `Med. ${avgA.toFixed(1)}`,
         statB: `Med. ${avgB.toFixed(1)}`,
       });
@@ -4018,6 +4028,8 @@ function computeVsRadarModel(subset, pCtx, gameObj) {
         label: 'Elo',
         scoreA: ePctA,
         scoreB: ePctB,
+        shortA: `+${Math.round(gE.gainA)}`,
+        shortB: `+${Math.round(gE.gainB)}`,
         statA: `+${Math.round(gE.gainA)} pts`,
         statB: `+${Math.round(gE.gainB)} pts`,
       });
@@ -4029,11 +4041,13 @@ function computeVsRadarModel(subset, pCtx, gameObj) {
       label: 'Momento',
       scoreA: momA,
       scoreB: momB,
+      shortA: `${momA}`,
+      shortB: `${momB}`,
       statA: `${last5WinsA}/${last5.length} rec. · R${bestA}`,
       statB: `${last5WinsB}/${last5.length} rec. · R${bestB}`,
     });
 
-    // Left: Insignias en este juego (con fallback a Margen si no hay insignias)
+    // Left: Insignias en este juego (con fallback a Dominio si no hay insignias)
     const bData = computeAllBadges(subset, pCtx);
     const sec = (bData.gameSections || []).find((s) => s.game.id === gameObj.id);
     let mA = 0, mB = 0;
@@ -4053,6 +4067,8 @@ function computeVsRadarModel(subset, pCtx, gameObj) {
         label: 'Insignias',
         scoreA: Math.round((mA / mTot) * 100),
         scoreB: Math.round((mB / mTot) * 100),
+        shortA: `${mA}`,
+        shortB: `${mB}`,
         statA: `${mA} med.`,
         statB: `${mB} med.`,
       });
@@ -4065,18 +4081,38 @@ function computeVsRadarModel(subset, pCtx, gameObj) {
         label: 'Dominio',
         scoreA: mPctA,
         scoreB: mPctB,
+        shortA: `${mPctA}%`,
+        shortB: `${mPctB}%`,
         statA: `${wideA} holg.`,
         statB: `${wideB} holg.`,
       });
     }
   }
 
+  let axesWonA = 0;
+  let axesWonB = 0;
+  axes.forEach((ax) => {
+    if (ax.scoreA > ax.scoreB) axesWonA++;
+    else if (ax.scoreB > ax.scoreA) axesWonB++;
+  });
+  const avgA = Math.round(axes.reduce((s, a) => s + a.scoreA, 0) / Math.max(1, axes.length));
+  const avgB = Math.round(axes.reduce((s, a) => s + a.scoreB, 0) / Math.max(1, axes.length));
+  const totalAvg = Math.max(1, avgA + avgB);
+  const railLeftPct = Math.max(12, Math.min(88, (avgA / totalAvg) * 100));
+
   return {
     axes, // [0: Top, 1: Right, 2: Bottom, 3: Left]
     colA: pal.mainA,
     colB: pal.mainB,
+    glowA: pal.glowA,
+    glowB: pal.glowB,
     rawA: profA.color,
     rawB: profB.color,
+    avgA,
+    avgB,
+    axesWonA,
+    axesWonB,
+    railLeftPct,
     totalDuels: sharedComp.length,
   };
 }
@@ -4085,10 +4121,10 @@ function renderVsRadarSlideHtml(radar, pCtx, gameObj, animCls) {
   const activeAxisId = String(uiState.vsRadarAxis || '');
   const activeAxis = activeAxisId ? radar.axes.find((a) => a.id === activeAxisId) : null;
 
-  // Geometría del rombo centrado en SVG 320x192 (radio 76)
-  const cx = 160;
-  const cy = 96;
-  const R = 76;
+  // Geometría proporcional de precisión (SVG 326x172, rombo centrado R=72)
+  const cx = 163;
+  const cy = 86;
+  const R = 72;
   const dirs = [
     [0, -1], // 0: Top
     [1, 0],  // 1: Right
@@ -4096,10 +4132,10 @@ function renderVsRadarSlideHtml(radar, pCtx, gameObj, animCls) {
     [-1, 0], // 3: Left
   ];
 
-  // Escala visual 0..100 con mínimo suave (14%) para conservar silueta limpia
+  // Escala visual suave con suelo mínimo (14%) para silueta equilibrada
   const toRadius = (pct) => {
     const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
-    const eff = clamped === 0 ? 10 : (16 + (clamped / 100) * 84);
+    const eff = clamped === 0 ? 11 : (17 + (clamped / 100) * 83);
     return (eff / 100) * R;
   };
 
@@ -4119,14 +4155,24 @@ function renderVsRadarSlideHtml(radar, pCtx, gameObj, animCls) {
   const polyB = ptsB.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
   const activeIdx = activeAxis ? radar.axes.indexOf(activeAxis) : -1;
 
+  const uid = `vsrad_${radar.avgA}_${radar.avgB}_${radar.totalDuels}`;
+  const leftRailPct = radar.railLeftPct;
+  const rightRailPct = 100 - leftRailPct;
+  const leaderDotColor = radar.avgB > radar.avgA ? radar.colB : radar.colA;
   const pillPosClasses = ['is-top', 'is-right', 'is-bottom', 'is-left'];
 
   return `
     <div data-vs-hero-swipe data-deck-len="3"
       class="vs-duel-hero vs-pulse-hero stats-hero-swipe rounded-[18px] p-4 sm:p-5 text-white ${animCls}">
 
-      <!-- Cabecera y leyenda limpia al estilo comparador -->
-      <div class="flex items-center justify-between gap-2 mb-3 relative z-10">
+      <!-- Barra superior de dominio proporcional (coherente con Pulso del Duelo) -->
+      <div class="vs-pulse-top-rail" aria-hidden="true">
+        <span style="width:${leftRailPct.toFixed(1)}%; background:${radar.colA};"></span>
+        <span style="width:${rightRailPct.toFixed(1)}%; background:${radar.colB};"></span>
+      </div>
+
+      <!-- Cabecera técnica + marcador de ejes -->
+      <div class="flex items-center justify-between gap-2 mb-2.5 relative z-10">
         ${gameObj ? `
           <div class="flex items-center gap-2 min-w-0">
             <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 text-white" style="background:${gameObj.color};">
@@ -4136,77 +4182,154 @@ function renderVsRadarSlideHtml(radar, pCtx, gameObj, animCls) {
           </div>
         ` : `
           <span class="inline-flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-white/55 font-mono-num shrink-0">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${leaderDotColor};"></span>
             <span>PERFIL DEL DUELO</span>
           </span>
         `}
-        <div class="vs-radar-legend shrink-0">
-          <span class="vs-radar-legend-item">
-            <span class="vs-radar-swatch" style="background:${radar.colA};"></span>
-            <span class="truncate max-w-[74px]" style="color:${radar.colA};">${esc(pCtx.playerA)}</span>
-          </span>
-          <span class="vs-radar-legend-item">
-            <span class="vs-radar-swatch" style="background:${radar.colB};"></span>
-            <span class="truncate max-w-[74px]" style="color:${radar.colB};">${esc(pCtx.playerB)}</span>
-          </span>
+        <span class="vs-radar-axes-badge font-mono-num shrink-0">
+          <span style="color:${radar.colA};">${radar.axesWonA}</span>
+          <span class="text-white/35">–</span>
+          <span style="color:${radar.colB};">${radar.axesWonB}</span>
+          <span class="text-white/45 ml-0.5">ejes</span>
+        </span>
+      </div>
+
+      <!-- Tira enfrentada de jugadores con índice global de perfil -->
+      <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.08] relative z-10">
+        <div class="flex items-center gap-2 min-w-0">
+          ${renderPlayerAvatarHtml(pCtx.playerA, 'w-6 h-6 text-[9px] ring-1 ring-white/25')}
+          <div class="min-w-0 leading-tight">
+            <div class="text-xs font-extrabold text-white truncate">${esc(pCtx.playerA)}</div>
+            <div class="font-mono-num text-[9.5px] font-bold" style="color:${radar.colA};">Índice ${radar.avgA}</div>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 min-w-0 text-right">
+          <div class="min-w-0 leading-tight">
+            <div class="text-xs font-extrabold text-white truncate">${esc(pCtx.playerB)}</div>
+            <div class="font-mono-num text-[9.5px] font-bold" style="color:${radar.colB};">Índice ${radar.avgB}</div>
+          </div>
+          ${renderPlayerAvatarHtml(pCtx.playerB, 'w-6 h-6 text-[9px] ring-1 ring-white/25')}
         </div>
       </div>
 
-      <!-- Escenario Radar con 4 píldoras en los vértices -->
+      <!-- Escenario Radar con dial radial y 4 etiquetas de telemetría -->
       <div class="vs-radar-stage relative z-10">
-        <svg class="vs-radar-svg" viewBox="0 0 320 192" role="img" aria-label="Diagrama radar comparativo del duelo">
-          <!-- Anillos concéntricos en rombo -->
-          ${[1, 0.75, 0.5, 0.25].map((f) => `
-            <polygon points="${makeRingPoints(f)}" fill="none" stroke="rgba(255,255,255,${f === 1 ? '0.16' : '0.075'})" stroke-width="1" />
-          `).join('')}
+        <svg class="vs-radar-svg" viewBox="0 0 326 172" role="img" aria-label="Diagrama radar comparativo del duelo">
+          <defs>
+            <radialGradient id="${uid}_dial" cx="50%" cy="50%" r="55%">
+              <stop offset="0%" stop-color="rgba(255,255,255,0.065)" />
+              <stop offset="100%" stop-color="rgba(255,255,255,0.008)" />
+            </radialGradient>
+            <linearGradient id="${uid}_fillA" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${radar.colA}" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="${radar.glowA}" stop-opacity="0.09" />
+            </linearGradient>
+            <linearGradient id="${uid}_fillB" x1="1" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${radar.colB}" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="${radar.glowB}" stop-opacity="0.09" />
+            </linearGradient>
+          </defs>
 
-          <!-- Ejes cardinales -->
-          <line x1="${cx}" y1="${cy - R}" x2="${cx}" y2="${cy + R}" stroke="rgba(255,255,255,0.09)" stroke-width="1" />
-          <line x1="${cx - R}" y1="${cy}" x2="${cx + R}" y2="${cy}" stroke="rgba(255,255,255,0.09)" stroke-width="1" />
+          <!-- Placa sutil de dial interior -->
+          <polygon points="${makeRingPoints(1)}" fill="url(#${uid}_dial)" stroke="rgba(255,255,255,0.19)" stroke-width="1" />
+
+          <!-- Anillos concéntricos -->
+          <polygon points="${makeRingPoints(0.75)}" fill="none" stroke="rgba(255,255,255,0.065)" stroke-width="1" />
+          <polygon points="${makeRingPoints(0.50)}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1" stroke-dasharray="2.5 2.5" />
+          <polygon points="${makeRingPoints(0.25)}" fill="none" stroke="rgba(255,255,255,0.065)" stroke-width="1" />
+
+          <!-- Ejes cardinales + marcas en las 4 puntas -->
+          <line x1="${cx}" y1="${cy - R}" x2="${cx}" y2="${cy + R}" stroke="rgba(255,255,255,0.095)" stroke-width="1" />
+          <line x1="${cx - R}" y1="${cy}" x2="${cx + R}" y2="${cy}" stroke="rgba(255,255,255,0.095)" stroke-width="1" />
+          ${dirs.map(([dx, dy]) => `
+            <circle cx="${(cx + dx * R).toFixed(1)}" cy="${(cy + dy * R).toFixed(1)}" r="1.7" fill="rgba(255,255,255,0.30)" />
+          `).join('')}
+          <circle cx="${cx}" cy="${cy}" r="1.8" fill="rgba(255,255,255,0.22)" />
+
+          <!-- Marca sutil de escala 50% -->
+          <text x="${(cx + R * 0.27).toFixed(1)}" y="${(cy - R * 0.26).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="7.5" font-weight="700" font-family="IBM Plex Mono, monospace">50</text>
 
           ${activeIdx >= 0 ? `
             <line x1="${cx}" y1="${cy}" x2="${(cx + dirs[activeIdx][0] * R).toFixed(1)}" y2="${(cy + dirs[activeIdx][1] * R).toFixed(1)}"
-              stroke="rgba(255,255,255,0.34)" stroke-width="1.4" stroke-dasharray="3 2.5" />
+              stroke="rgba(255,255,255,0.44)" stroke-width="1.5" stroke-dasharray="3 2.5" />
           ` : ''}
 
-          <!-- Polígono Jugador A -->
-          <polygon points="${polyA}" fill="${radar.colA}" fill-opacity="0.20" stroke="${radar.colA}" stroke-width="2.1" stroke-linejoin="round" />
-          <!-- Polígono Jugador B -->
-          <polygon points="${polyB}" fill="${radar.colB}" fill-opacity="0.20" stroke="${radar.colB}" stroke-width="2.1" stroke-linejoin="round" />
+          <!-- Polígono Jugador A (halo sutil + trazo principal afilado) -->
+          <polygon points="${polyA}" fill="url(#${uid}_fillA)" stroke="${radar.colA}" stroke-width="5.5" stroke-opacity="0.16" stroke-linejoin="round" />
+          <polygon points="${polyA}" fill="none" stroke="${radar.colA}" stroke-width="2.1" stroke-opacity="0.96" stroke-linejoin="round" />
 
-          <!-- Vértices nítidos -->
-          ${ptsA.map((pt, i) => `
-            <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${activeIdx === i ? 4 : 2.6}"
-              fill="${radar.colA}" stroke="#0B0E0E" stroke-width="${activeIdx === i ? 1.5 : 1}" />
-          `).join('')}
-          ${ptsB.map((pt, i) => `
-            <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${activeIdx === i ? 4 : 2.6}"
-              fill="${radar.colB}" stroke="#0B0E0E" stroke-width="${activeIdx === i ? 1.5 : 1}" />
-          `).join('')}
+          <!-- Polígono Jugador B (halo sutil + trazo principal afilado) -->
+          <polygon points="${polyB}" fill="url(#${uid}_fillB)" stroke="${radar.colB}" stroke-width="5.5" stroke-opacity="0.16" stroke-linejoin="round" />
+          <polygon points="${polyB}" fill="none" stroke="${radar.colB}" stroke-width="2.1" stroke-opacity="0.96" stroke-linejoin="round" />
+
+          <!-- Vértices de precisión con doble anillo -->
+          ${ptsA.map((pt, i) => {
+            const isAct = activeIdx === i;
+            return `
+              ${isAct ? `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="7.5" fill="${radar.colA}" fill-opacity="0.24" />` : ''}
+              <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${isAct ? 3.8 : 2.9}"
+                fill="#0B0E0E" stroke="${radar.colA}" stroke-width="${isAct ? 2.1 : 1.7}" />
+            `;
+          }).join('')}
+          ${ptsB.map((pt, i) => {
+            const isAct = activeIdx === i;
+            return `
+              ${isAct ? `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="7.5" fill="${radar.colB}" fill-opacity="0.24" />` : ''}
+              <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${isAct ? 3.8 : 2.9}"
+                fill="#0B0E0E" stroke="${radar.colB}" stroke-width="${isAct ? 2.1 : 1.7}" />
+            `;
+          }).join('')}
         </svg>
 
-        ${radar.axes.map((ax, i) => `
-          <button type="button" data-action="select-vs-radar-axis" data-axis-id="${esc(ax.id)}"
-            class="vs-radar-pill btn-tap ${pillPosClasses[i]} ${activeAxisId === ax.id ? 'is-active' : ''}">
-            ${esc(ax.label)}
-          </button>
-        `).join('')}
+        ${radar.axes.map((ax, i) => {
+          const leadCol = ax.scoreA > ax.scoreB
+            ? radar.colA
+            : ax.scoreB > ax.scoreA
+              ? radar.colB
+              : 'rgba(255,255,255,0.45)';
+          const isAct = activeAxisId === ax.id;
+          return `
+            <button type="button" data-action="select-vs-radar-axis" data-axis-id="${esc(ax.id)}"
+              class="vs-radar-pill btn-tap ${pillPosClasses[i]} ${isAct ? 'is-active' : ''}"
+              style="--ax-col:${leadCol};">
+              <span class="vs-radar-pill-head">
+                <span class="vs-radar-pill-dot" style="background:${leadCol};"></span>
+                <span>${esc(ax.label)}</span>
+              </span>
+              <span class="vs-radar-pill-vals font-mono-num">
+                <span style="color:${radar.colA};">${esc(ax.shortA)}</span>
+                <span class="text-white/35">·</span>
+                <span style="color:${radar.colB};">${esc(ax.shortB)}</span>
+              </span>
+            </button>
+          `;
+        }).join('')}
       </div>
 
-      <!-- Lectura interactiva de eje -->
-      ${activeAxis ? `
-        <button type="button" data-action="select-vs-radar-axis" data-axis-id="${esc(activeAxis.id)}"
-          class="vs-radar-readout btn-tap relative z-10 mt-2">
-          <span class="font-mono-num text-[9.5px] font-bold uppercase tracking-wider text-white/55 shrink-0">${esc(activeAxis.label)}</span>
-          <span class="flex items-center gap-2 min-w-0 font-mono-num text-[11px] font-extrabold tabular-nums">
-            <span class="truncate" style="color:${radar.colA};">${esc(activeAxis.statA)}</span>
-            <span class="text-white/35">·</span>
-            <span class="truncate" style="color:${radar.colB};">${esc(activeAxis.statB)}</span>
-          </span>
-        </button>
-      ` : `
-        <div class="text-center text-[10px] font-medium text-white/45 mt-2 relative z-10">
-          Toca un eje para comparar sus cifras exactas
+      <!-- Lectura detallada al aislar un eje -->
+      ${activeAxis ? (() => {
+        const winCol = activeAxis.scoreA > activeAxis.scoreB
+          ? radar.colA
+          : activeAxis.scoreB > activeAxis.scoreA
+            ? radar.colB
+            : 'rgba(255,255,255,0.45)';
+        return `
+          <button type="button" data-action="select-vs-radar-axis" data-axis-id="${esc(activeAxis.id)}"
+            class="vs-radar-readout btn-tap relative z-10 mt-2.5" style="--ax-col:${winCol};">
+            <span class="flex items-center gap-2 min-w-0">
+              <span class="w-1 h-5 rounded-full shrink-0" style="background:${winCol};"></span>
+              <span class="font-mono-num text-[9.5px] font-bold uppercase tracking-wider text-white/65 shrink-0">${esc(activeAxis.label)}</span>
+            </span>
+            <span class="flex items-center gap-2 min-w-0 font-mono-num text-[10.5px] font-extrabold tabular-nums">
+              <span class="truncate" style="color:${radar.colA};">${esc(activeAxis.statA)}</span>
+              <span class="text-white/35">·</span>
+              <span class="truncate" style="color:${radar.colB};">${esc(activeAxis.statB)}</span>
+            </span>
+          </button>
+        `;
+      })() : `
+        <div class="text-center font-mono-num text-[9.5px] font-medium text-white/40 mt-2 relative z-10">
+          Toca un eje para ampliar el desglose
         </div>
       `}
 
