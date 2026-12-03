@@ -517,7 +517,7 @@ function renderLogTab() {
               ` : ''}
             </div>
             ${uiState.openCorpPickerIdx === idx ? `
-              <div class="flex flex-wrap gap-1 pt-0.5 anim-in">
+              <div class="flex flex-wrap gap-1 pt-0.5">
                 ${TFM_CORPS.map((c) => `
                   <button type="button" data-action="pick-player-tag" data-idx="${idx}" data-val="${esc(c)}"
                     class="btn-tap px-2 py-1 rounded-lg text-[10.5px] font-bold border ${
@@ -549,7 +549,7 @@ function renderLogTab() {
     const vMins = vMatches.reduce((s, m) => s + (Number(m.duration) || 0), 0);
     const vDur = formatSessionDuration(vMins);
     return `
-      <div class="velada-live-banner anim-in">
+      <div class="velada-live-banner">
         <div class="flex items-center justify-between gap-2 relative z-10">
           <div class="flex items-center gap-2 min-w-0">
             <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0"></span>
@@ -579,7 +579,7 @@ function renderLogTab() {
   })() : '';
 
   const editingBannerHtml = draft.editingMatchId ? `
-    <div class="px-3.5 py-2.5 rounded-2xl bg-amber-500/12 border border-amber-500/35 flex items-center justify-between gap-2 anim-in">
+    <div class="px-3.5 py-2.5 rounded-2xl bg-amber-500/12 border border-amber-500/35 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
         <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
         <div class="min-w-0">
@@ -596,7 +596,7 @@ function renderLogTab() {
 
   container.innerHTML = `
     <!-- Zona 1: Tira compacta de juegos + accesos directos -->
-    <div class="space-y-2 anim-in">
+    <div class="space-y-2">
       <div class="log-rail-head">
         <div class="flex items-center gap-1.5 min-w-0">
           <button type="button" data-action="set-log-game-mode" data-val="recent"
@@ -642,7 +642,7 @@ function renderLogTab() {
     ${editingBannerHtml}
 
     <!-- Zona 2: Hoja Marcador Unificada -->
-    <div class="card-pro log-sheet overflow-hidden anim-in ${draft.editingMatchId ? 'ring-2 ring-amber-400/60' : ''}">
+    <div class="card-pro log-sheet overflow-hidden ${draft.editingMatchId ? 'ring-2 ring-amber-400/60' : ''}">
       <div class="log-sheet-rail" style="background: linear-gradient(90deg, ${game.color}, ${game.color2 || game.color});"></div>
 
       <!-- Cabecera limpia de la Hoja (iconos compactos, cero textos cortados) -->
@@ -756,7 +756,7 @@ function renderLogTab() {
 
         <!-- Drawer expandible: Duración -->
         ${showDurDrawer ? `
-          <div class="log-telemetry-drawer anim-in">
+          <div class="log-telemetry-drawer">
             <div class="flex items-center gap-1.5">
               <div class="grid grid-cols-6 gap-1 flex-1">
                 ${durationOpts.map((min) => `
@@ -779,7 +779,7 @@ function renderLogTab() {
 
         <!-- Drawer expandible: Cronómetro -->
         ${showTimerDrawer ? `
-          <div class="log-telemetry-drawer anim-in">
+          <div class="log-telemetry-drawer">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="w-2 h-2 rounded-full shrink-0 ${matchTimer.running ? 'bg-emeraldBrand animate-pulse' : 'bg-inkMuted/40'}"></span>
@@ -809,7 +809,7 @@ function renderLogTab() {
 
         <!-- Drawer expandible: Nota rápida -->
         ${showNotesDrawer ? `
-          <div class="log-telemetry-drawer anim-in">
+          <div class="log-telemetry-drawer">
             <input id="draft-notes" type="text" maxlength="140" value="${esc(draft.notes)}"
               placeholder="Nota rápida: remontada, expansión, anécdota..."
               class="w-full h-9 input-pro rounded-xl px-3 text-xs font-medium text-ink dark:text-white outline-none" />

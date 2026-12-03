@@ -668,16 +668,16 @@ const DEFAULT_RULES_NOTES = {
     '• Pudines y Desempate: Se guardan hasta terminar la 3.ª ronda (+6 al que tenga más; −6 al que tenga menos solo con 3+ jugadores). Desempate: más Pudines.',
   ].join('\n'),
   pandemic: [
-    '• Setup: 1 centro de investigación en Atlanta. Cartas iniciales: 4 (2p), 3 (3p) o 2 (4p). Mezcla 4 (Iniciación), 5 (Estándar) o 6 (Heroico) cartas de Epidemia en pilas iguales del mazo de Jugador. Infecta 9 ciudades (3 con 3 cubos, 3 con 2, 3 con 1).',
-    '• Turno: 1) Haz hasta 4 acciones (mover, vuelo directo/chárter/puente, construir centro, tratar enfermedad, compartir conocimiento en la misma ciudad o descubrir cura con 5 cartas del mismo color en un centro). 2) Roba 2 cartas de Jugador (límite mano: 7; si sale Epidemia: sube velocidad, infecta la carta inferior con 3 cubos y baraja descartes encima). 3) Infecta según velocidad actual.',
-    '• Brotes y Erradicación: Colocar un 4.º cubo del mismo color en una ciudad dispara un brote (1 cubo a cada ciudad adyacente y +1 al marcador de brotes). Si curas una enfermedad y no quedan cubos suyos, queda erradicada.',
-    '• Victoria / Derrota: Gana el equipo al descubrir las 4 curas. Pierde si ocurren 8 brotes, faltan cubos de un color o se agota el mazo de Jugador.',
+    '• Setup: 1 centro de investigación en Atlanta. Cartas iniciales: 4 (2p), 3 (3p) o 2 (4p). Divide el mazo de Jugador en 4 (Iniciación), 5 (Estándar) o 6 (Heroico) pilas iguales, mezcla 1 Epidemia en cada una y apílalas. Infecta 9 ciudades: 3 con 3 cubos, 3 con 2 cubos y 3 con 1 cubo.',
+    '• Turno: 1) Haz hasta 4 acciones (mover, vuelo directo/chárter/puente, construir centro, tratar enfermedad, compartir conocimiento en la misma ciudad o descubrir cura con 5 cartas del mismo color en un centro). 2) Roba 2 cartas de Jugador (límite de mano: 7; si sale Epidemia: sube la velocidad, infecta la carta inferior de Infección con 3 cubos y baraja sus descartes encima del mazo de Infección). 3) Infecta tantas ciudades como indique la velocidad actual.',
+    '• Brotes y Erradicación: Colocar un 4.º cubo del mismo color en una ciudad dispara un brote (1 cubo a cada ciudad adyacente y +1 al marcador de brotes; cada ciudad solo brota una vez por cadena). Si descubres la cura y no quedan cubos de ese color, queda erradicada.',
+    '• Victoria / Derrota: Gana el equipo al descubrir las 4 curas (no hace falta erradicarlas). Pierde si ocurren 8 brotes, faltan cubos de un color o no quedan suficientes cartas en el mazo de Jugador al robar.',
   ].join('\n'),
   sky_team: [
-    '• Setup: Cooperativo exclusivo a 2 (Piloto azul / Copiloto naranja). Elige aeropuerto (Verde, Amarillo, Rojo o Negro) y coloca aproximación, altitud, frenos y flaps según el escenario.',
-    '• Ronda: Antes de tirar podéis comentar la estrategia; tras lanzar los 4 dados en secreto detrás de la pantalla queda prohibido hablar. Alternando de 1 en 1, colocad todos los dados (8 en total) en vuestros espacios del panel.',
-    '• Obligatorios cada ronda: Eje (la diferencia inclina el avión; nunca llegar a X) y Motores (la suma avanza la pista de aproximación según marcadores azul/naranja). Al final de la ronda el avión desciende 1 nivel de altitud.',
-    '• Aterrizaje (última ronda): Para ganar debéis haber despejado tráfico, desplegado todo el tren y los flaps, dejado el eje nivelado (0), alcanzado el aeropuerto exacto y frenado con suma de motores menor que los frenos activados.',
+    '• Setup: Cooperativo exclusivo a 2 (Piloto azul / Copiloto naranja). Elige aeropuerto (Verde, Amarillo, Rojo o Negro) y prepara la pista de aproximación y la de altitud (6000 pies · 7 rondas).',
+    '• Ronda: Antes de tirar podéis hablar y planear la estrategia; al lanzar los 4 dados en secreto detrás de la pantalla queda prohibido comunicarse. Alternando de 1 en 1 (empieza el color de la ficha de altitud), colocad los 8 dados en el panel.',
+    '• Obligatorios cada ronda: Eje (la diferencia inclina el avión; nunca llegar a X) y Motores (la suma avanza la pista según los marcadores azul y naranja). Usad Radio, Tren, Flaps, Frenos y Café (±1 en un dado). Al cerrar la ronda el avión baja 1 nivel de altitud.',
+    '• Aterrizaje (última ronda): Para ganar debéis alcanzar el aeropuerto exacto sin tráfico en pista, desplegar todo el tren y los flaps, dejar el eje nivelado (0) y frenar con suma de motores menor que el marcador de frenos.',
   ].join('\n'),
 };
 
@@ -1256,8 +1256,8 @@ function gameIconSvg(iconName, cls = 'w-5 h-5') {
     // Extras para juegos personalizados
     scales: `<path d="M12 4v16M7 20h10M5 8h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M6 8 3.5 14a3 3 0 0 0 5 0L6 8ZM18 8l-2.5 6a3 3 0 0 0 5 0L18 8Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>`,
     meeple: `<circle cx="12" cy="5.5" r="2.4" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.85"/><path d="M6.2 10.6 12 9.1l5.8 1.5-2 4.4 2.4 5.4h-4.1l-2.1-3.4-2.1 3.4H5.8L8.2 15l-2-4.4Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/>`,
-    // Pandemic: emblema biohazard limpio de 3 anillos
-    biohazard: `<circle cx="12" cy="12.6" r="2.1" fill="none" stroke="currentColor" stroke-width="1.85"/><path d="M9.4 9.5a3.7 3.7 0 1 1 5.2 0M14.8 11.7a3.7 3.7 0 1 1-2.6 5.6M9.2 11.7a3.7 3.7 0 1 0 2.6 5.6" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>`,
+    // Pandemic: globo mundial con paralelos, meridiano y focos de brote
+    biohazard: `<circle cx="12" cy="12" r="8.6" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.85"/><ellipse cx="12" cy="12" rx="4.2" ry="8.6" fill="none" stroke="currentColor" stroke-width="1.45"/><path d="M3.6 12h16.8M5.4 7.7h13.2M5.4 16.3h13.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-opacity="0.72"/><circle cx="8.6" cy="9.2" r="1.45" fill="currentColor"/><circle cx="15.5" cy="10.4" r="1.25" fill="currentColor"/><circle cx="13.4" cy="15.6" r="1.35" fill="currentColor"/>`,
     // Sky Team: avión comercial en vuelo
     plane: `<path d="M20.4 4.4c.7.7.4 2-.5 2.9l-3.7 3.7 2.2 7.2-1.8 1.8-3.6-5.7-3.4 3.4.5 2.5-1.4 1.4-2.1-3.2-3.2-2.1 1.4-1.4 2.5.5 3.4-3.4-5.7-3.6 1.8-1.8 7.2 2.2 3.7-3.7c.9-.9 2.2-1.2 2.9-.5Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>`,
     dice: `<rect x="4" y="4" width="16" height="16" rx="3.6" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.85"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/>`,
@@ -2367,7 +2367,9 @@ function loadLocalData() {
     const curNotes = typeof g.rulesNotes === 'string' ? g.rulesNotes.trim() : '';
     const legacyNotes = LEGACY_RULES_NOTES_V1[g.id] ? LEGACY_RULES_NOTES_V1[g.id].trim() : '';
     const isOldSkV2 = g.id === 'skull_king' && curNotes === LEGACY_SKULL_KING_V2;
-    if (g.rulesNotes === undefined || curNotes === '' || (legacyNotes && curNotes === legacyNotes) || isOldSkV2) {
+    const isOldCoopV99 = (g.id === 'pandemic' && curNotes.includes('(3 con 3 cubos, 3 con 2, 3 con 1)'))
+      || (g.id === 'sky_team' && curNotes.includes('coloca aproximación, altitud, frenos y flaps según el escenario'));
+    if (g.rulesNotes === undefined || curNotes === '' || (legacyNotes && curNotes === legacyNotes) || isOldSkV2 || isOldCoopV99) {
       g.rulesNotes = DEFAULT_RULES_NOTES[g.id];
       gamesChanged = true;
     }

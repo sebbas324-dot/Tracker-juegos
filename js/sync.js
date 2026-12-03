@@ -864,7 +864,7 @@ function rebuildStatsSheet(ss, matchSh) {
 
 function getServiceWorkerSource() {
   return `// Ludoteca — Service Worker Offline v9.9 (Radar VS y Duelo Directo Total)
-const CACHE_NAME = 'ludoteca-static-v9.9-coop';
+const CACHE_NAME = 'ludoteca-static-v9.9-fix';
 const PRECACHE_URLS = [
   './',
   './index.html',
