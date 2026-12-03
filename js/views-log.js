@@ -213,16 +213,18 @@ function openLogGamePickerModal() {
 function renderPlayModeInlineHtml(game) {
   if (!Array.isArray(game.playModes) || game.playModes.length === 0) return '';
   const activeMode = getEffectivePlayMode(game);
+  const skyColors = { Verde: '#16A34A', Amarillo: '#D97706', Rojo: '#DC2626', Negro: '#334155' };
   return `
     <div class="log-extra-row">
-      <span class="log-extra-label">Modo</span>
+      <span class="log-extra-label">${esc(game.playModeLabel || 'Modo')}</span>
       <div class="log-extra-pills">
         ${game.playModes.map((pm) => {
           const active = activeMode === pm;
+          const optCol = (game.extraType === 'sky_team' && skyColors[pm]) ? skyColors[pm] : game.color;
           return `
             <button type="button" data-action="set-play-mode" data-val="${esc(pm)}"
               class="btn-tap log-opt-pill ${active ? 'is-active' : ''}"
-              style="${active ? `--opt-col:${game.color};` : ''}">
+              style="${active ? `--opt-col:${optCol};` : ''}">
               ${esc(pm)}
             </button>
           `;
@@ -961,7 +963,7 @@ function buildMatchExtra(game) {
     meta.level = draft.coopLevel;
   } else if (getEffectiveScoringType(game) === 'coop') {
     if (playMode) parts.push(playMode);
-    parts.push(draft.coopWon ? 'Superado' : 'Derrota');
+    else parts.push(draft.coopWon ? 'Superado' : 'Derrota');
     meta.coopWon = draft.coopWon;
   } else if (playMode) {
     parts.push(playMode);

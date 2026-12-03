@@ -864,7 +864,7 @@ function rebuildStatsSheet(ss, matchSh) {
 
 function getServiceWorkerSource() {
   return `// Ludoteca — Service Worker Offline v9.9 (Radar VS y Duelo Directo Total)
-const CACHE_NAME = 'ludoteca-static-v9.9-groups';
+const CACHE_NAME = 'ludoteca-static-v9.9-coop';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1234,6 +1234,7 @@ const PATCH_NOTES_HISTORY = [
     items: [
       { tag: 'Nuevo', cls: 'is-new', title: 'Diagrama Radar (Slide 3) en Stats → Cara a Cara', desc: 'Nuevo gráfico de telaraña en rombo con 4 ejes interactivos (Victoria, Estrategia/Puntuación, Momento y Versatilidad/Insignias) en los colores reales de cada jugador después de Marcador y Pulso.' },
       { tag: 'Mejora', cls: 'is-fix', title: 'Ranking VS 100 % aislado a enfrentamientos directos', desc: 'Todas las tarjetas, notas, brechas, ELO EN DUELOS y Cara a Cara por Nota se calculan estrictamente con duelos directos, y Pulso → Elo muestra el saldo neto vivo por juego sin duplicar títulos.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Pandemic, Sky Team y filtro por tipo en Historial', desc: 'Añadidos Pandemic (4/5/6 Epidemias) y Sky Team (Verde/Amarillo/Rojo/Negro) con iconos y reglas rápidas, línea de historial cooperativa más limpia sin repetir resultado y selector de Puntos, Corona y Cooperativo en Historial → Juegos.' },
       { tag: 'Nuevo', cls: 'is-new', title: 'Perfiles y grupos rápidos en Stats (desde Sincronizar)', desc: 'Activa o desactiva perfiles en Stats, guarda grupos rápidos (Casa, Amigos…) y elige entre 3 modos (Entre activos, Todos juntos o Mesas 3+) con indicador discreto en el subtítulo superior.' },
       { tag: 'Visual', cls: 'is-visual', title: 'Barra de dominio sin línea blanca en la intersección', desc: 'Eliminada la línea blanca divisoria para dejar una barra continua y limpia con unión directa entre colores.' },
     ],

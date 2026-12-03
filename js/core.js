@@ -347,6 +347,36 @@ const DEFAULT_GAMES = [
     tagline: 'Cooperativo en silencio',
   },
   {
+    id: 'pandemic',
+    name: 'Pandemic',
+    color: '#0369A1',
+    color2: '#0C4A6E',
+    icon: 'biohazard',
+    scoringType: 'coop',
+    minPlayers: 2,
+    maxPlayers: 4,
+    defaultDuration: 45,
+    extraType: 'pandemic',
+    playModeLabel: 'Dificultad',
+    playModes: ['4 Epidemias', '5 Epidemias', '6 Epidemias'],
+    tagline: 'Cooperativo contra epidemias',
+  },
+  {
+    id: 'sky_team',
+    name: 'Sky Team',
+    color: '#0284C7',
+    color2: '#1E3A8A',
+    icon: 'plane',
+    scoringType: 'coop',
+    minPlayers: 2,
+    maxPlayers: 2,
+    defaultDuration: 20,
+    extraType: 'sky_team',
+    playModeLabel: 'Aeropuerto',
+    playModes: ['Verde', 'Amarillo', 'Rojo', 'Negro'],
+    tagline: 'Aterrizaje cooperativo a 2',
+  },
+  {
     id: 'flip_7',
     name: 'Flip 7',
     color: '#9333EA',
@@ -428,6 +458,8 @@ const LEGACY_GAME_COLORS_V1 = {
   virus: '#16A34A',
   odin: '#4F46E5',
   the_mind: '#0D9488',
+  pandemic: '#0369A1',
+  sky_team: '#0284C7',
   flip_7: '#7C3AED',
   sleeping_queens: '#EC4899',
   exploding_kittens: '#EA580C',
@@ -635,6 +667,18 @@ const DEFAULT_RULES_NOTES = {
     '• Puntuación: Tempura (pareja = 5), Sashimi (trío = 10), Gyoza (1/3/6/10/15), Nigiris (1/2/3; sobre Wasabi previo ×3 = 3/6/9), Maki (+6 al 1.º, +3 al 2.º; empates dividen redondeando abajo). Los Palillos permiten bajar 2 cartas en un turno posterior.',
     '• Pudines y Desempate: Se guardan hasta terminar la 3.ª ronda (+6 al que tenga más; −6 al que tenga menos solo con 3+ jugadores). Desempate: más Pudines.',
   ].join('\n'),
+  pandemic: [
+    '• Setup: 1 centro de investigación en Atlanta. Cartas iniciales: 4 (2p), 3 (3p) o 2 (4p). Mezcla 4 (Iniciación), 5 (Estándar) o 6 (Heroico) cartas de Epidemia en pilas iguales del mazo de Jugador. Infecta 9 ciudades (3 con 3 cubos, 3 con 2, 3 con 1).',
+    '• Turno: 1) Haz hasta 4 acciones (mover, vuelo directo/chárter/puente, construir centro, tratar enfermedad, compartir conocimiento en la misma ciudad o descubrir cura con 5 cartas del mismo color en un centro). 2) Roba 2 cartas de Jugador (límite mano: 7; si sale Epidemia: sube velocidad, infecta la carta inferior con 3 cubos y baraja descartes encima). 3) Infecta según velocidad actual.',
+    '• Brotes y Erradicación: Colocar un 4.º cubo del mismo color en una ciudad dispara un brote (1 cubo a cada ciudad adyacente y +1 al marcador de brotes). Si curas una enfermedad y no quedan cubos suyos, queda erradicada.',
+    '• Victoria / Derrota: Gana el equipo al descubrir las 4 curas. Pierde si ocurren 8 brotes, faltan cubos de un color o se agota el mazo de Jugador.',
+  ].join('\n'),
+  sky_team: [
+    '• Setup: Cooperativo exclusivo a 2 (Piloto azul / Copiloto naranja). Elige aeropuerto (Verde, Amarillo, Rojo o Negro) y coloca aproximación, altitud, frenos y flaps según el escenario.',
+    '• Ronda: Antes de tirar podéis comentar la estrategia; tras lanzar los 4 dados en secreto detrás de la pantalla queda prohibido hablar. Alternando de 1 en 1, colocad todos los dados (8 en total) en vuestros espacios del panel.',
+    '• Obligatorios cada ronda: Eje (la diferencia inclina el avión; nunca llegar a X) y Motores (la suma avanza la pista de aproximación según marcadores azul/naranja). Al final de la ronda el avión desciende 1 nivel de altitud.',
+    '• Aterrizaje (última ronda): Para ganar debéis haber despejado tráfico, desplegado todo el tren y los flaps, dejado el eje nivelado (0), alcanzado el aeropuerto exacto y frenado con suma de motores menor que los frenos activados.',
+  ].join('\n'),
 };
 
 const TFM_CORPS = [
@@ -656,7 +700,7 @@ const PALETTE_CHOICES = [
   { color: '#475569', color2: '#1E293B', label: 'Pizarra' },
 ];
 
-const ICON_CHOICES = ['dragon', 'gem', 'planet', 'hex', 'ring', 'sword', 'camel', 'origami', 'target', 'gauntlet', 'tile', 'unicorn', 'train', 'bank', 'skull', 'compass', 'trio', 'virus', 'helmet', 'hand', 'mind', 'cards', 'crown', 'cat', 'sushi', 'scales', 'meeple', 'dice'];
+const ICON_CHOICES = ['dragon', 'gem', 'planet', 'hex', 'ring', 'sword', 'camel', 'origami', 'target', 'gauntlet', 'tile', 'unicorn', 'train', 'bank', 'skull', 'compass', 'trio', 'virus', 'helmet', 'hand', 'mind', 'biohazard', 'plane', 'cards', 'crown', 'cat', 'sushi', 'scales', 'meeple', 'dice'];
 
 // =========================================================================
 // 4. ESTADO GLOBAL DE LA APP
@@ -917,6 +961,23 @@ function getMatchScoringType(match) {
     return 'winner_only';
   }
   return g.scoringType || 'points';
+}
+
+const HISTORY_GAME_TYPE_FILTERS = {
+  '__type:points': { key: 'points', label: 'Puntos', fullLabel: 'Juegos de Puntos', color: '#2563EB', icon: 'scales' },
+  '__type:winner_only': { key: 'winner_only', label: 'Corona', fullLabel: 'Juegos de Corona', color: '#D48A17', icon: 'crown' },
+  '__type:coop': { key: 'coop', label: 'Cooperativo', fullLabel: 'Juegos Cooperativos', color: '#0F766E', icon: 'mind' },
+};
+
+function getHistoryGameTypeFilterInfo(val) {
+  return (val && HISTORY_GAME_TYPE_FILTERS[val]) ? HISTORY_GAME_TYPE_FILTERS[val] : null;
+}
+
+function matchesHistoryGameFilter(match, filterVal) {
+  if (!filterVal || filterVal === 'all') return true;
+  const typeInfo = getHistoryGameTypeFilterInfo(filterVal);
+  if (typeInfo) return getMatchScoringType(match) === typeInfo.key;
+  return match.gameId === filterVal;
 }
 
 // Estado temporal para los marcadores en vivo
@@ -1195,6 +1256,10 @@ function gameIconSvg(iconName, cls = 'w-5 h-5') {
     // Extras para juegos personalizados
     scales: `<path d="M12 4v16M7 20h10M5 8h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M6 8 3.5 14a3 3 0 0 0 5 0L6 8ZM18 8l-2.5 6a3 3 0 0 0 5 0L18 8Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>`,
     meeple: `<circle cx="12" cy="5.5" r="2.4" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.85"/><path d="M6.2 10.6 12 9.1l5.8 1.5-2 4.4 2.4 5.4h-4.1l-2.1-3.4-2.1 3.4H5.8L8.2 15l-2-4.4Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/>`,
+    // Pandemic: emblema biohazard limpio de 3 anillos
+    biohazard: `<circle cx="12" cy="12.6" r="2.1" fill="none" stroke="currentColor" stroke-width="1.85"/><path d="M9.4 9.5a3.7 3.7 0 1 1 5.2 0M14.8 11.7a3.7 3.7 0 1 1-2.6 5.6M9.2 11.7a3.7 3.7 0 1 0 2.6 5.6" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>`,
+    // Sky Team: avión comercial en vuelo
+    plane: `<path d="M20.4 4.4c.7.7.4 2-.5 2.9l-3.7 3.7 2.2 7.2-1.8 1.8-3.6-5.7-3.4 3.4.5 2.5-1.4 1.4-2.1-3.2-3.2-2.1 1.4-1.4 2.5.5 3.4-3.4-5.7-3.6 1.8-1.8 7.2 2.2 3.7-3.7c.9-.9 2.2-1.2 2.9-.5Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>`,
     dice: `<rect x="4" y="4" width="16" height="16" rx="3.6" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.85"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/>`,
   };
   return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${icons[iconName] || icons.dice}</svg>`;
@@ -2307,6 +2372,17 @@ function loadLocalData() {
       gamesChanged = true;
     }
   });
+  // Auto-inserta juegos nuevos añadidos al catálogo base (ej. Pandemic, Sky Team) si no fueron borrados
+  const deletedSetOnBoot = new Set(deletedGameIds);
+  DEFAULT_GAMES.forEach((def) => {
+    if (!deletedSetOnBoot.has(def.id) && !games.some((g) => g && g.id === def.id)) {
+      const copy = JSON.parse(JSON.stringify(def));
+      if (!copy.rulesNotes && DEFAULT_RULES_NOTES[def.id]) copy.rulesNotes = DEFAULT_RULES_NOTES[def.id];
+      games.push(copy);
+      gamesChanged = true;
+    }
+  });
+
   // Nunca marcar catalogDirty en una migración automática al arrancar,
   // para que un dispositivo sin puntuaciones jamás sobrescriba tu catálogo real en Sheets.
   if (gamesChanged) saveGamesLocal(false);

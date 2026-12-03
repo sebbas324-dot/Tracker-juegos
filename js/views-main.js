@@ -1401,13 +1401,16 @@ function renderGameFilterChipHtml(scope = 'stats', activeGameId = 'all', totalGa
       </button>
     `;
   }
-  const g = getGameById(activeGameId);
+  const typeInfo = scope === 'history' ? getHistoryGameTypeFilterInfo(activeGameId) : null;
+  const g = typeInfo ? null : getGameById(activeGameId);
+  const chipCol = typeInfo ? typeInfo.color : g.color;
+  const chipLabel = typeInfo ? typeInfo.label : getCompactGameName(g);
   return `
-    <div class="game-filter-active-wrap shrink-0" style="--gf-col:${g.color};">
+    <div class="game-filter-active-wrap shrink-0" style="--gf-col:${chipCol};">
       <button type="button" data-action="open-game-filter-picker" data-scope="${esc(scope)}"
-        class="game-filter-active-btn btn-tap" title="Cambiar juego filtrado">
-        <span class="w-2 h-2 rounded-full shrink-0" style="background:${g.color};"></span>
-        <span class="truncate max-w-[84px]">${esc(getCompactGameName(g))}</span>
+        class="game-filter-active-btn btn-tap" title="${typeInfo ? `Cambiar filtro (${esc(typeInfo.fullLabel)})` : 'Cambiar juego filtrado'}">
+        <span class="w-2 h-2 rounded-full shrink-0" style="background:${chipCol};"></span>
+        <span class="truncate max-w-[92px]">${esc(chipLabel)}</span>
         <svg class="w-2.5 h-2.5 opacity-70 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
       </button>
       <button type="button" data-action="${esc(clearAction)}" data-val="all"
@@ -1504,6 +1507,35 @@ function openGameFilterPickerModal(scope = 'stats') {
       </button>
     ` : '';
 
+    const typeFilterRowHtml = (isHist && !q) ? (() => {
+      const countsByType = { points: 0, winner_only: 0, coop: 0 };
+      scopedMatches.forEach((m) => {
+        const st = getMatchScoringType(m);
+        if (countsByType[st] !== undefined) countsByType[st] += 1;
+      });
+      const typeOrder = ['__type:points', '__type:winner_only', '__type:coop'];
+      return `
+        <div class="gfp-type-grid" role="group" aria-label="Filtrar por tipo de juego">
+          ${typeOrder.map((tVal) => {
+            const info = HISTORY_GAME_TYPE_FILTERS[tVal];
+            const cnt = countsByType[info.key] || 0;
+            const isSel = currentVal === tVal;
+            return `
+              <button type="button" data-gfp-val="${tVal}"
+                class="gfp-type-btn btn-tap ${isSel ? 'is-selected' : ''} ${cnt === 0 && !isSel ? 'is-empty' : ''}"
+                style="--gf-col:${info.color};" title="${esc(info.fullLabel)} (${cnt}p)">
+                <span class="gfp-type-ico" style="background:${info.color}1A; color:${info.color};">
+                  ${gameIconSvg(info.icon, 'w-3.5 h-3.5')}
+                </span>
+                <span class="gfp-type-lbl">${esc(info.label)}</span>
+                <span class="gfp-type-cnt font-mono-num">${cnt}p</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    })() : '';
+
     const itemsHtml = filtered.length > 0 ? filtered.map((r) => {
       const isAct = currentVal === r.game.id;
       const lastLbl = r.latestDate ? formatDisplayDate(r.latestDate, r.latestMs) : '';
@@ -1529,7 +1561,7 @@ function openGameFilterPickerModal(scope = 'stats') {
       `;
     }).join('') : `<div class="py-6 text-center text-xs text-inkMuted dark:text-white/55">No hay juegos que coincidan con "${esc(searchQuery)}"</div>`;
 
-    return allRowHtml + itemsHtml;
+    return allRowHtml + typeFilterRowHtml + itemsHtml;
   };
 
   const bodyHtml = `

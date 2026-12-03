@@ -462,10 +462,14 @@ function openVeladaEditorModal(existingVeladaId = null) {
   renderModal();
 }
 
-function formatHistoryExtraHtml(extraLabel) {
+function formatHistoryExtraHtml(extraLabel, { stripCoopOutcome = false } = {}) {
   const raw = String(extraLabel || '').trim();
   if (!raw) return '';
-  const parts = raw.split(/\s*·\s*/).filter(Boolean);
+  let parts = raw.split(/\s*·\s*/).filter(Boolean);
+  if (stripCoopOutcome) {
+    parts = parts.filter((part) => !/^(superado|derrota)$/i.test(part.trim()));
+  }
+  if (parts.length === 0) return '';
   return parts.map((part, idx) => {
     const sep = idx > 0 ? `<span class="hist-meta-sep" aria-hidden="true">·</span>` : '';
     const mWin = part.match(/^(Victoria|Objetivo)\s*:\s*(.+)$/i);
@@ -491,7 +495,7 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
   const dateMeta = !hideDate
     ? `${formatDisplayDate(m.date, m.createdAtMs)}${m.duration ? ` · ${m.duration}m` : ''}`
     : (m.duration ? `${m.duration}m` : '');
-  const extraHtml = formatHistoryExtraHtml(m.extraLabel);
+  const extraHtml = formatHistoryExtraHtml(m.extraLabel, { stripCoopOutcome: isCoop });
 
   // Cuerpo de resultados: Acta deportiva limpia (filas hairline alineadas, cero pastillas flotantes)
   let resultsHtml = '';
@@ -646,12 +650,13 @@ function buildHistoryDynamicHtml() {
     : matchHistory;
 
   const usedGameIds = [...new Set(playerBaseMatches.map((m) => m.gameId))];
-  if (uiState.historyFilterGame !== 'all' && !usedGameIds.includes(uiState.historyFilterGame)) {
+  const activeTypeFilter = getHistoryGameTypeFilterInfo(uiState.historyFilterGame);
+  if (uiState.historyFilterGame !== 'all' && !activeTypeFilter && !usedGameIds.includes(uiState.historyFilterGame)) {
     uiState.historyFilterGame = 'all';
   }
 
   const filtered = playerBaseMatches.filter((m) => {
-    if (uiState.historyFilterGame !== 'all' && m.gameId !== uiState.historyFilterGame) return false;
+    if (!matchesHistoryGameFilter(m, uiState.historyFilterGame)) return false;
     if (uiState.historySearch.trim()) {
       const q = uiState.historySearch.trim().toLowerCase();
       const blob = `${m.gameName} ${m.winnerLabel} ${m.extraLabel} ${m.notes} ${m.meta?.veladaName || ''} ${(m.players || []).map((p) => `${p.name} ${p.tag}`).join(' ')}`.toLowerCase();
@@ -694,7 +699,7 @@ function buildHistoryDynamicHtml() {
     const netColor = viewRatedCount === 0
       ? 'text-white/65'
       : (viewNetDelta > 0 ? 'text-emerald-300' : viewNetDelta < 0 ? 'text-rose-300' : 'text-white/80');
-    const gameScopeObj = uiState.historyFilterGame !== 'all' ? getGameById(uiState.historyFilterGame) : null;
+    const gameScopeObj = (uiState.historyFilterGame !== 'all' && !activeTypeFilter) ? getGameById(uiState.historyFilterGame) : null;
 
     const playerHeroHtml = `
       <div class="ranking-arena-hero cover-sheen rounded-[24px] p-4 text-white border border-white/10 anim-in">
@@ -711,7 +716,7 @@ function buildHistoryDynamicHtml() {
                 ${rSt && rSt.currentStreak >= 2 ? renderStreakPillHtml(rSt.currentStreak, { onDark: true }) : ''}
               </div>
               <div class="text-[11px] text-white/70 truncate mt-0.5">
-                ${gameScopeObj ? `Registro en ${esc(gameScopeObj.name)}` : 'Historial de ganancias y pérdidas por partida'}
+                ${activeTypeFilter ? `Registro en ${esc(activeTypeFilter.fullLabel)}` : (gameScopeObj ? `Registro en ${esc(gameScopeObj.name)}` : 'Historial de ganancias y pérdidas por partida')}
               </div>
             </div>
           </div>
@@ -1109,7 +1114,7 @@ function syncHistoryHeaderControls() {
 
   const gameDock = document.getElementById('history-game-filter-dock');
   if (gameDock) {
-    if (usedGamesCount > 0 && typeof renderGameFilterChipHtml === 'function') {
+    if ((usedGamesCount > 0 || Boolean(getHistoryGameTypeFilterInfo(uiState.historyFilterGame))) && typeof renderGameFilterChipHtml === 'function') {
       gameDock.innerHTML = renderGameFilterChipHtml('history', uiState.historyFilterGame, usedGamesCount);
       gameDock.classList.remove('hidden');
     } else {
@@ -1174,7 +1179,8 @@ function renderHistoryTab() {
     ? matchHistory
     : matchHistory.filter((m) => (m.players || []).some((p) => normName(p.name) === normName(uiState.historyProfileKey)));
   const usedGameIds = [...new Set(scopedBaseMatches.map((m) => m.gameId))];
-  if (uiState.historyFilterGame !== 'all' && !usedGameIds.includes(uiState.historyFilterGame)) {
+  const histTypeFilter = getHistoryGameTypeFilterInfo(uiState.historyFilterGame);
+  if (uiState.historyFilterGame !== 'all' && !histTypeFilter && !usedGameIds.includes(uiState.historyFilterGame)) {
     uiState.historyFilterGame = 'all';
   }
 
@@ -1209,7 +1215,7 @@ function renderHistoryTab() {
   ` : '';
 
   // Fila 2: Jugadores con color propio y difuminado + Chip compacto Juegos ▾ fijado a la derecha
-  const gameChipHtml = usedGameIds.length > 0 && typeof renderGameFilterChipHtml === 'function'
+  const gameChipHtml = (usedGameIds.length > 0 || Boolean(histTypeFilter)) && typeof renderGameFilterChipHtml === 'function'
     ? renderGameFilterChipHtml('history', uiState.historyFilterGame, usedGameIds.length)
     : '';
 
