@@ -11264,3 +11264,19 @@ html.dark .gfp-type-lbl {
 html.dark .gfp-type-cnt {
   color: rgba(255, 255, 255, 0.52);
 }
+
+
+/* =========================================================================
+   LUDOTECA v9.9 — ALINEACIÓN DE ETIQUETAS EN REGISTRAR (AEROPUERTO / DIFICULTAD)
+   ========================================================================= */
+.log-extra-row {
+  gap: 0.45rem;
+}
+.log-extra-label {
+  width: 72px;
+  letter-spacing: 0.055em;
+  white-space: nowrap;
+}
+.log-opt-pill {
+  padding: 0 0.56rem;
+}
