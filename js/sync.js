@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v9.8 (Elo Entero Exacto en Duelos)
-const CACHE_NAME = 'ludoteca-static-v9.8';
+  return `// Ludoteca — Service Worker Offline v9.9 (Radar VS y Duelo Directo Total)
+const CACHE_NAME = 'ludoteca-static-v9.9';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1227,6 +1227,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v9.9',
+    date: 'Dic 2026',
+    headline: 'Ranking VS 100 % de duelos directos, Radar comparativo (Slide 3) y barra limpia',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Diagrama Radar (Slide 3) en Stats → Cara a Cara', desc: 'Nuevo gráfico de telaraña en rombo con 4 ejes interactivos (Victoria, Estrategia/Puntuación, Momento y Versatilidad/Insignias) en los colores reales de cada jugador después de Marcador y Pulso.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Ranking VS 100 % aislado a enfrentamientos directos', desc: 'Todas las tarjetas, notas, brechas, ELO EN DUELOS, Cara a Cara por Nota y Pulso → Elo se calculan estrictamente con partidas donde coincidieron ambos (cuadrando +16 y +18 en +34 exactos sin contaminar con partidas ante terceros).' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Barra de dominio sin línea blanca en la intersección', desc: 'Sustituido el destello blanco por un corte oscuro limpio de 2 px entre los colores de cada jugador.' },
+    ],
+  },
   {
     version: 'v9.8',
     date: 'Dic 2026',

@@ -1079,25 +1079,45 @@ function updateVsHeroPartial() {
   attachVsHeroSwipe(slot);
 }
 
+function getActiveVsDeckLen() {
+  const slot = document.getElementById('vs-duel-hero-slot');
+  const card = slot ? slot.querySelector('[data-vs-hero-swipe]') : null;
+  const n = card ? Number(card.dataset.deckLen) : 0;
+  return n >= 2 ? n : 3;
+}
+
 function stepVsHeroSlide(delta) {
   if (!latestVsHeroCtx) return;
-  const cur = Number(uiState.vsHeroSlide) === 1 ? 1 : 0;
-  uiState.vsHeroSlide = cur === 0 ? 1 : 0;
+  const deckLen = getActiveVsDeckLen();
+  const cur = Math.max(0, Math.min(deckLen - 1, Number(uiState.vsHeroSlide) || 0));
+  uiState.vsHeroSlide = (cur + delta + deckLen) % deckLen;
   uiState.vsHeroDir = delta > 0 ? 'right' : 'left';
   uiState.vsWaveFocusId = '';
+  uiState.vsRadarAxis = '';
   try { if (navigator.vibrate) navigator.vibrate(7); } catch (e) {}
   updateVsHeroPartial();
 }
 
 function jumpVsHeroSlide(targetIdx) {
   if (!latestVsHeroCtx) return;
-  const next = Number(targetIdx) === 1 ? 1 : 0;
-  const cur = Number(uiState.vsHeroSlide) === 1 ? 1 : 0;
+  const deckLen = getActiveVsDeckLen();
+  const next = Math.max(0, Math.min(deckLen - 1, Number(targetIdx) || 0));
+  const cur = Math.max(0, Math.min(deckLen - 1, Number(uiState.vsHeroSlide) || 0));
   if (next === cur) return;
   uiState.vsHeroDir = next > cur ? 'right' : 'left';
   uiState.vsHeroSlide = next;
   uiState.vsWaveFocusId = '';
+  uiState.vsRadarAxis = '';
   try { if (navigator.vibrate) navigator.vibrate(7); } catch (e) {}
+  updateVsHeroPartial();
+}
+
+function toggleVsRadarAxis(axisId) {
+  if (!latestVsHeroCtx) return;
+  const clean = String(axisId || '');
+  uiState.vsRadarAxis = uiState.vsRadarAxis === clean ? '' : clean;
+  uiState.vsHeroDir = '';
+  try { if (navigator.vibrate) navigator.vibrate(5); } catch (e) {}
   updateVsHeroPartial();
 }
 
@@ -4245,14 +4265,15 @@ function renderStatsTab() {
       </div>
     ` : '';
 
-    const renderRankingRow = (pl) => {
+    const renderRankingRow = (pl, rowOpts = {}) => {
+      const displayRank = rowOpts.forcedRank ?? pl.rank;
       const isHighlighted = highlightKeys && highlightKeys.has(pl.key);
       const tier = getRatingTierInfo(pl.points);
       const deltaCls = pl.lastDelta > 0 ? 'is-pos' : pl.lastDelta < 0 ? 'is-neg' : 'is-flat';
       const deltaTxt = pl.lastHitCap && pl.lastDelta === 0
         ? '+0 · Tope'
         : (pl.lastDelta > 0 ? `+${pl.lastDelta}` : `${pl.lastDelta}`);
-      const noteColorCls = pl.rank === 1
+      const noteColorCls = displayRank === 1
         ? 'text-goldBrand dark:text-amber-400'
         : pl.points >= 550
           ? 'text-emeraldBrand dark:text-emerald-400'
@@ -4264,10 +4285,10 @@ function renderStatsTab() {
       const showPeakMark = pl.peakPoints > pl.points + 3;
       const recentForm = (pl.recentForm && pl.recentForm.length > 0) ? pl.recentForm : (pl.history || []).slice(-5);
       const playerCol = getPlayerColor(pl.name);
-      const playerTitles = !isSeasonalView ? (seasonsEngine.palmares.byPlayerKey[pl.key]?.titles || 0) : 0;
+      const playerTitles = !isSeasonalView && !rowOpts.hideTitles ? (seasonsEngine.palmares.byPlayerKey[pl.key]?.titles || 0) : 0;
 
       const showRowStreak = pl.currentStreak >= 2 && !(isSeasonalView && activeSeasonObj.isClosed);
-      const primaryBadgeHtml = pl.isCalibrating
+      const primaryBadgeHtml = (pl.isCalibrating && !rowOpts.showTierAlways)
         ? `<span class="px-1.5 py-0.5 rounded-md bg-black/[0.06] dark:bg-white/10 text-[9.5px] font-bold text-inkMuted dark:text-white/55 tabular-nums shrink-0">${pl.ratedPlays}/3P</span>`
         : `<span class="tier-pill ${tier.cls}">${esc(tier.label)}</span>`;
 
@@ -4282,14 +4303,14 @@ function renderStatsTab() {
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
               <span class="w-7 h-7 rounded-xl flex items-center justify-center font-display font-extrabold text-xs shrink-0 ${
-                pl.rank === 1
+                displayRank === 1
                   ? 'bg-gradient-to-br from-amber-300 to-amber-500 text-[#142620] shadow-xs'
-                  : pl.rank === 2
+                  : displayRank === 2
                     ? 'bg-gradient-to-br from-slate-200 to-slate-400 text-slate-900'
-                    : pl.rank === 3
+                    : displayRank === 3
                       ? 'bg-gradient-to-br from-amber-600 to-amber-800 text-amber-50'
                       : 'bg-black/[0.06] dark:bg-white/10 text-inkMuted dark:text-white/65'
-              }">${pl.rank ? `#${pl.rank}` : '—'}</span>
+              }">${displayRank ? `#${displayRank}` : '—'}</span>
               <span class="avatar-badge-anchor shrink-0">
                 ${renderPlayerAvatarHtml(pl.name, 'w-8 h-8 text-[11px]')}
                 ${showRowStreak ? renderAvatarStreakBadgeHtml(pl.currentStreak, { surface: 'light', compact: true }) : ''}
@@ -4381,7 +4402,7 @@ function renderStatsTab() {
         </div>
 
         <div class="space-y-2">
-          ${viewRating.calibratedPlayers.map(renderRankingRow).join('')}
+          ${viewRating.calibratedPlayers.map((pl) => renderRankingRow(pl)).join('')}
         </div>
 
         ${viewRating.calibratingPlayers.length > 0 ? `
@@ -4391,7 +4412,7 @@ function renderStatsTab() {
               <span class="text-[10px] font-semibold text-inkMuted/70 dark:text-white/40 tabular-nums">${viewRating.calibratingPlayers.length}</span>
             </div>
             <div class="space-y-2">
-              ${viewRating.calibratingPlayers.map(renderRankingRow).join('')}
+              ${viewRating.calibratingPlayers.map((pl) => renderRankingRow(pl)).join('')}
             </div>
           </div>
         ` : ''}
@@ -4489,253 +4510,269 @@ function renderStatsTab() {
       </div>
     ` : '';
 
-    // Modo VS dedicado en Ranking: Duelo de Rating entre A y B (sin mezclar top general)
+    // Modo VS dedicado en Ranking: 100 % basado en enfrentamientos directos entre A y B
     if (isVsRanking) {
-      const plA = viewRating.byKey[pCtx.keyA] || null;
-      const plB = viewRating.byKey[pCtx.keyB] || null;
-      const vsPair = [plA, plB].filter(Boolean);
+      const activeScopeMatches = isSeasonalView
+        ? ratingScopeMatches.filter((m) => getSeasonIdFromISO(m.date, m.createdAtMs) === activeSeasonObj.id)
+        : ratingScopeMatches;
+      const sharedScopeMatches = activeScopeMatches.filter((m) => {
+        if (getMatchScoringType(m) === 'coop') return false;
+        const ks = new Set((m.players || []).map((p) => normName(p.name)));
+        return ks.has(pCtx.keyA) && ks.has(pCtx.keyB);
+      });
+      const duelOnlyMatches = sharedScopeMatches.map((m) => ({
+        ...m,
+        players: (m.players || []).filter((p) => {
+          const pk = normName(p.name);
+          return pk === pCtx.keyA || pk === pCtx.keyB;
+        }),
+      })).filter((m) => m.players.length >= 2);
 
-      if (vsPair.length === 2) {
-        const pairOrdered = [...vsPair].sort((a, b) => (b.points - a.points) || (b.wins - a.wins));
-        const duLead = pairOrdered[0];
-        const duTrail = pairOrdered[1];
-        const gapPairPts = Math.max(0, duLead.points - duTrail.points);
-        const gapPairNote = (Number(duLead.note) - Number(duTrail.note)).toFixed(1);
+      const vsDuelRating = duelOnlyMatches.length > 0
+        ? computeRatingSystem(duelOnlyMatches, { includeTimeline: true, includeByMatch: true })
+        : null;
 
-        // Intercambio exacto de Elo solo en partidas compartidas del ámbito actual
-        const activeScopeMatches = isSeasonalView
-          ? ratingScopeMatches.filter((m) => getSeasonIdFromISO(m.date, m.createdAtMs) === activeSeasonObj.id)
-          : ratingScopeMatches;
-        const sharedScopeMatches = activeScopeMatches.filter((m) => {
-          if (getMatchScoringType(m) === 'coop') return false;
-          const ks = new Set((m.players || []).map((p) => normName(p.name)));
-          return ks.has(pCtx.keyA) && ks.has(pCtx.keyB);
-        });
-        const sharedIdSet = new Set(sharedScopeMatches.map((m) => m.id));
-        const pairEloByGame = computePairwiseEloBetweenPlayers(sharedIdSet, pCtx.keyA, pCtx.keyB);
-        const netEloA = Math.round(Object.values(pairEloByGame).reduce((s, g) => s + (g.netA || 0), 0));
+      const plA = vsDuelRating?.byKey?.[pCtx.keyA] || null;
+      const plB = vsDuelRating?.byKey?.[pCtx.keyB] || null;
 
-        // Último cruce puntuable entre ambos
-        const lastShared = [...sharedScopeMatches].sort((a, b) => matchChronoKey(b).localeCompare(matchChronoKey(a)))[0] || null;
-        let lastCrossName = '';
-        let lastCrossMetric = 'Sin cruces';
-        let lastCrossCls = 'text-white/60';
-        if (lastShared) {
-          const h2hLast = evaluateHeadToHeadMatch(lastShared, pCtx.keyA, pCtx.keyB);
-          const mDeltas = viewRating.byMatch[lastShared.id] || {};
-          if (h2hLast?.outcome === 'A') {
-            const d = mDeltas[pCtx.keyA]?.delta;
-            lastCrossName = pCtx.playerA;
-            lastCrossMetric = d !== undefined ? (d >= 0 ? `+${d}` : `${d}`) : 'Ganó';
-            lastCrossCls = 'text-emerald-400';
-          } else if (h2hLast?.outcome === 'B') {
-            const d = mDeltas[pCtx.keyB]?.delta;
-            lastCrossName = pCtx.playerB;
-            lastCrossMetric = d !== undefined ? (d >= 0 ? `+${d}` : `${d}`) : 'Ganó';
-            lastCrossCls = 'text-emerald-400';
-          } else {
-            lastCrossMetric = 'Empate';
-            lastCrossCls = 'text-white/80';
-          }
-        }
-
-        const renderVsRankSlot = (pl, isDuelLeader) => {
-          const tier = getRatingTierInfo(pl.points);
-          const shownDelta = isSeasonalView ? pl.seasonDelta : pl.lastDelta;
-          const noteDelta = getRatingNoteDeltaInfo(pl.points, shownDelta);
-          const showStreak = pl.currentStreak >= 2 && !(isSeasonalView && activeSeasonObj.isClosed);
-          const rankLabel = pl.rank ? `#${pl.rank}` : 'Calib.';
-          const medalCls = pl.rank === 2 ? 'is-2' : (pl.rank === 3 ? 'is-3' : 'is-2');
-          const ringCls = isDuelLeader ? 'ring-2 ring-amber-400/65' : 'ring-2 ring-slate-300/45';
-          const slotCls = isDuelLeader ? 'is-first' : 'is-second';
-          return `
-            <button type="button" data-action="open-player-rating-detail" data-key="${esc(pl.key)}" data-season-id="${esc(activeSeasonId)}"
-              class="podium-slot btn-tap ${slotCls} ${showStreak ? 'has-brooch' : ''}">
-              <div class="flex items-center justify-center mb-1">
-                ${pl.rank === 1
-                  ? `<span class="podium-crown-halo" title="#1 de la liga">${gameIconSvg('crown', 'w-3 h-3')}</span>`
-                  : `<span class="podium-medal ${medalCls}">${rankLabel}</span>`}
-              </div>
-              <span class="podium-avatar-glow" style="--glow-col:${getPlayerColor(pl.name)};">
-                ${renderPlayerAvatarHtml(pl.name, `w-11 h-11 text-xs ${ringCls} relative z-10`)}
-              </span>
-              <div class="font-display text-xs sm:text-sm font-extrabold text-white truncate max-w-full mt-1.5 leading-tight">${esc(pl.name)}</div>
-              <div class="text-[9.5px] font-bold leading-none mt-0.5" style="color:${tier.color};">${esc(tier.label)}</div>
-              <div class="flex flex-col items-center justify-center mt-1.5">
-                <span class="font-display text-2xl font-extrabold ${isDuelLeader ? 'text-amber-300' : 'text-white'} tabular-nums leading-none">${pl.note}</span>
-                <span class="podium-delta is-stacked ${noteDelta.cls} mt-1">${noteDelta.txt}</span>
-              </div>
-              <div class="text-[9.5px] font-semibold text-white/55 tabular-nums mt-1.5">${pl.wins}V/${pl.ratedPlays}P · ${pl.winRate}%</div>
-              ${showStreak ? renderPodiumStreakBroochHtml(pl.currentStreak, isDuelLeader ? 1 : 2) : ''}
-            </button>
-          `;
-        };
-
-        const vsHeroBadge = isSeasonalView ? `${activeSeasonObj.label} · VS` : 'Duelo · Ranking';
-        const eloDuelName = netEloA > 0 ? pCtx.playerA : (netEloA < 0 ? pCtx.playerB : '');
-        const eloDuelVal = netEloA === 0 ? 'Equil.' : `+${Math.abs(netEloA)}`;
-
-        const vsRankingHeroHtml = `
-          <div class="ranking-arena-hero cover-sheen rounded-[26px] p-4 sm:p-5 text-white anim-in border border-white/10">
-            <div class="flex items-center justify-between gap-2 mb-3.5 relative z-10">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="px-2 py-0.5 rounded-lg bg-amber-400/20 border border-amber-300/35 text-[10px] font-extrabold uppercase tracking-widest text-amber-200 shrink-0">
-                  ${esc(vsHeroBadge)}
-                </span>
-                <span class="text-[11px] font-bold text-white/75 truncate">${esc(heroScopeSubtitle)}</span>
-              </div>
-              <button type="button" data-action="open-rating-info"
-                class="btn-tap px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[10.5px] font-bold text-white/85 shrink-0">
-                ? Cómo funciona
-              </button>
-            </div>
-
-            <div class="ranking-podium-grid is-duo ${pairOrdered.some((p) => p.currentStreak >= 2 && !(isSeasonalView && activeSeasonObj.isClosed)) ? 'has-streak-brooch' : ''} relative z-10">
-              ${renderVsRankSlot(plA, plA.points >= plB.points)}
-              ${renderVsRankSlot(plB, plB.points > plA.points)}
-            </div>
-
-            <div class="mt-3.5 league-pulse-grid relative z-10">
-              <div class="league-pulse-item has-tone" style="--pulse-col:${gapPairPts <= 30 ? '#FB923C' : '#FBBF24'};" title="${esc(`${duLead.name} supera a ${duTrail.name} por ${gapPairPts} pts (+${gapPairNote} de nota)`)}">
-                <div class="league-pulse-label">Brecha</div>
-                <div class="league-pulse-value">
-                  ${gapPairPts === 0
-                    ? `<span class="text-white/85">Empatados</span>`
-                    : `<span class="truncate text-white font-bold">${esc(duLead.name)}</span><span class="shrink-0" style="color:${gapPairPts <= 30 ? '#FB923C' : '#FBBF24'};">+${gapPairPts}</span>`}
-                </div>
-              </div>
-              <div class="league-pulse-item has-tone" style="--pulse-col:${netEloA !== 0 ? '#34D399' : '#94A3B8'};" title="Saldo neto de puntos Elo intercambiados solo en partidas juntos">
-                <div class="league-pulse-label">Elo en duelos</div>
-                <div class="league-pulse-value">
-                  ${eloDuelName ? `<span class="truncate text-white font-bold">${esc(eloDuelName)}</span>` : ''}<span class="shrink-0" style="color:${netEloA !== 0 ? '#34D399' : '#CBD5E1'};">${eloDuelVal}</span>
-                </div>
-              </div>
-              <div class="league-pulse-item has-tone" style="--pulse-col:${lastCrossName ? getPlayerColorOnDark(lastCrossName) : '#94A3B8'};" title="Última partida puntuable entre ambos">
-                <div class="league-pulse-label">Último cruce</div>
-                <div class="league-pulse-value">
-                  ${lastCrossName ? `<span class="truncate text-white font-bold">${esc(lastCrossName)}</span>` : ''}<span class="shrink-0" style="color:${lastCrossName ? getPlayerColorOnDark(lastCrossName) : '#CBD5E1'};">${esc(lastCrossMetric)}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-
-        // Desglose de intercambio de Elo por juego (cuando se ven todos los juegos)
-        const eloGamesList = Object.values(pairEloByGame)
-          .filter((g) => Math.round(g.netA) !== 0)
-          .sort((a, b) => Math.abs(b.netA) - Math.abs(a.netA));
-        const colA = getPlayerColor(pCtx.playerA);
-        const colB = getPlayerColor(pCtx.playerB);
-
-        const vsEloBreakdownHtml = !selectedGameObj && eloGamesList.length > 0 ? `
-          <div class="card-pro rounded-[24px] p-4 sm:p-5 anim-in space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">Intercambio Elo por Juego</h3>
-                <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">Balance neto en enfrentamientos directos</p>
-              </div>
-              <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/50">${eloGamesList.length} juegos</span>
-            </div>
-            <div class="vs-hairline-list">
-              ${eloGamesList.slice(0, 6).map((eg) => {
-                const g = getGameById(eg.gameId);
-                const net = Math.round(eg.netA);
-                const winN = net > 0 ? pCtx.playerA : pCtx.playerB;
-                const winC = net > 0 ? colA : colB;
-                return `
-                  <button type="button" data-action="filter-stats-game" data-val="${esc(eg.gameId)}"
-                    class="btn-tap vs-hairline-btn w-full py-2 px-1 flex items-center justify-between gap-2 text-left rounded-lg">
-                    <div class="flex items-center gap-2 min-w-0">
-                      <span class="w-5 h-5 rounded-md flex items-center justify-center text-white shrink-0" style="background:${g.color};">
-                        ${gameIconSvg(g.icon, 'w-3 h-3')}
-                      </span>
-                      <span class="text-xs font-bold text-ink dark:text-white truncate">${esc(getCompactGameName(g))}</span>
-                      <span class="font-mono-num text-[10px] text-inkMuted dark:text-white/45 shrink-0">${eg.duels}p</span>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0 font-mono-num text-xs font-extrabold">
-                      <span class="text-[11px] font-bold truncate max-w-[78px]" style="color:${winC};">${esc(winN)}</span>
-                      <span class="rating-delta-chip is-pos">+${Math.abs(net)}</span>
-                    </div>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        ` : '';
-
-        const vsRankingRowsHtml = `
-          <div class="card-pro rounded-[26px] p-4 sm:p-5 space-y-3 anim-in">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h3 class="font-display text-sm sm:text-base font-extrabold text-ink dark:text-white">Cara a Cara por Nota</h3>
-                <p class="text-[11px] text-inkMuted dark:text-white/55">Toca un jugador para abrir su radiografía completa</p>
-              </div>
-              <span class="text-[11px] font-bold text-inkMuted dark:text-white/55 tabular-nums">2 jug.</span>
-            </div>
-            <div class="space-y-2">
-              ${pairOrdered.map(renderRankingRow).join('')}
-            </div>
-          </div>
-        `;
-
-        // Evolución EXCLUSIVA de enfrentamientos directos entre A y B (sin partidas con terceros sin el rival)
-        const duelOnlyMatches = sharedScopeMatches.map((m) => ({
-          ...m,
-          players: (m.players || []).filter((p) => {
-            const pk = normName(p.name);
-            return pk === pCtx.keyA || pk === pCtx.keyB;
-          }),
-        })).filter((m) => m.players.length >= 2);
-
-        const vsDuelRating = duelOnlyMatches.length > 0
-          ? computeRatingSystem(duelOnlyMatches, { includeTimeline: true, includeByMatch: true })
-          : null;
-
-        if (vsDuelRating && uiState.ratingChartSelectedIdx > vsDuelRating.timeline.length) {
-          uiState.ratingChartSelectedIdx = -1;
-        }
-
-        const vsEvolutionCardHtml = vsDuelRating && vsDuelRating.timeline.length >= 1 ? `
-          <div class="card-pro pts-editorial-card rounded-[24px] p-4 sm:p-5 anim-in space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">
-                  ${isSeasonalView ? `Evolución del Duelo · ${esc(activeSeasonObj.label)}` : 'Evolución del Duelo'}
-                </h3>
-                <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">
-                  Solo enfrentamientos directos (${duelOnlyMatches.length} ${duelOnlyMatches.length === 1 ? 'partida' : 'partidas'}) · toca un jugador
-                </p>
-              </div>
-              <span class="px-2 py-0.5 rounded-lg bg-amber-500/12 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold tabular-nums shrink-0">VS</span>
-            </div>
-            <div id="rating-evo-svg-slot"></div>
-          </div>
-        ` : '';
-
-        const vsSeasonExtraHtml = isSeasonalView && activeSeasonObj.isCurrent && activeSeasonObj.nextSeasonPreview.length > 0
-          ? (() => {
-              const pairPreview = activeSeasonObj.nextSeasonPreview.filter((it) => it.key === pCtx.keyA || it.key === pCtx.keyB);
-              return pairPreview.length > 0 ? buildResetPreviewCardHtml(pairPreview) : '';
-            })()
-          : '';
-
+      if (!vsDuelRating || !plA || !plB) {
         container.innerHTML = `
           ${topControlsHtml}
           <div class="space-y-4 ${subTabAnimCls}">
             ${seasonBarHtml}
-            ${vsRankingHeroHtml}
-            ${vsRankingRowsHtml}
-            ${vsSeasonExtraHtml}
-            ${vsEloBreakdownHtml}
-            ${vsEvolutionCardHtml}
+            <div class="card-pro rounded-[26px] p-8 text-center anim-in space-y-2">
+              <div class="font-display text-sm font-extrabold text-ink dark:text-white">Sin duelos puntuables en este ámbito</div>
+              <p class="text-xs text-inkMuted dark:text-white/55">
+                ${esc(pCtx.playerA)} y ${esc(pCtx.playerB)} no tienen enfrentamientos competitivos directos${selectedGameObj ? ` en ${esc(getCompactGameName(selectedGameObj))}` : ''}${isSeasonalView ? ` durante ${esc(activeSeasonObj.label)}` : ''}.
+              </p>
+            </div>
           </div>
         `;
         requestAnimationFrame(syncSegmentedControls);
-        if (vsDuelRating && vsDuelRating.timeline.length >= 1) {
-          mountRankingChart(vsDuelRating, highlightKeys, { onlyHighlighted: true, allowSingleStep: true });
-        }
         return;
       }
+
+      const pairOrdered = [plA, plB].sort((a, b) => (b.points - a.points) || (b.wins - a.wins));
+      const duLead = pairOrdered[0];
+      const duTrail = pairOrdered[1];
+      const gapPairPts = Math.max(0, duLead.points - duTrail.points);
+      const gapPairNote = (Number(duLead.note) - Number(duTrail.note)).toFixed(1);
+
+      // Intercambio exacto de Elo calculado EXCLUSIVAMENTE sobre duelOnlyMatches (100 % coherente con las notas y con Pulso -> Elo)
+      const sharedIdSet = new Set(duelOnlyMatches.map((m) => m.id));
+      const pairEloByGame = computePairwiseEloBetweenPlayers(sharedIdSet, pCtx.keyA, pCtx.keyB, duelOnlyMatches);
+      const netEloA = Math.round(Object.values(pairEloByGame).reduce((s, g) => s + (g.netA || 0), 0));
+
+      // Último cruce puntuable entre ambos usando el delta exacto de vsDuelRating
+      const lastShared = [...duelOnlyMatches].sort((a, b) => matchChronoKey(b).localeCompare(matchChronoKey(a)))[0] || null;
+      let lastCrossName = '';
+      let lastCrossMetric = 'Sin cruces';
+      if (lastShared) {
+        const h2hLast = evaluateHeadToHeadMatch(lastShared, pCtx.keyA, pCtx.keyB);
+        const mDeltas = vsDuelRating.byMatch[lastShared.id] || {};
+        if (h2hLast?.outcome === 'A') {
+          const d = mDeltas[pCtx.keyA]?.delta;
+          lastCrossName = pCtx.playerA;
+          lastCrossMetric = d !== undefined ? (d >= 0 ? `+${d}` : `${d}`) : 'Ganó';
+        } else if (h2hLast?.outcome === 'B') {
+          const d = mDeltas[pCtx.keyB]?.delta;
+          lastCrossName = pCtx.playerB;
+          lastCrossMetric = d !== undefined ? (d >= 0 ? `+${d}` : `${d}`) : 'Ganó';
+        } else {
+          lastCrossMetric = 'Empate';
+        }
+      }
+
+      const renderVsRankSlot = (pl, isDuelLeader) => {
+        const tier = getRatingTierInfo(pl.points);
+        const shownDelta = isSeasonalView ? pl.seasonDelta : pl.lastDelta;
+        const noteDelta = getRatingNoteDeltaInfo(pl.points, shownDelta);
+        const showStreak = pl.currentStreak >= 2 && !(isSeasonalView && activeSeasonObj.isClosed);
+        const ringCls = isDuelLeader ? 'ring-2 ring-amber-400/65' : 'ring-2 ring-slate-300/45';
+        const slotCls = isDuelLeader ? 'is-first' : 'is-second';
+        return `
+          <button type="button" data-action="open-player-rating-detail" data-key="${esc(pl.key)}" data-season-id="${esc(activeSeasonId)}"
+            class="podium-slot btn-tap ${slotCls} ${showStreak ? 'has-brooch' : ''}">
+            <div class="flex items-center justify-center mb-1">
+              ${isDuelLeader
+                ? `<span class="podium-crown-halo" title="Líder del cara a cara">${gameIconSvg('crown', 'w-3 h-3')}</span>`
+                : `<span class="podium-medal is-2">#2</span>`}
+            </div>
+            <span class="podium-avatar-glow" style="--glow-col:${getPlayerColor(pl.name)};">
+              ${renderPlayerAvatarHtml(pl.name, `w-11 h-11 text-xs ${ringCls} relative z-10`)}
+            </span>
+            <div class="font-display text-xs sm:text-sm font-extrabold text-white truncate max-w-full mt-1.5 leading-tight">${esc(pl.name)}</div>
+            <div class="text-[9.5px] font-bold leading-none mt-0.5" style="color:${tier.color};">${esc(tier.label)}</div>
+            <div class="flex flex-col items-center justify-center mt-1.5">
+              <span class="font-display text-2xl font-extrabold ${isDuelLeader ? 'text-amber-300' : 'text-white'} tabular-nums leading-none">${pl.note}</span>
+              <span class="podium-delta is-stacked ${noteDelta.cls} mt-1">${noteDelta.txt}</span>
+            </div>
+            <div class="text-[9.5px] font-semibold text-white/55 tabular-nums mt-1.5">${pl.wins}V/${pl.ratedPlays}P · ${pl.winRate}%</div>
+            ${showStreak ? renderPodiumStreakBroochHtml(pl.currentStreak, isDuelLeader ? 1 : 2) : ''}
+          </button>
+        `;
+      };
+
+      const vsHeroBadge = isSeasonalView ? `${activeSeasonObj.label} · VS` : 'Duelo · Ranking';
+      const eloDuelName = netEloA > 0 ? pCtx.playerA : (netEloA < 0 ? pCtx.playerB : '');
+      const eloDuelVal = netEloA === 0 ? 'Equil.' : `+${Math.abs(netEloA)}`;
+
+      const vsRankingHeroHtml = `
+        <div class="ranking-arena-hero cover-sheen rounded-[26px] p-4 sm:p-5 text-white anim-in border border-white/10">
+          <div class="flex items-center justify-between gap-2 mb-3.5 relative z-10">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-2 py-0.5 rounded-lg bg-amber-400/20 border border-amber-300/35 text-[10px] font-extrabold uppercase tracking-widest text-amber-200 shrink-0">
+                ${esc(vsHeroBadge)}
+              </span>
+              <span class="text-[11px] font-bold text-white/75 truncate">${esc(heroScopeSubtitle)}</span>
+            </div>
+            <button type="button" data-action="open-rating-info"
+              class="btn-tap px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[10.5px] font-bold text-white/85 shrink-0">
+              ? Cómo funciona
+            </button>
+          </div>
+
+          <div class="ranking-podium-grid is-duo ${pairOrdered.some((p) => p.currentStreak >= 2 && !(isSeasonalView && activeSeasonObj.isClosed)) ? 'has-streak-brooch' : ''} relative z-10">
+            ${renderVsRankSlot(plA, plA.points >= plB.points)}
+            ${renderVsRankSlot(plB, plB.points > plA.points)}
+          </div>
+
+          <div class="mt-3.5 league-pulse-grid relative z-10">
+            <div class="league-pulse-item has-tone" style="--pulse-col:${gapPairPts <= 30 ? '#FB923C' : '#FBBF24'};" title="${esc(`${duLead.name} supera a ${duTrail.name} por ${gapPairPts} pts (+${gapPairNote} de nota) en duelos directos`)}">
+              <div class="league-pulse-label">Brecha</div>
+              <div class="league-pulse-value">
+                ${gapPairPts === 0
+                  ? `<span class="text-white/85">Empatados</span>`
+                  : `<span class="truncate text-white font-bold">${esc(duLead.name)}</span><span class="shrink-0" style="color:${gapPairPts <= 30 ? '#FB923C' : '#FBBF24'};">+${gapPairPts}</span>`}
+              </div>
+            </div>
+            <div class="league-pulse-item has-tone" style="--pulse-col:${netEloA !== 0 ? '#34D399' : '#94A3B8'};" title="Balance neto de puntos Elo ganados en enfrentamientos directos">
+              <div class="league-pulse-label">Elo en duelos</div>
+              <div class="league-pulse-value">
+                ${eloDuelName ? `<span class="truncate text-white font-bold">${esc(eloDuelName)}</span>` : ''}<span class="shrink-0" style="color:${netEloA !== 0 ? '#34D399' : '#CBD5E1'};">${eloDuelVal}</span>
+              </div>
+            </div>
+            <div class="league-pulse-item has-tone" style="--pulse-col:${lastCrossName ? getPlayerColorOnDark(lastCrossName) : '#94A3B8'};" title="Último enfrentamiento directo">
+              <div class="league-pulse-label">Último cruce</div>
+              <div class="league-pulse-value">
+                ${lastCrossName ? `<span class="truncate text-white font-bold">${esc(lastCrossName)}</span>` : ''}<span class="shrink-0" style="color:${lastCrossName ? getPlayerColorOnDark(lastCrossName) : '#CBD5E1'};">${esc(lastCrossMetric)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Desglose de intercambio de Elo por juego (cuando se ven todos los juegos)
+      const eloGamesList = Object.values(pairEloByGame)
+        .filter((g) => Math.round(g.netA) !== 0)
+        .sort((a, b) => Math.abs(b.netA) - Math.abs(a.netA));
+      const colA = getPlayerColor(pCtx.playerA);
+      const colB = getPlayerColor(pCtx.playerB);
+
+      const vsEloBreakdownHtml = !selectedGameObj && eloGamesList.length > 0 ? `
+        <div class="card-pro rounded-[24px] p-4 sm:p-5 anim-in space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">Intercambio Elo por Juego</h3>
+              <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">Balance neto en enfrentamientos directos</p>
+            </div>
+            <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/50">${eloGamesList.length} juegos</span>
+          </div>
+          <div class="vs-hairline-list">
+            ${eloGamesList.slice(0, 6).map((eg) => {
+              const g = getGameById(eg.gameId);
+              const net = Math.round(eg.netA);
+              const winN = net > 0 ? pCtx.playerA : pCtx.playerB;
+              const winC = net > 0 ? colA : colB;
+              return `
+                <button type="button" data-action="filter-stats-game" data-val="${esc(eg.gameId)}"
+                  class="btn-tap vs-hairline-btn w-full py-2 px-1 flex items-center justify-between gap-2 text-left rounded-lg">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-5 h-5 rounded-md flex items-center justify-center text-white shrink-0" style="background:${g.color};">
+                      ${gameIconSvg(g.icon, 'w-3 h-3')}
+                    </span>
+                    <span class="text-xs font-bold text-ink dark:text-white truncate">${esc(getCompactGameName(g))}</span>
+                    <span class="font-mono-num text-[10px] text-inkMuted dark:text-white/45 shrink-0">${eg.duels}p</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0 font-mono-num text-xs font-extrabold">
+                    <span class="text-[11px] font-bold truncate max-w-[78px]" style="color:${winC};">${esc(winN)}</span>
+                    <span class="rating-delta-chip is-pos">+${Math.abs(net)}</span>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      const vsRankingRowsHtml = `
+        <div class="card-pro rounded-[26px] p-4 sm:p-5 space-y-3 anim-in">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-display text-sm sm:text-base font-extrabold text-ink dark:text-white">Cara a Cara por Nota</h3>
+              <p class="text-[11px] text-inkMuted dark:text-white/55">Solo enfrentamientos directos (${duelOnlyMatches.length} ${duelOnlyMatches.length === 1 ? 'partida' : 'partidas'})</p>
+            </div>
+            <span class="text-[11px] font-bold text-inkMuted dark:text-white/55 tabular-nums">2 jug.</span>
+          </div>
+          <div class="space-y-2">
+            ${pairOrdered.map((pl, idx) => renderRankingRow(pl, { forcedRank: idx + 1, showTierAlways: true, hideTitles: true })).join('')}
+          </div>
+        </div>
+      `;
+
+      if (uiState.ratingChartSelectedIdx > vsDuelRating.timeline.length) {
+        uiState.ratingChartSelectedIdx = -1;
+      }
+
+      const vsEvolutionCardHtml = vsDuelRating.timeline.length >= 1 ? `
+        <div class="card-pro pts-editorial-card rounded-[24px] p-4 sm:p-5 anim-in space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">
+                ${isSeasonalView ? `Evolución del Duelo · ${esc(activeSeasonObj.label)}` : 'Evolución del Duelo'}
+              </h3>
+              <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">
+                Solo enfrentamientos directos (${duelOnlyMatches.length} ${duelOnlyMatches.length === 1 ? 'partida' : 'partidas'}) · toca un jugador
+              </p>
+            </div>
+            <span class="px-2 py-0.5 rounded-lg bg-amber-500/12 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold tabular-nums shrink-0">VS</span>
+          </div>
+          <div id="rating-evo-svg-slot"></div>
+        </div>
+      ` : '';
+
+      const vsSeasonExtraHtml = isSeasonalView && activeSeasonObj.isCurrent
+        ? (() => {
+            const pairPreview = pairOrdered.map((pl) => {
+              const nextPts = computeSoftResetPoints(pl.points);
+              return {
+                key: pl.key,
+                name: pl.name,
+                currentNote: pl.note,
+                nextStartNote: formatRatingNote(nextPts),
+                deltaOnReset: nextPts - pl.points,
+              };
+            });
+            return buildResetPreviewCardHtml(pairPreview);
+          })()
+        : '';
+
+      container.innerHTML = `
+        ${topControlsHtml}
+        <div class="space-y-4 ${subTabAnimCls}">
+          ${seasonBarHtml}
+          ${vsRankingHeroHtml}
+          ${vsRankingRowsHtml}
+          ${vsSeasonExtraHtml}
+          ${vsEloBreakdownHtml}
+          ${vsEvolutionCardHtml}
+        </div>
+      `;
+      requestAnimationFrame(syncSegmentedControls);
+      if (vsDuelRating.timeline.length >= 1) {
+        mountRankingChart(vsDuelRating, highlightKeys, { onlyHighlighted: true, allowSingleStep: true });
+      }
+      return;
     }
 
     container.innerHTML = `

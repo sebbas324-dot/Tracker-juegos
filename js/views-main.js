@@ -838,6 +838,7 @@ function bindGlobalEvents() {
       case 'filter-stats-game': {
         uiState.statsFilterGame = el.dataset.val;
         uiState.vsWaveFocusId = '';
+        uiState.vsRadarAxis = '';
         uiState.trophyHallSlide = 0;
         uiState.badgesVsFilter = 'all';
         uiState.ratingChartSelectedIdx = -1;
@@ -890,6 +891,7 @@ function bindGlobalEvents() {
         }
         uiState.vsHeroSlide = 0;
         uiState.vsWaveFocusId = '';
+        uiState.vsRadarAxis = '';
         uiState.statsDonutSelectedIdx = -1;
         uiState.statsDonutExpanded = false;
         uiState.trophyHallSlide = 0;
@@ -941,6 +943,10 @@ function bindGlobalEvents() {
       }
       case 'select-vs-wave-seg': {
         ensureStatsAndRun('toggleVsWaveFocus', el.dataset.segId || '');
+        break;
+      }
+      case 'select-vs-radar-axis': {
+        ensureStatsAndRun('toggleVsRadarAxis', el.dataset.axisId || '');
         break;
       }
       case 'step-trophy-slide': {
@@ -1009,6 +1015,7 @@ function bindGlobalEvents() {
         uiState.vsHeroSlide = 0;
         uiState.vsHeroDir = '';
         uiState.vsWaveFocusId = '';
+        uiState.vsRadarAxis = '';
         uiState.statsDonutSelectedIdx = -1;
         uiState.statsDonutExpanded = false;
         uiState.trophyHallSlide = 0;
@@ -1455,6 +1462,7 @@ function openGameFilterPickerModal(scope = 'stats') {
     } else {
       uiState.statsFilterGame = val || 'all';
       uiState.vsWaveFocusId = '';
+        uiState.vsRadarAxis = '';
       uiState.ptsCardGameIdx = 0;
       uiState.ptsCardDir = '';
       uiState.ptsFocusPlayerKey = '';

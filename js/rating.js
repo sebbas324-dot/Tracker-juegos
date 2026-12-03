@@ -3173,13 +3173,14 @@ function buildVsNeonPalettes(baseHexA, baseHexB, countA, countB) {
 }
 
 // Calcula el intercambio exacto de puntos Elo entre A y B en cada partida compartida (misma fórmula que computeRatingSystem)
-function computePairwiseEloBetweenPlayers(targetMatchIdsSet, keyA, keyB) {
+function computePairwiseEloBetweenPlayers(targetMatchIdsSet, keyA, keyB, sourceMatches = null) {
   const START_PTS = 500;
   const K_BASE = 32;
   const SCALE = 400;
   const MIN_PTS = 0;
   const MAX_PTS = 1000;
-  const chrono = [...(matchHistory || [])].sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
+  const baseList = Array.isArray(sourceMatches) ? sourceMatches : (matchHistory || []);
+  const chrono = [...baseList].sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
   const ptsByKey = {};
   const byGame = {};
 
@@ -3429,7 +3430,14 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
 
     if (activeId === 'elo') {
       const idSet = new Set(sharedComp.map((x) => x.match.id));
-      const eloByGame = computePairwiseEloBetweenPlayers(idSet, keyA, keyB);
+      const duelOnlyShared = sharedComp.map(({ match }) => ({
+        ...match,
+        players: (match.players || []).filter((p) => {
+          const pk = normName(p.name);
+          return pk === keyA || pk === keyB;
+        }),
+      })).filter((m) => m.players.length >= 2);
+      const eloByGame = computePairwiseEloBetweenPlayers(idSet, keyA, keyB, duelOnlyShared);
       const leftRaw = [];
       const rightRaw = [];
       Object.values(eloByGame).forEach((eg) => {
@@ -3794,38 +3802,415 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
   return chosen.build(metricsList);
 }
 
-function renderVsPagerBarHtml(activeSlideIdx, rawColA, rawColB) {
-  const isWave = activeSlideIdx === 1;
+function renderVsPagerBarHtml(activeSlideIdx, rawColA, rawColB, deckLen = 3) {
+  const total = Math.max(2, Number(deckLen) || 2);
+  const idx = Math.max(0, Math.min(total - 1, Number(activeSlideIdx) || 0));
+  const slideNames = total >= 3 ? ['Marcador', 'Pulso', 'Radar'] : ['Marcador', 'Pulso'];
+  const dotColors = total >= 3 ? [rawColA, rawColB, '#34D399'] : [rawColA, rawColB];
+
+  const leftHtml = idx > 0
+    ? `<button type="button" data-action="step-vs-hero" data-delta="-1" class="hero-pager-btn btn-tap"><span>‹</span><span>${slideNames[idx - 1]}</span></button>`
+    : `<span class="text-[10px] font-bold text-white/40 tabular-nums pl-1">1 / ${total}</span>`;
+
+  const rightHtml = idx < total - 1
+    ? `<button type="button" data-action="step-vs-hero" data-delta="1" class="hero-pager-btn btn-tap"><span>${slideNames[idx + 1]}</span><span>›</span></button>`
+    : `<span class="text-[10px] font-bold text-white/40 tabular-nums pr-1">${total} / ${total}</span>`;
+
   return `
     <div class="hero-pager-bar relative z-10">
-      <div class="hero-pager-side is-left">
-        ${isWave ? `
-          <button type="button" data-action="step-vs-hero" data-delta="-1" class="hero-pager-btn btn-tap">
-            <span>‹</span>
-            <span>Marcador</span>
-          </button>
-        ` : `
-          <span class="text-[10px] font-bold text-white/40 tabular-nums pl-1">1 / 2</span>
-        `}
-      </div>
+      <div class="hero-pager-side is-left">${leftHtml}</div>
       <div class="hero-pager-dots" role="tablist" aria-label="Cambiar vista del Cara a Cara">
-        <button type="button" data-action="jump-vs-hero" data-idx="0" aria-label="Marcador Cara a Cara"
-          class="hero-pager-dot ${!isWave ? 'is-active' : ''}"
-          style="${!isWave ? `--dot-col:${rawColA};` : ''}"></button>
-        <button type="button" data-action="jump-vs-hero" data-idx="1" aria-label="Onda Neón del Duelo"
-          class="hero-pager-dot ${isWave ? 'is-active' : ''}"
-          style="${isWave ? `--dot-col:${rawColB};` : ''}"></button>
+        ${slideNames.map((lbl, i) => `
+          <button type="button" data-action="jump-vs-hero" data-idx="${i}" aria-label="${esc(lbl)}"
+            class="hero-pager-dot ${idx === i ? 'is-active' : ''}"
+            style="${idx === i ? `--dot-col:${dotColors[i]};` : ''}"></button>
+        `).join('')}
       </div>
-      <div class="hero-pager-side is-right">
-        ${!isWave ? `
-          <button type="button" data-action="step-vs-hero" data-delta="1" class="hero-pager-btn btn-tap">
-            <span>Pulso</span>
-            <span>›</span>
-          </button>
+      <div class="hero-pager-side is-right">${rightHtml}</div>
+    </div>
+  `;
+}
+
+// =========================================================================
+// DIAGRAMA RADAR COMPARATIVO (SLIDE 3 DEL CARA A CARA EN STATS VS)
+// =========================================================================
+function computeVsRadarModel(subset, pCtx, gameObj) {
+  const keyA = pCtx.keyA;
+  const keyB = pCtx.keyB;
+  const nameA = pCtx.playerA;
+  const nameB = pCtx.playerB;
+
+  const sharedComp = [];
+  (subset || []).forEach((m) => {
+    if (getMatchScoringType(m) === 'coop') return;
+    const h2h = evaluateHeadToHeadMatch(m, keyA, keyB);
+    if (!h2h || h2h.kind !== 'duel') return;
+    if (h2h.outcome === 'A' || h2h.outcome === 'B' || h2h.outcome === 'tie') {
+      sharedComp.push({ match: m, h2h, chrono: matchChronoKey(m) });
+    }
+  });
+  if (sharedComp.length === 0) return null;
+  sharedComp.sort((a, b) => a.chrono.localeCompare(b.chrono));
+
+  const profA = getPlayerProfile(nameA);
+  const profB = getPlayerProfile(nameB);
+  const pal = buildVsNeonPalettes(profA.color, profB.color, 1, 1);
+
+  let winsA = 0, winsB = 0, ties = 0;
+  let curA = 0, curB = 0, bestA = 0, bestB = 0;
+  let stratNumA = 0, stratNumB = 0, stratDen = 0;
+  const byGame = {};
+  const scoresA = [], scoresB = [];
+  let tightA = 0, tightB = 0, wideA = 0, wideB = 0;
+
+  sharedComp.forEach(({ match, h2h }) => {
+    const g = getGameById(match.gameId);
+    const wKey = getGameWeightKey(g);
+    const wMult = wKey === 'heavy' ? 1.35 : (wKey === 'medium' ? 1.0 : 0);
+
+    if (h2h.outcome === 'A') {
+      winsA++; curA++; curB = 0; if (curA > bestA) bestA = curA;
+    } else if (h2h.outcome === 'B') {
+      winsB++; curB++; curA = 0; if (curB > bestB) bestB = curB;
+    } else {
+      ties++; curA = 0; curB = 0;
+    }
+
+    if (wMult > 0 && (h2h.outcome === 'A' || h2h.outcome === 'B')) {
+      stratDen += wMult;
+      if (h2h.outcome === 'A') stratNumA += wMult;
+      else stratNumB += wMult;
+    }
+
+    if (!byGame[match.gameId]) byGame[match.gameId] = { wA: 0, wB: 0, ties: 0 };
+    if (h2h.outcome === 'A') byGame[match.gameId].wA++;
+    else if (h2h.outcome === 'B') byGame[match.gameId].wB++;
+    else byGame[match.gameId].ties++;
+
+    const sA = h2h.pA?.score;
+    const sB = h2h.pB?.score;
+    if (sA !== null && sA !== undefined && sA !== '' && !isNaN(sA)) scoresA.push(Number(sA));
+    if (sB !== null && sB !== undefined && sB !== '' && !isNaN(sB)) scoresB.push(Number(sB));
+    if (sA !== null && sA !== undefined && !isNaN(sA) && sB !== null && sB !== undefined && !isNaN(sB) && Number(sA) !== Number(sB)) {
+      const rel = Math.abs(Number(sA) - Number(sB)) / Math.max(Math.abs(Number(sA)), Math.abs(Number(sB)), 10);
+      if (rel >= 0.20) {
+        if (h2h.outcome === 'A') wideA++;
+        else if (h2h.outcome === 'B') wideB++;
+      } else {
+        if (h2h.outcome === 'A') tightA++;
+        else if (h2h.outcome === 'B') tightB++;
+      }
+    }
+  });
+
+  // 1) Victoria (Top)
+  const totalDec = winsA + winsB;
+  const vicA = totalDec > 0 ? Math.round((winsA / totalDec) * 100) : 50;
+  const vicB = totalDec > 0 ? (100 - vicA) : 50;
+
+  // 3) Momento (Bottom): 60% últimos 5 cruces + 40% mejor racha relativa
+  const last5 = sharedComp.slice(-5);
+  let fA = 0, fB = 0;
+  last5.forEach(({ h2h }) => {
+    if (h2h.outcome === 'A') fA += 1;
+    else if (h2h.outcome === 'B') fB += 1;
+    else { fA += 0.5; fB += 0.5; }
+  });
+  const formPctA = last5.length > 0 ? (fA / last5.length) * 100 : 50;
+  const formPctB = last5.length > 0 ? (fB / last5.length) * 100 : 50;
+  const maxBest = Math.max(1, bestA, bestB);
+  const momA = Math.round(formPctA * 0.60 + (bestA / maxBest) * 100 * 0.40);
+  const momB = Math.round(formPctB * 0.60 + (bestB / maxBest) * 100 * 0.40);
+  const last5WinsA = last5.filter((x) => x.h2h.outcome === 'A').length;
+  const last5WinsB = last5.filter((x) => x.h2h.outcome === 'B').length;
+
+  const axes = [];
+
+  // Top: Victoria
+  axes.push({
+    id: 'victory',
+    label: 'Victoria',
+    scoreA: vicA,
+    scoreB: vicB,
+    statA: `${vicA}% (${winsA}V)`,
+    statB: `${vicB}% (${winsB}V)`,
+  });
+
+  if (!gameObj) {
+    // Right: Estrategia (juegos Medios + Pesados, con fallback a peso general si solo hay ligeros)
+    const hasStrat = stratDen > 0;
+    const stA = hasStrat ? Math.round((stratNumA / stratDen) * 100) : vicA;
+    const stB = hasStrat ? (100 - stA) : vicB;
+    axes.push({
+      id: 'strategy',
+      label: 'Estrategia',
+      scoreA: stA,
+      scoreB: stB,
+      statA: hasStrat ? `${stA}% peso` : `${stA}%`,
+      statB: hasStrat ? `${stB}% peso` : `${stB}%`,
+    });
+
+    // Bottom: Momento
+    axes.push({
+      id: 'momentum',
+      label: 'Momento',
+      scoreA: momA,
+      scoreB: momB,
+      statA: `${last5WinsA}/${last5.length} rec. · R${bestA}`,
+      statB: `${last5WinsB}/${last5.length} rec. · R${bestB}`,
+    });
+
+    // Left: Versatilidad (juegos distintos donde domina el cara a cara)
+    const gameList = Object.values(byGame);
+    const nGames = Math.max(1, gameList.length);
+    let domA = 0, domB = 0, leadPtsA = 0, leadPtsB = 0;
+    gameList.forEach((gb) => {
+      if (gb.wA > gb.wB) { domA++; leadPtsA += 1; }
+      else if (gb.wB > gb.wA) { domB++; leadPtsB += 1; }
+      else { leadPtsA += 0.5; leadPtsB += 0.5; }
+    });
+    const verA = Math.round((leadPtsA / nGames) * 100);
+    const verB = Math.round((leadPtsB / nGames) * 100);
+    axes.push({
+      id: 'versatility',
+      label: 'Versatilidad',
+      scoreA: verA,
+      scoreB: verB,
+      statA: `${domA}/${gameList.length} juegos`,
+      statB: `${domB}/${gameList.length} juegos`,
+    });
+  } else {
+    // Vista de 1 solo juego: Right = Puntuación (o Elo)
+    if (gameObj.scoringType === 'points' && scoresA.length > 0 && scoresB.length > 0) {
+      const avgA = scoresA.reduce((s, v) => s + v, 0) / scoresA.length;
+      const avgB = scoresB.reduce((s, v) => s + v, 0) / scoresB.length;
+      const maxAvg = Math.max(1, Math.abs(avgA), Math.abs(avgB));
+      let scA, scB;
+      if (gameObj.lowestWins) {
+        const minAvg = Math.max(1, Math.min(avgA, avgB));
+        scA = avgA > 0 ? Math.round((minAvg / avgA) * 100) : 100;
+        scB = avgB > 0 ? Math.round((minAvg / avgB) * 100) : 100;
+      } else {
+        scA = Math.max(0, Math.round((avgA / maxAvg) * 100));
+        scB = Math.max(0, Math.round((avgB / maxAvg) * 100));
+      }
+      axes.push({
+        id: 'scoring',
+        label: 'Puntuación',
+        scoreA: scA,
+        scoreB: scB,
+        statA: `Med. ${avgA.toFixed(1)}`,
+        statB: `Med. ${avgB.toFixed(1)}`,
+      });
+    } else {
+      const idSet = new Set(sharedComp.map((x) => x.match.id));
+      const duelOnly = sharedComp.map(({ match }) => ({
+        ...match,
+        players: (match.players || []).filter((p) => { const pk = normName(p.name); return pk === keyA || pk === keyB; }),
+      })).filter((m) => m.players.length >= 2);
+      const eMap = computePairwiseEloBetweenPlayers(idSet, keyA, keyB, duelOnly);
+      const gE = eMap[gameObj.id] || { gainA: 0, gainB: 0 };
+      const sumE = gE.gainA + gE.gainB;
+      const ePctA = sumE > 0 ? Math.round((gE.gainA / sumE) * 100) : 50;
+      const ePctB = sumE > 0 ? (100 - ePctA) : 50;
+      axes.push({
+        id: 'elo',
+        label: 'Elo',
+        scoreA: ePctA,
+        scoreB: ePctB,
+        statA: `+${Math.round(gE.gainA)} pts`,
+        statB: `+${Math.round(gE.gainB)} pts`,
+      });
+    }
+
+    // Bottom: Momento
+    axes.push({
+      id: 'momentum',
+      label: 'Momento',
+      scoreA: momA,
+      scoreB: momB,
+      statA: `${last5WinsA}/${last5.length} rec. · R${bestA}`,
+      statB: `${last5WinsB}/${last5.length} rec. · R${bestB}`,
+    });
+
+    // Left: Insignias en este juego (con fallback a Margen si no hay insignias)
+    const bData = computeAllBadges(subset, pCtx);
+    const sec = (bData.gameSections || []).find((s) => s.game.id === gameObj.id);
+    let mA = 0, mB = 0;
+    if (sec) {
+      (sec.badges || []).forEach((b) => {
+        if (b.isTeamBadge) return;
+        (b.holders || []).forEach((nm) => {
+          if (normName(nm) === keyA) mA++;
+          else if (normName(nm) === keyB) mB++;
+        });
+      });
+    }
+    if (mA + mB > 0) {
+      const mTot = mA + mB;
+      axes.push({
+        id: 'badges',
+        label: 'Insignias',
+        scoreA: Math.round((mA / mTot) * 100),
+        scoreB: Math.round((mB / mTot) * 100),
+        statA: `${mA} med.`,
+        statB: `${mB} med.`,
+      });
+    } else {
+      const wSum = wideA + wideB + tightA + tightB;
+      const mPctA = wSum > 0 ? Math.round(((wideA * 1.2 + tightA) / Math.max(1, (wideA + wideB) * 1.2 + tightA + tightB)) * 100) : vicA;
+      const mPctB = wSum > 0 ? (100 - mPctA) : vicB;
+      axes.push({
+        id: 'margin',
+        label: 'Dominio',
+        scoreA: mPctA,
+        scoreB: mPctB,
+        statA: `${wideA} holg.`,
+        statB: `${wideB} holg.`,
+      });
+    }
+  }
+
+  return {
+    axes, // [0: Top, 1: Right, 2: Bottom, 3: Left]
+    colA: pal.mainA,
+    colB: pal.mainB,
+    rawA: profA.color,
+    rawB: profB.color,
+    totalDuels: sharedComp.length,
+  };
+}
+
+function renderVsRadarSlideHtml(radar, pCtx, gameObj, animCls) {
+  const activeAxisId = String(uiState.vsRadarAxis || '');
+  const activeAxis = activeAxisId ? radar.axes.find((a) => a.id === activeAxisId) : null;
+
+  // Geometría del rombo centrado en SVG 320x192 (radio 76)
+  const cx = 160;
+  const cy = 96;
+  const R = 76;
+  const dirs = [
+    [0, -1], // 0: Top
+    [1, 0],  // 1: Right
+    [0, 1],  // 2: Bottom
+    [-1, 0], // 3: Left
+  ];
+
+  // Escala visual 0..100 con mínimo suave (14%) para conservar silueta limpia
+  const toRadius = (pct) => {
+    const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+    const eff = clamped === 0 ? 10 : (16 + (clamped / 100) * 84);
+    return (eff / 100) * R;
+  };
+
+  const makeRingPoints = (frac) =>
+    dirs.map(([dx, dy]) => `${(cx + dx * R * frac).toFixed(1)},${(cy + dy * R * frac).toFixed(1)}`).join(' ');
+
+  const ptsA = radar.axes.map((ax, i) => {
+    const r = toRadius(ax.scoreA);
+    return { x: cx + dirs[i][0] * r, y: cy + dirs[i][1] * r, ax };
+  });
+  const ptsB = radar.axes.map((ax, i) => {
+    const r = toRadius(ax.scoreB);
+    return { x: cx + dirs[i][0] * r, y: cy + dirs[i][1] * r, ax };
+  });
+
+  const polyA = ptsA.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const polyB = ptsB.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const activeIdx = activeAxis ? radar.axes.indexOf(activeAxis) : -1;
+
+  const pillPosClasses = ['is-top', 'is-right', 'is-bottom', 'is-left'];
+
+  return `
+    <div data-vs-hero-swipe data-deck-len="3"
+      class="vs-duel-hero vs-pulse-hero stats-hero-swipe rounded-[18px] p-4 sm:p-5 text-white ${animCls}">
+
+      <!-- Cabecera y leyenda limpia al estilo comparador -->
+      <div class="flex items-center justify-between gap-2 mb-3 relative z-10">
+        ${gameObj ? `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 text-white" style="background:${gameObj.color};">
+              ${gameIconSvg(gameObj.icon, 'w-3 h-3')}
+            </span>
+            <span class="font-display text-xs font-extrabold text-white truncate">${esc(getCompactGameName(gameObj))}</span>
+          </div>
         ` : `
-          <span class="text-[10px] font-bold text-white/40 tabular-nums pr-1">2 / 2</span>
+          <span class="inline-flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-white/55 font-mono-num shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+            <span>PERFIL DEL DUELO</span>
+          </span>
         `}
+        <div class="vs-radar-legend shrink-0">
+          <span class="vs-radar-legend-item">
+            <span class="vs-radar-swatch" style="background:${radar.colA};"></span>
+            <span class="truncate max-w-[74px]" style="color:${radar.colA};">${esc(pCtx.playerA)}</span>
+          </span>
+          <span class="vs-radar-legend-item">
+            <span class="vs-radar-swatch" style="background:${radar.colB};"></span>
+            <span class="truncate max-w-[74px]" style="color:${radar.colB};">${esc(pCtx.playerB)}</span>
+          </span>
+        </div>
       </div>
+
+      <!-- Escenario Radar con 4 píldoras en los vértices -->
+      <div class="vs-radar-stage relative z-10">
+        <svg class="vs-radar-svg" viewBox="0 0 320 192" role="img" aria-label="Diagrama radar comparativo del duelo">
+          <!-- Anillos concéntricos en rombo -->
+          ${[1, 0.75, 0.5, 0.25].map((f) => `
+            <polygon points="${makeRingPoints(f)}" fill="none" stroke="rgba(255,255,255,${f === 1 ? '0.16' : '0.075'})" stroke-width="1" />
+          `).join('')}
+
+          <!-- Ejes cardinales -->
+          <line x1="${cx}" y1="${cy - R}" x2="${cx}" y2="${cy + R}" stroke="rgba(255,255,255,0.09)" stroke-width="1" />
+          <line x1="${cx - R}" y1="${cy}" x2="${cx + R}" y2="${cy}" stroke="rgba(255,255,255,0.09)" stroke-width="1" />
+
+          ${activeIdx >= 0 ? `
+            <line x1="${cx}" y1="${cy}" x2="${(cx + dirs[activeIdx][0] * R).toFixed(1)}" y2="${(cy + dirs[activeIdx][1] * R).toFixed(1)}"
+              stroke="rgba(255,255,255,0.34)" stroke-width="1.4" stroke-dasharray="3 2.5" />
+          ` : ''}
+
+          <!-- Polígono Jugador A -->
+          <polygon points="${polyA}" fill="${radar.colA}" fill-opacity="0.20" stroke="${radar.colA}" stroke-width="2.1" stroke-linejoin="round" />
+          <!-- Polígono Jugador B -->
+          <polygon points="${polyB}" fill="${radar.colB}" fill-opacity="0.20" stroke="${radar.colB}" stroke-width="2.1" stroke-linejoin="round" />
+
+          <!-- Vértices nítidos -->
+          ${ptsA.map((pt, i) => `
+            <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${activeIdx === i ? 4 : 2.6}"
+              fill="${radar.colA}" stroke="#0B0E0E" stroke-width="${activeIdx === i ? 1.5 : 1}" />
+          `).join('')}
+          ${ptsB.map((pt, i) => `
+            <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${activeIdx === i ? 4 : 2.6}"
+              fill="${radar.colB}" stroke="#0B0E0E" stroke-width="${activeIdx === i ? 1.5 : 1}" />
+          `).join('')}
+        </svg>
+
+        ${radar.axes.map((ax, i) => `
+          <button type="button" data-action="select-vs-radar-axis" data-axis-id="${esc(ax.id)}"
+            class="vs-radar-pill btn-tap ${pillPosClasses[i]} ${activeAxisId === ax.id ? 'is-active' : ''}">
+            ${esc(ax.label)}
+          </button>
+        `).join('')}
+      </div>
+
+      <!-- Lectura interactiva de eje -->
+      ${activeAxis ? `
+        <button type="button" data-action="select-vs-radar-axis" data-axis-id="${esc(activeAxis.id)}"
+          class="vs-radar-readout btn-tap relative z-10 mt-2">
+          <span class="font-mono-num text-[9.5px] font-bold uppercase tracking-wider text-white/55 shrink-0">${esc(activeAxis.label)}</span>
+          <span class="flex items-center gap-2 min-w-0 font-mono-num text-[11px] font-extrabold tabular-nums">
+            <span class="truncate" style="color:${radar.colA};">${esc(activeAxis.statA)}</span>
+            <span class="text-white/35">·</span>
+            <span class="truncate" style="color:${radar.colB};">${esc(activeAxis.statB)}</span>
+          </span>
+        </button>
+      ` : `
+        <div class="text-center text-[10px] font-medium text-white/45 mt-2 relative z-10">
+          Toca un eje para comparar sus cifras exactas
+        </div>
+      `}
+
+      ${renderVsPagerBarHtml(2, radar.colA, radar.colB, 3)}
     </div>
   `;
 }
@@ -3961,7 +4346,7 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
   `;
 
   return `
-    <div data-vs-hero-swipe data-deck-len="2"
+    <div data-vs-hero-swipe data-deck-len="3"
       class="vs-duel-hero vs-pulse-hero stats-hero-swipe rounded-[18px] p-4 sm:p-5 text-white ${skipWaveAnim ? '' : animCls}">
 
       <!-- Barra superior de dominio proporcional (2px nítidos, cero niebla) -->
@@ -4077,7 +4462,7 @@ function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
         </div>
       </div>
 
-      ${renderVsPagerBarHtml(1, wave.mainColorA, wave.mainColorB)}
+      ${renderVsPagerBarHtml(1, wave.mainColorA, wave.mainColorB, 3)}
     </div>
   `;
 }
@@ -4139,12 +4524,20 @@ function renderVsDuelCardHtml(vs, pCtx, gameObj, subset = null) {
   const waveModel = !onlyCoop && Array.isArray(subset)
     ? computeVsWaveModel(subset, pCtx, gameObj, uiState.vsWaveMetric)
     : null;
+  const radarModel = !onlyCoop && Array.isArray(subset)
+    ? computeVsRadarModel(subset, pCtx, gameObj)
+    : null;
   const hasWaveSlide = Boolean(waveModel);
+  const hasRadarSlide = Boolean(radarModel);
+  const deckLen = hasWaveSlide ? (hasRadarSlide ? 3 : 2) : 1;
 
   if (hasWaveSlide && Number(uiState.vsHeroSlide) === 1) {
     return renderVsNeonWaveSlideHtml(waveModel, pCtx, gameObj, animCls);
   }
-  if (!hasWaveSlide && Number(uiState.vsHeroSlide) !== 0) {
+  if (hasRadarSlide && Number(uiState.vsHeroSlide) === 2) {
+    return renderVsRadarSlideHtml(radarModel, pCtx, gameObj, animCls);
+  }
+  if (Number(uiState.vsHeroSlide) >= deckLen) {
     uiState.vsHeroSlide = 0;
   }
 
@@ -4153,7 +4546,7 @@ function renderVsDuelCardHtml(vs, pCtx, gameObj, subset = null) {
     : `${vs.sharedCompPlays} ${vs.sharedCompPlays === 1 ? 'duelo' : 'duelos'}`;
 
   return `
-    <div ${hasWaveSlide ? 'data-vs-hero-swipe data-deck-len="2"' : ''} class="vs-duel-hero ${hasWaveSlide ? 'stats-hero-swipe' : ''} cover-sheen rounded-[26px] p-4 sm:p-5 text-white ${animCls}" style="background: ${heroBg};">
+    <div ${deckLen > 1 ? `data-vs-hero-swipe data-deck-len="${deckLen}"` : ''} class="vs-duel-hero ${deckLen > 1 ? 'stats-hero-swipe' : ''} cover-sheen rounded-[26px] p-4 sm:p-5 text-white ${animCls}" style="background: ${heroBg};">
       <!-- Cabecera limpia -->
       <div class="flex items-center justify-between gap-2 mb-4 relative z-10">
         <div class="flex items-center gap-2 min-w-0">
@@ -4217,9 +4610,8 @@ function renderVsDuelCardHtml(vs, pCtx, gameObj, subset = null) {
           ${onlyCoop ? `
             <div class="vs-dom-seg bg-emerald-400" style="width:${pctA}%;"></div>
           ` : `
-            <div class="vs-dom-seg" style="width:${pctA}%; background: linear-gradient(90deg, ${rawColA}, ${colorAOnDark});"></div>
-            <div class="vs-dom-seg" style="width:${pctB}%; background: linear-gradient(90deg, ${colorBOnDark}, ${rawColB});"></div>
-            ${pctA > 4 && pctA < 96 ? `<span class="vs-dom-split" style="left:${pctA}%;"></span>` : ''}
+            ${pctA > 0 ? `<div class="vs-dom-seg" style="width:${pctA}%; background: linear-gradient(90deg, ${rawColA}, ${colorAOnDark});"></div>` : ''}
+            ${pctB > 0 ? `<div class="vs-dom-seg" style="width:${pctB}%; background: linear-gradient(90deg, ${colorBOnDark}, ${rawColB});"></div>` : ''}
           `}
         </div>
         ${barFooterHtml}
@@ -4290,7 +4682,7 @@ function renderVsDuelCardHtml(vs, pCtx, gameObj, subset = null) {
         `;
       })() : ''}
 
-      ${hasWaveSlide ? renderVsPagerBarHtml(0, colorAOnDark, colorBOnDark) : ''}
+      ${deckLen > 1 ? renderVsPagerBarHtml(0, colorAOnDark, colorBOnDark, deckLen) : ''}
     </div>
   `;
 }
