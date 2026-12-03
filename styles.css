@@ -10752,3 +10752,115 @@ html.dark .vs-territory-cell:hover {
   flex-shrink: 0;
   box-shadow: 0 0 6px color-mix(in srgb, var(--pulse-col, #34D399) 65%, transparent);
 }
+
+
+/* =========================================================================
+   LUDOTECA v9.9 — BARRA DE DOMINIO LIMPIA + DIAGRAMA RADAR EN STATS VS
+   ========================================================================= */
+.vs-dom-track {
+  gap: 2px;
+  background: #0C100F;
+}
+.vs-dom-seg {
+  border-radius: 999px;
+}
+.vs-dom-split {
+  display: none !important;
+}
+
+.vs-radar-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-family: var(--font-display) !important;
+  font-size: 11px;
+  font-weight: 800;
+}
+.vs-radar-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-width: 0;
+}
+.vs-radar-swatch {
+  width: 11px;
+  height: 3px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.vs-radar-stage {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  margin: 0.15rem auto 0;
+  padding: 1.55rem 0;
+}
+.vs-radar-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.vs-radar-pill {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.24rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(15, 20, 19, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-family: var(--font-display) !important;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: rgba(255, 255, 255, 0.88);
+  white-space: nowrap;
+  z-index: 12;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+}
+.vs-radar-pill:hover {
+  border-color: rgba(255, 255, 255, 0.34);
+  color: #FFFFFF;
+}
+.vs-radar-pill.is-active {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.52);
+  color: #FFFFFF;
+  box-shadow: 0 0 12px -4px rgba(255, 255, 255, 0.45);
+}
+.vs-radar-pill.is-top {
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.vs-radar-pill.is-bottom {
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.vs-radar-pill.is-left {
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.vs-radar-pill.is-right {
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.vs-radar-readout {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.42rem 0.68rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  text-align: left;
+}
