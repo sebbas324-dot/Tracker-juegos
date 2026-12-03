@@ -10714,3 +10714,41 @@ html.dark .vs-territory-cell:hover {
   background-color: #1A2322;
   border-color: rgba(255, 255, 255, 0.15);
 }
+
+
+/* =========================================================================
+   LUDOTECA v9.7 — ETIQUETAS DE PULSO CON COLOR SEMÁNTICO Y TINTE SUTIL
+   ========================================================================= */
+.league-pulse-item.has-tone {
+  position: relative;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--pulse-col, #34D399) 13%, rgba(255, 255, 255, 0.02)) 0%,
+    color-mix(in srgb, var(--pulse-col, #34D399) 4%, rgba(0, 0, 0, 0.28)) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--pulse-col, #34D399) 28%, rgba(255, 255, 255, 0.08));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pulse-col, #34D399) 22%, transparent);
+}
+.league-pulse-item.has-tone.is-interactive:hover {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--pulse-col, #34D399) 19%, rgba(255, 255, 255, 0.04)) 0%,
+    color-mix(in srgb, var(--pulse-col, #34D399) 7%, rgba(0, 0, 0, 0.28)) 100%
+  );
+  border-color: color-mix(in srgb, var(--pulse-col, #34D399) 44%, rgba(255, 255, 255, 0.14));
+}
+.league-pulse-item.has-tone .league-pulse-label {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: color-mix(in srgb, var(--pulse-col, #FFFFFF) 42%, rgba(255, 255, 255, 0.72));
+}
+.league-pulse-item.has-tone .league-pulse-label::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background-color: var(--pulse-col, #34D399);
+  flex-shrink: 0;
+  box-shadow: 0 0 6px color-mix(in srgb, var(--pulse-col, #34D399) 65%, transparent);
+}

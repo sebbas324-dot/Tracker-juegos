@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v9.6 (Duelo Directo y Pulido)
-const CACHE_NAME = 'ludoteca-static-v9.6';
+// Ludoteca — Service Worker Offline v9.7 (Pulso con Color y Temporadas VS)
+const CACHE_NAME = 'ludoteca-static-v9.7';
 const PRECACHE_URLS = [
   './',
   './index.html',

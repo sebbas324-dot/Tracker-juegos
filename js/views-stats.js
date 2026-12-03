@@ -1639,15 +1639,15 @@ function buildTrophyHallCardHtml(badgesData, pCtx, uidSeed = 'th', gameObj = nul
 
       vsMedalPulseHtml = `
         <div class="mt-3 league-pulse-grid relative z-10">
-          <div class="league-pulse-item">
+          <div class="league-pulse-item has-tone" style="--pulse-col:#FBBF24;">
             <div class="league-pulse-label">Ventaja</div>
             <div class="league-pulse-value text-amber-300">${advHtml}</div>
           </div>
-          <div class="league-pulse-item">
+          <div class="league-pulse-item has-tone" style="--pulse-col:#38BDF8;">
             <div class="league-pulse-label">${esc(midLabel)}</div>
-            <div class="league-pulse-value text-white">${midHtml}</div>
+            <div class="league-pulse-value" style="color:#7DD3FC;">${midHtml}</div>
           </div>
-          <div class="league-pulse-item">
+          <div class="league-pulse-item has-tone" style="--pulse-col:#34D399;">
             <div class="league-pulse-label">${esc(fortLabel)}</div>
             <div class="league-pulse-value text-emerald-300">${fortHtml}</div>
           </div>
@@ -1837,7 +1837,7 @@ function openVsDuelDetailModal() {
   const bestStreakName = bestStreakA === 0 && bestStreakB === 0 ? '' : (bestStreakA >= bestStreakB ? nameA : nameB);
   const bestStreakVal = Math.max(bestStreakA, bestStreakB);
   const bestStreakHtml = bestStreakVal > 0
-    ? `<span class="truncate text-white/85 font-bold">${esc(bestStreakName)}</span><span class="shrink-0 text-white">${bestStreakVal}V</span>`
+    ? `<span class="truncate text-white font-bold">${esc(bestStreakName)}</span><span class="shrink-0" style="color:#C4B5FD;">${bestStreakVal}V</span>`
     : `<span>—</span>`;
 
   let curStreakHtml = `<span>—</span>`;
@@ -1978,15 +1978,15 @@ function openVsDuelDetailModal() {
         </div>
 
         <div class="mt-3.5 league-pulse-grid">
-          <div class="league-pulse-item">
+          <div class="league-pulse-item has-tone" style="--pulse-col:#FB923C;">
             <div class="league-pulse-label">Racha actual</div>
             <div class="league-pulse-value">${curStreakHtml}</div>
           </div>
-          <div class="league-pulse-item">
+          <div class="league-pulse-item has-tone" style="--pulse-col:#A78BFA;">
             <div class="league-pulse-label">Mejor racha</div>
             <div class="league-pulse-value">${bestStreakHtml}</div>
           </div>
-          <div class="league-pulse-item">
+          <div class="league-pulse-item has-tone" style="--pulse-col:#34D399;">
             <div class="league-pulse-label">${esc(avgMarginLbl)}</div>
             <div class="league-pulse-value text-emerald-300"><span>${esc(avgMarginTxt)}</span></div>
           </div>
@@ -4080,18 +4080,17 @@ function renderStatsTab() {
         label: isCloseDuel ? 'Duelo al rojo' : 'Ventaja #1',
         name: '',
         metric: gapPts === 0 ? 'Empatados' : `${gapPts} pts`,
-        metricCls: isCloseDuel ? 'text-orange-400' : 'text-white',
+        accentCol: isCloseDuel ? '#FB923C' : '#38BDF8',
         actionAttr: `data-action="toast-vs-duel" data-msg="${esc(gapTip)}"`,
       });
     }
     if (hotRiser) {
       const riseVal = isSeasonalView ? hotRiser.seasonDelta : hotRiser.lastDelta;
-      const isBigRise = isSeasonalView ? (riseVal >= 25) : (riseVal >= 14);
       pulseItems.push({
         label: isSeasonalView ? 'Mayor subida' : 'En alza',
         name: hotRiser.name,
         metric: `+${riseVal}`,
-        metricCls: isBigRise ? 'text-emerald-400' : 'text-white',
+        accentCol: '#34D399',
         actionAttr: `data-action="open-player-rating-detail" data-key="${esc(hotRiser.key)}" data-season-id="${esc(activeSeasonId)}"`,
       });
     }
@@ -4101,7 +4100,7 @@ function renderStatsTab() {
         label: 'Cierre temp.',
         name: '',
         metric: `${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}`,
-        metricCls: daysLeft <= 7 ? 'text-orange-400' : 'text-white',
+        accentCol: daysLeft <= 7 ? '#FB923C' : '#A78BFA',
         actionAttr: 'data-action="open-seasons-palmares"',
       });
     } else if (peakHolder) {
@@ -4109,7 +4108,7 @@ function renderStatsTab() {
         label: isSeasonalView ? 'Pico temp.' : 'Pico récord',
         name: peakHolder.name,
         metric: peakHolder.peakNote,
-        metricCls: 'text-amber-300',
+        accentCol: '#FBBF24',
         actionAttr: `data-action="open-player-rating-detail" data-key="${esc(peakHolder.key)}" data-season-id="${esc(activeSeasonId)}"`,
       });
     }
@@ -4228,11 +4227,11 @@ function renderStatsTab() {
         ${pulseItems.length >= 2 ? `
           <div class="mt-3.5 league-pulse-grid ${pulseItems.length === 2 ? 'is-duo' : ''} relative z-10">
             ${pulseItems.map((it) => `
-              <button type="button" ${it.actionAttr} class="league-pulse-item is-interactive btn-tap text-left">
-                <div class="font-mono-num text-[8.5px] font-semibold uppercase tracking-wider text-white/48 truncate">${esc(it.label)}</div>
-                <div class="flex items-baseline gap-1 mt-1 min-w-0">
-                  ${it.name ? `<span class="text-[11px] font-bold text-white truncate">${esc(it.name)}</span>` : ''}
-                  <span class="font-mono-num text-[11px] font-extrabold ${it.metricCls} shrink-0">${esc(it.metric)}</span>
+              <button type="button" ${it.actionAttr} class="league-pulse-item has-tone is-interactive btn-tap text-left" style="--pulse-col:${it.accentCol};">
+                <div class="league-pulse-label">${esc(it.label)}</div>
+                <div class="league-pulse-value">
+                  ${it.name ? `<span class="truncate text-white font-bold">${esc(it.name)}</span>` : ''}
+                  <span class="shrink-0" style="color:${it.accentCol};">${esc(it.metric)}</span>
                 </div>
               </button>
             `).join('')}
@@ -4505,7 +4504,7 @@ function renderStatsTab() {
 
         // Intercambio exacto de Elo solo en partidas compartidas del ámbito actual
         const activeScopeMatches = isSeasonalView
-          ? ratingScopeMatches.filter((m) => getSeasonIdForDate(normalizeDateToISO(m.date, m.createdAtMs)) === activeSeasonObj.id)
+          ? ratingScopeMatches.filter((m) => getSeasonIdFromISO(m.date, m.createdAtMs) === activeSeasonObj.id)
           : ratingScopeMatches;
         const sharedScopeMatches = activeScopeMatches.filter((m) => {
           if (getMatchScoringType(m) === 'coop') return false;
@@ -4597,24 +4596,24 @@ function renderStatsTab() {
             </div>
 
             <div class="mt-3.5 league-pulse-grid relative z-10">
-              <div class="league-pulse-item" title="${esc(`${duLead.name} supera a ${duTrail.name} por ${gapPairPts} pts (+${gapPairNote} de nota)`)}">
+              <div class="league-pulse-item has-tone" style="--pulse-col:${gapPairPts <= 30 ? '#FB923C' : '#FBBF24'};" title="${esc(`${duLead.name} supera a ${duTrail.name} por ${gapPairPts} pts (+${gapPairNote} de nota)`)}">
                 <div class="league-pulse-label">Brecha</div>
                 <div class="league-pulse-value">
                   ${gapPairPts === 0
-                    ? `<span class="text-white/80">Empatados</span>`
-                    : `<span class="truncate text-white/85 font-bold">${esc(duLead.name)}</span><span class="shrink-0 ${gapPairPts <= 30 ? 'text-orange-400' : 'text-amber-300'}">+${gapPairPts}</span>`}
+                    ? `<span class="text-white/85">Empatados</span>`
+                    : `<span class="truncate text-white font-bold">${esc(duLead.name)}</span><span class="shrink-0" style="color:${gapPairPts <= 30 ? '#FB923C' : '#FBBF24'};">+${gapPairPts}</span>`}
                 </div>
               </div>
-              <div class="league-pulse-item" title="Saldo neto de puntos Elo intercambiados solo en partidas juntos">
+              <div class="league-pulse-item has-tone" style="--pulse-col:${netEloA !== 0 ? '#34D399' : '#94A3B8'};" title="Saldo neto de puntos Elo intercambiados solo en partidas juntos">
                 <div class="league-pulse-label">Elo en duelos</div>
                 <div class="league-pulse-value">
-                  ${eloDuelName ? `<span class="truncate text-white/85 font-bold">${esc(eloDuelName)}</span>` : ''}<span class="shrink-0 ${netEloA !== 0 ? 'text-emerald-400' : 'text-white/70'}">${eloDuelVal}</span>
+                  ${eloDuelName ? `<span class="truncate text-white font-bold">${esc(eloDuelName)}</span>` : ''}<span class="shrink-0" style="color:${netEloA !== 0 ? '#34D399' : '#CBD5E1'};">${eloDuelVal}</span>
                 </div>
               </div>
-              <div class="league-pulse-item" title="Última partida puntuable entre ambos">
+              <div class="league-pulse-item has-tone" style="--pulse-col:${lastCrossName ? getPlayerColorOnDark(lastCrossName) : '#94A3B8'};" title="Última partida puntuable entre ambos">
                 <div class="league-pulse-label">Último cruce</div>
                 <div class="league-pulse-value">
-                  ${lastCrossName ? `<span class="truncate text-white/85 font-bold">${esc(lastCrossName)}</span>` : ''}<span class="shrink-0 ${lastCrossCls}">${esc(lastCrossMetric)}</span>
+                  ${lastCrossName ? `<span class="truncate text-white font-bold">${esc(lastCrossName)}</span>` : ''}<span class="shrink-0" style="color:${lastCrossName ? getPlayerColorOnDark(lastCrossName) : '#CBD5E1'};">${esc(lastCrossMetric)}</span>
                 </div>
               </div>
             </div>

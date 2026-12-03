@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v9.6 (Duelo Directo y Pulido)
-const CACHE_NAME = 'ludoteca-static-v9.6';
+  return `// Ludoteca — Service Worker Offline v9.7 (Pulso con Color y Temporadas VS)
+const CACHE_NAME = 'ludoteca-static-v9.7';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1227,6 +1227,15 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v9.7',
+    date: 'Dic 2026',
+    headline: 'Etiquetas de pulso con color semántico real + corrección de Temporada en Ranking VS',
+    items: [
+      { tag: 'Mejora', cls: 'is-fix', title: 'Selector de temporada (T4 2026) operativo en Ranking VS', desc: 'Corregida la llamada interna de filtro por trimestre en Duelo · Ranking para alternar entre Histórico y la temporada activa sin bloqueos.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Tarjetas de pulso con tinte sutil y color real en todas las cifras', desc: 'Las 3 cajas inferiores de Ranking, Duelo · Ranking, Duelo de Medallas y Radiografía ganan tinte de cristal sutil, punto luminoso y color semántico en todos los indicadores (eliminando los valores blancos planos en Ventaja #1 y En Alza).' },
+    ],
+  },
   {
     version: 'v9.6',
     date: 'Dic 2026',
