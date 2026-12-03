@@ -10755,46 +10755,32 @@ html.dark .vs-territory-cell:hover {
 
 
 /* =========================================================================
-   LUDOTECA v9.9 — BARRA DE DOMINIO LIMPIA + DIAGRAMA RADAR EN STATS VS
+   LUDOTECA v9.9 — BARRA CONTINUA LIMPIA + DIAGRAMA RADAR PULIDO EN STATS VS
    ========================================================================= */
-.vs-dom-track {
-  gap: 2px;
-  background: #0C100F;
-}
-.vs-dom-seg {
-  border-radius: 999px;
-}
 .vs-dom-split {
   display: none !important;
 }
 
-.vs-radar-legend {
+.vs-radar-axes-badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.65rem;
-  font-family: var(--font-display) !important;
-  font-size: 11px;
-  font-weight: 800;
-}
-.vs-radar-legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.32rem;
-  min-width: 0;
-}
-.vs-radar-swatch {
-  width: 11px;
-  height: 3px;
+  gap: 0.22rem;
+  padding: 0.16rem 0.52rem;
   border-radius: 999px;
-  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 
 .vs-radar-stage {
   position: relative;
   width: 100%;
-  max-width: 340px;
-  margin: 0.15rem auto 0;
-  padding: 1.55rem 0;
+  max-width: 344px;
+  margin: 0.35rem auto 0;
+  padding: 2.35rem 0;
 }
 .vs-radar-svg {
   display: block;
@@ -10806,30 +10792,62 @@ html.dark .vs-territory-cell:hover {
 .vs-radar-pill {
   position: absolute;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0.24rem 0.65rem;
-  border-radius: 999px;
-  background: rgba(15, 20, 19, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  font-family: var(--font-display) !important;
-  font-size: 10.5px;
-  font-weight: 700;
-  line-height: 1.15;
-  color: rgba(255, 255, 255, 0.88);
+  gap: 0.12rem;
+  min-width: 74px;
+  max-width: 92px;
+  padding: 0.28rem 0.52rem;
+  border-radius: 10px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ax-col, #FFFFFF) 10%, rgba(16, 22, 21, 0.94)) 0%,
+    rgba(11, 15, 14, 0.96) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--ax-col, #FFFFFF) 26%, rgba(255, 255, 255, 0.10));
+  box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.72);
   white-space: nowrap;
   z-index: 12;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, transform 0.12s ease;
 }
 .vs-radar-pill:hover {
-  border-color: rgba(255, 255, 255, 0.34);
-  color: #FFFFFF;
+  border-color: color-mix(in srgb, var(--ax-col, #FFFFFF) 48%, rgba(255, 255, 255, 0.22));
 }
 .vs-radar-pill.is-active {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.52);
-  color: #FFFFFF;
-  box-shadow: 0 0 12px -4px rgba(255, 255, 255, 0.45);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ax-col, #FFFFFF) 20%, rgba(18, 25, 24, 0.96)) 0%,
+    color-mix(in srgb, var(--ax-col, #FFFFFF) 8%, rgba(11, 15, 14, 0.98)) 100%
+  );
+  border-color: color-mix(in srgb, var(--ax-col, #FFFFFF) 66%, #FFFFFF);
+  box-shadow: 0 0 14px -4px color-mix(in srgb, var(--ax-col, #FFFFFF) 55%, transparent);
+}
+.vs-radar-pill-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.26rem;
+  font-family: var(--font-display) !important;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: rgba(255, 255, 255, 0.92);
+}
+.vs-radar-pill-dot {
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px var(--ax-col, rgba(255, 255, 255, 0.5));
+}
+.vs-radar-pill-vals {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 .vs-radar-pill.is-top {
   top: 0;
@@ -10858,9 +10876,13 @@ html.dark .vs-territory-cell:hover {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.42rem 0.68rem;
+  padding: 0.44rem 0.65rem;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.055);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ax-col, #FFFFFF) 14%, rgba(255, 255, 255, 0.03)) 0%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--ax-col, #FFFFFF) 36%, rgba(255, 255, 255, 0.10));
   text-align: left;
 }

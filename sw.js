@@ -1,5 +1,5 @@
 // Ludoteca — Service Worker Offline v9.9 (Radar VS y Duelo Directo Total)
-const CACHE_NAME = 'ludoteca-static-v9.9';
+const CACHE_NAME = 'ludoteca-static-v9.9-final';
 const PRECACHE_URLS = [
   './',
   './index.html',
