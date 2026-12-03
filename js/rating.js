@@ -322,8 +322,9 @@ function _computeRatingSystemCore(matches, options = {}) {
         oppJ.name = pi.name;
         oppI.plays += 1;
         oppJ.plays += 1;
-        oppI.rawDelta += pairDelta;
-        oppJ.rawDelta -= pairDelta;
+        const intPairDelta = Math.sign(pairDelta) * Math.round(Math.abs(pairDelta));
+        oppI.rawDelta += intPairDelta;
+        oppJ.rawDelta -= intPairDelta;
         if (sI === 1) { oppI.wins += 1; oppJ.losses += 1; }
         else if (sI === 0) { oppI.losses += 1; oppJ.wins += 1; }
         else { oppI.draws += 1; oppJ.draws += 1; }
@@ -3258,7 +3259,8 @@ function computePairwiseEloBetweenPlayers(targetMatchIdsSet, keyA, keyB) {
         if (targetMatchIdsSet.has(m.id)) {
           const isPairAB = (pi.key === keyA && pj.key === keyB) || (pi.key === keyB && pj.key === keyA);
           if (isPairAB) {
-            const deltaForA = pi.key === keyA ? pairDelta : -pairDelta;
+            const intPairDelta = Math.sign(pairDelta) * Math.round(Math.abs(pairDelta));
+            const deltaForA = pi.key === keyA ? intPairDelta : -intPairDelta;
             if (!byGame[m.gameId]) {
               byGame[m.gameId] = {
                 gameId: m.gameId,

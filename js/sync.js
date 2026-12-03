@@ -863,8 +863,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v9.7 (Pulso con Color y Temporadas VS)
-const CACHE_NAME = 'ludoteca-static-v9.7';
+  return `// Ludoteca — Service Worker Offline v9.8 (Elo Entero Exacto en Duelos)
+const CACHE_NAME = 'ludoteca-static-v9.8';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1227,6 +1227,14 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v9.8',
+    date: 'Dic 2026',
+    headline: 'Elo en duelos 100 % entero por partida y cuadrando exacto entre Pulso y Ranking VS',
+    items: [
+      { tag: 'Mejora', cls: 'is-fix', title: 'Cero descuadres por decimales en Elo cara a cara', desc: 'Cada cruce redondea de forma simétrica el intercambio de Elo a número entero por partida, garantizando que la suma de Pulso del Duelo → Elo, la caja ELO EN DUELOS, el Intercambio por Juego y Rivales en Radiografía coincidan siempre al punto exacto.' },
+    ],
+  },
   {
     version: 'v9.7',
     date: 'Dic 2026',
