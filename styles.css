@@ -10886,3 +10886,305 @@ html.dark .vs-territory-cell:hover {
   border: 1px solid color-mix(in srgb, var(--ax-col, #FFFFFF) 36%, rgba(255, 255, 255, 0.10));
   text-align: left;
 }
+
+
+/* =========================================================================
+   LUDOTECA v9.9 — PERFILES Y GRUPOS RÁPIDOS EN STATS + SUBTÍTULO HEADER
+   ========================================================================= */
+.header-scope-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.header-scope-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+}
+.header-scope-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: #34D399;
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.72);
+  flex-shrink: 0;
+}
+.header-scope-count {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.56);
+  flex-shrink: 0;
+}
+.header-scope-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.78);
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.header-scope-clear:hover {
+  background: rgba(248, 113, 113, 0.28);
+  color: #FCA5A5;
+}
+
+.scope-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.52rem;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  background: rgba(15, 23, 28, 0.06);
+  color: #5C6865;
+}
+html.dark .scope-count-pill {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.65);
+}
+.scope-count-pill.is-filtered {
+  background: rgba(16, 185, 129, 0.15);
+  color: #047857;
+}
+html.dark .scope-count-pill.is-filtered {
+  background: rgba(52, 211, 153, 0.18);
+  color: #6EE7B7;
+}
+
+.scope-group-wrap {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.10);
+  overflow: hidden;
+}
+html.dark .scope-group-wrap {
+  background: #141C1B;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.scope-group-wrap.is-active {
+  background: #14332A;
+  border-color: #14332A;
+}
+html.dark .scope-group-wrap.is-active {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+.scope-group-wrap .scope-group-chip {
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+  padding-right: 0.4rem;
+}
+
+.scope-group-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.68rem;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.10);
+  font-size: 11px;
+  font-weight: 700;
+  color: #161513;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+html.dark .scope-group-chip {
+  background: #141C1B;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.88);
+}
+.scope-group-chip.is-active {
+  background: #14332A;
+  border-color: #14332A;
+  color: #FFFFFF;
+}
+html.dark .scope-group-chip.is-active {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6EE7B7;
+}
+.scope-group-chip.is-add {
+  background: rgba(16, 185, 129, 0.10);
+  border-style: dashed;
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #047857;
+}
+html.dark .scope-group-chip.is-add {
+  background: rgba(52, 211, 153, 0.10);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #6EE7B7;
+}
+.scope-group-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.3rem 0.48rem 0.3rem 0.25rem;
+  color: rgba(22, 21, 19, 0.45);
+  transition: color 0.14s ease;
+}
+html.dark .scope-group-del {
+  color: rgba(255, 255, 255, 0.45);
+}
+.scope-group-wrap.is-active .scope-group-del {
+  color: rgba(255, 255, 255, 0.70);
+}
+.scope-group-del:hover {
+  color: #EF4444;
+}
+
+.scope-mode-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.22rem;
+  border-radius: 12px;
+  background: rgba(15, 23, 28, 0.055);
+}
+html.dark .scope-mode-bar {
+  background: rgba(255, 255, 255, 0.06);
+}
+.scope-mode-btn {
+  padding: 0.36rem 0.4rem;
+  border-radius: 9px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #5C6865;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+html.dark .scope-mode-btn {
+  color: rgba(255, 255, 255, 0.58);
+}
+.scope-mode-btn.is-active {
+  background: #FFFFFF;
+  color: #14332A;
+  box-shadow: 0 2px 6px -2px rgba(15, 23, 28, 0.14);
+}
+html.dark .scope-mode-btn.is-active {
+  background: #1B2524;
+  color: #6EE7B7;
+  box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.45);
+}
+
+.scope-player-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.scope-player-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.44rem 0.52rem;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.09);
+  transition: background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+}
+html.dark .scope-player-btn {
+  background: #141C1B;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+.scope-player-btn.is-off {
+  background: rgba(15, 23, 28, 0.025);
+  border-color: rgba(15, 23, 28, 0.055);
+}
+html.dark .scope-player-btn.is-off {
+  background: rgba(255, 255, 255, 0.02);
+  border-color: rgba(255, 255, 255, 0.05);
+}
+
+.scope-switch {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(15, 23, 28, 0.16);
+  flex-shrink: 0;
+  transition: background-color 0.16s ease;
+}
+html.dark .scope-switch {
+  background: rgba(255, 255, 255, 0.16);
+}
+.scope-switch > span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.16s ease;
+}
+.scope-switch.is-on {
+  background: #10B981;
+}
+.scope-switch.is-on > span {
+  transform: translateX(12px);
+}
+
+.scope-section-flash {
+  border-radius: 16px;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.45);
+  transition: box-shadow 0.4s ease;
+}
+
+.scope-save-box {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem;
+  border-radius: 12px;
+  background: rgba(15, 23, 28, 0.035);
+  border: 1px solid rgba(15, 23, 28, 0.08);
+}
+html.dark .scope-save-box {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+.scope-save-input {
+  flex: 1 1 0%;
+  min-width: 0;
+  padding: 0.36rem 0.6rem;
+  border-radius: 8px;
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.14);
+  font-size: 12px;
+  color: #161513;
+  outline: none;
+}
+.scope-save-input:focus {
+  border-color: #10B981;
+}
+html.dark .scope-save-input {
+  background: #141C1B;
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+}
