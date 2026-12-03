@@ -238,7 +238,13 @@ function renderWinModeInlineHtml(game) {
   if (!Array.isArray(game.winModes) || game.winModes.length === 0) return '';
   const activeWm = getEffectiveWinMode(game);
   const isCustom = activeWm === '__custom__';
-  const heading = (game.winModeLabel || 'Victoria').replace(/^Condición de\s+/i, '').replace(/^Forma de\s+/i, '');
+  const rawHeading = (game.winModeLabel || 'Victoria')
+    .replace(/^Condición de\s+/i, '')
+    .replace(/^Forma de\s+/i, '')
+    .replace(/^Objetivo\s*\/\s*Victoria$/i, 'Objetivo')
+    .replace(/^Objetivo de puntos$/i, 'Objetivo')
+    .replace(/^Cómo se ganó$/i, 'Victoria');
+  const heading = rawHeading.trim() || 'Victoria';
 
   return `
     <div class="log-extra-row is-wrap">
@@ -355,7 +361,8 @@ function renderGameExtrasHtml(game) {
   if (winHtml) rows.push(winHtml);
 
   if (rows.length === 0) return '';
-  return `<div class="log-extras-strip">${rows.join('')}</div>`;
+  const isCoopExtras = getEffectiveScoringType(game) === 'coop' && Array.isArray(game.playModes) && game.playModes.length > 0;
+  return `<div class="log-extras-strip ${isCoopExtras ? 'is-coop-extras' : ''}">${rows.join('')}</div>`;
 }
 
 function getLastTablePlayersForGame(gameId) {
@@ -594,9 +601,13 @@ function renderLogTab() {
     </div>
   ` : '';
 
-  container.innerHTML = `
-    <!-- Zona 1: Tira compacta de juegos + accesos directos -->
-    <div class="space-y-2">
+  const railSig = `${effectiveStripMode}|${favCount}|${games.length}|${Boolean(activeVelada)}|${Boolean(draft.editingMatchId)}|${visibleGames.map((g) => g.id).join(',')}`;
+  const existingRailWrap = document.getElementById('log-rail-slot');
+  const existingBodySlot = document.getElementById('log-dynamic-body-slot');
+  const canPatchInPlace = Boolean(existingRailWrap && existingBodySlot && existingRailWrap.dataset.railSig === railSig);
+
+  const railHtml = `
+    <div id="log-rail-slot" data-rail-sig="${esc(railSig)}" class="space-y-2">
       <div class="log-rail-head">
         <div class="flex items-center gap-1.5 min-w-0">
           <button type="button" data-action="set-log-game-mode" data-val="recent"
@@ -637,7 +648,9 @@ function renderLogTab() {
         ${gamePillsHtml}
       </div>
     </div>
+  `;
 
+  const bodySheetHtml = `
     ${veladaBannerHtml}
     ${editingBannerHtml}
 
@@ -829,9 +842,49 @@ function renderLogTab() {
     </div>
   `;
 
-  const newCarouselEl = document.getElementById('log-game-carousel');
-  if (newCarouselEl && prevCarouselScrollLeft > 0) {
-    newCarouselEl.scrollLeft = prevCarouselScrollLeft;
+  if (canPatchInPlace) {
+    const carousel = document.getElementById('log-game-carousel');
+    if (carousel) {
+      carousel.querySelectorAll('[data-action="select-game"]').forEach((btn) => {
+        const gid = btn.dataset.gameId;
+        const gItem = getGameById(gid);
+        const isAct = gid === game.id;
+        btn.classList.toggle('is-active', isAct);
+        if (isAct) {
+          btn.setAttribute('data-active-game-pill', 'true');
+          btn.style.background = gItem.color;
+          btn.style.borderColor = gItem.color;
+          btn.style.removeProperty('--pill-col');
+        } else {
+          btn.removeAttribute('data-active-game-pill');
+          btn.style.background = '';
+          btn.style.borderColor = '';
+          btn.style.setProperty('--pill-col', gItem.color);
+        }
+        const ico = btn.querySelector('.log-game-pill-ico');
+        if (ico) {
+          ico.style.background = isAct ? 'rgba(255,255,255,0.20)' : `${gItem.color}16`;
+          ico.style.color = isAct ? '#FFFFFF' : gItem.color;
+        }
+        const star = btn.querySelector('.star-glyph');
+        if (star) {
+          star.classList.toggle('text-amber-200', isAct);
+          star.classList.toggle('text-amber-500', !isAct);
+        }
+      });
+    }
+    existingBodySlot.innerHTML = bodySheetHtml;
+  } else {
+    container.innerHTML = `
+      ${railHtml}
+      <div id="log-dynamic-body-slot" class="space-y-3">
+        ${bodySheetHtml}
+      </div>
+    `;
+    const newCarouselEl = document.getElementById('log-game-carousel');
+    if (newCarouselEl && prevCarouselScrollLeft > 0) {
+      newCarouselEl.scrollLeft = prevCarouselScrollLeft;
+    }
   }
 
   bindLogInputs();

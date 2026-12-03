@@ -307,7 +307,8 @@ function mergeRemoteCatalog(remoteCat, { markDirtyIfLocalAhead = true } = {}) {
     games = Array.from(mergedMap.values());
     migrateGameRatingsToProfiles(games);
     const remotePaletteMigrated = migrateGamePaletteColors(games);
-    if (remotePaletteMigrated && markDirtyIfLocalAhead) needsRePush = true;
+    const remoteDefaultsMigrated = typeof migrateBundledGameDefaults === 'function' ? migrateBundledGameDefaults(games) : false;
+    if ((remotePaletteMigrated || remoteDefaultsMigrated) && markDirtyIfLocalAhead) needsRePush = true;
     saveGamesLocal(false);
     changed = true;
   }
@@ -864,7 +865,7 @@ function rebuildStatsSheet(ss, matchSh) {
 
 function getServiceWorkerSource() {
   return `// Ludoteca — Service Worker Offline v9.9 (Radar VS y Duelo Directo Total)
-const CACHE_NAME = 'ludoteca-static-v9.9-fix';
+const CACHE_NAME = 'ludoteca-static-v9.9-clean';
 const PRECACHE_URLS = [
   './',
   './index.html',
