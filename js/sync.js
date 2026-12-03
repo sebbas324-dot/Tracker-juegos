@@ -864,7 +864,7 @@ function rebuildStatsSheet(ss, matchSh) {
 
 function getServiceWorkerSource() {
   return `// Ludoteca — Service Worker Offline v9.9 (Radar VS y Duelo Directo Total)
-const CACHE_NAME = 'ludoteca-static-v9.9-net';
+const CACHE_NAME = 'ludoteca-static-v9.9-groups';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1234,6 +1234,7 @@ const PATCH_NOTES_HISTORY = [
     items: [
       { tag: 'Nuevo', cls: 'is-new', title: 'Diagrama Radar (Slide 3) en Stats → Cara a Cara', desc: 'Nuevo gráfico de telaraña en rombo con 4 ejes interactivos (Victoria, Estrategia/Puntuación, Momento y Versatilidad/Insignias) en los colores reales de cada jugador después de Marcador y Pulso.' },
       { tag: 'Mejora', cls: 'is-fix', title: 'Ranking VS 100 % aislado a enfrentamientos directos', desc: 'Todas las tarjetas, notas, brechas, ELO EN DUELOS y Cara a Cara por Nota se calculan estrictamente con duelos directos, y Pulso → Elo muestra el saldo neto vivo por juego sin duplicar títulos.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Perfiles y grupos rápidos en Stats (desde Sincronizar)', desc: 'Activa o desactiva perfiles en Stats, guarda grupos rápidos (Casa, Amigos…) y elige entre 3 modos (Entre activos, Todos juntos o Mesas 3+) con indicador discreto en el subtítulo superior.' },
       { tag: 'Visual', cls: 'is-visual', title: 'Barra de dominio sin línea blanca en la intersección', desc: 'Eliminada la línea blanca divisoria para dejar una barra continua y limpia con unión directa entre colores.' },
     ],
   },
@@ -1903,7 +1904,7 @@ function updateNavBadge() {
   }
 }
 
-function openSyncSettingsModal() {
+function openSyncSettingsModal(opts = {}) {
   const currentUrl = syncState.apiUrl || getSavedSheetsUrl();
   const currentPin = syncState.pin || getSavedPin();
 
@@ -1991,6 +1992,8 @@ function openSyncSettingsModal() {
         ` : ''}
       </div>
 
+      <div id="sync-stats-scope-section" class="pt-3 border-t border-[#EAE3D7] dark:border-white/10 space-y-2.5"></div>
+
       <div class="pt-3 border-t border-[#EAE3D7] dark:border-white/10 space-y-2">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -2066,6 +2069,274 @@ function openSyncSettingsModal() {
   });
 
   setTimeout(() => {
+    const scopeHost = document.getElementById('sync-stats-scope-section');
+    let savingGroupOpen = false;
+    let draftGroupName = '';
+
+    const applyScopeChangeAndRefresh = () => {
+      saveStatsScopeLocal();
+      uiState.ratingChartSelectedIdx = -1;
+      uiState.vsWaveFocusId = '';
+      uiState.vsRadarAxis = '';
+      uiState.statsDonutSelectedIdx = -1;
+      updateHeaderSubtitle(uiState.activeTab);
+      if (uiState.activeTab === 'stats') ensureStatsAndRun('renderStatsTab');
+      renderScopeSection();
+    };
+
+    const renderScopeSection = () => {
+      if (!scopeHost) return;
+      const scope = getStatsScopeResolution();
+      const players = scope.knownPlayers;
+      const groups = Array.isArray(statsScope.groups) ? statsScope.groups : [];
+
+      if (players.length === 0) {
+        scopeHost.innerHTML = `
+          <div>
+            <div class="text-xs font-bold text-ink dark:text-white">Perfiles y grupos en Stats</div>
+            <div class="text-[10.5px] text-inkMuted dark:text-white/55 mt-0.5">Registra partidas para activar o desactivar perfiles y crear grupos rápidos.</div>
+          </div>
+        `;
+        return;
+      }
+
+      const modeInfoMap = {
+        active: 'Cuenta partidas donde todos los participantes estén activos (incluye 1v1).',
+        exact: 'Solo partidas donde jugaron todos los perfiles activos juntos a la vez.',
+        group3: 'Solo mesas de 3+ jugadores entre los perfiles activos (excluye 1v1).',
+      };
+
+      const groupsBarHtml = `
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" data-scope-group="all"
+            class="scope-group-chip btn-tap shrink-0 ${!scope.active ? 'is-active' : ''}">
+            <span>Todos</span>
+          </button>
+          ${groups.map((g) => {
+            const isSel = Boolean(scope.activeGroup && scope.activeGroup.id === g.id);
+            const modeTag = g.mode === 'exact' ? ' · juntos' : (g.mode === 'group3' ? ' · 3+' : '');
+            return `
+              <span class="scope-group-wrap shrink-0 ${isSel ? 'is-active' : ''}">
+                <button type="button" data-scope-group="${esc(g.id)}" class="scope-group-chip btn-tap ${isSel ? 'is-active' : ''}">
+                  <span>${esc(g.name)}</span>
+                  <span class="opacity-65 font-mono-num text-[9.5px]">${g.enabledKeys.length}${modeTag}</span>
+                </button>
+                <button type="button" data-scope-del-group="${esc(g.id)}" class="scope-group-del btn-tap" title="Eliminar grupo ${esc(g.name)}" aria-label="Eliminar grupo">
+                  <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+              </span>
+            `;
+          }).join('')}
+          ${!savingGroupOpen ? `
+            <button type="button" data-scope-new-group="1"
+              class="scope-group-chip is-add btn-tap shrink-0" title="Guardar la selección y el modo actual como grupo rápido">
+              <span>+ Guardar grupo</span>
+            </button>
+          ` : ''}
+        </div>
+      `;
+
+      const saveFormHtml = savingGroupOpen ? `
+        <div class="scope-save-box">
+          <input id="input-scope-group-name" type="text" maxlength="24" value="${esc(draftGroupName)}"
+            placeholder="Ej. Casa, Amigos, Pareja..."
+            class="scope-save-input" />
+          <button type="button" data-scope-save-group="1" class="btn-tap px-2.5 py-1.5 rounded-lg bg-pine dark:bg-emeraldBrand text-white text-[11px] font-bold shrink-0">Guardar</button>
+          <button type="button" data-scope-cancel-group="1" class="btn-tap px-2 py-1.5 rounded-lg text-[11px] font-bold text-inkMuted dark:text-white/60 shrink-0">✕</button>
+        </div>
+      ` : '';
+
+      scopeHost.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-ink dark:text-white">Perfiles y grupos en Stats</div>
+            <div class="text-[10.5px] text-inkMuted dark:text-white/55">Filtra estadísticas sin tocar tu Historial</div>
+          </div>
+          <span class="scope-count-pill font-mono-num shrink-0 ${scope.active ? 'is-filtered' : ''}">
+            ${scope.filteredMatches.length}/${scope.totalMatches}p
+          </span>
+        </div>
+
+        ${groupsBarHtml}
+        ${saveFormHtml}
+
+        <div class="scope-mode-bar" role="group" aria-label="Modo de filtrado de partidas">
+          ${[
+            { id: 'active', label: 'Entre activos' },
+            { id: 'exact',  label: 'Todos juntos' },
+            { id: 'group3', label: 'Mesas 3+' },
+          ].map((m) => `
+            <button type="button" data-scope-mode="${m.id}"
+              class="scope-mode-btn btn-tap ${scope.mode === m.id ? 'is-active' : ''}">
+              ${m.label}
+            </button>
+          `).join('')}
+        </div>
+        <div class="text-[10px] text-inkMuted dark:text-white/55 leading-snug px-0.5">${modeInfoMap[scope.mode]}</div>
+
+        <div class="scope-player-grid">
+          ${players.map((pl) => {
+            const isOn = scope.enabledKeysSet.has(pl.key);
+            return `
+              <button type="button" data-scope-toggle="${esc(pl.key)}"
+                class="scope-player-btn btn-tap ${isOn ? 'is-on' : 'is-off'}">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${renderPlayerAvatarHtml(pl.name, `w-6 h-6 text-[9px] shrink-0 ${isOn ? '' : 'opacity-45'}`)}
+                  <div class="min-w-0 text-left leading-tight">
+                    <div class="text-[11.5px] font-bold truncate ${isOn ? 'text-ink dark:text-white' : 'text-inkMuted dark:text-white/45'}">${esc(pl.name)}</div>
+                    <div class="font-mono-num text-[9.5px] text-inkMuted dark:text-white/45">${pl.plays}p</div>
+                  </div>
+                </div>
+                <span class="scope-switch ${isOn ? 'is-on' : ''}" aria-hidden="true"><span></span></span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      if (savingGroupOpen) {
+        const inp = document.getElementById('input-scope-group-name');
+        if (inp) {
+          inp.focus();
+          inp.oninput = (ev) => { draftGroupName = ev.target.value; };
+          inp.onkeydown = (ev) => {
+            if (ev.key === 'Enter') {
+              ev.preventDefault();
+              scopeHost.querySelector('[data-scope-save-group]')?.click();
+            }
+          };
+        }
+      }
+    };
+
+    if (scopeHost) {
+      scopeHost.addEventListener('click', (e) => {
+        const togBtn = e.target.closest('[data-scope-toggle]');
+        if (togBtn) {
+          const k = normName(togBtn.dataset.scopeToggle);
+          const curScope = getStatsScopeResolution();
+          const nextDisabled = new Set(curScope.disabledKeysSet);
+          if (curScope.enabledKeysSet.has(k)) {
+            if (curScope.enabledKnownCount <= 1) {
+              showToast('Deja al menos 1 perfil activo', 'neutral');
+              return;
+            }
+            nextDisabled.add(k);
+          } else {
+            nextDisabled.delete(k);
+          }
+          statsScope.mode = curScope.mode;
+          statsScope.disabledKeys = Array.from(nextDisabled);
+          statsScope.activeGroupId = '';
+          try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+          applyScopeChangeAndRefresh();
+          return;
+        }
+
+        const modeBtn = e.target.closest('[data-scope-mode]');
+        if (modeBtn) {
+          const nextMode = modeBtn.dataset.scopeMode;
+          const curScope = getStatsScopeResolution();
+          statsScope.mode = (nextMode === 'exact' || nextMode === 'group3') ? nextMode : 'active';
+          statsScope.disabledKeys = Array.from(curScope.disabledKeysSet);
+          statsScope.activeGroupId = '';
+          try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+          applyScopeChangeAndRefresh();
+          return;
+        }
+
+        const delGrpBtn = e.target.closest('[data-scope-del-group]');
+        if (delGrpBtn) {
+          const gid = delGrpBtn.dataset.scopeDelGroup;
+          statsScope.groups = (statsScope.groups || []).filter((g) => g.id !== gid);
+          if (statsScope.activeGroupId === gid) {
+            statsScope.activeGroupId = '';
+          }
+          try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+          applyScopeChangeAndRefresh();
+          showToast('Grupo eliminado', 'neutral');
+          return;
+        }
+
+        const grpBtn = e.target.closest('[data-scope-group]');
+        if (grpBtn) {
+          const val = grpBtn.dataset.scopeGroup;
+          if (val === 'all') {
+            resetStatsScopeToAll();
+            savingGroupOpen = false;
+            try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+            applyScopeChangeAndRefresh();
+            return;
+          }
+          const grp = (statsScope.groups || []).find((g) => g.id === val);
+          if (grp) {
+            const known = getAllKnownStatsPlayers();
+            const enSet = new Set(grp.enabledKeys.map(normName));
+            statsScope.activeGroupId = grp.id;
+            statsScope.mode = grp.mode || 'active';
+            statsScope.disabledKeys = known.filter((p) => !enSet.has(p.key)).map((p) => p.key);
+            savingGroupOpen = false;
+            try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+            applyScopeChangeAndRefresh();
+          }
+          return;
+        }
+
+        if (e.target.closest('[data-scope-new-group]')) {
+          savingGroupOpen = true;
+          draftGroupName = '';
+          renderScopeSection();
+          return;
+        }
+
+        if (e.target.closest('[data-scope-cancel-group]')) {
+          savingGroupOpen = false;
+          draftGroupName = '';
+          renderScopeSection();
+          return;
+        }
+
+        if (e.target.closest('[data-scope-save-group]')) {
+          const cleanName = String(draftGroupName || '').trim().slice(0, 24);
+          if (!cleanName) {
+            showToast('Escribe un nombre para el grupo (ej. Casa, Amigos)', 'neutral');
+            return;
+          }
+          const curScope = getStatsScopeResolution();
+          const enabledList = curScope.knownPlayers.filter((p) => curScope.enabledKeysSet.has(p.key)).map((p) => p.key);
+          if (enabledList.length === 0) {
+            showToast('Activa al menos 1 perfil antes de guardar el grupo', 'neutral');
+            return;
+          }
+          const newId = `grp_${Date.now().toString(36)}`;
+          if (!Array.isArray(statsScope.groups)) statsScope.groups = [];
+          statsScope.groups.push({
+            id: newId,
+            name: cleanName,
+            mode: curScope.mode,
+            enabledKeys: enabledList,
+          });
+          statsScope.activeGroupId = newId;
+          savingGroupOpen = false;
+          draftGroupName = '';
+          try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {}
+          applyScopeChangeAndRefresh();
+          showToast(`Grupo «${cleanName}» guardado`, 'success');
+          return;
+        }
+      });
+
+      renderScopeSection();
+
+      if (opts && opts.focusSection === 'stats-scope') {
+        setTimeout(() => {
+          scopeHost.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          scopeHost.classList.add('scope-section-flash');
+          setTimeout(() => scopeHost.classList.remove('scope-section-flash'), 1200);
+        }, 60);
+      }
+    }
+
     const testUrlBtn = document.getElementById('btn-test-sheets-url');
     if (testUrlBtn) {
       testUrlBtn.addEventListener('click', () => {
@@ -2124,7 +2395,7 @@ function openSyncSettingsModal() {
     const expBtn = document.getElementById('btn-export-json');
     if (expBtn) {
       expBtn.addEventListener('click', () => {
-        const payload = { exportedAt: new Date().toISOString(), games, deletedGameIds, playerProfiles, matchHistory };
+        const payload = { exportedAt: new Date().toISOString(), games, deletedGameIds, playerProfiles, statsScope, matchHistory };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -2153,6 +2424,15 @@ function openSyncSettingsModal() {
             if (parsed.playerProfiles && typeof parsed.playerProfiles === 'object' && !Array.isArray(parsed.playerProfiles)) {
               playerProfiles = parsed.playerProfiles;
               savePlayerProfilesLocal();
+            }
+            if (parsed.statsScope && typeof parsed.statsScope === 'object' && !Array.isArray(parsed.statsScope)) {
+              statsScope = {
+                mode: (parsed.statsScope.mode === 'exact' || parsed.statsScope.mode === 'group3') ? parsed.statsScope.mode : 'active',
+                disabledKeys: Array.isArray(parsed.statsScope.disabledKeys) ? parsed.statsScope.disabledKeys : [],
+                activeGroupId: String(parsed.statsScope.activeGroupId || ''),
+                groups: Array.isArray(parsed.statsScope.groups) ? parsed.statsScope.groups : [],
+              };
+              saveStatsScopeLocal();
             }
             if (Array.isArray(parsed.matchHistory)) {
               matchHistory = parsed.matchHistory;

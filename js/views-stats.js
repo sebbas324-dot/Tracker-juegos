@@ -7,7 +7,7 @@ const PLAYER_CHART_PALETTE = [
 
 function computeFrequentVsRivalries(allPlayers) {
   const pairs = {};
-  (matchHistory || []).forEach((m) => {
+  (getStatsBaseMatches() || []).forEach((m) => {
     const isCoop = getMatchScoringType(m) === 'coop';
     const raw = (m.players || [])
       .map((p) => ({ name: String(p.name || '').trim(), key: normName(p.name) }))
@@ -49,7 +49,7 @@ function getSharedPairStats(keyA, keyB) {
   const kB = normName(keyB);
   if (!kA || !kB || kA === kB) return { shared: 0, compDuels: 0, winsA: 0, winsB: 0, ties: 0 };
   let shared = 0, compDuels = 0, winsA = 0, winsB = 0, ties = 0;
-  (matchHistory || []).forEach((m) => {
+  (getStatsBaseMatches() || []).forEach((m) => {
     const keys = new Set((m.players || []).map((p) => normName(p.name)));
     if (!keys.has(kA) || !keys.has(kB)) return;
     shared += 1;
@@ -67,7 +67,7 @@ function getSharedPairStats(keyA, keyB) {
 }
 
 function openStatsPlayerFilterModal() {
-  const allPlayers = getAllPlayersWithCounts();
+  const allPlayers = getStatsPlayersWithCounts();
   if (allPlayers.length < 2) {
     showToast('Necesitas al menos 2 jugadores registrados para comparar Cara a Cara', 'neutral');
     return;
@@ -906,9 +906,10 @@ function updateStatsDustyPartial() {
 }
 
 function getStatsHeroDeck(gameFilterId = 'all') {
+  const baseMatches = getStatsBaseMatches();
   const poolMatches = gameFilterId && gameFilterId !== 'all'
-    ? matchHistory.filter((m) => m.gameId === gameFilterId)
-    : matchHistory;
+    ? baseMatches.filter((m) => m.gameId === gameFilterId)
+    : baseMatches;
 
   const counts = new Map();
   poolMatches.forEach((m) => {
@@ -3835,6 +3836,7 @@ function selectPointsMatchCol(matchIdx, scope = 'unified') {
 function renderStatsTab() {
   const container = document.getElementById('view-stats');
   destroyActiveCharts();
+  updateHeaderSubtitle('stats');
 
   if (matchHistory.length === 0) {
     container.innerHTML = `
@@ -3847,6 +3849,38 @@ function renderStatsTab() {
           En cuanto registres tus primeras partidas se desbloquearán gráficas interactivas, el ranking y las medallas de oro globales y por juego.
         </p>
         <button type="button" data-nav="log" class="btn-tap mt-5 px-5 py-2.5 rounded-xl bg-pine dark:bg-emeraldBrand text-white text-xs font-bold">Registrar partida</button>
+      </div>
+    `;
+    return;
+  }
+
+  const statsBaseMatches = getStatsBaseMatches();
+  if (statsBaseMatches.length === 0) {
+    const scopeInfo = getStatsScopeResolution();
+    const modeDesc = scopeInfo.mode === 'exact'
+      ? 'Todos juntos en la misma mesa'
+      : scopeInfo.mode === 'group3'
+        ? 'Solo mesas de 3 o más jugadores activos'
+        : 'Partidas entre los perfiles habilitados';
+    container.innerHTML = `
+      <div class="card-pro rounded-[26px] p-8 text-center anim-in space-y-3">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-500/14 text-amber-600 dark:text-amber-300 flex items-center justify-center">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div>
+          <h3 class="font-display text-base font-extrabold text-ink dark:text-white">Sin partidas con el filtro «${esc(scopeInfo.label)}»</h3>
+          <p class="text-xs text-inkMuted dark:text-white/60 mt-1 max-w-xs mx-auto leading-relaxed">
+            ${esc(modeDesc)}. Tus ${scopeInfo.totalMatches} partidas siguen intactas en el Historial.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <button type="button" data-action="open-stats-scope-settings" class="btn-tap px-4 py-2 rounded-xl bg-pine dark:bg-emeraldBrand text-white text-xs font-bold">
+            Ajustar perfiles
+          </button>
+          <button type="button" data-action="reset-stats-scope" class="btn-tap px-4 py-2 rounded-xl bg-black/[0.05] dark:bg-white/10 text-ink dark:text-white text-xs font-bold">
+            Ver todos
+          </button>
+        </div>
       </div>
     `;
     return;
@@ -3934,10 +3968,10 @@ function renderStatsTab() {
     `;
   })();
 
-  // Rating global o por juego seleccionado (siempre con todos los rivales de esas partidas para Elo exacto)
+  // Rating global o por juego seleccionado dentro del ámbito de perfiles activo en Stats
   const ratingScopeMatches = uiState.statsFilterGame === 'all'
-    ? matchHistory
-    : matchHistory.filter((m) => m.gameId === uiState.statsFilterGame);
+    ? statsBaseMatches
+    : statsBaseMatches.filter((m) => m.gameId === uiState.statsFilterGame);
   const ratingData = computeRatingSystem(ratingScopeMatches);
 
   const subTabAnimCls = uiState.statsSubTabDir === 'right'

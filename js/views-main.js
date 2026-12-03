@@ -196,13 +196,7 @@ function switchTab(tabName, { resetScroll = false } = {}) {
     btn.setAttribute('aria-current', active ? 'page' : 'false');
   });
 
-  const subMap = {
-    log: 'Registrar nueva partida',
-    history: `${matchHistory.length} ${matchHistory.length === 1 ? 'partida registrada' : 'partidas registradas'}`,
-    stats: 'Estadísticas y récords',
-    shelf: `${games.length} juegos en colección`,
-  };
-  document.getElementById('header-subtitle').textContent = subMap[tabName] || 'Diario de Partidas';
+  updateHeaderSubtitle(tabName);
 
   if (tabName === 'log') syncDraftDateToToday();
   if (tabName === 'shelf') {
@@ -978,6 +972,18 @@ function bindGlobalEvents() {
       }
       case 'open-seasons-palmares': {
         openSeasonsPalmaresModal(uiState.statsFilterGame);
+        break;
+      }
+      case 'open-stats-scope-settings': {
+        openSyncSettingsModal({ focusSection: 'stats-scope' });
+        break;
+      }
+      case 'reset-stats-scope': {
+        resetStatsScopeToAll();
+        uiState.ratingChartSelectedIdx = -1;
+        updateHeaderSubtitle(uiState.activeTab);
+        if (uiState.activeTab === 'stats') ensureStatsAndRun('renderStatsTab');
+        showToast('Mostrando todos los perfiles en Stats', 'neutral');
         break;
       }
       case 'toggle-reset-preview': {

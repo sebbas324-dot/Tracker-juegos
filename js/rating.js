@@ -872,9 +872,10 @@ function openRatingInfoModal() {
 }
 
 function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeasonId = 'all') {
+  const basePool = uiState.activeTab === 'stats' ? getStatsBaseMatches() : matchHistory;
   const sourceMatches = filterGameId && filterGameId !== 'all'
-    ? matchHistory.filter((m) => m.gameId === filterGameId)
-    : matchHistory;
+    ? basePool.filter((m) => m.gameId === filterGameId)
+    : basePool;
   const seasonsEng = computeSeasonsEngine(sourceMatches);
   const activeSeasonObj = filterSeasonId && filterSeasonId !== 'all' ? (seasonsEng.byId[filterSeasonId] || null) : null;
   const ratingData = activeSeasonObj
@@ -1271,9 +1272,10 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeas
 }
 
 function openSeasonsPalmaresModal(filterGameId = 'all') {
+  const basePool = uiState.activeTab === 'stats' ? getStatsBaseMatches() : matchHistory;
   const sourceMatches = filterGameId && filterGameId !== 'all'
-    ? matchHistory.filter((m) => m.gameId === filterGameId)
-    : matchHistory;
+    ? basePool.filter((m) => m.gameId === filterGameId)
+    : basePool;
   const gameScopeObj = filterGameId && filterGameId !== 'all' ? getGameById(filterGameId) : null;
   const eng = computeSeasonsEngine(sourceMatches);
   const curSeason = eng.byId[eng.currentSeasonId] || null;
@@ -2206,7 +2208,8 @@ function evaluateHeadToHeadMatch(match, keyA, keyB) {
 }
 
 function resolveStatsPlayerContext() {
-  const allPlayers = getAllPlayersWithCounts();
+  const baseMatches = getStatsBaseMatches();
+  const allPlayers = getStatsPlayersWithCounts();
   const validKeys = new Set(allPlayers.map((p) => p.key));
 
   if (uiState.statsPlayerMode === 'single') {
@@ -2234,14 +2237,14 @@ function resolveStatsPlayerContext() {
   const keyB = normName(playerB);
 
   let allowedKeys = null;
-  let scopedMatches = matchHistory;
+  let scopedMatches = baseMatches;
 
   if (mode === 'single' && keyA) {
     allowedKeys = new Set([keyA]);
-    scopedMatches = matchHistory.filter((m) => (m.players || []).some((p) => normName(p.name) === keyA));
+    scopedMatches = baseMatches.filter((m) => (m.players || []).some((p) => normName(p.name) === keyA));
   } else if (mode === 'vs' && keyA && keyB) {
     allowedKeys = new Set([keyA, keyB]);
-    scopedMatches = matchHistory.filter((m) => {
+    scopedMatches = baseMatches.filter((m) => {
       const keys = new Set((m.players || []).map((p) => normName(p.name)));
       return keys.has(keyA) && keys.has(keyB);
     });

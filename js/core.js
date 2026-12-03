@@ -26,6 +26,7 @@ const KEYS = {
   CATALOG_META: 'ludoteca_catalog_meta_v1',
   SHELF_PROFILE: 'ludoteca_shelf_profile_v1',
   ACTIVE_VELADA: 'ludoteca_active_velada_v1',
+  STATS_SCOPE: 'ludoteca_stats_scope_v1',
 };
 
 // =========================================================================
@@ -667,6 +668,7 @@ let frequentPlayers = [];
 let playerProfiles = {}; // { [nameLower]: { name, color, initials } }
 let pendingDeletes = [];
 let activeVelada = null; // { id, name, startedAtMs }
+let statsScope = { mode: 'active', disabledKeys: [], activeGroupId: '', groups: [] };
 
 const PLAYER_AVATAR_COLORS = [
   '#227554', '#D48A17', '#2563EB', '#D04E36', '#7C3AED',
@@ -2073,6 +2075,33 @@ function loadLocalData() {
   }
 
   try {
+    const rawScope = localStorage.getItem(KEYS.STATS_SCOPE);
+    const parsedScope = rawScope ? JSON.parse(rawScope) : null;
+    if (parsedScope && typeof parsedScope === 'object' && !Array.isArray(parsedScope)) {
+      const m = parsedScope.mode;
+      statsScope = {
+        mode: (m === 'exact' || m === 'group3') ? m : 'active',
+        disabledKeys: Array.isArray(parsedScope.disabledKeys)
+          ? [...new Set(parsedScope.disabledKeys.map((k) => String(k || '').trim().toLowerCase()).filter(Boolean))]
+          : [],
+        activeGroupId: String(parsedScope.activeGroupId || ''),
+        groups: Array.isArray(parsedScope.groups)
+          ? parsedScope.groups
+              .filter((g) => g && g.id && String(g.name || '').trim() && Array.isArray(g.enabledKeys))
+              .map((g) => ({
+                id: String(g.id),
+                name: String(g.name).trim().slice(0, 24),
+                mode: (g.mode === 'exact' || g.mode === 'group3') ? g.mode : 'active',
+                enabledKeys: [...new Set(g.enabledKeys.map((k) => String(k || '').trim().toLowerCase()).filter(Boolean))],
+              }))
+          : [],
+      };
+    }
+  } catch (e) {
+    statsScope = { mode: 'active', disabledKeys: [], activeGroupId: '', groups: [] };
+  }
+
+  try {
     const rawDraft = localStorage.getItem(KEYS.DRAFT);
     if (rawDraft) {
       const d = JSON.parse(rawDraft);
@@ -3147,4 +3176,181 @@ function getAllPlayersWithCounts() {
     });
     return Array.from(map.values()).sort((a, b) => (b.plays - a.plays) || (b.wins - a.wins) || a.name.localeCompare(b.name));
   });
+}
+
+// =========================================================================
+// FILTRO DE PERFILES Y GRUPOS RÁPIDOS PARA STATS (NO AFECTA AL HISTORIAL)
+// =========================================================================
+function saveStatsScopeLocal() {
+  try { localStorage.setItem(KEYS.STATS_SCOPE, JSON.stringify(statsScope)); } catch (e) {}
+  invalidateDataCaches();
+}
+
+function getAllKnownStatsPlayers() {
+  return memoizedCompute(`knownStatsPlayers:${dataVersion}`, () => {
+    const map = new Map();
+    (matchHistory || []).forEach((m) => {
+      (m.players || []).forEach((p) => {
+        const clean = String(p.name || '').trim();
+        const key = normName(clean);
+        if (!key) return;
+        if (!map.has(key)) map.set(key, { key, name: clean, plays: 0, wins: 0 });
+        const st = map.get(key);
+        st.name = clean;
+        st.plays += 1;
+        if (p.winner) st.wins += 1;
+      });
+    });
+    Object.values(playerProfiles || {}).forEach((prof) => {
+      const clean = String(prof?.name || '').trim();
+      const key = normName(clean);
+      if (key && !map.has(key)) {
+        map.set(key, { key, name: clean, plays: 0, wins: 0 });
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => (b.plays - a.plays) || (b.wins - a.wins) || a.name.localeCompare(b.name, 'es'));
+  });
+}
+
+function getStatsScopeResolution() {
+  return memoizedCompute(`statsScopeRes:${dataVersion}`, () => {
+    const knownPlayers = getAllKnownStatsPlayers();
+    const groups = Array.isArray(statsScope?.groups) ? statsScope.groups : [];
+    const activeGroup = statsScope?.activeGroupId
+      ? (groups.find((g) => g.id === statsScope.activeGroupId) || null)
+      : null;
+
+    let mode = (statsScope?.mode === 'exact' || statsScope?.mode === 'group3') ? statsScope.mode : 'active';
+    const enabledKeysSet = new Set();
+
+    if (activeGroup) {
+      mode = (activeGroup.mode === 'exact' || activeGroup.mode === 'group3') ? activeGroup.mode : 'active';
+      (activeGroup.enabledKeys || []).forEach((k) => {
+        const nk = normName(k);
+        if (nk) enabledKeysSet.add(nk);
+      });
+    } else {
+      const disSet = new Set((statsScope?.disabledKeys || []).map((k) => normName(k)).filter(Boolean));
+      knownPlayers.forEach((p) => {
+        if (!disSet.has(p.key)) enabledKeysSet.add(p.key);
+      });
+    }
+
+    const disabledKeysSet = new Set();
+    knownPlayers.forEach((p) => {
+      if (!enabledKeysSet.has(p.key)) disabledKeysSet.add(p.key);
+    });
+
+    const hasDisabled = disabledKeysSet.size > 0;
+    const active = Boolean(activeGroup) || mode !== 'active' || hasDisabled;
+    const totalMatches = (matchHistory || []).length;
+
+    let filteredMatches = matchHistory || [];
+    if (active) {
+      filteredMatches = (matchHistory || []).filter((m) => {
+        const pKeys = [...new Set((m.players || []).map((p) => normName(p.name)).filter(Boolean))];
+        if (pKeys.length === 0) return false;
+        if (!pKeys.every((k) => enabledKeysSet.has(k))) return false;
+        if (mode === 'exact') {
+          return enabledKeysSet.size > 0 && pKeys.length === enabledKeysSet.size;
+        }
+        if (mode === 'group3') {
+          return pKeys.length >= 3;
+        }
+        return true;
+      });
+    }
+
+    const enabledKnownCount = knownPlayers.filter((p) => enabledKeysSet.has(p.key)).length;
+    let label = '';
+    if (activeGroup) {
+      label = activeGroup.name;
+    } else if (!hasDisabled && mode === 'group3') {
+      label = 'Mesas 3+';
+    } else if (!hasDisabled && mode === 'exact') {
+      label = 'Todos juntos';
+    } else {
+      const baseLbl = `${enabledKnownCount} ${enabledKnownCount === 1 ? 'perfil' : 'perfiles'}`;
+      label = mode === 'group3' ? `${baseLbl} · 3+` : (mode === 'exact' ? `${baseLbl} · juntos` : baseLbl);
+    }
+
+    return {
+      active,
+      mode,
+      activeGroup,
+      enabledKeysSet,
+      disabledKeysSet,
+      enabledKnownCount,
+      knownPlayers,
+      totalMatches,
+      filteredMatches,
+      label,
+    };
+  });
+}
+
+function getStatsBaseMatches() {
+  return getStatsScopeResolution().filteredMatches;
+}
+
+function isStatsScopeActive() {
+  return getStatsScopeResolution().active;
+}
+
+function getStatsPlayersWithCounts() {
+  return memoizedCompute(`statsPlayersCount:${dataVersion}`, () => {
+    const base = getStatsBaseMatches();
+    const map = new Map();
+    base.forEach((m) => {
+      (m.players || []).forEach((p) => {
+        const clean = String(p.name || '').trim();
+        const key = normName(clean);
+        if (!key) return;
+        if (!map.has(key)) map.set(key, { key, name: clean, plays: 0, wins: 0 });
+        const entry = map.get(key);
+        entry.name = clean;
+        entry.plays += 1;
+        if (p.winner) entry.wins += 1;
+      });
+    });
+    return Array.from(map.values()).sort((a, b) => (b.plays - a.plays) || (b.wins - a.wins) || a.name.localeCompare(b.name, 'es'));
+  });
+}
+
+function resetStatsScopeToAll() {
+  statsScope.mode = 'active';
+  statsScope.disabledKeys = [];
+  statsScope.activeGroupId = '';
+  saveStatsScopeLocal();
+}
+
+function updateHeaderSubtitle(tabName = uiState.activeTab) {
+  const el = document.getElementById('header-subtitle');
+  if (!el) return;
+  const tab = tabName || uiState.activeTab || 'log';
+
+  if (tab === 'stats' && isStatsScopeActive()) {
+    const scope = getStatsScopeResolution();
+    el.innerHTML = `
+      <span class="header-scope-row">
+        <button type="button" data-action="open-stats-scope-settings" class="header-scope-trigger btn-tap" title="Ajustar perfiles y grupos en Sincronizar">
+          <span class="header-scope-dot"></span>
+          <span class="truncate">${esc(scope.label)}</span>
+          <span class="header-scope-count font-mono-num">${scope.filteredMatches.length}/${scope.totalMatches}p</span>
+        </button>
+        <button type="button" data-action="reset-stats-scope" class="header-scope-clear btn-tap" title="Volver a ver todos los perfiles" aria-label="Quitar filtro de perfiles">
+          <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </span>
+    `;
+    return;
+  }
+
+  const subMap = {
+    log: 'Registrar nueva partida',
+    history: `${matchHistory.length} ${matchHistory.length === 1 ? 'partida registrada' : 'partidas registradas'}`,
+    stats: 'Estadísticas y récords',
+    shelf: `${games.length} juegos en colección`,
+  };
+  el.textContent = subMap[tab] || 'Diario de Partidas';
 }
