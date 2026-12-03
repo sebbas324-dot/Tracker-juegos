@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v9.9 (Radar VS y Duelo Directo Total)
-const CACHE_NAME = 'ludoteca-static-v9.9-clean';
+  return `// Ludoteca — Service Worker Offline v10 (Edición X Definitiva)
+const CACHE_NAME = 'ludoteca-static-v10';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1228,6 +1228,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v10',
+    date: 'Dic 2026',
+    headline: 'Edición X definitiva: hoja de Registrar simétrica, Pandemic, Sky Team y grupos en Stats',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Hoja de Registrar rediseñada con simetría exacta', desc: 'Divisiones limpias de borde a borde sin cortes en la barra gris inferior y etiquetas de opciones sobre las pastillas para aprovechar el 100 % del ancho en todos los juegos sin saltos de línea ni parpadeos.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Pandemic (tapabocas), Sky Team y filtro por tipo en Historial', desc: 'Añadidos al catálogo base con iconos dedicados, reglas rápidas verificadas y selector de Puntos, Corona y Cooperativo en Historial → Juegos.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Perfiles y grupos rápidos en Stats + emblema X', desc: 'Activa o desactiva perfiles en Stats desde Sincronizar con 3 modos (Entre activos, Todos juntos, Mesas 3+), grupos guardables y distintivo minimalista X en el header.' },
+    ],
+  },
   {
     version: 'v9.9',
     date: 'Dic 2026',
@@ -1791,14 +1801,15 @@ function renderAppVersionBadge() {
   h1.innerHTML = buildBrandWordmarkSvg();
 
   const cleanNum = String(APP_VERSION || '').replace(/^v/i, '');
+  const isEditionX = cleanNum === '10' || cleanNum === '10.0';
   const tag = document.createElement('button');
   tag.type = 'button';
   tag.id = 'app-version-tag';
   tag.dataset.action = 'open-patch-notes';
   tag.title = `Ver notas de la versión ${APP_VERSION}`;
   tag.setAttribute('aria-label', `Ver notas de la versión ${APP_VERSION}`);
-  tag.className = 'header-version-glass btn-tap';
-  tag.textContent = cleanNum;
+  tag.className = `header-version-glass btn-tap${isEditionX ? ' is-edition-x' : ''}`;
+  tag.textContent = isEditionX ? 'X' : cleanNum;
   titleRow.appendChild(tag);
 
   if (subEl) {

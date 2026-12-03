@@ -217,18 +217,20 @@ function renderPlayModeInlineHtml(game) {
   return `
     <div class="log-extra-row">
       <span class="log-extra-label">${esc(game.playModeLabel || 'Modo')}</span>
-      <div class="log-extra-pills">
-        ${game.playModes.map((pm) => {
-          const active = activeMode === pm;
-          const optCol = (game.extraType === 'sky_team' && skyColors[pm]) ? skyColors[pm] : game.color;
-          return `
-            <button type="button" data-action="set-play-mode" data-val="${esc(pm)}"
-              class="btn-tap log-opt-pill ${active ? 'is-active' : ''}"
-              style="${active ? `--opt-col:${optCol};` : ''}">
-              ${esc(pm)}
-            </button>
-          `;
-        }).join('')}
+      <div class="log-extra-controls">
+        <div class="log-extra-pills">
+          ${game.playModes.map((pm) => {
+            const active = activeMode === pm;
+            const optCol = (game.extraType === 'sky_team' && skyColors[pm]) ? skyColors[pm] : game.color;
+            return `
+              <button type="button" data-action="set-play-mode" data-val="${esc(pm)}"
+                class="btn-tap log-opt-pill ${active ? 'is-active' : ''}"
+                style="${active ? `--opt-col:${optCol};` : ''}">
+                ${esc(pm)}
+              </button>
+            `;
+          }).join('')}
+        </div>
       </div>
     </div>
   `;
@@ -247,35 +249,37 @@ function renderWinModeInlineHtml(game) {
   const heading = rawHeading.trim() || 'Victoria';
 
   return `
-    <div class="log-extra-row is-wrap">
+    <div class="log-extra-row">
       <span class="log-extra-label">${esc(heading)}</span>
-      <div class="log-extra-pills">
-        ${game.winModes.map((opt) => {
-          const active = activeWm === opt;
-          return `
-            <button type="button" data-action="set-win-mode" data-val="${esc(opt)}"
-              class="btn-tap log-opt-pill ${active ? 'is-active' : ''}"
-              style="${active ? `--opt-col:${game.color};` : ''}">
-              ${esc(opt)}
+      <div class="log-extra-controls">
+        <div class="log-extra-pills">
+          ${game.winModes.map((opt) => {
+            const active = activeWm === opt;
+            return `
+              <button type="button" data-action="set-win-mode" data-val="${esc(opt)}"
+                class="btn-tap log-opt-pill ${active ? 'is-active' : ''}"
+                style="${active ? `--opt-col:${game.color};` : ''}">
+                ${esc(opt)}
+              </button>
+            `;
+          }).join('')}
+          ${game.allowCustomWinMode ? `
+            <button type="button" data-action="set-win-mode" data-val="__custom__"
+              class="btn-tap log-opt-pill is-dashed ${isCustom ? 'is-active' : ''}"
+              style="${isCustom ? `--opt-col:${game.color};` : ''}">
+              + Otra
             </button>
-          `;
-        }).join('')}
-        ${game.allowCustomWinMode ? `
-          <button type="button" data-action="set-win-mode" data-val="__custom__"
-            class="btn-tap log-opt-pill is-dashed ${isCustom ? 'is-active' : ''}"
-            style="${isCustom ? `--opt-col:${game.color};` : ''}">
-            + Otra
-          </button>
-        ` : ''}
+          ` : ''}
+        </div>
       </div>
+      ${isCustom ? `
+        <div class="pt-1">
+          <input id="draft-custom-win-mode" type="text" maxlength="36" value="${esc(draft.customWinMode || '')}"
+            placeholder="Ej. 50 puntos, 6 órganos, 4 sets..."
+            class="w-full h-8 input-pro rounded-lg px-2.5 text-xs font-semibold text-ink dark:text-white outline-none" />
+        </div>
+      ` : ''}
     </div>
-    ${isCustom ? `
-      <div class="pt-1.5">
-        <input id="draft-custom-win-mode" type="text" maxlength="36" value="${esc(draft.customWinMode || '')}"
-          placeholder="Ej. 50 puntos, 6 órganos, 4 sets..."
-          class="w-full h-8 input-pro rounded-lg px-2.5 text-xs font-semibold text-ink dark:text-white outline-none" />
-      </div>
-    ` : ''}
   `;
 }
 
@@ -288,19 +292,21 @@ function renderGameExtrasHtml(game) {
     rows.push(`
       <div class="log-extra-row">
         <span class="log-extra-label">Tablero</span>
-        <div class="log-extra-pills">
-          <button type="button" data-action="set-draft-field" data-field="harmoniesSide" data-val="A"
-            class="btn-tap log-opt-pill ${draft.harmoniesSide === 'A' ? 'is-active' : ''}" style="--opt-col:#2B7A9B;">
-            Cara A · Río
-          </button>
-          <button type="button" data-action="set-draft-field" data-field="harmoniesSide" data-val="B"
-            class="btn-tap log-opt-pill ${draft.harmoniesSide === 'B' ? 'is-active' : ''}" style="--opt-col:#D9911E;">
-            Cara B · Islas
-          </button>
-          <button type="button" data-action="toggle-draft-bool" data-field="harmoniesSpirit"
-            class="btn-tap log-opt-pill ${draft.harmoniesSpirit ? 'is-active' : ''}" style="--opt-col:#6D5A99;">
-            ${draft.harmoniesSpirit ? '✓ Espíritu' : '+ Espíritu'}
-          </button>
+        <div class="log-extra-controls">
+          <div class="log-extra-pills">
+            <button type="button" data-action="set-draft-field" data-field="harmoniesSide" data-val="A"
+              class="btn-tap log-opt-pill ${draft.harmoniesSide === 'A' ? 'is-active' : ''}" style="--opt-col:#2B7A9B;">
+              Cara A · Río
+            </button>
+            <button type="button" data-action="set-draft-field" data-field="harmoniesSide" data-val="B"
+              class="btn-tap log-opt-pill ${draft.harmoniesSide === 'B' ? 'is-active' : ''}" style="--opt-col:#D9911E;">
+              Cara B · Islas
+            </button>
+            <button type="button" data-action="toggle-draft-bool" data-field="harmoniesSpirit"
+              class="btn-tap log-opt-pill ${draft.harmoniesSpirit ? 'is-active' : ''}" style="--opt-col:#6D5A99;">
+              ${draft.harmoniesSpirit ? '✓ Espíritu' : '+ Espíritu'}
+            </button>
+          </div>
         </div>
       </div>
     `);
@@ -310,19 +316,21 @@ function renderGameExtrasHtml(game) {
     const maps = ['Tharsis', 'Hellas', 'Elysium'];
     rows.push(`
       <div class="log-extra-row">
-        <span class="log-extra-label">Mapa</span>
-        <div class="log-extra-pills flex-1">
-          ${maps.map((m) => `
-            <button type="button" data-action="set-draft-field" data-field="tfmMap" data-val="${m}"
-              class="btn-tap log-opt-pill ${draft.tfmMap === m ? 'is-active' : ''}" style="--opt-col:#C84B31;">
-              ${m}
-            </button>
-          `).join('')}
-        </div>
-        <div class="inline-flex items-center gap-1 bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg p-0.5 shrink-0">
-          <button type="button" data-action="step-tfm-gen" data-delta="-1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">−</button>
-          <span class="font-mono-num px-1.5 text-[11px] font-bold">G${draft.tfmGenerations}</span>
-          <button type="button" data-action="step-tfm-gen" data-delta="1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">+</button>
+        <span class="log-extra-label">Mapa y generación</span>
+        <div class="log-extra-controls">
+          <div class="log-extra-pills">
+            ${maps.map((m) => `
+              <button type="button" data-action="set-draft-field" data-field="tfmMap" data-val="${m}"
+                class="btn-tap log-opt-pill ${draft.tfmMap === m ? 'is-active' : ''}" style="--opt-col:#C84B31;">
+                ${m}
+              </button>
+            `).join('')}
+          </div>
+          <div class="inline-flex items-center gap-1 bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg p-0.5 shrink-0">
+            <button type="button" data-action="step-tfm-gen" data-delta="-1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">−</button>
+            <span class="font-mono-num px-1.5 text-[11px] font-bold">G${draft.tfmGenerations}</span>
+            <button type="button" data-action="step-tfm-gen" data-delta="1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">+</button>
+          </div>
         </div>
       </div>
     `);
@@ -332,24 +340,26 @@ function renderGameExtrasHtml(game) {
     const showLevels = game.extraType === 'themind';
     rows.push(`
       <div class="log-extra-row">
-        <span class="log-extra-label">Resultado</span>
-        <div class="log-extra-pills flex-1">
-          <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="true"
-            class="btn-tap log-opt-pill ${draft.coopWon ? 'is-active' : ''}" style="--opt-col:#227554;">
-            ✓ Superado
-          </button>
-          <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="false"
-            class="btn-tap log-opt-pill ${!draft.coopWon ? 'is-active' : ''}" style="--opt-col:#D04E36;">
-            ✕ Derrota
-          </button>
-        </div>
-        ${showLevels ? `
-          <div class="inline-flex items-center gap-1 bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg p-0.5 shrink-0">
-            <button type="button" data-action="step-coop-level" data-delta="-1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">−</button>
-            <span class="font-mono-num px-1.5 text-[11px] font-bold">Nv.${draft.coopLevel}</span>
-            <button type="button" data-action="step-coop-level" data-delta="1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">+</button>
+        <span class="log-extra-label">${showLevels ? 'Resultado y nivel' : 'Resultado'}</span>
+        <div class="log-extra-controls">
+          <div class="log-extra-pills">
+            <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="true"
+              class="btn-tap log-opt-pill ${draft.coopWon ? 'is-active' : ''}" style="--opt-col:#227554;">
+              ✓ Superado
+            </button>
+            <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="false"
+              class="btn-tap log-opt-pill ${!draft.coopWon ? 'is-active' : ''}" style="--opt-col:#D04E36;">
+              ✕ Derrota
+            </button>
           </div>
-        ` : ''}
+          ${showLevels ? `
+            <div class="inline-flex items-center gap-1 bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg p-0.5 shrink-0">
+              <button type="button" data-action="step-coop-level" data-delta="-1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">−</button>
+              <span class="font-mono-num px-1.5 text-[11px] font-bold">Nv.${draft.coopLevel}</span>
+              <button type="button" data-action="step-coop-level" data-delta="1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">+</button>
+            </div>
+          ` : ''}
+        </div>
       </div>
     `);
   } else if (Array.isArray(game.playModes) && game.playModes.length > 0) {
@@ -361,8 +371,7 @@ function renderGameExtrasHtml(game) {
   if (winHtml) rows.push(winHtml);
 
   if (rows.length === 0) return '';
-  const isCoopExtras = getEffectiveScoringType(game) === 'coop' && Array.isArray(game.playModes) && game.playModes.length > 0;
-  return `<div class="log-extras-strip ${isCoopExtras ? 'is-coop-extras' : ''}">${rows.join('')}</div>`;
+  return `<div class="log-extras-strip">${rows.join('')}</div>`;
 }
 
 function getLastTablePlayersForGame(gameId) {
