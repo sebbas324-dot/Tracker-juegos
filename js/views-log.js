@@ -4,7 +4,18 @@
 // =========================================================================
 function syncAutoWinners() {
   const g = getGameById(draft.gameId);
-  if (getEffectiveScoringType(g) !== 'points' || draft.manualWinnerOverride) return;
+  const effScoring = getEffectiveScoringType(g);
+  if (effScoring === 'winner_only') {
+    let foundFirst = false;
+    draft.players.forEach((p) => {
+      if (p.winner) {
+        if (foundFirst) p.winner = false;
+        else foundFirst = true;
+      }
+    });
+    return;
+  }
+  if (effScoring !== 'points' || draft.manualWinnerOverride) return;
   const numeric = draft.players.map((p) => (p.score === '' || p.score === null ? null : Number(p.score)));
   const valid = numeric.filter((n) => n !== null && !isNaN(n));
   if (valid.length === 0) {
@@ -447,7 +458,13 @@ function renderLogTab() {
     lastTable.names.length !== currentNamesLower.length
     || lastTable.names.some((n) => !currentNamesLower.includes(n.toLowerCase()))
   );
-  const availableChips = frequentPlayers.filter((n) => !currentNamesLower.includes(n.toLowerCase()));
+  const availableChips = frequentPlayers.filter((n) => {
+    const k = normName(n);
+    if (!k || currentNamesLower.includes(k)) return false;
+    if (typeof isProfileHidden === 'function' && isProfileHidden(k)) return false;
+    if (typeof isProfileDeleted === 'function' && isProfileDeleted(k)) return false;
+    return true;
+  });
   const quickPlayerStripHtml = (showLastTableBtn || availableChips.length > 0) ? `
     <div class="log-quick-strip no-scrollbar">
       ${showLastTableBtn ? `
@@ -1110,12 +1127,16 @@ async function saveDraftMatch() {
       }
     });
   } else if (effScoring === 'winner_only') {
-    if (!cleanedPlayers.some((p) => p.winner)) {
+    const firstWinnerIdx = cleanedPlayers.findIndex((p) => p.winner);
+    if (firstWinnerIdx < 0) {
       showToast('Toca la corona del jugador ganador', 'neutral');
       return;
     }
+    cleanedPlayers.forEach((p, idx) => {
+      p.winner = idx === firstWinnerIdx;
+      p.rank = idx === firstWinnerIdx ? 1 : 2;
+    });
     cleanedPlayers.sort((a, b) => (b.winner ? 1 : 0) - (a.winner ? 1 : 0));
-    cleanedPlayers.forEach((p) => { p.rank = p.winner ? 1 : 2; });
   } else {
     // Cooperativo o Solitario supervivencia
     cleanedPlayers.forEach((p) => {

@@ -23,6 +23,8 @@ const KEYS = {
   TIMER: 'ludoteca_timer_v1',
   TABLE_TOOLS: 'ludoteca_table_tools_v1',
   PLAYER_PROFILES: 'ludoteca_player_profiles_v1',
+  HIDDEN_PROFILES: 'ludoteca_hidden_profiles_v1',
+  DELETED_PROFILES: 'ludoteca_deleted_profiles_v1',
   CATALOG_META: 'ludoteca_catalog_meta_v1',
   SHELF_PROFILE: 'ludoteca_shelf_profile_v1',
   ACTIVE_VELADA: 'ludoteca_active_velada_v1',
@@ -710,6 +712,8 @@ let deletedGameIds = [];
 let matchHistory = [];
 let frequentPlayers = [];
 let playerProfiles = {}; // { [nameLower]: { name, color, initials } }
+let hiddenProfileKeys = []; // claves normalizadas ocultas en Registrar y Ludoteca
+let deletedProfileKeys = []; // claves normalizadas de perfiles sin partidas eliminados
 let pendingDeletes = [];
 let activeVelada = null; // { id, name, startedAtMs }
 let statsScope = { mode: 'active', disabledKeys: [], activeGroupId: '', groups: [] };
@@ -1751,12 +1755,14 @@ function mergeSingleGameRecords(localG, remoteG, preferLocalOnTie = false) {
   return { game: merged, localWonAny };
 }
 
-function getShelfProfileCandidates() {
+function getShelfProfileCandidates({ includeHidden = false } = {}) {
   const map = new Map();
   const addCandidate = (rawName) => {
     const clean = String(rawName || '').trim();
     const key = clean.toLowerCase();
     if (!key) return;
+    if (typeof isProfileDeleted === 'function' && isProfileDeleted(key)) return;
+    if (!includeHidden && typeof isProfileHidden === 'function' && isProfileHidden(key)) return;
     if (!map.has(key)) {
       const prof = getPlayerProfile(clean);
       map.set(key, { key, name: prof.name || clean, color: prof.color, initials: prof.initials, ratedCount: 0, favCount: 0 });
@@ -2294,6 +2300,26 @@ function loadLocalData() {
   }
 
   try {
+    const rawHid = localStorage.getItem(KEYS.HIDDEN_PROFILES);
+    const parsedHid = rawHid ? JSON.parse(rawHid) : [];
+    hiddenProfileKeys = Array.isArray(parsedHid)
+      ? [...new Set(parsedHid.map((k) => String(k || '').trim().toLowerCase()).filter(Boolean))]
+      : [];
+  } catch (e) {
+    hiddenProfileKeys = [];
+  }
+
+  try {
+    const rawDelProf = localStorage.getItem(KEYS.DELETED_PROFILES);
+    const parsedDelProf = rawDelProf ? JSON.parse(rawDelProf) : [];
+    deletedProfileKeys = Array.isArray(parsedDelProf)
+      ? [...new Set(parsedDelProf.map((k) => String(k || '').trim().toLowerCase()).filter(Boolean))]
+      : [];
+  } catch (e) {
+    deletedProfileKeys = [];
+  }
+
+  try {
     const rawScope = localStorage.getItem(KEYS.STATS_SCOPE);
     const parsedScope = rawScope ? JSON.parse(rawScope) : null;
     if (parsedScope && typeof parsedScope === 'object' && !Array.isArray(parsedScope)) {
@@ -2587,6 +2613,131 @@ function savePlayerProfilesLocal(markDirty = true) {
   if (markDirty) markCatalogDirty();
 }
 
+function saveHiddenProfilesLocal() {
+  try { localStorage.setItem(KEYS.HIDDEN_PROFILES, JSON.stringify(hiddenProfileKeys)); } catch (e) {}
+  invalidateDataCaches();
+}
+
+function saveDeletedProfilesLocal() {
+  try { localStorage.setItem(KEYS.DELETED_PROFILES, JSON.stringify(deletedProfileKeys)); } catch (e) {}
+  invalidateDataCaches();
+}
+
+function isProfileHidden(nameOrKey) {
+  const k = normName(nameOrKey);
+  return Boolean(k && hiddenProfileKeys.includes(k));
+}
+
+function isProfileDeleted(nameOrKey) {
+  const k = normName(nameOrKey);
+  return Boolean(k && deletedProfileKeys.includes(k));
+}
+
+function setProfileHidden(nameOrKey, shouldHide, prettyName = '') {
+  const k = normName(nameOrKey);
+  if (!k) return false;
+  const currentlyHidden = hiddenProfileKeys.includes(k);
+  const nextHidden = Boolean(shouldHide);
+  if (currentlyHidden === nextHidden) return false;
+
+  if (nextHidden) {
+    hiddenProfileKeys.push(k);
+    saveHiddenProfilesLocal();
+    if (normName(uiState.shelfProfileKey) === k) {
+      setActiveShelfProfile(SHELF_HOME_KEY);
+    }
+    if (normName(uiState.lastPersonProfileKey) === k) {
+      const firstVis = getShelfProfileCandidates()[0];
+      if (firstVis) {
+        uiState.lastPersonProfileKey = firstVis.key;
+        try { localStorage.setItem(KEYS.SHELF_PROFILE, firstVis.key); } catch (e) {}
+      }
+    }
+  } else {
+    hiddenProfileKeys = hiddenProfileKeys.filter((x) => x !== k);
+    saveHiddenProfilesLocal();
+    const displayName = String(prettyName || playerProfiles[k]?.name || '').trim();
+    if (displayName && !frequentPlayers.some((n) => normName(n) === k)) {
+      frequentPlayers.push(displayName);
+      try { localStorage.setItem(KEYS.PLAYERS, JSON.stringify(frequentPlayers)); } catch (e) {}
+    }
+  }
+  return true;
+}
+
+function deletePlayerProfile(nameOrKey) {
+  const k = normName(nameOrKey);
+  if (!k) return { ok: false, reason: 'invalid' };
+
+  let plays = 0;
+  (matchHistory || []).forEach((m) => {
+    if ((m.players || []).some((p) => normName(p.name) === k)) plays += 1;
+  });
+  if (plays > 0) return { ok: false, reason: 'has_matches', plays };
+
+  if (playerProfiles[k]) delete playerProfiles[k];
+  frequentPlayers = frequentPlayers.filter((n) => normName(n) !== k);
+  try { localStorage.setItem(KEYS.PLAYERS, JSON.stringify(frequentPlayers)); } catch (e) {}
+
+  hiddenProfileKeys = hiddenProfileKeys.filter((x) => x !== k);
+  if (!deletedProfileKeys.includes(k)) deletedProfileKeys.push(k);
+
+  // Limpia posibles valoraciones o favoritos huérfanos de un perfil sin partidas
+  let gamesTouched = false;
+  const nowTs = Date.now();
+  games.forEach((g) => {
+    if (!g) return;
+    if (g.ratingsByPlayer && g.ratingsByPlayer[k] !== undefined) {
+      if (!g.ratingUpdatedAtByPlayer) g.ratingUpdatedAtByPlayer = {};
+      delete g.ratingsByPlayer[k];
+      g.ratingUpdatedAtByPlayer[k] = nowTs;
+      gamesTouched = true;
+    }
+    if (g.favoritesByPlayer && g.favoritesByPlayer[k]) {
+      if (!g.favoriteUpdatedAtByPlayer) g.favoriteUpdatedAtByPlayer = {};
+      delete g.favoritesByPlayer[k];
+      g.favoriteUpdatedAtByPlayer[k] = nowTs;
+      gamesTouched = true;
+    }
+  });
+  if (gamesTouched) {
+    migrateGameRatingsToProfiles(games);
+    saveGamesLocal();
+  }
+
+  // Limpia referencias en statsScope si existían
+  let scopeTouched = false;
+  if (Array.isArray(statsScope.disabledKeys) && statsScope.disabledKeys.some((x) => normName(x) === k)) {
+    statsScope.disabledKeys = statsScope.disabledKeys.filter((x) => normName(x) !== k);
+    scopeTouched = true;
+  }
+  if (Array.isArray(statsScope.groups)) {
+    statsScope.groups.forEach((grp) => {
+      if (Array.isArray(grp.enabledKeys) && grp.enabledKeys.some((x) => normName(x) === k)) {
+        grp.enabledKeys = grp.enabledKeys.filter((x) => normName(x) !== k);
+        scopeTouched = true;
+      }
+    });
+  }
+  if (scopeTouched) saveStatsScopeLocal();
+
+  if (normName(uiState.shelfProfileKey) === k) {
+    setActiveShelfProfile(SHELF_HOME_KEY);
+  }
+  if (normName(uiState.lastPersonProfileKey) === k) {
+    const firstVis = getShelfProfileCandidates()[0];
+    if (firstVis) {
+      uiState.lastPersonProfileKey = firstVis.key;
+      try { localStorage.setItem(KEYS.SHELF_PROFILE, firstVis.key); } catch (e) {}
+    }
+  }
+
+  saveHiddenProfilesLocal();
+  saveDeletedProfilesLocal();
+  savePlayerProfilesLocal();
+  return { ok: true };
+}
+
 function hashStringIndex(str, mod) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) {
@@ -2786,6 +2937,16 @@ function renameOrMergePlayer(oldName, newName) {
     oldProf.name = newClean;
   }
 
+  // Limpia flags de oculto/eliminado tras renombrar o fusionar
+  if (oldKey !== newKey && hiddenProfileKeys.includes(oldKey)) {
+    hiddenProfileKeys = hiddenProfileKeys.filter((x) => x !== oldKey);
+    saveHiddenProfilesLocal();
+  }
+  if (deletedProfileKeys.includes(newKey)) {
+    deletedProfileKeys = deletedProfileKeys.filter((x) => x !== newKey);
+    saveDeletedProfilesLocal();
+  }
+
   // Actualiza lista de frecuentes
   frequentPlayers = frequentPlayers.map((n) => (normName(n) === oldKey ? newClean : n));
   savePlayerProfilesLocal();
@@ -2798,7 +2959,7 @@ function renameOrMergePlayer(oldName, newName) {
 function openPlayerProfilesModal() {
   const collectAllPlayers = () => {
     const statsMap = new Map();
-    // Desde el historial
+    // Desde el historial (si tiene partidas siempre aparece)
     matchHistory.forEach((m) => {
       (m.players || []).forEach((p) => {
         const clean = String(p.name || '').trim();
@@ -2810,18 +2971,24 @@ function openPlayerProfilesModal() {
         if (p.winner) st.wins += 1;
       });
     });
-    // Desde perfiles guardados y frecuentes
+    // Desde perfiles guardados y frecuentes (omitiendo perfiles sin partidas ya eliminados)
     Object.values(playerProfiles).forEach((prof) => {
-      const clean = String(prof.name || '').trim();
+      const clean = String(prof?.name || '').trim();
       const key = clean.toLowerCase();
-      if (key && !statsMap.has(key)) statsMap.set(key, { key, name: clean, plays: 0, wins: 0 });
+      if (key && !isProfileDeleted(key) && !statsMap.has(key)) {
+        statsMap.set(key, { key, name: clean, plays: 0, wins: 0 });
+      }
     });
     frequentPlayers.forEach((n) => {
       const clean = String(n || '').trim();
       const key = clean.toLowerCase();
-      if (key && !statsMap.has(key)) statsMap.set(key, { key, name: clean, plays: 0, wins: 0 });
+      if (key && !isProfileDeleted(key) && !statsMap.has(key)) {
+        statsMap.set(key, { key, name: clean, plays: 0, wins: 0 });
+      }
     });
-    return Array.from(statsMap.values()).sort((a, b) => (b.plays - a.plays) || a.name.localeCompare(b.name, 'es'));
+    return Array.from(statsMap.values())
+      .map((item) => ({ ...item, hidden: isProfileHidden(item.key) }))
+      .sort((a, b) => (b.plays - a.plays) || a.name.localeCompare(b.name, 'es'));
   };
 
   let editingKey = null;
@@ -2829,28 +2996,59 @@ function openPlayerProfilesModal() {
   let tempInitials = '';
   let tempRename = '';
   let tempMergeTarget = '';
+  let confirmDeleteKey = '';
+
+  const eyeSvg = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  const eyeOffSvg = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`;
+
+  const toggleHideForKey = (key, name) => {
+    const listNow = collectAllPlayers();
+    const currentlyHidden = isProfileHidden(key);
+    if (!currentlyHidden) {
+      const visibleCount = listNow.filter((p) => !p.hidden).length;
+      if (visibleCount <= 1) {
+        showToast('Deja al menos 1 perfil visible', 'neutral');
+        return;
+      }
+    }
+    setProfileHidden(key, !currentlyHidden, name);
+    try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+    renderActiveTab();
+    renderProfilesModal();
+    showToast(
+      !currentlyHidden
+        ? `${name} oculto en Registrar y Ludoteca`
+        : `${name} visible de nuevo en Registrar y Ludoteca`,
+      'neutral'
+    );
+  };
 
   const renderProfilesModal = () => {
     const list = collectAllPlayers();
 
     if (editingKey) {
       const item = list.find((x) => x.key === editingKey);
-      if (!item) { editingKey = null; renderProfilesModal(); return; }
+      if (!item) { editingKey = null; confirmDeleteKey = ''; renderProfilesModal(); return; }
       const prof = getPlayerProfile(item.name);
       if (!tempColor) tempColor = prof.color;
       if (!tempInitials) tempInitials = prof.initials;
       if (!tempRename) tempRename = item.name;
       const otherPlayers = list.filter((x) => x.key !== editingKey);
+      const isHiddenNow = isProfileHidden(item.key);
+      const isConfirmingDel = confirmDeleteKey === item.key;
 
       const bodyHtml = `
         <div class="space-y-4">
           <!-- Cabecera del perfil editado -->
           <div class="p-4 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 flex items-center gap-3.5">
-            <span id="pp-preview-avatar" class="w-12 h-12 rounded-2xl inline-flex items-center justify-center font-display text-lg font-extrabold text-white shrink-0 shadow-sm" style="background:${tempColor};">
+            <span id="pp-preview-avatar" class="w-12 h-12 rounded-2xl inline-flex items-center justify-center font-display text-lg font-extrabold text-white shrink-0 shadow-sm ${isHiddenNow ? 'opacity-55' : ''}" style="background:${tempColor};">
               ${esc(tempInitials || computeDefaultInitials(tempRename))}
             </span>
             <div class="min-w-0 flex-1">
-              <div class="font-display text-base font-extrabold text-ink dark:text-white truncate">${esc(item.name)}</div>
+              <div class="flex items-center gap-1.5 min-w-0">
+                <div class="font-display text-base font-extrabold text-ink dark:text-white truncate">${esc(item.name)}</div>
+                ${isHiddenNow ? `<span class="px-1.5 py-0.5 rounded-md bg-black/[0.06] dark:bg-white/10 text-[9.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/60 shrink-0">Oculto</span>` : ''}
+              </div>
               <div class="text-xs text-inkMuted dark:text-white/55 tabular-nums">${item.wins}V / ${item.plays}P registradas</div>
             </div>
             <button type="button" data-pp="back" class="btn-tap px-2.5 py-1.5 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-xs font-bold text-inkMuted dark:text-white/75">
@@ -2884,6 +3082,29 @@ function openPlayerProfilesModal() {
               <input id="pp-initials-input" type="text" maxlength="2" value="${esc(tempInitials)}" placeholder="AB"
                 class="w-full h-10 text-center uppercase input-pro rounded-xl px-2 text-xs font-extrabold text-ink dark:text-white outline-none" />
             </div>
+          </div>
+
+          <!-- Visibilidad en Registrar y Ludoteca -->
+          <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-ink dark:text-white">
+                ${isHiddenNow ? 'Oculto en Registrar y Ludoteca' : 'Visible en Registrar y Ludoteca'}
+              </div>
+              <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5 leading-snug">
+                ${isHiddenNow
+                  ? 'No aparece en los accesos rápidos ni en la barra de Ludoteca. Sus partidas y Stats siguen intactos.'
+                  : 'Ocúltalo si juegas poco con esta persona para despejar Registrar y Ludoteca sin borrar su historial.'}
+              </p>
+            </div>
+            <button type="button" data-pp="toggle-hide-current"
+              class="btn-tap shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold border ${
+                isHiddenNow
+                  ? 'bg-emeraldBrand text-white border-transparent'
+                  : 'bg-canvas dark:bg-surfaceDark text-ink dark:text-white border-black/[0.10] dark:border-white/15'
+              }">
+              ${isHiddenNow ? eyeSvg : eyeOffSvg}
+              <span>${isHiddenNow ? 'Mostrar' : 'Ocultar'}</span>
+            </button>
           </div>
 
           ${otherPlayers.length > 0 ? `
@@ -2920,12 +3141,45 @@ function openPlayerProfilesModal() {
               ` : ''}
             </div>
           ` : ''}
+
+          <!-- Eliminar perfil -->
+          ${item.plays === 0 ? `
+            <div class="p-3.5 rounded-2xl bg-coralBrand/[0.07] dark:bg-coralBrand/12 border border-coralBrand/25 space-y-2.5">
+              <div>
+                <div class="text-xs font-extrabold text-coralBrand">Eliminar perfil</div>
+                <p class="text-[11px] text-inkMuted dark:text-white/65 mt-0.5 leading-snug">
+                  <strong>${esc(item.name)}</strong> no tiene partidas registradas. Puedes eliminarlo por completo de la app.
+                </p>
+              </div>
+              ${isConfirmingDel ? `
+                <div class="flex items-center gap-2">
+                  <button type="button" data-pp="confirm-delete"
+                    class="btn-tap flex-1 h-9 px-3 rounded-xl bg-coralBrand text-white text-xs font-extrabold">
+                    Sí, eliminar definitivamente
+                  </button>
+                  <button type="button" data-pp="cancel-delete"
+                    class="btn-tap h-9 px-3 rounded-xl bg-white dark:bg-surfaceDark border border-black/[0.10] dark:border-white/15 text-xs font-bold text-inkMuted dark:text-white/75">
+                    Cancelar
+                  </button>
+                </div>
+              ` : `
+                <button type="button" data-pp="ask-delete"
+                  class="btn-tap w-full h-9 px-3 rounded-xl bg-white dark:bg-surfaceDark border border-coralBrand/35 text-coralBrand text-xs font-extrabold">
+                  Eliminar perfil de ${esc(item.name)}
+                </button>
+              `}
+            </div>
+          ` : `
+            <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDark/60 border border-black/[0.06] dark:border-white/10 text-[11px] text-inkMuted dark:text-white/60 leading-relaxed">
+              <strong class="text-ink dark:text-white/85">Protección de historial:</strong> este perfil tiene ${item.plays} ${item.plays === 1 ? 'partida registrada' : 'partidas registradas'}, por eso no se borra. Puedes <strong>ocultarlo</strong> arriba o <strong>fusionarlo</strong> con otro perfil.
+            </div>
+          `}
         </div>
       `;
 
       openModal({
         title: 'Editar Perfil de Jugador',
-        subtitle: 'Color constante en gráficas, iniciales y renombrado',
+        subtitle: 'Color constante, visibilidad en Registrar/Ludoteca y fusión',
         bodyHtml,
         actions: [
           {
@@ -2937,6 +3191,7 @@ function openPlayerProfilesModal() {
               tempInitials = '';
               tempRename = '';
               tempMergeTarget = '';
+              confirmDeleteKey = '';
               renderProfilesModal();
             },
           },
@@ -2974,6 +3229,7 @@ function openPlayerProfilesModal() {
               tempInitials = '';
               tempRename = '';
               tempMergeTarget = '';
+              confirmDeleteKey = '';
               renderActiveTab();
               renderProfilesModal();
               showToast(
@@ -3004,11 +3260,13 @@ function openPlayerProfilesModal() {
         if (!el) return;
         const act = el.dataset.pp;
         if (act === 'back') {
-          editingKey = null; tempColor = ''; tempInitials = ''; tempRename = ''; tempMergeTarget = '';
+          editingKey = null; tempColor = ''; tempInitials = ''; tempRename = ''; tempMergeTarget = ''; confirmDeleteKey = '';
           renderProfilesModal();
         } else if (act === 'pick-color') {
           tempColor = el.dataset.val;
           renderProfilesModal();
+        } else if (act === 'toggle-hide-current') {
+          toggleHideForKey(item.key, item.name);
         } else if (act === 'pick-merge') {
           tempMergeTarget = tempMergeTarget === el.dataset.val ? '' : el.dataset.val;
           renderProfilesModal();
@@ -3019,16 +3277,84 @@ function openPlayerProfilesModal() {
             return;
           }
           const res = renameOrMergePlayer(item.name, target);
-          editingKey = null; tempColor = ''; tempInitials = ''; tempRename = ''; tempMergeTarget = '';
+          editingKey = null; tempColor = ''; tempInitials = ''; tempRename = ''; tempMergeTarget = ''; confirmDeleteKey = '';
           renderActiveTab();
           renderProfilesModal();
           showToast(`Fusionado en ${target} (${res.updatedMatches} ${res.updatedMatches === 1 ? 'partida' : 'partidas'})`, 'success');
+        } else if (act === 'ask-delete') {
+          confirmDeleteKey = item.key;
+          renderProfilesModal();
+        } else if (act === 'cancel-delete') {
+          confirmDeleteKey = '';
+          renderProfilesModal();
+        } else if (act === 'confirm-delete') {
+          const delRes = deletePlayerProfile(item.key);
+          if (!delRes.ok) {
+            showToast('No se puede eliminar un perfil con partidas registradas', 'danger');
+            confirmDeleteKey = '';
+            renderProfilesModal();
+            return;
+          }
+          editingKey = null; tempColor = ''; tempInitials = ''; tempRename = ''; tempMergeTarget = ''; confirmDeleteKey = '';
+          renderActiveTab();
+          renderProfilesModal();
+          showToast(`Perfil de ${item.name} eliminado`, 'neutral');
         }
       };
       return;
     }
 
-    // Vista principal: lista de perfiles + añadir jugador fijo
+    // Vista principal: lista de perfiles (activos + sección de ocultos) y añadir jugador fijo
+    const rSys = typeof computeRatingSystem === 'function'
+      ? computeRatingSystem(matchHistory, { includeTimeline: false, includeByMatch: false, maxHistory: 0 })
+      : null;
+
+    const visibleList = list.filter((p) => !p.hidden);
+    const hiddenList = list.filter((p) => p.hidden);
+
+    const renderProfileRowHtml = (p) => {
+      const prof = getPlayerProfile(p.name);
+      const rSt = rSys?.byKey?.[p.key] || null;
+      const wr = p.plays > 0 ? Math.round((p.wins / p.plays) * 100) : 0;
+      return `
+        <div class="w-full p-2.5 pl-3 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 hover:border-emeraldBrand flex items-center justify-between gap-2 ${p.hidden ? 'opacity-75' : ''}">
+          <button type="button" data-pp="edit-player" data-key="${esc(p.key)}"
+            class="btn-tap flex items-center gap-3 min-w-0 flex-1 text-left">
+            <span class="w-10 h-10 rounded-xl inline-flex items-center justify-center font-display text-sm font-extrabold text-white shrink-0 shadow-xs ${p.hidden ? 'opacity-60' : ''}" style="background:${prof.color};">
+              ${esc(prof.initials)}
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-sm font-extrabold text-ink dark:text-white truncate">${esc(p.name)}</span>
+                ${rSt && rSt.currentStreak >= 2 ? renderStreakPillHtml(rSt.currentStreak) : ''}
+              </div>
+              <div class="text-[11px] text-inkMuted dark:text-white/55 tabular-nums truncate">
+                ${p.wins}V / ${p.plays}P${p.plays > 0 ? ` (${wr}%)` : ' · Sin partidas'}${p.hidden ? ' · Oculto' : ''}
+              </div>
+            </div>
+            ${rSt ? `<span class="px-2 py-0.5 rounded-lg bg-amber-500/14 text-amber-800 dark:text-amber-300 text-xs font-extrabold tabular-nums shrink-0">${rSt.note}</span>` : ''}
+          </button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-pp="toggle-hide" data-key="${esc(p.key)}" data-name="${esc(p.name)}"
+              title="${p.hidden ? `Mostrar a ${esc(p.name)} en Registrar y Ludoteca` : `Ocultar a ${esc(p.name)} en Registrar y Ludoteca`}"
+              aria-label="${p.hidden ? `Mostrar ${esc(p.name)}` : `Ocultar ${esc(p.name)}`}"
+              class="btn-tap w-8 h-8 rounded-xl flex items-center justify-center border ${
+                p.hidden
+                  ? 'bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 border-emeraldBrand/25'
+                  : 'bg-canvas dark:bg-surfaceDark text-inkMuted dark:text-white/55 border-black/[0.07] dark:border-white/10 hover:text-ink dark:hover:text-white'
+              }">
+              ${p.hidden ? eyeOffSvg : eyeSvg}
+            </button>
+            <button type="button" data-pp="edit-player" data-key="${esc(p.key)}"
+              aria-label="Editar ${esc(p.name)}"
+              class="btn-tap w-7 h-8 rounded-lg flex items-center justify-center text-inkMuted">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+      `;
+    };
+
     const bodyHtml = `
       <div class="space-y-4">
         <div class="flex items-center gap-2">
@@ -3040,40 +3366,26 @@ function openPlayerProfilesModal() {
           </button>
         </div>
 
-        ${list.length > 0 ? (() => {
-          const rSys = typeof computeRatingSystem === 'function'
-            ? computeRatingSystem(matchHistory, { includeTimeline: false, includeByMatch: false, maxHistory: 0 })
-            : null;
-          return `
-          <div class="space-y-2">
-            ${list.map((p) => {
-              const prof = getPlayerProfile(p.name);
-              const rSt = rSys?.byKey?.[p.key] || null;
-              const wr = p.plays > 0 ? Math.round((p.wins / p.plays) * 100) : 0;
-              return `
-                <button type="button" data-pp="edit-player" data-key="${esc(p.key)}"
-                  class="btn-tap w-full p-3 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 hover:border-emeraldBrand flex items-center justify-between gap-3 text-left">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-10 h-10 rounded-xl inline-flex items-center justify-center font-display text-sm font-extrabold text-white shrink-0 shadow-xs" style="background:${prof.color};">
-                      ${esc(prof.initials)}
-                    </span>
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-1.5 min-w-0">
-                        <span class="text-sm font-extrabold text-ink dark:text-white truncate">${esc(p.name)}</span>
-                        ${rSt && rSt.currentStreak >= 2 ? renderStreakPillHtml(rSt.currentStreak) : ''}
-                      </div>
-                      <div class="text-[11px] text-inkMuted dark:text-white/55 tabular-nums">${p.wins}V / ${p.plays}P${p.plays > 0 ? ` (${wr}%)` : ''} · Color, iniciales y fusión</div>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    ${rSt ? `<span class="px-2 py-0.5 rounded-lg bg-amber-500/14 text-amber-800 dark:text-amber-300 text-xs font-extrabold tabular-nums">${rSt.note}</span>` : ''}
-                    <svg class="w-4 h-4 text-inkMuted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
-                  </div>
-                </button>
-              `;
-            }).join('')}
-          </div>`;
-        })() : `
+        ${list.length > 0 ? `
+          <div class="space-y-3">
+            ${visibleList.length > 0 ? `
+              <div class="space-y-2">
+                ${visibleList.map(renderProfileRowHtml).join('')}
+              </div>
+            ` : ''}
+
+            ${hiddenList.length > 0 ? `
+              <div class="pt-2 border-t border-[#EAE3D7] dark:border-white/10 space-y-2">
+                <div class="flex items-center justify-between px-0.5">
+                  <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">
+                    Ocultos en Registrar y Ludoteca (${hiddenList.length})
+                  </span>
+                </div>
+                ${hiddenList.map(renderProfileRowHtml).join('')}
+              </div>
+            ` : ''}
+          </div>
+        ` : `
           <div class="p-6 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-dashed border-[#DFD8CB] dark:border-white/15 text-center text-xs text-inkMuted dark:text-white/55">
             Añade tus jugadores habituales arriba o registra tu primera partida para personalizar colores e iniciales.
           </div>
@@ -3083,7 +3395,7 @@ function openPlayerProfilesModal() {
 
     openModal({
       title: 'Perfiles de Jugadores',
-      subtitle: 'Color constante en gráficas, iniciales y fusión de duplicados',
+      subtitle: 'Toca el ojo para ocultar en Registrar/Ludoteca o toca el perfil para editar',
       bodyHtml,
       actions: [{ label: 'Cerrar' }],
     });
@@ -3094,6 +3406,14 @@ function openPlayerProfilesModal() {
       const val = (newInp?.value || '').trim();
       if (!val) return;
       const key = val.toLowerCase();
+      if (deletedProfileKeys.includes(key)) {
+        deletedProfileKeys = deletedProfileKeys.filter((x) => x !== key);
+        saveDeletedProfilesLocal();
+      }
+      if (hiddenProfileKeys.includes(key)) {
+        hiddenProfileKeys = hiddenProfileKeys.filter((x) => x !== key);
+        saveHiddenProfilesLocal();
+      }
       if (!playerProfiles[key]) {
         playerProfiles[key] = {
           name: val,
@@ -3123,9 +3443,11 @@ function openPlayerProfilesModal() {
       const act = el.dataset.pp;
       if (act === 'create-player') {
         createNewProfile();
+      } else if (act === 'toggle-hide') {
+        toggleHideForKey(el.dataset.key, el.dataset.name || el.dataset.key);
       } else if (act === 'edit-player') {
         editingKey = el.dataset.key;
-        tempColor = ''; tempInitials = ''; tempRename = ''; tempMergeTarget = '';
+        tempColor = ''; tempInitials = ''; tempRename = ''; tempMergeTarget = ''; confirmDeleteKey = '';
         renderProfilesModal();
       }
     };
@@ -3238,7 +3560,8 @@ function gameSupportsModeType(g, type) {
 
 function getActiveTablePlayerPool() {
   const draftNames = draft.players.map((p) => p.name.trim()).filter(Boolean);
-  const base = draftNames.length > 0 ? draftNames : frequentPlayers.slice(0, 6);
+  const visibleFreq = frequentPlayers.filter((n) => !isProfileHidden(n) && !isProfileDeleted(n));
+  const base = draftNames.length > 0 ? draftNames : visibleFreq.slice(0, 6);
   const merged = [...new Set([...base, ...tableToolsState.starterCustomPlayers])].filter(Boolean);
   return merged;
 }
@@ -3354,20 +3677,38 @@ function applyMatchTimerToDuration() {
 }
 
 function rebuildFrequentPlayersFromHistory() {
-  const counts = {};
-  frequentPlayers.forEach((n) => {
-    const clean = String(n || '').trim();
-    if (clean) counts[clean] = (counts[clean] || 0);
-  });
+  const countsByKey = new Map();
+  let revivedDeleted = false;
+
   matchHistory.forEach((m) => {
     (m.players || []).forEach((p) => {
       const clean = String(p.name || '').trim();
-      if (clean) counts[clean] = (counts[clean] || 0) + 1;
+      const key = clean.toLowerCase();
+      if (!key) return;
+      if (deletedProfileKeys.includes(key)) {
+        deletedProfileKeys = deletedProfileKeys.filter((x) => x !== key);
+        revivedDeleted = true;
+      }
+      const prev = countsByKey.get(key);
+      countsByKey.set(key, { name: prev ? prev.name : clean, count: (prev ? prev.count : 0) + 1 });
     });
   });
-  frequentPlayers = Object.keys(counts)
-    .sort((a, b) => counts[b] - counts[a])
-    .slice(0, 14);
+
+  frequentPlayers.forEach((n) => {
+    const clean = String(n || '').trim();
+    const key = clean.toLowerCase();
+    if (!key || isProfileDeleted(key)) return;
+    if (!countsByKey.has(key)) {
+      countsByKey.set(key, { name: clean, count: 0 });
+    }
+  });
+
+  if (revivedDeleted) saveDeletedProfilesLocal();
+
+  frequentPlayers = Array.from(countsByKey.values())
+    .sort((a, b) => (b.count - a.count) || a.name.localeCompare(b.name, 'es'))
+    .slice(0, 20)
+    .map((x) => x.name);
   try { localStorage.setItem(KEYS.PLAYERS, JSON.stringify(frequentPlayers)); } catch (e) {}
 }
 
@@ -3421,7 +3762,7 @@ function getAllKnownStatsPlayers() {
     Object.values(playerProfiles || {}).forEach((prof) => {
       const clean = String(prof?.name || '').trim();
       const key = normName(clean);
-      if (key && !map.has(key)) {
+      if (key && !isProfileDeleted(key) && !map.has(key)) {
         map.set(key, { key, name: clean, plays: 0, wins: 0 });
       }
     });

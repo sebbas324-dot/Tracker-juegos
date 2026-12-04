@@ -665,8 +665,17 @@ function bindGlobalEvents() {
       }
       case 'toggle-player-winner': {
         const idx = Number(el.dataset.idx);
+        const g = getGameById(draft.gameId);
+        const effScoring = getEffectiveScoringType(g);
         draft.manualWinnerOverride = true;
-        draft.players[idx].winner = !draft.players[idx].winner;
+        if (effScoring === 'winner_only') {
+          const willBeWinner = !draft.players[idx].winner;
+          draft.players.forEach((p, i) => {
+            p.winner = willBeWinner && i === idx;
+          });
+        } else {
+          draft.players[idx].winner = !draft.players[idx].winner;
+        }
         saveDraftLocal();
         renderLogTab();
         break;
