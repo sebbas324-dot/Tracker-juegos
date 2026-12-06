@@ -846,6 +846,7 @@ function bindGlobalEvents() {
         uiState.badgesVsFilter = 'all';
         uiState.vsMedalGroupKey = '';
         uiState.ratingChartSelectedIdx = -1;
+        uiState.masteryChartSelectedIdx = -1;
         uiState.ptsCardGameIdx = 0;
         uiState.ptsCardDir = '';
         uiState.ptsFocusPlayerKey = '';
@@ -993,7 +994,21 @@ function bindGlobalEvents() {
       case 'set-ranking-season': {
         uiState.rankingSeasonId = el.dataset.val || 'all';
         uiState.ratingChartSelectedIdx = -1;
+        uiState.masteryChartSelectedIdx = -1;
         ensureStatsAndRun('renderStatsTab');
+        break;
+      }
+      case 'toggle-mastery-lever': {
+        const box = el.closest('[data-mastery-lever-wrap]');
+        const panel = box ? box.querySelector('[data-mastery-lever-panel]') : null;
+        if (panel) {
+          const willOpen = panel.classList.contains('hidden');
+          panel.classList.toggle('hidden', !willOpen);
+          el.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+          const chev = el.querySelector('[data-lever-chev]');
+          if (chev) chev.style.transform = `rotate(${willOpen ? '180deg' : '0deg'})`;
+          try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+        }
         break;
       }
       case 'open-seasons-palmares': {
@@ -1007,6 +1022,7 @@ function bindGlobalEvents() {
       case 'reset-stats-scope': {
         resetStatsScopeToAll();
         uiState.ratingChartSelectedIdx = -1;
+        uiState.masteryChartSelectedIdx = -1;
         updateHeaderSubtitle(uiState.activeTab);
         if (uiState.activeTab === 'stats') ensureStatsAndRun('renderStatsTab');
         showToast('Mostrando todos los perfiles en Stats', 'neutral');

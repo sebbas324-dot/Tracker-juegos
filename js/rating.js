@@ -830,8 +830,8 @@ function _computeSeasonsEngineCore(matches) {
 
 
 // =========================================================================
-// 10C. SISTEMA DE MAESTRÍA POR LETRAS (C · B · B+ · A · A+ · S · SS) — v10.1+
-// 4 Pilares (DOM, VER/EFI, SOL, MOM) + Suavizado Bayesiano + Candados de Ascenso
+// 10C. SISTEMA DE MAESTRÍA POR LETRAS (C · B · B+ · A · A+ · S · SS) — v10.2 Arte Esculpido
+// 4 Pilares (DOM, VER/EFI, SOL, MOM) + Títulos Evolutivos + Curva 0-100 + Candados
 // =========================================================================
 const MASTERY_GRADES = [
   {
@@ -839,65 +839,95 @@ const MASTERY_GRADES = [
     title: 'Iniciado',
     cls: 'mg-c',
     color: '#94A3B8', colorLight: '#CBD5E1', colorDark: '#475569',
-    glow: 'rgba(148, 163, 184, 0.32)',
-    rail: 'linear-gradient(90deg, #64748B, #94A3B8)',
+    glow: 'rgba(148, 163, 184, 0.34)',
+    rail: 'linear-gradient(90deg, #475569, #94A3B8)',
     aura: 'rgba(148, 163, 184, 0.16)',
   },
   {
     id: 'B', order: 1, min: 42, max: 53,
     title: 'Competidor',
     cls: 'mg-b',
-    color: '#60A5FA', colorLight: '#93C5FD', colorDark: '#1D4ED8',
-    glow: 'rgba(59, 130, 246, 0.42)',
-    rail: 'linear-gradient(90deg, #2563EB, #60A5FA)',
+    color: '#3B82F6', colorLight: '#93C5FD', colorDark: '#1D4ED8',
+    glow: 'rgba(59, 130, 246, 0.44)',
+    rail: 'linear-gradient(90deg, #1D4ED8, #3B82F6, #60A5FA)',
     aura: 'rgba(59, 130, 246, 0.20)',
   },
   {
     id: 'B+', order: 2, min: 54, max: 63,
     title: 'Táctico',
     cls: 'mg-bp',
-    color: '#22D3EE', colorLight: '#67E8F9', colorDark: '#0E7490',
-    glow: 'rgba(34, 211, 238, 0.45)',
-    rail: 'linear-gradient(90deg, #0891B2, #22D3EE, #67E8F9)',
+    color: '#06B6D4', colorLight: '#67E8F9', colorDark: '#0E7490',
+    glow: 'rgba(34, 211, 238, 0.46)',
+    rail: 'linear-gradient(90deg, #0E7490, #06B6D4, #67E8F9)',
     aura: 'rgba(34, 211, 238, 0.20)',
   },
   {
     id: 'A', order: 3, min: 64, max: 73,
     title: 'Estratega',
     cls: 'mg-a',
-    color: '#34D399', colorLight: '#6EE7B7', colorDark: '#047857',
-    glow: 'rgba(16, 185, 129, 0.46)',
-    rail: 'linear-gradient(90deg, #059669, #34D399, #6EE7B7)',
+    color: '#10B981', colorLight: '#6EE7B7', colorDark: '#047857',
+    glow: 'rgba(16, 185, 129, 0.48)',
+    rail: 'linear-gradient(90deg, #047857, #10B981, #6EE7B7)',
     aura: 'rgba(16, 185, 129, 0.22)',
   },
   {
     id: 'A+', order: 4, min: 74, max: 81,
     title: 'Gran Estratega',
     cls: 'mg-ap',
-    color: '#C084FC', colorLight: '#E9D5FF', colorDark: '#6D28D9',
-    glow: 'rgba(168, 85, 247, 0.52)',
-    rail: 'linear-gradient(90deg, #6D28D9, #A855F7, #E879F9)',
+    color: '#A855F7', colorLight: '#E9D5FF', colorDark: '#6D28D9',
+    glow: 'rgba(168, 85, 247, 0.54)',
+    rail: 'linear-gradient(90deg, #6D28D9, #9333EA, #D946EF)',
     aura: 'rgba(168, 85, 247, 0.24)',
   },
   {
     id: 'S', order: 5, min: 82, max: 90,
     title: 'Maestro',
     cls: 'mg-s',
-    color: '#FBBF24', colorLight: '#FEF08A', colorDark: '#B45309',
+    color: '#F59E0B', colorLight: '#FDE68A', colorDark: '#B45309',
     glow: 'rgba(245, 158, 11, 0.58)',
-    rail: 'linear-gradient(90deg, #B45309, #F59E0B, #FEF08A, #F59E0B)',
+    rail: 'linear-gradient(90deg, #B45309, #F59E0B, #FDE047)',
     aura: 'rgba(251, 191, 36, 0.26)',
   },
   {
     id: 'SS', order: 6, min: 91, max: 100,
     title: 'Leyenda',
     cls: 'mg-ss',
-    color: '#FDE68A', colorLight: '#FFFFFF', colorDark: '#D97706',
-    glow: 'rgba(253, 224, 71, 0.72)',
-    rail: 'linear-gradient(90deg, #E0F2FE, #FDE047, #FFFFFF, #C4B5FD, #F59E0B)',
-    aura: 'rgba(253, 224, 71, 0.30)',
+    color: '#F43F5E', colorLight: '#FDA4AF', colorDark: '#BE123C',
+    glow: 'rgba(244, 63, 94, 0.68)',
+    rail: 'linear-gradient(90deg, #881337 0%, #E11D48 46%, #FB7185 76%, #F59E0B 100%)',
+    aura: 'rgba(225, 29, 72, 0.30)',
   },
 ];
+
+// Títulos evolutivos únicos por Rango × Pilar dominante (sin títulos duplicados)
+const MASTERY_EVOLVED_TITLES = {
+  'C':  { balanced: 'Iniciado',       dom: 'Retador',      ver: 'Curioso',     efi: 'Aprendiz',       sol: 'Constante',      mom: 'Chispa' },
+  'B':  { balanced: 'Competidor',     dom: 'Contendiente', ver: 'Explorador',  efi: 'Preciso',        sol: 'Firme',          mom: 'Impulso' },
+  'B+': { balanced: 'Táctico',        dom: 'Asertivo',     ver: 'Polivalente', efi: 'Afinado',        sol: 'Metódico',       mom: 'En Racha' },
+  'A':  { balanced: 'Estratega',      dom: 'Dominador',    ver: 'Camaleón',    efi: 'Especialista',   sol: 'Imperturbable',  mom: 'Imparable' },
+  'A+': { balanced: 'Gran Estratega', dom: 'Conquistador', ver: 'Polímata',    efi: 'Cirujano',       sol: 'Muro de Hierro', mom: 'Fénix' },
+  'S':  { balanced: 'Maestro',        dom: 'Soberano',     ver: 'Virtuoso',    efi: 'Virtuoso',       sol: 'Bastión',        mom: 'Tormenta' },
+  'SS': { balanced: 'Leyenda',        dom: 'Emperador',    ver: 'Omnisciente', efi: 'Perfeccionista', sol: 'Inquebrantable', mom: 'Supernova' },
+};
+
+function resolveMasteryEvolvedTitle(gradeId, pillars, isSingleGame = false) {
+  const row = MASTERY_EVOLVED_TITLES[gradeId] || MASTERY_EVOLVED_TITLES['B'];
+  if (!pillars) return { title: row.balanced, branch: 'balanced', isBalanced: true };
+  const entries = [
+    { key: 'dom', score: Number(pillars.dom?.score) || 0 },
+    { key: isSingleGame ? 'efi' : 'ver', score: Number(pillars.ver?.score) || 0 },
+    { key: 'sol', score: Number(pillars.sol?.score) || 0 },
+    { key: 'mom', score: Number(pillars.mom?.score) || 0 },
+  ];
+  const maxS = Math.max(...entries.map((e) => e.score));
+  const minS = Math.min(...entries.map((e) => e.score));
+  if (maxS - minS <= 8) {
+    return { title: row.balanced, branch: 'balanced', isBalanced: true };
+  }
+  entries.sort((a, b) => b.score - a.score);
+  const top = entries[0];
+  return { title: row[top.key] || row.balanced, branch: top.key, isBalanced: false };
+}
 
 function getMasteryGradeMeta(gradeId) {
   return MASTERY_GRADES.find((g) => g.id === gradeId) || MASTERY_GRADES[0];
@@ -913,137 +943,267 @@ function getMasteryGradeForScore(score) {
 
 let _masterySvgSeq = 1;
 
+// Emblemas SVG esculpidos en 3 capas: bisel facetado luz/sombra + núcleo hundido + letra centrada + broche '+' engastado
 function renderMasteryCrestSvg(gradeId = 'B', uidHint = '', sizeCls = 'w-12 h-12') {
   const meta = getMasteryGradeMeta(gradeId);
-  const uid = `mc_${meta.id.replace('+', 'p')}_${uidHint || (_masterySvgSeq++)}`;
+  const uid = `mc2_${meta.id.replace('+', 'p')}_${String(uidHint || (_masterySvgSeq++)).replace(/[^a-zA-Z0-9_]/g, '')}`;
   const isPlus = meta.id.endsWith('+');
   const isSS = meta.id === 'SS';
   const isS = meta.id === 'S';
+  const baseLetter = isSS ? 'SS' : meta.id[0];
 
-  const palettes = {
-    'C':  { f1: '#64748B', f2: '#334155', f3: '#1E293B', b1: '#CBD5E1', b2: '#64748B', txt1: '#F8FAFC', txt2: '#CBD5E1', accent: '#94A3B8' },
-    'B':  { f1: '#3B82F6', f2: '#1D4ED8', f3: '#1E3A8A', b1: '#93C5FD', b2: '#2563EB', txt1: '#FFFFFF', txt2: '#DBEAFE', accent: '#60A5FA' },
-    'B+': { f1: '#22D3EE', f2: '#0891B2', f3: '#164E63', b1: '#A5F3FC', b2: '#06B6D4', txt1: '#FFFFFF', txt2: '#CFFAFE', accent: '#67E8F9' },
-    'A':  { f1: '#34D399', f2: '#059669', f3: '#064E3B', b1: '#A7F3D0', b2: '#10B981', txt1: '#FFFFFF', txt2: '#D1FAE5', accent: '#6EE7B7' },
-    'A+': { f1: '#C084FC', f2: '#7C3AED', f3: '#3B0764', b1: '#F5D0FE', b2: '#9333EA', txt1: '#FFFFFF', txt2: '#F3E8FF', accent: '#E879F9' },
-    'S':  { f1: '#FEF08A', f2: '#F59E0B', f3: '#78350F', b1: '#FFFBEB', b2: '#D97706', txt1: '#FFFDF5', txt2: '#FDE68A', accent: '#FDE047' },
-    'SS': { f1: '#FFFFFF', f2: '#FDE047', f3: '#B45309', b1: '#FFFFFF', b2: '#F59E0B', txt1: '#FFFFFF', txt2: '#FEF08A', accent: '#FDE047' },
-  };
-  const p = palettes[meta.id] || palettes['B'];
-
+  let defsSvg = '';
   let bodySvg = '';
+  let broochSvg = '';
+  let letterY = 41.5;
+  let letterSize = 26;
+  let txtGradTop = '#FFFFFF';
+  let txtGradBot = '#E2E8F0';
+  let txtShadow = 'rgba(2, 6, 23, 0.65)';
+  let txtStroke = 'rgba(255, 255, 255, 0.25)';
+
   if (meta.id === 'C') {
+    // HIERRO / GRAFITO — Placa octogonal de acero cepillado con bisel real y 4 micro-remaches
+    txtGradTop = '#F8FAFC'; txtGradBot = '#CBD5E1';
+    defsSvg = `
+      <linearGradient id="${uid}_rim" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#CBD5E1"/><stop offset="48%" stop-color="#64748B"/><stop offset="100%" stop-color="#1E293B"/>
+      </linearGradient>
+      <linearGradient id="${uid}_core" x1="14" y1="12" x2="50" y2="52" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#334155"/><stop offset="55%" stop-color="#1E293B"/><stop offset="100%" stop-color="#0F172A"/>
+      </linearGradient>
+    `;
     bodySvg = `
-      <polygon points="20,6 44,6 58,20 58,44 44,58 20,58 6,44 6,20" fill="url(#${uid}_bg)" stroke="url(#${uid}_bd)" stroke-width="2.2" stroke-linejoin="round"/>
-      <polygon points="22,11 42,11 53,22 53,42 42,53 22,53 11,42 11,22" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1"/>
-      <path d="M12,18 L24,6 L40,6 L10,36 Z" fill="#FFFFFF" fill-opacity="0.09"/>
+      <polygon points="20,5.5 44,5.5 58.5,20 58.5,44 44,58.5 20,58.5 5.5,44 5.5,20" fill="url(#${uid}_rim)" stroke="#94A3B8" stroke-opacity="0.65" stroke-width="1.2" stroke-linejoin="round"/>
+      <!-- Facetas de bisel superior iluminado / inferior en sombra -->
+      <polygon points="20,5.5 44,5.5 41,11.5 23,11.5" fill="#F1F5F9" fill-opacity="0.34"/>
+      <polygon points="5.5,20 20,5.5 23,11.5 11.5,23" fill="#E2E8F0" fill-opacity="0.24"/>
+      <polygon points="58.5,44 44,58.5 41,52.5 52.5,41" fill="#020617" fill-opacity="0.45"/>
+      <polygon points="20,58.5 44,58.5 41,52.5 23,52.5" fill="#020617" fill-opacity="0.52"/>
+      <!-- Núcleo hundido -->
+      <polygon points="23,11.5 41,11.5 52.5,23 52.5,41 41,52.5 23,52.5 11.5,41 11.5,23" fill="url(#${uid}_core)" stroke="#94A3B8" stroke-opacity="0.35" stroke-width="1"/>
+      <path d="M12,24 L24,12 L40,12 L12,40 Z" fill="#FFFFFF" fill-opacity="0.07"/>
+      <!-- 4 micro-remaches industriales -->
+      <circle cx="15.5" cy="15.5" r="1.5" fill="#CBD5E1" stroke="#1E293B" stroke-width="0.6"/>
+      <circle cx="48.5" cy="15.5" r="1.5" fill="#94A3B8" stroke="#1E293B" stroke-width="0.6"/>
+      <circle cx="15.5" cy="48.5" r="1.5" fill="#94A3B8" stroke="#1E293B" stroke-width="0.6"/>
+      <circle cx="48.5" cy="48.5" r="1.5" fill="#64748B" stroke="#0F172A" stroke-width="0.6"/>
     `;
   } else if (meta.id === 'B') {
+    // ZAFIRO — Escudo heráldico templado con marco plateado en relieve y 4 cuadrantes facetados
+    txtGradTop = '#FFFFFF'; txtGradBot = '#DBEAFE'; letterY = 40.5;
+    defsSvg = `
+      <linearGradient id="${uid}_rim" x1="10" y1="5" x2="54" y2="59" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#E2E8F0"/><stop offset="45%" stop-color="#60A5FA"/><stop offset="100%" stop-color="#1E3A8A"/>
+      </linearGradient>
+      <linearGradient id="${uid}_core" x1="14" y1="10" x2="50" y2="54" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#2563EB"/><stop offset="55%" stop-color="#1D4ED8"/><stop offset="100%" stop-color="#172554"/>
+      </linearGradient>
+    `;
     bodySvg = `
-      <path d="M32,5 L54,13 L54,32 C54,46 43,55 32,59 C21,55 10,46 10,32 L10,13 Z" fill="url(#${uid}_bg)" stroke="url(#${uid}_bd)" stroke-width="2.3" stroke-linejoin="round"/>
-      <path d="M32,10 L49,16.5 L49,31.5 C49,42.5 40.5,50 32,53.5 C23.5,50 15,42.5 15,31.5 L15,16.5 Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.1"/>
-      <path d="M11,16 L32,6 L45,11 L11,34 Z" fill="#FFFFFF" fill-opacity="0.13"/>
+      <path d="M32,4 L55,12.5 L55,31.5 C55,46 43.5,55.5 32,60.5 C20.5,55.5 9,46 9,31.5 L9,12.5 Z" fill="url(#${uid}_rim)" stroke="#BFDBFE" stroke-opacity="0.72" stroke-width="1.2" stroke-linejoin="round"/>
+      <!-- Núcleo zafiro dividido en 4 facetas de cristal -->
+      <path d="M32,9 L50,15.8 L50,31.2 C50,42.5 40.8,50.5 32,54.8 C23.2,50.5 14,42.5 14,31.2 L14,15.8 Z" fill="url(#${uid}_core)" stroke="#93C5FD" stroke-opacity="0.45" stroke-width="1"/>
+      <path d="M32,9 L14,15.8 L14,31.2 L32,31.2 Z" fill="#60A5FA" fill-opacity="0.30"/>
+      <path d="M32,9 L50,15.8 L50,31.2 L32,31.2 Z" fill="#3B82F6" fill-opacity="0.14"/>
+      <path d="M32,31.2 L50,31.2 C50,42.5 40.8,50.5 32,54.8 Z" fill="#0B1638" fill-opacity="0.44"/>
+      <path d="M14,17 L32,10 L44,14.5 L14,35 Z" fill="#FFFFFF" fill-opacity="0.15"/>
+      <path d="M32,9 L32,54.8" stroke="#93C5FD" stroke-opacity="0.22" stroke-width="0.9"/>
     `;
   } else if (meta.id === 'B+') {
+    // AGUAMARINA — Prisma hexagonal de 6 facetas talladas + B 100% centrada + broche '+' engastado
+    txtGradTop = '#FFFFFF'; txtGradBot = '#CFFAFE'; letterY = 41;
+    defsSvg = `
+      <linearGradient id="${uid}_rim" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#CFFAFE"/><stop offset="48%" stop-color="#06B6D4"/><stop offset="100%" stop-color="#0E445A"/>
+      </linearGradient>
+      <linearGradient id="${uid}_core" x1="16" y1="14" x2="48" y2="50" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#0E7490"/><stop offset="52%" stop-color="#155E75"/><stop offset="100%" stop-color="#082F49"/>
+      </linearGradient>
+    `;
     bodySvg = `
-      <polygon points="32,4 56,17 56,47 32,60 8,47 8,17" fill="url(#${uid}_bg)" stroke="url(#${uid}_bd)" stroke-width="2.4" stroke-linejoin="round"/>
-      <polygon points="32,9.5 51,20 51,44 32,54.5 13,44 13,20" fill="none" stroke="#A5F3FC" stroke-opacity="0.34" stroke-width="1.15" stroke-dasharray="3.5 2"/>
-      <path d="M32,4 L56,17 L56,24 L8,34 L8,17 Z" fill="#FFFFFF" fill-opacity="0.12"/>
-      <circle cx="32" cy="7.5" r="1.6" fill="#E0F2FE"/>
-      <circle cx="32" cy="56.5" r="1.6" fill="#E0F2FE"/>
+      <polygon points="32,3.5 56.5,17.5 56.5,46.5 32,60.5 7.5,46.5 7.5,17.5" fill="url(#${uid}_rim)" stroke="#A5F3FC" stroke-opacity="0.78" stroke-width="1.2" stroke-linejoin="round"/>
+      <!-- 6 facetas trapezoidales de cristal -->
+      <polygon points="32,3.5 7.5,17.5 15.5,22 32,12.5" fill="#ECFEFF" fill-opacity="0.46"/>
+      <polygon points="32,3.5 56.5,17.5 48.5,22 32,12.5" fill="#67E8F9" fill-opacity="0.28"/>
+      <polygon points="7.5,17.5 7.5,46.5 15.5,42 15.5,22" fill="#22D3EE" fill-opacity="0.18"/>
+      <polygon points="56.5,17.5 56.5,46.5 48.5,42 48.5,22" fill="#083344" fill-opacity="0.34"/>
+      <polygon points="7.5,46.5 32,60.5 32,51.5 15.5,42" fill="#083344" fill-opacity="0.46"/>
+      <polygon points="56.5,46.5 32,60.5 32,51.5 48.5,42" fill="#042130" fill-opacity="0.62"/>
+      <!-- Mesa hexagonal interior hundida -->
+      <polygon points="32,12.5 48.5,22 48.5,42 32,51.5 15.5,42 15.5,22" fill="url(#${uid}_core)" stroke="#A5F3FC" stroke-opacity="0.52" stroke-width="1.15" stroke-linejoin="round"/>
+      <path d="M16,23 L32,13.5 L45,21 L16,38 Z" fill="#FFFFFF" fill-opacity="0.12"/>
+      <circle cx="32" cy="7.8" r="1.4" fill="#ECFEFF"/>
+      <circle cx="32" cy="56.2" r="1.4" fill="#67E8F9" fill-opacity="0.75"/>
+    `;
+    broochSvg = `
+      <g transform="translate(50.5, 13.5)">
+        <polygon points="0,-9.2 9.2,0 0,9.2 -9.2,0" fill="#06202C" stroke="#67E8F9" stroke-width="1.6" stroke-linejoin="round"/>
+        <polygon points="0,-6.2 6.2,0 0,6.2 -6.2,0" fill="#0891B2" fill-opacity="0.42"/>
+        <path d="M-3.6,0 L3.6,0 M0,-3.6 L0,3.6" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/>
+      </g>
     `;
   } else if (meta.id === 'A') {
+    // ESMERALDA REAL — Corte esmeralda octogonal con facetas trapezoidales en marco champán-esmeralda
+    txtGradTop = '#FFFFFF'; txtGradBot = '#D1FAE5'; letterY = 41.5;
+    defsSvg = `
+      <linearGradient id="${uid}_rim" x1="8" y1="5" x2="56" y2="59" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#D1FAE5"/><stop offset="35%" stop-color="#34D399"/><stop offset="72%" stop-color="#059669"/><stop offset="100%" stop-color="#064E3B"/>
+      </linearGradient>
+      <linearGradient id="${uid}_core" x1="16" y1="14" x2="48" y2="50" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#059669"/><stop offset="52%" stop-color="#047857"/><stop offset="100%" stop-color="#022C22"/>
+      </linearGradient>
+    `;
     bodySvg = `
-      <polygon points="32,3.5 53,12.5 59,32 51,51.5 32,60.5 13,51.5 5,32 11,12.5" fill="url(#${uid}_bg)" stroke="url(#${uid}_bd)" stroke-width="2.4" stroke-linejoin="round"/>
-      <polygon points="32,9.5 48.5,16.5 53.5,32 47,47.5 32,54.5 17,47.5 10.5,32 15.5,16.5" fill="none" stroke="#ECFDF5" stroke-opacity="0.35" stroke-width="1.2"/>
-      <path d="M32,3.5 L53,12.5 L32,26 L11,12.5 Z" fill="#FFFFFF" fill-opacity="0.18"/>
-      <path d="M32,5.5 L34.2,9.5 L32,12 L29.8,9.5 Z" fill="#ECFDF5" fill-opacity="0.85"/>
+      <!-- Punta de engaste superior -->
+      <polygon points="32,1.5 36.2,6.5 27.8,6.5" fill="#FDE68A" fill-opacity="0.85"/>
+      <polygon points="32,4.5 51.5,12.5 58.5,32 51.5,51.5 32,59.5 12.5,51.5 5.5,32 12.5,12.5" fill="url(#${uid}_rim)" stroke="#A7F3D0" stroke-opacity="0.80" stroke-width="1.25" stroke-linejoin="round"/>
+      <!-- 8 facetas trapezoidales de corte esmeralda -->
+      <polygon points="32,4.5 12.5,12.5 18.5,18.5 32,13" fill="#ECFDF5" fill-opacity="0.48"/>
+      <polygon points="32,4.5 51.5,12.5 45.5,18.5 32,13" fill="#6EE7B7" fill-opacity="0.30"/>
+      <polygon points="12.5,12.5 5.5,32 14,32 18.5,18.5" fill="#A7F3D0" fill-opacity="0.30"/>
+      <polygon points="51.5,12.5 58.5,32 50,32 45.5,18.5" fill="#064E3B" fill-opacity="0.28"/>
+      <polygon points="5.5,32 12.5,51.5 18.5,45.5 14,32" fill="#065F46" fill-opacity="0.32"/>
+      <polygon points="58.5,32 51.5,51.5 45.5,45.5 50,32" fill="#022C22" fill-opacity="0.54"/>
+      <polygon points="12.5,51.5 32,59.5 32,51 18.5,45.5" fill="#022C22" fill-opacity="0.50"/>
+      <polygon points="51.5,51.5 32,59.5 32,51 45.5,45.5" fill="#011B15" fill-opacity="0.65"/>
+      <!-- Mesa central esmeralda hundida -->
+      <polygon points="32,13 45.5,18.5 50,32 45.5,45.5 32,51 18.5,45.5 14,32 18.5,18.5" fill="url(#${uid}_core)" stroke="#FDE68A" stroke-opacity="0.45" stroke-width="1.05" stroke-linejoin="round"/>
+      <path d="M16,26 L30,14 L44,19 L17,40 Z" fill="#FFFFFF" fill-opacity="0.14"/>
+      <polygon points="32,7 34,9.8 32,11.8 30,9.8" fill="#ECFDF5" fill-opacity="0.90"/>
     `;
   } else if (meta.id === 'A+') {
+    // AMATISTA IMPERIAL — Gema hexagonal con aletas metálicas esculpidas + A 100% centrada + broche '+' engastado
+    txtGradTop = '#FFFFFF'; txtGradBot = '#F3E8FF'; letterY = 41.5;
+    defsSvg = `
+      <linearGradient id="${uid}_rim" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#F5D0FE"/><stop offset="44%" stop-color="#A855F7"/><stop offset="100%" stop-color="#3B0764"/>
+      </linearGradient>
+      <linearGradient id="${uid}_core" x1="16" y1="12" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#7E22CE"/><stop offset="52%" stop-color="#581C87"/><stop offset="100%" stop-color="#240542"/>
+      </linearGradient>
+      <linearGradient id="${uid}_wing" x1="0" y1="18" x2="0" y2="46" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#F5D0FE"/><stop offset="50%" stop-color="#A855F7"/><stop offset="100%" stop-color="#4C1D95"/>
+      </linearGradient>
+    `;
     bodySvg = `
-      <path d="M4,27 L11,22 L11,42 L4,37 Z M60,27 L53,22 L53,42 L60,37 Z" fill="url(#${uid}_bd)" fill-opacity="0.85"/>
-      <polygon points="32,3 54,15 54,47 32,61 10,47 10,15" fill="url(#${uid}_bg)" stroke="url(#${uid}_bd)" stroke-width="2.5" stroke-linejoin="round"/>
-      <polygon points="32,9 48.5,18.2 48.5,43.8 32,54.5 15.5,43.8 15.5,18.2" fill="none" stroke="#F5D0FE" stroke-opacity="0.42" stroke-width="1.2"/>
-      <path d="M32,3 L54,15 L32,29 L10,15 Z" fill="#FFFFFF" fill-opacity="0.18"/>
-      <polygon points="32,5.2 34.4,9.2 32,12 29.6,9.2" fill="#FFFFFF" fill-opacity="0.9"/>
-      <polygon points="32,52.5 34,55.5 32,58.2 30,55.5" fill="#F5D0FE" fill-opacity="0.85"/>
+      <!-- Aletas metálicas esculpidas -->
+      <polygon points="2.5,26 11,18.5 11,45.5 2.5,38 5.5,32" fill="url(#${uid}_wing)" stroke="#F5D0FE" stroke-opacity="0.65" stroke-width="0.9" stroke-linejoin="round"/>
+      <polygon points="61.5,26 53,18.5 53,45.5 61.5,38 58.5,32" fill="url(#${uid}_wing)" stroke="#F5D0FE" stroke-opacity="0.65" stroke-width="0.9" stroke-linejoin="round"/>
+      <!-- Marco hexagonal amatista -->
+      <polygon points="32,3.5 53.5,15.5 53.5,48.5 32,60.5 10.5,48.5 10.5,15.5" fill="url(#${uid}_rim)" stroke="#F5D0FE" stroke-opacity="0.82" stroke-width="1.25" stroke-linejoin="round"/>
+      <!-- 6 facetas violeta-magenta -->
+      <polygon points="32,3.5 10.5,15.5 17.5,19.8 32,12" fill="#FAF5FF" fill-opacity="0.48"/>
+      <polygon points="32,3.5 53.5,15.5 46.5,19.8 32,12" fill="#E879F9" fill-opacity="0.30"/>
+      <polygon points="10.5,15.5 10.5,48.5 17.5,44.2 17.5,19.8" fill="#C084FC" fill-opacity="0.20"/>
+      <polygon points="53.5,15.5 53.5,48.5 46.5,44.2 46.5,19.8" fill="#2E1065" fill-opacity="0.38"/>
+      <polygon points="10.5,48.5 32,60.5 32,52 17.5,44.2" fill="#2E1065" fill-opacity="0.48"/>
+      <polygon points="53.5,48.5 32,60.5 32,52 46.5,44.2" fill="#1A063B" fill-opacity="0.66"/>
+      <!-- Núcleo amatista profundo -->
+      <polygon points="32,12 46.5,19.8 46.5,44.2 32,52 17.5,44.2 17.5,19.8" fill="url(#${uid}_core)" stroke="#F5D0FE" stroke-opacity="0.52" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M18,22 L32,13 L45,20 L18,39 Z" fill="#FFFFFF" fill-opacity="0.14"/>
+      <polygon points="32,5.5 34.2,9 32,11.5 29.8,9" fill="#FFFFFF" fill-opacity="0.92"/>
+      <polygon points="32,53 33.8,56 32,58.5 30.2,56" fill="#F5D0FE" fill-opacity="0.88"/>
+    `;
+    broochSvg = `
+      <g transform="translate(51, 13.5)">
+        <polygon points="0,-9.2 9.2,0 0,9.2 -9.2,0" fill="#1D0838" stroke="#F5D0FE" stroke-width="1.6" stroke-linejoin="round"/>
+        <polygon points="0,-6.2 6.2,0 0,6.2 -6.2,0" fill="#A855F7" fill-opacity="0.48"/>
+        <path d="M-3.6,0 L3.6,0 M0,-3.6 L0,3.6" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/>
+      </g>
     `;
   } else if (meta.id === 'S') {
+    // ORO SOBERANO — Medallón ceremonial con corona esculpida, laureles laterales y núcleo ámbar-oro facetado
+    txtGradTop = '#FFFDF5'; txtGradBot = '#FDE68A'; txtShadow = 'rgba(69, 26, 3, 0.78)'; letterY = 43.5; letterSize = 27.5;
+    defsSvg = `
+      <radialGradient id="${uid}_halo" cx="50%" cy="52%" r="50%">
+        <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.38"/><stop offset="70%" stop-color="#D97706" stop-opacity="0.10"/><stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="${uid}_rim" x1="8" y1="6" x2="56" y2="59" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FEF9C3"/><stop offset="40%" stop-color="#F59E0B"/><stop offset="78%" stop-color="#B45309"/><stop offset="100%" stop-color="#78350F"/>
+      </linearGradient>
+      <linearGradient id="${uid}_core" x1="16" y1="14" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#B45309"/><stop offset="48%" stop-color="#78350F"/><stop offset="100%" stop-color="#3B1503"/>
+      </linearGradient>
+    `;
     bodySvg = `
-      <circle cx="32" cy="33" r="28" fill="url(#${uid}_halo)" />
-      <path d="M23,10 L27,4 L32,8.5 L37,4 L41,10" fill="none" stroke="#FEF08A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-      <polygon points="32,7 55,17 58,36 48,54 32,60.5 16,54 6,36 9,17" fill="url(#${uid}_bg)" stroke="url(#${uid}_bd)" stroke-width="2.6" stroke-linejoin="round"/>
-      <polygon points="32,12.5 50.5,20.5 53,35.5 44.5,49.8 32,55 19.5,49.8 11,35.5 13.5,20.5" fill="none" stroke="#FFFBEB" stroke-opacity="0.48" stroke-width="1.25"/>
-      <path d="M12,18 L32,8 L52,18 L14,42 Z" fill="#FFFFFF" fill-opacity="0.22"/>
-      <path d="M8,33 L11.5,31.5 L8,30 L9.2,31.5 Z M56,33 L52.5,31.5 L56,30 L54.8,31.5 Z" fill="#FEF08A"/>
-      <circle cx="32" cy="10.2" r="1.8" fill="#FFFBEB"/>
+      <circle cx="32" cy="34" r="29" fill="url(#${uid}_halo)"/>
+      <!-- Laureles / aletas ceremoniales doradas -->
+      <path d="M3,27 L10,21 L9,34 L4.5,43 L8.5,41 L4.5,33 Z M61,27 L54,21 L55,34 L59.5,43 L55.5,41 L59.5,33 Z" fill="url(#${uid}_rim)" stroke="#FEF08A" stroke-opacity="0.6" stroke-width="0.7" stroke-linejoin="round"/>
+      <!-- Corona esculpida integrada arriba -->
+      <path d="M21.5,11.5 L24,4 L29,8.2 L32,2.5 L35,8.2 L40,4 L42.5,11.5 Z" fill="url(#${uid}_rim)" stroke="#FFFBEB" stroke-opacity="0.82" stroke-width="1" stroke-linejoin="round"/>
+      <!-- Medallón de oro pulido -->
+      <polygon points="32,9.5 54,18.5 56.5,36 47,53.5 32,60.5 17,53.5 7.5,36 10,18.5" fill="url(#${uid}_rim)" stroke="#FEF08A" stroke-opacity="0.85" stroke-width="1.35" stroke-linejoin="round"/>
+      <!-- Bisel dorado facetado -->
+      <polygon points="32,9.5 10,18.5 15.8,22.8 32,16.2" fill="#FFFBEB" fill-opacity="0.52"/>
+      <polygon points="32,9.5 54,18.5 48.2,22.8 32,16.2" fill="#FDE047" fill-opacity="0.30"/>
+      <polygon points="56.5,36 47,53.5 42.5,48.5 49.8,35.5" fill="#451A03" fill-opacity="0.45"/>
+      <polygon points="47,53.5 32,60.5 32,53.5 42.5,48.5" fill="#2E0F02" fill-opacity="0.58"/>
+      <!-- Núcleo hundido ámbar-obsidiana para alto contraste de la S -->
+      <polygon points="32,16.2 48.2,22.8 49.8,35.5 42.5,48.5 32,53.5 21.5,48.5 14.2,35.5 15.8,22.8" fill="url(#${uid}_core)" stroke="#FEF08A" stroke-opacity="0.65" stroke-width="1.15" stroke-linejoin="round"/>
+      <path d="M16,24 L32,17 L46,23 L16,41 Z" fill="#FEF08A" fill-opacity="0.16"/>
+      <circle cx="32" cy="12.8" r="1.5" fill="#FFFBEB"/>
     `;
   } else {
-    // SS: Platino Prismático & Halo Dorado
+    // SS — RUBÍ IMPERIAL & ORO REAL (Carmesí tallado sobre escudo de oro con alas radiantes)
+    txtGradTop = '#FFFFFF'; txtGradBot = '#FFE4E6'; txtShadow = 'rgba(45, 3, 17, 0.85)'; txtStroke = 'rgba(253, 224, 71, 0.55)';
+    letterY = 39.5; letterSize = 22.5;
+    defsSvg = `
+      <radialGradient id="${uid}_halo" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#F43F5E" stop-opacity="0.48"/><stop offset="55%" stop-color="#F59E0B" stop-opacity="0.18"/><stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="${uid}_gold" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FFFBEB"/><stop offset="32%" stop-color="#FDE047"/><stop offset="68%" stop-color="#D97706"/><stop offset="100%" stop-color="#78350F"/>
+      </linearGradient>
+      <linearGradient id="${uid}_ruby" x1="12" y1="10" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FF2A5F"/><stop offset="48%" stop-color="#BE123C"/><stop offset="100%" stop-color="#450A18"/>
+      </linearGradient>
+      <linearGradient id="${uid}_core" x1="18" y1="16" x2="46" y2="48" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#BE123C"/><stop offset="52%" stop-color="#881337"/><stop offset="100%" stop-color="#2D0311"/>
+      </linearGradient>
+    `;
     bodySvg = `
-      <circle cx="32" cy="32" r="30.5" fill="url(#${uid}_halo)" />
-      <polygon points="32,1.5 38.5,11 50,7.5 49,19 60.5,22 54.5,32 60.5,42 49,45 50,56.5 38.5,53 32,62.5 25.5,53 14,56.5 15,45 3.5,42 9.5,32 3.5,22 15,19 14,7.5 25.5,11" fill="url(#${uid}_prism)" fill-opacity="0.34" stroke="url(#${uid}_bd)" stroke-width="1.15" stroke-linejoin="round"/>
-      <polygon points="32,6 53.5,15.5 57.5,32 53.5,48.5 32,58 10.5,48.5 6.5,32 10.5,15.5" fill="url(#${uid}_bg)" stroke="url(#${uid}_bd)" stroke-width="2.6" stroke-linejoin="round"/>
-      <polygon points="32,11.2 49,18.8 52.2,32 49,45.2 32,52.8 15,45.2 11.8,32 15,18.8" fill="none" stroke="#FFFFFF" stroke-opacity="0.62" stroke-width="1.3"/>
-      <path d="M12,16.5 L32,7 L52,16.5 L12,41 Z" fill="#FFFFFF" fill-opacity="0.28"/>
-      <polygon points="32,3 33.8,7.4 32,10.2 30.2,7.4" fill="#FFFFFF"/>
-      <polygon points="32,53.8 33.6,56.8 32,60.4 30.4,56.8" fill="#FEF08A"/>
-      <circle cx="9.2" cy="32" r="1.7" fill="#E0F2FE"/>
-      <circle cx="54.8" cy="32" r="1.7" fill="#E0F2FE"/>
+      <circle cx="32" cy="32" r="31" fill="url(#${uid}_halo)"/>
+      <!-- Corona y alas radiantes de oro imperial -->
+      <polygon points="32,1 37.5,9.5 49,6.5 49,17.5 61.5,21.5 55.5,32 61.5,42.5 49,46.5 49,57.5 37.5,54.5 32,63 26.5,54.5 15,57.5 15,46.5 2.5,42.5 8.5,32 2.5,21.5 15,17.5 15,6.5 26.5,9.5" fill="url(#${uid}_gold)" stroke="#FFFBEB" stroke-opacity="0.72" stroke-width="0.9" stroke-linejoin="round"/>
+      <!-- Rubí imperial exterior -->
+      <polygon points="32,7.5 51.5,16.5 55.5,32 51.5,47.5 32,56.5 12.5,47.5 8.5,32 12.5,16.5" fill="url(#${uid}_ruby)" stroke="url(#${uid}_gold)" stroke-width="2.1" stroke-linejoin="round"/>
+      <!-- Facetas talladas de rubí brillante -->
+      <polygon points="32,7.5 12.5,16.5 18.5,20.8 32,14.5" fill="#FF8FA3" fill-opacity="0.56"/>
+      <polygon points="32,7.5 51.5,16.5 45.5,20.8 32,14.5" fill="#FB7185" fill-opacity="0.34"/>
+      <polygon points="12.5,16.5 8.5,32 15.5,32 18.5,20.8" fill="#FF4D79" fill-opacity="0.32"/>
+      <polygon points="51.5,16.5 55.5,32 48.5,32 45.5,20.8" fill="#4C0519" fill-opacity="0.34"/>
+      <polygon points="8.5,32 12.5,47.5 18.5,43.2 15.5,32" fill="#4C0519" fill-opacity="0.40"/>
+      <polygon points="55.5,32 51.5,47.5 45.5,43.2 48.5,32" fill="#2D0311" fill-opacity="0.58"/>
+      <polygon points="51.5,47.5 32,56.5 32,49.5 45.5,43.2" fill="#1F020C" fill-opacity="0.65"/>
+      <!-- Mesa central de rubí profundo con filo de oro -->
+      <polygon points="32,14.5 45.5,20.8 48.5,32 45.5,43.2 32,49.5 18.5,43.2 15.5,32 18.5,20.8" fill="url(#${uid}_core)" stroke="#FDE68A" stroke-opacity="0.72" stroke-width="1.15" stroke-linejoin="round"/>
+      <path d="M16,25 L31,15.2 L45,21.5 L16,39 Z" fill="#FFFFFF" fill-opacity="0.18"/>
+      <!-- 4 micro-gemas cardinales de oro y marfil -->
+      <polygon points="32,3.5 34.2,7.5 32,10.2 29.8,7.5" fill="#FFFBEB"/>
+      <polygon points="32,53.8 33.8,56.8 32,60.2 30.2,56.8" fill="#FDE047"/>
+      <circle cx="8.5" cy="32" r="1.8" fill="#FEF08A" stroke="#78350F" stroke-width="0.6"/>
+      <circle cx="55.5" cy="32" r="1.8" fill="#FEF08A" stroke="#78350F" stroke-width="0.6"/>
     `;
   }
 
-  const letterSvg = isSS
-    ? `
-      <text x="32" y="39.5" text-anchor="middle" font-family="Space Grotesk, Manrope, sans-serif" font-size="22.5" font-weight="800" letter-spacing="-1.6" fill="#451A03" fill-opacity="0.58" transform="translate(0, 1.4)">SS</text>
-      <text x="32" y="39.5" text-anchor="middle" font-family="Space Grotesk, Manrope, sans-serif" font-size="22.5" font-weight="800" letter-spacing="-1.6" fill="url(#${uid}_txt)" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="0.45">SS</text>
-    `
-    : isPlus
-      ? `
-        <text x="27.5" y="40.5" text-anchor="middle" font-family="Space Grotesk, Manrope, sans-serif" font-size="24.5" font-weight="800" fill="#0B0F0E" fill-opacity="0.44" transform="translate(0, 1.3)">${meta.id[0]}</text>
-        <text x="27.5" y="40.5" text-anchor="middle" font-family="Space Grotesk, Manrope, sans-serif" font-size="24.5" font-weight="800" fill="url(#${uid}_txt)">${meta.id[0]}</text>
-        <text x="43.5" y="29.5" text-anchor="middle" font-family="Space Grotesk, Manrope, sans-serif" font-size="15.5" font-weight="800" fill="#0B0F0E" fill-opacity="0.44" transform="translate(0, 1)">+</text>
-        <text x="43.5" y="29.5" text-anchor="middle" font-family="Space Grotesk, Manrope, sans-serif" font-size="15.5" font-weight="800" fill="${p.accent}">+</text>
-      `
-      : `
-        <text x="32" y="${isS ? '42.5' : '41'}" text-anchor="middle" font-family="Space Grotesk, Manrope, sans-serif" font-size="${isS ? '28' : '26.5'}" font-weight="800" fill="${isS ? '#451A03' : '#0B0F0E'}" fill-opacity="${isS ? '0.52' : '0.44'}" transform="translate(0, 1.5)">${meta.id}</text>
-        <text x="32" y="${isS ? '42.5' : '41'}" text-anchor="middle" font-family="Space Grotesk, Manrope, sans-serif" font-size="${isS ? '28' : '26.5'}" font-weight="800" fill="url(#${uid}_txt)">${meta.id}</text>
-      `;
+  const letterSvg = `
+    <text x="32" y="${letterY}" text-anchor="middle" font-family="Space Grotesk, Manrope, sans-serif" font-size="${letterSize}" font-weight="800" ${isSS ? 'letter-spacing="-1.6"' : ''} fill="${txtShadow}" transform="translate(0, 1.5)">${baseLetter}</text>
+    <text x="32" y="${letterY}" text-anchor="middle" font-family="Space Grotesk, Manrope, sans-serif" font-size="${letterSize}" font-weight="800" ${isSS ? 'letter-spacing="-1.6"' : ''} fill="url(#${uid}_txt)" stroke="${txtStroke}" stroke-width="${isSS ? '0.55' : '0.35'}">${baseLetter}</text>
+  `;
 
   return `
     <svg class="${sizeCls} mastery-crest-svg ${meta.cls} shrink-0" viewBox="0 0 64 64" fill="none" role="img" aria-label="Rango ${esc(meta.id)} · ${esc(meta.title)}">
       <defs>
-        <linearGradient id="${uid}_bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="${p.f1}"/>
-          <stop offset="52%" stop-color="${p.f2}"/>
-          <stop offset="100%" stop-color="${p.f3}"/>
-        </linearGradient>
-        <linearGradient id="${uid}_bd" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="${p.b1}"/>
-          <stop offset="100%" stop-color="${p.b2}"/>
-        </linearGradient>
+        ${defsSvg}
         <linearGradient id="${uid}_txt" x1="32" y1="16" x2="32" y2="48" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="${p.txt1}"/>
-          <stop offset="100%" stop-color="${p.txt2}"/>
+          <stop offset="0%" stop-color="${txtGradTop}"/>
+          <stop offset="100%" stop-color="${txtGradBot}"/>
         </linearGradient>
-        ${(isS || isSS) ? `
-          <radialGradient id="${uid}_halo" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="${isSS ? '#FEF08A' : '#F59E0B'}" stop-opacity="${isSS ? '0.42' : '0.32'}"/>
-            <stop offset="70%" stop-color="${isSS ? '#A78BFA' : '#D97706'}" stop-opacity="0.10"/>
-            <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
-          </radialGradient>
-        ` : ''}
-        ${isSS ? `
-          <linearGradient id="${uid}_prism" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#E0F2FE"/>
-            <stop offset="35%" stop-color="#FDE047"/>
-            <stop offset="68%" stop-color="#C4B5FD"/>
-            <stop offset="100%" stop-color="#F59E0B"/>
-          </linearGradient>
-        ` : ''}
       </defs>
       ${bodySvg}
       ${letterSvg}
+      ${broochSvg}
     </svg>
   `;
 }
@@ -1057,18 +1217,18 @@ function computeMasterySystem(matches, options = {}) {
   const gId = options.gameId || 'all';
   const isSeasonal = Boolean(options.isSeasonal);
   const isVsDuel = Boolean(options.isVsDuel);
-  const memoKey = `mastery:${dataVersion}:${gId}:${isSeasonal ? 1 : 0}:${isVsDuel ? 1 : 0}:${getMatchesMemoKey(matches)}`;
-  return memoizedCompute(memoKey, () => _computeMasterySystemCore(matches, { gameId: gId, isSeasonal, isVsDuel }));
+  const incTl = Boolean(options.includeTimeline);
+  const memoKey = `mastery2:${dataVersion}:${gId}:${isSeasonal ? 1 : 0}:${isVsDuel ? 1 : 0}:${incTl ? 1 : 0}:${getMatchesMemoKey(matches)}`;
+  return memoizedCompute(memoKey, () => _computeMasterySystemCore(matches, { gameId: gId, isSeasonal, isVsDuel, includeTimeline: incTl }));
 }
 
-function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false, isVsDuel = false } = {}) {
+function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false, isVsDuel = false, includeTimeline = false } = {}) {
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const isSingleGame = Boolean(gameId && gameId !== 'all');
   const kBayes = (isSeasonal || isSingleGame) ? 1.5 : 2.2;
   const kPillar = (isSeasonal || isSingleGame) ? 1.2 : 1.6;
   const provisionalThreshold = (isSeasonal || isSingleGame) ? 3 : 5;
 
-  // 1) Filtra partidas competitivas válidas (2+ jugadores deduplicados)
   const chrono = [...(matches || [])]
     .filter((m) => getMatchScoringType(m) !== 'coop')
     .sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
@@ -1101,6 +1261,7 @@ function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false
     return {
       players: [],
       byKey: {},
+      timeline: [],
       matchCount: 0,
       isSingleGame,
       isSeasonal,
@@ -1109,7 +1270,6 @@ function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false
     };
   }
 
-  // 2) Estadísticas base de puntuación por juego (desde el ámbito activo para Z-scores estables)
   const gameScoreStats = {};
   const baselinePool = (typeof getStatsBaseMatches === 'function' ? getStatsBaseMatches() : matchHistory) || [];
   baselinePool.forEach((m) => {
@@ -1125,10 +1285,7 @@ function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false
   });
   Object.values(gameScoreStats).forEach((gs) => {
     const arr = gs.scores;
-    if (arr.length === 0) {
-      gs.mean = 0; gs.std = 0; gs.best = 0; gs.worst = 0;
-      return;
-    }
+    if (arr.length === 0) { gs.mean = 0; gs.std = 0; gs.best = 0; gs.worst = 0; return; }
     const mean = arr.reduce((s, v) => s + v, 0) / arr.length;
     const variance = arr.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / arr.length;
     gs.mean = mean;
@@ -1137,41 +1294,20 @@ function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false
     gs.worst = gs.lowestWins ? Math.max(...arr) : Math.min(...arr);
   });
 
-  // 3) Acumulador por jugador
   const pMap = {};
   const ensureP = (key, name) => {
     if (!pMap[key]) {
       pMap[key] = {
-        key,
-        name,
-        plays: 0,
-        wins: 0,
-        ties: 0,
-        domSamples: [],
-        beatRates: [],
-        marginRelSamples: [],
-        zScoreSamples: [],
-        gamePlayCounts: {},
-        gameWinCounts: {},
-        winModesWon: new Set(),
-        stratMediumPlays: 0,
-        stratMediumWins: 0,
-        heavyPlays: 0,
-        heavyWins: 0,
-        multiPlays: 0,
-        nonLastCount: 0,
-        clutchPlays: 0,
-        clutchWins: 0,
-        lossAboveAvgCount: 0,
-        lossScoredCount: 0,
-        curLossStreak: 0,
-        maxLossStreak: 0,
-        postLossPlays: 0,
-        postLossScoreSum: 0,
-        prevWasLoss: false,
-        timelineOutcomes: [],
-        singleGameScores: [],
-        singleGameBest: null,
+        key, name,
+        plays: 0, wins: 0, ties: 0,
+        domSamples: [], beatRates: [], marginRelSamples: [], zScoreSamples: [],
+        gamePlayCounts: {}, gameWinCounts: {}, winModesWon: new Set(),
+        stratMediumPlays: 0, stratMediumWins: 0, heavyPlays: 0, heavyWins: 0,
+        multiPlays: 0, nonLastCount: 0, clutchPlays: 0, clutchWins: 0,
+        lossAboveAvgCount: 0, lossScoredCount: 0,
+        curLossStreak: 0, maxLossStreak: 0,
+        postLossPlays: 0, postLossScoreSum: 0, prevWasLoss: false,
+        timelineOutcomes: [], singleGameScores: [], singleGameBest: null,
       };
     } else {
       pMap[key].name = name;
@@ -1179,7 +1315,293 @@ function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false
     return pMap[key];
   };
 
-  validMatches.forEach(({ match: m, participants }) => {
+  const scopeUniqueGames = scopeGamesSet.size;
+  const singleGameObj = isSingleGame ? getGameById(gameId) : null;
+  const singleGs = isSingleGame ? (gameScoreStats[gameId] || null) : null;
+
+  const smoothPillar = (rawVal, n) =>
+    Math.round(clamp((n / (n + kPillar)) * rawVal + (kPillar / (n + kPillar)) * 50, 5, 100));
+
+  const evaluatePlayerSnapshot = (st, uniqGamesRef) => {
+    const n = st.plays;
+    const winRatePct = n > 0 ? Math.round((st.wins / n) * 100) : 0;
+
+    // 1) Dominio (35%)
+    const domMeanRaw = st.domSamples.reduce((s, v) => s + v, 0) / Math.max(1, st.domSamples.length);
+    const domScore = smoothPillar(domMeanRaw, n);
+    const avgRelPct = st.marginRelSamples.length > 0
+      ? Math.round((st.marginRelSamples.reduce((s, v) => s + v, 0) / st.marginRelSamples.length) * 100)
+      : null;
+    const domDetail = avgRelPct !== null
+      ? `${winRatePct}% vic. · ${avgRelPct >= 0 ? `+${avgRelPct}` : avgRelPct}% margen`
+      : `${Math.round(st.wins)}V/${n}P (${winRatePct}%)`;
+
+    // 2) Versatilidad o Eficiencia (25%)
+    const gamesPlayedCnt = Object.keys(st.gamePlayCounts).length;
+    const gamesWonCnt = Object.keys(st.gameWinCounts).length;
+    let verRaw = 50;
+    const verCode = isSingleGame ? 'EFI' : 'VER';
+    const verLabel = isSingleGame ? 'Eficiencia' : 'Versatilidad';
+    let verDetail = '';
+
+    if (isSingleGame) {
+      if (singleGameObj && singleGameObj.scoringType === 'points' && st.singleGameScores.length > 0) {
+        const myAvg = st.singleGameScores.reduce((s, v) => s + v, 0) / st.singleGameScores.length;
+        const zAvg = st.zScoreSamples.length > 0
+          ? (st.zScoreSamples.reduce((s, v) => s + v, 0) / st.zScoreSamples.length)
+          : 0;
+        let recordProx = 0.5;
+        if (singleGs && singleGs.best !== singleGs.worst) {
+          const span = Math.abs(singleGs.best - singleGs.worst);
+          const distFromWorst = singleGs.lowestWins
+            ? (singleGs.worst - st.singleGameBest)
+            : (st.singleGameBest - singleGs.worst);
+          recordProx = clamp(distFromWorst / Math.max(1, span), 0, 1);
+        }
+        verRaw = clamp(54 + zAvg * 20 + recordProx * 18, 12, 102);
+        verDetail = `Med. ${myAvg.toFixed(1)} · Máx ${st.singleGameBest}`;
+      } else {
+        const modeDen = Math.max(2, Array.isArray(singleGameObj?.winModes) ? singleGameObj.winModes.length : 2);
+        const modeBonus = clamp(st.winModesWon.size / modeDen, 0, 1);
+        verRaw = clamp(24 + (st.wins / Math.max(1, n)) * 62 + modeBonus * 16, 15, 102);
+        verDetail = st.winModesWon.size > 0
+          ? `${st.winModesWon.size} ${st.winModesWon.size === 1 ? 'vía' : 'vías'} de victoria`
+          : `${winRatePct}% eficacia`;
+      }
+    } else {
+      const targetDiv = Math.max(2, Math.min(5, uniqGamesRef));
+      const winDiversity = clamp(gamesWonCnt / targetDiv, 0, 1);
+      let entropyScore = 0;
+      if (gamesPlayedCnt > 1) {
+        let H = 0;
+        Object.values(st.gamePlayCounts).forEach((c) => {
+          const prob = c / n;
+          if (prob > 0) H -= prob * Math.log(prob);
+        });
+        entropyScore = clamp(H / Math.log(Math.min(6, Math.max(2, uniqGamesRef))), 0, 1);
+      }
+      const stratWr = st.stratMediumPlays > 0 ? (st.stratMediumWins / st.stratMediumPlays) : (st.wins / Math.max(1, n));
+      const heavyLift = st.heavyWins > 0 ? 0.15 : 0;
+      const weightBonus = clamp(stratWr + heavyLift, 0, 1.05);
+      verRaw = clamp(22 + winDiversity * 42 + entropyScore * 18 + weightBonus * 20, 14, 103);
+      verDetail = `${gamesWonCnt} ${gamesWonCnt === 1 ? 'juego ganado' : 'juegos ganados'} · ${gamesPlayedCnt} jug.`;
+    }
+    const verScore = smoothPillar(verRaw, n);
+
+    // 3) Solidez (20%)
+    const solParts = [];
+    const solWeights = [];
+    const solDetailParts = [];
+    if (st.multiPlays > 0) {
+      const nonLastRate = st.nonLastCount / st.multiPlays;
+      solParts.push(25 + nonLastRate * 75);
+      solWeights.push(0.35);
+      solDetailParts.push(`${Math.round(nonLastRate * 100)}% no-últ.`);
+    }
+    if (st.clutchPlays > 0) {
+      const clutchRate = st.clutchWins / st.clutchPlays;
+      solParts.push(22 + clutchRate * 78);
+      solWeights.push(0.32);
+      solDetailParts.push(`${Math.round(clutchRate * 100)}% clutch`);
+    }
+    if (st.lossScoredCount > 0) {
+      const goodLossRate = st.lossAboveAvgCount / st.lossScoredCount;
+      solParts.push(32 + goodLossRate * 66);
+      solWeights.push(0.25);
+    }
+    if (st.zScoreSamples.length >= 2) {
+      const zMean = st.zScoreSamples.reduce((s, v) => s + v, 0) / st.zScoreSamples.length;
+      const zVar = st.zScoreSamples.reduce((s, v) => s + Math.pow(v - zMean, 2), 0) / st.zScoreSamples.length;
+      const zStd = Math.sqrt(zVar);
+      solParts.push(clamp(68 + zMean * 18 - zStd * 14, 18, 98));
+      solWeights.push(0.30);
+    }
+    const collapsePenalty = Math.max(0, st.maxLossStreak - 1) * 11;
+    const avgBeat = st.beatRates.reduce((s, v) => s + v, 0) / Math.max(1, st.beatRates.length);
+    solParts.push(clamp(32 + avgBeat * 68 - collapsePenalty, 15, 100));
+    solWeights.push(0.35);
+
+    const wSum = solWeights.reduce((a, b) => a + b, 0) || 1;
+    const solRaw = solParts.reduce((acc, v, i) => acc + v * solWeights[i], 0) / wSum;
+    const solScore = smoothPillar(solRaw, n);
+    const solDetail = solDetailParts.length > 0
+      ? solDetailParts.slice(0, 2).join(' · ')
+      : (st.maxLossStreak <= 1 ? 'Sin rachas negativas' : `Máx. ${st.maxLossStreak} derrotas seg.`);
+
+    // 4) Momento (20%)
+    const recent10 = st.timelineOutcomes.slice(-10);
+    let momNum = 0;
+    let momDen = 0;
+    const LAMBDA = 0.85;
+    for (let idx = 0; idx < recent10.length; idx++) {
+      const age = recent10.length - 1 - idx;
+      const w = Math.pow(LAMBDA, age);
+      momNum += recent10[idx].beat * w;
+      momDen += w;
+    }
+    const recentForm = momDen > 0 ? (momNum / momDen) : 0.5;
+    const resilience = st.postLossPlays > 0 ? (st.postLossScoreSum / st.postLossPlays) : (st.wins > 0 ? 0.72 : 0.50);
+    const momRaw = clamp(12 + recentForm * 74 + resilience * 18, 10, 104);
+    const momScore = smoothPillar(momRaw, n);
+    const last5 = recent10.slice(-5);
+    const last5Wins = last5.filter((x) => x.won).length;
+    const momDetail = st.postLossPlays > 0
+      ? `${last5Wins}/${last5.length} últ. · ${Math.round(resilience * 100)}% rebote`
+      : `${last5Wins}/${last5.length} últimas`;
+
+    const rawIndex = 0.35 * domMeanRaw + 0.25 * verRaw + 0.20 * solRaw + 0.20 * momRaw;
+    const finalIndex = Math.round(clamp((n / (n + kBayes)) * rawIndex + (kBayes / (n + kBayes)) * 50, 0, 100));
+
+    const pillars = {
+      dom: { code: 'DOM', label: 'Dominio',  weight: 0.35, weightTxt: '35%', score: domScore, grade: getMasteryGradeForScore(domScore), detail: domDetail },
+      ver: { code: verCode, label: verLabel, weight: 0.25, weightTxt: '25%', score: verScore, grade: getMasteryGradeForScore(verScore), detail: verDetail },
+      sol: { code: 'SOL', label: 'Solidez',  weight: 0.20, weightTxt: '20%', score: solScore, grade: getMasteryGradeForScore(solScore), detail: solDetail },
+      mom: { code: 'MOM', label: 'Momento',  weight: 0.20, weightTxt: '20%', score: momScore, grade: getMasteryGradeForScore(momScore), detail: momDetail },
+    };
+    const minPillarScore = Math.min(domScore, verScore, solScore, momScore);
+
+    const reqAPlays  = (isSeasonal || isSingleGame) ? 3 : 5;
+    const reqApPlays = (isSeasonal || isSingleGame) ? 4 : 6;
+    const reqSPlays  = (isSeasonal || isSingleGame) ? 5 : 8;
+    const reqSsPlays = (isSeasonal || isSingleGame) ? 7 : 12;
+    const reqApGames = isSingleGame ? 1 : Math.min(2, Math.max(1, uniqGamesRef));
+    const reqSGames  = isSingleGame ? 1 : Math.min(3, Math.max(1, uniqGamesRef));
+
+    const getLocksForGrade = (gId) => {
+      const locks = [];
+      if (gId === 'A') {
+        locks.push({ ok: n >= reqAPlays, label: `Mín. ${reqAPlays} partidas (${n}/${reqAPlays})`, short: `${n}/${reqAPlays}p` });
+      } else if (gId === 'A+') {
+        locks.push({ ok: n >= reqApPlays, label: `Mín. ${reqApPlays} partidas (${n}/${reqApPlays})`, short: `${n}/${reqApPlays}p` });
+        if (isSingleGame || uniqGamesRef <= 1) {
+          locks.push({ ok: domScore >= 54, label: `Dominio ≥ B+ (${pillars.dom.grade.id})`, short: 'DOM ≥ B+' });
+        } else {
+          locks.push({ ok: gamesWonCnt >= reqApGames, label: `${reqApGames}+ juegos ganados (${gamesWonCnt}/${reqApGames})`, short: `${gamesWonCnt}/${reqApGames} juegos` });
+        }
+      } else if (gId === 'S') {
+        locks.push({ ok: n >= reqSPlays, label: `Mín. ${reqSPlays} partidas (${n}/${reqSPlays})`, short: `${n}/${reqSPlays}p` });
+        if (!isSingleGame && uniqGamesRef >= 2) {
+          locks.push({ ok: gamesWonCnt >= reqSGames, label: `${reqSGames}+ juegos ganados (${gamesWonCnt}/${reqSGames})`, short: `${gamesWonCnt}/${reqSGames} juegos` });
+        }
+        locks.push({ ok: minPillarScore >= 42, label: `Ningún pilar < B (mín. ${getMasteryGradeForScore(minPillarScore).id})`, short: 'Pilares ≥ B' });
+      } else if (gId === 'SS') {
+        locks.push({ ok: n >= reqSsPlays, label: `Mín. ${reqSsPlays} partidas (${n}/${reqSsPlays})`, short: `${n}/${reqSsPlays}p` });
+        locks.push({ ok: minPillarScore >= 64, label: `Ningún pilar < A (mín. ${getMasteryGradeForScore(minPillarScore).id})`, short: 'Pilares ≥ A' });
+        if (!isSingleGame && st.stratMediumPlays > 0) {
+          const stratRate = Math.round((st.stratMediumWins / st.stratMediumPlays) * 100);
+          locks.push({ ok: stratRate >= 50, label: `Balance ≥50% Estrategia/Medio (${stratRate}%)`, short: `Est/Med ${stratRate}%` });
+        }
+        locks.push({ ok: momScore >= 54, label: `Momento en positivo ≥ B+ (${pillars.mom.grade.id})`, short: 'MOM ≥ B+' });
+      }
+      return locks;
+    };
+
+    const scoreGrade = getMasteryGradeForScore(finalIndex);
+    let unlockedGrade = MASTERY_GRADES[0];
+    let blockedBy = null;
+    for (let i = 0; i < MASTERY_GRADES.length; i++) {
+      const gMeta = MASTERY_GRADES[i];
+      if (finalIndex < gMeta.min) break;
+      const gLocks = getLocksForGrade(gMeta.id);
+      const failed = gLocks.filter((l) => !l.ok);
+      if (failed.length === 0) {
+        unlockedGrade = gMeta;
+      } else {
+        blockedBy = { targetGrade: gMeta, failedLocks: failed, allLocks: gLocks };
+        break;
+      }
+    }
+
+    const nextGrade = MASTERY_GRADES[unlockedGrade.order + 1] || null;
+    const nextLocks = nextGrade ? getLocksForGrade(nextGrade.id) : [];
+    const ptsToNext = nextGrade ? Math.max(0, nextGrade.min - finalIndex) : 0;
+
+    let progressPct = 100;
+    if (nextGrade) {
+      if (blockedBy && blockedBy.targetGrade.id === nextGrade.id) {
+        progressPct = 100;
+      } else {
+        const span = Math.max(1, nextGrade.min - unlockedGrade.min);
+        progressPct = Math.max(4, Math.min(99, Math.round(((finalIndex - unlockedGrade.min) / span) * 100)));
+      }
+    }
+
+    const evolved = resolveMasteryEvolvedTitle(unlockedGrade.id, pillars, isSingleGame);
+
+    let diagnosis = '';
+    if (!nextGrade) {
+      diagnosis = 'Élite máxima desbloqueada · dominio total en mesa';
+    } else if (blockedBy) {
+      diagnosis = `Candado ${blockedBy.targetGrade.id}: ${blockedBy.failedLocks[0].label}`;
+    } else if (ptsToNext > 0) {
+      const missingLock = nextLocks.find((l) => !l.ok);
+      diagnosis = missingLock
+        ? `A ${ptsToNext} ${ptsToNext === 1 ? 'pt' : 'pts'} de ${nextGrade.id} · falta ${missingLock.short}`
+        : `A ${ptsToNext} ${ptsToNext === 1 ? 'pt' : 'pts'} de alcanzar ${nextGrade.id}`;
+    } else {
+      diagnosis = `En puerta de ${nextGrade.id}`;
+    }
+
+    // Palanca rápida de ascenso (bajo demanda al tocar el progreso)
+    let bestLever = '';
+    if (!nextGrade) {
+      bestLever = 'Has alcanzado el techo SS · mantén Momento (MOM) y Estrategia arriba para conservar la corona.';
+    } else if (blockedBy) {
+      bestLever = `Ya tienes los puntos para ${blockedBy.targetGrade.id}: desbloquea «${blockedBy.failedLocks[0].label}» para ascender al instante.`;
+    } else {
+      const pList = [pillars.dom, pillars.ver, pillars.sol, pillars.mom];
+      const rankedLevers = pList
+        .map((p) => {
+          const nextPilG = MASTERY_GRADES[p.grade.order + 1] || null;
+          const headroom = Math.max(0, 100 - p.score);
+          const impact = p.weight * headroom;
+          const jumpToNextPil = nextPilG ? Math.max(1, nextPilG.min - p.score) : 8;
+          const estGlobalGain = Math.max(1, Math.round(p.weight * jumpToNextPil * (n / (n + kBayes))));
+          return { p, nextPilG, impact, estGlobalGain };
+        })
+        .sort((a, b) => b.impact - a.impact);
+      const topL = rankedLevers[0];
+      if (topL && topL.nextPilG) {
+        bestLever = `Palanca más rápida: subir ${topL.p.label} (${topL.p.weightTxt}) de ${topL.p.grade.id} a ${topL.nextPilG.id} te aporta ~+${topL.estGlobalGain} ${topL.estGlobalGain === 1 ? 'pt' : 'pts'} hacia ${nextGrade.id}.`;
+      } else if (topL) {
+        bestLever = `Empuja ${topL.p.label} (${topL.p.weightTxt}) con victorias sólidas para cruzar la barrera de ${nextGrade.id}.`;
+      }
+    }
+
+    return {
+      key: st.key,
+      name: st.name,
+      plays: n,
+      wins: Math.round(st.wins),
+      winRate: winRatePct,
+      provisional: n < provisionalThreshold,
+      index: finalIndex,
+      rawIndex: Math.round(rawIndex),
+      grade: unlockedGrade,
+      scoreGrade,
+      evolvedTitle: evolved.title,
+      dominantBranch: evolved.branch,
+      isBalancedStyle: evolved.isBalanced,
+      isLocked: Boolean(blockedBy),
+      blockedBy,
+      nextGrade,
+      nextLocks,
+      ptsToNext,
+      progressPct,
+      diagnosis,
+      bestLever,
+      pillars,
+      pillarList: [pillars.dom, pillars.ver, pillars.sol, pillars.mom],
+      gamesWonCnt,
+      gamesPlayedCnt,
+    };
+  };
+
+  const timeline = [];
+  const prevIndexByKey = {};
+  const seenGamesSoFar = new Set();
+
+  validMatches.forEach(({ match: m, participants }, stepIdx) => {
     const g = getGameById(m.gameId);
     const scoringType = getMatchScoringType(m);
     const isPoints = scoringType === 'points';
@@ -1189,8 +1611,8 @@ function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false
     const N = participants.length;
     const gs = gameScoreStats[m.gameId] || null;
     const winTypeTxt = String(m.meta?.winType || '').trim();
+    seenGamesSoFar.add(m.gameId);
 
-    // Determina si la partida fue ajustada (clutch: margen <= 12% entre 1.º y 2.º en juegos de puntos)
     const numericScores = participants
       .filter((p) => p.score !== null)
       .map((p) => p.score)
@@ -1203,7 +1625,6 @@ function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false
       if (relGap <= 0.12) isTightMatch = true;
     }
 
-    // Evalúa cada participante frente a sus rivales en esta mesa
     const matchResults = {};
     participants.forEach((pi) => {
       let beaten = 0;
@@ -1275,11 +1696,8 @@ function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false
         else if (isTieWin) st.heavyWins += 0.5;
       }
 
-      // 1) Dominio de esta partida
       let tableLift = 0;
-      if (N >= 3 && p.winner) {
-        tableLift = Math.min(0.14, 0.05 * (N - 2));
-      }
+      if (N >= 3 && p.winner) tableLift = Math.min(0.14, 0.05 * (N - 2));
       const adjBeat = clamp(res.beatRate + tableLift, 0, 1.06);
 
       let marginLift = 0;
@@ -1306,7 +1724,6 @@ function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false
       st.domSamples.push(domMatch);
       st.beatRates.push(res.beatRate);
 
-      // 3) Señales de Solidez
       if (N >= 3) {
         st.multiPlays += 1;
         const isLast = p.rank === maxRankInMatch && !p.winner;
@@ -1323,7 +1740,6 @@ function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false
         if (aboveAvg) st.lossAboveAvgCount += 1;
       }
 
-      // 4) Señales de Momento y Resiliencia
       if (st.prevWasLoss) {
         st.postLossPlays += 1;
         st.postLossScoreSum += res.beatRate;
@@ -1338,266 +1754,35 @@ function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false
       }
       st.timelineOutcomes.push({ beat: res.beatRate, won: Boolean(p.winner) });
     });
+
+    if (includeTimeline) {
+      const stepScores = {};
+      const stepGrades = {};
+      const stepDeltas = {};
+      const participantKeys = new Set(participants.map((p) => p.key));
+      Object.values(pMap).forEach((st) => {
+        const snap = evaluatePlayerSnapshot(st, scopeUniqueGames);
+        stepScores[st.key] = snap.index;
+        stepGrades[st.key] = snap.grade.id;
+        if (participantKeys.has(st.key)) {
+          const prevV = prevIndexByKey[st.key] !== undefined ? prevIndexByKey[st.key] : 50;
+          stepDeltas[st.key] = snap.index - prevV;
+        }
+        prevIndexByKey[st.key] = snap.index;
+      });
+      timeline.push({
+        step: stepIdx + 1,
+        matchId: m.id,
+        date: formatDisplayDate(m.date, m.createdAtMs),
+        gameName: m.gameName || g.name,
+        scores: stepScores,
+        grades: stepGrades,
+        deltas: stepDeltas,
+      });
+    }
   });
 
-  const scopeUniqueGames = scopeGamesSet.size;
-  const singleGameObj = isSingleGame ? getGameById(gameId) : null;
-  const singleGs = isSingleGame ? (gameScoreStats[gameId] || null) : null;
-
-  const smoothPillar = (rawVal, n) =>
-    Math.round(clamp((n / (n + kPillar)) * rawVal + (kPillar / (n + kPillar)) * 50, 5, 100));
-
-  const players = Object.values(pMap).map((st) => {
-    const n = st.plays;
-    const winRatePct = n > 0 ? Math.round((st.wins / n) * 100) : 0;
-
-    // --- PILAR 1: DOMINIO (35%) ---
-    const domMeanRaw = st.domSamples.reduce((s, v) => s + v, 0) / Math.max(1, st.domSamples.length);
-    const domScore = smoothPillar(domMeanRaw, n);
-    const avgRelPct = st.marginRelSamples.length > 0
-      ? Math.round((st.marginRelSamples.reduce((s, v) => s + v, 0) / st.marginRelSamples.length) * 100)
-      : null;
-    const domDetail = avgRelPct !== null
-      ? `${winRatePct}% vic. · ${avgRelPct >= 0 ? `+${avgRelPct}` : avgRelPct}% margen`
-      : `${Math.round(st.wins)}V/${n}P (${winRatePct}%)`;
-
-    // --- PILAR 2: VERSATILIDAD (global) o EFICIENCIA (1 juego) (25%) ---
-    const gamesPlayedCnt = Object.keys(st.gamePlayCounts).length;
-    const gamesWonCnt = Object.keys(st.gameWinCounts).length;
-    let verRaw = 50;
-    let verCode = isSingleGame ? 'EFI' : 'VER';
-    let verLabel = isSingleGame ? 'Eficiencia' : 'Versatilidad';
-    let verDetail = '';
-
-    if (isSingleGame) {
-      if (singleGameObj && singleGameObj.scoringType === 'points' && st.singleGameScores.length > 0) {
-        const myAvg = st.singleGameScores.reduce((s, v) => s + v, 0) / st.singleGameScores.length;
-        const zAvg = st.zScoreSamples.length > 0
-          ? (st.zScoreSamples.reduce((s, v) => s + v, 0) / st.zScoreSamples.length)
-          : 0;
-        let recordProx = 0.5;
-        if (singleGs && singleGs.best !== singleGs.worst) {
-          const span = Math.abs(singleGs.best - singleGs.worst);
-          const distFromWorst = singleGs.lowestWins
-            ? (singleGs.worst - st.singleGameBest)
-            : (st.singleGameBest - singleGs.worst);
-          recordProx = clamp(distFromWorst / Math.max(1, span), 0, 1);
-        }
-        verRaw = clamp(54 + zAvg * 20 + recordProx * 18, 12, 102);
-        verDetail = `Med. ${myAvg.toFixed(1)} · Máx ${st.singleGameBest}`;
-      } else {
-        const modeDen = Math.max(2, Array.isArray(singleGameObj?.winModes) ? singleGameObj.winModes.length : 2);
-        const modeBonus = clamp(st.winModesWon.size / modeDen, 0, 1);
-        verRaw = clamp(24 + (st.wins / Math.max(1, n)) * 62 + modeBonus * 16, 15, 102);
-        verDetail = st.winModesWon.size > 0
-          ? `${st.winModesWon.size} ${st.winModesWon.size === 1 ? 'vía' : 'vías'} de victoria`
-          : `${winRatePct}% eficacia`;
-      }
-    } else {
-      const targetDiv = Math.max(2, Math.min(5, scopeUniqueGames));
-      const winDiversity = clamp(gamesWonCnt / targetDiv, 0, 1);
-      // Entropía normalizada de partidas jugadas por título
-      let entropyScore = 0;
-      if (gamesPlayedCnt > 1) {
-        let H = 0;
-        Object.values(st.gamePlayCounts).forEach((c) => {
-          const prob = c / n;
-          if (prob > 0) H -= prob * Math.log(prob);
-        });
-        entropyScore = clamp(H / Math.log(Math.min(6, Math.max(2, scopeUniqueGames))), 0, 1);
-      }
-      const stratWr = st.stratMediumPlays > 0 ? (st.stratMediumWins / st.stratMediumPlays) : (st.wins / Math.max(1, n));
-      const heavyLift = st.heavyWins > 0 ? 0.15 : 0;
-      const weightBonus = clamp(stratWr + heavyLift, 0, 1.05);
-      verRaw = clamp(22 + winDiversity * 42 + entropyScore * 18 + weightBonus * 20, 14, 103);
-      verDetail = `${gamesWonCnt} ${gamesWonCnt === 1 ? 'juego ganado' : 'juegos ganados'} · ${gamesPlayedCnt} jug.`;
-    }
-    const verScore = smoothPillar(verRaw, n);
-
-    // --- PILAR 3: SOLIDEZ (20%) ---
-    const solParts = [];
-    const solWeights = [];
-    let solDetailParts = [];
-
-    if (st.multiPlays > 0) {
-      const nonLastRate = st.nonLastCount / st.multiPlays;
-      solParts.push(25 + nonLastRate * 75);
-      solWeights.push(0.35);
-      solDetailParts.push(`${Math.round(nonLastRate * 100)}% no-últ.`);
-    }
-    if (st.clutchPlays > 0) {
-      const clutchRate = st.clutchWins / st.clutchPlays;
-      solParts.push(22 + clutchRate * 78);
-      solWeights.push(0.32);
-      solDetailParts.push(`${Math.round(clutchRate * 100)}% clutch`);
-    }
-    if (st.lossScoredCount > 0) {
-      const goodLossRate = st.lossAboveAvgCount / st.lossScoredCount;
-      solParts.push(32 + goodLossRate * 66);
-      solWeights.push(0.25);
-    }
-    if (st.zScoreSamples.length >= 2) {
-      const zMean = st.zScoreSamples.reduce((s, v) => s + v, 0) / st.zScoreSamples.length;
-      const zVar = st.zScoreSamples.reduce((s, v) => s + Math.pow(v - zMean, 2), 0) / st.zScoreSamples.length;
-      const zStd = Math.sqrt(zVar);
-      // Estabilidad + suelo medio positivo
-      const consScore = clamp(68 + zMean * 18 - zStd * 14, 18, 98);
-      solParts.push(consScore);
-      solWeights.push(0.30);
-    }
-    // Estabilidad de rachas negativas (funciona siempre, incluso en 1v1 winner_only)
-    const collapsePenalty = Math.max(0, st.maxLossStreak - 1) * 11;
-    const avgBeat = st.beatRates.reduce((s, v) => s + v, 0) / Math.max(1, st.beatRates.length);
-    const floorBase = clamp(32 + avgBeat * 68 - collapsePenalty, 15, 100);
-    solParts.push(floorBase);
-    solWeights.push(0.35);
-
-    const wSum = solWeights.reduce((a, b) => a + b, 0) || 1;
-    const solRaw = solParts.reduce((acc, v, i) => acc + v * solWeights[i], 0) / wSum;
-    const solScore = smoothPillar(solRaw, n);
-    const solDetail = solDetailParts.length > 0
-      ? solDetailParts.slice(0, 2).join(' · ')
-      : (st.maxLossStreak <= 1 ? 'Sin rachas negativas' : `Máx. ${st.maxLossStreak} derrotas seg.`);
-
-    // --- PILAR 4: MOMENTO (20%) ---
-    const recent10 = st.timelineOutcomes.slice(-10);
-    let momNum = 0;
-    let momDen = 0;
-    const LAMBDA = 0.85;
-    for (let idx = 0; idx < recent10.length; idx++) {
-      const age = recent10.length - 1 - idx;
-      const w = Math.pow(LAMBDA, age);
-      momNum += recent10[idx].beat * w;
-      momDen += w;
-    }
-    const recentForm = momDen > 0 ? (momNum / momDen) : 0.5;
-    const resilience = st.postLossPlays > 0 ? (st.postLossScoreSum / st.postLossPlays) : (st.wins > 0 ? 0.72 : 0.50);
-    const momRaw = clamp(12 + recentForm * 74 + resilience * 18, 10, 104);
-    const momScore = smoothPillar(momRaw, n);
-    const last5 = recent10.slice(-5);
-    const last5Wins = last5.filter((x) => x.won).length;
-    const momDetail = st.postLossPlays > 0
-      ? `${last5Wins}/${last5.length} últ. · ${Math.round(resilience * 100)}% rebote`
-      : `${last5Wins}/${last5.length} últimas`;
-
-    // --- ÍNDICE COMPUESTO + SUAVIZADO BAYESIANO ---
-    const rawIndex = 0.35 * domMeanRaw + 0.25 * verRaw + 0.20 * solRaw + 0.20 * momRaw;
-    const finalIndex = Math.round(clamp((n / (n + kBayes)) * rawIndex + (kBayes / (n + kBayes)) * 50, 0, 100));
-
-    const pillars = {
-      dom: { code: 'DOM', label: 'Dominio',   weight: '35%', score: domScore, grade: getMasteryGradeForScore(domScore), detail: domDetail },
-      ver: { code: verCode, label: verLabel,  weight: '25%', score: verScore, grade: getMasteryGradeForScore(verScore), detail: verDetail },
-      sol: { code: 'SOL', label: 'Solidez',   weight: '20%', score: solScore, grade: getMasteryGradeForScore(solScore), detail: solDetail },
-      mom: { code: 'MOM', label: 'Momento',   weight: '20%', score: momScore, grade: getMasteryGradeForScore(momScore), detail: momDetail },
-    };
-    const minPillarScore = Math.min(domScore, verScore, solScore, momScore);
-
-    // --- EVALUACIÓN DE CANDADOS DE ASCENSO (GATEKEEPERS) ---
-    const reqAPlays  = (isSeasonal || isSingleGame) ? 3 : 5;
-    const reqApPlays = (isSeasonal || isSingleGame) ? 4 : 6;
-    const reqSPlays  = (isSeasonal || isSingleGame) ? 5 : 8;
-    const reqSsPlays = (isSeasonal || isSingleGame) ? 7 : 12;
-    const reqApGames = isSingleGame ? 1 : Math.min(2, Math.max(1, scopeUniqueGames));
-    const reqSGames  = isSingleGame ? 1 : Math.min(3, Math.max(1, scopeUniqueGames));
-
-    const getLocksForGrade = (gId) => {
-      const locks = [];
-      if (gId === 'A') {
-        locks.push({ ok: n >= reqAPlays, label: `Mín. ${reqAPlays} partidas (${n}/${reqAPlays})`, short: `${n}/${reqAPlays}p` });
-      } else if (gId === 'A+') {
-        locks.push({ ok: n >= reqApPlays, label: `Mín. ${reqApPlays} partidas (${n}/${reqApPlays})`, short: `${n}/${reqApPlays}p` });
-        if (isSingleGame || scopeUniqueGames <= 1) {
-          locks.push({ ok: domScore >= 54, label: `Dominio ≥ B+ (${pillars.dom.grade.id})`, short: `DOM ≥ B+` });
-        } else {
-          locks.push({ ok: gamesWonCnt >= reqApGames, label: `${reqApGames}+ juegos ganados (${gamesWonCnt}/${reqApGames})`, short: `${gamesWonCnt}/${reqApGames} juegos` });
-        }
-      } else if (gId === 'S') {
-        locks.push({ ok: n >= reqSPlays, label: `Mín. ${reqSPlays} partidas (${n}/${reqSPlays})`, short: `${n}/${reqSPlays}p` });
-        if (!isSingleGame && scopeUniqueGames >= 2) {
-          locks.push({ ok: gamesWonCnt >= reqSGames, label: `${reqSGames}+ juegos ganados (${gamesWonCnt}/${reqSGames})`, short: `${gamesWonCnt}/${reqSGames} juegos` });
-        }
-        locks.push({ ok: minPillarScore >= 42, label: `Ningún pilar < B (mín. ${getMasteryGradeForScore(minPillarScore).id})`, short: `Pilares ≥ B` });
-      } else if (gId === 'SS') {
-        locks.push({ ok: n >= reqSsPlays, label: `Mín. ${reqSsPlays} partidas (${n}/${reqSsPlays})`, short: `${n}/${reqSsPlays}p` });
-        locks.push({ ok: minPillarScore >= 64, label: `Ningún pilar < A (mín. ${getMasteryGradeForScore(minPillarScore).id})`, short: `Pilares ≥ A` });
-        if (!isSingleGame && st.stratMediumPlays > 0) {
-          const stratRate = Math.round((st.stratMediumWins / st.stratMediumPlays) * 100);
-          locks.push({ ok: stratRate >= 50, label: `Balance ≥50% Estrategia/Medio (${stratRate}%)`, short: `Est/Med ${stratRate}%` });
-        }
-        locks.push({ ok: momScore >= 54, label: `Momento en positivo ≥ B+ (${pillars.mom.grade.id})`, short: `MOM ≥ B+` });
-      }
-      return locks;
-    };
-
-    // Determina el rango más alto que cumple PUNTOS + TODOS SUS CANDADOS
-    const scoreGrade = getMasteryGradeForScore(finalIndex);
-    let unlockedGrade = MASTERY_GRADES[0];
-    let blockedBy = null;
-    for (let i = 0; i < MASTERY_GRADES.length; i++) {
-      const gMeta = MASTERY_GRADES[i];
-      if (finalIndex < gMeta.min) break;
-      const gLocks = getLocksForGrade(gMeta.id);
-      const failed = gLocks.filter((l) => !l.ok);
-      if (failed.length === 0) {
-        unlockedGrade = gMeta;
-      } else {
-        blockedBy = { targetGrade: gMeta, failedLocks: failed, allLocks: gLocks };
-        break;
-      }
-    }
-
-    const nextGrade = MASTERY_GRADES[unlockedGrade.order + 1] || null;
-    const nextLocks = nextGrade ? getLocksForGrade(nextGrade.id) : [];
-    const ptsToNext = nextGrade ? Math.max(0, nextGrade.min - finalIndex) : 0;
-
-    let progressPct = 100;
-    if (nextGrade) {
-      if (blockedBy && blockedBy.targetGrade.id === nextGrade.id) {
-        progressPct = 100;
-      } else {
-        const span = Math.max(1, nextGrade.min - unlockedGrade.min);
-        progressPct = Math.max(4, Math.min(99, Math.round(((finalIndex - unlockedGrade.min) / span) * 100)));
-      }
-    }
-
-    let diagnosis = '';
-    if (!nextGrade) {
-      diagnosis = 'Élite máxima desbloqueada · dominio total en mesa';
-    } else if (blockedBy) {
-      diagnosis = `Candado ${blockedBy.targetGrade.id}: ${blockedBy.failedLocks[0].label}`;
-    } else if (ptsToNext > 0) {
-      const missingLock = nextLocks.find((l) => !l.ok);
-      diagnosis = missingLock
-        ? `A ${ptsToNext} ${ptsToNext === 1 ? 'pt' : 'pts'} de ${nextGrade.id} · falta ${missingLock.short}`
-        : `A ${ptsToNext} ${ptsToNext === 1 ? 'pt' : 'pts'} de alcanzar ${nextGrade.id}`;
-    } else {
-      diagnosis = `En puerta de ${nextGrade.id}`;
-    }
-
-    return {
-      key: st.key,
-      name: st.name,
-      plays: n,
-      wins: Math.round(st.wins),
-      winRate: winRatePct,
-      provisional: n < provisionalThreshold,
-      index: finalIndex,
-      rawIndex: Math.round(rawIndex),
-      grade: unlockedGrade,
-      scoreGrade,
-      isLocked: Boolean(blockedBy),
-      blockedBy,
-      nextGrade,
-      nextLocks,
-      ptsToNext,
-      progressPct,
-      diagnosis,
-      pillars,
-      pillarList: [pillars.dom, pillars.ver, pillars.sol, pillars.mom],
-      gamesWonCnt,
-      gamesPlayedCnt,
-    };
-  });
+  const players = Object.values(pMap).map((st) => evaluatePlayerSnapshot(st, scopeUniqueGames));
 
   players.sort((a, b) =>
     (b.grade.order - a.grade.order)
@@ -1615,6 +1800,7 @@ function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false
   return {
     players,
     byKey,
+    timeline,
     matchCount: validMatches.length,
     isSingleGame,
     isSeasonal,
@@ -1623,28 +1809,102 @@ function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false
   };
 }
 
-function renderMasteryIndividualLicenseHtml(pm, { surface = 'dark', uidSeed = 'lic', subtitle = '', showHeaderBadge = true } = {}) {
+// Sellos de Maestría por juego para un jugador (tira horizontal compacta en Licencia/Radiografía)
+function computePlayerPerGameMasteryBadges(playerKey, scopeMatches) {
+  const cleanKey = normName(playerKey);
+  if (!cleanKey || !Array.isArray(scopeMatches) || scopeMatches.length === 0) return [];
+  const memoKey = `pgMastery:${dataVersion}:${cleanKey}:${getMatchesMemoKey(scopeMatches)}`;
+  return memoizedCompute(memoKey, () => {
+    const byGame = {};
+    scopeMatches.forEach((m) => {
+      if (getMatchScoringType(m) === 'coop') return;
+      if (!(m.players || []).some((p) => normName(p.name) === cleanKey)) return;
+      if (!byGame[m.gameId]) byGame[m.gameId] = [];
+      byGame[m.gameId].push(m);
+    });
+    const out = [];
+    Object.entries(byGame).forEach(([gid, list]) => {
+      const mSys = _computeMasterySystemCore(list, { gameId: gid, isSeasonal: false, includeTimeline: false });
+      const pm = mSys.byKey[cleanKey];
+      if (!pm) return;
+      const gObj = getGameById(gid);
+      out.push({
+        gameId: gid,
+        game: gObj,
+        code: getGameShortCode(gObj),
+        plays: pm.plays,
+        wins: pm.wins,
+        index: pm.index,
+        grade: pm.grade,
+        evolvedTitle: pm.evolvedTitle,
+      });
+    });
+    return out.sort((a, b) =>
+      (b.grade.order - a.grade.order)
+      || (b.index - a.index)
+      || (b.plays - a.plays)
+      || a.game.name.localeCompare(b.game.name, 'es')
+    );
+  });
+}
+
+function renderMasteryIndividualLicenseHtml(pm, { surface = 'dark', uidSeed = 'lic', subtitle = '', showHeaderBadge = true, perGameSeals = [], inModal = false } = {}) {
   if (!pm) return '';
   const g = pm.grade;
   const isDarkSurface = surface === 'dark';
   const pCol = getPlayerColor(pm.name);
   const pLit = getPlayerColorOnDark(pm.name);
 
+  const sealsStripHtml = Array.isArray(perGameSeals) && perGameSeals.length >= 2 ? `
+    <div class="mt-3 pt-2.5 border-t ${isDarkSurface ? 'border-white/10' : 'border-black/[0.07] dark:border-white/10'} space-y-1.5 relative z-10">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-mono-num text-[9.5px] font-bold uppercase tracking-wider ${isDarkSurface ? 'text-white/50' : 'text-inkMuted dark:text-white/50'}">Sellos por juego</span>
+        <span class="font-mono-num text-[9.5px] font-semibold ${isDarkSurface ? 'text-white/40' : 'text-inkMuted/70 dark:text-white/40'}">${perGameSeals.length} juegos</span>
+      </div>
+      <div class="mastery-seals-strip no-scrollbar">
+        ${perGameSeals.slice(0, 8).map((s) => `
+          <button type="button" ${inModal ? `data-prd="filter-game" data-game-id="${esc(s.gameId)}"` : `data-action="filter-stats-game" data-val="${esc(s.gameId)}"`}
+            class="mastery-game-seal btn-tap ${isDarkSurface ? 'is-dark' : ''}"
+            title="${esc(`${s.game.name}: Rango ${s.grade.id} (${s.index}/100 · ${s.wins}V/${s.plays}P)`)}">
+            <span class="w-4 h-4 rounded flex items-center justify-center text-white shrink-0" style="background:${s.game.color};">
+              ${gameIconSvg(s.game.icon, 'w-2.5 h-2.5')}
+            </span>
+            <span class="font-mono-num text-[10px] font-extrabold ${isDarkSurface ? 'text-white/90' : 'text-ink dark:text-white/90'}">${esc(s.code)}</span>
+            ${renderMasteryLetterPillHtml(s.grade.id, 'is-xs')}
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  ` : '';
+
   const nextSectionHtml = pm.nextGrade ? `
-    <div class="mt-3 pt-2.5 border-t ${isDarkSurface ? 'border-white/10' : 'border-black/[0.07] dark:border-white/10'} space-y-2 relative z-10">
-      <div class="flex items-center justify-between gap-2 text-[10.5px]">
-        <span class="font-bold ${isDarkSurface ? 'text-white/80' : 'text-ink dark:text-white/85'} truncate">
-          ${pm.isLocked
-            ? `🔒 Candado hacia ${esc(pm.nextGrade.id)} (${esc(pm.nextGrade.title)})`
-            : `Camino a ${esc(pm.nextGrade.id)} · ${esc(pm.nextGrade.title)}`}
-        </span>
-        <span class="font-mono-num font-extrabold shrink-0" style="color:${pm.nextGrade.color};">
-          ${pm.ptsToNext > 0 ? `${pm.index}/${pm.nextGrade.min}` : `${pm.index} pts ✓`}
-        </span>
-      </div>
-      <div class="mastery-prog-track ${isDarkSurface ? 'is-dark' : ''}">
-        <div class="mastery-prog-fill" style="width:${pm.progressPct}%; background:${g.rail};"></div>
-      </div>
+    <div data-mastery-lever-wrap class="mt-3 pt-2.5 border-t ${isDarkSurface ? 'border-white/10' : 'border-black/[0.07] dark:border-white/10'} space-y-2 relative z-10">
+      <button type="button" data-action="toggle-mastery-lever" aria-expanded="false"
+        class="btn-tap w-full text-left space-y-1.5 group">
+        <div class="flex items-center justify-between gap-2 text-[10.5px]">
+          <span class="font-bold ${isDarkSurface ? 'text-white/85' : 'text-ink dark:text-white/85'} truncate flex items-center gap-1">
+            <span>${pm.isLocked
+              ? `🔒 Candado hacia ${esc(pm.nextGrade.id)}`
+              : `Camino a ${esc(pm.nextGrade.id)}`}</span>
+            <span class="text-[9.5px] font-semibold ${isDarkSurface ? 'text-white/45' : 'text-inkMuted dark:text-white/45'}">· consejo</span>
+            <svg data-lever-chev class="w-3 h-3 ${isDarkSurface ? 'text-white/45' : 'text-inkMuted dark:text-white/45'} transition-transform shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+          </span>
+          <span class="font-mono-num font-extrabold shrink-0" style="color:${pm.nextGrade.color};">
+            ${pm.ptsToNext > 0 ? `${pm.index}/${pm.nextGrade.min}` : `${pm.index} pts ✓`}
+          </span>
+        </div>
+        <div class="mastery-prog-track ${isDarkSurface ? 'is-dark' : ''}">
+          <div class="mastery-prog-fill ${g.id === 'SS' ? 'is-ss-bar' : ''}" style="width:${pm.progressPct}%; background:${g.rail};"></div>
+        </div>
+      </button>
+
+      ${pm.bestLever ? `
+        <div data-mastery-lever-panel class="hidden mastery-lever-tip ${isDarkSurface ? 'is-dark' : ''} anim-in">
+          <span class="shrink-0">⚡</span>
+          <span>${esc(pm.bestLever)}</span>
+        </div>
+      ` : ''}
+
       ${pm.nextLocks.length > 0 ? `
         <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
           ${pm.nextLocks.map((lk) => `
@@ -1658,7 +1918,7 @@ function renderMasteryIndividualLicenseHtml(pm, { surface = 'dark', uidSeed = 'l
     </div>
   ` : `
     <div class="mt-3 pt-2.5 border-t ${isDarkSurface ? 'border-white/10' : 'border-black/[0.07] dark:border-white/10'} flex items-center justify-between gap-2 text-[11px] relative z-10">
-      <span class="font-extrabold ${isDarkSurface ? 'text-amber-200' : 'text-amber-700 dark:text-amber-300'}">✦ Maestría Suprema Desbloqueada</span>
+      <span class="font-extrabold ${isDarkSurface ? 'text-rose-200' : 'text-rose-700 dark:text-rose-300'}">✦ Maestría Suprema Desbloqueada</span>
       <span class="font-mono-num font-bold ${isDarkSurface ? 'text-white/65' : 'text-inkMuted dark:text-white/55'}">${pm.index}/100</span>
     </div>
   `;
@@ -1677,7 +1937,7 @@ function renderMasteryIndividualLicenseHtml(pm, { surface = 'dark', uidSeed = 'l
             ${showHeaderBadge ? `
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.12em]" style="color:${isDarkSurface ? g.colorLight : g.colorDark};">
-                  Rango ${esc(g.id)} · ${esc(g.title)}
+                  Rango ${esc(g.id)} · ${esc(pm.evolvedTitle)}
                 </span>
                 ${pm.provisional ? `<span class="px-1.5 py-0.5 rounded bg-black/25 text-[9px] font-bold ${isDarkSurface ? 'text-white/75' : 'text-inkMuted dark:text-white/70'}">Provisional</span>` : ''}
               </div>
@@ -1712,7 +1972,7 @@ function renderMasteryIndividualLicenseHtml(pm, { surface = 'dark', uidSeed = 'l
             </div>
             <div class="mt-1.5 flex items-center gap-2">
               <div class="mastery-pillar-track flex-1 ${isDarkSurface ? 'is-dark' : ''}">
-                <div class="h-full rounded-full" style="width:${Math.max(6, pil.score)}%; background:${pil.grade.rail};"></div>
+                <div class="mastery-prog-fill ${pil.grade.id === 'SS' ? 'is-ss-bar' : ''}" style="width:${Math.max(6, pil.score)}%; background:${pil.grade.rail};"></div>
               </div>
               <span class="font-mono-num text-[10.5px] font-extrabold tabular-nums ${isDarkSurface ? 'text-white/90' : 'text-ink dark:text-white/90'} shrink-0">${pil.score}</span>
             </div>
@@ -1721,9 +1981,325 @@ function renderMasteryIndividualLicenseHtml(pm, { surface = 'dark', uidSeed = 'l
         `).join('')}
       </div>
 
+      ${sealsStripHtml}
       ${nextSectionHtml}
     </div>
   `;
+}
+
+// =========================================================================
+// CURVA INTERACTIVA SVG DE EVOLUCIÓN DE MAESTRÍA (0–100 CON CORTES DE LETRA)
+// =========================================================================
+let _latestMasteryChartCtx = null;
+
+function renderMasteryEvolutionSvgHtml(masteryData, highlightedKeys = null, opts = {}) {
+  const minSteps = opts && opts.allowSingleStep ? 1 : 2;
+  if (!masteryData || !Array.isArray(masteryData.timeline) || masteryData.timeline.length < minSteps) return '';
+  const isDark = document.documentElement.classList.contains('dark');
+  const totalSteps = masteryData.timeline.length;
+
+  const basePool = (opts && opts.onlyHighlighted && highlightedKeys && highlightedKeys.size > 0)
+    ? masteryData.players.filter((p) => highlightedKeys.has(p.key))
+    : [...masteryData.players];
+  const chartPlayers = [...basePool].sort((a, b) => {
+    const aIn = highlightedKeys && highlightedKeys.has(a.key) ? 1 : 0;
+    const bIn = highlightedKeys && highlightedKeys.has(b.key) ? 1 : 0;
+    return (bIn - aIn) || (b.grade.order - a.grade.order) || (b.index - a.index);
+  }).slice(0, 6);
+  if (chartPlayers.length === 0) return '';
+
+  const focusKey = uiState.masteryChartFocusKey && chartPlayers.some((p) => p.key === uiState.masteryChartFocusKey)
+    ? uiState.masteryChartFocusKey
+    : '';
+  const hasFocus = Boolean(focusKey);
+  const selIdx = (uiState.masteryChartSelectedIdx >= 0 && uiState.masteryChartSelectedIdx <= totalSteps)
+    ? uiState.masteryChartSelectedIdx
+    : totalSteps;
+
+  const W = 340;
+  const H = 184;
+  const xLeft = 26;
+  const xRight = W - 26;
+  const yTop = 18;
+  const yBottom = 152;
+  const plotH = yBottom - yTop;
+  const colXs = Array.from({ length: totalSteps + 1 }, (_, i) =>
+    xLeft + (i / Math.max(1, totalSteps)) * (xRight - xLeft)
+  );
+
+  const allVals = [50];
+  const series = chartPlayers.map((pl) => {
+    const firstStepIdx = masteryData.timeline.findIndex((step) => step.scores[pl.key] !== undefined);
+    const vals = new Array(totalSteps + 1).fill(null);
+    const grades = new Array(totalSteps + 1).fill(null);
+    let lastVal = 50;
+    let lastG = 'B';
+    if (firstStepIdx >= 0) {
+      vals[firstStepIdx] = 50;
+      grades[firstStepIdx] = 'B';
+      for (let i = firstStepIdx; i < totalSteps; i++) {
+        const step = masteryData.timeline[i];
+        if (step.scores[pl.key] !== undefined) {
+          lastVal = step.scores[pl.key];
+          lastG = step.grades[pl.key] || getMasteryGradeForScore(lastVal).id;
+          allVals.push(lastVal);
+        }
+        vals[i + 1] = lastVal;
+        grades[i + 1] = lastG;
+      }
+    }
+    const rawColor = getPlayerColor(pl.name);
+    const plotColor = isDark ? getPlayerColorOnDark(pl.name) : rawColor;
+    return { pl, key: pl.key, name: pl.name, rawColor, plotColor, vals, grades };
+  });
+
+  const minVal = Math.max(0, Math.floor((Math.min(...allVals) - 8) / 5) * 5);
+  const maxVal = Math.min(100, Math.ceil((Math.max(...allVals) + 8) / 5) * 5);
+  const valSpan = Math.max(20, maxVal - minVal);
+  const valToY = (v) => yBottom - ((v - minVal) / valSpan) * plotH;
+
+  series.forEach((s) => {
+    s.pts = [];
+    s.vals.forEach((v, idx) => {
+      if (v !== null) s.pts.push({ idx, x: colXs[idx], y: valToY(v), val: v });
+    });
+    s.pathD = buildRatingSvgSpline(s.pts);
+  });
+
+  const isStartStep = selIdx === 0;
+  const stepObj = !isStartStep ? masteryData.timeline[selIdx - 1] : null;
+  const hudTitle = isStartStep
+    ? 'Base inicial · 50 / 100'
+    : `${getCompactGameName(stepObj?.gameName || 'Partida')} · ${stepObj?.date || ''}`;
+
+  const hudEntries = series
+    .filter((s) => !hasFocus || s.key === focusKey)
+    .map((s) => {
+      const v = s.vals[selIdx];
+      const gId = s.grades[selIdx];
+      const d = !isStartStep ? stepObj?.deltas?.[s.key] : undefined;
+      return { ...s, val: v, gradeId: gId, delta: d };
+    })
+    .filter((x) => x.val !== null)
+    .sort((a, b) => b.val - a.val);
+
+  const hudHtml = `
+    <div class="pts-hero-head">
+      <div class="flex items-center justify-between gap-2 text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55 tabular-nums">
+        <span class="truncate">${esc(hudTitle)}</span>
+        <span class="shrink-0">${isStartStep ? 'Inicio' : `#${selIdx} / ${totalSteps}`}</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-1.5">
+        ${hudEntries.slice(0, 4).map((it) => {
+          const dCls = it.delta > 0 ? 'is-pos' : it.delta < 0 ? 'is-neg' : 'is-flat';
+          const dTxt = it.delta !== undefined ? (it.delta > 0 ? `+${it.delta}` : `${it.delta}`) : '';
+          return `
+            <div class="inline-flex items-center gap-1.5 min-w-0">
+              <span class="pts-duel-dot" style="background:${it.plotColor};"></span>
+              <span class="text-xs font-extrabold truncate" style="color:${it.plotColor};">${esc(it.name)}</span>
+              ${it.gradeId ? renderMasteryLetterPillHtml(it.gradeId, 'is-xs') : ''}
+              <span class="font-display text-sm font-extrabold text-ink dark:text-white tabular-nums">${it.val}</span>
+              ${dTxt ? `<span class="rating-delta-chip ${dCls}">${dTxt}</span>` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+
+  // Líneas de corte horizontales de cada letra visible dentro del rango Y
+  const cutoffs = MASTERY_GRADES.filter((mg) => mg.min > 0 && mg.min >= minVal + 1 && mg.min <= maxVal - 1);
+  const cutoffLinesHtml = cutoffs.map((mg) => {
+    const cy = valToY(mg.min);
+    const strokeCol = isDark ? mg.color : mg.colorDark;
+    return `
+      <g class="pointer-events-none">
+        <line x1="${xLeft}" y1="${cy.toFixed(1)}" x2="${xRight}" y2="${cy.toFixed(1)}"
+          stroke="${strokeCol}" stroke-opacity="${isDark ? '0.28' : '0.24'}" stroke-width="1" stroke-dasharray="3 3" />
+        <text x="${xRight + 4}" y="${(cy + 3).toFixed(1)}" text-anchor="start"
+          fill="${isDark ? mg.colorLight : mg.colorDark}" font-size="8.5" font-weight="800" font-family="Space Grotesk, sans-serif">${esc(mg.id)}</text>
+        <text x="${xLeft - 5}" y="${(cy + 3).toFixed(1)}" text-anchor="end"
+          fill="${isDark ? 'rgba(255,255,255,0.38)' : 'rgba(109,104,95,0.65)'}" font-size="8.5" font-weight="700" font-family="IBM Plex Mono, monospace">${mg.min}</text>
+      </g>
+    `;
+  }).join('');
+
+  const cursorX = colXs[selIdx];
+  const cursorHtml = `
+    <line x1="${cursorX.toFixed(1)}" y1="${yTop - 4}" x2="${cursorX.toFixed(1)}" y2="${yBottom + 4}"
+      stroke="${isDark ? 'rgba(255,255,255,0.28)' : 'rgba(20,36,30,0.22)'}" stroke-width="1" stroke-dasharray="2.5 2.5" class="pointer-events-none" />
+  `;
+
+  const leaderKey = chartPlayers[0]?.key || '';
+  const uidBase = `mevo_${totalSteps}`;
+  const defsHtml = series.map((s, idx) => {
+    const isPrimary = (!hasFocus && s.key === leaderKey) || (hasFocus && s.key === focusKey);
+    if (!isPrimary) return '';
+    return `
+      <linearGradient id="${uidBase}_g${idx}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${s.plotColor}" stop-opacity="${isDark ? '0.22' : '0.13'}" />
+        <stop offset="100%" stop-color="${s.plotColor}" stop-opacity="0" />
+      </linearGradient>
+    `;
+  }).join('');
+
+  const orderedSeries = [...series].sort((a, b) => {
+    const af = hasFocus && a.key === focusKey ? 2 : (a.key === leaderKey ? 1 : 0);
+    const bf = hasFocus && b.key === focusKey ? 2 : (b.key === leaderKey ? 1 : 0);
+    return af - bf;
+  });
+
+  const curvesHtml = orderedSeries.map((s) => {
+    const sIdx = series.indexOf(s);
+    const isDimByFilter = highlightedKeys && highlightedKeys.size > 0 && !highlightedKeys.has(s.key);
+    const isFoc = hasFocus && s.key === focusKey;
+    const isDim = (hasFocus && !isFoc) || (!hasFocus && isDimByFilter);
+    const isPrimary = (!hasFocus && s.key === leaderKey) || isFoc;
+    const areaD = (isPrimary && s.pts.length >= 2)
+      ? `${s.pathD} L${s.pts[s.pts.length - 1].x.toFixed(2)},${yBottom.toFixed(2)} L${s.pts[0].x.toFixed(2)},${yBottom.toFixed(2)} Z`
+      : '';
+    const selPt = s.pts.find((p) => p.idx === selIdx);
+    const lastPt = s.pts[s.pts.length - 1];
+
+    return `
+      <g style="opacity:${isDim ? 0.16 : 1}; transition: opacity 0.2s ease;">
+        ${areaD ? `<path d="${areaD}" fill="url(#${uidBase}_g${sIdx})" />` : ''}
+        ${s.pts.length >= 2 ? `
+          <path d="${s.pathD}" fill="none" stroke="${s.plotColor}" stroke-width="${isPrimary ? 5.5 : 4}" stroke-opacity="${isDark ? 0.14 : 0.08}" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="${s.pathD}" fill="none" stroke="${s.plotColor}" stroke-width="${isPrimary ? 2.8 : 2.1}" stroke-linecap="round" stroke-linejoin="round" />
+        ` : ''}
+        ${selPt ? `
+          <circle cx="${selPt.x.toFixed(2)}" cy="${selPt.y.toFixed(2)}" r="7.5" fill="${s.plotColor}" fill-opacity="${isDark ? '0.24' : '0.16'}" />
+          <circle cx="${selPt.x.toFixed(2)}" cy="${selPt.y.toFixed(2)}" r="4.2" fill="var(--pts-node-bg, #FFFFFF)" stroke="${s.plotColor}" stroke-width="2.3" />
+          <circle cx="${selPt.x.toFixed(2)}" cy="${selPt.y.toFixed(2)}" r="1.6" fill="${s.plotColor}" />
+        ` : (lastPt ? `<circle cx="${lastPt.x.toFixed(2)}" cy="${lastPt.y.toFixed(2)}" r="3.2" fill="${s.plotColor}" />` : '')}
+      </g>
+    `;
+  }).join('');
+
+  const midIdx = Math.floor(totalSteps / 2);
+  const xLabelsHtml = `
+    <g class="pointer-events-none" font-size="9" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${isDark ? 'rgba(255,255,255,0.45)' : 'rgba(109,104,95,0.75)'}">
+      <text x="${xLeft}" y="${H - 6}" text-anchor="start">Inicio</text>
+      ${totalSteps >= 4 ? `<text x="${colXs[midIdx].toFixed(1)}" y="${H - 6}" text-anchor="middle">#${midIdx}</text>` : ''}
+      <text x="${xRight}" y="${H - 6}" text-anchor="end">#${totalSteps}</text>
+    </g>
+  `;
+
+  const pillsHtml = chartPlayers.length > 1 ? `
+    <div class="pts-clean-pills">
+      ${chartPlayers.map((pl) => {
+        const rawC = getPlayerColor(pl.name);
+        const litC = getPlayerColorOnDark(pl.name);
+        const accent = isDark ? litC : rawC;
+        const isFoc = hasFocus && focusKey === pl.key;
+        const isDim = hasFocus && !isFoc;
+        return `
+          <button type="button" data-mevo-player="${esc(pl.key)}"
+            class="pts-clean-pill btn-tap ${isFoc ? 'is-focused' : ''} ${isDim ? 'is-dimmed' : ''}"
+            style="--pl-col:${accent};">
+            ${renderPlayerAvatarHtml(pl.name, 'w-5 h-5 text-[8px] ring-1 ring-white/25')}
+            <span class="font-bold text-ink dark:text-white/90">${esc(pl.name)}</span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+  ` : '';
+
+  return `
+    <div class="space-y-2.5">
+      ${hudHtml}
+      <div class="pts-open-canvas">
+        <svg class="pts-scrub-svg w-full h-auto block overflow-visible" viewBox="0 0 ${W} ${H}"
+          data-mevo-scrubber="1" data-col-xs="${colXs.map((v) => v.toFixed(1)).join(',')}" data-sel-idx="${selIdx}" data-vb-w="${W}"
+          role="img" aria-label="Evolución del Índice de Maestría">
+          ${defsHtml ? `<defs>${defsHtml}</defs>` : ''}
+          ${cutoffLinesHtml}
+          ${cursorHtml}
+          ${curvesHtml}
+          ${xLabelsHtml}
+        </svg>
+      </div>
+      ${pillsHtml}
+    </div>
+  `;
+}
+
+function mountMasteryChart(masteryData, highlightedKeys = null, opts = {}) {
+  const slot = document.getElementById('mastery-evo-svg-slot');
+  const minSteps = opts && opts.allowSingleStep ? 1 : 2;
+  if (!slot || !masteryData || !Array.isArray(masteryData.timeline) || masteryData.timeline.length < minSteps) return;
+  _latestMasteryChartCtx = { masteryData, highlightedKeys, opts };
+  slot.innerHTML = renderMasteryEvolutionSvgHtml(masteryData, highlightedKeys, opts);
+
+  if (slot.dataset.mevoBound === '1') return;
+  slot.dataset.mevoBound = '1';
+
+  slot.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-mevo-player]');
+    if (!btn || !_latestMasteryChartCtx) return;
+    const k = btn.dataset.mevoPlayer || '';
+    uiState.masteryChartFocusKey = uiState.masteryChartFocusKey === k ? '' : k;
+    try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+    slot.innerHTML = renderMasteryEvolutionSvgHtml(_latestMasteryChartCtx.masteryData, _latestMasteryChartCtx.highlightedKeys, _latestMasteryChartCtx.opts);
+  });
+
+  let scrubbing = false;
+  let activePointerId = null;
+  let cachedRect = null;
+  let cachedCols = [];
+  let cachedVbW = 340;
+  let lastIdx = -1;
+
+  const findCol = (clientX) => {
+    if (!cachedRect || cachedRect.width <= 0 || cachedCols.length === 0) return -1;
+    const svgX = ((clientX - cachedRect.left) / cachedRect.width) * cachedVbW;
+    let best = 0, bestD = Infinity;
+    for (let i = 0; i < cachedCols.length; i++) {
+      const d = Math.abs(svgX - cachedCols[i]);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  };
+
+  const applyIdx = (idx) => {
+    if (idx < 0 || idx === lastIdx || !_latestMasteryChartCtx) return;
+    lastIdx = idx;
+    uiState.masteryChartSelectedIdx = idx;
+    try { if (navigator.vibrate) navigator.vibrate(4); } catch (err) {}
+    slot.innerHTML = renderMasteryEvolutionSvgHtml(_latestMasteryChartCtx.masteryData, _latestMasteryChartCtx.highlightedKeys, _latestMasteryChartCtx.opts);
+  };
+
+  const onMove = (e) => {
+    if (!scrubbing || e.pointerId !== activePointerId) return;
+    applyIdx(findCol(e.clientX));
+  };
+  const onEnd = (e) => {
+    if (!scrubbing || (e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
+    scrubbing = false;
+    activePointerId = null;
+    cachedRect = null;
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onEnd);
+    window.removeEventListener('pointercancel', onEnd);
+  };
+
+  slot.addEventListener('pointerdown', (e) => {
+    const svg = e.target.closest ? e.target.closest('[data-mevo-scrubber]') : null;
+    if (!svg) return;
+    const cols = String(svg.dataset.colXs || '').split(',').map(Number).filter((v) => !isNaN(v));
+    if (cols.length < 2) return;
+    cachedCols = cols;
+    cachedVbW = Number(svg.dataset.vbW) || 340;
+    cachedRect = svg.getBoundingClientRect();
+    lastIdx = Number(svg.dataset.selIdx);
+    scrubbing = true;
+    activePointerId = e.pointerId;
+    applyIdx(findCol(e.clientX));
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerup', onEnd, { passive: true });
+    window.addEventListener('pointercancel', onEnd, { passive: true });
+  });
 }
 
 function openRatingInfoModal(initialTab = 'elo') {
@@ -1750,7 +2326,7 @@ function openRatingInfoModal(initialTab = 'elo') {
           <div class="p-3.5 rounded-2xl bg-[#0C100F] text-white border border-white/10 space-y-2.5">
             <div class="font-display text-sm font-extrabold text-white">Índice de Maestría Integral (0 – 100)</div>
             <p class="text-[11px] text-white/70 leading-relaxed">
-              Complementa al Elo midiendo <strong class="text-white">cómo dominas la mesa</strong> en 4 pilares independientes. Se suaviza con un factor bayesiano para evitar rangos inflados con pocas partidas y exige <strong class="text-amber-300">candados de ascenso</strong> en la élite.
+              Complementa al Elo midiendo <strong class="text-white">cómo dominas la mesa</strong> en 4 pilares independientes. Tu título evoluciona según tu pilar fuerte, se suaviza con factor bayesiano y exige <strong class="text-amber-300">candados de ascenso</strong> hasta el rubí imperial <strong class="text-rose-300">SS</strong>.
             </p>
             <div class="grid grid-cols-7 gap-1 pt-1">
               ${MASTERY_GRADES.map((mg) => `
@@ -1878,6 +2454,9 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeas
     isSeasonal: Boolean(activeSeasonObj),
   });
   const playerMastery = masteryDataForModal.byKey[st.key] || null;
+  const playerGameSeals = (!gameScopeObj && playerMastery)
+    ? computePlayerPerGameMasteryBadges(st.key, masteryPool)
+    : [];
   const masteryLicenseModalHtml = playerMastery
     ? renderMasteryIndividualLicenseHtml(playerMastery, {
         surface: 'modal',
@@ -1885,6 +2464,8 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeas
         subtitle: activeSeasonObj
           ? `Licencia ${activeSeasonObj.label}${gameScopeObj ? ` · ${getCompactGameName(gameScopeObj)}` : ''}`
           : (gameScopeObj ? `Maestría en ${getCompactGameName(gameScopeObj)}` : 'Licencia de Maestría · 4 pilares'),
+        perGameSeals: playerGameSeals,
+        inModal: true,
       })
     : '';
   const tierInfo = getRatingTierInfo(st.points);
@@ -2260,6 +2841,14 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeas
       } else if (act === 'open-season') {
         const targetSid = btn.dataset.seasonId || 'all';
         openPlayerRatingDetailModal(st.key, filterGameId, targetSid);
+      } else if (act === 'filter-game') {
+        const targetGid = btn.dataset.gameId || 'all';
+        closeModal();
+        uiState.statsFilterGame = targetGid;
+        uiState.masteryChartSelectedIdx = -1;
+        uiState.ratingChartSelectedIdx = -1;
+        if (uiState.activeTab !== 'stats') switchTab('stats', { resetScroll: true });
+        else ensureStatsAndRun('renderStatsTab');
       } else if (act === 'open-history') {
         closeModal();
         uiState.historyProfileKey = st.key;
@@ -5805,10 +6394,8 @@ function renderVsDuelCardHtml(vs, pCtx, gameObj, subset = null) {
 
             ${vs.activeStreak ? `
               <span class="vs-streak-badge ${vs.activeStreak.count >= 3 ? 'is-hot' : ''}" title="Racha activa en duelos cara a cara">
-                ${flameIconSvg('w-3.5 h-3.5 vs-flame-icon')}
-                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${vs.activeStreak.who === 'A' ? colorAOnDark : colorBOnDark};"></span>
-                <span class="truncate max-w-[78px]">${esc(vs.activeStreak.name)}</span>
-                <span class="text-amber-300 font-extrabold">×${vs.activeStreak.count}</span>
+                <span class="truncate max-w-[88px]">${esc(vs.activeStreak.name)}</span>
+                <span class="vs-streak-fire-group">${flameIconSvg('w-3.5 h-3.5 vs-flame-icon')}<span class="text-amber-300 font-extrabold">×${vs.activeStreak.count}</span></span>
               </span>
             ` : `
               <span class="vs-last-badge">

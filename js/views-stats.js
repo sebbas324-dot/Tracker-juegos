@@ -5174,6 +5174,7 @@ function renderStatsTab() {
           gameId: uiState.statsFilterGame,
           isSeasonal: isSeasonalView,
           isVsDuel: true,
+          includeTimeline: true,
         });
         const mA = vsMastery.byKey[pCtx.keyA] || null;
         const mB = vsMastery.byKey[pCtx.keyB] || null;
@@ -5214,7 +5215,7 @@ function renderStatsTab() {
                     ${renderPlayerAvatarHtml(mA.name, 'w-5 h-5 text-[8.5px] ring-1 ring-white/25')}
                     <span class="font-display text-xs sm:text-sm font-extrabold text-white truncate">${esc(mA.name)}</span>
                   </div>
-                  <div class="text-[9.5px] font-extrabold uppercase tracking-wider mt-0.5" style="color:${mA.grade.colorLight};">${esc(mA.grade.title)}</div>
+                  <div class="text-[9.5px] font-extrabold uppercase tracking-wider mt-0.5 truncate max-w-full" style="color:${mA.grade.colorLight};">${esc(mA.evolvedTitle)}</div>
                   <div class="font-mono-num text-sm font-extrabold text-white mt-1 tabular-nums">${mA.index}<span class="text-[10px] text-white/45 font-semibold">/100</span></div>
                 </button>
 
@@ -5235,7 +5236,7 @@ function renderStatsTab() {
                     <span class="font-display text-xs sm:text-sm font-extrabold text-white truncate">${esc(mB.name)}</span>
                     ${renderPlayerAvatarHtml(mB.name, 'w-5 h-5 text-[8.5px] ring-1 ring-white/25')}
                   </div>
-                  <div class="text-[9.5px] font-extrabold uppercase tracking-wider mt-0.5" style="color:${mB.grade.colorLight};">${esc(mB.grade.title)}</div>
+                  <div class="text-[9.5px] font-extrabold uppercase tracking-wider mt-0.5 truncate max-w-full" style="color:${mB.grade.colorLight};">${esc(mB.evolvedTitle)}</div>
                   <div class="font-mono-num text-sm font-extrabold text-white mt-1 tabular-nums">${mB.index}<span class="text-[10px] text-white/45 font-semibold">/100</span></div>
                 </button>
               </div>
@@ -5283,10 +5284,31 @@ function renderStatsTab() {
                   surface: 'modal',
                   uidSeed: `vs_lic_${pm.key}`,
                   subtitle: `En duelos directos · ${pm.wins}V/${pm.plays}P (${pm.winRate}%)`,
+                  perGameSeals: !selectedGameObj ? computePlayerPerGameMasteryBadges(pm.key, duelOnlyMatches) : [],
                 })
               ).join('')}
             </div>
           `;
+
+          if (uiState.masteryChartSelectedIdx > vsMastery.timeline.length) {
+            uiState.masteryChartSelectedIdx = -1;
+          }
+          const vsMasteryEvoHtml = vsMastery.timeline.length >= 1 ? `
+            <div class="card-pro pts-editorial-card rounded-[24px] p-4 sm:p-5 anim-in space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">
+                    ${isSeasonalView ? `Curva de Maestría · ${esc(activeSeasonObj.label)}` : 'Evolución de Maestría'}
+                  </h3>
+                  <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">
+                    Índice 0–100 con cortes de rango · desliza para explorar
+                  </p>
+                </div>
+                <span class="px-2 py-0.5 rounded-lg bg-rose-500/12 text-rose-700 dark:text-rose-300 text-[10px] font-extrabold tabular-nums shrink-0">C–SS</span>
+              </div>
+              <div id="mastery-evo-svg-slot"></div>
+            </div>
+          ` : '';
 
           container.innerHTML = `
             ${topControlsHtml}
@@ -5294,10 +5316,14 @@ function renderStatsTab() {
               ${seasonBarHtml}
               ${vsMasteryHeroHtml}
               ${vsLicensesPairHtml}
+              ${vsMasteryEvoHtml}
             </div>
           `;
           requestAnimationFrame(syncSegmentedControls);
           attachRankingHeroSwipe(container);
+          if (vsMastery.timeline.length >= 1) {
+            mountMasteryChart(vsMastery, highlightKeys, { onlyHighlighted: true, allowSingleStep: true });
+          }
           return;
         }
       }
@@ -5325,6 +5351,7 @@ function renderStatsTab() {
       const masteryData = computeMasterySystem(activeScopeMatchesForRanking, {
         gameId: uiState.statsFilterGame,
         isSeasonal: isSeasonalView,
+        includeTimeline: true,
       });
 
       if (masteryData.players.length > 0) {
@@ -5335,6 +5362,9 @@ function renderStatsTab() {
 
         let masteryHeroHtml = '';
         if (singlePm) {
+          const singleSeals = !selectedGameObj
+            ? computePlayerPerGameMasteryBadges(singlePm.key, activeScopeMatchesForRanking)
+            : [];
           masteryHeroHtml = `
             <div data-ranking-hero-swipe data-deck-len="2"
               class="ranking-arena-hero mastery-arena-hero stats-hero-swipe cover-sheen rounded-[26px] p-4 sm:p-5 text-white ${rankingHeroAnimCls} border border-white/10"
@@ -5358,6 +5388,7 @@ function renderStatsTab() {
                 surface: 'dark',
                 uidSeed: `single_${singlePm.key}`,
                 showHeaderBadge: true,
+                perGameSeals: singleSeals,
               })}
 
               ${renderRankingPagerBarHtml(1, singlePm.grade.color)}
@@ -5382,7 +5413,7 @@ function renderStatsTab() {
                   ${renderPlayerAvatarHtml(pm.name, 'w-4 h-4 text-[7.5px] ring-1 ring-white/25')}
                   <span class="font-display text-xs sm:text-sm font-extrabold text-white truncate">${esc(pm.name)}</span>
                 </div>
-                <div class="text-[9.5px] font-extrabold leading-none mt-0.5" style="color:${pm.grade.colorLight};">${esc(pm.grade.title)}</div>
+                <div class="text-[9.5px] font-extrabold leading-none mt-0.5 truncate max-w-full" style="color:${pm.grade.colorLight};">${esc(pm.evolvedTitle)}</div>
                 <div class="mt-1.5 flex items-baseline justify-center gap-0.5">
                   <span class="font-display ${isFirst ? 'text-xl' : 'text-lg'} font-extrabold text-white tabular-nums leading-none">${pm.index}</span>
                   <span class="font-mono-num text-[9px] text-white/50">/100</span>
@@ -5453,11 +5484,12 @@ function renderStatsTab() {
                 ` : ''}
                 ${closestAsc ? `
                   <button type="button" data-action="open-player-rating-detail" data-key="${esc(closestAsc.key)}" data-season-id="${esc(activeSeasonId)}"
-                    class="league-pulse-item has-tone is-interactive btn-tap text-left" style="--pulse-col:${closestAsc.nextGrade.color};">
-                    <div class="league-pulse-label">Ascenso</div>
+                    class="league-pulse-item has-tone is-interactive btn-tap text-left" style="--pulse-col:${closestAsc.nextGrade.color};"
+                    title="${esc(`${closestAsc.name}: ${closestAsc.diagnosis}`)}">
+                    <div class="league-pulse-label">Próx. ${esc(closestAsc.nextGrade.id)}</div>
                     <div class="league-pulse-value">
                       <span class="truncate text-white font-bold">${esc(closestAsc.name)}</span>
-                      <span class="shrink-0" style="color:${closestAsc.nextGrade.colorLight};">→${esc(closestAsc.nextGrade.id)}</span>
+                      <span class="shrink-0" style="color:${closestAsc.nextGrade.colorLight};">${closestAsc.isLocked ? '🔒' : `-${closestAsc.ptsToNext}p`}</span>
                     </div>
                   </button>
                 ` : ''}
@@ -5500,7 +5532,7 @@ function renderStatsTab() {
                           <div class="flex items-center gap-1.5 min-w-0">
                             ${renderPlayerAvatarHtml(pm.name, 'w-5 h-5 text-[8.5px] shrink-0')}
                             <span class="text-sm font-extrabold text-ink dark:text-white truncate">${esc(pm.name)}</span>
-                            <span class="text-[10px] font-extrabold shrink-0" style="color:${g.colorDark};">${esc(g.title)}</span>
+                            <span class="text-[10px] font-extrabold shrink-0" style="color:${g.colorDark};">${esc(pm.evolvedTitle)}</span>
                             ${pm.provisional ? `<span class="px-1.5 py-0.5 rounded bg-black/[0.06] dark:bg-white/10 text-[9px] font-bold text-inkMuted dark:text-white/55 shrink-0">Prov.</span>` : ''}
                           </div>
                           <div class="mt-1 flex flex-wrap items-center gap-1">
@@ -5522,7 +5554,7 @@ function renderStatsTab() {
 
                     <div class="mt-2.5 space-y-1.5">
                       <div class="mastery-prog-track">
-                        <div class="mastery-prog-fill" style="width:${pm.progressPct}%; background:${g.rail};"></div>
+                        <div class="mastery-prog-fill ${g.id === 'SS' ? 'is-ss-bar' : ''}" style="width:${pm.progressPct}%; background:${g.rail};"></div>
                       </div>
                       <div class="flex items-center justify-between gap-2 text-[10.5px]">
                         <span class="${pm.isLocked ? 'font-bold text-amber-700 dark:text-amber-300' : 'font-semibold text-inkMuted dark:text-white/60'} truncate">
@@ -5538,6 +5570,26 @@ function renderStatsTab() {
           </div>
         `;
 
+        if (uiState.masteryChartSelectedIdx > masteryData.timeline.length) {
+          uiState.masteryChartSelectedIdx = -1;
+        }
+        const masteryEvoCardHtml = masteryData.timeline.length >= 2 ? `
+          <div class="card-pro pts-editorial-card rounded-[24px] p-4 sm:p-5 anim-in space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">
+                  ${isSeasonalView ? `Evolución Maestría · ${esc(activeSeasonObj.label)}` : 'Evolución de Maestría'}
+                </h3>
+                <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">
+                  Desliza sobre la gráfica · líneas de corte por letra
+                </p>
+              </div>
+              <span class="px-2 py-0.5 rounded-lg bg-rose-500/12 text-rose-700 dark:text-rose-300 text-[10px] font-extrabold tabular-nums shrink-0">0–100</span>
+            </div>
+            <div id="mastery-evo-svg-slot"></div>
+          </div>
+        ` : '';
+
         container.innerHTML = `
           ${topControlsHtml}
           <div class="space-y-4 ${subTabAnimCls}">
@@ -5545,10 +5597,14 @@ function renderStatsTab() {
             ${masteryHeroHtml}
             ${masteryListHtml}
             ${seasonExtraCardHtml}
+            ${masteryEvoCardHtml}
           </div>
         `;
         requestAnimationFrame(syncSegmentedControls);
         attachRankingHeroSwipe(container);
+        if (masteryData.timeline.length >= 2) {
+          mountMasteryChart(masteryData, highlightKeys);
+        }
         return;
       }
     }
@@ -6239,7 +6295,7 @@ function renderStatsTab() {
     const curStreak = rSt ? rSt.currentStreak : 0;
     const bestStreak = rSt ? rSt.bestStreak : 0;
     const rightDockHtml = curStreak >= 2
-      ? `<span class="vs-streak-badge ${curStreak >= 4 ? 'is-hot' : ''}">${flameIconSvg('w-3 h-3 vs-flame-icon')}<span>Racha ×${curStreak}</span></span>`
+      ? `<span class="vs-streak-badge ${curStreak >= 4 ? 'is-hot' : ''}"><span>Racha</span><span class="vs-streak-fire-group">${flameIconSvg('w-3 h-3 vs-flame-icon')}<span class="text-amber-300 font-extrabold">×${curStreak}</span></span></span>`
       : (bestStreak >= 2
           ? `<span class="vs-last-badge"><span>Mejor racha: <strong class="text-white">×${bestStreak}</strong></span></span>`
           : `<span class="vs-last-badge"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${colOnDark};"></span><span class="tabular-nums">${st0.winRate}% éxito</span></span>`);
@@ -6412,7 +6468,7 @@ function renderStatsTab() {
       ? latestWinners[0].name : '';
     const leaderStreak = leader && leader.ratingInfo ? leader.ratingInfo.currentStreak : 0;
     const tableRightDockHtml = leaderStreak >= 2
-      ? `<span class="vs-streak-badge ${leaderStreak >= 4 ? 'is-hot' : ''}">${flameIconSvg('w-3 h-3 vs-flame-icon')}<span>${esc(leader.name)} ×${leaderStreak}</span></span>`
+      ? `<span class="vs-streak-badge ${leaderStreak >= 4 ? 'is-hot' : ''}"><span class="truncate max-w-[88px]">${esc(leader.name)}</span><span class="vs-streak-fire-group">${flameIconSvg('w-3 h-3 vs-flame-icon')}<span class="text-amber-300 font-extrabold">×${leaderStreak}</span></span></span>`
       : (latestWinnerName
           ? `<span class="vs-last-badge"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${getPlayerColorOnDark(latestWinnerName)};"></span><span>Últ: <strong style="color:${getPlayerColorOnDark(latestWinnerName)};">${esc(latestWinnerName)}</strong></span></span>`
           : `<span class="vs-last-badge"><span class="tabular-nums">${totalPlays} ${totalPlays === 1 ? 'partida' : 'partidas'}</span></span>`);

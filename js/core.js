@@ -799,6 +799,8 @@ let uiState = {
   monthlySelectedKey: '',
   ratingChartFocusKey: '',
   ratingChartSelectedIdx: -1,
+  masteryChartFocusKey: '',
+  masteryChartSelectedIdx: -1,
 };
 
 let tableToolsState = {

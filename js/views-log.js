@@ -1182,6 +1182,22 @@ async function saveDraftMatch() {
   const prevBadgesSnap = !isEditing && prevMatchCountBeforeSave >= 2
     ? captureBadgesSnapshot(computeAllBadges(matchHistory, null), game.id)
     : null;
+  const prevMasterySnap = !isEditing && effScoring !== 'coop' && typeof computeMasterySystem === 'function'
+    ? (() => {
+        const snap = {};
+        const preM = computeMasterySystem(matchHistory, { includeTimeline: false });
+        Object.values(preM.byKey || {}).forEach((pm) => {
+          snap[pm.key] = {
+            gradeId: pm.grade.id,
+            gradeOrder: pm.grade.order,
+            index: pm.index,
+            evolvedTitle: pm.evolvedTitle,
+            plays: pm.plays,
+          };
+        });
+        return snap;
+      })()
+    : null;
   let prevGameBestScore = null;
   if (!isEditing && effScoring === 'points' && topScore !== null) {
     matchHistory.forEach((hm) => {
@@ -1306,6 +1322,7 @@ async function saveDraftMatch() {
           prevRankBeforeSave,
           prevGameBestScore,
           prevBadgesSnap,
+          prevMasterySnap,
         });
         setTimeout(() => openPostMatchRecapModal(record, recapData), 180);
       }
@@ -1343,7 +1360,7 @@ function captureBadgesSnapshot(badgesData, targetGameId) {
   return map;
 }
 
-function buildPostMatchRecapData(record, { game, prevMatchCountBeforeSave, prevRankBeforeSave, prevGameBestScore, prevBadgesSnap }) {
+function buildPostMatchRecapData(record, { game, prevMatchCountBeforeSave, prevRankBeforeSave, prevGameBestScore, prevBadgesSnap, prevMasterySnap = null }) {
   const postRatings = computeRatingSystem(matchHistory, { includeTimeline: false, maxHistory: 0 });
   const matchEloMap = postRatings.byMatch[record.id] || {};
   const eloRows = (record.players || []).map((pl) => {
@@ -1492,10 +1509,42 @@ function buildPostMatchRecapData(record, { game, prevMatchCountBeforeSave, prevR
     hasMajorCelebration = true;
   }
 
+  // Detección de ascenso de letra (C–SS) y evolución de título en Maestría
+  const masteryPromotions = [];
+  if (prevMasterySnap && record.scoringType !== 'coop' && typeof computeMasterySystem === 'function') {
+    const postM = computeMasterySystem(matchHistory, { includeTimeline: false });
+    (record.players || []).forEach((pl) => {
+      const k = normName(pl.name);
+      const prev = prevMasterySnap[k];
+      const post = postM.byKey[k];
+      if (!prev || !post || prev.plays < 1) return;
+      if (post.grade.order > prev.gradeOrder) {
+        masteryPromotions.push({
+          name: pl.name,
+          key: k,
+          prevGradeId: prev.gradeId,
+          newGrade: post.grade,
+          evolvedTitle: post.evolvedTitle,
+          prevIndex: prev.index,
+          newIndex: post.index,
+        });
+        hasMajorCelebration = true;
+      } else if (post.grade.order === prev.gradeOrder && prev.plays >= 3 && post.evolvedTitle !== prev.evolvedTitle) {
+        milestones.push({
+          tone: 'violet',
+          icon: 'star',
+          title: `Estilo evolucionado · ${pl.name}`,
+          detail: `Ahora es ${post.evolvedTitle} (${post.grade.id} · ${post.index}/100)`,
+        });
+      }
+    });
+  }
+
   return {
     game,
     eloRows,
     hasElo: eloRows.some((r) => Boolean(r.rInfo)),
+    masteryPromotions,
     milestones,
     hasMajorCelebration,
   };
@@ -1594,6 +1643,36 @@ function openPostMatchRecapModal(record, recap) {
     </div>
   ` : '';
 
+  const masteryPromosHtml = Array.isArray(recap.masteryPromotions) && recap.masteryPromotions.length > 0 ? `
+    <div class="space-y-2">
+      ${recap.masteryPromotions.map((mp) => `
+        <div class="recap-mastery-promo ${mp.newGrade.cls}" style="--mg-col:${mp.newGrade.color}; --mg-aura:${mp.newGrade.aura};">
+          <div class="mastery-top-rail" style="background:${mp.newGrade.rail};" aria-hidden="true"></div>
+          <div class="flex items-center justify-between gap-2.5 relative z-10">
+            <div class="min-w-0">
+              <div class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.14em]" style="color:${mp.newGrade.colorLight};">
+                ✦ Ascenso de Maestría
+              </div>
+              <div class="font-display text-sm sm:text-base font-extrabold text-white truncate mt-0.5">
+                ${esc(mp.name)} sube a Rango ${esc(mp.newGrade.id)}
+              </div>
+              <div class="text-[11px] font-semibold text-white/75 truncate mt-0.5">
+                Nuevo título: <strong style="color:${mp.newGrade.colorLight};">${esc(mp.evolvedTitle)}</strong> · ${mp.newIndex}/100
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${renderMasteryCrestSvg(mp.prevGradeId, `rpPrev_${mp.key}`, 'w-9 h-9 opacity-75')}
+              <span class="text-white/55 font-extrabold text-xs">→</span>
+              <div class="mastery-crest-stage ${mp.newGrade.cls}">
+                ${renderMasteryCrestSvg(mp.newGrade.id, `rpNew_${mp.key}`, 'w-12 h-12')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  ` : '';
+
   const bodyHtml = `
     <div class="space-y-4">
       <!-- Portada con color del juego + ganador -->
@@ -1633,6 +1712,7 @@ function openPostMatchRecapModal(record, recap) {
         </div>
       </div>
 
+      ${masteryPromosHtml}
       ${eloSectionHtml}
       ${milestonesHtml}
     </div>
