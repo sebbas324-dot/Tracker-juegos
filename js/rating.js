@@ -4881,7 +4881,7 @@ function computeVsTugModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
       .sort((a, b) =>
         ((b.valA + b.valB) - (a.valA + a.valB))
         || (Math.abs(b.valA - b.valB) - Math.abs(a.valA - a.valB))
-        || a.label.localeCompare(b.label, 'es')
+        || (a.focusTitle || a.label).localeCompare((b.focusTitle || b.label), 'es')
       );
     if (clean.length === 0) return null;
 
@@ -4892,10 +4892,10 @@ function computeVsTugModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
       const rest = clean.slice(maxVisible - 1);
       const sumA = rest.reduce((s, x) => s + (x.valA || 0), 0);
       const sumB = rest.reduce((s, x) => s + (x.valB || 0), 0);
-      const names = rest.slice(0, 3).map((x) => x.label).join(', ');
       top.push({
         id: `other_${rest.length}`,
-        label: `Otros (${rest.length})`,
+        label: `OTR · ${rest.length}`,
+        isCode: true,
         icon: 'dice',
         iconColor: '#64748B',
         valA: sumA,
@@ -4903,7 +4903,19 @@ function computeVsTugModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
         badgeA: sumA > 0 ? (rest[0]?.prefix ? `${rest[0].prefix}${Math.round(sumA)}` : String(Math.round(sumA))) : '0',
         badgeB: sumB > 0 ? (rest[0]?.prefix ? `${rest[0].prefix}${Math.round(sumB)}` : String(Math.round(sumB))) : '0',
         focusTitle: `Otros ${rest.length} juegos`,
-        focusStat: `${nameA} ${Math.round(sumA)} – ${Math.round(sumB)} ${nameB} (${names}${rest.length > 3 ? '…' : ''})`,
+        focusStat: `${nameA} ${Math.round(sumA)} – ${Math.round(sumB)} ${nameB}`,
+        subItems: rest.map((x) => ({
+          id: x.id,
+          isGame: Boolean(x.isGame),
+          code: x.label,
+          fullName: x.focusTitle || x.label,
+          icon: x.icon,
+          iconColor: x.iconColor,
+          badgeA: x.badgeA,
+          badgeB: x.badgeB,
+          aLeads: (x.valA || 0) > (x.valB || 0),
+          bLeads: (x.valB || 0) > (x.valA || 0),
+        })),
       });
       rows = top;
     }
@@ -4984,6 +4996,7 @@ function computeVsTugModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
         const net = Math.round(eg.netA);
         totalNetA += net;
         const shortName = getCompactGameName(gObj);
+        const shortCode = getGameShortCode(gObj);
         const vA = net > 0 ? net : 0;
         const vB = net < 0 ? Math.abs(net) : 0;
         const leaderTxt = net > 0
@@ -4993,7 +5006,9 @@ function computeVsTugModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
             : 'Balance equilibrado (0 pts)';
         return {
           id: eg.gameId,
-          label: shortName,
+          isGame: true,
+          label: shortCode,
+          isCode: true,
           icon: gObj.icon,
           iconColor: gObj.color,
           valA: vA,
@@ -5025,9 +5040,9 @@ function computeVsTugModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
 
     if (activeId === 'weight') {
       const tiers = [
-        { key: 'heavy',  label: 'Estrategia', hint: '×1.35', icon: 'dragon', iconColor: '#B4451F', wA: 0, wB: 0 },
-        { key: 'medium', label: 'Medio',      hint: '×1.0',  icon: 'hex',    iconColor: '#2563EB', wA: 0, wB: 0 },
-        { key: 'light',  label: 'Ligero',     hint: '×0.75', icon: 'dice',   iconColor: '#10B981', wA: 0, wB: 0 },
+        { key: 'heavy',  short: 'Est.', label: 'Estrategia', hint: '×1.35', icon: 'dragon', iconColor: '#B4451F', wA: 0, wB: 0 },
+        { key: 'medium', short: 'Med.', label: 'Medio',      hint: '×1.0',  icon: 'hex',    iconColor: '#2563EB', wA: 0, wB: 0 },
+        { key: 'light',  short: 'Lig.', label: 'Ligero',     hint: '×0.75', icon: 'dice',   iconColor: '#10B981', wA: 0, wB: 0 },
       ];
       const byTier = { heavy: tiers[0], medium: tiers[1], light: tiers[2] };
       decidedComp.forEach(({ match, h2h }) => {
@@ -5040,7 +5055,8 @@ function computeVsTugModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
         const tot = Math.max(1, t.wA + t.wB);
         return {
           id: t.key,
-          label: t.label,
+          label: t.short,
+          isCode: true,
           icon: t.icon,
           iconColor: t.iconColor,
           valA: t.wA,
@@ -5062,7 +5078,7 @@ function computeVsTugModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
       if (builtWeight) return builtWeight;
     }
 
-    // Default Global: Victorias por juego (cada fila enfrenta A vs B en el MISMO juego)
+    // Default Global: Victorias por juego (acrónimo limpio en el centro + nombre completo al tocar)
     const byGame = {};
     decidedComp.forEach(({ match, h2h }) => {
       const g = getGameById(match.gameId);
@@ -5078,12 +5094,15 @@ function computeVsTugModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
 
     const rawRows = Object.values(byGame).map((b) => {
       const shortName = getCompactGameName(b.game);
+      const shortCode = getGameShortCode(b.game);
       const avgPart = b.scoresA.length > 0 && b.scoresB.length > 0
         ? ` · Med. ${(b.scoresA.reduce((s, v) => s + v, 0) / b.scoresA.length).toFixed(0)} vs ${(b.scoresB.reduce((s, v) => s + v, 0) / b.scoresB.length).toFixed(0)}`
         : '';
       return {
         id: b.game.id,
-        label: shortName,
+        isGame: true,
+        label: shortCode,
+        isCode: true,
         icon: b.game.icon,
         iconColor: b.game.color,
         valA: b.wA,
@@ -5159,9 +5178,9 @@ function computeVsTugModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
       label: 'Margen',
       build: (metricsList) => {
         const mBuckets = {
-          wide:  { key: 'wide',  label: 'Holgada',       icon: 'flame',  iconColor: '#D97706', wA: 0, wB: 0, diffsA: [], diffsB: [] },
-          clear: { key: 'clear', label: 'Clara',         icon: 'target', iconColor: '#2563EB', wA: 0, wB: 0, diffsA: [], diffsB: [] },
-          tight: { key: 'tight', label: 'Por la mínima', icon: 'scales', iconColor: '#10B981', wA: 0, wB: 0, diffsA: [], diffsB: [] },
+          wide:  { key: 'wide',  short: 'Holgada', label: 'Holgada',       icon: 'flame',  iconColor: '#D97706', wA: 0, wB: 0, diffsA: [], diffsB: [] },
+          clear: { key: 'clear', short: 'Clara',   label: 'Clara',         icon: 'target', iconColor: '#2563EB', wA: 0, wB: 0, diffsA: [], diffsB: [] },
+          tight: { key: 'tight', short: 'Mínima',  label: 'Por la mínima', icon: 'scales', iconColor: '#10B981', wA: 0, wB: 0, diffsA: [], diffsB: [] },
         };
         scoredDecided.forEach(({ h2h }) => {
           const sA = Number(h2h.pA.score);
@@ -5177,7 +5196,7 @@ function computeVsTugModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
           const avgB = bk.diffsB.length ? ` (+${Math.round(bk.diffsB.reduce((s, v) => s + v, 0) / bk.diffsB.length)})` : '';
           return {
             id: bk.key,
-            label: bk.label,
+            label: bk.short,
             icon: bk.icon,
             iconColor: bk.iconColor,
             valA: bk.wA,
@@ -5294,8 +5313,8 @@ function computeVsTugModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
       label: 'Mesa',
       build: (metricsList) => {
         const tb = {
-          duo:   { key: 'duo',   label: 'Duelo 1v1', icon: 'sword',  iconColor: '#D97706', wA: 0, wB: 0 },
-          group: { key: 'group', label: 'Mesa 3+',   icon: 'meeple', iconColor: '#2563EB', wA: 0, wB: 0 },
+          duo:   { key: 'duo',   short: '1v1', label: 'Duelo 1v1', icon: 'sword',  iconColor: '#D97706', wA: 0, wB: 0 },
+          group: { key: 'group', short: '3+',  label: 'Mesa 3+',   icon: 'meeple', iconColor: '#2563EB', wA: 0, wB: 0 },
         };
         decidedComp.forEach(({ match, h2h }) => {
           const b = (match.players || []).length === 2 ? tb.duo : tb.group;
@@ -5304,7 +5323,8 @@ function computeVsTugModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
         });
         const rawRows = Object.values(tb).map((b) => ({
           id: b.key,
-          label: b.label,
+          label: b.short,
+          isCode: true,
           icon: b.icon,
           iconColor: b.iconColor,
           valA: b.wA,
@@ -5422,6 +5442,67 @@ function renderVsTugSlideHtml(tug, pCtx, gameObj, animCls) {
     </div>
   `;
 
+  let focusPanelHtml = '';
+  if (focusedRow && Array.isArray(focusedRow.subItems) && focusedRow.subItems.length > 0) {
+    const leadC = focusedRow.aLeads ? tug.colA : focusedRow.bLeads ? tug.colB : '#94A3B8';
+    focusPanelHtml = `
+      <div class="vs-tug-otros-box relative z-10 mt-2.5 space-y-2" style="--seg-col:${leadC};">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-5 h-5 rounded-md bg-white/10 flex items-center justify-center text-white shrink-0">
+              ${gameIconSvg('dice', 'w-3 h-3')}
+            </span>
+            <div class="min-w-0">
+              <span class="text-[11px] font-extrabold text-white">${esc(focusedRow.focusTitle)}</span>
+              <span class="font-mono-num text-[10px] font-bold text-white/65 ml-1.5">${esc(focusedRow.focusStat)}</span>
+            </div>
+          </div>
+          <button type="button" data-action="select-vs-wave-seg" data-seg-id="${esc(focusedRow.id)}"
+            class="btn-tap w-5 h-5 rounded-md bg-white/10 hover:bg-white/20 inline-flex items-center justify-center text-[10px] font-bold text-white/75 shrink-0"
+            aria-label="Cerrar desglose">✕</button>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${focusedRow.subItems.map((sub) => {
+            const innerHtml = `
+              <span class="w-3.5 h-3.5 rounded flex items-center justify-center text-white shrink-0" style="background:${sub.iconColor};">
+                ${gameIconSvg(sub.icon, 'w-2.5 h-2.5')}
+              </span>
+              <span class="truncate max-w-[118px]">${esc(sub.fullName)}</span>
+              <span class="font-mono-num font-extrabold shrink-0">
+                <span style="color:${sub.aLeads ? tug.colA : 'rgba(255,255,255,0.65)'};">${esc(sub.badgeA)}</span><span class="text-white/35">–</span><span style="color:${sub.bLeads ? tug.colB : 'rgba(255,255,255,0.65)'};">${esc(sub.badgeB)}</span>
+              </span>
+            `;
+            return sub.isGame
+              ? `<button type="button" data-action="filter-stats-game" data-val="${esc(sub.id)}" class="vs-tug-subchip btn-tap" title="Filtrar ${esc(sub.fullName)}">${innerHtml}</button>`
+              : `<span class="vs-tug-subchip">${innerHtml}</span>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  } else if (focusedRow) {
+    focusPanelHtml = `
+      <button type="button" data-action="select-vs-wave-seg" data-seg-id="${esc(focusedRow.id)}"
+        class="vs-wave-focus-bar btn-tap relative z-10 mt-2.5" style="--seg-col:${focusedRow.aLeads ? tug.colA : focusedRow.bLeads ? tug.colB : '#94A3B8'};">
+        <span class="flex items-center gap-2 min-w-0 flex-1">
+          <span class="w-5 h-5 rounded-md flex items-center justify-center text-white shrink-0" style="background:${focusedRow.iconColor};">
+            ${gameIconSvg(focusedRow.icon, 'w-3 h-3')}
+          </span>
+          <span class="min-w-0 flex-1 leading-snug">
+            <span class="block text-[11px] font-bold text-white truncate">${esc(focusedRow.focusTitle)}</span>
+            <span class="block text-[10.5px] font-semibold font-mono-num text-white/80 mt-0.5 truncate">${esc(focusedRow.focusStat)}</span>
+          </span>
+        </span>
+        <span class="w-5 h-5 rounded-md bg-white/10 inline-flex items-center justify-center text-[10px] font-bold text-white/65 shrink-0">✕</span>
+      </button>
+    `;
+  } else {
+    focusPanelHtml = `
+      <div class="text-center text-[10px] font-medium text-white/42 mt-2 relative z-10 leading-snug">
+        ${esc(tug.caption)}
+      </div>
+    `;
+  }
+
   return `
     <div data-vs-hero-swipe data-deck-len="3"
       class="vs-duel-hero vs-pulse-hero stats-hero-swipe rounded-[18px] p-4 sm:p-5 text-white ${skipAnim ? '' : animCls}">
@@ -5476,28 +5557,9 @@ function renderVsTugSlideHtml(tug, pCtx, gameObj, animCls) {
         </div>
       </div>
 
-      <!-- Lectura interactiva al aislar una fila -->
-      ${focusedRow ? `
-        <button type="button" data-action="select-vs-wave-seg" data-seg-id="${esc(focusedRow.id)}"
-          class="vs-wave-focus-bar btn-tap relative z-10 mt-2.5" style="--seg-col:${focusedRow.aLeads ? tug.colA : focusedRow.bLeads ? tug.colB : '#94A3B8'};">
-          <span class="flex items-center gap-2 min-w-0 flex-1">
-            <span class="w-5 h-5 rounded-md flex items-center justify-center text-white shrink-0" style="background:${focusedRow.iconColor};">
-              ${gameIconSvg(focusedRow.icon, 'w-3 h-3')}
-            </span>
-            <span class="min-w-0 flex-1 leading-snug">
-              <span class="block text-[11px] font-bold text-white truncate">${esc(focusedRow.focusTitle)}</span>
-              <span class="block text-[10.5px] font-semibold font-mono-num text-white/80 mt-0.5 truncate">${esc(focusedRow.focusStat)}</span>
-            </span>
-          </span>
-          <span class="w-5 h-5 rounded-md bg-white/10 inline-flex items-center justify-center text-[10px] font-bold text-white/65 shrink-0">✕</span>
-        </button>
-      ` : `
-        <div class="text-center text-[10px] font-medium text-white/42 mt-2 relative z-10 leading-snug">
-          ${esc(tug.caption)}
-        </div>
-      `}
+      ${focusPanelHtml}
 
-      <!-- Gráfica Mariposa (Tug-of-War): cada fila compara el MISMO juego/categoría a izq y der -->
+      <!-- Gráfica Mariposa (Tug-of-War): acrónimos compactos centrados y barras amplias -->
       <div class="vs-tug-list mt-2.5 pt-2.5 border-t border-white/[0.08] relative z-10">
         ${tug.rows.map((row) => {
           const isFoc = hasFocus && row.id === focusedRow.id;
@@ -5516,8 +5578,8 @@ function renderVsTugSlideHtml(tug, pCtx, gameObj, animCls) {
                 </div>
               </div>
 
-              <!-- Centro: Juego / Categoría -->
-              <div class="vs-tug-center">
+              <!-- Centro: Acrónimo / Etiqueta compacta -->
+              <div class="vs-tug-center ${row.isCode ? 'is-code' : ''}">
                 <span class="w-4 h-4 rounded flex items-center justify-center text-white shrink-0" style="background:${row.iconColor};">
                   ${gameIconSvg(row.icon, 'w-2.5 h-2.5')}
                 </span>
