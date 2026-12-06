@@ -11895,3 +11895,315 @@ html.dark .mastery-game-seal {
 .text-rose-700 { color: #be123c; }
 .bg-rose-500\/12 { background-color: rgba(244, 63, 94, 0.12); }
 .max-w-\[88px\] { max-width: 88px; }
+/* =========================================================================
+   LUDOTECA 1.0 — VALORACIONES LIMPIAS, GRÁFICA MARIPOSA (TUG-OF-WAR) Y ESTUDIO DE JUEGOS
+   ========================================================================= */
+.grid-cols-8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.text-rose-200 { color: #fecdd3; }
+.text-rose-700 { color: #be123c; }
+.bg-rose-500\/12 { background-color: rgba(244, 63, 94, 0.12); }
+
+/* 1. Contrastes adaptativos de Maestría en claro y oscuro */
+.mastery-evolved-lbl {
+  color: var(--mg-col-dark, #B45309);
+}
+html.dark .mastery-evolved-lbl,
+.mastery-evolved-lbl.is-on-dark {
+  color: var(--mg-col-light, #FDE68A);
+}
+
+/* 2. Rediseño limpio de Recuento de Valoraciones (cero ruido amarillo sólido) */
+.rating-tier-card {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  text-align: left;
+  border-radius: 16px;
+  padding: 0.78rem 0.85rem 0.78rem 0.96rem;
+  background: #FFFFFF !important;
+  border: 1px solid rgba(15, 23, 28, 0.09) !important;
+  box-shadow: 0 2px 8px -5px rgba(15, 23, 28, 0.09) !important;
+}
+.rating-tier-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3.5px;
+  border-radius: 0 4px 4px 0;
+  background: var(--rt-rail, rgba(100, 116, 139, 0.32));
+  pointer-events: none;
+}
+html.dark .rating-tier-card {
+  background: #131A19 !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+  box-shadow: none !important;
+}
+
+.rating-tier-card.rt-50 {
+  --rt-rail: linear-gradient(180deg, #FDE047, #D97706);
+  background: radial-gradient(ellipse 55% 80% at 96% 12%, rgba(245, 158, 11, 0.11) 0%, transparent 72%), #FFFFFF !important;
+  border-color: rgba(217, 119, 6, 0.34) !important;
+}
+html.dark .rating-tier-card.rt-50 {
+  background: radial-gradient(ellipse 55% 80% at 96% 12%, rgba(251, 191, 36, 0.14) 0%, transparent 72%), #131A19 !important;
+  border-color: rgba(251, 191, 36, 0.32) !important;
+}
+.rating-tier-card.rt-50::after {
+  width: 36%;
+  background: linear-gradient(90deg, transparent 0%, rgba(251, 191, 36, 0.14) 50%, transparent 100%);
+}
+.rating-tier-card.rt-45 {
+  --rt-rail: #F59E0B;
+  border-color: rgba(217, 119, 6, 0.22) !important;
+}
+.rating-tier-card.rt-40 {
+  --rt-rail: #10B981;
+}
+.rating-tier-card.rt-35 {
+  --rt-rail: #3B82F6;
+}
+.rating-tier-card.rt-30 {
+  --rt-rail: #06B6D4;
+}
+.rating-tier-card.rt-25,
+.rating-tier-card.rt-low {
+  --rt-rail: rgba(100, 116, 139, 0.36);
+}
+
+/* Carril nítido para las barras comparativas de cada jugador */
+.rating-cmp-track {
+  height: 4.5px;
+  width: 100%;
+  border-radius: 999px;
+  background-color: rgba(15, 23, 28, 0.08);
+  overflow: hidden;
+}
+html.dark .rating-cmp-track {
+  background-color: rgba(255, 255, 255, 0.10);
+}
+
+/* Etiquetas de sección editoriales más sobrias */
+.rating-group-pill.rt-50 {
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(217, 119, 6, 0.32);
+  color: #92400E;
+  box-shadow: none;
+}
+html.dark .rating-group-pill.rt-50 {
+  background: rgba(251, 191, 36, 0.18);
+  border-color: rgba(252, 211, 77, 0.34);
+  color: #FDE68A;
+}
+
+/* 3. Gráfica Mariposa (Tug-of-War) en Pulso del Duelo */
+.vs-tug-master-track {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.vs-tug-master-seg {
+  height: 100%;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.vs-tug-mid-tick {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  background: rgba(255, 255, 255, 0.65);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.vs-tug-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.vs-tug-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.38rem 0.45rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  transition: background-color 0.14s ease, border-color 0.14s ease, opacity 0.18s ease;
+}
+.vs-tug-row:hover {
+  background: rgba(255, 255, 255, 0.055);
+}
+.vs-tug-row.is-focused {
+  background: color-mix(in srgb, var(--row-lead, #34D399) 18%, rgba(11, 14, 14, 0.85));
+  border-color: var(--row-lead, rgba(255, 255, 255, 0.45));
+}
+.vs-tug-row.is-dimmed {
+  opacity: 0.28;
+}
+
+.vs-tug-half {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  min-width: 0;
+}
+.vs-tug-half.is-left {
+  justify-content: flex-end;
+}
+.vs-tug-half.is-right {
+  justify-content: flex-start;
+}
+.vs-tug-bar-wrap {
+  flex: 1 1 0%;
+  min-width: 16px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  display: flex;
+  overflow: hidden;
+}
+.vs-tug-bar-wrap.is-left {
+  justify-content: flex-end;
+}
+.vs-tug-bar-wrap.is-right {
+  justify-content: flex-start;
+}
+.vs-tug-bar {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.vs-tug-val {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.45);
+  min-width: 22px;
+  flex-shrink: 0;
+}
+.vs-tug-half.is-left .vs-tug-val {
+  text-align: right;
+}
+.vs-tug-half.is-right .vs-tug-val {
+  text-align: left;
+}
+.vs-tug-val.is-lead {
+  font-weight: 800;
+}
+
+.vs-tug-center {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  max-width: 112px;
+  padding: 0.2rem 0.45rem;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  font-family: var(--font-display) !important;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.90);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* 4. Estudio de Juegos 1.0 (Colores e Iconos bloqueados + Categorías) */
+.ng-swatch {
+  position: relative;
+  height: 2rem;
+  width: 100%;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid transparent;
+}
+.ng-swatch.is-selected {
+  border-color: #161513;
+  transform: scale(1.06);
+  box-shadow: 0 3px 10px -3px rgba(0, 0, 0, 0.38);
+}
+html.dark .ng-swatch.is-selected {
+  border-color: #FFFFFF;
+}
+.ng-swatch.is-taken {
+  opacity: 0.26;
+  cursor: not-allowed;
+}
+.ng-taken-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.45);
+}
+
+.ng-cat-chip {
+  padding: 0.28rem 0.62rem;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.09);
+  font-family: var(--font-display) !important;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #525860;
+}
+html.dark .ng-cat-chip {
+  background: #151C1B;
+  border-color: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.68);
+}
+.ng-cat-chip.is-active {
+  background: #12241E;
+  border-color: #12241E;
+  color: #FFFFFF;
+}
+html.dark .ng-cat-chip.is-active {
+  background: #227554;
+  border-color: #227554;
+  color: #FFFFFF;
+}
+
+.ng-icon-btn {
+  position: relative;
+  height: 2.5rem;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.09);
+  color: #161513;
+}
+html.dark .ng-icon-btn {
+  background: #151C1B;
+  border-color: rgba(255, 255, 255, 0.10);
+  color: #FFFFFF;
+}
+.ng-icon-btn.is-selected {
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.40);
+}
+.ng-icon-btn.is-taken {
+  opacity: 0.30;
+  cursor: not-allowed;
+}
+.ng-icon-lock {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #94A3B8;
+}
