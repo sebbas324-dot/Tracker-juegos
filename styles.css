@@ -11439,7 +11439,7 @@ html.dark .gfp-type-cnt {
 .mastery-crest-stage.mg-a  { --crest-glow: rgba(16, 185, 129, 0.42); }
 .mastery-crest-stage.mg-ap { --crest-glow: rgba(168, 85, 247, 0.50); }
 .mastery-crest-stage.mg-s  { --crest-glow: rgba(245, 158, 11, 0.58); }
-.mastery-crest-stage.mg-ss { --crest-glow: rgba(253, 224, 71, 0.72); }
+.mastery-crest-stage.mg-ss { --crest-glow: rgba(244, 63, 94, 0.68); }
 
 .mastery-crest-stage.mg-s::before,
 .mastery-crest-stage.mg-ss::before {
@@ -11456,7 +11456,7 @@ html.dark .gfp-type-cnt {
   filter: drop-shadow(0 4px 14px rgba(245, 158, 11, 0.52));
 }
 .mastery-crest-svg.mg-ss {
-  filter: drop-shadow(0 4px 16px rgba(253, 224, 71, 0.62));
+  filter: drop-shadow(0 4px 16px rgba(244, 63, 94, 0.62));
 }
 
 /* Podio de Maestría con tinte específico del rango de cada jugador */
@@ -11690,10 +11690,10 @@ html.dark .mastery-letter-pill.mg-ap,
   box-shadow: 0 2px 8px -2px rgba(245, 158, 11, 0.55);
 }
 .mastery-letter-pill.mg-ss {
-  background: linear-gradient(135deg, #FFFFFF 0%, #FEF08A 38%, #F59E0B 74%, #C4B5FD 100%);
-  border-color: #FFFFFF;
-  color: #2E1005;
-  box-shadow: 0 2px 10px -2px rgba(253, 224, 71, 0.75);
+  background: linear-gradient(135deg, #FF2A5F 0%, #BE123C 58%, #881337 100%);
+  border-color: #FDE68A;
+  color: #FFFFFF;
+  box-shadow: 0 2px 10px -2px rgba(244, 63, 94, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
 /* Candados de ascenso */
@@ -11788,3 +11788,110 @@ html.dark .mastery-row-card.mg-ss::after {
   font-size: 9px;
   font-weight: 700;
 }
+/* =========================================================================
+   LUDOTECA v10.2 — BARRA SS CONTINUA ANIMADA, PALANCA, SELLOS POR JUEGO Y RACHA LIMPIA
+   ========================================================================= */
+.vs-streak-fire-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+@keyframes masteryBarGlint {
+  0%   { transform: translateX(-140%) skewX(-24deg); opacity: 0; }
+  22%  { opacity: 0.72; }
+  52%  { transform: translateX(300%) skewX(-24deg); opacity: 0; }
+  100% { transform: translateX(300%) skewX(-24deg); opacity: 0; }
+}
+.mastery-prog-fill {
+  position: relative;
+  overflow: hidden;
+}
+.mastery-prog-fill.is-ss-bar {
+  box-shadow: 0 0 10px -2px rgba(244, 63, 94, 0.65);
+}
+.mastery-prog-fill.is-ss-bar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 38%;
+  background: linear-gradient(90deg, transparent 0%, rgba(254, 240, 138, 0.75) 50%, transparent 100%);
+  pointer-events: none;
+  animation: masteryBarGlint 3.2s ease-in-out infinite;
+}
+
+/* Palanca accionable de ascenso bajo demanda */
+.mastery-lever-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 0.48rem 0.65rem;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.11);
+  border: 1px solid rgba(217, 119, 6, 0.28);
+  color: #78350F;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+html.dark .mastery-lever-tip,
+.mastery-lever-tip.is-dark {
+  background: rgba(251, 191, 36, 0.13);
+  border-color: rgba(252, 211, 77, 0.30);
+  color: #FEF3C7;
+}
+
+/* Tira horizontal compacta de Sellos por Juego */
+.mastery-seals-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.36rem;
+  overflow-x: auto;
+  padding: 0.1rem 0.05rem 0.15rem;
+}
+.mastery-game-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.24rem 0.42rem 0.24rem 0.3rem;
+  border-radius: 999px;
+  background: #F4F6F8;
+  border: 1px solid rgba(15, 23, 28, 0.09);
+  flex-shrink: 0;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.mastery-game-seal:hover {
+  border-color: rgba(34, 117, 84, 0.42);
+}
+html.dark .mastery-game-seal {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.11);
+}
+.mastery-game-seal.is-dark {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.13);
+}
+.mastery-game-seal.is-dark:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+/* Tarjeta protagonista de Ascenso de Maestría en el cierre post-partida */
+.recap-mastery-promo {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 0.85rem 0.92rem;
+  background:
+    radial-gradient(ellipse 64% 80% at 88% 50%, var(--mg-aura, rgba(244, 63, 94, 0.28)) 0%, transparent 70%),
+    linear-gradient(145deg, #090D0D 0%, #111817 100%);
+  border: 1px solid color-mix(in srgb, var(--mg-col, #F59E0B) 42%, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.65);
+}
+.text-rose-200 { color: #fecdd3; }
+.text-rose-700 { color: #be123c; }
+.bg-rose-500\/12 { background-color: rgba(244, 63, 94, 0.12); }
+.max-w-\[88px\] { max-width: 88px; }
