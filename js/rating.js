@@ -19,6 +19,7 @@ const DEFAULT_GAME_WEIGHTS = {
   got_five: 'light',
   monopoly_deal: 'light',
   sleeping_queens: 'light',
+  the_mind: 'light',
   // Medio (×1.0)
   harmonies: 'medium',
   splendor_duel: 'medium',
@@ -33,6 +34,8 @@ const DEFAULT_GAME_WEIGHTS = {
   unstable_unicorns: 'medium',
   last_bullet: 'medium',
   lotr_battle: 'medium',
+  pandemic: 'medium',
+  sky_team: 'medium',
   // Estrategia (×1.35)
   wyrmspan: 'heavy',
   terraforming_mars: 'heavy',
@@ -1925,7 +1928,7 @@ function renderMasteryIndividualLicenseHtml(pm, { surface = 'dark', uidSeed = 'l
 
   return `
     <div class="mastery-license-box ${g.cls} ${isDarkSurface ? 'is-dark-surface' : 'is-card-surface'}"
-      style="--mg-col:${g.color}; --mg-aura:${g.aura}; --mg-rail:${g.rail}; --pl-col:${isDarkSurface ? pLit : pCol};">
+      style="--mg-col:${g.color}; --mg-col-light:${g.colorLight}; --mg-col-dark:${g.colorDark}; --mg-aura:${g.aura}; --mg-rail:${g.rail}; --pl-col:${isDarkSurface ? pLit : pCol};">
       <div class="mastery-top-rail" style="background:${g.rail};" aria-hidden="true"></div>
 
       <div class="flex items-center justify-between gap-3 relative z-10">
@@ -1936,14 +1939,13 @@ function renderMasteryIndividualLicenseHtml(pm, { surface = 'dark', uidSeed = 'l
           <div class="min-w-0">
             ${showHeaderBadge ? `
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.12em]" style="color:${isDarkSurface ? g.colorLight : g.colorDark};">
+                <span class="mastery-evolved-lbl ${isDarkSurface ? 'is-on-dark' : ''} font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.12em]">
                   Rango ${esc(g.id)} · ${esc(pm.evolvedTitle)}
                 </span>
                 ${pm.provisional ? `<span class="px-1.5 py-0.5 rounded bg-black/25 text-[9px] font-bold ${isDarkSurface ? 'text-white/75' : 'text-inkMuted dark:text-white/70'}">Provisional</span>` : ''}
               </div>
             ` : ''}
             <div class="flex items-center gap-2 mt-1 min-w-0">
-              ${renderPlayerAvatarHtml(pm.name, 'w-6 h-6 text-[9.5px] ring-1 ring-white/25')}
               <span class="font-display text-base font-extrabold ${isDarkSurface ? 'text-white' : 'text-ink dark:text-white'} truncate">${esc(pm.name)}</span>
               ${pm.rank ? `<span class="font-mono-num text-[10px] font-bold ${isDarkSurface ? 'text-white/55' : 'text-inkMuted dark:text-white/50'} shrink-0">#${pm.rank}</span>` : ''}
             </div>
@@ -1954,7 +1956,7 @@ function renderMasteryIndividualLicenseHtml(pm, { surface = 'dark', uidSeed = 'l
         </div>
 
         <div class="mastery-index-plaque ${isDarkSurface ? 'is-dark' : ''}" style="--mg-col:${g.color};">
-          <div class="font-display text-2xl font-extrabold tabular-nums leading-none" style="color:${isDarkSurface ? g.colorLight : g.colorDark};">${pm.index}</div>
+          <div class="mastery-evolved-lbl ${isDarkSurface ? 'is-on-dark' : ''} font-display text-2xl font-extrabold tabular-nums leading-none">${pm.index}</div>
           <div class="font-mono-num text-[9px] font-bold uppercase tracking-wider ${isDarkSurface ? 'text-white/55' : 'text-inkMuted dark:text-white/50'} mt-1">/ 100</div>
         </div>
       </div>
@@ -4539,376 +4541,9 @@ function computeVsDuelSummary(subset, pCtx) {
 
 
 // =========================================================================
-// ONDA NEÓN INTERACTIVA EN CARA A CARA (v5.4.1 — TUBO CONTINUO + DEGRADADO)
+// GRÁFICA MARIPOSA (TUG-OF-WAR) EN CARA A CARA (v1.0 — COMPARACIÓN DIRECTA POR JUEGO)
 // =========================================================================
-const VS_WAVE_BEZIER_SEGS = [
-  [[10, 42], [28, 72], [48, 72], [70, 44]],
-  [[70, 44], [92, 16], [118, 16], [142, 44]],
-  [[142, 44], [166, 72], [194, 72], [218, 44]],
-  [[218, 44], [242, 16], [268, 16], [290, 44]],
-  [[290, 44], [312, 72], [332, 72], [350, 42]],
-];
-
-const VS_WAVE_FULL_CUBIC_D = 'M10,42 C28,72 48,72 70,44 C92,16 118,16 142,44 C166,72 194,72 218,44 C242,16 268,16 290,44 C312,72 332,72 350,42';
-
-let _vsWaveCurveCache = null;
-function getVsWaveCurveTable() {
-  if (_vsWaveCurveCache) return _vsWaveCurveCache;
-  const pts = [];
-  const cum = [0];
-  const stepsPerSeg = 48;
-  VS_WAVE_BEZIER_SEGS.forEach(([p0, p1, p2, p3], sIdx) => {
-    for (let k = 0; k <= stepsPerSeg; k++) {
-      if (sIdx > 0 && k === 0) continue;
-      const t = k / stepsPerSeg;
-      const u = 1 - t;
-      const x = u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0];
-      const y = u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1];
-      if (pts.length > 0) {
-        const prev = pts[pts.length - 1];
-        cum.push(cum[cum.length - 1] + Math.hypot(x - prev.x, y - prev.y));
-      }
-      pts.push({ x, y });
-    }
-  });
-  const totalLen = cum[cum.length - 1] || 1;
-  _vsWaveCurveCache = { pts, cum, totalLen };
-  return _vsWaveCurveCache;
-}
-
-function sampleVsWavePointAt(pct) {
-  const { pts, cum, totalLen } = getVsWaveCurveTable();
-  const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
-  const target = (clamped / 100) * totalLen;
-  for (let i = 1; i < cum.length; i++) {
-    if (cum[i] >= target) {
-      const span = Math.max(1e-6, cum[i] - cum[i - 1]);
-      const f = (target - cum[i - 1]) / span;
-      return {
-        x: Number((pts[i - 1].x + f * (pts[i].x - pts[i - 1].x)).toFixed(2)),
-        y: Number((pts[i - 1].y + f * (pts[i].y - pts[i - 1].y)).toFixed(2)),
-      };
-    }
-  }
-  const last = pts[pts.length - 1];
-  return { x: Number(last.x.toFixed(2)), y: Number(last.y.toFixed(2)) };
-}
-
-function buildVsWaveSubpath(startPct, endPct) {
-  const s = Math.max(0, Math.min(100, Number(startPct) || 0));
-  const e = Math.max(s, Math.min(100, Number(endPct) || 0));
-  if (e - s < 0.08) return '';
-  const { pts, cum, totalLen } = getVsWaveCurveTable();
-  const dStart = (s / 100) * totalLen;
-  const dEnd = (e / 100) * totalLen;
-  const out = [sampleVsWavePointAt(s)];
-  for (let i = 1; i < pts.length - 1; i++) {
-    if (cum[i] > dStart && cum[i] < dEnd) {
-      out.push({ x: Number(pts[i].x.toFixed(2)), y: Number(pts[i].y.toFixed(2)) });
-    }
-  }
-  out.push(sampleVsWavePointAt(e));
-  return out.map((pt, idx) => `${idx === 0 ? 'M' : 'L'}${pt.x},${pt.y}`).join(' ');
-}
-
-function hexToHslTuple(hex) {
-  const clean = String(hex || '#227554').trim().replace('#', '');
-  if (!/^[0-9a-f]{6}$/i.test(clean)) return { h: 155, s: 65, l: 45 };
-  const r = parseInt(clean.slice(0, 2), 16) / 255;
-  const g = parseInt(clean.slice(2, 4), 16) / 255;
-  const b = parseInt(clean.slice(4, 6), 16) / 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  let h = 0;
-  let s = 0;
-  const l = (max + min) / 2;
-  if (max !== min) {
-    const d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
-    else if (max === g) h = ((b - r) / d + 2) * 60;
-    else h = ((r - g) / d + 4) * 60;
-  }
-  return { h, s: s * 100, l: l * 100 };
-}
-
-function hslToHexColor(h, s, l) {
-  const hue = ((h % 360) + 360) % 360;
-  const sat = Math.max(0, Math.min(100, s)) / 100;
-  const lit = Math.max(0, Math.min(100, l)) / 100;
-  const c = (1 - Math.abs(2 * lit - 1)) * sat;
-  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
-  const m = lit - c / 2;
-  let r1 = 0, g1 = 0, b1 = 0;
-  if (hue < 60) { r1 = c; g1 = x; }
-  else if (hue < 120) { r1 = x; g1 = c; }
-  else if (hue < 180) { g1 = c; b1 = x; }
-  else if (hue < 240) { g1 = x; b1 = c; }
-  else if (hue < 300) { r1 = x; b1 = c; }
-  else { r1 = c; b1 = x; }
-  const toHex = (v) => Math.round((v + m) * 255).toString(16).padStart(2, '0');
-  return `#${toHex(r1)}${toHex(g1)}${toHex(b1)}`;
-}
-
-function hslToRgbTuple(h, s, l) {
-  const hue = ((h % 360) + 360) % 360;
-  const sat = Math.max(0, Math.min(100, s)) / 100;
-  const lit = Math.max(0, Math.min(100, l)) / 100;
-  const c = (1 - Math.abs(2 * lit - 1)) * sat;
-  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
-  const m = lit - c / 2;
-  let r1 = 0, g1 = 0, b1 = 0;
-  if (hue < 60) { r1 = c; g1 = x; }
-  else if (hue < 120) { r1 = x; g1 = c; }
-  else if (hue < 180) { g1 = c; b1 = x; }
-  else if (hue < 240) { g1 = x; b1 = c; }
-  else if (hue < 300) { r1 = x; b1 = c; }
-  else { r1 = c; b1 = x; }
-  return [
-    Math.round((r1 + m) * 255),
-    Math.round((g1 + m) * 255),
-    Math.round((b1 + m) * 255),
-  ];
-}
-
-// Iguala la luminancia percibida (Rec. 709) de ambos halos para que ningún matiz domine por defecto al 50%
-function computeEqualizedGlowRgb(hue, sat = 88, targetY = 0.28) {
-  let lo = 22;
-  let hi = 68;
-  for (let i = 0; i < 14; i++) {
-    const mid = (lo + hi) / 2;
-    const [r, g, b] = hslToRgbTuple(hue, sat, mid);
-    const y = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-    if (y < targetY) lo = mid;
-    else hi = mid;
-  }
-  return hslToRgbTuple(hue, sat, (lo + hi) / 2);
-}
-
-// Paleta estrictamente progresiva: del tono más profundo/prominente (#1 en el borde)
-// aclarándose suavemente hacia tonos más luminosos en los tramos menores (hacia el centro)
-function buildVsNeonPalettes(baseHexA, baseHexB, countA, countB) {
-  const hslA = hexToHslTuple(baseHexA);
-  const hslB = hexToHslTuple(baseHexB);
-  const isNeutralA = hslA.s < 28;
-  const isNeutralB = hslB.s < 28;
-  let hA = hslA.h;
-  let hB = hslB.h;
-
-  // Solo separa matices si AMBOS colores son cromáticos y demasiado cercanos entre sí
-  let diff = ((hB - hA + 540) % 360) - 180;
-  if (!isNeutralA && !isNeutralB && Math.abs(diff) < 34) {
-    const pushDir = diff >= 0 ? 1 : -1;
-    hA = (hA - pushDir * 18 + 360) % 360;
-    hB = (hB + pushDir * 18 + 360) % 360;
-    diff = ((hB - hA + 540) % 360) - 180;
-  }
-
-  const awayA = diff >= 0 ? -1 : 1;
-  const awayB = -awayA;
-
-  const sideSat = (hsl, isNeutral) => isNeutral
-    ? Math.max(8, Math.min(20, hsl.s))
-    : Math.max(58, Math.min(84, hsl.s + 6));
-
-  const sA = sideSat(hslA, isNeutralA);
-  const sB = sideSat(hslB, isNeutralB);
-
-  const buildMonotonicSide = (baseH, baseS, isNeutral, awayDir, count) => {
-    const n = Math.max(1, count);
-    if (isNeutral) {
-      // Gris pizarra / plata luminosa real sobre fondo oscuro (nunca se fuerza a azul neón)
-      const lMin = n === 1 ? 68 : n === 2 ? 60 : 54;
-      const lMax = n === 1 ? 68 : n === 2 ? 78 : 82;
-      const out = [];
-      for (let i = 0; i < n; i++) {
-        const ratio = n === 1 ? 0 : i / (n - 1);
-        const l = lMin + ratio * (lMax - lMin);
-        const textL = Math.min(92, l + 12);
-        out.push({
-          color: hslToHexColor(baseH, baseS, l),
-          textColor: hslToHexColor(baseH, Math.max(6, baseS - 2), textL),
-        });
-      }
-      return out;
-    }
-
-    const lMin = n === 1 ? 58 : n === 2 ? 52 : n === 3 ? 50 : 48;
-    const lMax = n === 1 ? 58 : n === 2 ? 68 : n === 3 ? 72 : 76;
-    const hSpan = n === 1 ? 0 : n === 2 ? 7 : n === 3 ? 10 : 12;
-    const out = [];
-    for (let i = 0; i < n; i++) {
-      const ratio = n === 1 ? 0 : i / (n - 1);
-      const h = baseH + awayDir * (ratio * hSpan);
-      const s = Math.max(48, baseS - ratio * 5);
-      const l = lMin + ratio * (lMax - lMin);
-      const textL = Math.max(70, Math.min(86, l + 14));
-      out.push({
-        color: hslToHexColor(h, s, l),
-        textColor: hslToHexColor(h, Math.min(88, s + 3), textL),
-      });
-    }
-    return out;
-  };
-
-  const mainL_A = isNeutralA ? 74 : 64;
-  const mainL_B = isNeutralB ? 74 : 64;
-  const glowL_A = isNeutralA ? 62 : 52;
-  const glowL_B = isNeutralB ? 62 : 52;
-
-  return {
-    left: buildMonotonicSide(hA, sA, isNeutralA, awayA, countA),
-    right: buildMonotonicSide(hB, sB, isNeutralB, awayB, countB),
-    mainA: hslToHexColor(hA, sA, mainL_A),
-    mainB: hslToHexColor(hB, sB, mainL_B),
-    glowA: hslToHexColor(hA, sA, glowL_A),
-    glowB: hslToHexColor(hB, sB, glowL_B),
-    glowRgbA: computeEqualizedGlowRgb(hA, sA, 0.28),
-    glowRgbB: computeEqualizedGlowRgb(hB, sB, 0.28),
-  };
-}
-
-// Calcula el intercambio exacto de puntos Elo entre A y B en cada partida compartida (misma fórmula que computeRatingSystem)
-function computePairwiseEloBetweenPlayers(targetMatchIdsSet, keyA, keyB, sourceMatches = null) {
-  const START_PTS = 500;
-  const K_BASE = 32;
-  const SCALE = 400;
-  const MIN_PTS = 0;
-  const MAX_PTS = 1000;
-  const baseList = Array.isArray(sourceMatches) ? sourceMatches : (matchHistory || []);
-  const chrono = [...baseList].sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
-  const ptsByKey = {};
-  const byGame = {};
-
-  chrono.forEach((m) => {
-    const scoringType = getMatchScoringType(m);
-    if (scoringType === 'coop') return;
-    const rawPlayers = Array.isArray(m.players) ? m.players : [];
-    const seen = new Set();
-    const participants = [];
-    rawPlayers.forEach((p) => {
-      const clean = String(p.name || '').trim();
-      const k = normName(clean);
-      if (!k || seen.has(k)) return;
-      seen.add(k);
-      participants.push({
-        key: k,
-        name: clean,
-        score: (p.score !== null && p.score !== undefined && p.score !== '' && !isNaN(p.score)) ? Number(p.score) : null,
-        rank: Number(p.rank) || 99,
-        winner: Boolean(p.winner),
-      });
-    });
-    if (participants.length < 2) return;
-
-    const g = getGameById(m.gameId);
-    const weightInfo = getGameWeightInfo(g);
-    const N = participants.length;
-    const isPoints = scoringType === 'points';
-    const isLowestWins = Boolean(g.lowestWins);
-    const isSpecial = isFourMermaidsMatch(m);
-
-    const beforeMap = {};
-    const deltaMap = {};
-    participants.forEach((p) => {
-      if (ptsByKey[p.key] === undefined) ptsByKey[p.key] = START_PTS;
-      beforeMap[p.key] = ptsByKey[p.key];
-      deltaMap[p.key] = 0;
-    });
-
-    for (let i = 0; i < N; i++) {
-      for (let j = i + 1; j < N; j++) {
-        const pi = participants[i];
-        const pj = participants[j];
-        let sI = null;
-        let marginMult = 1.0;
-
-        if (pi.winner !== pj.winner) {
-          sI = pi.winner ? 1 : 0;
-          if (isPoints && !isSpecial && pi.score !== null && pj.score !== null && pi.score !== pj.score) {
-            const agrees = isLowestWins
-              ? (pi.winner ? pi.score < pj.score : pj.score < pi.score)
-              : (pi.winner ? pi.score > pj.score : pj.score > pi.score);
-            if (agrees) {
-              const relDiff = Math.min(1, Math.abs(pi.score - pj.score) / Math.max(Math.abs(pi.score), Math.abs(pj.score), 10));
-              marginMult = 0.75 + 0.50 * Math.min(1, relDiff / 0.40);
-            }
-          }
-        } else if (isPoints && !isSpecial && pi.score !== null && pj.score !== null && pi.score !== pj.score) {
-          sI = (isLowestWins ? pi.score < pj.score : pi.score > pj.score) ? 1 : 0;
-          const relDiff = Math.min(1, Math.abs(pi.score - pj.score) / Math.max(Math.abs(pi.score), Math.abs(pj.score), 10));
-          marginMult = 0.75 + 0.50 * Math.min(1, relDiff / 0.40);
-        } else if (pi.rank !== pj.rank) {
-          sI = pi.rank < pj.rank ? 1 : 0;
-        } else if (!pi.winner && !pj.winner && (scoringType === 'winner_only' || isSpecial)) {
-          continue;
-        } else {
-          sI = 0.5;
-        }
-
-        const rI = beforeMap[pi.key];
-        const rJ = beforeMap[pj.key];
-        const eI = 1 / (1 + Math.pow(10, (rJ - rI) / SCALE));
-        const pairDelta = (K_BASE / (N - 1)) * weightInfo.mult * marginMult * (sI - eI);
-        deltaMap[pi.key] += pairDelta;
-        deltaMap[pj.key] -= pairDelta;
-
-        if (targetMatchIdsSet.has(m.id)) {
-          const isPairAB = (pi.key === keyA && pj.key === keyB) || (pi.key === keyB && pj.key === keyA);
-          if (isPairAB) {
-            const intPairDelta = Math.sign(pairDelta) * Math.round(Math.abs(pairDelta));
-            const deltaForA = pi.key === keyA ? intPairDelta : -intPairDelta;
-            if (!byGame[m.gameId]) {
-              byGame[m.gameId] = {
-                gameId: m.gameId,
-                gameName: m.gameName || g.name,
-                weightLabel: weightInfo.label,
-                weightHint: weightInfo.hint,
-                gainA: 0,
-                gainB: 0,
-                netA: 0,
-                duels: 0,
-              };
-            }
-            const bucket = byGame[m.gameId];
-            bucket.duels += 1;
-            bucket.netA += deltaForA;
-            if (deltaForA > 0) bucket.gainA += deltaForA;
-            else if (deltaForA < 0) bucket.gainB += Math.abs(deltaForA);
-          }
-        }
-      }
-    }
-
-    participants.forEach((p) => {
-      ptsByKey[p.key] = Math.max(MIN_PTS, Math.min(MAX_PTS, beforeMap[p.key] + Math.round(deltaMap[p.key])));
-    });
-  });
-
-  return byGame;
-}
-
-function capVsWaveSideItems(items, maxVisible = 5) {
-  const clean = (items || []).filter((it) => it.value > 0).sort((a, b) => (b.value - a.value) || a.label.localeCompare(b.label, 'es'));
-  if (clean.length <= maxVisible) return clean;
-  const top = clean.slice(0, maxVisible - 1);
-  const rest = clean.slice(maxVisible - 1);
-  const restVal = rest.reduce((s, x) => s + x.value, 0);
-  const restNames = rest.slice(0, 3).map((x) => x.label).join(', ');
-  const restBadge = rest[0]?.badgePrefix ? `${rest[0].badgePrefix}${Math.round(restVal)}` : String(Math.round(restVal));
-  top.push({
-    key: `other_${rest.length}`,
-    label: `Otros (${rest.length})`,
-    value: restVal,
-    badge: restBadge,
-    focusTitle: `Otros ${rest.length} bloques`,
-    focusStat: `${restNames}${rest.length > 3 ? '…' : ''}`,
-    isOther: true,
-  });
-  return top;
-}
-
-function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
+function computeVsTugModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
   const keyA = pCtx.keyA;
   const keyB = pCtx.keyB;
   const nameA = pCtx.playerA;
@@ -4927,64 +4562,70 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
   if (sharedComp.length === 0) return null;
 
   const decidedComp = sharedComp.filter((x) => x.h2h.outcome === 'A' || x.h2h.outcome === 'B');
-  const buildResult = ({ metricId, metricsList, leftItemsRaw, rightItemsRaw, unitShort, majorityMode = 'wins', caption = '' }) => {
-    const leftCapped = capVsWaveSideItems(leftItemsRaw, 5);
-    const rightCapped = capVsWaveSideItems(rightItemsRaw, 5);
-    const leftTotal = leftCapped.reduce((s, x) => s + x.value, 0);
-    const rightTotal = rightCapped.reduce((s, x) => s + x.value, 0);
+  const colA = getPlayerColorOnDark(nameA);
+  const colB = getPlayerColorOnDark(nameB);
+  const rawA = getPlayerColor(nameA);
+  const rawB = getPlayerColor(nameB);
+
+  const finalizeRows = ({ metricId, metricsList, rawRows, unitShort, majorityMode = 'wins', caption = '', overrideLeftTotal = null, overrideRightTotal = null }) => {
+    const clean = (rawRows || [])
+      .filter((r) => (r.valA || 0) > 0 || (r.valB || 0) > 0)
+      .sort((a, b) =>
+        ((b.valA + b.valB) - (a.valA + a.valB))
+        || (Math.abs(b.valA - b.valB) - Math.abs(a.valA - a.valB))
+        || a.label.localeCompare(b.label, 'es')
+      );
+    if (clean.length === 0) return null;
+
+    const maxVisible = 6;
+    let rows = clean;
+    if (clean.length > maxVisible) {
+      const top = clean.slice(0, maxVisible - 1);
+      const rest = clean.slice(maxVisible - 1);
+      const sumA = rest.reduce((s, x) => s + (x.valA || 0), 0);
+      const sumB = rest.reduce((s, x) => s + (x.valB || 0), 0);
+      const names = rest.slice(0, 3).map((x) => x.label).join(', ');
+      top.push({
+        id: `other_${rest.length}`,
+        label: `Otros (${rest.length})`,
+        icon: 'dice',
+        iconColor: '#64748B',
+        valA: sumA,
+        valB: sumB,
+        badgeA: sumA > 0 ? (rest[0]?.prefix ? `${rest[0].prefix}${Math.round(sumA)}` : String(Math.round(sumA))) : '0',
+        badgeB: sumB > 0 ? (rest[0]?.prefix ? `${rest[0].prefix}${Math.round(sumB)}` : String(Math.round(sumB))) : '0',
+        focusTitle: `Otros ${rest.length} juegos`,
+        focusStat: `${nameA} ${Math.round(sumA)} – ${Math.round(sumB)} ${nameB} (${names}${rest.length > 3 ? '…' : ''})`,
+      });
+      rows = top;
+    }
+
+    const leftTotal = overrideLeftTotal !== null ? overrideLeftTotal : rows.reduce((s, r) => s + (r.valA || 0), 0);
+    const rightTotal = overrideRightTotal !== null ? overrideRightTotal : rows.reduce((s, r) => s + (r.valB || 0), 0);
     const grandTotal = leftTotal + rightTotal;
     if (grandTotal <= 0) return null;
 
     const leftPct = Math.round((leftTotal / grandTotal) * 100);
     const rightPct = 100 - leftPct;
     const exactLeftPct = (leftTotal / grandTotal) * 100;
+    const maxSideVal = Math.max(1, ...rows.map((r) => Math.max(r.valA || 0, r.valB || 0)));
 
-    const profA = getPlayerProfile(nameA);
-    const profB = getPlayerProfile(nameB);
-    const pal = buildVsNeonPalettes(profA.color, profB.color, leftCapped.length, rightCapped.length);
-    const hasBoth = leftCapped.length > 0 && rightCapped.length > 0;
-
-    // Sin huecos ni cortes: tramos 100% continuos desde el borde hasta la frontera exacta
-    const buildContinuousSegments = (list, side, startOffset, availSpan, paletteArr) => {
-      const sideSum = list.reduce((s, x) => s + x.value, 0) || 1;
-      let cursor = startOffset;
-      return list.map((it, idx) => {
-        const span = (it.value / sideSum) * availSpan;
-        const segStart = cursor;
-        const segEnd = idx === list.length - 1 ? Math.min(100, startOffset + availSpan) : Math.min(100, cursor + span);
-        cursor = segEnd;
-        const pctOfAll = Math.round((it.value / grandTotal) * 100);
-        const shade = paletteArr[idx % paletteArr.length];
-        return {
-          id: `${side}_${it.key}`,
-          side,
-          key: it.key,
-          label: it.label,
-          value: it.value,
-          badge: it.badge || String(Math.round(it.value)),
-          focusTitle: it.focusTitle || it.label,
-          focusStat: it.focusStat || `${it.badge || Math.round(it.value)} (${pctOfAll}%)`,
-          pctOfAll,
-          color: shade.color,
-          textColor: shade.textColor,
-          startPct: segStart,
-          endPct: segEnd,
-        };
-      });
-    };
-
-    const leftSegments = leftCapped.length > 0
-      ? buildContinuousSegments(leftCapped, 'A', 0, exactLeftPct, pal.left)
-      : [];
-
-    // B entra en espejo: su bloque #1 (tono más profundo) en el extremo derecho,
-    // aclarándose suavemente hacia el centro donde choca con A
-    const rightOrderedForWave = [...rightCapped].reverse();
-    const rightPalForWave = rightCapped.map((_, i) => pal.right[i % pal.right.length]).reverse();
-    const rightWaveSegs = rightOrderedForWave.length > 0
-      ? buildContinuousSegments(rightOrderedForWave, 'B', exactLeftPct, Math.max(0, 100 - exactLeftPct), rightPalForWave)
-      : [];
-    const rightSegments = [...rightWaveSegs].reverse();
+    const enrichedRows = rows.map((r) => {
+      const vA = r.valA || 0;
+      const vB = r.valB || 0;
+      const pctBarA = vA > 0 ? Math.max(12, Math.round((vA / maxSideVal) * 100)) : 0;
+      const pctBarB = vB > 0 ? Math.max(12, Math.round((vB / maxSideVal) * 100)) : 0;
+      return {
+        ...r,
+        id: String(r.id),
+        valA: vA,
+        valB: vB,
+        pctBarA,
+        pctBarB,
+        aLeads: vA > vB,
+        bLeads: vB > vA,
+      };
+    });
 
     const majorityVal = majorityMode === 'wins'
       ? `${Math.floor(grandTotal / 2) + 1}V`
@@ -4993,6 +4634,7 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
     return {
       metricId,
       metricsList,
+      rows: enrichedRows,
       leftTotal: Math.round(leftTotal),
       rightTotal: Math.round(rightTotal),
       grandTotal: Math.round(grandTotal),
@@ -5002,20 +4644,14 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
       unitShort,
       majorityVal,
       caption,
-      mainColorA: pal.mainA,
-      mainColorB: pal.mainB,
-      glowColorA: pal.glowA,
-      glowColorB: pal.glowB,
-      glowRgbA: pal.glowRgbA,
-      glowRgbB: pal.glowRgbB,
-      leftSegments,
-      rightSegments,
-      allWaveSegments: [...leftSegments, ...rightWaveSegs],
-      hasBoth,
+      colA,
+      colB,
+      rawA,
+      rawB,
     };
   };
 
-  // ==================== 1. VISTA GLOBAL (TODA LA LUDOTECA): VICTORIAS · ELO · PESO ====================
+  // ==================== 1. VISTA GLOBAL: VICTORIAS · ELO · PESO ====================
   if (!gameObj) {
     const globalMetrics = [
       { id: 'wins', label: 'Victorias' },
@@ -5034,50 +4670,44 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
         }),
       })).filter((m) => m.players.length >= 2);
       const eloByGame = computePairwiseEloBetweenPlayers(idSet, keyA, keyB, duelOnlyShared);
-      const leftRaw = [];
-      const rightRaw = [];
       let totalNetA = 0;
-      Object.values(eloByGame).forEach((eg) => {
-        const gA = Math.round(eg.gainA);
-        const gB = Math.round(eg.gainB);
+      const rawRows = Object.values(eloByGame).map((eg) => {
+        const gObj = getGameById(eg.gameId);
         const net = Math.round(eg.netA);
         totalNetA += net;
-        const shortName = getCompactGameNameById(eg.gameId, eg.gameName);
-        if (net > 0) {
-          const histPart = gB > 0 ? ` (+${gA} / -${gB})` : ` (${eg.duels} ${eg.duels === 1 ? 'duelo' : 'duelos'})`;
-          leftRaw.push({
-            key: eg.gameId,
-            label: shortName,
-            value: net,
-            badge: `+${net}`,
-            badgePrefix: '+',
-            focusTitle: `${shortName} (${eg.weightLabel})`,
-            focusStat: `${nameA} +${net} neto${histPart}`,
-          });
-        } else if (net < 0) {
-          const absNet = Math.abs(net);
-          const histPart = gA > 0 ? ` (+${gB} / -${gA})` : ` (${eg.duels} ${eg.duels === 1 ? 'duelo' : 'duelos'})`;
-          rightRaw.push({
-            key: eg.gameId,
-            label: shortName,
-            value: absNet,
-            badge: `+${absNet}`,
-            badgePrefix: '+',
-            focusTitle: `${shortName} (${eg.weightLabel})`,
-            focusStat: `${nameB} +${absNet} neto${histPart}`,
-          });
-        }
+        const shortName = getCompactGameName(gObj);
+        const vA = net > 0 ? net : 0;
+        const vB = net < 0 ? Math.abs(net) : 0;
+        const leaderTxt = net > 0
+          ? `${nameA} +${net} pts netos`
+          : net < 0
+            ? `${nameB} +${Math.abs(net)} pts netos`
+            : 'Balance equilibrado (0 pts)';
+        return {
+          id: eg.gameId,
+          label: shortName,
+          icon: gObj.icon,
+          iconColor: gObj.color,
+          valA: vA,
+          valB: vB,
+          prefix: '+',
+          badgeA: vA > 0 ? `+${vA}` : '0',
+          badgeB: vB > 0 ? `+${vB}` : '0',
+          focusTitle: `${shortName} (${eg.weightLabel})`,
+          focusStat: `${leaderTxt} · ${eg.duels} ${eg.duels === 1 ? 'duelo' : 'duelos'}`,
+        };
       });
+
       const captionNet = totalNetA > 0
-        ? `Balance neto: ${nameA} +${totalNetA} · toca para aislar`
+        ? `Saldo Elo neto: ${nameA} +${totalNetA} · toca una fila`
         : totalNetA < 0
-          ? `Balance neto: ${nameB} +${Math.abs(totalNetA)} · toca para aislar`
-          : 'Balance neto: Empate · toca para aislar';
-      const builtElo = buildResult({
+          ? `Saldo Elo neto: ${nameB} +${Math.abs(totalNetA)} · toca una fila`
+          : 'Saldo Elo neto equilibrado · toca una fila';
+
+      const builtElo = finalizeRows({
         metricId: 'elo',
         metricsList: globalMetrics,
-        leftItemsRaw: leftRaw,
-        rightItemsRaw: rightRaw,
+        rawRows,
         unitShort: 'pts',
         majorityMode: 'pct',
         caption: captionNet,
@@ -5086,55 +4716,45 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
     }
 
     if (activeId === 'weight') {
-      const tiers = {
-        heavy:  { key: 'heavy',  label: 'Estrategia', hint: '×1.35', wA: 0, wB: 0 },
-        medium: { key: 'medium', label: 'Medio',      hint: '×1.0',  wA: 0, wB: 0 },
-        light:  { key: 'light',  label: 'Ligero',     hint: '×0.75', wA: 0, wB: 0 },
-      };
+      const tiers = [
+        { key: 'heavy',  label: 'Estrategia', hint: '×1.35', icon: 'dragon', iconColor: '#B4451F', wA: 0, wB: 0 },
+        { key: 'medium', label: 'Medio',      hint: '×1.0',  icon: 'hex',    iconColor: '#2563EB', wA: 0, wB: 0 },
+        { key: 'light',  label: 'Ligero',     hint: '×0.75', icon: 'dice',   iconColor: '#10B981', wA: 0, wB: 0 },
+      ];
+      const byTier = { heavy: tiers[0], medium: tiers[1], light: tiers[2] };
       decidedComp.forEach(({ match, h2h }) => {
         const wk = getGameWeightKey(getGameById(match.gameId));
-        const t = tiers[wk] || tiers.medium;
+        const t = byTier[wk] || byTier.medium;
         if (h2h.outcome === 'A') t.wA += 1;
         else if (h2h.outcome === 'B') t.wB += 1;
       });
-      const leftRaw = [];
-      const rightRaw = [];
-      Object.values(tiers).forEach((t) => {
-        const tot = t.wA + t.wB;
-        if (t.wA > 0) {
-          leftRaw.push({
-            key: t.key,
-            label: t.label,
-            value: t.wA,
-            badge: String(t.wA),
-            focusTitle: `${t.label} (${t.hint})`,
-            focusStat: `${nameA} ${t.wA}–${t.wB} ${nameB} (${Math.round((t.wA / Math.max(1, tot)) * 100)}%)`,
-          });
-        }
-        if (t.wB > 0) {
-          rightRaw.push({
-            key: t.key,
-            label: t.label,
-            value: t.wB,
-            badge: String(t.wB),
-            focusTitle: `${t.label} (${t.hint})`,
-            focusStat: `${nameB} ${t.wB}–${t.wA} ${nameA} (${Math.round((t.wB / Math.max(1, tot)) * 100)}%)`,
-          });
-        }
+      const rawRows = tiers.map((t) => {
+        const tot = Math.max(1, t.wA + t.wB);
+        return {
+          id: t.key,
+          label: t.label,
+          icon: t.icon,
+          iconColor: t.iconColor,
+          valA: t.wA,
+          valB: t.wB,
+          badgeA: String(t.wA),
+          badgeB: String(t.wB),
+          focusTitle: `${t.label} (${t.hint})`,
+          focusStat: `${nameA} ${t.wA}–${t.wB} ${nameB} (${Math.round((t.wA / tot) * 100)}% – ${Math.round((t.wB / tot) * 100)}%)`,
+        };
       });
-      const builtWeight = buildResult({
+      const builtWeight = finalizeRows({
         metricId: 'weight',
         metricsList: globalMetrics,
-        leftItemsRaw: leftRaw,
-        rightItemsRaw: rightRaw,
+        rawRows,
         unitShort: 'V',
         majorityMode: 'wins',
-        caption: 'Dominio por peso · toca para aislar',
+        caption: 'Cara a cara por complejidad · toca una fila',
       });
       if (builtWeight) return builtWeight;
     }
 
-    // Default global: Victorias por juego
+    // Default Global: Victorias por juego (cada fila enfrenta A vs B en el MISMO juego)
     const byGame = {};
     decidedComp.forEach(({ match, h2h }) => {
       const g = getGameById(match.gameId);
@@ -5147,46 +4767,37 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
       if (h2h.pA?.score !== null && h2h.pA?.score !== undefined && !isNaN(h2h.pA.score)) b.scoresA.push(Number(h2h.pA.score));
       if (h2h.pB?.score !== null && h2h.pB?.score !== undefined && !isNaN(h2h.pB.score)) b.scoresB.push(Number(h2h.pB.score));
     });
-    const leftRaw = [];
-    const rightRaw = [];
-    Object.values(byGame).forEach((b) => {
+
+    const rawRows = Object.values(byGame).map((b) => {
       const shortName = getCompactGameName(b.game);
       const avgPart = b.scoresA.length > 0 && b.scoresB.length > 0
         ? ` · Med. ${(b.scoresA.reduce((s, v) => s + v, 0) / b.scoresA.length).toFixed(0)} vs ${(b.scoresB.reduce((s, v) => s + v, 0) / b.scoresB.length).toFixed(0)}`
         : '';
-      if (b.wA > 0) {
-        leftRaw.push({
-          key: b.game.id,
-          label: shortName,
-          value: b.wA,
-          badge: String(b.wA),
-          focusTitle: shortName,
-          focusStat: `${nameA} ${b.wA}–${b.wB} ${nameB}${avgPart}`,
-        });
-      }
-      if (b.wB > 0) {
-        rightRaw.push({
-          key: b.game.id,
-          label: shortName,
-          value: b.wB,
-          badge: String(b.wB),
-          focusTitle: shortName,
-          focusStat: `${nameB} ${b.wB}–${b.wA} ${nameA}${avgPart}`,
-        });
-      }
+      return {
+        id: b.game.id,
+        label: shortName,
+        icon: b.game.icon,
+        iconColor: b.game.color,
+        valA: b.wA,
+        valB: b.wB,
+        badgeA: String(b.wA),
+        badgeB: String(b.wB),
+        focusTitle: shortName,
+        focusStat: `${nameA} ${b.wA}–${b.wB} ${nameB}${avgPart}`,
+      };
     });
-    return buildResult({
+
+    return finalizeRows({
       metricId: 'wins',
       metricsList: globalMetrics,
-      leftItemsRaw: leftRaw,
-      rightItemsRaw: rightRaw,
+      rawRows,
       unitShort: 'V',
       majorityMode: 'wins',
-      caption: 'Victorias por juego · toca para aislar',
+      caption: 'Duelo directo juego a juego · toca una fila',
     });
   }
 
-  // ==================== 2. VISTA 1 SOLO JUEGO: MÉTRICAS AUTOADAPTABLES CON DATOS REALES ====================
+  // ==================== 2. VISTA 1 SOLO JUEGO: MÉTRICAS AUTOADAPTABLES ====================
   const candidateBuilders = [];
 
   // A) Cómo gana / Variante
@@ -5211,13 +4822,19 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
       id: 'winModes',
       label: gameObj.extraType === 'harmonies' ? 'Tablero' : gameObj.extraType === 'tfm' ? 'Mapa' : 'Cómo gana',
       build: (metricsList) => {
-        const leftRaw = [];
-        const rightRaw = [];
-        Object.values(variantBuckets).forEach((vb) => {
-          if (vb.wA > 0) leftRaw.push({ key: vb.key, label: vb.label, value: vb.wA, badge: String(vb.wA), focusTitle: vb.label, focusStat: `${nameA} ${vb.wA}–${vb.wB} ${nameB}` });
-          if (vb.wB > 0) rightRaw.push({ key: vb.key, label: vb.label, value: vb.wB, badge: String(vb.wB), focusTitle: vb.label, focusStat: `${nameB} ${vb.wB}–${vb.wA} ${nameA}` });
-        });
-        return buildResult({ metricId: 'winModes', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'V', majorityMode: 'wins', caption: 'Condición de victoria · toca para aislar' });
+        const rawRows = Object.values(variantBuckets).map((vb) => ({
+          id: vb.key,
+          label: vb.label,
+          icon: gameObj.icon,
+          iconColor: gameObj.color,
+          valA: vb.wA,
+          valB: vb.wB,
+          badgeA: String(vb.wA),
+          badgeB: String(vb.wB),
+          focusTitle: vb.label,
+          focusStat: `${nameA} ${vb.wA}–${vb.wB} ${nameB}`,
+        }));
+        return finalizeRows({ metricId: 'winModes', metricsList, rawRows, unitShort: 'V', majorityMode: 'wins', caption: 'Condición de victoria · toca una fila' });
       },
     });
   }
@@ -5234,9 +4851,9 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
       label: 'Margen',
       build: (metricsList) => {
         const mBuckets = {
-          wide:  { key: 'wide',  label: 'Holgada',       wA: 0, wB: 0, diffsA: [], diffsB: [] },
-          clear: { key: 'clear', label: 'Clara',         wA: 0, wB: 0, diffsA: [], diffsB: [] },
-          tight: { key: 'tight', label: 'Por la mínima', wA: 0, wB: 0, diffsA: [], diffsB: [] },
+          wide:  { key: 'wide',  label: 'Holgada',       icon: 'flame',  iconColor: '#D97706', wA: 0, wB: 0, diffsA: [], diffsB: [] },
+          clear: { key: 'clear', label: 'Clara',         icon: 'target', iconColor: '#2563EB', wA: 0, wB: 0, diffsA: [], diffsB: [] },
+          tight: { key: 'tight', label: 'Por la mínima', icon: 'scales', iconColor: '#10B981', wA: 0, wB: 0, diffsA: [], diffsB: [] },
         };
         scoredDecided.forEach(({ h2h }) => {
           const sA = Number(h2h.pA.score);
@@ -5247,19 +4864,23 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
           if (h2h.outcome === 'A') { bk.wA += 1; bk.diffsA.push(diff); }
           else if (h2h.outcome === 'B') { bk.wB += 1; bk.diffsB.push(diff); }
         });
-        const leftRaw = [];
-        const rightRaw = [];
-        Object.values(mBuckets).forEach((bk) => {
-          if (bk.wA > 0) {
-            const avgD = Math.round(bk.diffsA.reduce((s, v) => s + v, 0) / bk.diffsA.length);
-            leftRaw.push({ key: bk.key, label: bk.label, value: bk.wA, badge: String(bk.wA), focusTitle: bk.label, focusStat: `${nameA}: ${bk.wA}V (media +${avgD} pts)` });
-          }
-          if (bk.wB > 0) {
-            const avgD = Math.round(bk.diffsB.reduce((s, v) => s + v, 0) / bk.diffsB.length);
-            rightRaw.push({ key: bk.key, label: bk.label, value: bk.wB, badge: String(bk.wB), focusTitle: bk.label, focusStat: `${nameB}: ${bk.wB}V (media +${avgD} pts)` });
-          }
+        const rawRows = Object.values(mBuckets).map((bk) => {
+          const avgA = bk.diffsA.length ? ` (+${Math.round(bk.diffsA.reduce((s, v) => s + v, 0) / bk.diffsA.length)})` : '';
+          const avgB = bk.diffsB.length ? ` (+${Math.round(bk.diffsB.reduce((s, v) => s + v, 0) / bk.diffsB.length)})` : '';
+          return {
+            id: bk.key,
+            label: bk.label,
+            icon: bk.icon,
+            iconColor: bk.iconColor,
+            valA: bk.wA,
+            valB: bk.wB,
+            badgeA: String(bk.wA),
+            badgeB: String(bk.wB),
+            focusTitle: bk.label,
+            focusStat: `${nameA} ${bk.wA}${avgA} – ${bk.wB}${avgB} ${nameB}`,
+          };
         });
-        return buildResult({ metricId: 'margin', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'V', majorityMode: 'wins', caption: 'Margen de victoria · toca para aislar' });
+        return finalizeRows({ metricId: 'margin', metricsList, rawRows, unitShort: 'V', majorityMode: 'wins', caption: 'Margen de victoria · toca una fila' });
       },
     });
   }
@@ -5278,22 +4899,29 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
         const recent = [...scoredMatches]
           .sort((a, b) => matchChronoKey(b.match).localeCompare(matchChronoKey(a.match)))
           .slice(0, 5);
-        const leftRaw = [];
-        const rightRaw = [];
-        recent.forEach(({ match, h2h }, idx) => {
+        const rawRows = recent.map(({ match, h2h }, idx) => {
           const sA = Math.max(0, Number(h2h.pA.score) || 0);
           const sB = Math.max(0, Number(h2h.pB.score) || 0);
           const dLbl = formatDisplayDate(match.date, match.createdAtMs).replace(/\s+\d{4}$/, '');
-          const mKey = `m${idx}_${match.id.slice(-4)}`;
-          if (sA > 0) leftRaw.push({ key: mKey, label: dLbl, value: sA, badge: String(sA), focusTitle: dLbl, focusStat: `${nameA} ${sA} vs ${sB} ${nameB} pts` });
-          if (sB > 0) rightRaw.push({ key: mKey, label: dLbl, value: sB, badge: String(sB), focusTitle: dLbl, focusStat: `${nameB} ${sB} vs ${sA} ${nameA} pts` });
+          return {
+            id: `m${idx}_${match.id.slice(-4)}`,
+            label: dLbl,
+            icon: gameObj.icon,
+            iconColor: gameObj.color,
+            valA: sA,
+            valB: sB,
+            badgeA: String(sA),
+            badgeB: String(sB),
+            focusTitle: dLbl,
+            focusStat: `${nameA} ${sA} – ${sB} ${nameB} pts`,
+          };
         });
-        return buildResult({ metricId: 'points', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'pts', majorityMode: 'pct', caption: `Últimas ${recent.length} partidas · toca para aislar` });
+        return finalizeRows({ metricId: 'points', metricsList, rawRows, unitShort: 'pts', majorityMode: 'pct', caption: `Últimas ${recent.length} partidas · toca una fila` });
       },
     });
   }
 
-  // D) Categorías (SOLO si existen partidas con breakdown de marcador en vivo)
+  // D) Categorías (si hay breakdown de marcador)
   const breakdownMatches = sharedComp.filter(({ match }) => Array.isArray(match.meta?.breakdown) && match.meta.breakdown.length > 0);
   if (breakdownMatches.length > 0) {
     const catMap = {};
@@ -5331,13 +4959,19 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
         id: 'categories',
         label: 'Categorías',
         build: (metricsList) => {
-          const leftRaw = [];
-          const rightRaw = [];
-          Object.values(catMap).forEach((c) => {
-            if (c.vA > 0) leftRaw.push({ key: c.key, label: c.label, value: c.vA, badge: String(c.vA), focusTitle: c.label, focusStat: `${nameA} ${c.vA} vs ${c.vB} ${nameB} pts` });
-            if (c.vB > 0) rightRaw.push({ key: c.key, label: c.label, value: c.vB, badge: String(c.vB), focusTitle: c.label, focusStat: `${nameB} ${c.vB} vs ${c.vA} ${nameA} pts` });
-          });
-          return buildResult({ metricId: 'categories', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'pts', majorityMode: 'pct', caption: 'Puntos por categoría · toca para aislar' });
+          const rawRows = Object.values(catMap).map((c) => ({
+            id: c.key,
+            label: c.label,
+            icon: gameObj.icon,
+            iconColor: gameObj.color,
+            valA: c.vA,
+            valB: c.vB,
+            badgeA: String(c.vA),
+            badgeB: String(c.vB),
+            focusTitle: c.label,
+            focusStat: `${nameA} ${c.vA} – ${c.vB} ${nameB} pts`,
+          }));
+          return finalizeRows({ metricId: 'categories', metricsList, rawRows, unitShort: 'pts', majorityMode: 'pct', caption: 'Puntos por categoría · toca una fila' });
         },
       });
     }
@@ -5352,21 +4986,27 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
       label: 'Mesa',
       build: (metricsList) => {
         const tb = {
-          duo:   { key: 'duo',   label: 'Duelo 1v1', wA: 0, wB: 0 },
-          group: { key: 'group', label: 'Mesa 3+',   wA: 0, wB: 0 },
+          duo:   { key: 'duo',   label: 'Duelo 1v1', icon: 'sword',  iconColor: '#D97706', wA: 0, wB: 0 },
+          group: { key: 'group', label: 'Mesa 3+',   icon: 'meeple', iconColor: '#2563EB', wA: 0, wB: 0 },
         };
         decidedComp.forEach(({ match, h2h }) => {
           const b = (match.players || []).length === 2 ? tb.duo : tb.group;
           if (h2h.outcome === 'A') b.wA += 1;
           else if (h2h.outcome === 'B') b.wB += 1;
         });
-        const leftRaw = [];
-        const rightRaw = [];
-        Object.values(tb).forEach((b) => {
-          if (b.wA > 0) leftRaw.push({ key: b.key, label: b.label, value: b.wA, badge: String(b.wA), focusTitle: b.label, focusStat: `${nameA} ${b.wA}–${b.wB} ${nameB}` });
-          if (b.wB > 0) rightRaw.push({ key: b.key, label: b.label, value: b.wB, badge: String(b.wB), focusTitle: b.label, focusStat: `${nameB} ${b.wB}–${b.wA} ${nameA}` });
-        });
-        return buildResult({ metricId: 'tableSize', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'V', majorityMode: 'wins', caption: '1v1 frente a mesas de 3+ · toca para aislar' });
+        const rawRows = Object.values(tb).map((b) => ({
+          id: b.key,
+          label: b.label,
+          icon: b.icon,
+          iconColor: b.iconColor,
+          valA: b.wA,
+          valB: b.wB,
+          badgeA: String(b.wA),
+          badgeB: String(b.wB),
+          focusTitle: b.label,
+          focusStat: `${nameA} ${b.wA}–${b.wB} ${nameB}`,
+        }));
+        return finalizeRows({ metricId: 'tableSize', metricsList, rawRows, unitShort: 'V', majorityMode: 'wins', caption: '1v1 frente a mesas de 3+ · toca una fila' });
       },
     });
   }
@@ -5388,13 +5028,19 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
           if (h2h.outcome === 'A') mMap[mk].wA += 1;
           else if (h2h.outcome === 'B') mMap[mk].wB += 1;
         });
-        const leftRaw = [];
-        const rightRaw = [];
-        Object.values(mMap).forEach((mb) => {
-          if (mb.wA > 0) leftRaw.push({ key: mb.key, label: mb.label, value: mb.wA, badge: String(mb.wA), focusTitle: mb.label, focusStat: `${nameA} ${mb.wA}–${mb.wB} ${nameB}` });
-          if (mb.wB > 0) rightRaw.push({ key: mb.key, label: mb.label, value: mb.wB, badge: String(mb.wB), focusTitle: mb.label, focusStat: `${nameB} ${mb.wB}–${mb.wA} ${nameA}` });
-        });
-        return buildResult({ metricId: 'months', metricsList, leftItemsRaw: leftRaw, rightItemsRaw: rightRaw, unitShort: 'V', majorityMode: 'wins', caption: 'Victorias por mes · toca para aislar' });
+        const rawRows = Object.values(mMap).map((mb) => ({
+          id: mb.key,
+          label: mb.label,
+          icon: gameObj.icon,
+          iconColor: gameObj.color,
+          valA: mb.wA,
+          valB: mb.wB,
+          badgeA: String(mb.wA),
+          badgeB: String(mb.wB),
+          focusTitle: mb.label,
+          focusStat: `${nameA} ${mb.wA}–${mb.wB} ${nameB}`,
+        }));
+        return finalizeRows({ metricId: 'months', metricsList, rawRows, unitShort: 'V', majorityMode: 'wins', caption: 'Victorias por mes · toca una fila' });
       },
     });
   }
@@ -5406,36 +5052,187 @@ function computeVsWaveModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
   return chosen.build(metricsList);
 }
 
-function renderVsPagerBarHtml(activeSlideIdx, rawColA, rawColB, deckLen = 3) {
-  const total = Math.max(2, Number(deckLen) || 2);
-  const idx = Math.max(0, Math.min(total - 1, Number(activeSlideIdx) || 0));
-  const slideNames = total >= 3 ? ['Marcador', 'Pulso', 'Radar'] : ['Marcador', 'Pulso'];
-  const dotColors = total >= 3 ? [rawColA, rawColB, '#34D399'] : [rawColA, rawColB];
+function renderVsTugSlideHtml(tug, pCtx, gameObj, animCls) {
+  const focusId = String(uiState.vsWaveFocusId || '');
+  const skipAnim = Boolean(uiState.vsWaveSkipAnim);
+  uiState.vsWaveSkipAnim = false;
 
-  const leftHtml = idx > 0
-    ? `<button type="button" data-action="step-vs-hero" data-delta="-1" class="hero-pager-btn btn-tap"><span>‹</span><span>${slideNames[idx - 1]}</span></button>`
-    : `<span class="text-[10px] font-bold text-white/40 tabular-nums pl-1">1 / ${total}</span>`;
+  const focusedRow = focusId ? tug.rows.find((r) => r.id === focusId) : null;
+  const hasFocus = Boolean(focusedRow);
 
-  const rightHtml = idx < total - 1
-    ? `<button type="button" data-action="step-vs-hero" data-delta="1" class="hero-pager-btn btn-tap"><span>${slideNames[idx + 1]}</span><span>›</span></button>`
-    : `<span class="text-[10px] font-bold text-white/40 tabular-nums pr-1">${total} / ${total}</span>`;
+  const rawLeftPct = Number.isFinite(Number(tug.exactLeftPct)) ? Number(tug.exactLeftPct) : 50;
+  const leftRailPct = Math.max(0, Math.min(100, rawLeftPct));
+  const rightRailPct = 100 - leftRailPct;
+  const leaderDotColor = rightRailPct > leftRailPct ? tug.colB : tug.colA;
+
+  const leftValDisp = tug.metricId === 'elo'
+    ? (tug.leftTotal > 0 ? `+${tug.leftTotal}` : '0')
+    : `${tug.leftTotal}${tug.unitShort === 'V' ? 'V' : ` ${tug.unitShort}`}`;
+  const rightValDisp = tug.metricId === 'elo'
+    ? (tug.rightTotal > 0 ? `+${tug.rightTotal}` : '0')
+    : `${tug.rightTotal}${tug.unitShort === 'V' ? 'V' : ` ${tug.unitShort}`}`;
+
+  const metricBarHtml = tug.metricsList.length > 1 ? `
+    <div class="vs-wave-metric-bar ${gameObj ? 'is-full' : 'shrink-0'}">
+      ${tug.metricsList.map((m) => `
+        <button type="button" data-action="set-vs-wave-metric" data-val="${esc(m.id)}"
+          class="vs-wave-metric-btn btn-tap ${tug.metricId === m.id ? 'is-active' : ''}">
+          ${esc(m.label)}
+        </button>
+      `).join('')}
+    </div>
+  ` : (tug.metricsList[0] ? `
+    <span class="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[10px] font-bold text-white/70 shrink-0">
+      ${esc(tug.metricsList[0].label)}
+    </span>
+  ` : '');
+
+  const hasMultiMetrics = tug.metricsList.length > 1;
+  const headerHtml = gameObj ? `
+    <div class="${hasMultiMetrics ? 'space-y-2' : ''} mb-3 relative z-10">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 text-white" style="background:${gameObj.color};">
+            ${gameIconSvg(gameObj.icon, 'w-3 h-3')}
+          </span>
+          <span class="font-display text-xs font-extrabold text-white truncate">${esc(getCompactGameName(gameObj))}</span>
+        </div>
+        <span class="inline-flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-white/55 font-mono-num shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${leaderDotColor};"></span>
+          <span>PULSO</span>
+        </span>
+      </div>
+      ${hasMultiMetrics ? metricBarHtml : ''}
+    </div>
+  ` : `
+    <div class="flex items-center justify-between gap-2 mb-3 relative z-10">
+      <span class="inline-flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-white/55 font-mono-num shrink-0">
+        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${leaderDotColor};"></span>
+        <span>PULSO DEL DUELO</span>
+      </span>
+      ${metricBarHtml}
+    </div>
+  `;
 
   return `
-    <div class="hero-pager-bar relative z-10">
-      <div class="hero-pager-side is-left">${leftHtml}</div>
-      <div class="hero-pager-dots" role="tablist" aria-label="Cambiar vista del Cara a Cara">
-        ${slideNames.map((lbl, i) => `
-          <button type="button" data-action="jump-vs-hero" data-idx="${i}" aria-label="${esc(lbl)}"
-            class="hero-pager-dot ${idx === i ? 'is-active' : ''}"
-            style="${idx === i ? `--dot-col:${dotColors[i]};` : ''}"></button>
-        `).join('')}
+    <div data-vs-hero-swipe data-deck-len="3"
+      class="vs-duel-hero vs-pulse-hero stats-hero-swipe rounded-[18px] p-4 sm:p-5 text-white ${skipAnim ? '' : animCls}">
+
+      <div class="vs-pulse-top-rail" aria-hidden="true">
+        <span style="width:${leftRailPct.toFixed(1)}%; background:${tug.colA};"></span>
+        <span style="width:${rightRailPct.toFixed(1)}%; background:${tug.colB};"></span>
       </div>
-      <div class="hero-pager-side is-right">${rightHtml}</div>
+
+      ${headerHtml}
+
+      <!-- Cabecera enfrentada con barra horizontal de dominio -->
+      <div class="relative z-10 space-y-2">
+        <div class="flex items-end justify-between gap-3 px-0.5">
+          <div class="min-w-0">
+            <div class="flex items-baseline gap-1.5">
+              <span class="vs-pulse-pct text-2xl sm:text-3xl font-extrabold leading-none" style="color:${tug.colA};">
+                ${tug.leftPct}<span class="text-sm font-bold opacity-75">%</span>
+              </span>
+              <span class="font-mono-num text-[11px] font-bold text-white/55">${esc(leftValDisp)}</span>
+            </div>
+            <div class="flex items-center gap-1.5 mt-1 min-w-0">
+              ${renderPlayerAvatarHtml(pCtx.playerA, 'w-4 h-4 text-[8px] ring-1 ring-white/20')}
+              <span class="text-xs font-bold text-white/90 truncate">${esc(pCtx.playerA)}</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col items-center justify-end pb-0.5 shrink-0">
+            <span class="font-mono-num text-[9px] font-bold uppercase tracking-wider text-white/40">Meta</span>
+            <span class="font-mono-num text-[10.5px] font-extrabold text-white/75">${esc(tug.majorityVal)}</span>
+          </div>
+
+          <div class="min-w-0 text-right">
+            <div class="flex items-baseline justify-end gap-1.5">
+              <span class="font-mono-num text-[11px] font-bold text-white/55">${esc(rightValDisp)}</span>
+              <span class="vs-pulse-pct text-2xl sm:text-3xl font-extrabold leading-none" style="color:${tug.colB};">
+                ${tug.rightPct}<span class="text-sm font-bold opacity-75">%</span>
+              </span>
+            </div>
+            <div class="flex items-center justify-end gap-1.5 mt-1 min-w-0">
+              <span class="text-xs font-bold text-white/90 truncate">${esc(pCtx.playerB)}</span>
+              ${renderPlayerAvatarHtml(pCtx.playerB, 'w-4 h-4 text-[8px] ring-1 ring-white/20')}
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra proporcional continua con marca central del 50% -->
+        <div class="vs-tug-master-track" aria-hidden="true">
+          ${tug.leftPct > 0 ? `<span class="vs-tug-master-seg" style="width:${leftRailPct.toFixed(1)}%; background:linear-gradient(90deg, ${tug.rawA}, ${tug.colA});"></span>` : ''}
+          ${tug.rightPct > 0 ? `<span class="vs-tug-master-seg" style="width:${rightRailPct.toFixed(1)}%; background:linear-gradient(90deg, ${tug.colB}, ${tug.rawB});"></span>` : ''}
+          <span class="vs-tug-mid-tick"></span>
+        </div>
+      </div>
+
+      <!-- Lectura interactiva al aislar una fila -->
+      ${focusedRow ? `
+        <button type="button" data-action="select-vs-wave-seg" data-seg-id="${esc(focusedRow.id)}"
+          class="vs-wave-focus-bar btn-tap relative z-10 mt-2.5" style="--seg-col:${focusedRow.aLeads ? tug.colA : focusedRow.bLeads ? tug.colB : '#94A3B8'};">
+          <span class="flex items-center gap-2 min-w-0 flex-1">
+            <span class="w-5 h-5 rounded-md flex items-center justify-center text-white shrink-0" style="background:${focusedRow.iconColor};">
+              ${gameIconSvg(focusedRow.icon, 'w-3 h-3')}
+            </span>
+            <span class="min-w-0 flex-1 leading-snug">
+              <span class="block text-[11px] font-bold text-white truncate">${esc(focusedRow.focusTitle)}</span>
+              <span class="block text-[10.5px] font-semibold font-mono-num text-white/80 mt-0.5 truncate">${esc(focusedRow.focusStat)}</span>
+            </span>
+          </span>
+          <span class="w-5 h-5 rounded-md bg-white/10 inline-flex items-center justify-center text-[10px] font-bold text-white/65 shrink-0">✕</span>
+        </button>
+      ` : `
+        <div class="text-center text-[10px] font-medium text-white/42 mt-2 relative z-10 leading-snug">
+          ${esc(tug.caption)}
+        </div>
+      `}
+
+      <!-- Gráfica Mariposa (Tug-of-War): cada fila compara el MISMO juego/categoría a izq y der -->
+      <div class="vs-tug-list mt-2.5 pt-2.5 border-t border-white/[0.08] relative z-10">
+        ${tug.rows.map((row) => {
+          const isFoc = hasFocus && row.id === focusedRow.id;
+          const isDim = hasFocus && !isFoc;
+          const leadCol = row.aLeads ? tug.colA : (row.bLeads ? tug.colB : 'rgba(255,255,255,0.28)');
+          return `
+            <button type="button" data-action="select-vs-wave-seg" data-seg-id="${esc(row.id)}"
+              class="vs-tug-row btn-tap ${isFoc ? 'is-focused' : ''} ${isDim ? 'is-dimmed' : ''}"
+              style="--row-lead:${leadCol};"
+              title="${esc(`${row.focusTitle} · ${row.focusStat}`)}">
+              <!-- Lado Izquierdo (Jugador A) -->
+              <div class="vs-tug-half is-left">
+                <span class="vs-tug-val font-mono-num ${row.aLeads ? 'is-lead' : ''}" style="${row.aLeads ? `color:${tug.colA};` : ''}">${esc(row.badgeA)}</span>
+                <div class="vs-tug-bar-wrap is-left">
+                  ${row.pctBarA > 0 ? `<span class="vs-tug-bar" style="width:${row.pctBarA}%; background:${tug.colA}; opacity:${row.aLeads || !row.bLeads ? 0.95 : 0.45};"></span>` : ''}
+                </div>
+              </div>
+
+              <!-- Centro: Juego / Categoría -->
+              <div class="vs-tug-center">
+                <span class="w-4 h-4 rounded flex items-center justify-center text-white shrink-0" style="background:${row.iconColor};">
+                  ${gameIconSvg(row.icon, 'w-2.5 h-2.5')}
+                </span>
+                <span class="truncate">${esc(row.label)}</span>
+              </div>
+
+              <!-- Lado Derecho (Jugador B) -->
+              <div class="vs-tug-half is-right">
+                <div class="vs-tug-bar-wrap is-right">
+                  ${row.pctBarB > 0 ? `<span class="vs-tug-bar" style="width:${row.pctBarB}%; background:${tug.colB}; opacity:${row.bLeads || !row.aLeads ? 0.95 : 0.45};"></span>` : ''}
+                </div>
+                <span class="vs-tug-val font-mono-num ${row.bLeads ? 'is-lead' : ''}" style="${row.bLeads ? `color:${tug.colB};` : ''}">${esc(row.badgeB)}</span>
+              </div>
+            </button>
+          `;
+        }).join('')}
+      </div>
+
+      ${renderVsPagerBarHtml(1, tug.colA, tug.colB, 3)}
     </div>
   `;
 }
 
-// =========================================================================
 // DIAGRAMA RADAR COMPARATIVO (SLIDE 3 DEL CARA A CARA EN STATS VS)
 // =========================================================================
 function computeVsRadarModel(subset, pCtx, gameObj) {
@@ -5942,258 +5739,6 @@ function renderVsRadarSlideHtml(radar, pCtx, gameObj, animCls) {
   `;
 }
 
-// Construye un linearGradient continuo (de x=10 a x=350) alineado píxel a píxel con cada tramo de la onda
-function buildVsWaveGradientStopsHtml(wave) {
-  const segs = wave.allWaveSegments || [];
-  if (segs.length === 0) {
-    return `<stop offset="0%" stop-color="${wave.mainColorA}"/><stop offset="100%" stop-color="${wave.mainColorB}"/>`;
-  }
-  const toGradPct = (curvePct) => {
-    const pt = sampleVsWavePointAt(curvePct);
-    return Math.max(0, Math.min(100, ((pt.x - 10) / 340) * 100));
-  };
-
-  const stops = [];
-  segs.forEach((seg, idx) => {
-    const sX = toGradPct(seg.startPct);
-    const eX = toGradPct(seg.endPct);
-    const spanX = Math.max(0.2, eX - sX);
-    const prev = idx > 0 ? segs[idx - 1] : null;
-    const next = idx < segs.length - 1 ? segs[idx + 1] : null;
-
-    const padIn = prev ? Math.min(spanX * 0.28, prev.side === seg.side ? 1.8 : 0.45) : 0;
-    const padOut = next ? Math.min(spanX * 0.28, next.side === seg.side ? 1.8 : 0.45) : 0;
-
-    stops.push({ offset: Number((sX + padIn).toFixed(2)), color: seg.color });
-    stops.push({ offset: Number((eX - padOut).toFixed(2)), color: seg.color });
-  });
-
-  stops.sort((a, b) => a.offset - b.offset);
-  if (stops[0].offset > 0) stops.unshift({ offset: 0, color: stops[0].color });
-  if (stops[stops.length - 1].offset < 100) stops.push({ offset: 100, color: stops[stops.length - 1].color });
-
-  return stops.map((st) => `<stop offset="${st.offset}%" stop-color="${st.color}"/>`).join('');
-}
-
-function renderVsNeonWaveSlideHtml(wave, pCtx, gameObj, animCls) {
-  const focusId = String(uiState.vsWaveFocusId || '');
-  const skipWaveAnim = Boolean(uiState.vsWaveSkipAnim);
-  uiState.vsWaveSkipAnim = false;
-
-  const allSegs = [...wave.leftSegments, ...wave.rightSegments];
-  const focusedSeg = focusId ? allSegs.find((s) => s.id === focusId) : null;
-  const hasFocus = Boolean(focusedSeg);
-
-  const gradUid = `vswg_${(wave.metricId || 'w')}_${wave.leftTotal}_${wave.rightTotal}`;
-  const gradStopsHtml = buildVsWaveGradientStopsHtml(wave);
-  const midPt = sampleVsWavePointAt(50);
-  const frontierPt = wave.hasBoth ? sampleVsWavePointAt(wave.exactLeftPct) : null;
-  const focusedPathD = hasFocus ? buildVsWaveSubpath(focusedSeg.startPct, focusedSeg.endPct) : '';
-
-  const rawLeftPct = Number.isFinite(Number(wave.exactLeftPct)) ? Number(wave.exactLeftPct) : 50;
-  const leftRailPct = Math.max(0, Math.min(100, rawLeftPct));
-  const rightRailPct = 100 - leftRailPct;
-  const leaderDotColor = rightRailPct > leftRailPct ? wave.mainColorB : wave.mainColorA;
-
-  const renderColumnRows = (segs, oppSegs, sideName, isRightSide = false) => {
-    if (!segs || segs.length === 0) {
-      return `<div class="py-3 px-2 text-center text-[10.5px] text-white/35 italic">Sin registros de ${esc(sideName)}</div>`;
-    }
-    return `
-      <div class="vs-pulse-list">
-        ${segs.map((seg, idx) => {
-          const isThisFocused = hasFocus && seg.id === focusedSeg.id;
-          const isDimmed = hasFocus && !isThisFocused;
-          const oppVal = (oppSegs && oppSegs[idx]) ? (Number(oppSegs[idx].value) || 0) : 0;
-          const isRowWin = (Number(seg.value) || 0) > oppVal;
-          return `
-            <button type="button" data-action="select-vs-wave-seg" data-seg-id="${esc(seg.id)}"
-              class="vs-pulse-row ${isRightSide ? 'is-right' : ''} ${isRowWin ? 'is-row-win' : ''} btn-tap ${isThisFocused ? 'is-focused' : ''} ${isDimmed ? 'is-dimmed' : ''}"
-              style="--seg-col:${seg.color}; --seg-txt:${seg.textColor};"
-              title="${esc(`${seg.focusTitle} · ${seg.focusStat}`)}">
-              <span class="flex items-center gap-2 min-w-0 ${isRightSide ? 'flex-row-reverse text-right' : ''}">
-                <span class="vs-pulse-bar" style="background:${seg.color};"></span>
-                <span class="vs-pulse-label truncate leading-tight">${esc(seg.label)}</span>
-              </span>
-              <span class="vs-pulse-badge font-mono-num">${esc(seg.badge)}</span>
-            </button>
-          `;
-        }).join('')}
-      </div>
-    `;
-  };
-
-  const leftValDisp = wave.metricId === 'elo'
-    ? (wave.leftTotal > 0 ? `+${wave.leftTotal}` : '0')
-    : `${wave.leftTotal}${wave.unitShort === 'V' ? 'V' : ` ${wave.unitShort}`}`;
-  const rightValDisp = wave.metricId === 'elo'
-    ? (wave.rightTotal > 0 ? `+${wave.rightTotal}` : '0')
-    : `${wave.rightTotal}${wave.unitShort === 'V' ? 'V' : ` ${wave.unitShort}`}`;
-
-  const metricBarHtml = wave.metricsList.length > 1 ? `
-    <div class="vs-wave-metric-bar ${gameObj ? 'is-full' : 'shrink-0'}">
-      ${wave.metricsList.map((m) => `
-        <button type="button" data-action="set-vs-wave-metric" data-val="${esc(m.id)}"
-          class="vs-wave-metric-btn btn-tap ${wave.metricId === m.id ? 'is-active' : ''}">
-          ${esc(m.label)}
-        </button>
-      `).join('')}
-    </div>
-  ` : (wave.metricsList[0] ? `
-    <span class="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[10px] font-bold text-white/70 shrink-0">
-      ${esc(wave.metricsList[0].label)}
-    </span>
-  ` : '');
-
-  const hasMultiMetrics = wave.metricsList.length > 1;
-  const headerHtml = gameObj ? `
-    <div class="${hasMultiMetrics ? 'space-y-2' : ''} mb-3.5 relative z-10">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 text-white" style="background:${gameObj.color};">
-            ${gameIconSvg(gameObj.icon, 'w-3 h-3')}
-          </span>
-          <span class="font-display text-xs font-extrabold text-white truncate">${esc(getCompactGameName(gameObj))}</span>
-        </div>
-        <span class="inline-flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-white/55 font-mono-num shrink-0">
-          <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${leaderDotColor};"></span>
-          <span>PULSO</span>
-        </span>
-      </div>
-      ${hasMultiMetrics ? metricBarHtml : ''}
-    </div>
-  ` : `
-    <div class="flex items-center justify-between gap-2 mb-3.5 relative z-10">
-      <span class="inline-flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-white/55 font-mono-num shrink-0">
-        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${leaderDotColor};"></span>
-        <span>PULSO DEL DUELO</span>
-      </span>
-      ${metricBarHtml}
-    </div>
-  `;
-
-  return `
-    <div data-vs-hero-swipe data-deck-len="3"
-      class="vs-duel-hero vs-pulse-hero stats-hero-swipe rounded-[18px] p-4 sm:p-5 text-white ${skipWaveAnim ? '' : animCls}">
-
-      <!-- Barra superior de dominio proporcional (2px nítidos, cero niebla) -->
-      <div class="vs-pulse-top-rail" aria-hidden="true">
-        <span style="width:${leftRailPct.toFixed(1)}%; background:${wave.mainColorA};"></span>
-        <span style="width:${rightRailPct.toFixed(1)}%; background:${wave.mainColorB};"></span>
-      </div>
-
-      ${headerHtml}
-
-      <!-- Telemetría enfrentada nítida sin blur -->
-      <div class="flex items-end justify-between gap-3 relative z-10 px-0.5">
-        <div class="min-w-0">
-          <div class="flex items-baseline gap-1.5">
-            <span class="vs-pulse-pct text-2xl sm:text-3xl font-extrabold leading-none" style="color:${wave.mainColorA};">
-              ${wave.leftPct}<span class="text-sm font-bold opacity-75">%</span>
-            </span>
-            <span class="font-mono-num text-[11px] font-bold text-white/55">${esc(leftValDisp)}</span>
-          </div>
-          <div class="flex items-center gap-1.5 mt-1.5 min-w-0">
-            ${renderPlayerAvatarHtml(pCtx.playerA, 'w-5 h-5 text-[8.5px] ring-1 ring-white/20')}
-            <span class="text-xs font-bold text-white/88 truncate">${esc(pCtx.playerA)}</span>
-          </div>
-        </div>
-
-        <div class="min-w-0 text-right">
-          <div class="flex items-baseline justify-end gap-1.5">
-            <span class="font-mono-num text-[11px] font-bold text-white/55">${esc(rightValDisp)}</span>
-            <span class="vs-pulse-pct text-2xl sm:text-3xl font-extrabold leading-none" style="color:${wave.mainColorB};">
-              ${wave.rightPct}<span class="text-sm font-bold opacity-75">%</span>
-            </span>
-          </div>
-          <div class="flex items-center justify-end gap-1.5 mt-1.5 min-w-0">
-            <span class="text-xs font-bold text-white/88 truncate">${esc(pCtx.playerB)}</span>
-            ${renderPlayerAvatarHtml(pCtx.playerB, 'w-5 h-5 text-[8.5px] ring-1 ring-white/20')}
-          </div>
-        </div>
-      </div>
-
-      <!-- Escenario SVG vectorial afilado -->
-      <div class="vs-wave-stage relative z-10 mt-2">
-        <svg class="w-full h-auto block overflow-visible ${skipWaveAnim ? '' : 'vs-wave-svg'}" viewBox="0 0 360 98" role="img" aria-label="Gráfica Pulso del Duelo">
-          <defs>
-            <linearGradient id="${gradUid}" x1="10" y1="0" x2="350" y2="0" gradientUnits="userSpaceOnUse">
-              ${gradStopsHtml}
-            </linearGradient>
-          </defs>
-
-          <!-- Curva vectorial nítida (un halo sutil + trazo principal preciso) -->
-          <g class="vs-wave-tube-base" style="opacity:${hasFocus ? 0.18 : 1};">
-            <path d="${VS_WAVE_FULL_CUBIC_D}" fill="none" stroke="url(#${gradUid})" stroke-width="8.5" stroke-opacity="0.16" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="${VS_WAVE_FULL_CUBIC_D}" fill="none" stroke="url(#${gradUid})" stroke-width="3.4" stroke-opacity="0.98" stroke-linecap="round" stroke-linejoin="round" />
-          </g>
-
-          <!-- Tramo aislado al tocar -->
-          ${hasFocus && focusedPathD ? `
-            <g class="vs-wave-focus-glow pointer-events-none">
-              <path d="${focusedPathD}" fill="none" stroke="${focusedSeg.color}" stroke-width="10" stroke-opacity="0.22" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="${focusedPathD}" fill="none" stroke="${focusedSeg.color}" stroke-width="4.2" stroke-opacity="1" stroke-linecap="round" stroke-linejoin="round" />
-            </g>
-          ` : ''}
-
-          <!-- Eje vertical de mayoría (50% / N victorias) -->
-          <g class="pointer-events-none">
-            <line x1="${midPt.x}" y1="8" x2="${midPt.x}" y2="76" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="2.5 2.5" />
-            <text x="${midPt.x}" y="90" text-anchor="middle" fill="rgba(255,255,255,0.58)" font-size="9.5" font-weight="700" font-family="IBM Plex Mono, monospace">${esc(wave.majorityVal)}</text>
-          </g>
-
-          <!-- Nodo preciso en la frontera de dominio -->
-          ${frontierPt ? `
-            <g class="pointer-events-none" style="opacity:${hasFocus ? 0.4 : 1};">
-              <circle cx="${frontierPt.x}" cy="${frontierPt.y}" r="5.5" fill="#0B0E0E" stroke="#FFFFFF" stroke-width="1.8" />
-              <circle cx="${frontierPt.x}" cy="${frontierPt.y}" r="2" fill="#FFFFFF" />
-            </g>
-          ` : ''}
-
-          <!-- Áreas táctiles invisibles sobre la curva -->
-          ${wave.allWaveSegments.map((seg) => {
-            const hitD = buildVsWaveSubpath(seg.startPct, seg.endPct);
-            return hitD
-              ? `<path d="${hitD}" fill="none" stroke="transparent" stroke-width="22" stroke-linecap="round" style="cursor:pointer;" data-action="select-vs-wave-seg" data-seg-id="${esc(seg.id)}" />`
-              : '';
-          }).join('')}
-        </svg>
-      </div>
-
-      <!-- Lectura interactiva al aislar -->
-      ${focusedSeg ? `
-        <button type="button" data-action="select-vs-wave-seg" data-seg-id="${esc(focusedSeg.id)}"
-          class="vs-wave-focus-bar btn-tap relative z-10 mt-1 mb-2.5" style="--seg-col:${focusedSeg.color};">
-          <span class="flex items-center gap-2 min-w-0 flex-1">
-            <span class="w-1 h-6 rounded-full shrink-0" style="background:${focusedSeg.color};"></span>
-            <span class="min-w-0 flex-1 leading-snug">
-              <span class="block text-[11px] font-bold text-white">${esc(focusedSeg.focusTitle)}</span>
-              <span class="block text-[10.5px] font-semibold font-mono-num mt-0.5" style="color:${focusedSeg.textColor};">${esc(focusedSeg.focusStat)}</span>
-            </span>
-          </span>
-          <span class="w-5 h-5 rounded-md bg-white/10 inline-flex items-center justify-center text-[10px] font-bold text-white/65 shrink-0">✕</span>
-        </button>
-      ` : `
-        <div class="text-center text-[10px] font-medium text-white/42 mt-0.5 mb-2.5 relative z-10 leading-snug">
-          ${esc(wave.caption)}
-        </div>
-      `}
-
-      <!-- Tabla comparativa en espejo con iluminación por fila ganadora -->
-      <div class="vs-wave-cols grid grid-cols-2 pt-2.5 border-t border-white/[0.08] relative z-10">
-        <div class="min-w-0 pr-2">
-          ${renderColumnRows(wave.leftSegments, wave.rightSegments, pCtx.playerA, false)}
-        </div>
-        <div class="min-w-0 pl-2 border-l border-white/[0.08]">
-          ${renderColumnRows(wave.rightSegments, wave.leftSegments, pCtx.playerB, true)}
-        </div>
-      </div>
-
-      ${renderVsPagerBarHtml(1, wave.mainColorA, wave.mainColorB, 3)}
-    </div>
-  `;
-}
-
 function renderVsDuelCardHtml(vs, pCtx, gameObj, subset = null) {
   const profA = getPlayerProfile(pCtx.playerA);
   const profB = getPlayerProfile(pCtx.playerB);
@@ -6248,18 +5793,18 @@ function renderVsDuelCardHtml(vs, pCtx, gameObj, subset = null) {
       : 'anim-in';
   uiState.vsHeroDir = '';
 
-  const waveModel = !onlyCoop && Array.isArray(subset)
-    ? computeVsWaveModel(subset, pCtx, gameObj, uiState.vsWaveMetric)
+  const tugModel = !onlyCoop && Array.isArray(subset)
+    ? computeVsTugModel(subset, pCtx, gameObj, uiState.vsWaveMetric)
     : null;
   const radarModel = !onlyCoop && Array.isArray(subset)
     ? computeVsRadarModel(subset, pCtx, gameObj)
     : null;
-  const hasWaveSlide = Boolean(waveModel);
+  const hasTugSlide = Boolean(tugModel);
   const hasRadarSlide = Boolean(radarModel);
-  const deckLen = hasWaveSlide ? (hasRadarSlide ? 3 : 2) : 1;
+  const deckLen = hasTugSlide ? (hasRadarSlide ? 3 : 2) : 1;
 
-  if (hasWaveSlide && Number(uiState.vsHeroSlide) === 1) {
-    return renderVsNeonWaveSlideHtml(waveModel, pCtx, gameObj, animCls);
+  if (hasTugSlide && Number(uiState.vsHeroSlide) === 1) {
+    return renderVsTugSlideHtml(tugModel, pCtx, gameObj, animCls);
   }
   if (hasRadarSlide && Number(uiState.vsHeroSlide) === 2) {
     return renderVsRadarSlideHtml(radarModel, pCtx, gameObj, animCls);

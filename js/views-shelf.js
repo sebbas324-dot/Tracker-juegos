@@ -620,10 +620,13 @@ function openGameSheetModal(gameId) {
           </div>
           <div class="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-white/80 relative z-10">
             <span>${formatDustyLabel(daysSince)}</span>
-            ${g.scoringType !== 'coop' ? (() => {
+            ${(() => {
               const wInfo = getGameWeightInfo(g);
-              return `<span class="px-2 py-0.5 rounded-lg bg-black/22 border border-white/15 text-[10px] font-extrabold text-white/90 tabular-nums">Peso: ${esc(wInfo.label)} (${wInfo.hint})</span>`;
-            })() : `<span class="px-2 py-0.5 rounded-lg bg-black/22 border border-white/15 text-[10px] font-extrabold text-white/80">Cooperativo</span>`}
+              const badgeTxt = g.scoringType === 'coop'
+                ? `Coop · ${wInfo.label}`
+                : `Peso: ${wInfo.label} (${wInfo.hint})`;
+              return `<span class="px-2 py-0.5 rounded-lg bg-black/22 border border-white/15 text-[10px] font-extrabold text-white/90 tabular-nums">${esc(badgeTxt)}</span>`;
+            })()}
           </div>
         </div>
 
@@ -836,11 +839,13 @@ function openRatingsOverviewModal(initialScope = 'all') {
     ? (candidates.some((c) => c.key === normName(initialScope)) ? normName(initialScope) : 'all')
     : 'all';
 
+  const filledStarSvg = (cls = 'w-3 h-3') =>
+    `<svg class="${cls} inline-block shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+
   const renderOverview = () => {
     const isMedia = scopeKey === 'all';
     const activeProf = !isMedia ? (candidates.find((c) => c.key === scopeKey) || null) : null;
 
-    // Prepara juegos valorados y sin valorar según el filtro
     const items = games.map((g) => {
       const raters = candidates
         .map((c) => ({ ...c, rating: getGameRatingFor(g, c.key), fav: isGameFavoriteFor(g, c.key) }))
@@ -866,7 +871,6 @@ function openRatingsOverviewModal(initialScope = 'all') {
       .filter((x) => x.score <= 0)
       .sort((a, b) => (b.plays - a.plays) || a.g.name.localeCompare(b.g.name, 'es'));
 
-    // Agrupa por etiqueta de veredicto (5.0 Obra maestra -> 4.5 Imprescindible -> ... -> 1.0 No es para mí)
     const tierSteps = [5.0, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0];
     const groups = tierSteps.map((step) => ({
       step,
@@ -888,17 +892,16 @@ function openRatingsOverviewModal(initialScope = 'all') {
       <div class="space-y-2">
         <div class="flex items-center gap-2 px-0.5">
           <span class="rating-group-pill ${grp.tierKey}">
-            <span>${grp.step === 5 ? '★' : '•'}</span>
+            ${grp.step === 5 ? filledStarSvg('w-2.5 h-2.5') : '<span class="w-1.5 h-1.5 rounded-full bg-current opacity-75"></span>'}
             <span>${esc(grp.label)}</span>
           </span>
           <span class="trophy-section-line"></span>
-          <span class="text-[10.5px] font-bold text-inkMuted dark:text-white/50 tabular-nums shrink-0">${grp.games.length}</span>
+          <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/50 tabular-nums shrink-0">${grp.games.length}</span>
         </div>
 
         <div class="space-y-2">
           ${grp.games.map((it) => {
             const visualKey = getRatingTierVisualKey(it.score);
-            const isFive = visualKey === 'rt-50';
             const scoreStr = isMedia ? formatAverageRating(it.score) : formatStarRating(it.score);
             const barsToShow = isMedia
               ? it.raters
@@ -916,9 +919,9 @@ function openRatingsOverviewModal(initialScope = 'all') {
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5 min-w-0">
                         <span class="font-display text-sm font-extrabold text-ink dark:text-white truncate">${esc(it.g.name)}</span>
-                        ${it.fav ? `<span class="text-xs text-amber-600 dark:text-amber-300 shrink-0" title="Favorito">★</span>` : ''}
+                        ${!isMedia && it.fav ? `<span class="star-glyph text-xs text-amber-500 dark:text-amber-300 shrink-0" title="Favorito">★</span>` : ''}
                       </div>
-                      <div class="text-[10.5px] font-semibold ${isFive ? 'text-amber-900/75 dark:text-amber-200/80' : 'text-inkMuted dark:text-white/55'} truncate mt-0.5 tabular-nums">
+                      <div class="text-[10.5px] font-semibold text-inkMuted dark:text-white/55 truncate mt-0.5 tabular-nums">
                         ${isMedia
                           ? `${it.avgCount} ${it.avgCount === 1 ? 'valoración' : 'valoraciones'}${it.plays > 0 ? ` · ${it.plays}p` : ''}`
                           : `${esc(it.g.tagline || 'Valoración personal')}${it.plays > 0 ? ` · ${it.plays}p` : ''}`}
@@ -927,15 +930,15 @@ function openRatingsOverviewModal(initialScope = 'all') {
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
                     <span class="rating-score-badge ${visualKey}">
-                      <span>★</span>
+                      ${filledStarSvg('w-3 h-3')}
                       <span>${scoreStr}</span>
                     </span>
-                    <svg class="w-3.5 h-3.5 ${isFive ? 'text-amber-800/60 dark:text-amber-200/60' : 'text-inkMuted/50 dark:text-white/35'} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    <svg class="w-3.5 h-3.5 text-inkMuted/50 dark:text-white/35 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
                   </div>
                 </div>
 
                 ${barsToShow.length > 0 ? `
-                  <div class="mt-2.5 pt-2 border-t ${isFive ? 'border-amber-700/15 dark:border-amber-200/15' : 'border-black/[0.06] dark:border-white/[0.08]'} space-y-1.5 relative z-10">
+                  <div class="mt-2.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-1.5 relative z-10">
                     ${barsToShow.map((r) => {
                       const pct = Math.round((r.rating / 5) * 100);
                       return `
@@ -943,11 +946,11 @@ function openRatingsOverviewModal(initialScope = 'all') {
                           ${renderPlayerAvatarHtml(r.name, 'w-5 h-5 text-[8.5px]')}
                           <div class="flex-1 min-w-0">
                             <div class="flex items-center justify-between gap-2 text-[11px] leading-tight">
-                              <span class="font-bold text-ink dark:text-white truncate">${esc(r.name)}${r.fav ? ' <span class="text-goldBrand">★</span>' : ''}</span>
-                              <span class="font-extrabold ${isFive ? 'text-amber-900 dark:text-amber-200' : 'text-goldBrand dark:text-amber-300'} tabular-nums shrink-0">${formatStarRating(r.rating)}</span>
+                              <span class="font-bold text-ink dark:text-white truncate">${esc(r.name)}${r.fav ? ' <span class="star-glyph text-amber-500 dark:text-amber-300">★</span>' : ''}</span>
+                              <span class="font-mono-num font-extrabold text-ink dark:text-white/90 tabular-nums shrink-0">${formatStarRating(r.rating)}</span>
                             </div>
-                            <div class="elo-mini-track mt-1">
-                              <div class="h-full rounded-full" style="width:${pct}%; background:${r.color};"></div>
+                            <div class="rating-cmp-track mt-1">
+                              <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:${r.color};"></div>
                             </div>
                           </div>
                         </div>
@@ -1011,22 +1014,25 @@ function openRatingsOverviewModal(initialScope = 'all') {
             </div>
             <div class="hero-stat-plaque is-gold">
               <div class="font-display text-xl font-extrabold text-amber-300 tabular-nums leading-none">${highTierCount}</div>
-              <div class="text-[9px] font-bold uppercase tracking-wider text-amber-100/80 mt-1 whitespace-nowrap">Top 4+ ★</div>
+              <div class="inline-flex items-center justify-center gap-1 text-[9px] font-bold uppercase tracking-wider text-amber-100/85 mt-1 whitespace-nowrap">
+                <span>Top 4+</span>
+                ${filledStarSvg('w-2.5 h-2.5 text-amber-300')}
+              </div>
             </div>
           </div>
 
           ${rated.length > 0 ? `
             <div class="mt-3 pt-2.5 border-t border-white/10 space-y-1.5 relative z-10">
               <div class="rating-dist-track">
-                ${masterpiecesCount > 0 ? `<div class="rating-dist-seg" style="width:${(masterpiecesCount / rated.length) * 100}%; background: linear-gradient(90deg, #F59E0B, #FDE047);" title="5.0 Obra maestra: ${masterpiecesCount}"></div>` : ''}
-                ${fourTo45Count > 0 ? `<div class="rating-dist-seg" style="width:${(fourTo45Count / rated.length) * 100}%; background: #FBBF24;" title="4.0–4.5: ${fourTo45Count}"></div>` : ''}
-                ${midTierCount > 0 ? `<div class="rating-dist-seg" style="width:${(midTierCount / rated.length) * 100}%; background: rgba(254, 240, 138, 0.52);" title="3.0–3.5: ${midTierCount}"></div>` : ''}
-                ${lowTierCount > 0 ? `<div class="rating-dist-seg" style="width:${(lowTierCount / rated.length) * 100}%; background: rgba(255, 255, 255, 0.22);" title="Menos de 3.0: ${lowTierCount}"></div>` : ''}
+                ${masterpiecesCount > 0 ? `<div class="rating-dist-seg" style="width:${(masterpiecesCount / rated.length) * 100}%; background: linear-gradient(90deg, #D97706, #FBBF24);" title="5.0 Obra maestra: ${masterpiecesCount}"></div>` : ''}
+                ${fourTo45Count > 0 ? `<div class="rating-dist-seg" style="width:${(fourTo45Count / rated.length) * 100}%; background: #34D399;" title="4.0–4.5: ${fourTo45Count}"></div>` : ''}
+                ${midTierCount > 0 ? `<div class="rating-dist-seg" style="width:${(midTierCount / rated.length) * 100}%; background: #60A5FA;" title="3.0–3.5: ${midTierCount}"></div>` : ''}
+                ${lowTierCount > 0 ? `<div class="rating-dist-seg" style="width:${(lowTierCount / rated.length) * 100}%; background: rgba(255, 255, 255, 0.24);" title="Menos de 3.0: ${lowTierCount}"></div>` : ''}
               </div>
               <div class="flex items-center justify-between gap-2 text-[9.5px] font-bold text-white/65 tabular-nums flex-wrap">
-                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>5.0: <strong class="text-amber-200">${masterpiecesCount}</strong></span>
-                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>4+: <strong class="text-white">${fourTo45Count}</strong></span>
-                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-200/70"></span>3+: <strong class="text-white/90">${midTierCount}</strong></span>
+                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>5.0: <strong class="text-amber-200">${masterpiecesCount}</strong></span>
+                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>4+: <strong class="text-white">${fourTo45Count}</strong></span>
+                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>3+: <strong class="text-white/90">${midTierCount}</strong></span>
                 <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-white/30"></span>&lt;3: <strong class="text-white/80">${lowTierCount}</strong></span>
               </div>
             </div>
@@ -1038,7 +1044,7 @@ function openRatingsOverviewModal(initialScope = 'all') {
           <div class="scroll-strip no-scrollbar">
             <button type="button" data-ro="scope" data-key="all"
               class="profile-chip btn-tap shrink-0 ${isMedia ? 'is-active' : ''}">
-              <span class="w-5 h-5 rounded-full bg-amber-400/20 text-amber-500 inline-flex items-center justify-center text-[10px] font-extrabold">★</span>
+              <span class="w-5 h-5 rounded-full bg-amber-400/20 text-amber-500 inline-flex items-center justify-center">${filledStarSvg('w-2.5 h-2.5')}</span>
               <span>Media</span>
             </button>
             ${candidates.map((c) => {
@@ -1136,7 +1142,7 @@ function openQuickRateModal(gameId, opts = {}) {
             </div>
             <button type="button" data-qr="toggle-fav"
               class="btn-tap px-2.5 py-1.5 rounded-xl bg-black/22 border border-white/18 text-xs font-extrabold inline-flex items-center gap-1 shrink-0 ${curFav ? 'text-amber-300' : 'text-white/80'}">
-              <span>${curFav ? '★' : '☆'}</span>
+              <span class="star-glyph">${curFav ? '★' : '☆'}</span>
               <span>${curFav ? 'Favorito' : 'Fav'}</span>
             </button>
           </div>
@@ -1156,7 +1162,7 @@ function openQuickRateModal(gameId, opts = {}) {
                   style="--chip-col:${pCol}; --chip-col-dark:${pColDark};">
                   ${renderPlayerAvatarHtml(c.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
                   <span>${esc(c.name)}</span>
-                  ${cRat > 0 ? `<span class="text-[10px] font-extrabold tabular-nums text-goldBrand dark:text-amber-300">★${formatStarRating(cRat)}</span>` : ''}
+                  ${cRat > 0 ? `<span class="text-[10px] font-extrabold tabular-nums text-goldBrand dark:text-amber-300"><span class="star-glyph">★</span>${formatStarRating(cRat)}</span>` : ''}
                 </button>
               `;
             }).join('')}
@@ -1177,7 +1183,7 @@ function openQuickRateModal(gameId, opts = {}) {
           <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 p-3 space-y-2">
             <div class="flex items-center justify-between text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">
               <span>Notas del grupo</span>
-              ${avgStr ? `<span class="text-goldBrand dark:text-amber-300 tabular-nums">Media ★ ${avgStr}</span>` : ''}
+              ${avgStr ? `<span class="text-goldBrand dark:text-amber-300 tabular-nums">Media <span class="star-glyph">★</span> ${avgStr}</span>` : ''}
             </div>
             <div class="space-y-1.5">
               ${allRated.map((item) => {
@@ -1188,10 +1194,10 @@ function openQuickRateModal(gameId, opts = {}) {
                     ${renderPlayerAvatarHtml(item.name, 'w-6 h-6 text-[9px]')}
                     <div class="flex-1 min-w-0">
                       <div class="flex items-center justify-between gap-2 text-xs">
-                        <span class="font-bold text-ink dark:text-white truncate">${esc(item.name)}${item.fav ? ' <span class="text-goldBrand">★</span>' : ''}</span>
+                        <span class="font-bold text-ink dark:text-white truncate">${esc(item.name)}${item.fav ? ' <span class="star-glyph text-goldBrand">★</span>' : ''}</span>
                         <span class="font-extrabold text-goldBrand dark:text-amber-300 tabular-nums shrink-0">${formatStarRating(item.rating)}</span>
                       </div>
-                      <div class="elo-mini-track mt-1">
+                      <div class="rating-cmp-track mt-1">
                         <div class="h-full rounded-full" style="width:${pct}%; background:${item.color};"></div>
                       </div>
                     </div>
@@ -1273,14 +1279,44 @@ function openQuickRateModal(gameId, opts = {}) {
 
 function openGameModal(existingGame = null) {
   const isEdit = Boolean(existingGame);
+  const editingId = isEdit ? existingGame.id : null;
+
+  // Mapa de colores e iconos ya ocupados por OTROS juegos de la ludoteca
+  const getOccupiedMaps = () => {
+    const colorOwner = new Map();
+    const iconOwner = new Map();
+    (games || []).forEach((g) => {
+      if (!g || (editingId && g.id === editingId)) return;
+      const cKey = String(g.color || '').trim().toLowerCase();
+      if (cKey && !colorOwner.has(cKey)) colorOwner.set(cKey, g.name);
+      const iKey = String(g.icon || '').trim();
+      if (iKey && !iconOwner.has(iKey)) iconOwner.set(iKey, g.name);
+    });
+    return { colorOwner, iconOwner };
+  };
+
+  const pickFirstAvailable = () => {
+    const { colorOwner, iconOwner } = getOccupiedMaps();
+    const freeCol = PALETTE_CHOICES.find((p) => !colorOwner.has(p.color.toLowerCase())) || PALETTE_CHOICES[0];
+    const freeIc = ICON_CHOICES.find((ic) => !iconOwner.has(ic)) || 'dice';
+    return { freeCol, freeIc };
+  };
+
+  const initialFree = !isEdit ? pickFirstAvailable() : null;
+
   let chosenColor = isEdit
-    ? (PALETTE_CHOICES.find((p) => p.color === existingGame.color) || { color: existingGame.color, color2: existingGame.color2 || existingGame.color, label: 'Actual' })
-    : PALETTE_CHOICES[0];
-  let chosenIcon = isEdit ? (existingGame.icon || 'dice') : 'dice';
+    ? (PALETTE_CHOICES.find((p) => p.color.toLowerCase() === String(existingGame.color || '').toLowerCase())
+        || { color: existingGame.color, color2: existingGame.color2 || existingGame.color, label: 'Actual' })
+    : initialFree.freeCol;
+  let chosenIcon = isEdit ? (existingGame.icon || 'dice') : initialFree.freeIc;
+  let iconCategory = 'all';
+  let previewMode = 'shelf'; // 'shelf' | 'log'
 
   let currentName = isEdit ? existingGame.name : '';
   let currentTagline = isEdit ? (existingGame.tagline || '') : '';
+  let currentShortCode = isEdit ? (existingGame.shortCode || '') : '';
   let currentMode = isEdit ? (existingGame.scoringType || 'points') : 'points';
+  let currentLowestWins = isEdit ? Boolean(existingGame.lowestWins) : false;
   let currentWeight = isEdit ? getGameWeightKey(existingGame) : 'medium';
   let currentDur = isEdit ? String(existingGame.defaultDuration || 30) : '30';
   let currentMinP = isEdit ? String(existingGame.minPlayers || 1) : '2';
@@ -1292,151 +1328,285 @@ function openGameModal(existingGame = null) {
   const syncFieldsFromDom = () => {
     const n = document.getElementById('new-game-name');
     const t = document.getElementById('new-game-tagline');
+    const sc = document.getElementById('new-game-shortcode');
     const d = document.getElementById('new-game-dur');
     const minEl = document.getElementById('new-game-minp');
     const maxEl = document.getElementById('new-game-maxp');
     const w = document.getElementById('new-game-winmodes');
     const r = document.getElementById('new-game-rules');
     const s = document.getElementById('new-game-solo');
+    const lw = document.getElementById('new-game-lowest');
     if (n) currentName = n.value;
     if (t) currentTagline = t.value;
+    if (sc) currentShortCode = sc.value.toUpperCase();
     if (d) currentDur = d.value;
     if (minEl) currentMinP = minEl.value;
     if (maxEl) currentMaxP = maxEl.value;
     if (w) currentWinModesStr = w.value;
     if (r) currentRulesNotes = r.value;
     if (s) currentHasSolo = s.checked;
+    if (lw) currentLowestWins = lw.checked;
+  };
+
+  const updateLivePreviewInPlace = () => {
+    const title = currentName.trim() || 'Nuevo juego';
+    const sub = currentTagline.trim() || 'Juego de mesa';
+    const minP = Math.max(1, Number(currentMinP) || 1);
+    const maxP = Math.max(minP, Number(currentMaxP) || minP);
+    const pSpan = `${minP}${maxP !== minP ? `–${maxP}` : ''}p`;
+    const dSpan = `${Math.max(5, Number(currentDur) || 30)}m`;
+
+    const shelfTitle = document.getElementById('ng-prev-shelf-title');
+    const shelfSub = document.getElementById('ng-prev-shelf-sub');
+    const shelfSpecs = document.getElementById('ng-prev-shelf-specs');
+    const logTitle = document.getElementById('ng-prev-log-title');
+    if (shelfTitle) shelfTitle.textContent = title;
+    if (shelfSub) shelfSub.textContent = sub;
+    if (shelfSpecs) shelfSpecs.textContent = `${pSpan} · ${dSpan}`;
+    if (logTitle) logTitle.textContent = title;
   };
 
   const renderForm = () => {
+    const { colorOwner, iconOwner } = getOccupiedMaps();
     const previewTitle = currentName.trim() || 'Nuevo juego';
     const previewSub = currentTagline.trim() || 'Juego de mesa';
-    const previewPlayers = `${currentMinP || 1}${currentMaxP && currentMaxP !== currentMinP ? `–${currentMaxP}` : ''} jug · ${currentDur || 30} min`;
+    const minP = Math.max(1, Number(currentMinP) || 1);
+    const maxP = Math.max(minP, Number(currentMaxP) || minP);
+    const playersSpan = `${minP}${maxP !== minP ? `–${maxP}` : ''}p`;
+    const durSpan = `${Math.max(5, Number(currentDur) || 30)}m`;
+    const weightInfo = GAME_WEIGHT_LEVELS[currentWeight] || GAME_WEIGHT_LEVELS.medium;
+    const autoCodePreview = getGameShortCode({
+      id: editingId || 'preview_custom',
+      name: previewTitle,
+      shortCode: currentShortCode.trim(),
+    });
+
+    const filteredIcons = iconCategory === 'all'
+      ? ICON_ITEMS_META
+      : ICON_ITEMS_META.filter((it) => it.cat === iconCategory);
+    const freeColorsCount = PALETTE_CHOICES.filter((p) => !colorOwner.has(p.color.toLowerCase())).length;
+    const freeIconsCount = ICON_ITEMS_META.filter((it) => !iconOwner.has(it.id)).length;
+
+    const stickyPreviewHtml = previewMode === 'shelf' ? `
+      <div class="card-pro shelf-card" style="--g-col:${chosenColor.color};">
+        <div class="shelf-card-rail" style="background: linear-gradient(90deg, ${chosenColor.color}, ${chosenColor.color2 || chosenColor.color});"></div>
+        <div class="px-3.5 py-2.5 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="shelf-game-ico shrink-0"
+                style="background:${chosenColor.color}18; color:${chosenColor.color}; box-shadow: inset 0 0 0 1px ${chosenColor.color}2C;">
+                ${gameIconSvg(chosenIcon, 'w-5 h-5')}
+              </span>
+              <div id="ng-prev-shelf-title" class="font-display text-[14.5px] font-bold text-ink dark:text-white leading-tight truncate">${esc(previewTitle)}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="font-mono-num px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold"
+                style="background:${chosenColor.color}16; color:${chosenColor.color};">${esc(autoCodePreview)}</span>
+              <span class="shelf-play-pill font-mono-num">${esc(weightInfo.label)}</span>
+            </div>
+          </div>
+          <div class="shelf-sub-bar">
+            <span id="ng-prev-shelf-sub" class="shelf-sub-tag">${esc(previewSub)}</span>
+            <span id="ng-prev-shelf-specs" class="shelf-sub-specs font-mono-num">${playersSpan} · ${durSpan}</span>
+          </div>
+        </div>
+      </div>
+    ` : `
+      <div class="flex items-center justify-center py-2 px-3 rounded-2xl bg-canvas/80 dark:bg-surfaceDarkAlt/70 border border-black/[0.06] dark:border-white/10">
+        <div class="log-game-pill is-active" style="background:${chosenColor.color}; border-color:${chosenColor.color};">
+          <span class="log-game-pill-ico" style="background:rgba(255,255,255,0.22); color:#FFFFFF;">
+            ${gameIconSvg(chosenIcon, 'w-3.5 h-3.5')}
+          </span>
+          <span id="ng-prev-log-title" class="log-game-pill-name">${esc(previewTitle)}</span>
+          <span class="log-game-pill-cnt font-mono-num">0p</span>
+        </div>
+      </div>
+    `;
+
     const bodyHtml = `
-      <div class="space-y-4">
-        <!-- Estudio de Portada: Vista previa en vivo -->
-        <div id="new-game-preview-card" class="cover-sheen p-4 rounded-2xl text-white relative shadow-sm"
-          style="background: linear-gradient(135deg, ${chosenColor.color}, ${chosenColor.color2 || chosenColor.color});">
-          <div class="cover-watermark">${gameIconSvg(chosenIcon, 'w-20 h-20')}</div>
-          <div class="flex items-center gap-3 relative z-10">
-            <div class="w-11 h-11 rounded-2xl bg-white/18 border border-white/25 flex items-center justify-center shrink-0">
-              ${gameIconSvg(chosenIcon, 'w-6 h-6')}
-            </div>
-            <div class="min-w-0">
-              <div id="ng-prev-name" class="font-display text-base font-extrabold leading-tight truncate">${esc(previewTitle)}</div>
-              <div id="ng-prev-sub" class="text-[11px] text-white/82 truncate mt-0.5">${esc(previewSub)} · ${esc(previewPlayers)}</div>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <label for="new-game-name" class="block text-xs font-bold mb-1.5">Nombre del juego</label>
-          <input id="new-game-name" type="text" maxlength="40" value="${esc(currentName)}" placeholder="Ej. Cascadia, Azul, Catan..."
-            class="w-full h-10 input-pro rounded-xl px-3 text-sm font-semibold text-ink dark:text-white outline-none" />
-        </div>
-
-        <div>
-          <label for="new-game-tagline" class="block text-xs font-bold mb-1.5">Subtítulo corto (opcional)</label>
-          <input id="new-game-tagline" type="text" maxlength="40" value="${esc(currentTagline)}" placeholder="Ej. Losetas y fauna"
-            class="w-full h-9 input-pro rounded-xl px-3 text-xs text-ink dark:text-white outline-none" />
-        </div>
-
-        <div class="space-y-2.5">
-          <div>
-            <div class="block text-xs font-bold mb-1.5">Tipo de puntuación</div>
-            <div class="seg-control seg-grid grid-cols-3 bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15" data-seg-id="new-game-mode">
-              <span class="seg-thumb seg-thumb-pine"></span>
-              <button type="button" data-pick-mode="points" data-seg-active="${currentMode === 'points' ? 'true' : 'false'}"
-                class="seg-btn btn-tap py-2 rounded-lg text-xs font-extrabold ${currentMode === 'points' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-                Por puntos
+      <div class="calc-shell">
+        <!-- Vista previa fija arriba (no desaparece al bajar a elegir color e icono) -->
+        <div class="calc-dock-fixed space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="inline-flex items-center gap-1 p-0.5 rounded-lg bg-black/[0.05] dark:bg-white/[0.07]">
+              <button type="button" data-ng-prev-mode="shelf"
+                class="btn-tap px-2 py-1 rounded-md text-[10px] font-extrabold ${previewMode === 'shelf' ? 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white shadow-2xs' : 'text-inkMuted dark:text-white/55'}">
+                Tarjeta Ludoteca
               </button>
-              <button type="button" data-pick-mode="winner_only" data-seg-active="${currentMode === 'winner_only' ? 'true' : 'false'}"
-                class="seg-btn btn-tap py-2 rounded-lg text-xs font-extrabold ${currentMode === 'winner_only' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-                Solo ganador
-              </button>
-              <button type="button" data-pick-mode="coop" data-seg-active="${currentMode === 'coop' ? 'true' : 'false'}"
-                class="seg-btn btn-tap py-2 rounded-lg text-xs font-extrabold ${currentMode === 'coop' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-                Cooperativo
+              <button type="button" data-ng-prev-mode="log"
+                class="btn-tap px-2 py-1 rounded-md text-[10px] font-extrabold ${previewMode === 'log' ? 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white shadow-2xs' : 'text-inkMuted dark:text-white/55'}">
+                Píldora Registrar
               </button>
             </div>
+            <button type="button" data-ng-suggest="1"
+              class="btn-tap inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[10.5px] font-extrabold">
+              <span>🎲</span>
+              <span>Sugerir libre</span>
+            </button>
           </div>
-          <div>
-            <div class="block text-xs font-bold mb-1.5">Peso para el Ranking (0–10)</div>
-            <div class="seg-control seg-grid grid-cols-3 bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15" data-seg-id="new-game-weight">
-              <span class="seg-thumb seg-thumb-amber"></span>
-              <button type="button" data-pick-weight="light" data-seg-active="${currentWeight === 'light' ? 'true' : 'false'}"
-                class="seg-btn btn-tap py-2 rounded-lg text-[11px] font-extrabold ${currentWeight === 'light' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-                Ligero · ×0.75
-              </button>
-              <button type="button" data-pick-weight="medium" data-seg-active="${currentWeight === 'medium' ? 'true' : 'false'}"
-                class="seg-btn btn-tap py-2 rounded-lg text-[11px] font-extrabold ${currentWeight === 'medium' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-                Medio · ×1.0
-              </button>
-              <button type="button" data-pick-weight="heavy" data-seg-active="${currentWeight === 'heavy' ? 'true' : 'false'}"
-                class="seg-btn btn-tap py-2 rounded-lg text-[11px] font-extrabold ${currentWeight === 'heavy' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
-                Estrategia · ×1.35
-              </button>
+          ${stickyPreviewHtml}
+        </div>
+
+        <!-- Formulario desplazable -->
+        <div class="calc-scroll-pane space-y-4">
+          <div class="grid grid-cols-[1fr_86px] gap-2">
+            <div>
+              <label for="new-game-name" class="block text-xs font-bold mb-1.5">Nombre del juego</label>
+              <input id="new-game-name" type="text" maxlength="40" value="${esc(currentName)}" placeholder="Ej. Cascadia, Catan..."
+                class="w-full h-10 input-pro rounded-xl px-3 text-sm font-semibold text-ink dark:text-white outline-none" />
+            </div>
+            <div>
+              <label for="new-game-shortcode" class="block text-xs font-bold mb-1.5">Acrónimo</label>
+              <input id="new-game-shortcode" type="text" maxlength="4" value="${esc(currentShortCode)}" placeholder="${esc(autoCodePreview)}"
+                class="w-full h-10 input-pro rounded-xl px-2 text-center font-mono-num text-xs font-extrabold uppercase text-ink dark:text-white outline-none" />
             </div>
           </div>
+
           <div>
-            <label for="new-game-dur" class="block text-xs font-bold mb-1.5">Duración media (min)</label>
-            <input id="new-game-dur" type="number" min="5" max="360" value="${esc(currentDur)}"
-              class="w-full h-10 bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 rounded-xl px-3 text-xs font-bold outline-none" />
+            <label for="new-game-tagline" class="block text-xs font-bold mb-1.5">Subtítulo corto (opcional)</label>
+            <input id="new-game-tagline" type="text" maxlength="40" value="${esc(currentTagline)}" placeholder="Ej. Losetas y fauna"
+              class="w-full h-9 input-pro rounded-xl px-3 text-xs text-ink dark:text-white outline-none" />
           </div>
-        </div>
 
-        <div class="grid grid-cols-2 gap-2.5">
+          <!-- Paleta de 48 colores únicos (bloquea los ocupados) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold">Color único <span class="font-normal text-inkMuted dark:text-white/55">(${esc(chosenColor.label)})</span></span>
+              <span class="font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/50">${freeColorsCount}/${PALETTE_CHOICES.length} libres</span>
+            </div>
+            <div class="grid grid-cols-8 gap-2">
+              ${PALETTE_CHOICES.map((p, idx) => {
+                const owner = colorOwner.get(p.color.toLowerCase());
+                const isSelected = chosenColor.color.toLowerCase() === p.color.toLowerCase();
+                return `
+                  <button type="button" data-pick-color="${idx}"
+                    class="ng-swatch btn-tap ${isSelected ? 'is-selected' : ''} ${owner ? 'is-taken' : ''}"
+                    style="background:${p.color};"
+                    title="${owner ? `${p.label} · Ocupado por ${owner}` : p.label}"
+                    aria-label="${owner ? `${p.label} ocupado por ${owner}` : p.label}">
+                    ${isSelected ? `<svg class="w-3.5 h-3.5 text-white drop-shadow-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+                    ${owner && !isSelected ? `<span class="ng-taken-dot" aria-hidden="true"></span>` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Biblioteca de 77 iconos temáticos por categorías (bloquea los ocupados) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold">Icono único</span>
+              <span class="font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/50">${freeIconsCount}/${ICON_ITEMS_META.length} libres</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              ${ICON_CATEGORIES.map((cat) => `
+                <button type="button" data-ng-icon-cat="${cat.id}"
+                  class="ng-cat-chip btn-tap shrink-0 ${iconCategory === cat.id ? 'is-active' : ''}">
+                  ${esc(cat.label)}
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="grid grid-cols-6 gap-1.5">
+              ${filteredIcons.map((it) => {
+                const ic = it.id;
+                const owner = iconOwner.get(ic);
+                const isSelected = chosenIcon === ic;
+                return `
+                  <button type="button" data-pick-icon="${ic}"
+                    class="ng-icon-btn btn-tap ${isSelected ? 'is-selected' : ''} ${owner ? 'is-taken' : ''}"
+                    style="${isSelected ? `background:${chosenColor.color}; border-color:${chosenColor.color};` : ''}"
+                    title="${owner ? `Ocupado por ${owner}` : ic}">
+                    ${gameIconSvg(ic, 'w-5 h-5')}
+                    ${owner && !isSelected ? `<span class="ng-icon-lock" aria-hidden="true"></span>` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-1 border-t border-black/[0.06] dark:border-white/10">
+            <div>
+              <div class="block text-xs font-bold mb-1.5">Tipo de puntuación</div>
+              <div class="seg-control seg-grid grid-cols-3 bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15" data-seg-id="new-game-mode">
+                <span class="seg-thumb seg-thumb-pine"></span>
+                <button type="button" data-pick-mode="points" data-seg-active="${currentMode === 'points' ? 'true' : 'false'}"
+                  class="seg-btn btn-tap py-2 rounded-lg text-xs font-extrabold ${currentMode === 'points' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
+                  Por puntos
+                </button>
+                <button type="button" data-pick-mode="winner_only" data-seg-active="${currentMode === 'winner_only' ? 'true' : 'false'}"
+                  class="seg-btn btn-tap py-2 rounded-lg text-xs font-extrabold ${currentMode === 'winner_only' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
+                  Solo ganador
+                </button>
+                <button type="button" data-pick-mode="coop" data-seg-active="${currentMode === 'coop' ? 'true' : 'false'}"
+                  class="seg-btn btn-tap py-2 rounded-lg text-xs font-extrabold ${currentMode === 'coop' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
+                  Cooperativo
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="block text-xs font-bold mb-1.5">Complejidad / Peso</div>
+              <div class="seg-control seg-grid grid-cols-3 bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15" data-seg-id="new-game-weight">
+                <span class="seg-thumb seg-thumb-amber"></span>
+                <button type="button" data-pick-weight="light" data-seg-active="${currentWeight === 'light' ? 'true' : 'false'}"
+                  class="seg-btn btn-tap py-2 rounded-lg text-[11px] font-extrabold ${currentWeight === 'light' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
+                  Ligero · ×0.75
+                </button>
+                <button type="button" data-pick-weight="medium" data-seg-active="${currentWeight === 'medium' ? 'true' : 'false'}"
+                  class="seg-btn btn-tap py-2 rounded-lg text-[11px] font-extrabold ${currentWeight === 'medium' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
+                  Medio · ×1.0
+                </button>
+                <button type="button" data-pick-weight="heavy" data-seg-active="${currentWeight === 'heavy' ? 'true' : 'false'}"
+                  class="seg-btn btn-tap py-2 rounded-lg text-[11px] font-extrabold ${currentWeight === 'heavy' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
+                  Estrategia · ×1.35
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label for="new-game-minp" class="block text-[11px] font-bold mb-1">Mín. jug.</label>
+                <input id="new-game-minp" type="number" min="1" max="12" value="${esc(currentMinP)}"
+                  class="w-full h-10 bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 rounded-xl px-2.5 text-center text-xs font-bold outline-none" />
+              </div>
+              <div>
+                <label for="new-game-maxp" class="block text-[11px] font-bold mb-1">Máx. jug.</label>
+                <input id="new-game-maxp" type="number" min="1" max="20" value="${esc(currentMaxP)}"
+                  class="w-full h-10 bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 rounded-xl px-2.5 text-center text-xs font-bold outline-none" />
+              </div>
+              <div>
+                <label for="new-game-dur" class="block text-[11px] font-bold mb-1">Duración (m)</label>
+                <input id="new-game-dur" type="number" min="5" max="360" value="${esc(currentDur)}"
+                  class="w-full h-10 bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 rounded-xl px-2.5 text-center text-xs font-bold outline-none" />
+              </div>
+            </div>
+          </div>
+
           <div>
-            <label for="new-game-minp" class="block text-xs font-bold mb-1.5">Mín. jugadores</label>
-            <input id="new-game-minp" type="number" min="1" max="12" value="${esc(currentMinP)}"
-              class="w-full h-10 bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 rounded-xl px-3 text-xs font-bold outline-none" />
+            <label for="new-game-winmodes" class="block text-xs font-bold mb-1.5">Formas de ganar / objetivos (opcional)</label>
+            <input id="new-game-winmodes" type="text" maxlength="120" value="${esc(currentWinModesStr)}" placeholder="Separadas por coma · Ej. 40 puntos, 30 puntos, 4 Sirenas"
+              class="w-full bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 focus:border-emeraldBrand rounded-xl px-3 py-2 text-xs outline-none" />
           </div>
+
           <div>
-            <label for="new-game-maxp" class="block text-xs font-bold mb-1.5">Máx. jugadores</label>
-            <input id="new-game-maxp" type="number" min="1" max="20" value="${esc(currentMaxP)}"
-              class="w-full h-10 bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 rounded-xl px-3 text-xs font-bold outline-none" />
+            <label for="new-game-rules" class="block text-xs font-bold mb-1.5">Chuleta de setup / reglas (opcional)</label>
+            <textarea id="new-game-rules" rows="3" maxlength="1200" placeholder="Cartas iniciales, desempates, recordatorios..."
+              class="w-full bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 focus:border-emeraldBrand rounded-xl px-3 py-2 text-xs outline-none resize-none">${esc(currentRulesNotes)}</textarea>
           </div>
-        </div>
 
-        <div>
-          <label for="new-game-winmodes" class="block text-xs font-bold mb-1.5">Formas de ganar / objetivos (opcional)</label>
-          <input id="new-game-winmodes" type="text" maxlength="120" value="${esc(currentWinModesStr)}" placeholder="Separadas por coma · Ej. 40 puntos, 30 puntos, 4 Sirenas"
-            class="w-full bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 focus:border-emeraldBrand rounded-xl px-3 py-2 text-xs outline-none" />
-        </div>
-
-        <div>
-          <label for="new-game-rules" class="block text-xs font-bold mb-1.5">Chuleta de setup / reglas (opcional)</label>
-          <textarea id="new-game-rules" rows="3" maxlength="1200" placeholder="Cartas iniciales, desempates, recordatorios..."
-            class="w-full bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 focus:border-emeraldBrand rounded-xl px-3 py-2 text-xs outline-none resize-none">${esc(currentRulesNotes)}</textarea>
-        </div>
-
-        <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 cursor-pointer select-none">
-          <input id="new-game-solo" type="checkbox" ${currentHasSolo ? 'checked' : ''} class="w-4 h-4 accent-[#227554] rounded" />
-          <span class="text-xs font-bold text-ink dark:text-white">Tiene modo Solitario</span>
-        </label>
-
-        <div>
-          <div class="text-xs font-bold mb-1.5">Color de portada</div>
-          <div class="flex flex-wrap gap-2">
-            ${PALETTE_CHOICES.map((p, idx) => `
-              <button type="button" data-pick-color="${idx}"
-                class="btn-tap w-8 h-8 rounded-full border-2 ${chosenColor.color === p.color ? 'border-ink dark:border-white scale-110' : 'border-transparent'}"
-                style="background:${p.color};" aria-label="${p.label}"></button>
-            `).join('')}
-          </div>
-        </div>
-
-        <div>
-          <div class="text-xs font-bold mb-1.5">Icono</div>
-          <div class="grid grid-cols-6 gap-1.5">
-            ${ICON_CHOICES.map((ic) => `
-              <button type="button" data-pick-icon="${ic}"
-                class="btn-tap h-10 rounded-xl border flex items-center justify-center ${
-                  chosenIcon === ic ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent' : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#DFD8CB] dark:border-white/12'
-                }">
-                ${gameIconSvg(ic, 'w-5 h-5')}
-              </button>
-            `).join('')}
+          <div class="grid grid-cols-1 ${currentMode === 'points' ? 'sm:grid-cols-2' : ''} gap-2">
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 cursor-pointer select-none">
+              <input id="new-game-solo" type="checkbox" ${currentHasSolo ? 'checked' : ''} class="w-4 h-4 accent-[#227554] rounded" />
+              <span class="text-xs font-bold text-ink dark:text-white">Tiene modo Solitario</span>
+            </label>
+            ${currentMode === 'points' ? `
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 cursor-pointer select-none">
+                <input id="new-game-lowest" type="checkbox" ${currentLowestWins ? 'checked' : ''} class="w-4 h-4 accent-[#227554] rounded" />
+                <span class="text-xs font-bold text-ink dark:text-white">Menor puntuación gana</span>
+              </label>
+            ` : ''}
           </div>
         </div>
       </div>
@@ -1458,8 +1628,22 @@ function openGameModal(existingGame = null) {
               showToast('Escribe el nombre del juego', 'danger');
               return;
             }
+            const { colorOwner: cOwn, iconOwner: iOwn } = getOccupiedMaps();
+            const colUsedBy = cOwn.get(chosenColor.color.toLowerCase());
+            if (colUsedBy) {
+              showToast(`Ese color ya pertenece a ${colUsedBy}`, 'danger');
+              return;
+            }
+            const icUsedBy = iOwn.get(chosenIcon);
+            if (icUsedBy) {
+              showToast(`Ese icono ya pertenece a ${icUsedBy}`, 'danger');
+              return;
+            }
+
             const tagline = currentTagline.trim() || 'Juego de mesa';
+            const cleanShort = currentShortCode.trim().toUpperCase().slice(0, 4);
             const scoringType = currentMode || 'points';
+            const lowestWins = scoringType === 'points' ? Boolean(currentLowestWins) : false;
             const defaultDuration = Math.max(5, Math.min(360, Number(currentDur) || 30));
             const minPlayers = Math.max(1, Math.min(12, Number(currentMinP) || 1));
             const maxPlayers = Math.max(minPlayers, Math.min(20, Number(currentMaxP) || minPlayers));
@@ -1476,10 +1660,14 @@ function openGameModal(existingGame = null) {
               if (target) {
                 target.name = name;
                 target.tagline = tagline;
+                if (cleanShort) target.shortCode = cleanShort;
+                else delete target.shortCode;
                 target.color = chosenColor.color;
                 target.color2 = chosenColor.color2;
                 target.icon = chosenIcon;
                 target.scoringType = scoringType;
+                if (lowestWins) target.lowestWins = true;
+                else delete target.lowestWins;
                 target.weight = currentWeight;
                 target.defaultDuration = defaultDuration;
                 target.minPlayers = minPlayers;
@@ -1516,10 +1704,12 @@ function openGameModal(existingGame = null) {
                 id: slug,
                 name,
                 tagline,
+                ...(cleanShort ? { shortCode: cleanShort } : {}),
                 color: chosenColor.color,
                 color2: chosenColor.color2,
                 icon: chosenIcon,
                 scoringType,
+                ...(lowestWins ? { lowestWins: true } : {}),
                 weight: currentWeight,
                 minPlayers,
                 maxPlayers,
@@ -1546,7 +1736,55 @@ function openGameModal(existingGame = null) {
       ],
     });
 
-    document.getElementById('modal-body').onclick = (e) => {
+    const card = document.getElementById('modal-card');
+    if (card) {
+      card.classList.add('is-calc-mode');
+      card.style.setProperty('--calc-accent', chosenColor.color);
+    }
+
+    const bodyEl = document.getElementById('modal-body');
+    ['new-game-name', 'new-game-tagline', 'new-game-shortcode', 'new-game-dur', 'new-game-minp', 'new-game-maxp'].forEach((id) => {
+      const inp = document.getElementById(id);
+      if (inp) {
+        inp.addEventListener('input', () => {
+          syncFieldsFromDom();
+          updateLivePreviewInPlace();
+        });
+      }
+    });
+
+    bodyEl.onclick = (e) => {
+      const prevBtn = e.target.closest('[data-ng-prev-mode]');
+      if (prevBtn) {
+        syncFieldsFromDom();
+        previewMode = prevBtn.dataset.ngPrevMode === 'log' ? 'log' : 'shelf';
+        renderForm();
+        return;
+      }
+      const sugBtn = e.target.closest('[data-ng-suggest]');
+      if (sugBtn) {
+        syncFieldsFromDom();
+        const { colorOwner: cOwn, iconOwner: iOwn } = getOccupiedMaps();
+        const availCols = PALETTE_CHOICES.filter((p) => !cOwn.has(p.color.toLowerCase()));
+        const availIcons = ICON_ITEMS_META.filter((it) => !iOwn.has(it.id));
+        if (availCols.length > 0) {
+          chosenColor = availCols[Math.floor(Math.random() * availCols.length)];
+        }
+        if (availIcons.length > 0) {
+          chosenIcon = availIcons[Math.floor(Math.random() * availIcons.length)].id;
+        }
+        iconCategory = 'all';
+        try { if (navigator.vibrate) navigator.vibrate(7); } catch (err) {}
+        renderForm();
+        return;
+      }
+      const catBtn = e.target.closest('[data-ng-icon-cat]');
+      if (catBtn) {
+        syncFieldsFromDom();
+        iconCategory = catBtn.dataset.ngIconCat || 'all';
+        renderForm();
+        return;
+      }
       const mBtn = e.target.closest('[data-pick-mode]');
       if (mBtn) {
         syncFieldsFromDom();
@@ -1563,15 +1801,32 @@ function openGameModal(existingGame = null) {
       }
       const cBtn = e.target.closest('[data-pick-color]');
       if (cBtn) {
+        const candidate = PALETTE_CHOICES[Number(cBtn.dataset.pickColor)];
+        if (!candidate) return;
+        const { colorOwner: cOwn } = getOccupiedMaps();
+        const usedBy = cOwn.get(candidate.color.toLowerCase());
+        if (usedBy) {
+          showToast(`Color ocupado por ${usedBy}`, 'neutral');
+          return;
+        }
         syncFieldsFromDom();
-        chosenColor = PALETTE_CHOICES[Number(cBtn.dataset.pickColor)];
+        chosenColor = candidate;
+        try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
         renderForm();
         return;
       }
       const iBtn = e.target.closest('[data-pick-icon]');
       if (iBtn) {
+        const ic = iBtn.dataset.pickIcon;
+        const { iconOwner: iOwn } = getOccupiedMaps();
+        const usedBy = iOwn.get(ic);
+        if (usedBy) {
+          showToast(`Icono ocupado por ${usedBy}`, 'neutral');
+          return;
+        }
         syncFieldsFromDom();
-        chosenIcon = iBtn.dataset.pickIcon;
+        chosenIcon = ic;
+        try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
         renderForm();
       }
     };

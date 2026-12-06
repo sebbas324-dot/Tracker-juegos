@@ -839,7 +839,7 @@ function buildShelfDustInnerHtml() {
                 ? 'is-warm'
                 : 'is-hot';
         const tempLabel = item.days === null
-          ? (avgLabel ? `★ ${avgLabel}${avgInfo.count > 1 ? ` (${avgInfo.count})` : ''}` : 'Sin estrenar')
+          ? (avgLabel ? `<span class="star-glyph">★</span> ${avgLabel}${avgInfo.count > 1 ? ` (${avgInfo.count})` : ''}` : 'Sin estrenar')
           : `${formatDustyLabel(item.days)}${item.days >= 45 ? ' · Olvidado' : item.days >= 14 ? ' · Pide mesa' : ''}`;
         const maxDaysRef = Math.max(30, dustyData.played[0]?.days || 30);
         const dustPct = item.days === null ? 0 : Math.max(6, Math.min(100, Math.round((item.days / maxDaysRef) * 100)));
@@ -855,7 +855,7 @@ function buildShelfDustInnerHtml() {
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 min-w-0">
                   <span class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(getCompactGameName(item.game))}</span>
-                  ${gFavAny ? `<span class="text-[10px] text-goldBrand shrink-0">★</span>` : ''}
+                  ${gFavAny ? `<span class="star-glyph text-[10px] text-goldBrand shrink-0">★</span>` : ''}
                 </div>
                 <div class="mt-0.5 flex items-center gap-1.5 flex-wrap tabular-nums">
                   <span class="dust-pill ${pillTone}" ${raterDetails ? `title="Media del grupo: ${esc(raterDetails)}"` : ''}>${esc(tempLabel)}</span>
@@ -5183,7 +5183,7 @@ function renderStatsTab() {
           const colBDark = getPlayerColorOnDark(pCtx.playerB);
           const idxDiff = mA.index - mB.index;
           const leadGradeCol = mA.grade.order >= mB.grade.order ? mA.grade.color : mB.grade.color;
-          const duelRail = `linear-gradient(90deg, ${mA.grade.color} 0%, ${colADark} 48%, ${colBDark} 52%, ${mB.grade.color} 100%)`;
+          const duelRail = `linear-gradient(90deg, ${mA.grade.color} 0%, ${mB.grade.color} 100%)`;
 
           const vsMasteryHeroHtml = `
             <div data-ranking-hero-swipe data-deck-len="2"
@@ -5211,10 +5211,7 @@ function renderStatsTab() {
                   <div class="mastery-crest-stage is-sm ${mA.grade.cls}">
                     ${renderMasteryCrestSvg(mA.grade.id, `vsmA_${mA.key}`, 'w-16 h-16')}
                   </div>
-                  <div class="flex items-center justify-center gap-1.5 mt-1.5 max-w-full">
-                    ${renderPlayerAvatarHtml(mA.name, 'w-5 h-5 text-[8.5px] ring-1 ring-white/25')}
-                    <span class="font-display text-xs sm:text-sm font-extrabold text-white truncate">${esc(mA.name)}</span>
-                  </div>
+                  <div class="font-display text-xs sm:text-sm font-extrabold text-white truncate max-w-full mt-1.5">${esc(mA.name)}</div>
                   <div class="text-[9.5px] font-extrabold uppercase tracking-wider mt-0.5 truncate max-w-full" style="color:${mA.grade.colorLight};">${esc(mA.evolvedTitle)}</div>
                   <div class="font-mono-num text-sm font-extrabold text-white mt-1 tabular-nums">${mA.index}<span class="text-[10px] text-white/45 font-semibold">/100</span></div>
                 </button>
@@ -5232,10 +5229,7 @@ function renderStatsTab() {
                   <div class="mastery-crest-stage is-sm ${mB.grade.cls}">
                     ${renderMasteryCrestSvg(mB.grade.id, `vsmB_${mB.key}`, 'w-16 h-16')}
                   </div>
-                  <div class="flex items-center justify-center gap-1.5 mt-1.5 max-w-full">
-                    <span class="font-display text-xs sm:text-sm font-extrabold text-white truncate">${esc(mB.name)}</span>
-                    ${renderPlayerAvatarHtml(mB.name, 'w-5 h-5 text-[8.5px] ring-1 ring-white/25')}
-                  </div>
+                  <div class="font-display text-xs sm:text-sm font-extrabold text-white truncate max-w-full mt-1.5">${esc(mB.name)}</div>
                   <div class="text-[9.5px] font-extrabold uppercase tracking-wider mt-0.5 truncate max-w-full" style="color:${mB.grade.colorLight};">${esc(mB.evolvedTitle)}</div>
                   <div class="font-mono-num text-sm font-extrabold text-white mt-1 tabular-nums">${mB.index}<span class="text-[10px] text-white/45 font-semibold">/100</span></div>
                 </button>
@@ -5409,10 +5403,7 @@ function renderStatsTab() {
                 <div class="mastery-crest-stage is-podium ${pm.grade.cls}">
                   ${renderMasteryCrestSvg(pm.grade.id, `mpod_${pm.key}`, isFirst ? 'w-14 h-14' : 'w-12 h-12')}
                 </div>
-                <div class="flex items-center justify-center gap-1 mt-1.5 max-w-full">
-                  ${renderPlayerAvatarHtml(pm.name, 'w-4 h-4 text-[7.5px] ring-1 ring-white/25')}
-                  <span class="font-display text-xs sm:text-sm font-extrabold text-white truncate">${esc(pm.name)}</span>
-                </div>
+                <div class="font-display text-xs sm:text-sm font-extrabold text-white truncate max-w-full mt-1.5">${esc(pm.name)}</div>
                 <div class="text-[9.5px] font-extrabold leading-none mt-0.5 truncate max-w-full" style="color:${pm.grade.colorLight};">${esc(pm.evolvedTitle)}</div>
                 <div class="mt-1.5 flex items-baseline justify-center gap-0.5">
                   <span class="font-display ${isFirst ? 'text-xl' : 'text-lg'} font-extrabold text-white tabular-nums leading-none">${pm.index}</span>
@@ -5522,7 +5513,7 @@ function renderStatsTab() {
                 return `
                   <button type="button" data-action="open-player-rating-detail" data-key="${esc(pm.key)}" data-season-id="${esc(activeSeasonId)}"
                     class="mastery-row-card ${g.cls} btn-tap ${isHl ? 'is-highlighted' : ''}"
-                    style="--mg-col:${g.color}; --mg-aura:${g.aura}; --row-accent:${pCol};">
+                    style="--mg-col:${g.color}; --mg-col-light:${g.colorLight}; --mg-col-dark:${g.colorDark}; --mg-aura:${g.aura}; --row-accent:${pCol};">
                     <div class="flex items-center justify-between gap-2.5">
                       <div class="flex items-center gap-2.5 min-w-0">
                         <div class="mastery-crest-stage is-row ${g.cls}">
@@ -5530,9 +5521,8 @@ function renderStatsTab() {
                         </div>
                         <div class="min-w-0">
                           <div class="flex items-center gap-1.5 min-w-0">
-                            ${renderPlayerAvatarHtml(pm.name, 'w-5 h-5 text-[8.5px] shrink-0')}
                             <span class="text-sm font-extrabold text-ink dark:text-white truncate">${esc(pm.name)}</span>
-                            <span class="text-[10px] font-extrabold shrink-0" style="color:${g.colorDark};">${esc(pm.evolvedTitle)}</span>
+                            <span class="mastery-evolved-lbl text-[10px] font-extrabold shrink-0">${esc(pm.evolvedTitle)}</span>
                             ${pm.provisional ? `<span class="px-1.5 py-0.5 rounded bg-black/[0.06] dark:bg-white/10 text-[9px] font-bold text-inkMuted dark:text-white/55 shrink-0">Prov.</span>` : ''}
                           </div>
                           <div class="mt-1 flex flex-wrap items-center gap-1">

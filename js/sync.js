@@ -1229,6 +1229,17 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 
 const PATCH_NOTES_HISTORY = [
   {
+    version: 'v1.0',
+    date: 'Dic 2026',
+    headline: 'Ludoteca 1.0 · Edición Definitiva: Maestría C–SS, Estudio de Juegos y Pulido Integral',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Sistema de Maestría por Letras (C · B · B+ · A · A+ · S · SS)', desc: 'Emblemas esculpidos en 3 capas con rubí imperial SS, 4 pilares independientes (DOM, VER/EFI, SOL, MOM), títulos evolutivos dinámicos, candados de ascenso, curva histórica 0–100 con líneas de corte y alertas de ascenso al guardar.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Estudio de Juegos ampliado (48 colores · 77 iconos únicos)', desc: 'Vista previa fija en vivo con cambio entre Tarjeta Ludoteca y Píldora Registrar, paleta de 48 tonos, 77 iconos temáticos por categorías, bloqueo de colores/iconos ya ocupados y sugerencia aleatoria libre.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Gráfica Mariposa (Tug-of-War) en Pulso del Duelo y Valoraciones limpias', desc: 'Sustituye la onda decorativa por barras enfrentadas juego a juego desde un eje central, limpia el ruido cromático en Recuento de Valoraciones y refina las tarjetas de Maestría.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Gestión de perfiles y corona exclusiva', desc: 'Ocultar perfiles poco habituales en Registrar y Ludoteca, eliminar perfiles sin partidas y bloqueo de corona única en juegos de solo ganador.' },
+    ],
+  },
+  {
     version: 'v10',
     date: 'Dic 2026',
     headline: 'Edición X definitiva: hoja de Registrar simétrica, Pandemic, Sky Team y grupos en Stats',
@@ -1701,29 +1712,35 @@ function openPatchNotesModal() {
         </div>
       </div>
 
-      <!-- Versiones anteriores -->
+      <!-- Archivo de etapas Beta anteriores (v3.9 – v10) -->
       ${older.length > 0 ? `
-        <div class="space-y-2.5">
-          <div class="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">
-            Historial reciente
-          </div>
-          ${older.map((rel) => `
-            <div class="rounded-2xl bg-canvas/80 dark:bg-surfaceDarkAlt/70 border border-black/[0.06] dark:border-white/10 p-3 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-display text-xs font-extrabold text-ink dark:text-white">${esc(rel.version)} · ${esc(rel.headline)}</span>
-                <span class="text-[10px] font-semibold text-inkMuted dark:text-white/45 shrink-0">${esc(rel.date)}</span>
-              </div>
-              <div class="space-y-1.5">
-                ${rel.items.map((it) => `
-                  <div class="flex items-start gap-2 text-[11px] text-inkMuted dark:text-white/65 leading-snug">
-                    <span class="w-1.5 h-1.5 rounded-full bg-goldBrand mt-1.5 shrink-0"></span>
-                    <span><strong class="text-ink dark:text-white/90">${esc(it.title)}:</strong> ${esc(it.desc)}</span>
-                  </div>
-                `).join('')}
-              </div>
+        <details class="group rounded-2xl bg-canvas/80 dark:bg-surfaceDarkAlt/70 border border-black/[0.07] dark:border-white/10 p-3">
+          <summary class="list-none cursor-pointer flex items-center justify-between gap-2 select-none">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-2 py-0.5 rounded-md bg-black/[0.06] dark:bg-white/10 font-mono-num text-[9.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/65 shrink-0">Beta</span>
+              <span class="font-display text-xs font-extrabold text-ink dark:text-white truncate">Historial de desarrollo (${older.length} versiones)</span>
             </div>
-          `).join('')}
-        </div>
+            <svg class="w-4 h-4 text-inkMuted dark:text-white/55 transition-transform group-open:rotate-180 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div class="mt-3 pt-2.5 border-t border-black/[0.06] dark:border-white/10 space-y-2.5">
+            ${older.map((rel) => `
+              <div class="rounded-xl bg-white dark:bg-surfaceDark border border-black/[0.05] dark:border-white/[0.08] p-2.5 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-display text-xs font-extrabold text-ink dark:text-white">${esc(rel.version)} · ${esc(rel.headline)}</span>
+                  <span class="text-[10px] font-semibold text-inkMuted dark:text-white/45 shrink-0">${esc(rel.date)}</span>
+                </div>
+                <div class="space-y-1">
+                  ${rel.items.map((it) => `
+                    <div class="flex items-start gap-2 text-[11px] text-inkMuted dark:text-white/65 leading-snug">
+                      <span class="w-1.5 h-1.5 rounded-full bg-goldBrand mt-1.5 shrink-0"></span>
+                      <span><strong class="text-ink dark:text-white/90">${esc(it.title)}:</strong> ${esc(it.desc)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </details>
       ` : ''}
     </div>
   `;
@@ -1801,15 +1818,14 @@ function renderAppVersionBadge() {
   h1.innerHTML = buildBrandWordmarkSvg();
 
   const cleanNum = String(APP_VERSION || '').replace(/^v/i, '');
-  const isEditionX = cleanNum === '10' || cleanNum === '10.0';
   const tag = document.createElement('button');
   tag.type = 'button';
   tag.id = 'app-version-tag';
   tag.dataset.action = 'open-patch-notes';
   tag.title = `Ver notas de la versión ${APP_VERSION}`;
   tag.setAttribute('aria-label', `Ver notas de la versión ${APP_VERSION}`);
-  tag.className = `header-version-glass btn-tap${isEditionX ? ' is-edition-x' : ''}`;
-  tag.textContent = isEditionX ? 'X' : cleanNum;
+  tag.className = 'header-version-glass btn-tap';
+  tag.textContent = cleanNum;
   titleRow.appendChild(tag);
 
   if (subEl) {
