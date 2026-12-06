@@ -839,8 +839,8 @@ function openRatingsOverviewModal(initialScope = 'all') {
     ? (candidates.some((c) => c.key === normName(initialScope)) ? normName(initialScope) : 'all')
     : 'all';
 
-  const filledStarSvg = (cls = 'w-3 h-3') =>
-    `<svg class="${cls} inline-block shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+  const roundedStarHtml = (extraCls = '') =>
+    `<span class="star-glyph ${extraCls}">★</span>`;
 
   const renderOverview = () => {
     const isMedia = scopeKey === 'all';
@@ -892,7 +892,7 @@ function openRatingsOverviewModal(initialScope = 'all') {
       <div class="space-y-2">
         <div class="flex items-center gap-2 px-0.5">
           <span class="rating-group-pill ${grp.tierKey}">
-            ${grp.step === 5 ? filledStarSvg('w-2.5 h-2.5') : '<span class="w-1.5 h-1.5 rounded-full bg-current opacity-75"></span>'}
+            ${grp.step === 5 ? roundedStarHtml() : '<span class="w-1.5 h-1.5 rounded-full bg-current opacity-75"></span>'}
             <span>${esc(grp.label)}</span>
           </span>
           <span class="trophy-section-line"></span>
@@ -930,7 +930,7 @@ function openRatingsOverviewModal(initialScope = 'all') {
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
                     <span class="rating-score-badge ${visualKey}">
-                      ${filledStarSvg('w-3 h-3')}
+                      ${roundedStarHtml()}
                       <span>${scoreStr}</span>
                     </span>
                     <svg class="w-3.5 h-3.5 text-inkMuted/50 dark:text-white/35 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
@@ -1016,7 +1016,7 @@ function openRatingsOverviewModal(initialScope = 'all') {
               <div class="font-display text-xl font-extrabold text-amber-300 tabular-nums leading-none">${highTierCount}</div>
               <div class="inline-flex items-center justify-center gap-1 text-[9px] font-bold uppercase tracking-wider text-amber-100/85 mt-1 whitespace-nowrap">
                 <span>Top 4+</span>
-                ${filledStarSvg('w-2.5 h-2.5 text-amber-300')}
+                ${roundedStarHtml('text-amber-300 text-[10.5px]')}
               </div>
             </div>
           </div>
@@ -1024,15 +1024,15 @@ function openRatingsOverviewModal(initialScope = 'all') {
           ${rated.length > 0 ? `
             <div class="mt-3 pt-2.5 border-t border-white/10 space-y-1.5 relative z-10">
               <div class="rating-dist-track">
-                ${masterpiecesCount > 0 ? `<div class="rating-dist-seg" style="width:${(masterpiecesCount / rated.length) * 100}%; background: linear-gradient(90deg, #D97706, #FBBF24);" title="5.0 Obra maestra: ${masterpiecesCount}"></div>` : ''}
-                ${fourTo45Count > 0 ? `<div class="rating-dist-seg" style="width:${(fourTo45Count / rated.length) * 100}%; background: #34D399;" title="4.0–4.5: ${fourTo45Count}"></div>` : ''}
-                ${midTierCount > 0 ? `<div class="rating-dist-seg" style="width:${(midTierCount / rated.length) * 100}%; background: #60A5FA;" title="3.0–3.5: ${midTierCount}"></div>` : ''}
+                ${masterpiecesCount > 0 ? `<div class="rating-dist-seg" style="width:${(masterpiecesCount / rated.length) * 100}%; background: linear-gradient(90deg, #D97706, #F59E0B);" title="5.0 Obra maestra: ${masterpiecesCount}"></div>` : ''}
+                ${fourTo45Count > 0 ? `<div class="rating-dist-seg" style="width:${(fourTo45Count / rated.length) * 100}%; background: #FBBF24;" title="4.0–4.5: ${fourTo45Count}"></div>` : ''}
+                ${midTierCount > 0 ? `<div class="rating-dist-seg" style="width:${(midTierCount / rated.length) * 100}%; background: #FEF08A;" title="3.0–3.5: ${midTierCount}"></div>` : ''}
                 ${lowTierCount > 0 ? `<div class="rating-dist-seg" style="width:${(lowTierCount / rated.length) * 100}%; background: rgba(255, 255, 255, 0.24);" title="Menos de 3.0: ${lowTierCount}"></div>` : ''}
               </div>
               <div class="flex items-center justify-between gap-2 text-[9.5px] font-bold text-white/65 tabular-nums flex-wrap">
-                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>5.0: <strong class="text-amber-200">${masterpiecesCount}</strong></span>
-                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>4+: <strong class="text-white">${fourTo45Count}</strong></span>
-                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>3+: <strong class="text-white/90">${midTierCount}</strong></span>
+                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>5.0: <strong class="text-amber-200">${masterpiecesCount}</strong></span>
+                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>4+: <strong class="text-white">${fourTo45Count}</strong></span>
+                <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-100"></span>3+: <strong class="text-white/90">${midTierCount}</strong></span>
                 <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-white/30"></span>&lt;3: <strong class="text-white/80">${lowTierCount}</strong></span>
               </div>
             </div>
@@ -1044,7 +1044,7 @@ function openRatingsOverviewModal(initialScope = 'all') {
           <div class="scroll-strip no-scrollbar">
             <button type="button" data-ro="scope" data-key="all"
               class="profile-chip btn-tap shrink-0 ${isMedia ? 'is-active' : ''}">
-              <span class="w-5 h-5 rounded-full bg-amber-400/20 text-amber-500 inline-flex items-center justify-center">${filledStarSvg('w-2.5 h-2.5')}</span>
+              <span class="w-5 h-5 rounded-full bg-amber-400/20 text-amber-500 inline-flex items-center justify-center text-[10.5px]">${roundedStarHtml()}</span>
               <span>Media</span>
             </button>
             ${candidates.map((c) => {

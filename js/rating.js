@@ -4541,6 +4541,314 @@ function computeVsDuelSummary(subset, pCtx) {
 
 
 // =========================================================================
+// UTILIDADES DE PALETA, ELO POR PAREJA Y PAGINADOR VS
+// =========================================================================
+function hexToHslTuple(hex) {
+  const clean = String(hex || '#227554').trim().replace('#', '');
+  if (!/^[0-9a-f]{6}$/i.test(clean)) return { h: 155, s: 65, l: 45 };
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+    else if (max === g) h = ((b - r) / d + 2) * 60;
+    else h = ((r - g) / d + 4) * 60;
+  }
+  return { h, s: s * 100, l: l * 100 };
+}
+
+function hslToHexColor(h, s, l) {
+  const hue = ((h % 360) + 360) % 360;
+  const sat = Math.max(0, Math.min(100, s)) / 100;
+  const lit = Math.max(0, Math.min(100, l)) / 100;
+  const c = (1 - Math.abs(2 * lit - 1)) * sat;
+  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const m = lit - c / 2;
+  let r1 = 0, g1 = 0, b1 = 0;
+  if (hue < 60) { r1 = c; g1 = x; }
+  else if (hue < 120) { r1 = x; g1 = c; }
+  else if (hue < 180) { g1 = c; b1 = x; }
+  else if (hue < 240) { g1 = x; b1 = c; }
+  else if (hue < 300) { r1 = x; b1 = c; }
+  else { r1 = c; b1 = x; }
+  const toHex = (v) => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+  return `#${toHex(r1)}${toHex(g1)}${toHex(b1)}`;
+}
+
+function hslToRgbTuple(h, s, l) {
+  const hue = ((h % 360) + 360) % 360;
+  const sat = Math.max(0, Math.min(100, s)) / 100;
+  const lit = Math.max(0, Math.min(100, l)) / 100;
+  const c = (1 - Math.abs(2 * lit - 1)) * sat;
+  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const m = lit - c / 2;
+  let r1 = 0, g1 = 0, b1 = 0;
+  if (hue < 60) { r1 = c; g1 = x; }
+  else if (hue < 120) { r1 = x; g1 = c; }
+  else if (hue < 180) { g1 = c; b1 = x; }
+  else if (hue < 240) { g1 = x; b1 = c; }
+  else if (hue < 300) { r1 = x; b1 = c; }
+  else { r1 = c; b1 = x; }
+  return [
+    Math.round((r1 + m) * 255),
+    Math.round((g1 + m) * 255),
+    Math.round((b1 + m) * 255),
+  ];
+}
+
+// Iguala la luminancia percibida (Rec. 709) de ambos halos para que ningún matiz domine por defecto al 50%
+function computeEqualizedGlowRgb(hue, sat = 88, targetY = 0.28) {
+  let lo = 22;
+  let hi = 68;
+  for (let i = 0; i < 14; i++) {
+    const mid = (lo + hi) / 2;
+    const [r, g, b] = hslToRgbTuple(hue, sat, mid);
+    const y = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    if (y < targetY) lo = mid;
+    else hi = mid;
+  }
+  return hslToRgbTuple(hue, sat, (lo + hi) / 2);
+}
+
+// Paleta estrictamente progresiva: del tono más profundo/prominente (#1 en el borde)
+// aclarándose suavemente hacia tonos más luminosos en los tramos menores (hacia el centro)
+function buildVsNeonPalettes(baseHexA, baseHexB, countA, countB) {
+  const hslA = hexToHslTuple(baseHexA);
+  const hslB = hexToHslTuple(baseHexB);
+  const isNeutralA = hslA.s < 28;
+  const isNeutralB = hslB.s < 28;
+  let hA = hslA.h;
+  let hB = hslB.h;
+
+  // Solo separa matices si AMBOS colores son cromáticos y demasiado cercanos entre sí
+  let diff = ((hB - hA + 540) % 360) - 180;
+  if (!isNeutralA && !isNeutralB && Math.abs(diff) < 34) {
+    const pushDir = diff >= 0 ? 1 : -1;
+    hA = (hA - pushDir * 18 + 360) % 360;
+    hB = (hB + pushDir * 18 + 360) % 360;
+    diff = ((hB - hA + 540) % 360) - 180;
+  }
+
+  const awayA = diff >= 0 ? -1 : 1;
+  const awayB = -awayA;
+
+  const sideSat = (hsl, isNeutral) => isNeutral
+    ? Math.max(8, Math.min(20, hsl.s))
+    : Math.max(58, Math.min(84, hsl.s + 6));
+
+  const sA = sideSat(hslA, isNeutralA);
+  const sB = sideSat(hslB, isNeutralB);
+
+  const buildMonotonicSide = (baseH, baseS, isNeutral, awayDir, count) => {
+    const n = Math.max(1, count);
+    if (isNeutral) {
+      // Gris pizarra / plata luminosa real sobre fondo oscuro (nunca se fuerza a azul neón)
+      const lMin = n === 1 ? 68 : n === 2 ? 60 : 54;
+      const lMax = n === 1 ? 68 : n === 2 ? 78 : 82;
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        const ratio = n === 1 ? 0 : i / (n - 1);
+        const l = lMin + ratio * (lMax - lMin);
+        const textL = Math.min(92, l + 12);
+        out.push({
+          color: hslToHexColor(baseH, baseS, l),
+          textColor: hslToHexColor(baseH, Math.max(6, baseS - 2), textL),
+        });
+      }
+      return out;
+    }
+
+    const lMin = n === 1 ? 58 : n === 2 ? 52 : n === 3 ? 50 : 48;
+    const lMax = n === 1 ? 58 : n === 2 ? 68 : n === 3 ? 72 : 76;
+    const hSpan = n === 1 ? 0 : n === 2 ? 7 : n === 3 ? 10 : 12;
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const ratio = n === 1 ? 0 : i / (n - 1);
+      const h = baseH + awayDir * (ratio * hSpan);
+      const s = Math.max(48, baseS - ratio * 5);
+      const l = lMin + ratio * (lMax - lMin);
+      const textL = Math.max(70, Math.min(86, l + 14));
+      out.push({
+        color: hslToHexColor(h, s, l),
+        textColor: hslToHexColor(h, Math.min(88, s + 3), textL),
+      });
+    }
+    return out;
+  };
+
+  const mainL_A = isNeutralA ? 74 : 64;
+  const mainL_B = isNeutralB ? 74 : 64;
+  const glowL_A = isNeutralA ? 62 : 52;
+  const glowL_B = isNeutralB ? 62 : 52;
+
+  return {
+    left: buildMonotonicSide(hA, sA, isNeutralA, awayA, countA),
+    right: buildMonotonicSide(hB, sB, isNeutralB, awayB, countB),
+    mainA: hslToHexColor(hA, sA, mainL_A),
+    mainB: hslToHexColor(hB, sB, mainL_B),
+    glowA: hslToHexColor(hA, sA, glowL_A),
+    glowB: hslToHexColor(hB, sB, glowL_B),
+    glowRgbA: computeEqualizedGlowRgb(hA, sA, 0.28),
+    glowRgbB: computeEqualizedGlowRgb(hB, sB, 0.28),
+  };
+}
+
+// Calcula el intercambio exacto de puntos Elo entre A y B en cada partida compartida (misma fórmula que computeRatingSystem)
+function computePairwiseEloBetweenPlayers(targetMatchIdsSet, keyA, keyB, sourceMatches = null) {
+  const START_PTS = 500;
+  const K_BASE = 32;
+  const SCALE = 400;
+  const MIN_PTS = 0;
+  const MAX_PTS = 1000;
+  const baseList = Array.isArray(sourceMatches) ? sourceMatches : (matchHistory || []);
+  const chrono = [...baseList].sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
+  const ptsByKey = {};
+  const byGame = {};
+
+  chrono.forEach((m) => {
+    const scoringType = getMatchScoringType(m);
+    if (scoringType === 'coop') return;
+    const rawPlayers = Array.isArray(m.players) ? m.players : [];
+    const seen = new Set();
+    const participants = [];
+    rawPlayers.forEach((p) => {
+      const clean = String(p.name || '').trim();
+      const k = normName(clean);
+      if (!k || seen.has(k)) return;
+      seen.add(k);
+      participants.push({
+        key: k,
+        name: clean,
+        score: (p.score !== null && p.score !== undefined && p.score !== '' && !isNaN(p.score)) ? Number(p.score) : null,
+        rank: Number(p.rank) || 99,
+        winner: Boolean(p.winner),
+      });
+    });
+    if (participants.length < 2) return;
+
+    const g = getGameById(m.gameId);
+    const weightInfo = getGameWeightInfo(g);
+    const N = participants.length;
+    const isPoints = scoringType === 'points';
+    const isLowestWins = Boolean(g.lowestWins);
+    const isSpecial = isFourMermaidsMatch(m);
+
+    const beforeMap = {};
+    const deltaMap = {};
+    participants.forEach((p) => {
+      if (ptsByKey[p.key] === undefined) ptsByKey[p.key] = START_PTS;
+      beforeMap[p.key] = ptsByKey[p.key];
+      deltaMap[p.key] = 0;
+    });
+
+    for (let i = 0; i < N; i++) {
+      for (let j = i + 1; j < N; j++) {
+        const pi = participants[i];
+        const pj = participants[j];
+        let sI = null;
+        let marginMult = 1.0;
+
+        if (pi.winner !== pj.winner) {
+          sI = pi.winner ? 1 : 0;
+          if (isPoints && !isSpecial && pi.score !== null && pj.score !== null && pi.score !== pj.score) {
+            const agrees = isLowestWins
+              ? (pi.winner ? pi.score < pj.score : pj.score < pi.score)
+              : (pi.winner ? pi.score > pj.score : pj.score > pi.score);
+            if (agrees) {
+              const relDiff = Math.min(1, Math.abs(pi.score - pj.score) / Math.max(Math.abs(pi.score), Math.abs(pj.score), 10));
+              marginMult = 0.75 + 0.50 * Math.min(1, relDiff / 0.40);
+            }
+          }
+        } else if (isPoints && !isSpecial && pi.score !== null && pj.score !== null && pi.score !== pj.score) {
+          sI = (isLowestWins ? pi.score < pj.score : pi.score > pj.score) ? 1 : 0;
+          const relDiff = Math.min(1, Math.abs(pi.score - pj.score) / Math.max(Math.abs(pi.score), Math.abs(pj.score), 10));
+          marginMult = 0.75 + 0.50 * Math.min(1, relDiff / 0.40);
+        } else if (pi.rank !== pj.rank) {
+          sI = pi.rank < pj.rank ? 1 : 0;
+        } else if (!pi.winner && !pj.winner && (scoringType === 'winner_only' || isSpecial)) {
+          continue;
+        } else {
+          sI = 0.5;
+        }
+
+        const rI = beforeMap[pi.key];
+        const rJ = beforeMap[pj.key];
+        const eI = 1 / (1 + Math.pow(10, (rJ - rI) / SCALE));
+        const pairDelta = (K_BASE / (N - 1)) * weightInfo.mult * marginMult * (sI - eI);
+        deltaMap[pi.key] += pairDelta;
+        deltaMap[pj.key] -= pairDelta;
+
+        if (targetMatchIdsSet.has(m.id)) {
+          const isPairAB = (pi.key === keyA && pj.key === keyB) || (pi.key === keyB && pj.key === keyA);
+          if (isPairAB) {
+            const intPairDelta = Math.sign(pairDelta) * Math.round(Math.abs(pairDelta));
+            const deltaForA = pi.key === keyA ? intPairDelta : -intPairDelta;
+            if (!byGame[m.gameId]) {
+              byGame[m.gameId] = {
+                gameId: m.gameId,
+                gameName: m.gameName || g.name,
+                weightLabel: weightInfo.label,
+                weightHint: weightInfo.hint,
+                gainA: 0,
+                gainB: 0,
+                netA: 0,
+                duels: 0,
+              };
+            }
+            const bucket = byGame[m.gameId];
+            bucket.duels += 1;
+            bucket.netA += deltaForA;
+            if (deltaForA > 0) bucket.gainA += deltaForA;
+            else if (deltaForA < 0) bucket.gainB += Math.abs(deltaForA);
+          }
+        }
+      }
+    }
+
+    participants.forEach((p) => {
+      ptsByKey[p.key] = Math.max(MIN_PTS, Math.min(MAX_PTS, beforeMap[p.key] + Math.round(deltaMap[p.key])));
+    });
+  });
+
+  return byGame;
+}
+
+function renderVsPagerBarHtml(activeSlideIdx, rawColA, rawColB, deckLen = 3) {
+  const total = Math.max(2, Number(deckLen) || 2);
+  const idx = Math.max(0, Math.min(total - 1, Number(activeSlideIdx) || 0));
+  const slideNames = total >= 3 ? ['Marcador', 'Pulso', 'Radar'] : ['Marcador', 'Pulso'];
+  const dotColors = total >= 3 ? [rawColA, rawColB, '#34D399'] : [rawColA, rawColB];
+
+  const leftHtml = idx > 0
+    ? `<button type="button" data-action="step-vs-hero" data-delta="-1" class="hero-pager-btn btn-tap"><span>‹</span><span>${slideNames[idx - 1]}</span></button>`
+    : `<span class="text-[10px] font-bold text-white/40 tabular-nums pl-1">1 / ${total}</span>`;
+
+  const rightHtml = idx < total - 1
+    ? `<button type="button" data-action="step-vs-hero" data-delta="1" class="hero-pager-btn btn-tap"><span>${slideNames[idx + 1]}</span><span>›</span></button>`
+    : `<span class="text-[10px] font-bold text-white/40 tabular-nums pr-1">${total} / ${total}</span>`;
+
+  return `
+    <div class="hero-pager-bar relative z-10">
+      <div class="hero-pager-side is-left">${leftHtml}</div>
+      <div class="hero-pager-dots" role="tablist" aria-label="Cambiar vista del Cara a Cara">
+        ${slideNames.map((lbl, i) => `
+          <button type="button" data-action="jump-vs-hero" data-idx="${i}" aria-label="${esc(lbl)}"
+            class="hero-pager-dot ${idx === i ? 'is-active' : ''}"
+            style="${idx === i ? `--dot-col:${dotColors[i]};` : ''}"></button>
+        `).join('')}
+      </div>
+      <div class="hero-pager-side is-right">${rightHtml}</div>
+    </div>
+  `;
+}
+
 // GRÁFICA MARIPOSA (TUG-OF-WAR) EN CARA A CARA (v1.0 — COMPARACIÓN DIRECTA POR JUEGO)
 // =========================================================================
 function computeVsTugModel(subset, pCtx, gameObj, requestedMetric = 'wins') {
