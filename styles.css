@@ -11912,14 +11912,14 @@ html.dark .mastery-evolved-lbl,
   color: var(--mg-col-light, #FDE68A);
 }
 
-/* 2. Rediseño limpio de Recuento de Valoraciones (cero ruido amarillo sólido) */
+/* 2. Rediseño limpio de Recuento de Valoraciones (progresión notoria de amarillos y dorados) */
 .rating-tier-card {
   position: relative;
   overflow: hidden;
   width: 100%;
   text-align: left;
   border-radius: 16px;
-  padding: 0.78rem 0.85rem 0.78rem 0.96rem;
+  padding: 0.78rem 0.85rem 0.78rem 1rem;
   background: #FFFFFF !important;
   border: 1px solid rgba(15, 23, 28, 0.09) !important;
   box-shadow: 0 2px 8px -5px rgba(15, 23, 28, 0.09) !important;
@@ -11928,11 +11928,11 @@ html.dark .mastery-evolved-lbl,
   content: "";
   position: absolute;
   left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 3.5px;
+  top: 9px;
+  bottom: 9px;
+  width: 4px;
   border-radius: 0 4px 4px 0;
-  background: var(--rt-rail, rgba(100, 116, 139, 0.32));
+  background: var(--rt-rail, #94A3B8);
   pointer-events: none;
 }
 html.dark .rating-tier-card {
@@ -11942,24 +11942,25 @@ html.dark .rating-tier-card {
 }
 
 .rating-tier-card.rt-50 {
-  --rt-rail: linear-gradient(180deg, #FDE047 0%, #F59E0B 52%, #B45309 100%);
-  background: radial-gradient(ellipse 55% 80% at 96% 12%, rgba(245, 158, 11, 0.11) 0%, transparent 72%), #FFFFFF !important;
-  border-color: rgba(217, 119, 6, 0.34) !important;
+  --rt-rail: linear-gradient(180deg, #FDE047 0%, #F59E0B 50%, #92400E 100%);
+  background: radial-gradient(ellipse 58% 82% at 96% 12%, rgba(245, 158, 11, 0.13) 0%, transparent 72%), #FFFFFF !important;
+  border-color: rgba(217, 119, 6, 0.38) !important;
 }
 html.dark .rating-tier-card.rt-50 {
-  background: radial-gradient(ellipse 55% 80% at 96% 12%, rgba(251, 191, 36, 0.14) 0%, transparent 72%), #131A19 !important;
-  border-color: rgba(251, 191, 36, 0.32) !important;
+  background: radial-gradient(ellipse 58% 82% at 96% 12%, rgba(251, 191, 36, 0.16) 0%, transparent 72%), #131A19 !important;
+  border-color: rgba(251, 191, 36, 0.34) !important;
 }
 .rating-tier-card.rt-50::after {
   width: 36%;
   background: linear-gradient(90deg, transparent 0%, rgba(251, 191, 36, 0.14) 50%, transparent 100%);
 }
 .rating-tier-card.rt-45 {
-  --rt-rail: #F59E0B;
-  border-color: rgba(217, 119, 6, 0.22) !important;
+  --rt-rail: #D97706;
+  border-color: rgba(217, 119, 6, 0.25) !important;
 }
 .rating-tier-card.rt-40 {
   --rt-rail: #EAB308;
+  border-color: rgba(234, 179, 8, 0.22) !important;
 }
 .rating-tier-card.rt-35 {
   --rt-rail: #FACC15;
@@ -11967,10 +11968,145 @@ html.dark .rating-tier-card.rt-50 {
 .rating-tier-card.rt-30 {
   --rt-rail: #FDE047;
 }
-.rating-tier-card.rt-25,
-.rating-tier-card.rt-low {
-  --rt-rail: rgba(100, 116, 139, 0.36);
+.rating-tier-card.rt-25 {
+  --rt-rail: #FEF08A;
 }
+.rating-tier-card.rt-low {
+  --rt-rail: #94A3B8;
+}
+
+/* Progresión notoria en las placas de nota ★ X.X (5.0 -> 4.5 -> 4.0 -> 3.5 -> 3.0 -> 2.5 -> <=2.0) */
+.rating-score-badge.rt-50 {
+  background: linear-gradient(135deg, #92400E 0%, #D97706 52%, #F59E0B 100%);
+  color: #FFFBEB;
+  border: 1px solid rgba(254, 240, 138, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 4px 12px -3px rgba(217, 119, 6, 0.62);
+}
+.rating-score-badge.rt-45 {
+  background: linear-gradient(135deg, #D97706, #F59E0B);
+  color: #FFFFFF;
+  border: 1px solid rgba(253, 224, 71, 0.35);
+  box-shadow: 0 3px 10px -4px rgba(217, 119, 6, 0.45);
+}
+.rating-score-badge.rt-40 {
+  background: rgba(234, 179, 8, 0.32);
+  border: 1px solid rgba(202, 138, 4, 0.52);
+  color: #713F12;
+}
+html.dark .rating-score-badge.rt-40 {
+  background: rgba(234, 179, 8, 0.28);
+  border-color: rgba(250, 204, 21, 0.45);
+  color: #FDE047;
+}
+.rating-score-badge.rt-35 {
+  background: rgba(250, 204, 21, 0.22);
+  border: 1px solid rgba(234, 179, 8, 0.36);
+  color: #854D0E;
+}
+html.dark .rating-score-badge.rt-35 {
+  background: rgba(250, 204, 21, 0.19);
+  border-color: rgba(253, 224, 71, 0.34);
+  color: #FEF08A;
+}
+.rating-score-badge.rt-30 {
+  background: rgba(254, 240, 138, 0.42);
+  border: 1px solid rgba(234, 179, 8, 0.24);
+  color: #92400E;
+}
+html.dark .rating-score-badge.rt-30 {
+  background: rgba(254, 240, 138, 0.12);
+  border-color: rgba(254, 240, 138, 0.24);
+  color: #FEF9C3;
+}
+.rating-score-badge.rt-25 {
+  background: rgba(254, 249, 195, 0.52);
+  border: 1px solid rgba(202, 138, 4, 0.16);
+  color: #78350F;
+}
+html.dark .rating-score-badge.rt-25 {
+  background: rgba(254, 249, 195, 0.08);
+  border-color: rgba(254, 249, 195, 0.16);
+  color: rgba(254, 249, 195, 0.85);
+}
+.rating-score-badge.rt-low {
+  background: rgba(100, 116, 139, 0.12);
+  border: 1px solid rgba(100, 116, 139, 0.22);
+  color: #475569;
+}
+html.dark .rating-score-badge.rt-low {
+  background: rgba(148, 163, 184, 0.14);
+  border-color: rgba(148, 163, 184, 0.24);
+  color: #CBD5E1;
+}
+
+/* Progresión notoria en las etiquetas de grupo (Obra maestra -> Imprescindible -> Gran juego -> Muy bueno -> Entretenido -> Correcto) */
+.rating-group-pill.rt-50 {
+  background: linear-gradient(135deg, #B45309, #F59E0B);
+  border: 1px solid rgba(253, 224, 71, 0.5);
+  color: #FFFBEB;
+  box-shadow: 0 3px 10px -4px rgba(217, 119, 6, 0.48);
+}
+.rating-group-pill.rt-45 {
+  background: rgba(217, 119, 6, 0.22);
+  border: 1px solid rgba(217, 119, 6, 0.36);
+  color: #92400E;
+}
+html.dark .rating-group-pill.rt-45 {
+  background: rgba(245, 158, 11, 0.24);
+  border-color: rgba(251, 191, 36, 0.38);
+  color: #FDE68A;
+}
+.rating-group-pill.rt-40 {
+  background: rgba(234, 179, 8, 0.26);
+  border: 1px solid rgba(202, 138, 4, 0.42);
+  color: #713F12;
+}
+html.dark .rating-group-pill.rt-40 {
+  background: rgba(234, 179, 8, 0.22);
+  border-color: rgba(250, 204, 21, 0.36);
+  color: #FDE047;
+}
+.rating-group-pill.rt-35 {
+  background: rgba(250, 204, 21, 0.18);
+  border: 1px solid rgba(234, 179, 8, 0.28);
+  color: #854D0E;
+}
+html.dark .rating-group-pill.rt-35 {
+  background: rgba(250, 204, 21, 0.15);
+  border-color: rgba(253, 224, 71, 0.28);
+  color: #FEF08A;
+}
+.rating-group-pill.rt-30 {
+  background: rgba(254, 240, 138, 0.38);
+  border: 1px solid rgba(234, 179, 8, 0.20);
+  color: #92400E;
+}
+html.dark .rating-group-pill.rt-30 {
+  background: rgba(254, 240, 138, 0.10);
+  border-color: rgba(254, 240, 138, 0.20);
+  color: #FEF9C3;
+}
+.rating-group-pill.rt-25 {
+  background: rgba(254, 249, 195, 0.48);
+  border: 1px solid rgba(202, 138, 4, 0.14);
+  color: #78350F;
+}
+html.dark .rating-group-pill.rt-25 {
+  background: rgba(254, 249, 195, 0.07);
+  border-color: rgba(254, 249, 195, 0.14);
+  color: rgba(254, 249, 195, 0.80);
+}
+.rating-group-pill.rt-low {
+  background: rgba(100, 116, 139, 0.12);
+  border: 1px solid rgba(100, 116, 139, 0.20);
+  color: #475569;
+}
+html.dark .rating-group-pill.rt-low {
+  background: rgba(148, 163, 184, 0.13);
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #CBD5E1;
+}
+
 .bg-amber-100 { background-color: #fef3c7; }
 .star-glyph {
   font-family: var(--font-star) !important;
@@ -11989,19 +12125,6 @@ html.dark .rating-tier-card.rt-50 {
 }
 html.dark .rating-cmp-track {
   background-color: rgba(255, 255, 255, 0.10);
-}
-
-/* Etiquetas de sección editoriales más sobrias */
-.rating-group-pill.rt-50 {
-  background: rgba(245, 158, 11, 0.16);
-  border: 1px solid rgba(217, 119, 6, 0.32);
-  color: #92400E;
-  box-shadow: none;
-}
-html.dark .rating-group-pill.rt-50 {
-  background: rgba(251, 191, 36, 0.18);
-  border-color: rgba(252, 211, 77, 0.34);
-  color: #FDE68A;
 }
 
 /* 3. Gráfica Mariposa (Tug-of-War) en Pulso del Duelo */
@@ -12110,18 +12233,51 @@ html.dark .rating-group-pill.rt-50 {
 .vs-tug-center {
   display: inline-flex;
   align-items: center;
-  gap: 0.32rem;
-  max-width: 112px;
-  padding: 0.2rem 0.45rem;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 68px;
+  max-width: 86px;
+  padding: 0.22rem 0.46rem;
   border-radius: 7px;
   background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   font-family: var(--font-display) !important;
   font-size: 10.5px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.90);
+  color: rgba(255, 255, 255, 0.92);
   white-space: nowrap;
   overflow: hidden;
+}
+.vs-tug-center.is-code {
+  font-family: var(--font-mono) !important;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.vs-tug-otros-box {
+  padding: 0.58rem 0.68rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid color-mix(in srgb, var(--seg-col, #94A3B8) 45%, rgba(255, 255, 255, 0.12));
+}
+.vs-tug-subchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.24rem 0.5rem 0.24rem 0.32rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.90);
+  line-height: 1.1;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+button.vs-tug-subchip:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.26);
 }
 
 /* 4. Estudio de Juegos 1.0 (Colores e Iconos bloqueados + Categorías) */
