@@ -11942,7 +11942,7 @@ html.dark .rating-tier-card {
 }
 
 .rating-tier-card.rt-50 {
-  --rt-rail: linear-gradient(180deg, #FDE047, #D97706);
+  --rt-rail: linear-gradient(180deg, #FDE047 0%, #F59E0B 52%, #B45309 100%);
   background: radial-gradient(ellipse 55% 80% at 96% 12%, rgba(245, 158, 11, 0.11) 0%, transparent 72%), #FFFFFF !important;
   border-color: rgba(217, 119, 6, 0.34) !important;
 }
@@ -11959,17 +11959,24 @@ html.dark .rating-tier-card.rt-50 {
   border-color: rgba(217, 119, 6, 0.22) !important;
 }
 .rating-tier-card.rt-40 {
-  --rt-rail: #10B981;
+  --rt-rail: #EAB308;
 }
 .rating-tier-card.rt-35 {
-  --rt-rail: #3B82F6;
+  --rt-rail: #FACC15;
 }
 .rating-tier-card.rt-30 {
-  --rt-rail: #06B6D4;
+  --rt-rail: #FDE047;
 }
 .rating-tier-card.rt-25,
 .rating-tier-card.rt-low {
   --rt-rail: rgba(100, 116, 139, 0.36);
+}
+.bg-amber-100 { background-color: #fef3c7; }
+.star-glyph {
+  font-family: var(--font-star) !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+  line-height: 1;
 }
 
 /* Carril nítido para las barras comparativas de cada jugador */
