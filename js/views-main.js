@@ -975,8 +975,19 @@ function bindGlobalEvents() {
         ensureStatsAndRun('renderStatsTab');
         break;
       }
+      case 'step-ranking-hero': {
+        ensureStatsAndRun('stepRankingHeroSlide', Number(el.dataset.delta) || 1);
+        break;
+      }
+      case 'jump-ranking-hero': {
+        ensureStatsAndRun('jumpRankingHeroSlide', Number(el.dataset.idx) || 0);
+        break;
+      }
       case 'open-rating-info': {
-        openRatingInfoModal();
+        const defaultInfoTab = (uiState.activeTab === 'stats' && uiState.statsSubTab === 'ranking' && Number(uiState.rankingHeroSlide) === 1)
+          ? 'mastery'
+          : 'elo';
+        openRatingInfoModal(el.dataset.tab || defaultInfoTab);
         break;
       }
       case 'set-ranking-season': {

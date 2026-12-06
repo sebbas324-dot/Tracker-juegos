@@ -745,6 +745,8 @@ let uiState = {
   statsFilterGame: 'all',
   statsSubTab: 'overview', // 'overview' | 'ranking' | 'badges'
   rankingSeasonId: 'all', // 'all' (Histórico) | 'YYYY-Q1'..'YYYY-Q4'
+  rankingHeroSlide: 0, // 0 = Nota Elo (0-10) | 1 = Maestría por Letras (C-SS)
+  rankingHeroDir: '',
   rankingResetPreviewOpen: false,
   statsSubTabDir: '',
   statsHeroDir: '',

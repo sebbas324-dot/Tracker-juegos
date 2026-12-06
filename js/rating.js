@@ -828,47 +828,1031 @@ function _computeSeasonsEngineCore(matches) {
   };
 }
 
-function openRatingInfoModal() {
-  const bodyHtml = `
-    <div class="space-y-3 text-xs text-ink dark:text-white/85 leading-relaxed">
-      <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-1.5">
-        <div class="font-display text-sm font-extrabold text-ink dark:text-white">Escala unificada: 0.0 a 10.0</div>
-        <p class="text-inkMuted dark:text-white/65">
-          Todos arrancan en <strong class="text-ink dark:text-white">5.0 (500 pts)</strong>. Cada <strong>100 puntos</strong> equivalen exactamente a <strong>1.0</strong> de nota, con límites estrictos en <strong>0.0</strong> y <strong>10.0</strong>.
-        </p>
-      </div>
 
-      <div class="space-y-2">
-        <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
-          <div class="font-extrabold text-ink dark:text-white">1. Nivel del rival (Elo)</div>
-          <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5">Ganar a quien va por encima da un salto mayor; perder contra el líder resta menos. Es suma cero y sin ayudas artificiales.</p>
-        </div>
-        <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
-          <div class="font-extrabold text-ink dark:text-white">2. Peso del juego (editable en Ludoteca)</div>
-          <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5"><strong>Ligero (×0.75)</strong> · <strong>Medio (×1.0)</strong> · <strong>Estrategia (×1.35)</strong>. Ganar un euro pesado premia más que un filler rápido.</p>
-        </div>
-        <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
-          <div class="font-extrabold text-ink dark:text-white">3. Margen de puntuación (×0.75 a ×1.25)</div>
-          <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5">Perder por 1 punto amortigua la caída; ganar holgado premia más (también al anotar coronas u objetivos numéricos). En 4 Sirenas o juegos sin puntos, el margen es neutro (×1.0).</p>
-        </div>
-        <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
-          <div class="font-extrabold text-ink dark:text-white">4. Mesas de 3+ jugadores y exclusiones</div>
-          <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5">Se evalúa contra cada rival de la mesa (quedar 2.º de 5 suma puntos). Solitario y cooperativos no alteran el ranking, la llama de racha es puramente visual, y hace falta un mínimo de 3 partidas para entrar en la clasificación principal.</p>
-        </div>
-        <div class="p-3 rounded-2xl bg-amber-50/75 dark:bg-amber-500/10 border border-amber-400/35">
-          <div class="font-extrabold text-amber-950 dark:text-amber-200">5. Temporadas trimestrales y Soft Reset (50 %)</div>
-          <p class="text-[11px] text-amber-900/80 dark:text-amber-200/75 mt-0.5">El ranking <strong>Histórico</strong> nunca se reinicia. En las temporadas trimestrales (T1–T4), al abrir un nuevo trimestre cada jugador conserva el <strong>50 % de su distancia respecto a 5.0</strong> (ej. cerrar en <strong>6.2</strong> arranca en <strong>5.6</strong>; cerrar en <strong>4.4</strong> arranca en <strong>4.7</strong>), coronando un campeón cada trimestre en el <strong>Palmarés</strong>.</p>
-        </div>
+// =========================================================================
+// 10C. SISTEMA DE MAESTRÍA POR LETRAS (C · B · B+ · A · A+ · S · SS) — v10.1+
+// 4 Pilares (DOM, VER/EFI, SOL, MOM) + Suavizado Bayesiano + Candados de Ascenso
+// =========================================================================
+const MASTERY_GRADES = [
+  {
+    id: 'C', order: 0, min: 0, max: 41,
+    title: 'Iniciado',
+    cls: 'mg-c',
+    color: '#94A3B8', colorLight: '#CBD5E1', colorDark: '#475569',
+    glow: 'rgba(148, 163, 184, 0.32)',
+    rail: 'linear-gradient(90deg, #64748B, #94A3B8)',
+    aura: 'rgba(148, 163, 184, 0.16)',
+  },
+  {
+    id: 'B', order: 1, min: 42, max: 53,
+    title: 'Competidor',
+    cls: 'mg-b',
+    color: '#60A5FA', colorLight: '#93C5FD', colorDark: '#1D4ED8',
+    glow: 'rgba(59, 130, 246, 0.42)',
+    rail: 'linear-gradient(90deg, #2563EB, #60A5FA)',
+    aura: 'rgba(59, 130, 246, 0.20)',
+  },
+  {
+    id: 'B+', order: 2, min: 54, max: 63,
+    title: 'Táctico',
+    cls: 'mg-bp',
+    color: '#22D3EE', colorLight: '#67E8F9', colorDark: '#0E7490',
+    glow: 'rgba(34, 211, 238, 0.45)',
+    rail: 'linear-gradient(90deg, #0891B2, #22D3EE, #67E8F9)',
+    aura: 'rgba(34, 211, 238, 0.20)',
+  },
+  {
+    id: 'A', order: 3, min: 64, max: 73,
+    title: 'Estratega',
+    cls: 'mg-a',
+    color: '#34D399', colorLight: '#6EE7B7', colorDark: '#047857',
+    glow: 'rgba(16, 185, 129, 0.46)',
+    rail: 'linear-gradient(90deg, #059669, #34D399, #6EE7B7)',
+    aura: 'rgba(16, 185, 129, 0.22)',
+  },
+  {
+    id: 'A+', order: 4, min: 74, max: 81,
+    title: 'Gran Estratega',
+    cls: 'mg-ap',
+    color: '#C084FC', colorLight: '#E9D5FF', colorDark: '#6D28D9',
+    glow: 'rgba(168, 85, 247, 0.52)',
+    rail: 'linear-gradient(90deg, #6D28D9, #A855F7, #E879F9)',
+    aura: 'rgba(168, 85, 247, 0.24)',
+  },
+  {
+    id: 'S', order: 5, min: 82, max: 90,
+    title: 'Maestro',
+    cls: 'mg-s',
+    color: '#FBBF24', colorLight: '#FEF08A', colorDark: '#B45309',
+    glow: 'rgba(245, 158, 11, 0.58)',
+    rail: 'linear-gradient(90deg, #B45309, #F59E0B, #FEF08A, #F59E0B)',
+    aura: 'rgba(251, 191, 36, 0.26)',
+  },
+  {
+    id: 'SS', order: 6, min: 91, max: 100,
+    title: 'Leyenda',
+    cls: 'mg-ss',
+    color: '#FDE68A', colorLight: '#FFFFFF', colorDark: '#D97706',
+    glow: 'rgba(253, 224, 71, 0.72)',
+    rail: 'linear-gradient(90deg, #E0F2FE, #FDE047, #FFFFFF, #C4B5FD, #F59E0B)',
+    aura: 'rgba(253, 224, 71, 0.30)',
+  },
+];
+
+function getMasteryGradeMeta(gradeId) {
+  return MASTERY_GRADES.find((g) => g.id === gradeId) || MASTERY_GRADES[0];
+}
+
+function getMasteryGradeForScore(score) {
+  const s = Math.max(0, Math.min(100, Math.round(Number(score) || 0)));
+  for (let i = MASTERY_GRADES.length - 1; i >= 0; i--) {
+    if (s >= MASTERY_GRADES[i].min) return MASTERY_GRADES[i];
+  }
+  return MASTERY_GRADES[0];
+}
+
+let _masterySvgSeq = 1;
+
+function renderMasteryCrestSvg(gradeId = 'B', uidHint = '', sizeCls = 'w-12 h-12') {
+  const meta = getMasteryGradeMeta(gradeId);
+  const uid = `mc_${meta.id.replace('+', 'p')}_${uidHint || (_masterySvgSeq++)}`;
+  const isPlus = meta.id.endsWith('+');
+  const isSS = meta.id === 'SS';
+  const isS = meta.id === 'S';
+
+  const palettes = {
+    'C':  { f1: '#64748B', f2: '#334155', f3: '#1E293B', b1: '#CBD5E1', b2: '#64748B', txt1: '#F8FAFC', txt2: '#CBD5E1', accent: '#94A3B8' },
+    'B':  { f1: '#3B82F6', f2: '#1D4ED8', f3: '#1E3A8A', b1: '#93C5FD', b2: '#2563EB', txt1: '#FFFFFF', txt2: '#DBEAFE', accent: '#60A5FA' },
+    'B+': { f1: '#22D3EE', f2: '#0891B2', f3: '#164E63', b1: '#A5F3FC', b2: '#06B6D4', txt1: '#FFFFFF', txt2: '#CFFAFE', accent: '#67E8F9' },
+    'A':  { f1: '#34D399', f2: '#059669', f3: '#064E3B', b1: '#A7F3D0', b2: '#10B981', txt1: '#FFFFFF', txt2: '#D1FAE5', accent: '#6EE7B7' },
+    'A+': { f1: '#C084FC', f2: '#7C3AED', f3: '#3B0764', b1: '#F5D0FE', b2: '#9333EA', txt1: '#FFFFFF', txt2: '#F3E8FF', accent: '#E879F9' },
+    'S':  { f1: '#FEF08A', f2: '#F59E0B', f3: '#78350F', b1: '#FFFBEB', b2: '#D97706', txt1: '#FFFDF5', txt2: '#FDE68A', accent: '#FDE047' },
+    'SS': { f1: '#FFFFFF', f2: '#FDE047', f3: '#B45309', b1: '#FFFFFF', b2: '#F59E0B', txt1: '#FFFFFF', txt2: '#FEF08A', accent: '#FDE047' },
+  };
+  const p = palettes[meta.id] || palettes['B'];
+
+  let bodySvg = '';
+  if (meta.id === 'C') {
+    bodySvg = `
+      <polygon points="20,6 44,6 58,20 58,44 44,58 20,58 6,44 6,20" fill="url(#${uid}_bg)" stroke="url(#${uid}_bd)" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="22,11 42,11 53,22 53,42 42,53 22,53 11,42 11,22" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1"/>
+      <path d="M12,18 L24,6 L40,6 L10,36 Z" fill="#FFFFFF" fill-opacity="0.09"/>
+    `;
+  } else if (meta.id === 'B') {
+    bodySvg = `
+      <path d="M32,5 L54,13 L54,32 C54,46 43,55 32,59 C21,55 10,46 10,32 L10,13 Z" fill="url(#${uid}_bg)" stroke="url(#${uid}_bd)" stroke-width="2.3" stroke-linejoin="round"/>
+      <path d="M32,10 L49,16.5 L49,31.5 C49,42.5 40.5,50 32,53.5 C23.5,50 15,42.5 15,31.5 L15,16.5 Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.1"/>
+      <path d="M11,16 L32,6 L45,11 L11,34 Z" fill="#FFFFFF" fill-opacity="0.13"/>
+    `;
+  } else if (meta.id === 'B+') {
+    bodySvg = `
+      <polygon points="32,4 56,17 56,47 32,60 8,47 8,17" fill="url(#${uid}_bg)" stroke="url(#${uid}_bd)" stroke-width="2.4" stroke-linejoin="round"/>
+      <polygon points="32,9.5 51,20 51,44 32,54.5 13,44 13,20" fill="none" stroke="#A5F3FC" stroke-opacity="0.34" stroke-width="1.15" stroke-dasharray="3.5 2"/>
+      <path d="M32,4 L56,17 L56,24 L8,34 L8,17 Z" fill="#FFFFFF" fill-opacity="0.12"/>
+      <circle cx="32" cy="7.5" r="1.6" fill="#E0F2FE"/>
+      <circle cx="32" cy="56.5" r="1.6" fill="#E0F2FE"/>
+    `;
+  } else if (meta.id === 'A') {
+    bodySvg = `
+      <polygon points="32,3.5 53,12.5 59,32 51,51.5 32,60.5 13,51.5 5,32 11,12.5" fill="url(#${uid}_bg)" stroke="url(#${uid}_bd)" stroke-width="2.4" stroke-linejoin="round"/>
+      <polygon points="32,9.5 48.5,16.5 53.5,32 47,47.5 32,54.5 17,47.5 10.5,32 15.5,16.5" fill="none" stroke="#ECFDF5" stroke-opacity="0.35" stroke-width="1.2"/>
+      <path d="M32,3.5 L53,12.5 L32,26 L11,12.5 Z" fill="#FFFFFF" fill-opacity="0.18"/>
+      <path d="M32,5.5 L34.2,9.5 L32,12 L29.8,9.5 Z" fill="#ECFDF5" fill-opacity="0.85"/>
+    `;
+  } else if (meta.id === 'A+') {
+    bodySvg = `
+      <path d="M4,27 L11,22 L11,42 L4,37 Z M60,27 L53,22 L53,42 L60,37 Z" fill="url(#${uid}_bd)" fill-opacity="0.85"/>
+      <polygon points="32,3 54,15 54,47 32,61 10,47 10,15" fill="url(#${uid}_bg)" stroke="url(#${uid}_bd)" stroke-width="2.5" stroke-linejoin="round"/>
+      <polygon points="32,9 48.5,18.2 48.5,43.8 32,54.5 15.5,43.8 15.5,18.2" fill="none" stroke="#F5D0FE" stroke-opacity="0.42" stroke-width="1.2"/>
+      <path d="M32,3 L54,15 L32,29 L10,15 Z" fill="#FFFFFF" fill-opacity="0.18"/>
+      <polygon points="32,5.2 34.4,9.2 32,12 29.6,9.2" fill="#FFFFFF" fill-opacity="0.9"/>
+      <polygon points="32,52.5 34,55.5 32,58.2 30,55.5" fill="#F5D0FE" fill-opacity="0.85"/>
+    `;
+  } else if (meta.id === 'S') {
+    bodySvg = `
+      <circle cx="32" cy="33" r="28" fill="url(#${uid}_halo)" />
+      <path d="M23,10 L27,4 L32,8.5 L37,4 L41,10" fill="none" stroke="#FEF08A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+      <polygon points="32,7 55,17 58,36 48,54 32,60.5 16,54 6,36 9,17" fill="url(#${uid}_bg)" stroke="url(#${uid}_bd)" stroke-width="2.6" stroke-linejoin="round"/>
+      <polygon points="32,12.5 50.5,20.5 53,35.5 44.5,49.8 32,55 19.5,49.8 11,35.5 13.5,20.5" fill="none" stroke="#FFFBEB" stroke-opacity="0.48" stroke-width="1.25"/>
+      <path d="M12,18 L32,8 L52,18 L14,42 Z" fill="#FFFFFF" fill-opacity="0.22"/>
+      <path d="M8,33 L11.5,31.5 L8,30 L9.2,31.5 Z M56,33 L52.5,31.5 L56,30 L54.8,31.5 Z" fill="#FEF08A"/>
+      <circle cx="32" cy="10.2" r="1.8" fill="#FFFBEB"/>
+    `;
+  } else {
+    // SS: Platino Prismático & Halo Dorado
+    bodySvg = `
+      <circle cx="32" cy="32" r="30.5" fill="url(#${uid}_halo)" />
+      <polygon points="32,1.5 38.5,11 50,7.5 49,19 60.5,22 54.5,32 60.5,42 49,45 50,56.5 38.5,53 32,62.5 25.5,53 14,56.5 15,45 3.5,42 9.5,32 3.5,22 15,19 14,7.5 25.5,11" fill="url(#${uid}_prism)" fill-opacity="0.34" stroke="url(#${uid}_bd)" stroke-width="1.15" stroke-linejoin="round"/>
+      <polygon points="32,6 53.5,15.5 57.5,32 53.5,48.5 32,58 10.5,48.5 6.5,32 10.5,15.5" fill="url(#${uid}_bg)" stroke="url(#${uid}_bd)" stroke-width="2.6" stroke-linejoin="round"/>
+      <polygon points="32,11.2 49,18.8 52.2,32 49,45.2 32,52.8 15,45.2 11.8,32 15,18.8" fill="none" stroke="#FFFFFF" stroke-opacity="0.62" stroke-width="1.3"/>
+      <path d="M12,16.5 L32,7 L52,16.5 L12,41 Z" fill="#FFFFFF" fill-opacity="0.28"/>
+      <polygon points="32,3 33.8,7.4 32,10.2 30.2,7.4" fill="#FFFFFF"/>
+      <polygon points="32,53.8 33.6,56.8 32,60.4 30.4,56.8" fill="#FEF08A"/>
+      <circle cx="9.2" cy="32" r="1.7" fill="#E0F2FE"/>
+      <circle cx="54.8" cy="32" r="1.7" fill="#E0F2FE"/>
+    `;
+  }
+
+  const letterSvg = isSS
+    ? `
+      <text x="32" y="39.5" text-anchor="middle" font-family="Space Grotesk, Manrope, sans-serif" font-size="22.5" font-weight="800" letter-spacing="-1.6" fill="#451A03" fill-opacity="0.58" transform="translate(0, 1.4)">SS</text>
+      <text x="32" y="39.5" text-anchor="middle" font-family="Space Grotesk, Manrope, sans-serif" font-size="22.5" font-weight="800" letter-spacing="-1.6" fill="url(#${uid}_txt)" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="0.45">SS</text>
+    `
+    : isPlus
+      ? `
+        <text x="27.5" y="40.5" text-anchor="middle" font-family="Space Grotesk, Manrope, sans-serif" font-size="24.5" font-weight="800" fill="#0B0F0E" fill-opacity="0.44" transform="translate(0, 1.3)">${meta.id[0]}</text>
+        <text x="27.5" y="40.5" text-anchor="middle" font-family="Space Grotesk, Manrope, sans-serif" font-size="24.5" font-weight="800" fill="url(#${uid}_txt)">${meta.id[0]}</text>
+        <text x="43.5" y="29.5" text-anchor="middle" font-family="Space Grotesk, Manrope, sans-serif" font-size="15.5" font-weight="800" fill="#0B0F0E" fill-opacity="0.44" transform="translate(0, 1)">+</text>
+        <text x="43.5" y="29.5" text-anchor="middle" font-family="Space Grotesk, Manrope, sans-serif" font-size="15.5" font-weight="800" fill="${p.accent}">+</text>
+      `
+      : `
+        <text x="32" y="${isS ? '42.5' : '41'}" text-anchor="middle" font-family="Space Grotesk, Manrope, sans-serif" font-size="${isS ? '28' : '26.5'}" font-weight="800" fill="${isS ? '#451A03' : '#0B0F0E'}" fill-opacity="${isS ? '0.52' : '0.44'}" transform="translate(0, 1.5)">${meta.id}</text>
+        <text x="32" y="${isS ? '42.5' : '41'}" text-anchor="middle" font-family="Space Grotesk, Manrope, sans-serif" font-size="${isS ? '28' : '26.5'}" font-weight="800" fill="url(#${uid}_txt)">${meta.id}</text>
+      `;
+
+  return `
+    <svg class="${sizeCls} mastery-crest-svg ${meta.cls} shrink-0" viewBox="0 0 64 64" fill="none" role="img" aria-label="Rango ${esc(meta.id)} · ${esc(meta.title)}">
+      <defs>
+        <linearGradient id="${uid}_bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="${p.f1}"/>
+          <stop offset="52%" stop-color="${p.f2}"/>
+          <stop offset="100%" stop-color="${p.f3}"/>
+        </linearGradient>
+        <linearGradient id="${uid}_bd" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="${p.b1}"/>
+          <stop offset="100%" stop-color="${p.b2}"/>
+        </linearGradient>
+        <linearGradient id="${uid}_txt" x1="32" y1="16" x2="32" y2="48" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="${p.txt1}"/>
+          <stop offset="100%" stop-color="${p.txt2}"/>
+        </linearGradient>
+        ${(isS || isSS) ? `
+          <radialGradient id="${uid}_halo" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="${isSS ? '#FEF08A' : '#F59E0B'}" stop-opacity="${isSS ? '0.42' : '0.32'}"/>
+            <stop offset="70%" stop-color="${isSS ? '#A78BFA' : '#D97706'}" stop-opacity="0.10"/>
+            <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+          </radialGradient>
+        ` : ''}
+        ${isSS ? `
+          <linearGradient id="${uid}_prism" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#E0F2FE"/>
+            <stop offset="35%" stop-color="#FDE047"/>
+            <stop offset="68%" stop-color="#C4B5FD"/>
+            <stop offset="100%" stop-color="#F59E0B"/>
+          </linearGradient>
+        ` : ''}
+      </defs>
+      ${bodySvg}
+      ${letterSvg}
+    </svg>
+  `;
+}
+
+function renderMasteryLetterPillHtml(gradeId, extraCls = '') {
+  const meta = getMasteryGradeMeta(gradeId);
+  return `<span class="mastery-letter-pill ${meta.cls} ${extraCls}">${esc(meta.id)}</span>`;
+}
+
+function computeMasterySystem(matches, options = {}) {
+  const gId = options.gameId || 'all';
+  const isSeasonal = Boolean(options.isSeasonal);
+  const isVsDuel = Boolean(options.isVsDuel);
+  const memoKey = `mastery:${dataVersion}:${gId}:${isSeasonal ? 1 : 0}:${isVsDuel ? 1 : 0}:${getMatchesMemoKey(matches)}`;
+  return memoizedCompute(memoKey, () => _computeMasterySystemCore(matches, { gameId: gId, isSeasonal, isVsDuel }));
+}
+
+function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false, isVsDuel = false } = {}) {
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const isSingleGame = Boolean(gameId && gameId !== 'all');
+  const kBayes = (isSeasonal || isSingleGame) ? 1.5 : 2.2;
+  const kPillar = (isSeasonal || isSingleGame) ? 1.2 : 1.6;
+  const provisionalThreshold = (isSeasonal || isSingleGame) ? 3 : 5;
+
+  // 1) Filtra partidas competitivas válidas (2+ jugadores deduplicados)
+  const chrono = [...(matches || [])]
+    .filter((m) => getMatchScoringType(m) !== 'coop')
+    .sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
+
+  const validMatches = [];
+  const scopeGamesSet = new Set();
+  chrono.forEach((m) => {
+    const rawPlayers = Array.isArray(m.players) ? m.players : [];
+    const seen = new Set();
+    const participants = [];
+    rawPlayers.forEach((p) => {
+      const clean = String(p.name || '').trim();
+      const k = normName(clean);
+      if (!k || seen.has(k)) return;
+      seen.add(k);
+      participants.push({
+        key: k,
+        name: clean,
+        score: (p.score !== null && p.score !== undefined && p.score !== '' && !isNaN(p.score)) ? Number(p.score) : null,
+        rank: Number(p.rank) || 99,
+        winner: Boolean(p.winner),
+      });
+    });
+    if (participants.length < 2) return;
+    scopeGamesSet.add(m.gameId);
+    validMatches.push({ match: m, participants });
+  });
+
+  if (validMatches.length === 0) {
+    return {
+      players: [],
+      byKey: {},
+      matchCount: 0,
+      isSingleGame,
+      isSeasonal,
+      isVsDuel,
+      scopeUniqueGames: 0,
+    };
+  }
+
+  // 2) Estadísticas base de puntuación por juego (desde el ámbito activo para Z-scores estables)
+  const gameScoreStats = {};
+  const baselinePool = (typeof getStatsBaseMatches === 'function' ? getStatsBaseMatches() : matchHistory) || [];
+  baselinePool.forEach((m) => {
+    if (getMatchScoringType(m) !== 'points') return;
+    if (!gameScoreStats[m.gameId]) {
+      gameScoreStats[m.gameId] = { scores: [], lowestWins: Boolean(getGameById(m.gameId).lowestWins) };
+    }
+    (m.players || []).forEach((p) => {
+      if (p.score !== null && p.score !== undefined && p.score !== '' && !isNaN(p.score)) {
+        gameScoreStats[m.gameId].scores.push(Number(p.score));
+      }
+    });
+  });
+  Object.values(gameScoreStats).forEach((gs) => {
+    const arr = gs.scores;
+    if (arr.length === 0) {
+      gs.mean = 0; gs.std = 0; gs.best = 0; gs.worst = 0;
+      return;
+    }
+    const mean = arr.reduce((s, v) => s + v, 0) / arr.length;
+    const variance = arr.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / arr.length;
+    gs.mean = mean;
+    gs.std = Math.sqrt(variance);
+    gs.best = gs.lowestWins ? Math.min(...arr) : Math.max(...arr);
+    gs.worst = gs.lowestWins ? Math.max(...arr) : Math.min(...arr);
+  });
+
+  // 3) Acumulador por jugador
+  const pMap = {};
+  const ensureP = (key, name) => {
+    if (!pMap[key]) {
+      pMap[key] = {
+        key,
+        name,
+        plays: 0,
+        wins: 0,
+        ties: 0,
+        domSamples: [],
+        beatRates: [],
+        marginRelSamples: [],
+        zScoreSamples: [],
+        gamePlayCounts: {},
+        gameWinCounts: {},
+        winModesWon: new Set(),
+        stratMediumPlays: 0,
+        stratMediumWins: 0,
+        heavyPlays: 0,
+        heavyWins: 0,
+        multiPlays: 0,
+        nonLastCount: 0,
+        clutchPlays: 0,
+        clutchWins: 0,
+        lossAboveAvgCount: 0,
+        lossScoredCount: 0,
+        curLossStreak: 0,
+        maxLossStreak: 0,
+        postLossPlays: 0,
+        postLossScoreSum: 0,
+        prevWasLoss: false,
+        timelineOutcomes: [],
+        singleGameScores: [],
+        singleGameBest: null,
+      };
+    } else {
+      pMap[key].name = name;
+    }
+    return pMap[key];
+  };
+
+  validMatches.forEach(({ match: m, participants }) => {
+    const g = getGameById(m.gameId);
+    const scoringType = getMatchScoringType(m);
+    const isPoints = scoringType === 'points';
+    const isLowestWins = Boolean(g.lowestWins);
+    const isSpecialWin = isFourMermaidsMatch(m);
+    const wKey = getGameWeightKey(g);
+    const N = participants.length;
+    const gs = gameScoreStats[m.gameId] || null;
+    const winTypeTxt = String(m.meta?.winType || '').trim();
+
+    // Determina si la partida fue ajustada (clutch: margen <= 12% entre 1.º y 2.º en juegos de puntos)
+    const numericScores = participants
+      .filter((p) => p.score !== null)
+      .map((p) => p.score)
+      .sort((a, b) => (isLowestWins ? a - b : b - a));
+    let isTightMatch = false;
+    if (isPoints && !isSpecialWin && numericScores.length >= 2) {
+      const top1 = numericScores[0];
+      const top2 = numericScores[1];
+      const relGap = Math.abs(top1 - top2) / Math.max(Math.abs(top1), Math.abs(top2), 10);
+      if (relGap <= 0.12) isTightMatch = true;
+    }
+
+    // Evalúa cada participante frente a sus rivales en esta mesa
+    const matchResults = {};
+    participants.forEach((pi) => {
+      let beaten = 0;
+      let comps = 0;
+      let relMarginAcc = 0;
+      let relMarginCnt = 0;
+
+      participants.forEach((pj) => {
+        if (pi.key === pj.key) return;
+        let sI = null;
+        if (pi.winner !== pj.winner) {
+          sI = pi.winner ? 1 : 0;
+        } else if (isPoints && !isSpecialWin && pi.score !== null && pj.score !== null && pi.score !== pj.score) {
+          sI = (isLowestWins ? pi.score < pj.score : pi.score > pj.score) ? 1 : 0;
+        } else if (pi.rank !== pj.rank) {
+          sI = pi.rank < pj.rank ? 1 : 0;
+        } else if (!pi.winner && !pj.winner && (scoringType === 'winner_only' || isSpecialWin)) {
+          return;
+        } else {
+          sI = 0.5;
+        }
+        beaten += sI;
+        comps += 1;
+
+        if (isPoints && !isSpecialWin && pi.score !== null && pj.score !== null) {
+          const signedDiff = isLowestWins ? (pj.score - pi.score) : (pi.score - pj.score);
+          const denom = Math.max(Math.abs(pi.score), Math.abs(pj.score), 10);
+          relMarginAcc += clamp(signedDiff / denom, -0.5, 0.5);
+          relMarginCnt += 1;
+        }
+      });
+
+      const beatRate = comps > 0 ? (beaten / comps) : (pi.winner ? 1 : 0);
+      matchResults[pi.key] = {
+        beatRate,
+        avgRelMargin: relMarginCnt > 0 ? (relMarginAcc / relMarginCnt) : 0,
+        hasMargin: relMarginCnt > 0,
+      };
+    });
+
+    const maxRankInMatch = Math.max(...participants.map((p) => p.rank));
+    const winnersCount = participants.filter((p) => p.winner).length;
+
+    participants.forEach((p) => {
+      const st = ensureP(p.key, p.name);
+      const res = matchResults[p.key];
+      const isWin = p.winner && winnersCount === 1;
+      const isTieWin = p.winner && winnersCount > 1;
+      const isLoss = !p.winner;
+
+      st.plays += 1;
+      if (isWin) st.wins += 1;
+      else if (isTieWin) { st.ties += 1; st.wins += 0.5; }
+
+      st.gamePlayCounts[m.gameId] = (st.gamePlayCounts[m.gameId] || 0) + 1;
+      if (p.winner) {
+        st.gameWinCounts[m.gameId] = (st.gameWinCounts[m.gameId] || 0) + 1;
+        if (winTypeTxt) st.winModesWon.add(winTypeTxt.toLowerCase());
+      }
+
+      if (wKey === 'heavy' || wKey === 'medium') {
+        st.stratMediumPlays += 1;
+        if (isWin) st.stratMediumWins += 1;
+        else if (isTieWin) st.stratMediumWins += 0.5;
+      }
+      if (wKey === 'heavy') {
+        st.heavyPlays += 1;
+        if (isWin) st.heavyWins += 1;
+        else if (isTieWin) st.heavyWins += 0.5;
+      }
+
+      // 1) Dominio de esta partida
+      let tableLift = 0;
+      if (N >= 3 && p.winner) {
+        tableLift = Math.min(0.14, 0.05 * (N - 2));
+      }
+      const adjBeat = clamp(res.beatRate + tableLift, 0, 1.06);
+
+      let marginLift = 0;
+      if (isPoints && !isSpecialWin && p.score !== null) {
+        let zVal = 0;
+        if (gs && gs.std > 0.5) {
+          const rawZ = (p.score - gs.mean) / gs.std;
+          zVal = clamp(isLowestWins ? -rawZ : rawZ, -2, 2);
+          st.zScoreSamples.push(zVal);
+        }
+        const relM = res.hasMargin ? res.avgRelMargin : 0;
+        if (res.hasMargin) st.marginRelSamples.push(relM);
+        marginLift = clamp(zVal * 4.5 + relM * 16, -10, 14);
+
+        if (isSingleGame) {
+          st.singleGameScores.push(p.score);
+          if (st.singleGameBest === null || (isLowestWins ? p.score < st.singleGameBest : p.score > st.singleGameBest)) {
+            st.singleGameBest = p.score;
+          }
+        }
+      }
+
+      const domMatch = clamp(50 + (adjBeat - 0.5) * 96 + marginLift, 8, 104);
+      st.domSamples.push(domMatch);
+      st.beatRates.push(res.beatRate);
+
+      // 3) Señales de Solidez
+      if (N >= 3) {
+        st.multiPlays += 1;
+        const isLast = p.rank === maxRankInMatch && !p.winner;
+        if (!isLast) st.nonLastCount += 1;
+      }
+      if (isTightMatch) {
+        st.clutchPlays += 1;
+        if (isWin) st.clutchWins += 1;
+        else if (isTieWin) st.clutchWins += 0.5;
+      }
+      if (isLoss && isPoints && !isSpecialWin && p.score !== null && gs && gs.scores.length >= 2) {
+        st.lossScoredCount += 1;
+        const aboveAvg = isLowestWins ? (p.score <= gs.mean) : (p.score >= gs.mean);
+        if (aboveAvg) st.lossAboveAvgCount += 1;
+      }
+
+      // 4) Señales de Momento y Resiliencia
+      if (st.prevWasLoss) {
+        st.postLossPlays += 1;
+        st.postLossScoreSum += res.beatRate;
+      }
+      if (isLoss) {
+        st.curLossStreak += 1;
+        if (st.curLossStreak > st.maxLossStreak) st.maxLossStreak = st.curLossStreak;
+        st.prevWasLoss = true;
+      } else {
+        st.curLossStreak = 0;
+        st.prevWasLoss = false;
+      }
+      st.timelineOutcomes.push({ beat: res.beatRate, won: Boolean(p.winner) });
+    });
+  });
+
+  const scopeUniqueGames = scopeGamesSet.size;
+  const singleGameObj = isSingleGame ? getGameById(gameId) : null;
+  const singleGs = isSingleGame ? (gameScoreStats[gameId] || null) : null;
+
+  const smoothPillar = (rawVal, n) =>
+    Math.round(clamp((n / (n + kPillar)) * rawVal + (kPillar / (n + kPillar)) * 50, 5, 100));
+
+  const players = Object.values(pMap).map((st) => {
+    const n = st.plays;
+    const winRatePct = n > 0 ? Math.round((st.wins / n) * 100) : 0;
+
+    // --- PILAR 1: DOMINIO (35%) ---
+    const domMeanRaw = st.domSamples.reduce((s, v) => s + v, 0) / Math.max(1, st.domSamples.length);
+    const domScore = smoothPillar(domMeanRaw, n);
+    const avgRelPct = st.marginRelSamples.length > 0
+      ? Math.round((st.marginRelSamples.reduce((s, v) => s + v, 0) / st.marginRelSamples.length) * 100)
+      : null;
+    const domDetail = avgRelPct !== null
+      ? `${winRatePct}% vic. · ${avgRelPct >= 0 ? `+${avgRelPct}` : avgRelPct}% margen`
+      : `${Math.round(st.wins)}V/${n}P (${winRatePct}%)`;
+
+    // --- PILAR 2: VERSATILIDAD (global) o EFICIENCIA (1 juego) (25%) ---
+    const gamesPlayedCnt = Object.keys(st.gamePlayCounts).length;
+    const gamesWonCnt = Object.keys(st.gameWinCounts).length;
+    let verRaw = 50;
+    let verCode = isSingleGame ? 'EFI' : 'VER';
+    let verLabel = isSingleGame ? 'Eficiencia' : 'Versatilidad';
+    let verDetail = '';
+
+    if (isSingleGame) {
+      if (singleGameObj && singleGameObj.scoringType === 'points' && st.singleGameScores.length > 0) {
+        const myAvg = st.singleGameScores.reduce((s, v) => s + v, 0) / st.singleGameScores.length;
+        const zAvg = st.zScoreSamples.length > 0
+          ? (st.zScoreSamples.reduce((s, v) => s + v, 0) / st.zScoreSamples.length)
+          : 0;
+        let recordProx = 0.5;
+        if (singleGs && singleGs.best !== singleGs.worst) {
+          const span = Math.abs(singleGs.best - singleGs.worst);
+          const distFromWorst = singleGs.lowestWins
+            ? (singleGs.worst - st.singleGameBest)
+            : (st.singleGameBest - singleGs.worst);
+          recordProx = clamp(distFromWorst / Math.max(1, span), 0, 1);
+        }
+        verRaw = clamp(54 + zAvg * 20 + recordProx * 18, 12, 102);
+        verDetail = `Med. ${myAvg.toFixed(1)} · Máx ${st.singleGameBest}`;
+      } else {
+        const modeDen = Math.max(2, Array.isArray(singleGameObj?.winModes) ? singleGameObj.winModes.length : 2);
+        const modeBonus = clamp(st.winModesWon.size / modeDen, 0, 1);
+        verRaw = clamp(24 + (st.wins / Math.max(1, n)) * 62 + modeBonus * 16, 15, 102);
+        verDetail = st.winModesWon.size > 0
+          ? `${st.winModesWon.size} ${st.winModesWon.size === 1 ? 'vía' : 'vías'} de victoria`
+          : `${winRatePct}% eficacia`;
+      }
+    } else {
+      const targetDiv = Math.max(2, Math.min(5, scopeUniqueGames));
+      const winDiversity = clamp(gamesWonCnt / targetDiv, 0, 1);
+      // Entropía normalizada de partidas jugadas por título
+      let entropyScore = 0;
+      if (gamesPlayedCnt > 1) {
+        let H = 0;
+        Object.values(st.gamePlayCounts).forEach((c) => {
+          const prob = c / n;
+          if (prob > 0) H -= prob * Math.log(prob);
+        });
+        entropyScore = clamp(H / Math.log(Math.min(6, Math.max(2, scopeUniqueGames))), 0, 1);
+      }
+      const stratWr = st.stratMediumPlays > 0 ? (st.stratMediumWins / st.stratMediumPlays) : (st.wins / Math.max(1, n));
+      const heavyLift = st.heavyWins > 0 ? 0.15 : 0;
+      const weightBonus = clamp(stratWr + heavyLift, 0, 1.05);
+      verRaw = clamp(22 + winDiversity * 42 + entropyScore * 18 + weightBonus * 20, 14, 103);
+      verDetail = `${gamesWonCnt} ${gamesWonCnt === 1 ? 'juego ganado' : 'juegos ganados'} · ${gamesPlayedCnt} jug.`;
+    }
+    const verScore = smoothPillar(verRaw, n);
+
+    // --- PILAR 3: SOLIDEZ (20%) ---
+    const solParts = [];
+    const solWeights = [];
+    let solDetailParts = [];
+
+    if (st.multiPlays > 0) {
+      const nonLastRate = st.nonLastCount / st.multiPlays;
+      solParts.push(25 + nonLastRate * 75);
+      solWeights.push(0.35);
+      solDetailParts.push(`${Math.round(nonLastRate * 100)}% no-últ.`);
+    }
+    if (st.clutchPlays > 0) {
+      const clutchRate = st.clutchWins / st.clutchPlays;
+      solParts.push(22 + clutchRate * 78);
+      solWeights.push(0.32);
+      solDetailParts.push(`${Math.round(clutchRate * 100)}% clutch`);
+    }
+    if (st.lossScoredCount > 0) {
+      const goodLossRate = st.lossAboveAvgCount / st.lossScoredCount;
+      solParts.push(32 + goodLossRate * 66);
+      solWeights.push(0.25);
+    }
+    if (st.zScoreSamples.length >= 2) {
+      const zMean = st.zScoreSamples.reduce((s, v) => s + v, 0) / st.zScoreSamples.length;
+      const zVar = st.zScoreSamples.reduce((s, v) => s + Math.pow(v - zMean, 2), 0) / st.zScoreSamples.length;
+      const zStd = Math.sqrt(zVar);
+      // Estabilidad + suelo medio positivo
+      const consScore = clamp(68 + zMean * 18 - zStd * 14, 18, 98);
+      solParts.push(consScore);
+      solWeights.push(0.30);
+    }
+    // Estabilidad de rachas negativas (funciona siempre, incluso en 1v1 winner_only)
+    const collapsePenalty = Math.max(0, st.maxLossStreak - 1) * 11;
+    const avgBeat = st.beatRates.reduce((s, v) => s + v, 0) / Math.max(1, st.beatRates.length);
+    const floorBase = clamp(32 + avgBeat * 68 - collapsePenalty, 15, 100);
+    solParts.push(floorBase);
+    solWeights.push(0.35);
+
+    const wSum = solWeights.reduce((a, b) => a + b, 0) || 1;
+    const solRaw = solParts.reduce((acc, v, i) => acc + v * solWeights[i], 0) / wSum;
+    const solScore = smoothPillar(solRaw, n);
+    const solDetail = solDetailParts.length > 0
+      ? solDetailParts.slice(0, 2).join(' · ')
+      : (st.maxLossStreak <= 1 ? 'Sin rachas negativas' : `Máx. ${st.maxLossStreak} derrotas seg.`);
+
+    // --- PILAR 4: MOMENTO (20%) ---
+    const recent10 = st.timelineOutcomes.slice(-10);
+    let momNum = 0;
+    let momDen = 0;
+    const LAMBDA = 0.85;
+    for (let idx = 0; idx < recent10.length; idx++) {
+      const age = recent10.length - 1 - idx;
+      const w = Math.pow(LAMBDA, age);
+      momNum += recent10[idx].beat * w;
+      momDen += w;
+    }
+    const recentForm = momDen > 0 ? (momNum / momDen) : 0.5;
+    const resilience = st.postLossPlays > 0 ? (st.postLossScoreSum / st.postLossPlays) : (st.wins > 0 ? 0.72 : 0.50);
+    const momRaw = clamp(12 + recentForm * 74 + resilience * 18, 10, 104);
+    const momScore = smoothPillar(momRaw, n);
+    const last5 = recent10.slice(-5);
+    const last5Wins = last5.filter((x) => x.won).length;
+    const momDetail = st.postLossPlays > 0
+      ? `${last5Wins}/${last5.length} últ. · ${Math.round(resilience * 100)}% rebote`
+      : `${last5Wins}/${last5.length} últimas`;
+
+    // --- ÍNDICE COMPUESTO + SUAVIZADO BAYESIANO ---
+    const rawIndex = 0.35 * domMeanRaw + 0.25 * verRaw + 0.20 * solRaw + 0.20 * momRaw;
+    const finalIndex = Math.round(clamp((n / (n + kBayes)) * rawIndex + (kBayes / (n + kBayes)) * 50, 0, 100));
+
+    const pillars = {
+      dom: { code: 'DOM', label: 'Dominio',   weight: '35%', score: domScore, grade: getMasteryGradeForScore(domScore), detail: domDetail },
+      ver: { code: verCode, label: verLabel,  weight: '25%', score: verScore, grade: getMasteryGradeForScore(verScore), detail: verDetail },
+      sol: { code: 'SOL', label: 'Solidez',   weight: '20%', score: solScore, grade: getMasteryGradeForScore(solScore), detail: solDetail },
+      mom: { code: 'MOM', label: 'Momento',   weight: '20%', score: momScore, grade: getMasteryGradeForScore(momScore), detail: momDetail },
+    };
+    const minPillarScore = Math.min(domScore, verScore, solScore, momScore);
+
+    // --- EVALUACIÓN DE CANDADOS DE ASCENSO (GATEKEEPERS) ---
+    const reqAPlays  = (isSeasonal || isSingleGame) ? 3 : 5;
+    const reqApPlays = (isSeasonal || isSingleGame) ? 4 : 6;
+    const reqSPlays  = (isSeasonal || isSingleGame) ? 5 : 8;
+    const reqSsPlays = (isSeasonal || isSingleGame) ? 7 : 12;
+    const reqApGames = isSingleGame ? 1 : Math.min(2, Math.max(1, scopeUniqueGames));
+    const reqSGames  = isSingleGame ? 1 : Math.min(3, Math.max(1, scopeUniqueGames));
+
+    const getLocksForGrade = (gId) => {
+      const locks = [];
+      if (gId === 'A') {
+        locks.push({ ok: n >= reqAPlays, label: `Mín. ${reqAPlays} partidas (${n}/${reqAPlays})`, short: `${n}/${reqAPlays}p` });
+      } else if (gId === 'A+') {
+        locks.push({ ok: n >= reqApPlays, label: `Mín. ${reqApPlays} partidas (${n}/${reqApPlays})`, short: `${n}/${reqApPlays}p` });
+        if (isSingleGame || scopeUniqueGames <= 1) {
+          locks.push({ ok: domScore >= 54, label: `Dominio ≥ B+ (${pillars.dom.grade.id})`, short: `DOM ≥ B+` });
+        } else {
+          locks.push({ ok: gamesWonCnt >= reqApGames, label: `${reqApGames}+ juegos ganados (${gamesWonCnt}/${reqApGames})`, short: `${gamesWonCnt}/${reqApGames} juegos` });
+        }
+      } else if (gId === 'S') {
+        locks.push({ ok: n >= reqSPlays, label: `Mín. ${reqSPlays} partidas (${n}/${reqSPlays})`, short: `${n}/${reqSPlays}p` });
+        if (!isSingleGame && scopeUniqueGames >= 2) {
+          locks.push({ ok: gamesWonCnt >= reqSGames, label: `${reqSGames}+ juegos ganados (${gamesWonCnt}/${reqSGames})`, short: `${gamesWonCnt}/${reqSGames} juegos` });
+        }
+        locks.push({ ok: minPillarScore >= 42, label: `Ningún pilar < B (mín. ${getMasteryGradeForScore(minPillarScore).id})`, short: `Pilares ≥ B` });
+      } else if (gId === 'SS') {
+        locks.push({ ok: n >= reqSsPlays, label: `Mín. ${reqSsPlays} partidas (${n}/${reqSsPlays})`, short: `${n}/${reqSsPlays}p` });
+        locks.push({ ok: minPillarScore >= 64, label: `Ningún pilar < A (mín. ${getMasteryGradeForScore(minPillarScore).id})`, short: `Pilares ≥ A` });
+        if (!isSingleGame && st.stratMediumPlays > 0) {
+          const stratRate = Math.round((st.stratMediumWins / st.stratMediumPlays) * 100);
+          locks.push({ ok: stratRate >= 50, label: `Balance ≥50% Estrategia/Medio (${stratRate}%)`, short: `Est/Med ${stratRate}%` });
+        }
+        locks.push({ ok: momScore >= 54, label: `Momento en positivo ≥ B+ (${pillars.mom.grade.id})`, short: `MOM ≥ B+` });
+      }
+      return locks;
+    };
+
+    // Determina el rango más alto que cumple PUNTOS + TODOS SUS CANDADOS
+    const scoreGrade = getMasteryGradeForScore(finalIndex);
+    let unlockedGrade = MASTERY_GRADES[0];
+    let blockedBy = null;
+    for (let i = 0; i < MASTERY_GRADES.length; i++) {
+      const gMeta = MASTERY_GRADES[i];
+      if (finalIndex < gMeta.min) break;
+      const gLocks = getLocksForGrade(gMeta.id);
+      const failed = gLocks.filter((l) => !l.ok);
+      if (failed.length === 0) {
+        unlockedGrade = gMeta;
+      } else {
+        blockedBy = { targetGrade: gMeta, failedLocks: failed, allLocks: gLocks };
+        break;
+      }
+    }
+
+    const nextGrade = MASTERY_GRADES[unlockedGrade.order + 1] || null;
+    const nextLocks = nextGrade ? getLocksForGrade(nextGrade.id) : [];
+    const ptsToNext = nextGrade ? Math.max(0, nextGrade.min - finalIndex) : 0;
+
+    let progressPct = 100;
+    if (nextGrade) {
+      if (blockedBy && blockedBy.targetGrade.id === nextGrade.id) {
+        progressPct = 100;
+      } else {
+        const span = Math.max(1, nextGrade.min - unlockedGrade.min);
+        progressPct = Math.max(4, Math.min(99, Math.round(((finalIndex - unlockedGrade.min) / span) * 100)));
+      }
+    }
+
+    let diagnosis = '';
+    if (!nextGrade) {
+      diagnosis = 'Élite máxima desbloqueada · dominio total en mesa';
+    } else if (blockedBy) {
+      diagnosis = `Candado ${blockedBy.targetGrade.id}: ${blockedBy.failedLocks[0].label}`;
+    } else if (ptsToNext > 0) {
+      const missingLock = nextLocks.find((l) => !l.ok);
+      diagnosis = missingLock
+        ? `A ${ptsToNext} ${ptsToNext === 1 ? 'pt' : 'pts'} de ${nextGrade.id} · falta ${missingLock.short}`
+        : `A ${ptsToNext} ${ptsToNext === 1 ? 'pt' : 'pts'} de alcanzar ${nextGrade.id}`;
+    } else {
+      diagnosis = `En puerta de ${nextGrade.id}`;
+    }
+
+    return {
+      key: st.key,
+      name: st.name,
+      plays: n,
+      wins: Math.round(st.wins),
+      winRate: winRatePct,
+      provisional: n < provisionalThreshold,
+      index: finalIndex,
+      rawIndex: Math.round(rawIndex),
+      grade: unlockedGrade,
+      scoreGrade,
+      isLocked: Boolean(blockedBy),
+      blockedBy,
+      nextGrade,
+      nextLocks,
+      ptsToNext,
+      progressPct,
+      diagnosis,
+      pillars,
+      pillarList: [pillars.dom, pillars.ver, pillars.sol, pillars.mom],
+      gamesWonCnt,
+      gamesPlayedCnt,
+    };
+  });
+
+  players.sort((a, b) =>
+    (b.grade.order - a.grade.order)
+    || (b.index - a.index)
+    || (b.plays - a.plays)
+    || a.name.localeCompare(b.name, 'es')
+  );
+
+  const byKey = {};
+  players.forEach((p, idx) => {
+    p.rank = idx + 1;
+    byKey[p.key] = p;
+  });
+
+  return {
+    players,
+    byKey,
+    matchCount: validMatches.length,
+    isSingleGame,
+    isSeasonal,
+    isVsDuel,
+    scopeUniqueGames,
+  };
+}
+
+function renderMasteryIndividualLicenseHtml(pm, { surface = 'dark', uidSeed = 'lic', subtitle = '', showHeaderBadge = true } = {}) {
+  if (!pm) return '';
+  const g = pm.grade;
+  const isDarkSurface = surface === 'dark';
+  const pCol = getPlayerColor(pm.name);
+  const pLit = getPlayerColorOnDark(pm.name);
+
+  const nextSectionHtml = pm.nextGrade ? `
+    <div class="mt-3 pt-2.5 border-t ${isDarkSurface ? 'border-white/10' : 'border-black/[0.07] dark:border-white/10'} space-y-2 relative z-10">
+      <div class="flex items-center justify-between gap-2 text-[10.5px]">
+        <span class="font-bold ${isDarkSurface ? 'text-white/80' : 'text-ink dark:text-white/85'} truncate">
+          ${pm.isLocked
+            ? `🔒 Candado hacia ${esc(pm.nextGrade.id)} (${esc(pm.nextGrade.title)})`
+            : `Camino a ${esc(pm.nextGrade.id)} · ${esc(pm.nextGrade.title)}`}
+        </span>
+        <span class="font-mono-num font-extrabold shrink-0" style="color:${pm.nextGrade.color};">
+          ${pm.ptsToNext > 0 ? `${pm.index}/${pm.nextGrade.min}` : `${pm.index} pts ✓`}
+        </span>
       </div>
+      <div class="mastery-prog-track ${isDarkSurface ? 'is-dark' : ''}">
+        <div class="mastery-prog-fill" style="width:${pm.progressPct}%; background:${g.rail};"></div>
+      </div>
+      ${pm.nextLocks.length > 0 ? `
+        <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+          ${pm.nextLocks.map((lk) => `
+            <span class="mastery-lock-pill ${lk.ok ? 'is-ok' : 'is-pending'} ${isDarkSurface ? 'is-on-dark' : ''}">
+              <span>${lk.ok ? '✓' : '○'}</span>
+              <span>${esc(lk.label)}</span>
+            </span>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+  ` : `
+    <div class="mt-3 pt-2.5 border-t ${isDarkSurface ? 'border-white/10' : 'border-black/[0.07] dark:border-white/10'} flex items-center justify-between gap-2 text-[11px] relative z-10">
+      <span class="font-extrabold ${isDarkSurface ? 'text-amber-200' : 'text-amber-700 dark:text-amber-300'}">✦ Maestría Suprema Desbloqueada</span>
+      <span class="font-mono-num font-bold ${isDarkSurface ? 'text-white/65' : 'text-inkMuted dark:text-white/55'}">${pm.index}/100</span>
     </div>
   `;
 
-  openModal({
-    title: 'Cómo funciona el Ranking',
-    subtitle: 'Sistema justo por partida · recalculado en vivo',
-    bodyHtml,
-    actions: [{ label: 'Entendido', className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white' }],
-  });
+  return `
+    <div class="mastery-license-box ${g.cls} ${isDarkSurface ? 'is-dark-surface' : 'is-card-surface'}"
+      style="--mg-col:${g.color}; --mg-aura:${g.aura}; --mg-rail:${g.rail}; --pl-col:${isDarkSurface ? pLit : pCol};">
+      <div class="mastery-top-rail" style="background:${g.rail};" aria-hidden="true"></div>
+
+      <div class="flex items-center justify-between gap-3 relative z-10">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="mastery-crest-stage ${g.cls}">
+            ${renderMasteryCrestSvg(g.id, `${uidSeed}_${pm.key}`, 'w-16 h-16')}
+          </div>
+          <div class="min-w-0">
+            ${showHeaderBadge ? `
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.12em]" style="color:${isDarkSurface ? g.colorLight : g.colorDark};">
+                  Rango ${esc(g.id)} · ${esc(g.title)}
+                </span>
+                ${pm.provisional ? `<span class="px-1.5 py-0.5 rounded bg-black/25 text-[9px] font-bold ${isDarkSurface ? 'text-white/75' : 'text-inkMuted dark:text-white/70'}">Provisional</span>` : ''}
+              </div>
+            ` : ''}
+            <div class="flex items-center gap-2 mt-1 min-w-0">
+              ${renderPlayerAvatarHtml(pm.name, 'w-6 h-6 text-[9.5px] ring-1 ring-white/25')}
+              <span class="font-display text-base font-extrabold ${isDarkSurface ? 'text-white' : 'text-ink dark:text-white'} truncate">${esc(pm.name)}</span>
+              ${pm.rank ? `<span class="font-mono-num text-[10px] font-bold ${isDarkSurface ? 'text-white/55' : 'text-inkMuted dark:text-white/50'} shrink-0">#${pm.rank}</span>` : ''}
+            </div>
+            <div class="text-[11px] ${isDarkSurface ? 'text-white/65' : 'text-inkMuted dark:text-white/55'} mt-0.5 truncate tabular-nums">
+              ${subtitle ? esc(subtitle) : `${pm.wins}V/${pm.plays}P · ${pm.winRate}% éxito`}
+            </div>
+          </div>
+        </div>
+
+        <div class="mastery-index-plaque ${isDarkSurface ? 'is-dark' : ''}" style="--mg-col:${g.color};">
+          <div class="font-display text-2xl font-extrabold tabular-nums leading-none" style="color:${isDarkSurface ? g.colorLight : g.colorDark};">${pm.index}</div>
+          <div class="font-mono-num text-[9px] font-bold uppercase tracking-wider ${isDarkSurface ? 'text-white/55' : 'text-inkMuted dark:text-white/50'} mt-1">/ 100</div>
+        </div>
+      </div>
+
+      <!-- 4 Pilares de Maestría (2x2) -->
+      <div class="mt-3.5 grid grid-cols-2 gap-2 relative z-10">
+        ${pm.pillarList.map((pil) => `
+          <div class="mastery-pillar-tile ${isDarkSurface ? 'is-dark' : ''}" style="--pil-col:${pil.grade.color};">
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-wider ${isDarkSurface ? 'text-white/75' : 'text-ink dark:text-white/80'}">${esc(pil.code)}</span>
+                <span class="text-[10px] font-semibold ${isDarkSurface ? 'text-white/45' : 'text-inkMuted dark:text-white/45'} truncate">${esc(pil.label)}</span>
+              </div>
+              ${renderMasteryLetterPillHtml(pil.grade.id)}
+            </div>
+            <div class="mt-1.5 flex items-center gap-2">
+              <div class="mastery-pillar-track flex-1 ${isDarkSurface ? 'is-dark' : ''}">
+                <div class="h-full rounded-full" style="width:${Math.max(6, pil.score)}%; background:${pil.grade.rail};"></div>
+              </div>
+              <span class="font-mono-num text-[10.5px] font-extrabold tabular-nums ${isDarkSurface ? 'text-white/90' : 'text-ink dark:text-white/90'} shrink-0">${pil.score}</span>
+            </div>
+            <div class="mt-1 text-[10px] ${isDarkSurface ? 'text-white/55' : 'text-inkMuted dark:text-white/55'} truncate tabular-nums">${esc(pil.detail)}</div>
+          </div>
+        `).join('')}
+      </div>
+
+      ${nextSectionHtml}
+    </div>
+  `;
+}
+
+function openRatingInfoModal(initialTab = 'elo') {
+  let activeTab = initialTab === 'mastery' ? 'mastery' : 'elo';
+
+  const renderInfoBody = () => {
+    const tabsHtml = `
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/[0.05] dark:bg-white/[0.06] mb-3.5">
+        <button type="button" data-ri-tab="elo"
+          class="btn-tap py-2 px-2.5 rounded-lg text-xs font-extrabold transition-all ${activeTab === 'elo' ? 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white shadow-xs' : 'text-inkMuted dark:text-white/60'}">
+          Nota Elo (0–10)
+        </button>
+        <button type="button" data-ri-tab="mastery"
+          class="btn-tap py-2 px-2.5 rounded-lg text-xs font-extrabold transition-all ${activeTab === 'mastery' ? 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white shadow-xs' : 'text-inkMuted dark:text-white/60'}">
+          Maestría (C – SS)
+        </button>
+      </div>
+    `;
+
+    if (activeTab === 'mastery') {
+      const bodyHtml = `
+        <div class="space-y-3 text-xs text-ink dark:text-white/85 leading-relaxed">
+          ${tabsHtml}
+          <div class="p-3.5 rounded-2xl bg-[#0C100F] text-white border border-white/10 space-y-2.5">
+            <div class="font-display text-sm font-extrabold text-white">Índice de Maestría Integral (0 – 100)</div>
+            <p class="text-[11px] text-white/70 leading-relaxed">
+              Complementa al Elo midiendo <strong class="text-white">cómo dominas la mesa</strong> en 4 pilares independientes. Se suaviza con un factor bayesiano para evitar rangos inflados con pocas partidas y exige <strong class="text-amber-300">candados de ascenso</strong> en la élite.
+            </p>
+            <div class="grid grid-cols-7 gap-1 pt-1">
+              ${MASTERY_GRADES.map((mg) => `
+                <div class="flex flex-col items-center gap-1 p-1 rounded-xl bg-white/[0.04] border border-white/[0.08]">
+                  ${renderMasteryCrestSvg(mg.id, `info_${mg.id}`, 'w-9 h-9')}
+                  <span class="font-mono-num text-[8.5px] font-bold text-white/65">${mg.min}+</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
+              <div class="font-extrabold text-ink dark:text-white">DOM · Dominio (35 %)</div>
+              <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5">Victorias ponderadas por tamaño de mesa (ganar en mesas de 3–5 suma extra sobre el azar) más margen normalizado frente a la media del juego.</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
+              <div class="font-extrabold text-ink dark:text-white">VER · Versatilidad / EFI · Eficiencia (25 %)</div>
+              <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5">En global mide diversidad de juegos ganados y rendimiento en Estrategia/Medio. Al filtrar <strong>1 solo juego</strong> muta a <strong>Eficiencia</strong> (cercanía al récord o variedad de victorias).</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
+              <div class="font-extrabold text-ink dark:text-white">SOL · Solidez (20 %)</div>
+              <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5">Evalúa tu suelo competitivo: evitar últimos puestos en mesas 3+, victorias <em>clutch</em> (diferencia ≤ 12 %), consistencia y puntuar sobre la media incluso en derrotas.</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
+              <div class="font-extrabold text-ink dark:text-white">MOM · Momento (20 %)</div>
+              <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5">Forma viva sobre tus últimas 10 partidas con decaimiento exponencial (λ = 0.85) más resiliencia tras una derrota.</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-amber-50/75 dark:bg-amber-500/10 border border-amber-400/35">
+              <div class="font-extrabold text-amber-950 dark:text-amber-200">Candados de Ascenso (A · A+ · S · SS)</div>
+              <p class="text-[11px] text-amber-900/80 dark:text-amber-200/75 mt-0.5">
+                <strong>A</strong> exige mín. 5P · <strong>A+</strong> mín. 6P y 2+ juegos ganados · <strong>S</strong> mín. 8P, 3+ juegos ganados y ningún pilar &lt; B · <strong>SS</strong> mín. 12P, ningún pilar &lt; A, balance ≥ 50 % en Estrategia/Medio y Momento positivo. En Temporadas o 1 juego los mínimos se adaptan proporcionalmente.
+              </p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      openModal({
+        title: 'Cómo funciona el Ranking',
+        subtitle: 'Índice de Maestría (C – SS) · 4 pilares y candados',
+        bodyHtml,
+        actions: [{ label: 'Entendido', className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white' }],
+      });
+    } else {
+      const bodyHtml = `
+        <div class="space-y-3 text-xs text-ink dark:text-white/85 leading-relaxed">
+          ${tabsHtml}
+          <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-1.5">
+            <div class="font-display text-sm font-extrabold text-ink dark:text-white">Escala unificada: 0.0 a 10.0</div>
+            <p class="text-inkMuted dark:text-white/65">
+              Todos arrancan en <strong class="text-ink dark:text-white">5.0 (500 pts)</strong>. Cada <strong>100 puntos</strong> equivalen exactamente a <strong>1.0</strong> de nota, con límites estrictos en <strong>0.0</strong> y <strong>10.0</strong>.
+            </p>
+          </div>
+
+          <div class="space-y-2">
+            <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
+              <div class="font-extrabold text-ink dark:text-white">1. Nivel del rival (Elo)</div>
+              <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5">Ganar a quien va por encima da un salto mayor; perder contra el líder resta menos. Es suma cero y sin ayudas artificiales.</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
+              <div class="font-extrabold text-ink dark:text-white">2. Peso del juego (editable en Ludoteca)</div>
+              <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5"><strong>Ligero (×0.75)</strong> · <strong>Medio (×1.0)</strong> · <strong>Estrategia (×1.35)</strong>. Ganar un euro pesado premia más que un filler rápido.</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
+              <div class="font-extrabold text-ink dark:text-white">3. Margen de puntuación (×0.75 a ×1.25)</div>
+              <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5">Perder por 1 punto amortigua la caída; ganar holgado premia más (también al anotar coronas u objetivos numéricos). En 4 Sirenas o juegos sin puntos, el margen es neutro (×1.0).</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
+              <div class="font-extrabold text-ink dark:text-white">4. Mesas de 3+ jugadores y exclusiones</div>
+              <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5">Se evalúa contra cada rival de la mesa (quedar 2.º de 5 suma puntos). Solitario y cooperativos no alteran el ranking, la llama de racha es puramente visual, y hace falta un mínimo de 3 partidas para entrar en la clasificación principal.</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-amber-50/75 dark:bg-amber-500/10 border border-amber-400/35">
+              <div class="font-extrabold text-amber-950 dark:text-amber-200">5. Temporadas trimestrales y Soft Reset (50 %)</div>
+              <p class="text-[11px] text-amber-900/80 dark:text-amber-200/75 mt-0.5">El ranking <strong>Histórico</strong> nunca se reinicia. En las temporadas trimestrales (T1–T4), al abrir un nuevo trimestre cada jugador conserva el <strong>50 % de su distancia respecto a 5.0</strong> (ej. cerrar en <strong>6.2</strong> arranca en <strong>5.6</strong>; cerrar en <strong>4.4</strong> arranca en <strong>4.7</strong>), coronando un campeón cada trimestre en el <strong>Palmarés</strong>.</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      openModal({
+        title: 'Cómo funciona el Ranking',
+        subtitle: 'Sistema justo por partida · recalculado en vivo',
+        bodyHtml,
+        actions: [{ label: 'Entendido', className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white' }],
+      });
+    }
+
+    const mb = document.getElementById('modal-body');
+    if (mb) {
+      mb.onclick = (e) => {
+        const b = e.target.closest('[data-ri-tab]');
+        if (!b) return;
+        const next = b.dataset.riTab === 'mastery' ? 'mastery' : 'elo';
+        if (next === activeTab) return;
+        activeTab = next;
+        renderInfoBody();
+      };
+    }
+  };
+
+  renderInfoBody();
 }
 
 function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeasonId = 'all') {
@@ -886,6 +1870,23 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeas
 
   const gameScopeObj = filterGameId && filterGameId !== 'all' ? getGameById(filterGameId) : null;
   const playerSeasonRec = seasonsEng.palmares.byPlayerKey[st.key] || null;
+  const masteryPool = activeSeasonObj
+    ? sourceMatches.filter((m) => getSeasonIdFromISO(m.date, m.createdAtMs) === activeSeasonObj.id)
+    : sourceMatches;
+  const masteryDataForModal = computeMasterySystem(masteryPool, {
+    gameId: filterGameId || 'all',
+    isSeasonal: Boolean(activeSeasonObj),
+  });
+  const playerMastery = masteryDataForModal.byKey[st.key] || null;
+  const masteryLicenseModalHtml = playerMastery
+    ? renderMasteryIndividualLicenseHtml(playerMastery, {
+        surface: 'modal',
+        uidSeed: `rad_${st.key}`,
+        subtitle: activeSeasonObj
+          ? `Licencia ${activeSeasonObj.label}${gameScopeObj ? ` · ${getCompactGameName(gameScopeObj)}` : ''}`
+          : (gameScopeObj ? `Maestría en ${getCompactGameName(gameScopeObj)}` : 'Licencia de Maestría · 4 pilares'),
+      })
+    : '';
   const tierInfo = getRatingTierInfo(st.points);
   const pctBar = Math.max(2, Math.min(100, Math.round(st.points / 10)));
   const peakPctBar = Math.max(2, Math.min(100, Math.round(st.peakPoints / 10)));
@@ -1151,6 +2152,9 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeas
             </div>
           </div>
         ` : '')}
+
+        <!-- Licencia de Maestría (C–SS) -->
+        ${masteryLicenseModalHtml}
 
         <!-- 3 hitos del jugador -->
         <div class="grid grid-cols-3 gap-2">
