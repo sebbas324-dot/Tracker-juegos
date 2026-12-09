@@ -12370,3 +12370,247 @@ html.dark .ng-icon-btn {
   border-radius: 999px;
   background: #94A3B8;
 }
+/* =========================================================================
+   LUDOTECA 1.0 — CALCULADORAS PREMIUM (FIX DOCK, CABECERA CON ICONO, SKULL KING Y BARRAS FINALES)
+   ========================================================================= */
+
+/* 1. Fix definitivo del solapamiento en el dock superior de TODAS las calculadoras */
+#modal-card.is-calc-mode .calc-dock-fixed {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.62rem !important;
+  padding: 0.65rem 1rem 0.78rem !important;
+}
+#modal-card.is-calc-mode::before {
+  height: 3.5px;
+  background: linear-gradient(90deg, var(--calc-accent, #227554) 0%, var(--calc-accent-2, #10B981) 100%);
+}
+
+/* 2. Emblema del icono del juego en la cabecera del modal (solo visible en calculadoras) */
+#modal-card:not(.is-calc-mode) #modal-calc-badge {
+  display: none !important;
+}
+.calc-hdr-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-right: 0.55rem;
+}
+
+/* 3. Skull King — Cápsula unificada de ronda, barra de progreso 1-10 y controles Opción 1 */
+.sk-round-capsule {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 2px;
+  border-radius: 10px;
+  background-color: #EEF1F6;
+  border: 1px solid rgba(15, 23, 28, 0.08);
+  min-width: 0;
+}
+html.dark .sk-round-capsule {
+  background-color: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.11);
+}
+.sk-cap-arrow {
+  width: 28px;
+  height: 26px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #334155;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.sk-cap-arrow:hover:not(:disabled) {
+  background-color: #FFFFFF;
+  color: #0F172A;
+}
+html.dark .sk-cap-arrow {
+  color: rgba(255, 255, 255, 0.78);
+}
+html.dark .sk-cap-arrow:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+}
+.sk-cap-mid {
+  height: 26px;
+  padding: 0 0.52rem;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background-color: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(15, 23, 28, 0.08);
+  white-space: nowrap;
+}
+html.dark .sk-cap-mid {
+  background-color: #1B2423;
+  box-shadow: none;
+}
+
+.sk-round-rail {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background-color: rgba(15, 23, 28, 0.07);
+  overflow: hidden;
+}
+html.dark .sk-round-rail {
+  background-color: rgba(255, 255, 255, 0.09);
+}
+.sk-round-rail > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #334155 0%, #D97706 100%);
+  transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Botón rápido 0 en Apuestas */
+.sk-zero-btn {
+  height: 34px;
+  min-width: 36px;
+  padding: 0 0.5rem;
+  border-radius: 10px;
+  background-color: #F1F4F8;
+  border: 1px solid rgba(15, 23, 28, 0.09);
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+html.dark .sk-zero-btn {
+  background-color: #182120;
+  border-color: rgba(255, 255, 255, 0.11);
+  color: rgba(255, 255, 255, 0.72);
+}
+.sk-zero-btn.is-active {
+  background: linear-gradient(135deg, #334155 0%, #1E293B 100%);
+  border-color: #D97706;
+  color: #FDE68A;
+  box-shadow: 0 2px 8px -3px rgba(15, 23, 42, 0.45);
+}
+
+/* Botón 1-toque ✓ Igualar apuesta en Bazas */
+.sk-hit-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.34);
+  color: #047857;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.sk-hit-btn:hover {
+  background-color: #10B981;
+  border-color: #10B981;
+  color: #FFFFFF;
+}
+html.dark .sk-hit-btn {
+  background-color: rgba(52, 211, 153, 0.15);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #6EE7B7;
+}
+
+/* Estado semántico suave de las tarjetas de Skull King en Bazas */
+.wiz-card.is-sk-hit {
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.065) 0%, #FFFFFF 45%);
+}
+html.dark .wiz-card.is-sk-hit {
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.12) 0%, #121817 48%);
+}
+.wiz-card.is-sk-miss {
+  background: linear-gradient(90deg, rgba(225, 29, 72, 0.055) 0%, #FFFFFF 45%);
+}
+html.dark .wiz-card.is-sk-miss {
+  background: linear-gradient(90deg, rgba(244, 63, 94, 0.11) 0%, #121817 48%);
+}
+
+/* Icono temático dentro del cajón + Bonus */
+.sk-bonus-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.08);
+}
+html.dark .sk-bonus-ico {
+  background-color: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+/* Refinamiento de chips R1-R10 en Skull King */
+.sk-rchip.is-current {
+  background-color: #334155 !important;
+  border-color: #D97706 !important;
+  color: #FDE68A !important;
+}
+
+/* 4. Barra segmentada por categoría y leyenda en pestaña Final (Marte / Wyrmspan / Skull King) */
+.wiz-seg-breakdown-track {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background-color: rgba(15, 23, 28, 0.07);
+  overflow: hidden;
+}
+html.dark .wiz-seg-breakdown-track {
+  background-color: rgba(255, 255, 255, 0.09);
+}
+.wiz-seg-breakdown-part {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.wiz-board-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.9rem;
+  border-top: 1px solid rgba(15, 23, 28, 0.06);
+  background-color: #F8FAFC;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #64748B;
+}
+html.dark .wiz-board-legend {
+  background-color: #161E1D;
+  border-top-color: rgba(255, 255, 255, 0.075);
+  color: rgba(255, 255, 255, 0.58);
+}
+.wiz-board-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.wiz-board-legend i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+}
+
+/* 5. Ajuste visual limpio para las 6 calculadoras clásicas dentro del dock */
+#modal-card.is-calc-mode .calc-dock-fixed .calc-p-card {
+  box-shadow: 0 1px 3px rgba(15, 23, 28, 0.06) !important;
+}
