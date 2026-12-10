@@ -1550,9 +1550,51 @@ function buildPostMatchRecapData(record, { game, prevMatchCountBeforeSave, prevR
   };
 }
 
+function animatePostMatchRecapNumbers() {
+  const bodyEl = document.getElementById('modal-body');
+  if (!bodyEl) return;
+
+  // 1) Contador fluido de notas Elo (antes -> después en 440ms)
+  const eloNodes = Array.from(bodyEl.querySelectorAll('[data-recap-elo-anim]'));
+  const idxNodes = Array.from(bodyEl.querySelectorAll('[data-recap-idx-anim]'));
+  if (eloNodes.length === 0 && idxNodes.length === 0) return;
+
+  const startTs = performance.now();
+  const dur = 480;
+
+  const step = (now) => {
+    const t = Math.min(1, (now - startTs) / dur);
+    const eased = 1 - Math.pow(1 - t, 3);
+
+    eloNodes.forEach((node) => {
+      const fromPts = Number(node.dataset.fromPts);
+      const toPts = Number(node.dataset.toPts);
+      if (isNaN(fromPts) || isNaN(toPts)) return;
+      const curPts = fromPts + (toPts - fromPts) * eased;
+      node.textContent = formatRatingNote(curPts);
+    });
+
+    idxNodes.forEach((node) => {
+      const fromI = Number(node.dataset.fromIdx);
+      const toI = Number(node.dataset.toIdx);
+      if (isNaN(fromI) || isNaN(toI)) return;
+      const curI = Math.round(fromI + (toI - fromI) * eased);
+      node.textContent = String(curI);
+    });
+
+    if (t < 1) {
+      requestAnimationFrame(step);
+    } else {
+      bodyEl.querySelectorAll('.recap-delta-pop').forEach((el) => el.classList.add('is-revealed'));
+    }
+  };
+  requestAnimationFrame(step);
+}
+
 function openPostMatchRecapModal(record, recap) {
   const g = recap.game || getGameById(record.gameId);
   const isCoop = record.scoringType === 'coop';
+  const hasPromos = Array.isArray(recap.masteryPromotions) && recap.masteryPromotions.length > 0;
 
   const milestoneIconHtml = (kind, tone) => {
     const toneStyle = {
@@ -1566,7 +1608,7 @@ function openPostMatchRecapModal(record, recap) {
       crown: gameIconSvg('crown', 'w-4 h-4'),
       flame: flameIconSvg('w-4 h-4'),
       up: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>`,
-      star: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+      star: `<span class="star-glyph text-[15px] leading-none">★</span>`,
       medal: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>`,
       rank: `<span class="font-display text-[11px] font-extrabold">NV</span>`,
     };
@@ -1576,35 +1618,35 @@ function openPostMatchRecapModal(record, recap) {
   const eloSectionHtml = recap.hasElo ? `
     <div class="space-y-2">
       <div class="flex items-center justify-between px-0.5">
-        <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Impacto en el Ranking</span>
-        <span class="text-[10.5px] font-semibold text-inkMuted dark:text-white/45">Escala 0.0 – 10.0</span>
+        <span class="font-mono-num text-[10px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Impacto en el Ranking</span>
+        <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">Escala 0.0 – 10.0</span>
       </div>
       <div class="space-y-1.5">
-        ${recap.eloRows.map((row) => {
+        ${recap.eloRows.map((row, idx) => {
           const r = row.rInfo;
           const dCls = r ? (r.delta > 0 ? 'is-pos' : r.delta < 0 ? 'is-neg' : 'is-flat') : 'is-flat';
           const dTxt = r ? formatRatingDelta(r.delta, r.hitCap) : '—';
           const rankBadge = r ? renderRankChangeBadgeHtml(r.rankBefore, r.rankAfter) : '';
           return `
-            <div class="recap-elo-row ${row.winner ? 'is-winner' : ''}">
+            <div class="recap-elo-row recap-stagger-in ${row.winner ? 'is-winner' : ''}" style="animation-delay:${70 + idx * 55}ms;">
               <div class="flex items-center gap-2.5 min-w-0">
                 ${renderPlayerAvatarHtml(row.name, 'w-8 h-8 text-[10.5px]')}
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 min-w-0">
-                    ${row.winner ? `<svg class="w-3.5 h-3.5 text-goldBrand shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17 5 7l5 4 2-6 2 6 5-4 2 10H3Z"/></svg>` : ''}
+                    ${row.winner ? `<span class="text-goldBrand shrink-0">${gameIconSvg('crown', 'w-3.5 h-3.5')}</span>` : ''}
                     <span class="text-xs sm:text-sm font-extrabold text-ink dark:text-white truncate">${esc(row.name)}</span>
-                    ${row.score !== null && row.score !== undefined ? `<span class="text-[11px] font-extrabold text-emeraldBrand dark:text-emerald-400 tabular-nums shrink-0">${row.score} pts</span>` : ''}
+                    ${row.score !== null && row.score !== undefined ? `<span class="font-mono-num text-[11px] font-extrabold text-emeraldBrand dark:text-emerald-400 tabular-nums shrink-0">${row.score} pts</span>` : ''}
                   </div>
                   ${r ? `
-                    <div class="text-[10.5px] font-semibold text-inkMuted dark:text-white/55 tabular-nums mt-0.5">
-                      ${formatRatingNote(r.before)} → <strong class="text-ink dark:text-white">${formatRatingNote(r.after)}</strong>
+                    <div class="font-mono-num text-[10.5px] font-semibold text-inkMuted dark:text-white/55 tabular-nums mt-0.5">
+                      ${formatRatingNote(r.before)} → <strong class="text-ink dark:text-white" data-recap-elo-anim="1" data-from-pts="${r.before}" data-to-pts="${r.after}">${formatRatingNote(r.before)}</strong>
                       ${r.rankAfter ? ` · #${r.rankAfter}` : ''}
                     </div>
                   ` : ''}
                 </div>
               </div>
               <div class="flex flex-col items-end shrink-0">
-                <span class="rating-delta-chip is-lg ${dCls}">${esc(dTxt)}</span>
+                <span class="rating-delta-chip is-lg recap-delta-pop ${dCls}">${esc(dTxt)}</span>
                 ${rankBadge}
               </div>
             </div>
@@ -1618,7 +1660,7 @@ function openPostMatchRecapModal(record, recap) {
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-canvas dark:bg-surfaceDarkAlt border border-black/[0.07] dark:border-white/10 text-ink dark:text-white">
           ${renderPlayerAvatarHtml(pl.name, 'w-5 h-5 text-[8.5px]')}
           <span>${esc(pl.name)}</span>
-          ${pl.score !== null && pl.score !== undefined ? `<strong class="text-emeraldBrand dark:text-emerald-400 tabular-nums">${pl.score}</strong>` : ''}
+          ${pl.score !== null && pl.score !== undefined ? `<strong class="font-mono-num text-emeraldBrand dark:text-emerald-400 tabular-nums">${pl.score}</strong>` : ''}
         </span>
       `).join('')}
     </div>
@@ -1626,12 +1668,12 @@ function openPostMatchRecapModal(record, recap) {
 
   const milestonesHtml = recap.milestones.length > 0 ? `
     <div class="space-y-2">
-      <div class="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">
+      <div class="px-0.5 font-mono-num text-[10px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">
         Hitos de esta partida
       </div>
       <div class="space-y-1.5">
-        ${recap.milestones.map((ms) => `
-          <div class="recap-milestone-row is-${ms.tone}">
+        ${recap.milestones.map((ms, idx) => `
+          <div class="recap-milestone-row recap-stagger-in is-${ms.tone}" style="animation-delay:${160 + idx * 65}ms;">
             ${milestoneIconHtml(ms.icon, ms.tone)}
             <div class="min-w-0 flex-1">
               <div class="text-xs font-extrabold text-ink dark:text-white leading-snug">${esc(ms.title)}</div>
@@ -1643,28 +1685,33 @@ function openPostMatchRecapModal(record, recap) {
     </div>
   ` : '';
 
-  const masteryPromosHtml = Array.isArray(recap.masteryPromotions) && recap.masteryPromotions.length > 0 ? `
-    <div class="space-y-2">
-      ${recap.masteryPromotions.map((mp) => `
-        <div class="recap-mastery-promo ${mp.newGrade.cls}" style="--mg-col:${mp.newGrade.color}; --mg-aura:${mp.newGrade.aura};">
+  const masteryPromosHtml = hasPromos ? `
+    <div class="space-y-2.5">
+      ${recap.masteryPromotions.map((mp, idx) => `
+        <div class="recap-mastery-promo is-cinematic ${mp.newGrade.cls}"
+          style="--mg-col:${mp.newGrade.color}; --mg-aura:${mp.newGrade.aura}; animation-delay:${idx * 90}ms;">
           <div class="mastery-top-rail" style="background:${mp.newGrade.rail};" aria-hidden="true"></div>
+          <div class="recap-promo-sheen" aria-hidden="true"></div>
           <div class="flex items-center justify-between gap-2.5 relative z-10">
             <div class="min-w-0">
-              <div class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.14em]" style="color:${mp.newGrade.colorLight};">
-                ✦ Ascenso de Maestría
+              <div class="inline-flex items-center gap-1.5 font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.14em]" style="color:${mp.newGrade.colorLight};">
+                <span class="star-glyph text-[10.5px]">★</span>
+                <span>Ascenso de Maestría</span>
               </div>
               <div class="font-display text-sm sm:text-base font-extrabold text-white truncate mt-0.5">
                 ${esc(mp.name)} sube a Rango ${esc(mp.newGrade.id)}
               </div>
-              <div class="text-[11px] font-semibold text-white/75 truncate mt-0.5">
-                Nuevo título: <strong style="color:${mp.newGrade.colorLight};">${esc(mp.evolvedTitle)}</strong> · ${mp.newIndex}/100
+              <div class="text-[11px] font-semibold text-white/78 truncate mt-0.5 tabular-nums">
+                <strong style="color:${mp.newGrade.colorLight};">${esc(mp.evolvedTitle)}</strong> · <span class="font-mono-num" data-recap-idx-anim="1" data-from-idx="${mp.prevIndex}" data-to-idx="${mp.newIndex}">${mp.prevIndex}</span><span class="opacity-65">/100</span>
               </div>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
-              ${renderMasteryCrestSvg(mp.prevGradeId, `rpPrev_${mp.key}`, 'w-9 h-9 opacity-75')}
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div class="recap-crest-old">
+                ${renderMasteryCrestSvg(mp.prevGradeId, `rpPrev_${mp.key}`, 'w-9 h-9 opacity-65')}
+              </div>
               <span class="text-white/55 font-extrabold text-xs">→</span>
-              <div class="mastery-crest-stage ${mp.newGrade.cls}">
-                ${renderMasteryCrestSvg(mp.newGrade.id, `rpNew_${mp.key}`, 'w-12 h-12')}
+              <div class="mastery-crest-stage recap-crest-pop ${mp.newGrade.cls}">
+                ${renderMasteryCrestSvg(mp.newGrade.id, `rpNew_${mp.key}`, 'w-14 h-14')}
               </div>
             </div>
           </div>
@@ -1676,7 +1723,7 @@ function openPostMatchRecapModal(record, recap) {
   const bodyHtml = `
     <div class="space-y-4">
       <!-- Portada con color del juego + ganador -->
-      <div class="recap-hero cover-sheen" style="background: linear-gradient(132deg, ${g.color}, ${g.color2 || g.color});">
+      <div class="recap-hero recap-hero-enter cover-sheen" style="background: linear-gradient(132deg, ${g.color}, ${g.color2 || g.color});">
         <div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>
         <div class="flex items-center justify-between gap-2.5 relative z-10">
           <div class="flex items-center gap-3 min-w-0">
@@ -1688,8 +1735,8 @@ function openPostMatchRecapModal(record, recap) {
                 <div class="font-display text-base font-extrabold leading-tight truncate">${esc(record.gameName)}</div>
                 ${record.meta?.veladaName ? `<span class="px-2 py-0.5 rounded-full bg-black/28 border border-amber-300/35 text-[9.5px] font-extrabold text-amber-200 truncate max-w-[160px]">🌙 ${esc(record.meta.veladaName)}</span>` : ''}
               </div>
-              <div class="text-[11px] text-white/80 mt-0.5 truncate tabular-nums">
-                ${esc(formatDisplayDate(record.date, record.createdAtMs))}${record.duration ? ` · ${record.duration} min` : ''}${record.extraLabel ? ` · ${esc(record.extraLabel)}` : ''}
+              <div class="font-mono-num text-[10.5px] text-white/80 mt-0.5 truncate tabular-nums">
+                ${esc(formatDisplayDate(record.date, record.createdAtMs))}${record.duration ? ` · ${record.duration}m` : ''}${record.extraLabel ? ` · ${esc(record.extraLabel)}` : ''}
               </div>
             </div>
           </div>
@@ -1697,7 +1744,7 @@ function openPostMatchRecapModal(record, recap) {
 
         <div class="recap-winner-box relative z-10">
           <div class="min-w-0">
-            <div class="text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-amber-300">
+            <div class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-amber-300">
               ${isCoop ? 'Resultado del equipo' : 'Campeón en mesa'}
             </div>
             <div class="font-display text-base sm:text-lg font-extrabold text-white truncate mt-0.5">
@@ -1739,8 +1786,14 @@ function openPostMatchRecapModal(record, recap) {
     ],
   });
 
-  if (recap.hasMajorCelebration) {
-    setTimeout(() => launchCelebrationSparkles(), 120);
+  requestAnimationFrame(() => animatePostMatchRecapNumbers());
+
+  if (hasPromos) {
+    try { if (navigator.vibrate) navigator.vibrate([14, 55, 24]); } catch (e) {}
+    setTimeout(() => launchCelebrationSparkles(), 140);
+  } else if (recap.hasMajorCelebration) {
+    try { if (navigator.vibrate) navigator.vibrate(14); } catch (e) {}
+    setTimeout(() => launchCelebrationSparkles(), 140);
   }
 }
 

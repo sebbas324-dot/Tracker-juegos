@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v1.3
-const CACHE_NAME = 'ludoteca-static-v1-3';
+  return `// Ludoteca — Service Worker Offline v1.4
+const CACHE_NAME = 'ludoteca-static-v1-4';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1228,6 +1228,17 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v1.4',
+    date: 'Dic 2026',
+    headline: 'Utilidades de Mesa 3D & Multitouch (Morphing, Dial Orbital, Dedos en Mesa y Dados 3D) + Cierre de Partida animado',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Ruleta con morphing continuo en ¿A qué jugar?', desc: 'Las tarjetas cobran profundidad al pasar bajo el puntero con kick mecánico y, al frenar, el propio contenedor se transforma en la tarjeta del juego elegido sin cortes.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Dial Orbital SVG + Modo «Dedos en mesa» (multitouch real)', desc: 'Ruleta circular con sectores en el color de cada jugador y giro con física de frenada, más un lienzo multitouch para poner los dedos sobre la pantalla y sortear inicial, orden o 2 equipos.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Cubos 3D reales, Moneda metálica 3D y Poliédricos cinéticos', desc: 'Dados d6 y 2d6 construidos en 3D real (6 caras con sombra dinámica y botes), moneda dorada/plateada de doble cara y poliédricos d4–d100 con toque directo para relanzar.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Tarjeta de cierre tras guardar partida mejorada', desc: 'Contador fluido en el salto de nota Elo, entrada escalonada de hitos y revelación épica con brillo metálico y pulso dorado cuando alguien asciende de letra en Maestría (C–SS).' },
+    ],
+  },
   {
     version: 'v1.3',
     date: 'Dic 2026',
