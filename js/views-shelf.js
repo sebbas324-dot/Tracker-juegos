@@ -109,10 +109,13 @@ function renderShelfCardHtml(item, { isHome, activeProfile }) {
         <div class="space-y-2">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
-              <span class="shelf-game-ico shrink-0"
-                style="background:${g.color}16; color:${g.color}; box-shadow: inset 0 0 0 1px ${g.color}28;">
+              <button type="button" data-action="open-game-highscores" data-game-id="${esc(g.id)}"
+                class="shelf-game-ico is-interactive btn-tap shrink-0"
+                style="background:${g.color}18; color:${g.color}; box-shadow: inset 0 0 0 1px ${g.color}30;"
+                title="Salón de Marcas · histórico de ${esc(g.name)}"
+                aria-label="Ver Salón de Marcas de ${esc(g.name)}">
                 ${gameIconSvg(g.icon, 'w-5 h-5')}
-              </span>
+              </button>
               <h3 class="font-display text-[15px] font-bold text-ink dark:text-white leading-tight line-clamp-2 min-w-0">${esc(g.name)}</h3>
             </div>
 
@@ -408,6 +411,771 @@ function openShelfTagPickerModal() {
   };
 
   renderTagPicker();
+}
+
+
+// =========================================================================
+// 13B. SALÓN DE MARCAS POR JUEGO (RECOPILACIÓN HISTÓRICA FILTRADA POR SYNC) — v1.2
+// =========================================================================
+function extractMatchPlayerBreakdown(match, playerName) {
+  const bd = match?.meta?.breakdown;
+  if (!Array.isArray(bd) || bd.length === 0) return null;
+  const targetK = normName(playerName);
+  const entry = bd.find((b) => normName(b.jugador) === targetK);
+  if (!entry) return null;
+  const hasItems = Array.isArray(entry.items) && entry.items.length > 0;
+  const cells = hasItems
+    ? entry.items
+    : [
+        { l: 'Árboles', v: entry.arboles ?? 0 },
+        { l: 'Montañas', v: entry.montanas ?? 0 },
+        { l: 'Campos', v: entry.campos ?? 0 },
+        { l: 'Edificios', v: entry.edificios ?? 0 },
+        { l: 'Agua', v: entry.agua ?? 0 },
+        { l: 'Animales', v: entry.animales ?? 0 },
+        ...(entry.espiritu ? [{ l: 'Espíritu', v: entry.espiritu }] : []),
+      ];
+  return { cells, tieNote: entry.tieNote || '', cubos: !hasItems && entry.cubos ? entry.cubos : 0 };
+}
+
+function getGameEntryContextChip(match, playerObj, game) {
+  const parts = [];
+  if (playerObj?.tag) parts.push(String(playerObj.tag));
+  if (game.extraType === 'harmonies' && match.meta?.boardSide) {
+    parts.push(match.meta.boardSide === 'B' ? 'Cara B' : 'Cara A');
+  } else if (game.extraType === 'tfm' && match.meta?.map) {
+    parts.push(String(match.meta.map));
+  } else if (match.meta?.winType) {
+    parts.push(String(match.meta.winType));
+  } else if (match.extraLabel && !playerObj?.tag) {
+    parts.push(String(match.extraLabel));
+  }
+  const nPl = Array.isArray(match.players) ? match.players.length : 0;
+  if (nPl === 1) parts.push('Solitario');
+  return parts.filter(Boolean).slice(0, 2).join(' · ');
+}
+
+function openGameHighscoresModal(gameId) {
+  const g = getGameById(gameId);
+  if (!g) return;
+
+  const scopeRes = typeof getStatsScopeResolution === 'function' ? getStatsScopeResolution() : { active: false, label: '', filteredMatches: matchHistory };
+  const hasSyncScope = Boolean(scopeRes && scopeRes.active);
+  let useSyncScope = hasSyncScope;
+  let activeView = 'all'; // 'all' | 'pb'
+  let visibleLimit = 20;
+  let expandedRowId = '';
+
+  const activeShelfProf = !isShelfHomeMode() ? getActiveShelfProfile() : null;
+  const highlightKey = activeShelfProf ? activeShelfProf.key : '';
+
+  const renderHall = () => {
+    const allGameMatches = (matchHistory || []).filter((m) => m.gameId === g.id);
+    const scopedGameMatches = hasSyncScope
+      ? (scopeRes.filteredMatches || []).filter((m) => m.gameId === g.id)
+      : allGameMatches;
+    const pool = useSyncScope ? scopedGameMatches : allGameMatches;
+    const isCoop = g.scoringType === 'coop';
+    const isWinnerOnly = g.scoringType === 'winner_only';
+    const isLowest = Boolean(g.lowestWins);
+
+    const scopeBarHtml = hasSyncScope ? `
+      <div class="ghs-scope-bar">
+        <button type="button" data-ghs="scope" data-val="scope"
+          class="btn-tap ghs-scope-btn ${useSyncScope ? 'is-active' : ''}">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+          <span class="truncate">${esc(scopeRes.label || 'Grupo activo')}</span>
+          <span class="font-mono-num text-[10px] opacity-70">(${scopedGameMatches.length}p)</span>
+        </button>
+        <button type="button" data-ghs="scope" data-val="all"
+          class="btn-tap ghs-scope-btn ${!useSyncScope ? 'is-active' : ''}">
+          <span>Todos</span>
+          <span class="font-mono-num text-[10px] opacity-70">(${allGameMatches.length}p)</span>
+        </button>
+      </div>
+    ` : '';
+
+    // Empty state
+    if (pool.length === 0) {
+      const emptyHtml = `
+        <div class="space-y-4">
+          <div class="ghs-hero cover-sheen" style="--g-c1:${g.color}; --g-c2:${g.color2 || g.color};">
+            <div class="ghs-hero-rail" style="background: linear-gradient(90deg, ${g.color}, ${g.color2 || g.color});"></div>
+            <div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>
+            <div class="relative z-10 flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-white/14 border border-white/20 flex items-center justify-center shrink-0 text-white">
+                ${gameIconSvg(g.icon, 'w-6 h-6')}
+              </div>
+              <div class="min-w-0">
+                <div class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-amber-300">Salón de Marcas</div>
+                <div class="font-display text-lg font-extrabold text-white leading-tight truncate">${esc(g.name)}</div>
+              </div>
+            </div>
+          </div>
+          ${scopeBarHtml}
+          <div class="p-6 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-dashed border-black/10 dark:border-white/12 text-center space-y-2">
+            <div class="font-display text-sm font-extrabold text-ink dark:text-white">
+              ${useSyncScope && allGameMatches.length > 0
+                ? `Sin partidas de ${esc(g.name)} en «${esc(scopeRes.label)}»`
+                : `Todavía no hay partidas de ${esc(g.name)}`}
+            </div>
+            <p class="text-xs text-inkMuted dark:text-white/55">
+              ${useSyncScope && allGameMatches.length > 0
+                ? `Cambia a «Todos» arriba para ver las ${allGameMatches.length} partidas globales.`
+                : 'Registra tu primera partida para inaugurar el Salón de Marcas.'}
+            </p>
+          </div>
+        </div>
+      `;
+      openModal({
+        title: `Salón de Marcas`,
+        subtitle: g.name,
+        bodyHtml: emptyHtml,
+        actions: [
+          {
+            label: '+ Registrar partida',
+            className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+            onClick: () => {
+              draft.gameId = g.id;
+              draft.duration = g.defaultDuration || 30;
+              saveDraftLocal();
+              switchTab('log', { resetScroll: true });
+            },
+          },
+          { label: 'Cerrar' },
+        ],
+      });
+      const bEl = document.getElementById('modal-body');
+      if (bEl) {
+        bEl.onclick = (e) => {
+          const el = e.target.closest('[data-ghs="scope"]');
+          if (!el) return;
+          useSyncScope = el.dataset.val === 'scope';
+          visibleLimit = 20;
+          expandedRowId = '';
+          renderHall();
+        };
+      }
+      return;
+    }
+
+    // ==================== MODO 1: COOPERATIVO (BITÁCORA DEL EQUIPO) ====================
+    if (isCoop) {
+      const chronoDesc = [...pool].sort((a, b) => matchChronoKey(b).localeCompare(matchChronoKey(a)));
+      const wins = chronoDesc.filter((m) => (m.players || []).some((p) => p.winner)).length;
+      const winRate = Math.round((wins / chronoDesc.length) * 100);
+      const byMode = {};
+      chronoDesc.forEach((m) => {
+        const lbl = String(m.meta?.playMode || m.extraLabel || 'Estándar').trim() || 'Estándar';
+        const won = (m.players || []).some((p) => p.winner);
+        if (!byMode[lbl]) byMode[lbl] = { label: lbl, plays: 0, wins: 0 };
+        byMode[lbl].plays += 1;
+        if (won) byMode[lbl].wins += 1;
+      });
+      const modeRows = Object.values(byMode).sort((a, b) => b.plays - a.plays);
+      const bestModeWon = modeRows.find((r) => r.wins > 0)?.label || '—';
+
+      const bodyHtml = `
+        <div class="space-y-3.5">
+          <div class="ghs-hero cover-sheen" style="--g-c1:${g.color}; --g-c2:${g.color2 || g.color};">
+            <div class="ghs-hero-rail" style="background: linear-gradient(90deg, ${g.color}, ${g.color2 || g.color});"></div>
+            <div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>
+            <div class="relative z-10 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-white/14 border border-white/20 flex items-center justify-center shrink-0 text-white">
+                  ${gameIconSvg(g.icon, 'w-6 h-6')}
+                </div>
+                <div class="min-w-0">
+                  <div class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-emerald-300">Bitácora del Equipo</div>
+                  <div class="font-display text-lg font-extrabold text-white leading-tight truncate">${esc(g.name)}</div>
+                </div>
+              </div>
+              <span class="ghs-hero-badge font-mono-num">${chronoDesc.length}p</span>
+            </div>
+
+            <div class="ghs-kpi-strip relative z-10 mt-3.5">
+              <div class="ghs-kpi-cell">
+                <div class="ghs-kpi-lbl">Éxito</div>
+                <div class="ghs-kpi-val text-emerald-300">${winRate}%</div>
+                <div class="ghs-kpi-sub">${wins}V / ${chronoDesc.length - wins}D</div>
+              </div>
+              <div class="ghs-kpi-cell">
+                <div class="ghs-kpi-lbl">Victorias</div>
+                <div class="ghs-kpi-val text-white">${wins}</div>
+                <div class="ghs-kpi-sub">de ${chronoDesc.length}</div>
+              </div>
+              <div class="ghs-kpi-cell">
+                <div class="ghs-kpi-lbl">Reto superado</div>
+                <div class="ghs-kpi-val text-amber-300 text-xs truncate">${esc(bestModeWon)}</div>
+                <div class="ghs-kpi-sub">Cooperativo</div>
+              </div>
+            </div>
+          </div>
+
+          ${scopeBarHtml}
+
+          ${modeRows.length > 0 ? `
+            <div class="flex flex-wrap gap-1.5">
+              ${modeRows.map((mr) => `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.07] dark:border-white/10 text-[11px] font-bold text-ink dark:text-white">
+                  <span>${esc(mr.label)}</span>
+                  <span class="font-mono-num text-[10px] ${mr.wins > 0 ? 'text-emeraldBrand dark:text-emerald-400' : 'text-inkMuted dark:text-white/50'}">${mr.wins}/${mr.plays}</span>
+                </span>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          <div class="space-y-2">
+            ${chronoDesc.slice(0, visibleLimit).map((m) => {
+              const won = (m.players || []).some((p) => p.winner);
+              const dStr = formatDisplayDate(m.date, m.createdAtMs);
+              const detailTxt = m.extraLabel || m.meta?.playMode || '';
+              return `
+                <div class="ghs-row-card" style="--row-col:${won ? '#10B981' : '#E11D48'};">
+                  <div class="flex items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="px-2 py-1 rounded-lg font-mono-num text-[10px] font-extrabold uppercase shrink-0 ${won ? 'bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300' : 'bg-coralBrand/12 text-coralBrand'}">
+                        ${won ? 'Victoria' : 'Derrota'}
+                      </span>
+                      <div class="min-w-0">
+                        <div class="text-xs font-extrabold text-ink dark:text-white truncate">
+                          ${(m.players || []).map((p) => esc(p.name)).join(' · ')}
+                        </div>
+                        <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 truncate mt-0.5">
+                          ${esc(dStr)}${detailTxt ? ` · ${esc(detailTxt)}` : ''}
+                        </div>
+                      </div>
+                    </div>
+                    ${m.topScore !== null && m.topScore !== undefined ? `<span class="font-display text-base font-extrabold text-ink dark:text-white tabular-nums shrink-0">${m.topScore}</span>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      openModal({
+        title: 'Salón de Marcas',
+        subtitle: `${g.name} · Cooperativo`,
+        bodyHtml,
+        actions: [
+          {
+            label: 'Ver en Stats',
+            className: 'btn-tap px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-ink dark:text-white',
+            onClick: () => {
+              uiState.statsFilterGame = g.id;
+              uiState.ratingChartSelectedIdx = -1;
+              uiState.masteryChartSelectedIdx = -1;
+              switchTab('stats', { resetScroll: true });
+            },
+          },
+          {
+            label: 'Cerrar',
+            className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white',
+          },
+        ],
+      });
+      const bEl = document.getElementById('modal-body');
+      if (bEl) {
+        bEl.onclick = (e) => {
+          const el = e.target.closest('[data-ghs="scope"]');
+          if (!el) return;
+          useSyncScope = el.dataset.val === 'scope';
+          renderHall();
+        };
+      }
+      return;
+    }
+
+    // ==================== MODO 2: SOLO GANADOR (SALÓN DE VICTORIAS) ====================
+    if (isWinnerOnly) {
+      const chronoAsc = [...pool].sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
+      const byPlayer = {};
+      chronoAsc.forEach((m) => {
+        (m.players || []).forEach((p) => {
+          const k = normName(p.name);
+          if (!byPlayer[k]) byPlayer[k] = { key: k, name: p.name, plays: 0, wins: 0, curStreak: 0, bestStreak: 0, lastWinDate: '' };
+          const st = byPlayer[k];
+          st.name = p.name;
+          st.plays += 1;
+          if (p.winner) {
+            st.wins += 1;
+            st.curStreak += 1;
+            if (st.curStreak > st.bestStreak) st.bestStreak = st.curStreak;
+            st.lastWinDate = formatDisplayDate(m.date, m.createdAtMs);
+          } else {
+            st.curStreak = 0;
+          }
+        });
+      });
+      const ranking = Object.values(byPlayer).sort((a, b) => (b.wins - a.wins) || ((b.wins / Math.max(1, b.plays)) - (a.wins / Math.max(1, a.plays))) || b.plays - a.plays);
+      const maxWins = Math.max(1, ranking[0]?.wins || 1);
+      const bestStreakHolder = [...ranking].sort((a, b) => b.bestStreak - a.bestStreak)[0] || null;
+      const chronoDesc = [...chronoAsc].reverse();
+
+      const bodyHtml = `
+        <div class="space-y-3.5">
+          <div class="ghs-hero cover-sheen" style="--g-c1:${g.color}; --g-c2:${g.color2 || g.color};">
+            <div class="ghs-hero-rail" style="background: linear-gradient(90deg, ${g.color}, ${g.color2 || g.color});"></div>
+            <div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>
+            <div class="relative z-10 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-white/14 border border-white/20 flex items-center justify-center shrink-0 text-white">
+                  ${gameIconSvg(g.icon, 'w-6 h-6')}
+                </div>
+                <div class="min-w-0">
+                  <div class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-amber-300">Salón de Victorias</div>
+                  <div class="font-display text-lg font-extrabold text-white leading-tight truncate">${esc(g.name)}</div>
+                </div>
+              </div>
+              <span class="ghs-hero-badge font-mono-num">${pool.length}p</span>
+            </div>
+
+            <div class="ghs-kpi-strip relative z-10 mt-3.5">
+              <div class="ghs-kpi-cell">
+                <div class="ghs-kpi-lbl">Líder</div>
+                <div class="ghs-kpi-val text-amber-300 truncate">${esc(ranking[0]?.name || '—')}</div>
+                <div class="ghs-kpi-sub">${ranking[0]?.wins || 0} ${(ranking[0]?.wins || 0) === 1 ? 'victoria' : 'victorias'}</div>
+              </div>
+              <div class="ghs-kpi-cell">
+                <div class="ghs-kpi-lbl">Mejor racha</div>
+                <div class="ghs-kpi-val text-white">×${bestStreakHolder?.bestStreak || 0}</div>
+                <div class="ghs-kpi-sub truncate">${esc(bestStreakHolder?.name || '—')}</div>
+              </div>
+              <div class="ghs-kpi-cell">
+                <div class="ghs-kpi-lbl">Partidas</div>
+                <div class="ghs-kpi-val text-white">${pool.length}</div>
+                <div class="ghs-kpi-sub">${ranking.length} jugadores</div>
+              </div>
+            </div>
+          </div>
+
+          ${scopeBarHtml}
+
+          <!-- Ranking de Victorias -->
+          <div class="space-y-2">
+            <div class="px-0.5 font-mono-num text-[10px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/50">Palmarés por jugador</div>
+            ${ranking.map((r, idx) => {
+              const wr = Math.round((r.wins / Math.max(1, r.plays)) * 100);
+              const pct = Math.max(6, Math.round((r.wins / maxWins) * 100));
+              const pCol = getPlayerColor(r.name);
+              const isHl = highlightKey && r.key === highlightKey;
+              return `
+                <div class="ghs-row-card ${idx < 3 ? `is-top-${idx + 1}` : ''} ${isHl ? 'is-mine' : ''}" style="--row-col:${pCol};">
+                  <div class="flex items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                      <span class="ghs-rank-badge ${idx < 3 ? `is-top-${idx + 1}` : ''}">${idx === 0 ? '<span class="star-glyph">★</span>' : idx + 1}</span>
+                      ${renderPlayerAvatarHtml(r.name, 'w-8 h-8 text-[10px] shrink-0')}
+                      <div class="min-w-0 flex-1">
+                        <div class="font-display text-sm font-extrabold text-ink dark:text-white truncate">${esc(r.name)}</div>
+                        <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5">
+                          ${wr}% éxito · ${r.plays}p${r.bestStreak >= 2 ? ` · racha ×${r.bestStreak}` : ''}
+                        </div>
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="font-display text-lg font-extrabold text-ink dark:text-white tabular-nums leading-none">${r.wins}</div>
+                      <div class="font-mono-num text-[9.5px] font-bold text-inkMuted dark:text-white/45 mt-0.5">${r.wins === 1 ? 'vic.' : 'vics.'}</div>
+                    </div>
+                  </div>
+                  <div class="ghs-bar-track mt-2">
+                    <div class="ghs-bar-fill" style="width:${r.wins > 0 ? pct : 0}%; background:${pCol};"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Historial de Campeones -->
+          <div class="space-y-1.5 pt-1">
+            <div class="px-0.5 font-mono-num text-[10px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/50">Últimos campeones</div>
+            <div class="space-y-1.5">
+              ${chronoDesc.slice(0, visibleLimit).map((m) => {
+                const winners = (m.players || []).filter((p) => p.winner);
+                const wName = winners.length > 0 ? winners.map((w) => w.name).join(' & ') : (m.winnerLabel || '—');
+                const mainW = winners[0]?.name || wName;
+                const dStr = formatDisplayDate(m.date, m.createdAtMs);
+                const cond = m.meta?.winType || m.extraLabel || '';
+                return `
+                  <div class="px-3 py-2 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      ${renderPlayerAvatarHtml(mainW, 'w-6 h-6 text-[8.5px] shrink-0')}
+                      <div class="min-w-0">
+                        <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(wName)}</div>
+                        <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50 truncate">${esc(dStr)}${cond ? ` · ${esc(cond)}` : ''}</div>
+                      </div>
+                    </div>
+                    <span class="font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/50 shrink-0">${(m.players || []).length}p</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      openModal({
+        title: 'Salón de Marcas',
+        subtitle: `${g.name} · Solo ganador`,
+        bodyHtml,
+        actions: [
+          {
+            label: 'Ver en Stats',
+            className: 'btn-tap px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-ink dark:text-white',
+            onClick: () => {
+              uiState.statsFilterGame = g.id;
+              uiState.ratingChartSelectedIdx = -1;
+              uiState.masteryChartSelectedIdx = -1;
+              switchTab('stats', { resetScroll: true });
+            },
+          },
+          {
+            label: 'Cerrar',
+            className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white',
+          },
+        ],
+      });
+      const bEl = document.getElementById('modal-body');
+      if (bEl) {
+        bEl.onclick = (e) => {
+          const el = e.target.closest('[data-ghs="scope"]');
+          if (!el) return;
+          useSyncScope = el.dataset.val === 'scope';
+          renderHall();
+        };
+      }
+      return;
+    }
+
+    // ==================== MODO 3: POR PUNTOS (SALÓN DE MARCAS HISTÓRICO) ====================
+    const entries = [];
+    const fourMermaidsWins = [];
+    pool.forEach((m) => {
+      const isMermaids = g.id === 'oceanos_de_papel' && isFourMermaidsMatch(m);
+      (m.players || []).forEach((p, pIdx) => {
+        if (isMermaids && p.winner && (p.score === null || p.score === undefined || p.score === '')) {
+          fourMermaidsWins.push({
+            id: `${m.id}_${pIdx}`,
+            match: m,
+            playerKey: normName(p.name),
+            playerName: p.name,
+            dateStr: formatDisplayDate(m.date, m.createdAtMs),
+          });
+          return;
+        }
+        if (p.score === null || p.score === undefined || p.score === '' || isNaN(p.score)) return;
+        const sc = Number(p.score);
+        entries.push({
+          id: `${m.id}_${pIdx}`,
+          match: m,
+          playerKey: normName(p.name),
+          playerName: p.name,
+          score: sc,
+          winner: Boolean(p.winner),
+          dateStr: formatDisplayDate(m.date, m.createdAtMs),
+          chrono: matchChronoKey(m),
+          ctxChip: getGameEntryContextChip(m, p, g),
+          breakdown: extractMatchPlayerBreakdown(m, p.name),
+        });
+      });
+    });
+
+    entries.sort((a, b) => {
+      if (a.score !== b.score) return isLowest ? (a.score - b.score) : (b.score - a.score);
+      if (a.winner !== b.winner) return a.winner ? -1 : 1;
+      return b.chrono.localeCompare(a.chrono);
+    });
+
+    // Agrupa récords personales (PB) y estadísticas por jugador
+    const pbMap = {};
+    entries.forEach((en) => {
+      if (!pbMap[en.playerKey]) {
+        pbMap[en.playerKey] = {
+          key: en.playerKey,
+          name: en.playerName,
+          best: en.score,
+          bestId: en.id,
+          bestDate: en.dateStr,
+          bestCtx: en.ctxChip,
+          worst: en.score,
+          sum: 0,
+          count: 0,
+          wins: 0,
+        };
+      }
+      const st = pbMap[en.playerKey];
+      st.count += 1;
+      st.sum += en.score;
+      if (en.winner) st.wins += 1;
+      if (isLowest ? en.score > st.worst : en.score < st.worst) st.worst = en.score;
+    });
+    const pbList = Object.values(pbMap)
+      .map((st) => ({ ...st, avg: Number((st.sum / Math.max(1, st.count)).toFixed(1)) }))
+      .sort((a, b) => (isLowest ? (a.best - b.best) : (b.best - a.best)) || (isLowest ? (a.avg - b.avg) : (b.avg - a.avg)));
+
+    const bestEntry = entries[0] || null;
+    const worstScore = entries.length > 0 ? entries[entries.length - 1].score : 0;
+    const bestScore = bestEntry ? bestEntry.score : 0;
+    const globalAvg = entries.length > 0
+      ? (entries.reduce((s, e) => s + e.score, 0) / entries.length).toFixed(1)
+      : '—';
+
+    const calcBarPct = (val) => {
+      if (entries.length === 0) return 0;
+      if (isLowest) {
+        const span = Math.max(1, worstScore - bestScore);
+        return Math.max(14, Math.min(100, Math.round(100 - ((val - bestScore) / span) * 80)));
+      }
+      const floor = Math.min(0, worstScore);
+      const span = Math.max(1, bestScore - floor);
+      return Math.max(10, Math.min(100, Math.round(((val - floor) / span) * 100)));
+    };
+
+    let listHtml = '';
+    if (entries.length === 0 && fourMermaidsWins.length === 0) {
+      listHtml = `
+        <div class="p-5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-dashed border-black/10 dark:border-white/12 text-center text-xs text-inkMuted dark:text-white/60">
+          Las partidas registradas de ${esc(g.name)} aún no tienen puntuaciones numéricas.
+        </div>
+      `;
+    } else if (activeView === 'all') {
+      const visibleEntries = entries.slice(0, visibleLimit);
+      const mermaidsBannerHtml = fourMermaidsWins.length > 0 ? `
+        <div class="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/25 flex items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-sky-900 dark:text-sky-200">🧜‍♀️ Victorias por 4 Sirenas</span>
+          <span class="font-mono-num text-[11px] font-extrabold text-sky-700 dark:text-sky-300">${fourMermaidsWins.map((x) => esc(x.playerName)).join(', ')}</span>
+        </div>
+      ` : '';
+
+      listHtml = `
+        ${mermaidsBannerHtml}
+        <div class="space-y-2">
+          ${visibleEntries.map((en, idx) => {
+            const rank = idx + 1;
+            const pCol = getPlayerColor(en.playerName);
+            const isPb = pbMap[en.playerKey]?.bestId === en.id;
+            const isHl = highlightKey && en.playerKey === highlightKey;
+            const barPct = calcBarPct(en.score);
+            const hasBd = Boolean(en.breakdown);
+            const isExp = hasBd && expandedRowId === en.id;
+
+            const rankEl = rank === 1
+              ? `<span class="ghs-rank-badge is-top-1" title="Récord #1"><span class="star-glyph">★</span></span>`
+              : `<span class="ghs-rank-badge ${rank <= 3 ? `is-top-${rank}` : ''}">${rank}</span>`;
+
+            return `
+              <div class="ghs-row-card ${rank <= 3 ? `is-top-${rank}` : ''} ${isHl ? 'is-mine' : ''} ${hasBd ? 'is-expandable' : ''}"
+                style="--row-col:${pCol};" ${hasBd ? `data-ghs="toggle-bd" data-row-id="${esc(en.id)}" role="button" tabindex="0"` : ''}>
+                <div class="flex items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    ${rankEl}
+                    ${renderPlayerAvatarHtml(en.playerName, 'w-8 h-8 text-[10px] shrink-0')}
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="font-display text-sm font-extrabold text-ink dark:text-white truncate">${esc(en.playerName)}</span>
+                        ${en.winner ? `<span class="text-goldBrand shrink-0" title="Ganó esta partida">${gameIconSvg('crown', 'w-3 h-3')}</span>` : ''}
+                        ${isPb && rank > 1 ? `<span class="ghs-pb-chip font-mono-num shrink-0">PB</span>` : ''}
+                      </div>
+                      <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 truncate mt-0.5">
+                        ${esc(en.dateStr)}${en.ctxChip ? ` · ${esc(en.ctxChip)}` : ''}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="text-right">
+                      <div class="font-display text-lg font-extrabold tabular-nums leading-none ${rank === 1 ? 'text-amber-700 dark:text-amber-300' : 'text-ink dark:text-white'}">${en.score}</div>
+                      <div class="font-mono-num text-[9px] font-bold text-inkMuted dark:text-white/45 mt-0.5">pts</div>
+                    </div>
+                    ${hasBd ? `
+                      <svg class="w-3.5 h-3.5 text-inkMuted/60 dark:text-white/40 transition-transform" style="transform:rotate(${isExp ? '180deg' : '0deg'});" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                    ` : ''}
+                  </div>
+                </div>
+
+                <div class="ghs-bar-track mt-2">
+                  <div class="ghs-bar-fill" style="width:${barPct}%; background:${rank === 1 ? 'linear-gradient(90deg, #D97706, #FBBF24)' : pCol};"></div>
+                </div>
+
+                ${isExp && en.breakdown ? `
+                  <div class="mt-2.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-1.5 anim-in">
+                    <div class="grid grid-cols-3 gap-1.5 text-[10.5px] font-mono-num tabular-nums">
+                      ${en.breakdown.cells.map((c) => `
+                        <div class="px-2 py-1 rounded-lg bg-canvas dark:bg-surfaceDark flex items-center justify-between gap-1">
+                          <span class="text-inkMuted dark:text-white/55 truncate">${esc(c.l)}</span>
+                          <strong class="text-ink dark:text-white">${c.v}</strong>
+                        </div>
+                      `).join('')}
+                    </div>
+                    ${en.breakdown.tieNote ? `<div class="text-[10px] text-inkMuted dark:text-white/55">${esc(en.breakdown.tieNote)}</div>` : ''}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        ${entries.length > visibleLimit ? `
+          <button type="button" data-ghs="show-more"
+            class="btn-tap w-full py-2.5 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 text-xs font-extrabold text-inkMuted dark:text-white/75">
+            Mostrar más marcas (${entries.length - visibleLimit} restantes)
+          </button>
+        ` : ''}
+      `;
+    } else {
+      // Vista: Mejor por jugador (Récord personal PB + media + rango)
+      listHtml = `
+        <div class="space-y-2">
+          ${pbList.map((st, idx) => {
+            const rank = idx + 1;
+            const pCol = getPlayerColor(st.name);
+            const isHl = highlightKey && st.key === highlightKey;
+            const pbPct = calcBarPct(st.best);
+            const avgPct = calcBarPct(st.avg);
+            return `
+              <div class="ghs-row-card ${rank <= 3 ? `is-top-${rank}` : ''} ${isHl ? 'is-mine' : ''}" style="--row-col:${pCol};">
+                <div class="flex items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <span class="ghs-rank-badge ${rank <= 3 ? `is-top-${rank}` : ''}">${rank === 1 ? '<span class="star-glyph">★</span>' : rank}</span>
+                    ${renderPlayerAvatarHtml(st.name, 'w-8 h-8 text-[10px] shrink-0')}
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="font-display text-sm font-extrabold text-ink dark:text-white truncate">${esc(st.name)}</span>
+                        <span class="font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/50 shrink-0">${st.wins}V/${st.count}P</span>
+                      </div>
+                      <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 truncate mt-0.5">
+                        Med. <strong class="text-ink dark:text-white/90">${st.avg}</strong> · ${isLowest ? 'Máx' : 'Mín'} ${st.worst} · PB el ${esc(st.bestDate)}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="font-display text-lg font-extrabold tabular-nums leading-none ${rank === 1 ? 'text-amber-700 dark:text-amber-300' : 'text-ink dark:text-white'}">${st.best}</div>
+                    <div class="font-mono-num text-[9px] font-bold text-inkMuted dark:text-white/45 mt-0.5">PB</div>
+                  </div>
+                </div>
+                <div class="ghs-bar-track is-range mt-2" title="Media ${st.avg} · Récord personal ${st.best}">
+                  <div class="ghs-bar-fill opacity-35" style="width:${pbPct}%; background:${pCol};"></div>
+                  <div class="ghs-bar-fill is-overlay" style="width:${Math.min(pbPct, avgPct)}%; background:${pCol};"></div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    const bodyHtml = `
+      <div class="space-y-3.5">
+        <div class="ghs-hero cover-sheen" style="--g-c1:${g.color}; --g-c2:${g.color2 || g.color};">
+          <div class="ghs-hero-rail" style="background: linear-gradient(90deg, ${g.color}, ${g.color2 || g.color});"></div>
+          <div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>
+          <div class="relative z-10 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-2xl bg-white/14 border border-white/20 flex items-center justify-center shrink-0 text-white">
+                ${gameIconSvg(g.icon, 'w-6 h-6')}
+              </div>
+              <div class="min-w-0">
+                <div class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-amber-300">
+                  Salón de Marcas${isLowest ? ' · Menor gana' : ''}
+                </div>
+                <div class="font-display text-lg font-extrabold text-white leading-tight truncate">${esc(g.name)}</div>
+              </div>
+            </div>
+            <span class="ghs-hero-badge font-mono-num">${pool.length}p</span>
+          </div>
+
+          <div class="ghs-kpi-strip relative z-10 mt-3.5">
+            <div class="ghs-kpi-cell">
+              <div class="ghs-kpi-lbl">${isLowest ? 'Mínimo' : 'Récord'}</div>
+              <div class="ghs-kpi-val text-amber-300">${bestEntry ? bestEntry.score : '—'}</div>
+              <div class="ghs-kpi-sub truncate">${esc(bestEntry ? bestEntry.playerName : '—')}</div>
+            </div>
+            <div class="ghs-kpi-cell">
+              <div class="ghs-kpi-lbl">Media</div>
+              <div class="ghs-kpi-val text-white">${globalAvg}</div>
+              <div class="ghs-kpi-sub">pts / jug.</div>
+            </div>
+            <div class="ghs-kpi-cell">
+              <div class="ghs-kpi-lbl">Marcas</div>
+              <div class="ghs-kpi-val text-white">${entries.length}</div>
+              <div class="ghs-kpi-sub">${pbList.length} ${pbList.length === 1 ? 'jugador' : 'jugadores'}</div>
+            </div>
+          </div>
+        </div>
+
+        ${scopeBarHtml}
+
+        ${entries.length > 0 ? `
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-black/[0.045] dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/10">
+            <button type="button" data-ghs="view" data-val="all"
+              class="btn-tap py-1.5 rounded-lg text-xs font-extrabold ${activeView === 'all' ? 'bg-white dark:bg-[#1B2B25] text-ink dark:text-white shadow-2xs' : 'text-inkMuted dark:text-white/60'}">
+              Todas las marcas (${entries.length})
+            </button>
+            <button type="button" data-ghs="view" data-val="pb"
+              class="btn-tap py-1.5 rounded-lg text-xs font-extrabold ${activeView === 'pb' ? 'bg-white dark:bg-[#1B2B25] text-ink dark:text-white shadow-2xs' : 'text-inkMuted dark:text-white/60'}">
+              Mejor por jugador (${pbList.length})
+            </button>
+          </div>
+        ` : ''}
+
+        ${listHtml}
+      </div>
+    `;
+
+    openModal({
+      title: 'Salón de Marcas',
+      subtitle: useSyncScope && hasSyncScope ? `${g.name} · Filtro ${scopeRes.label}` : `${g.name} · Histórico completo`,
+      bodyHtml,
+      actions: [
+        {
+          label: 'Ver en Stats',
+          className: 'btn-tap px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-ink dark:text-white',
+          onClick: () => {
+            uiState.statsFilterGame = g.id;
+            uiState.ratingChartSelectedIdx = -1;
+            uiState.masteryChartSelectedIdx = -1;
+            switchTab('stats', { resetScroll: true });
+          },
+        },
+        {
+          label: 'Cerrar',
+          className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white',
+        },
+      ],
+    });
+
+    const bodyEl = document.getElementById('modal-body');
+    if (bodyEl) {
+      bodyEl.onclick = (e) => {
+        const el = e.target.closest('[data-ghs]');
+        if (!el) return;
+        const act = el.dataset.ghs;
+        if (act === 'scope') {
+          useSyncScope = el.dataset.val === 'scope';
+          visibleLimit = 20;
+          expandedRowId = '';
+          try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+          renderHall();
+        } else if (act === 'view') {
+          activeView = el.dataset.val === 'pb' ? 'pb' : 'all';
+          expandedRowId = '';
+          try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+          renderHall();
+        } else if (act === 'toggle-bd') {
+          const rid = el.dataset.rowId || '';
+          expandedRowId = expandedRowId === rid ? '' : rid;
+          try { if (navigator.vibrate) navigator.vibrate(4); } catch (err) {}
+          renderHall();
+        } else if (act === 'show-more') {
+          visibleLimit += 20;
+          renderHall();
+        }
+      };
+    }
+  };
+
+  renderHall();
 }
 
 function renderShelfTab() {

@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v1.1';
+const APP_VERSION = 'v1.2';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -735,18 +735,18 @@ const DEFAULT_RULES_NOTES = {
 // 2B. ETIQUETAS DE MECÁNICA / TIPO DE JUEGO (12 CATEGORÍAS CURADAS — v1.1)
 // =========================================================================
 const GAME_TAG_CATALOG = [
-  { id: 'engine',    label: 'Motor',           color: '#D97706', textLight: '#92400E', textDark: '#FCD34D', icon: 'gear'      },
-  { id: 'worker',    label: 'Colocación',      color: '#C2410C', textLight: '#9A3412', textDark: '#FDBA74', icon: 'meeple'    },
-  { id: 'tiles',     label: 'Losetas',         color: '#059669', textLight: '#065F46', textDark: '#6EE7B7', icon: 'hex'       },
-  { id: 'coop',      label: 'Cooperativo',     color: '#0D9488', textLight: '#115E59', textDark: '#5EEAD4', icon: 'mind'      },
+  { id: 'engine',    label: 'Motor',           color: '#CA8A04', textLight: '#854D0E', textDark: '#FDE047', icon: 'gear'      },
+  { id: 'worker',    label: 'Colocación',      color: '#7C4A2D', textLight: '#5C3317', textDark: '#D6A47C', icon: 'meeple'    },
+  { id: 'tiles',     label: 'Losetas',         color: '#65A30D', textLight: '#3F6212', textDark: '#BEF264', icon: 'hex'       },
+  { id: 'coop',      label: 'Cooperativo',     color: '#059669', textLight: '#065F46', textDark: '#6EE7B7', icon: 'mind'      },
   { id: 'draft',     label: 'Draft',           color: '#0891B2', textLight: '#155E75', textDark: '#67E8F9', icon: 'cards'     },
   { id: 'tricks',    label: 'Bazas',           color: '#2563EB', textLight: '#1E40AF', textDark: '#93C5FD', icon: 'shield'    },
-  { id: 'hand',      label: 'Gestión de mano', color: '#4F46E5', textLight: '#3730A3', textDark: '#A5B4FC', icon: 'hand'      },
-  { id: 'sets',      label: 'Set Collection',  color: '#7C3AED', textLight: '#5B21B6', textDark: '#C4B5FD', icon: 'gem'       },
+  { id: 'deduction', label: 'Deducción',       color: '#4338CA', textLight: '#312E81', textDark: '#A5B4FC', icon: 'magnifier' },
+  { id: 'sets',      label: 'Set Collection',  color: '#7C3AED', textLight: '#5B21B6', textDark: '#DDD6FE', icon: 'gem'       },
   { id: 'takethat',  label: 'Take That',       color: '#DB2777', textLight: '#9D174D', textDark: '#F9A8D4', icon: 'sword'     },
-  { id: 'area',      label: 'Control de área', color: '#BE123C', textLight: '#9F1239', textDark: '#FDA4AF', icon: 'castle'    },
+  { id: 'area',      label: 'Control de área', color: '#DC2626', textLight: '#991B1B', textDark: '#FCA5A5', icon: 'castle'    },
   { id: 'push',      label: 'Push your luck',  color: '#EA580C', textLight: '#9A3412', textDark: '#FDBA74', icon: 'flame'     },
-  { id: 'deduction', label: 'Deducción',       color: '#475569', textLight: '#334155', textDark: '#CBD5E1', icon: 'magnifier' },
+  { id: 'hand',      label: 'Gestión de mano', color: '#475569', textLight: '#334155', textDark: '#CBD5E1', icon: 'hand'      },
 ];
 
 const GAME_TAG_BY_ID = Object.fromEntries(GAME_TAG_CATALOG.map((t) => [t.id, t]));

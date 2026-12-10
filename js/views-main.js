@@ -1122,6 +1122,10 @@ function bindGlobalEvents() {
         if (typeof openShelfTagPickerModal === 'function') openShelfTagPickerModal();
         break;
       }
+      case 'open-game-highscores': {
+        if (typeof openGameHighscoresModal === 'function') openGameHighscoresModal(el.dataset.gameId);
+        break;
+      }
       case 'toggle-shelf-tag': {
         const tId = el.dataset.tag;
         if (tId) {

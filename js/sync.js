@@ -1229,6 +1229,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 
 const PATCH_NOTES_HISTORY = [
   {
+    version: 'v1.2',
+    date: 'Dic 2026',
+    headline: 'Salón de Marcas histórico por juego y nueva paleta de 12 colores diferenciados en mecánicas',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Salón de Marcas al tocar el icono de cada juego en Ludoteca', desc: 'Ranking histórico completo de puntuaciones (Todas las marcas y Mejor por jugador con barra proporcional al récord, desglose desplegable de calculadora y adaptación automática a juegos de solo ganador y cooperativos).' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Sincronizado con tu grupo activo de Sincronizar', desc: 'El Salón de Marcas filtra automáticamente según los perfiles o el grupo que tengas seleccionado en Sincronizar, con botón rápido para alternar entre Grupo activo y Todos.' },
+      { tag: 'Visual', cls: 'is-visual', title: '12 colores bien diferenciados para los tipos de juego', desc: 'Reasignados los tonos por todo el espectro cromático (rojo, naranja, oro, madera, lima, esmeralda, cian, azul real, índigo, amatista, fucsia y grafito acero) e iconos sólidos en el selector Tipo ▾ para identificarlos al instante.' },
+    ],
+  },
+  {
     version: 'v1.1',
     date: 'Dic 2026',
     headline: 'Etiquetas por mecánica, Propolis & Claim, Calculadoras Premium y Utilidades renovadas',
