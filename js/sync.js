@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v1.4
-const CACHE_NAME = 'ludoteca-static-v1-4';
+  return `// Ludoteca — Service Worker Offline v1.4.1
+const CACHE_NAME = 'ludoteca-static-v1-4-1';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1229,7 +1229,7 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 
 const PATCH_NOTES_HISTORY = [
   {
-    version: 'v1.4',
+    version: 'v1.4.1',
     date: 'Dic 2026',
     headline: 'Utilidades de Mesa 3D & Multitouch (Morphing, Dial Orbital, Dedos en Mesa y Dados 3D) + Cierre de Partida animado',
     items: [

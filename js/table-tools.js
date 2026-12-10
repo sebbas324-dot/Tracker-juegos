@@ -1,4 +1,4 @@
-// Ludoteca v1.4 — Utilidades de Mesa Flagship (Ruleta Morphing, Dial Orbital, Dedos Multitouch, Dados 3D y Moneda 3D)
+// Ludoteca v1.4.1 — Utilidades de Mesa Flagship (Ruleta Morphing Limpio, Dial Orbital, Dedos Multitouch y Física 3D por rAF)
 const FREE_SCORE_STORAGE_KEY = 'ludoteca_free_score_v1';
 
 const tableToolsV6State = {
@@ -15,14 +15,27 @@ const tableToolsV6State = {
   diceLast: null, // { kind, label, value, rawA, rawB, isCrit, isFumble, detail, ts }
   diceHistory: [],
   diceRolling: false,
-  cubeRotA: { x: -18, y: 24 },
-  cubeRotB: { x: 16, y: -26 },
+  cubeRotA: { x: -14, y: 20 },
+  cubeRotB: { x: 14, y: -22 },
   coinRotX: 0,
   freeScores: null, // [{ name, score }]
   lastScorePulse: null, // { idx, delta, ts }
   animTimers: [],
   animRafs: [],
 };
+
+function ttPlayerInitials(name) {
+  if (typeof getPlayerProfile === 'function') {
+    const prof = getPlayerProfile(name);
+    if (prof && prof.initials) return prof.initials;
+  }
+  if (typeof computeDefaultInitials === 'function') {
+    return computeDefaultInitials(name);
+  }
+  const parts = String(name || 'J').trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return String(parts[0] || 'J').slice(0, 2).toUpperCase();
+}
 
 function clearTableToolsTimers() {
   if (Array.isArray(tableToolsV6State.animTimers)) {
@@ -172,7 +185,7 @@ function getGameLastPlayedBadge(gameId, lastPlayedMap) {
 }
 
 // =========================================================================
-// 1. MOTOR 3D REAL DE DADOS (CUBOS PRESERVE-3D, MONEDA 3D Y POLIÉDRICOS)
+// 1. MOTOR FÍSICO 3D POR rAF PARA DADOS (d6, 2d6, MONEDA Y POLIÉDRICOS d4-d100)
 // =========================================================================
 const CUBE_FACE_TARGETS = {
   1: [0, 0],
@@ -182,6 +195,20 @@ const CUBE_FACE_TARGETS = {
   3: [-90, 0],
   4: [90, 0],
 };
+
+// Curva de bote parabólico real (salto principal + 2 botes decrecientes) en [0, 1]
+function computeParabolicBounce(t) {
+  if (t < 0.54) {
+    const u = t / 0.54;
+    return Math.sin(u * Math.PI); // 0 -> 1 -> 0
+  }
+  if (t < 0.80) {
+    const u = (t - 0.54) / 0.26;
+    return Math.sin(u * Math.PI) * 0.34;
+  }
+  const u = (t - 0.80) / 0.20;
+  return Math.sin(u * Math.PI) * 0.11;
+}
 
 function renderDieFacePipsSvg(val) {
   const n = Math.max(1, Math.min(6, Number(val) || 1));
@@ -194,7 +221,7 @@ function renderDieFacePipsSvg(val) {
     6: [[19, 17], [45, 17], [19, 32], [45, 32], [19, 47], [45, 47]],
   };
   const fillCol = n === 6 ? '#D97706' : (n === 1 ? '#DC2626' : '#0F172A');
-  const r = n === 1 ? 6.6 : 4.8;
+  const r = n === 1 ? 6.8 : 4.9;
   return `
     <svg class="w-full h-full block" viewBox="0 0 64 64" aria-hidden="true">
       ${(coords[n] || coords[1]).map(([cx, cy]) =>
@@ -205,8 +232,8 @@ function renderDieFacePipsSvg(val) {
 }
 
 function renderCube3dHtml(id, rotObj, isCompact = false) {
-  const rx = rotObj ? rotObj.x : -18;
-  const ry = rotObj ? rotObj.y : 24;
+  const rx = rotObj ? rotObj.x : -14;
+  const ry = rotObj ? rotObj.y : 20;
   return `
     <div class="tt-cube-wrap ${isCompact ? 'is-sm' : ''}">
       <div class="tt-cube-jump" id="${id}-jump">
@@ -233,7 +260,7 @@ function renderCoin3dHtml(rotX = 0) {
         <div class="tt-coin-scene">
           <div class="tt-coin3d" id="tt-coin3d" style="transform: rotateX(${rotX}deg);">
             <div class="tt-coin-face is-front">
-              <svg class="w-full h-full" viewBox="0 0 80 80" aria-hidden="true">
+              <svg class="w-full h-full block" viewBox="0 0 80 80" aria-hidden="true">
                 <defs>
                   <linearGradient id="ttCGold" x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0%" stop-color="#FEF9C3"/>
@@ -241,13 +268,13 @@ function renderCoin3dHtml(rotX = 0) {
                     <stop offset="100%" stop-color="#92400E"/>
                   </linearGradient>
                 </defs>
-                <circle cx="40" cy="40" r="37" fill="url(#ttCGold)" stroke="rgba(255,255,255,0.55)" stroke-width="2"/>
-                <circle cx="40" cy="40" r="30" fill="none" stroke="rgba(255,255,255,0.40)" stroke-width="1.3" stroke-dasharray="3.5 2.5"/>
+                <circle cx="40" cy="40" r="37" fill="url(#ttCGold)" stroke="rgba(255,255,255,0.62)" stroke-width="2"/>
+                <circle cx="40" cy="40" r="30" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.3" stroke-dasharray="3.5 2.5"/>
                 <polygon points="40,21 45.2,33 58,34.4 48.2,43 51,55.6 40,49 29,55.6 31.8,43 22,34.4 34.8,33" fill="#FFFBEB"/>
               </svg>
             </div>
             <div class="tt-coin-face is-back">
-              <svg class="w-full h-full" viewBox="0 0 80 80" aria-hidden="true">
+              <svg class="w-full h-full block" viewBox="0 0 80 80" aria-hidden="true">
                 <defs>
                   <linearGradient id="ttCSilver" x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0%" stop-color="#F8FAFC"/>
@@ -255,7 +282,7 @@ function renderCoin3dHtml(rotX = 0) {
                     <stop offset="100%" stop-color="#334155"/>
                   </linearGradient>
                 </defs>
-                <circle cx="40" cy="40" r="37" fill="url(#ttCSilver)" stroke="rgba(255,255,255,0.52)" stroke-width="2"/>
+                <circle cx="40" cy="40" r="37" fill="url(#ttCSilver)" stroke="rgba(255,255,255,0.55)" stroke-width="2"/>
                 <circle cx="40" cy="40" r="30" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.3" stroke-dasharray="3.5 2.5"/>
                 <path d="M29 29 51 51M51 29 29 51" stroke="#F8FAFC" stroke-width="5.2" stroke-linecap="round"/>
               </svg>
@@ -270,21 +297,21 @@ function renderCoin3dHtml(rotX = 0) {
 
 function renderPoly3dHtml(kind, valText) {
   const palette = {
-    d4:   { stroke: '#34D399', fill: 'rgba(52,211,153,0.18)', inner: 'rgba(52,211,153,0.30)', poly: '40,7 73,65 7,65', extra: '<line x1="40" y1="7" x2="40" y2="65" stroke="rgba(52,211,153,0.28)" stroke-width="1"/>' },
-    d8:   { stroke: '#38BDF8', fill: 'rgba(56,189,248,0.18)', inner: 'rgba(56,189,248,0.32)', poly: '40,6 71,40 40,74 9,40', extra: '<polygon points="40,6 58,40 40,74 22,40" fill="none" stroke="rgba(56,189,248,0.28)" stroke-width="1"/>' },
-    d10:  { stroke: '#A78BFA', fill: 'rgba(167,139,250,0.18)', inner: 'rgba(167,139,250,0.32)', poly: '40,6 70,34 40,74 10,34', extra: '<polyline points="10,34 40,48 70,34" fill="none" stroke="rgba(167,139,250,0.32)" stroke-width="1.2"/>' },
-    d12:  { stroke: '#FBBF24', fill: 'rgba(251,191,36,0.18)', inner: 'rgba(251,191,36,0.32)', poly: '40,6 72,29 60,67 20,67 8,29', extra: '<polygon points="40,18 59,32 52,55 28,55 21,32" fill="none" stroke="rgba(251,191,36,0.30)" stroke-width="1.1"/>' },
-    d20:  { stroke: '#FB923C', fill: 'rgba(251,146,60,0.18)', inner: 'rgba(251,146,60,0.34)', poly: '40,6 70,22 70,58 40,74 10,58 10,22', extra: '<polygon points="40,14 63,56 17,56" fill="none" stroke="rgba(251,146,60,0.32)" stroke-width="1.2"/>' },
-    d100: { stroke: '#F472B6', fill: 'rgba(244,114,182,0.15)', inner: 'rgba(244,114,182,0.28)', poly: '', extra: '<circle cx="40" cy="40" r="32" fill="rgba(244,114,182,0.15)" stroke="#F472B6" stroke-width="2.4" stroke-dasharray="7 3.5"/><circle cx="40" cy="40" r="24" fill="none" stroke="rgba(244,114,182,0.28)" stroke-width="1"/>' },
+    d4:   { stroke: '#34D399', fill: 'rgba(52,211,153,0.22)', poly: '40,7 73,66 7,66', extra: '<line x1="40" y1="7" x2="40" y2="66" stroke="rgba(52,211,153,0.34)" stroke-width="1.2"/>' },
+    d8:   { stroke: '#38BDF8', fill: 'rgba(56,189,248,0.22)', poly: '40,6 71,40 40,74 9,40', extra: '<polygon points="40,6 58,40 40,74 22,40" fill="none" stroke="rgba(56,189,248,0.34)" stroke-width="1.1"/>' },
+    d10:  { stroke: '#A78BFA', fill: 'rgba(167,139,250,0.22)', poly: '40,6 70,34 40,74 10,34', extra: '<polyline points="10,34 40,48 70,34" fill="none" stroke="rgba(167,139,250,0.36)" stroke-width="1.3"/>' },
+    d12:  { stroke: '#FBBF24', fill: 'rgba(251,191,36,0.22)', poly: '40,6 72,29 60,67 20,67 8,29', extra: '<polygon points="40,18 59,32 52,55 28,55 21,32" fill="none" stroke="rgba(251,191,36,0.34)" stroke-width="1.2"/>' },
+    d20:  { stroke: '#FB923C', fill: 'rgba(251,146,60,0.22)', poly: '40,6 70,22 70,58 40,74 10,58 10,22', extra: '<polygon points="40,14 63,56 17,56" fill="none" stroke="rgba(251,146,60,0.36)" stroke-width="1.25"/>' },
+    d100: { stroke: '#F472B6', fill: 'rgba(244,114,182,0.18)', poly: '', extra: '<circle cx="40" cy="40" r="32" fill="rgba(244,114,182,0.18)" stroke="#F472B6" stroke-width="2.5" stroke-dasharray="7 3.5"/><circle cx="40" cy="40" r="24" fill="none" stroke="rgba(244,114,182,0.32)" stroke-width="1.2"/>' },
   };
   const cfg = palette[kind] || palette.d20;
-  const yText = kind === 'd4' ? 52 : 48;
-  const fSize = String(valText).length >= 3 ? 21 : 26;
+  const yText = kind === 'd4' ? 54 : 48;
+  const fSize = String(valText).length >= 3 ? 20 : 25;
   return `
     <div class="tt-poly-wrap">
       <div class="tt-poly-rotor" id="tt-poly-rotor">
-        <svg class="w-[82px] h-[82px] block" viewBox="0 0 80 80" aria-hidden="true">
-          ${cfg.poly ? `<polygon points="${cfg.poly}" fill="${cfg.fill}" stroke="${cfg.stroke}" stroke-width="2.4" stroke-linejoin="round"/>` : ''}
+        <svg class="tt-poly-svg" viewBox="0 0 80 80" aria-hidden="true">
+          ${cfg.poly ? `<polygon points="${cfg.poly}" fill="${cfg.fill}" stroke="${cfg.stroke}" stroke-width="2.5" stroke-linejoin="round"/>` : ''}
           ${cfg.extra}
           <text id="tt-poly-val" x="40" y="${yText}" text-anchor="middle" fill="#FFFFFF" font-size="${fSize}" font-weight="800" font-family="Space Grotesk, sans-serif">${esc(valText)}</text>
         </svg>
@@ -324,7 +351,7 @@ function generateDiceResult(kind) {
     label = `d${sides}`;
     isCrit = rawA === sides;
     isFumble = rawA === 1;
-    detail = isCrit ? '¡Crítico máximo!' : (isFumble ? 'Mínimo' : `Rango 1–${sides}`);
+    detail = isCrit ? '¡Crítico máximo!' : (isFumble ? 'Mínimo' : `1–${sides}`);
   }
   return { kind, label, value, rawA, rawB, isCrit, isFumble, detail, ts: Date.now() };
 }
@@ -340,6 +367,23 @@ function computeNextCubeAngles(cur, faceVal, extraSpinsX = 2, extraSpinsY = 2) {
   return { x: nx, y: ny };
 }
 
+function renderDiceReadoutInnerHtml(entry) {
+  if (!entry) return `<span class="font-mono-num text-[10.5px] text-white/55">Elige un dado o moneda debajo</span>`;
+  if (entry.kind === 'coin') {
+    return `
+      <div class="font-display text-xl font-extrabold text-white leading-none">${esc(entry.value)}</div>
+      <div class="font-mono-num text-[10px] font-semibold text-white/62 mt-1">${esc(entry.detail)} · toca para relanzar</div>
+    `;
+  }
+  return `
+    <div class="flex items-baseline justify-center gap-2">
+      <span class="font-display text-2xl font-extrabold tabular-nums leading-none ${entry.isCrit ? 'text-amber-300' : (entry.isFumble ? 'text-rose-400' : 'text-white')}">${esc(entry.value)}</span>
+      <span class="font-mono-num text-[10.5px] font-bold text-white/65">${esc(entry.label)} · ${esc(entry.detail)}</span>
+    </div>
+    <div class="font-mono-num text-[9.5px] text-white/42 mt-1">Toca el escenario para relanzar</div>
+  `;
+}
+
 function runAnimatedDiceRoll(kind) {
   clearTableToolsTimers();
   const finalEntry = generateDiceResult(kind);
@@ -348,17 +392,13 @@ function runAnimatedDiceRoll(kind) {
   tableToolsV6State.diceLast = finalEntry;
   tableToolsV6State.diceHistory = [finalEntry, ...tableToolsV6State.diceHistory].slice(0, 8);
   refreshTableToolsModalBody();
-  ttHaptic(10);
+  ttHaptic(9);
 
   const stageEl = document.getElementById('tt-dice-stage');
-  const readoutEl = document.getElementById('tt-dice-readout');
   if (!stageEl) {
     tableToolsV6State.diceRolling = false;
     return;
   }
-
-  stageEl.classList.remove('is-crit', 'is-fumble');
-  if (readoutEl) readoutEl.classList.add('is-rolling');
 
   const finishStage = () => {
     tableToolsV6State.diceRolling = false;
@@ -369,108 +409,158 @@ function runAnimatedDiceRoll(kind) {
       rd.innerHTML = renderDiceReadoutInnerHtml(finalEntry);
     }
     if (st) {
+      st.classList.remove('is-crit', 'is-fumble');
       if (finalEntry.isCrit) st.classList.add('is-crit');
       else if (finalEntry.isFumble) st.classList.add('is-fumble');
     }
-    ttHaptic(finalEntry.isCrit ? [14, 45, 22] : 12);
+    ttHaptic(finalEntry.isCrit ? [14, 42, 22] : 11);
   };
 
+  // Física 100% rAF para Cubos 3D (d6 y 2d6): cero bloqueos en iOS Safari
   if (kind === 'd6' || kind === '2d6') {
-    const nextA = computeNextCubeAngles(tableToolsV6State.cubeRotA, finalEntry.rawA, 2, 2);
-    const nextB = kind === '2d6'
-      ? computeNextCubeAngles(tableToolsV6State.cubeRotB, finalEntry.rawB, 2, 3)
-      : tableToolsV6State.cubeRotB;
+    const startA = { ...tableToolsV6State.cubeRotA };
+    const endA = computeNextCubeAngles(startA, finalEntry.rawA, 2, 2);
+    const startB = { ...tableToolsV6State.cubeRotB };
+    const endB = kind === '2d6' ? computeNextCubeAngles(startB, finalEntry.rawB, 2, 3) : startB;
 
-    scheduleTtRaf(() => {
+    const startTs = performance.now();
+    const durA = 720;
+    const durB = 820;
+    const maxDur = kind === '2d6' ? durB : durA;
+    let bounced1 = false;
+
+    const tickCubes = (now) => {
+      const elapsed = now - startTs;
+      const tA = Math.min(1, elapsed / durA);
+      const eA = 1 - Math.pow(1 - tA, 3.2);
+      const curAx = startA.x + (endA.x - startA.x) * eA;
+      const curAy = startA.y + (endA.y - startA.y) * eA;
+      const bA = computeParabolicBounce(tA);
+
       const cA = document.getElementById('tt-cube-a');
       const jA = document.getElementById('tt-cube-a-jump');
       const sA = document.getElementById('tt-cube-a-shadow');
-      if (cA) {
-        cA.style.transition = 'transform 880ms cubic-bezier(0.16, 0.88, 0.24, 1)';
-        cA.style.transform = `rotateX(${nextA.x}deg) rotateY(${nextA.y}deg)`;
+      if (cA) cA.style.transform = `rotateX(${curAx.toFixed(1)}deg) rotateY(${curAy.toFixed(1)}deg)`;
+      if (jA) jA.style.transform = `translate3d(0, ${(-bA * 22).toFixed(1)}px, 0) scale(${(1 + bA * 0.08).toFixed(3)})`;
+      if (sA) {
+        sA.style.transform = `scale(${(1 - bA * 0.42).toFixed(3)})`;
+        sA.style.opacity = String((0.54 - bA * 0.34).toFixed(2));
       }
-      if (jA) jA.classList.add('is-bouncing');
-      if (sA) sA.classList.add('is-bouncing');
 
       if (kind === '2d6') {
+        const tB = Math.min(1, elapsed / durB);
+        const eB = 1 - Math.pow(1 - tB, 3.2);
+        const curBx = startB.x + (endB.x - startB.x) * eB;
+        const curBy = startB.y + (endB.y - startB.y) * eB;
+        const bB = computeParabolicBounce(tB);
+
         const cB = document.getElementById('tt-cube-b');
         const jB = document.getElementById('tt-cube-b-jump');
         const sB = document.getElementById('tt-cube-b-shadow');
-        if (cB) {
-          cB.style.transition = 'transform 980ms cubic-bezier(0.16, 0.88, 0.24, 1)';
-          cB.style.transform = `rotateX(${nextB.x}deg) rotateY(${nextB.y}deg)`;
+        if (cB) cB.style.transform = `rotateX(${curBx.toFixed(1)}deg) rotateY(${curBy.toFixed(1)}deg)`;
+        if (jB) jB.style.transform = `translate3d(0, ${(-bB * 22).toFixed(1)}px, 0) scale(${(1 + bB * 0.08).toFixed(3)})`;
+        if (sB) {
+          sB.style.transform = `scale(${(1 - bB * 0.42).toFixed(3)})`;
+          sB.style.opacity = String((0.54 - bB * 0.34).toFixed(2));
         }
-        if (jB) jB.classList.add('is-bouncing-alt');
-        if (sB) sB.classList.add('is-bouncing-alt');
       }
 
-      tableToolsV6State.cubeRotA = nextA;
-      tableToolsV6State.cubeRotB = nextB;
-    });
+      if (!bounced1 && tA >= 0.54) {
+        bounced1 = true;
+        ttHaptic(5);
+      }
 
-    scheduleTtTimer(() => ttHaptic(5), 520);
-    scheduleTtTimer(finishStage, kind === '2d6' ? 990 : 890);
+      if (elapsed < maxDur) {
+        scheduleTtRaf(tickCubes);
+      } else {
+        tableToolsV6State.cubeRotA = { x: endA.x % 360, y: endA.y % 360 };
+        tableToolsV6State.cubeRotB = { x: endB.x % 360, y: endB.y % 360 };
+        finishStage();
+      }
+    };
+    scheduleTtRaf(tickCubes);
     return;
   }
 
+  // Física 100% rAF para Moneda 3D metálica (siempre cae perfectamente plana y vertical)
   if (kind === 'coin') {
-    const curX = tableToolsV6State.coinRotX || 0;
-    const base = Math.floor(curX / 360) * 360;
+    const startX = tableToolsV6State.coinRotX || 0;
+    const base = Math.floor(startX / 360) * 360;
     const targetMod = finalEntry.value === 'Cara' ? 0 : 180;
-    let nextX = base + 1800 + targetMod;
-    if (nextX <= curX + 720) nextX += 360;
+    let endX = base + 1440 + targetMod;
+    if (endX <= startX + 720) endX += 360;
 
-    scheduleTtRaf(() => {
+    const startTs = performance.now();
+    const dur = 780;
+    let bounced = false;
+
+    const tickCoin = (now) => {
+      const t = Math.min(1, (now - startTs) / dur);
+      const eased = 1 - Math.pow(1 - t, 3.1);
+      const curX = startX + (endX - startX) * eased;
+      const wobbleZ = Math.sin(t * Math.PI * 3) * (1 - t) * 14;
+      const bounce = computeParabolicBounce(t);
+
       const coinEl = document.getElementById('tt-coin3d');
       const jEl = document.getElementById('tt-coin-jump');
       const sEl = document.getElementById('tt-coin-shadow');
-      if (coinEl) {
-        coinEl.style.transition = 'transform 960ms cubic-bezier(0.18, 0.86, 0.22, 1)';
-        coinEl.style.transform = `rotateX(${nextX}deg)`;
+      if (coinEl) coinEl.style.transform = `rotateX(${curX.toFixed(1)}deg) rotateZ(${wobbleZ.toFixed(1)}deg)`;
+      if (jEl) jEl.style.transform = `translate3d(0, ${(-bounce * 24).toFixed(1)}px, 0) scale(${(1 + bounce * 0.12).toFixed(3)})`;
+      if (sEl) {
+        sEl.style.transform = `scale(${(1 - bounce * 0.45).toFixed(3)})`;
+        sEl.style.opacity = String((0.55 - bounce * 0.35).toFixed(2));
       }
-      if (jEl) jEl.classList.add('is-coin-tossing');
-      if (sEl) sEl.classList.add('is-coin-tossing');
-      tableToolsV6State.coinRotX = nextX;
-    });
 
-    scheduleTtTimer(() => ttHaptic(5), 620);
-    scheduleTtTimer(finishStage, 980);
+      if (!bounced && t >= 0.54) {
+        bounced = true;
+        ttHaptic(5);
+      }
+
+      if (t < 1) {
+        scheduleTtRaf(tickCoin);
+      } else {
+        tableToolsV6State.coinRotX = targetMod;
+        if (coinEl) coinEl.style.transform = `rotateX(${targetMod}deg)`;
+        if (jEl) jEl.style.transform = '';
+        if (sEl) { sEl.style.transform = ''; sEl.style.opacity = ''; }
+        finishStage();
+      }
+    };
+    scheduleTtRaf(tickCoin);
     return;
   }
 
-  // Poliédricos (d4, d8, d10, d12, d20, d100): giro 3D suave con desaceleración real por rAF
+  // Poliédricos (d4, d8, d10, d12, d20, d100): giro suave rAF con bote y cambio de número sincronizado
   const sides = Number(String(kind).replace(/^d/i, '')) || 20;
   const startTs = performance.now();
-  const dur = 760;
+  const dur = 680;
   let lastSwapStep = -1;
 
   const tickPoly = (now) => {
     const t = Math.min(1, (now - startTs) / dur);
-    const eased = 1 - Math.pow(1 - t, 3.4);
+    const eased = 1 - Math.pow(1 - t, 3.3);
     const rotZ = eased * 720;
     const rotY = Math.sin(t * Math.PI * 3) * (1 - t) * 26;
-    const liftY = -Math.sin(t * Math.PI) * 18;
-    const scale = 1 + Math.sin(t * Math.PI) * 0.12;
+    const bounce = computeParabolicBounce(t);
 
     const rotor = document.getElementById('tt-poly-rotor');
     const sh = document.getElementById('tt-poly-shadow');
     const txtEl = document.getElementById('tt-poly-val');
 
     if (rotor) {
-      rotor.style.transform = `translateY(${liftY.toFixed(1)}px) rotate(${rotZ.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+      rotor.style.transform = `translate3d(0, ${(-bounce * 18).toFixed(1)}px, 0) rotate(${rotZ.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(${(1 + bounce * 0.10).toFixed(3)})`;
     }
     if (sh) {
-      const shScale = 1 - Math.sin(t * Math.PI) * 0.38;
-      sh.style.transform = `scale(${shScale.toFixed(3)})`;
-      sh.style.opacity = String((0.55 - Math.sin(t * Math.PI) * 0.30).toFixed(2));
+      sh.style.transform = `scale(${(1 - bounce * 0.38).toFixed(3)})`;
+      sh.style.opacity = String((0.54 - bounce * 0.30).toFixed(2));
     }
 
-    const swapBucket = Math.floor(eased * 11);
+    const swapBucket = Math.floor(eased * 10);
     if (txtEl && swapBucket !== lastSwapStep) {
       lastSwapStep = swapBucket;
-      if (t < 0.92) {
+      if (t < 0.90) {
         txtEl.textContent = String(1 + Math.floor(Math.random() * sides));
-        if (swapBucket >= 6) ttHaptic(4);
+        if (swapBucket >= 5) ttHaptic(4);
       } else {
         txtEl.textContent = String(finalEntry.value);
       }
@@ -488,25 +578,8 @@ function runAnimatedDiceRoll(kind) {
   scheduleTtRaf(tickPoly);
 }
 
-function renderDiceReadoutInnerHtml(entry) {
-  if (!entry) return `<span class="font-mono-num text-[10.5px] text-white/55">Elige un dado o moneda debajo</span>`;
-  if (entry.kind === 'coin') {
-    return `
-      <div class="font-display text-xl font-extrabold text-white leading-none">${esc(entry.value)}</div>
-      <div class="font-mono-num text-[10px] font-semibold text-white/60 mt-1">${esc(entry.detail)} · toca para relanzar</div>
-    `;
-  }
-  return `
-    <div class="flex items-baseline justify-center gap-2">
-      <span class="font-display text-2xl font-extrabold tabular-nums leading-none ${entry.isCrit ? 'text-amber-300' : (entry.isFumble ? 'text-rose-400' : 'text-white')}">${esc(entry.value)}</span>
-      <span class="font-mono-num text-[10.5px] font-bold text-white/60">${esc(entry.label)} · ${esc(entry.detail)}</span>
-    </div>
-    <div class="font-mono-num text-[9.5px] text-white/40 mt-1">Toca el escenario para relanzar</div>
-  `;
-}
-
 // =========================================================================
-// 2. RULETA DE JUEGOS CON MORPHING CONTINUO (SIN CORTES)
+// 2. RULETA DE JUEGOS CON MORPHING LIMPIO (EL ICONO SE CONVIERTE EN LA TARJETA)
 // =========================================================================
 function renderMorphWinnerRevealInnerHtml(g, lastPlayedMap) {
   if (!g) return '';
@@ -514,7 +587,7 @@ function renderMorphWinnerRevealInnerHtml(g, lastPlayedMap) {
   return `
     <div class="tt-morph-reveal-inner">
       <div class="text-center space-y-1.5">
-        <div class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.15em] text-amber-200">Elegido para la mesa</div>
+        <div class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-amber-200">Elegido para la mesa</div>
         <div class="font-display text-lg font-extrabold text-white leading-tight">${esc(g.name)}</div>
         <div class="font-mono-num text-[10.5px] text-white/82 tabular-nums">
           ${g.minPlayers || 1}${g.maxPlayers && g.maxPlayers !== (g.minPlayers || 1) ? `–${g.maxPlayers}` : ''}p · ${g.defaultDuration || 30}m · ${esc(getGameLastPlayedBadge(g.id, lastPlayedMap))}
@@ -587,7 +660,7 @@ function runAnimatedGameRoulette() {
     const stage = document.getElementById('tt-picker-stage');
     const vp = document.getElementById('tt-reel-window');
     const track = document.getElementById('tt-reel-track');
-    const ptr = document.getElementById('tt-reel-pointer');
+    const frame = document.getElementById('tt-reel-focus-frame');
     if (!stage || !vp || !track) {
       tableToolsV6State.pickerRolling = false;
       tableToolsState.pickedGameId = winner.id;
@@ -606,7 +679,7 @@ function runAnimatedGameRoulette() {
 
     const cards = Array.from(track.querySelectorAll('.tt-reel-card'));
     const startTs = performance.now();
-    const dur = 1660;
+    const dur = 1620;
     let lastClosestIdx = -1;
 
     const updateDepthFrame = (now) => {
@@ -618,23 +691,22 @@ function runAnimatedGameRoulette() {
       const centerPosInTrack = curShift + vpCenter;
       const closestIdx = Math.round((centerPosInTrack - cardW / 2) / stride);
 
-      // Actualiza profundidad real de las tarjetas visibles
       cards.forEach((cEl, idx) => {
         const dist = Math.abs((idx * stride + cardW / 2) - centerPosInTrack);
         if (dist > vpWidth) return;
         const norm = Math.min(1, dist / (vpWidth * 0.56));
-        const sc = 1.07 - norm * 0.17;
-        const op = 1 - norm * 0.56;
+        const sc = 1.05 - norm * 0.16;
+        const op = 1 - norm * 0.58;
         cEl.style.transform = `scale(${sc.toFixed(3)})`;
         cEl.style.opacity = op.toFixed(3);
       });
 
       if (closestIdx !== lastClosestIdx && closestIdx >= 0 && closestIdx < totalSlots) {
         lastClosestIdx = closestIdx;
-        if (ptr) {
-          ptr.classList.remove('is-tick');
-          void ptr.offsetWidth;
-          ptr.classList.add('is-tick');
+        if (frame) {
+          frame.classList.remove('is-tick');
+          void frame.offsetWidth;
+          frame.classList.add('is-tick');
         }
         if (t > 0.15) ttHaptic(4);
       }
@@ -642,33 +714,30 @@ function runAnimatedGameRoulette() {
       if (t < 1) {
         scheduleTtRaf(updateDepthFrame);
       } else {
-        // MORPHING CONTINUO en el mismo contenedor (sin reemplazo brusco)
+        // MORPHING LIMPIO: la caja oscura y texto duplicado de la ficha se disuelven,
+        // dejando solo el icono centrado que florece directamente en la tarjeta ganadora
         tableToolsV6State.pickerRolling = false;
         tableToolsState.pickedGameId = winner.id;
 
-        const winCard = cards[stopIdx];
         cards.forEach((cEl, idx) => {
           if (idx === stopIdx) {
-            cEl.style.transform = 'scale(1.12)';
+            cEl.style.transform = 'scale(1)';
             cEl.style.opacity = '1';
-            cEl.classList.add('is-winner');
+            cEl.classList.add('is-morphed-win');
           } else {
-            const dir = idx < stopIdx ? -24 : 24;
-            cEl.style.transition = 'opacity 360ms ease, transform 420ms cubic-bezier(0.22, 1, 0.36, 1)';
-            cEl.style.transform = `translateX(${dir}px) scale(0.84)`;
+            const dir = idx < stopIdx ? -28 : 28;
+            cEl.style.transition = 'opacity 320ms ease, transform 380ms cubic-bezier(0.22, 1, 0.36, 1)';
+            cEl.style.transform = `translateX(${dir}px) scale(0.82)`;
             cEl.style.opacity = '0';
           }
         });
 
-        const lbl = document.getElementById('tt-reel-top-lbl');
-        if (lbl) lbl.style.opacity = '0';
         const rev = document.getElementById('tt-morph-reveal');
         if (rev) rev.innerHTML = renderMorphWinnerRevealInnerHtml(winner, lastPlayedMap);
 
         stage.classList.add('is-morphed');
         ttHaptic([12, 40, 20]);
 
-        // Re-habilita botón principal sin destruir el stage morfeado
         const mainBtn = document.querySelector('[data-tt-main-roll]');
         if (mainBtn) {
           mainBtn.disabled = false;
@@ -688,8 +757,8 @@ function renderOrbitalDialSvgHtml(players, curAngle = 0, winnerName = '', isSpin
   const n = players.length;
   const cx = 130;
   const cy = 130;
-  const R = 110;
-  const rInner = 34;
+  const R = 108;
+  const rInner = 33;
   const span = 360 / Math.max(1, n);
   const winIdx = (!isSpinning && winnerName) ? players.indexOf(winnerName) : -1;
 
@@ -706,29 +775,29 @@ function renderOrbitalDialSvgHtml(players, curAngle = 0, winnerName = '', isSpin
     const d = `M ${cx},${cy} L ${x1.toFixed(2)},${y1.toFixed(2)} A ${R},${R} 0 ${largeArc},1 ${x2.toFixed(2)},${y2.toFixed(2)} Z`;
 
     const midRad = (((a1Deg + a2Deg) / 2) * Math.PI) / 180;
-    const lblR = n <= 3 ? 68 : (n <= 5 ? 74 : 78);
+    const lblR = n <= 3 ? 67 : (n <= 5 ? 73 : 78);
     const lx = cx + lblR * Math.cos(midRad);
     const ly = cy + lblR * Math.sin(midRad);
     const pCol = getPlayerColor(nm);
-    const initials = getPlayerInitials(nm);
+    const initials = ttPlayerInitials(nm);
     const shortNm = nm.length > 9 ? `${nm.slice(0, 8)}…` : nm;
     const isWin = winIdx === i;
     const isDim = winIdx >= 0 && !isWin;
 
     return `
       <g class="tt-dial-wedge ${isWin ? 'is-winner' : ''} ${isDim ? 'is-dim' : ''}" data-wedge-idx="${i}">
-        <path d="${d}" fill="${pCol}" fill-opacity="0.86" stroke="#0B1110" stroke-width="2.2"/>
+        <path d="${d}" fill="${pCol}" fill-opacity="0.88" stroke="#0B1110" stroke-width="2.4"/>
         <path d="${d}" fill="url(#ttDialSheen)" pointer-events="none"/>
-        <circle cx="${lx.toFixed(1)}" cy="${(ly - (n <= 5 ? 6 : 0)).toFixed(1)}" r="${n <= 5 ? 13 : 11}" fill="rgba(9,13,13,0.42)" stroke="rgba(255,255,255,0.45)" stroke-width="1.3"/>
-        <text x="${lx.toFixed(1)}" y="${(ly - (n <= 5 ? 2 : -4)).toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-size="${n <= 5 ? 9.5 : 8.5}" font-weight="800" font-family="Space Grotesk, sans-serif">${esc(initials)}</text>
-        ${n <= 5 ? `<text x="${lx.toFixed(1)}" y="${(ly + 16).toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="800" font-family="Manrope, sans-serif" style="text-shadow:0 1px 4px rgba(0,0,0,0.65);">${esc(shortNm)}</text>` : ''}
+        <circle cx="${lx.toFixed(1)}" cy="${(ly - (n <= 5 ? 6 : 0)).toFixed(1)}" r="${n <= 5 ? 13 : 11}" fill="rgba(9,13,13,0.44)" stroke="rgba(255,255,255,0.48)" stroke-width="1.3"/>
+        <text x="${lx.toFixed(1)}" y="${(ly - (n <= 5 ? 2.5 : -3.5)).toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-size="${n <= 5 ? 9.5 : 8.5}" font-weight="800" font-family="Space Grotesk, sans-serif">${esc(initials)}</text>
+        ${n <= 5 ? `<text x="${lx.toFixed(1)}" y="${(ly + 16).toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="800" font-family="Manrope, sans-serif" style="text-shadow:0 1px 4px rgba(0,0,0,0.68);">${esc(shortNm)}</text>` : ''}
       </g>
     `;
   }).join('');
 
   return `
     <div class="tt-dial-wrap">
-      <svg class="w-[238px] h-[238px] block mx-auto overflow-visible" viewBox="0 0 260 260" role="img" aria-label="Dial orbital de jugadores">
+      <svg class="tt-dial-svg" viewBox="0 0 260 260" role="img" aria-label="Dial orbital de jugadores">
         <defs>
           <radialGradient id="ttDialSheen" cx="35%" cy="25%" r="75%">
             <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
@@ -737,25 +806,21 @@ function renderOrbitalDialSvgHtml(players, curAngle = 0, winnerName = '', isSpin
           </radialGradient>
         </defs>
 
-        <!-- Aro exterior técnico -->
         <circle cx="${cx}" cy="${cy}" r="${R + 7}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5" stroke-dasharray="3 5"/>
         <circle cx="${cx}" cy="${cy}" r="${R + 2}" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
 
-        <!-- Sectores -->
         ${wedges}
 
-        <!-- Aguja giratoria central -->
         <g id="tt-dial-needle" class="tt-dial-needle" style="transform: rotate(${curAngle.toFixed(2)}deg);">
           <polygon points="130,30 137,104 123,104" fill="#FFFBEB" stroke="#0B1110" stroke-width="1.6" stroke-linejoin="round"/>
           <polygon points="130,36 133.5,98 126.5,98" fill="#F59E0B"/>
           <circle cx="130" cy="34" r="3" fill="#FFFBEB"/>
         </g>
 
-        <!-- Núcleo central joya -->
         <circle cx="${cx}" cy="${cy}" r="${rInner}" fill="#0D1413" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
         <circle cx="${cx}" cy="${cy}" r="${rInner - 5}" fill="none" stroke="rgba(251,191,36,0.35)" stroke-width="1"/>
-        <text id="tt-dial-hub-txt" x="${cx}" y="${cy + 4}" text-anchor="middle" fill="${winIdx >= 0 ? '#FDE68A' : 'rgba(255,255,255,0.75)'}" font-size="11" font-weight="800" font-family="Space Grotesk, sans-serif">
-          ${winIdx >= 0 ? esc(getPlayerInitials(winnerName)) : 'VS'}
+        <text id="tt-dial-hub-txt" x="${cx}" y="${cy + 4}" text-anchor="middle" fill="${winIdx >= 0 ? '#FDE68A' : 'rgba(255,255,255,0.78)'}" font-size="11" font-weight="800" font-family="Space Grotesk, sans-serif">
+          ${winIdx >= 0 ? esc(ttPlayerInitials(winnerName)) : 'VS'}
         </text>
       </svg>
     </div>
@@ -783,7 +848,7 @@ function runAnimatedOrbitalDial(selected) {
   ttHaptic(10);
 
   const startTs = performance.now();
-  const dur = 2150;
+  const dur = 2050;
   let lastSector = -1;
 
   const stepDial = (now) => {
@@ -805,7 +870,7 @@ function runAnimatedOrbitalDial(selected) {
         wEl.classList.toggle('is-pointed', idx === curSec);
       });
       const hub = document.getElementById('tt-dial-hub-txt');
-      if (hub && selected[curSec]) hub.textContent = getPlayerInitials(selected[curSec]);
+      if (hub && selected[curSec]) hub.textContent = ttPlayerInitials(selected[curSec]);
       if (t > 0.08) ttHaptic(4);
     }
 
@@ -824,7 +889,7 @@ function runAnimatedOrbitalDial(selected) {
       if (lbl) lbl.textContent = `¡Empieza ${winName}!`;
       const hub = document.getElementById('tt-dial-hub-txt');
       if (hub) {
-        hub.textContent = getPlayerInitials(winName);
+        hub.textContent = ttPlayerInitials(winName);
         hub.setAttribute('fill', '#FDE68A');
       }
       const resBanner = document.getElementById('tt-dial-result-banner');
@@ -849,7 +914,6 @@ function runAnimatedOrbitalDial(selected) {
   scheduleTtRaf(stepDial);
 }
 
-// Modo multitouch "Dedos en mesa" (estilo Chwazi, nativo iOS Safari + Android)
 const FINGER_RING_COLORS = ['#38BDF8', '#F472B6', '#34D399', '#FBBF24', '#A78BFA', '#FB923C', '#2DD4BF', '#F87171'];
 
 function bindFingerPadEvents() {
@@ -860,7 +924,7 @@ function bindFingerPadEvents() {
   const layer = document.getElementById('tt-touch-rings');
   const statusEl = document.getElementById('tt-touch-status');
   const progCircle = document.getElementById('tt-touch-countdown-ring');
-  const activeFingers = new Map(); // id -> { id, x, y, color, el }
+  const activeFingers = new Map();
   let countdownRaf = null;
   let countdownStart = 0;
   let locked = false;
@@ -924,7 +988,6 @@ function bindFingerPadEvents() {
       });
       if (statusEl) statusEl.textContent = 'Equipos A (verde) y B (oro) · Soltad para repetir';
     }
-
     ttHaptic([16, 45, 28]);
   };
 
@@ -1019,7 +1082,6 @@ function bindFingerPadEvents() {
         f.el?.remove();
         activeFingers.delete(t.identifier);
       } else {
-        // Si ya bloqueó el resultado, mantiene visible hasta que se levanten todos
         f.lifted = true;
       }
     });
@@ -1241,23 +1303,27 @@ function renderPickerSubViewHtml() {
     });
   });
 
-  // Contenedor único que hace morphing de Ruleta -> Tarjeta del juego ganador sin corte
   let stageHtml = '';
   if (isRolling && morphTargetG) {
     stageHtml = `
       <div id="tt-picker-stage" class="tt-morph-stage anim-in" style="--win-c1:${morphTargetG.color}; --win-c2:${morphTargetG.color2 || morphTargetG.color};">
         <div class="tt-morph-bg-win" aria-hidden="true"></div>
-        <div id="tt-reel-pointer" class="tt-reel-pointer" aria-hidden="true"></div>
-        <div id="tt-reel-top-lbl" class="font-mono-num text-[9px] font-bold uppercase tracking-[0.15em] text-amber-300/90 text-center mb-2 relative z-10 transition-opacity duration-300">
+        <div class="tt-morph-bloom" aria-hidden="true"></div>
+        <div id="tt-reel-top-lbl" class="tt-reel-header-lbl font-mono-num">
           Girando ruleta…
         </div>
         <div id="tt-reel-window" class="tt-reel-window relative z-10">
+          <!-- Marco central limpio con punteros arriba y abajo (nunca cruza el icono) -->
+          <div id="tt-reel-focus-frame" class="tt-reel-focus-frame" aria-hidden="true">
+            <span class="tt-reel-pip is-top"></span>
+            <span class="tt-reel-pip is-bot"></span>
+          </div>
           <div id="tt-reel-track" class="tt-reel-track">
             ${(tableToolsV6State.pickerReelItems || []).map((g, idx) => `
               <div class="tt-reel-card" data-reel-idx="${idx}" style="--g-c:${g.color};">
                 <span class="tt-reel-ico" style="background:${g.color};">${gameIconSvg(g.icon, 'w-5 h-5')}</span>
                 <span class="tt-reel-name">${esc(getCompactGameName(g))}</span>
-                <span class="font-mono-num text-[9px] text-white/55">${g.defaultDuration || 30}m</span>
+                <span class="tt-reel-dur font-mono-num">${g.defaultDuration || 30}m</span>
               </div>
             `).join('')}
           </div>
@@ -1269,8 +1335,9 @@ function renderPickerSubViewHtml() {
     stageHtml = `
       <div id="tt-picker-stage" class="tt-morph-stage is-morphed anim-in" style="--win-c1:${pickedG.color}; --win-c2:${pickedG.color2 || pickedG.color};">
         <div class="tt-morph-bg-win" aria-hidden="true"></div>
+        <div class="tt-morph-bloom" aria-hidden="true"></div>
         <div class="relative z-10 flex justify-center mb-2">
-          <div class="w-12 h-12 rounded-2xl bg-white/18 border border-white/30 flex items-center justify-center text-white shadow-sm">
+          <div class="tt-morph-win-emblem">
             ${gameIconSvg(pickedG.icon, 'w-6 h-6')}
           </div>
         </div>
@@ -1370,7 +1437,7 @@ function renderPickerSubViewHtml() {
           <div class="px-0.5 font-mono-num text-[10px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/50">
             Compatibles (${list.length})
           </div>
-          <div class="space-y-1.5 max-h-[240px] overflow-y-auto pr-0.5">
+          <div class="space-y-1.5 tt-compat-scroll pr-0.5">
             ${list.map((g) => {
               const gTags = typeof getGameTags === 'function' ? getGameTags(g).slice(0, 3) : [];
               return `
@@ -1421,7 +1488,7 @@ function renderStarterSubViewHtml() {
     <div class="space-y-3.5 anim-in">
       ${renderSubBackBar('¿Quién empieza?', mode === 'fingers' ? 'Multitouch' : `${selected.length} jug.`)}
 
-      <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-black/[0.045] dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/10">
+      <div class="tt-seg-bar grid grid-cols-4 gap-1 p-1 rounded-xl">
         ${[
           { id: 'single',  l: 'Dial' },
           { id: 'fingers', l: 'Dedos' },
@@ -1429,14 +1496,13 @@ function renderStarterSubViewHtml() {
           { id: 'teams',   l: 'Equipos' },
         ].map((m) => `
           <button type="button" data-tt-action="set-starter-mode" data-val="${m.id}"
-            class="btn-tap py-1.5 rounded-lg text-[11px] font-extrabold ${mode === m.id ? 'bg-white dark:bg-[#1B2B25] text-ink dark:text-white shadow-2xs' : 'text-inkMuted dark:text-white/60'}">
+            class="btn-tap tt-seg-btn ${mode === m.id ? 'is-active' : ''}">
             ${m.l}
           </button>
         `).join('')}
       </div>
 
       ${mode === 'fingers' ? `
-        <!-- Modo Multitouch "Dedos en mesa" (estilo Chwazi) -->
         <div class="space-y-2.5 anim-in">
           <div class="flex items-center justify-center gap-1.5">
             ${[
@@ -1469,7 +1535,6 @@ function renderStarterSubViewHtml() {
           </p>
         </div>
       ` : `
-        <!-- Modo Dial Orbital (Inicial) -->
         ${mode === 'single' && selected.length >= 2 ? `
           <div id="tt-dial-stage" class="stats-hero-dark rounded-[20px] p-4 text-white anim-in space-y-2.5">
             <div id="tt-starter-stage-lbl" class="font-mono-num text-[10px] font-extrabold uppercase tracking-[0.14em] text-amber-300 text-center">
@@ -1478,7 +1543,7 @@ function renderStarterSubViewHtml() {
 
             ${renderOrbitalDialSvgHtml(selected, tableToolsV6State.dialAngle, tableToolsState.starterWinner, isAnim)}
 
-            <div id="tt-dial-result-banner" class="flex justify-center min-h-[34px]">
+            <div id="tt-dial-result-banner" class="tt-dial-banner">
               ${!isAnim && tableToolsState.starterWinner && selected.includes(tableToolsState.starterWinner) ? `
                 <div class="tt-dial-win-pill">
                   <span class="text-amber-300">${gameIconSvg('crown', 'w-4 h-4')}</span>
@@ -1498,7 +1563,7 @@ function renderStarterSubViewHtml() {
             <div class="space-y-1.5">
               ${tableToolsState.starterOrder.map((nm, i) => `
                 <div class="tt-stagger-row flex items-center gap-2.5 p-2 rounded-xl bg-canvas/75 dark:bg-surfaceDark" style="animation-delay:${i * 80}ms;">
-                  <span class="font-mono-num w-6 h-6 rounded-lg flex items-center justify-center text-xs font-extrabold ${i === 0 ? 'bg-amber-400 text-[#142620]' : 'bg-black/[0.06] dark:bg-white/10 text-inkMuted dark:text-white/70'}">${i + 1}</span>
+                  <span class="tt-order-rank font-mono-num ${i === 0 ? 'is-first' : ''}">${i + 1}</span>
                   ${renderPlayerAvatarHtml(nm, 'w-7 h-7 text-[10px]')}
                   <span class="text-xs font-extrabold text-ink dark:text-white">${esc(nm)}</span>
                   ${i === 0 ? `<span class="ml-auto text-amber-500">${gameIconSvg('crown', 'w-3.5 h-3.5')}</span>` : ''}
@@ -1602,14 +1667,13 @@ function renderDiceSubViewHtml() {
     <div class="space-y-3.5 anim-in">
       ${renderSubBackBar('Dados y Moneda')}
 
-      <!-- Escenario 3D interactivo (toca para relanzar) -->
       <div id="tt-dice-stage" data-tt-action="roll-dice" data-kind="${esc(activeKind)}" role="button" tabindex="0"
-        class="tt-dice-stage stats-hero-dark rounded-[20px] px-4 py-5 text-center text-white relative overflow-hidden cursor-pointer ${critCls}">
-        <div class="relative z-10 flex flex-col items-center justify-center min-h-[126px]">
+        class="tt-dice-stage stats-hero-dark rounded-[20px] text-center text-white relative overflow-hidden cursor-pointer ${critCls}">
+        <div class="tt-dice-stage-inner relative z-10">
           <div class="tt-stage-3d-slot">
             ${stage3dHtml}
           </div>
-          <div id="tt-dice-readout" class="tt-dice-readout mt-3 ${tableToolsV6State.diceRolling ? 'is-rolling' : ''}">
+          <div id="tt-dice-readout" class="tt-dice-readout mt-2.5 ${tableToolsV6State.diceRolling ? 'is-rolling' : ''}">
             ${renderDiceReadoutInnerHtml(last)}
           </div>
         </div>
