@@ -13598,3 +13598,257 @@ html.dark .ttr-route-card {
 .recap-crest-pop {
   animation: recapCrestPop 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
 }
+/* =========================================================================
+   LUDOTECA v1.4.1 — FIXES VISUALES Y FÍSICOS (RULETA MORPHING LIMPIO, DIAL SVG Y DADOS 3D)
+   ========================================================================= */
+
+/* 1. Ruleta Morphing Limpio (sin línea cortando el icono, sin tarjeta duplicada) */
+.tt-morph-stage {
+  padding: 1rem 1rem 1.05rem;
+}
+.tt-morph-bloom {
+  position: absolute;
+  left: 50%;
+  top: 46px;
+  width: 170px;
+  height: 170px;
+  transform: translate(-50%, -30%) scale(0.5);
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, transparent 68%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.55s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tt-morph-stage.is-morphed .tt-morph-bloom {
+  opacity: 1;
+  transform: translate(-50%, -30%) scale(1);
+}
+.tt-reel-header-lbl {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: rgba(253, 224, 71, 0.90);
+  text-align: center;
+  margin-bottom: 0.65rem;
+  position: relative;
+  z-index: 10;
+  max-height: 20px;
+  overflow: hidden;
+  transition: opacity 0.26s ease, max-height 0.35s ease, margin-bottom 0.35s ease;
+}
+.tt-morph-stage.is-morphed .tt-reel-header-lbl {
+  opacity: 0;
+  max-height: 0;
+  margin-bottom: 0;
+}
+
+.tt-morph-stage .tt-reel-window {
+  position: relative;
+  margin: 0 -1rem;
+  padding: 10px 0;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  transition: height 0.44s cubic-bezier(0.22, 1, 0.36, 1), padding 0.44s ease;
+}
+.tt-morph-stage.is-morphed .tt-reel-window {
+  height: 60px;
+  padding: 2px 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* Marco central limpio con 2 punteros externos (arriba y abajo, nunca cruza el icono) */
+.tt-reel-focus-frame {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 50%;
+  width: 118px;
+  transform: translateX(-50%);
+  border-radius: 16px;
+  border: 1.5px solid rgba(251, 191, 36, 0.42);
+  background: radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.08) 0%, transparent 72%);
+  pointer-events: none;
+  z-index: 14;
+  transition: opacity 0.26s ease, transform 0.26s ease;
+}
+.tt-morph-stage.is-morphed .tt-reel-focus-frame {
+  opacity: 0;
+  transform: translateX(-50%) scale(0.92);
+}
+.tt-reel-pip {
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform: translateX(-50%);
+}
+.tt-reel-pip.is-top {
+  top: -5px;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid #FBBF24;
+}
+.tt-reel-pip.is-bot {
+  bottom: -5px;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-bottom: 6px solid #FBBF24;
+}
+@keyframes ttFrameTick {
+  0%   { border-color: rgba(251, 191, 36, 0.85); }
+  100% { border-color: rgba(251, 191, 36, 0.38); }
+}
+.tt-reel-focus-frame.is-tick {
+  animation: ttFrameTick 0.14s ease-out;
+}
+
+/* Tarjeta ganadora del carrusel se disuelve dejando SOLO su emblema de cristal centrado */
+.tt-reel-card {
+  transition: background-color 0.35s ease, border-color 0.35s ease, padding 0.35s ease;
+}
+.tt-reel-dur {
+  font-size: 9px;
+  color: rgba(255, 255, 255, 0.55);
+  transition: opacity 0.22s ease, max-height 0.28s ease;
+  max-height: 16px;
+  overflow: hidden;
+}
+.tt-reel-card .tt-reel-name {
+  transition: opacity 0.22s ease, max-height 0.28s ease;
+  max-height: 18px;
+  overflow: hidden;
+}
+.tt-reel-card .tt-reel-ico {
+  transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1), height 0.38s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.38s ease, background-color 0.38s ease, box-shadow 0.38s ease;
+}
+.tt-reel-card.is-morphed-win {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  gap: 0 !important;
+}
+.tt-reel-card.is-morphed-win .tt-reel-name,
+.tt-reel-card.is-morphed-win .tt-reel-dur {
+  opacity: 0 !important;
+  max-height: 0 !important;
+}
+.tt-reel-card.is-morphed-win .tt-reel-ico {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.20) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32), 0 8px 20px -6px rgba(0, 0, 0, 0.35);
+}
+.tt-morph-win-emblem {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.20);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.35);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+}
+
+/* 2. Tamaños explícitos (antes faltaban en Tailwind estático!) */
+.tt-dial-svg {
+  width: 228px;
+  height: 228px;
+  display: block;
+  margin: 0 auto;
+  overflow: visible;
+}
+.tt-dial-banner {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 36px;
+}
+.tt-poly-svg {
+  width: 86px;
+  height: 86px;
+  display: block;
+}
+.tt-compat-scroll {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+/* 3. Segmentador limpio de ¿Quién empieza? */
+.tt-seg-bar {
+  background-color: rgba(15, 23, 28, 0.05);
+  border: 1px solid rgba(15, 23, 28, 0.06);
+}
+html.dark .tt-seg-bar {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.09);
+}
+.tt-seg-btn {
+  padding: 0.42rem 0.25rem;
+  border-radius: 9px;
+  font-family: var(--font-display) !important;
+  font-size: 11px;
+  font-weight: 800;
+  color: #5B6470;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+html.dark .tt-seg-btn {
+  color: rgba(255, 255, 255, 0.60);
+}
+.tt-seg-btn.is-active {
+  background-color: #FFFFFF;
+  color: #161513;
+  box-shadow: 0 1px 3px rgba(15, 23, 28, 0.10);
+}
+html.dark .tt-seg-btn.is-active {
+  background-color: #1B2B25;
+  color: #FFFFFF;
+  box-shadow: none;
+}
+
+.tt-order-rank {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  background-color: rgba(15, 23, 28, 0.06);
+  color: #5B6470;
+  flex-shrink: 0;
+}
+html.dark .tt-order-rank {
+  background-color: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.72);
+}
+.tt-order-rank.is-first {
+  background-color: #FBBF24;
+  color: #142620;
+}
+
+/* 4. Escenario de Dados 3D con espacio superior amplio (cero recortes al botar) */
+.tt-dice-stage {
+  padding: 2.15rem 1rem 1.2rem;
+}
+.tt-dice-stage-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 132px;
+}
+.tt-stage-3d-slot {
+  min-height: 98px;
+}
+.tt-dice-readout.is-rolling {
+  opacity: 0.52;
+  transform: translateY(1px);
+}
