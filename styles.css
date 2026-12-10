@@ -13200,3 +13200,401 @@ html.dark .ttr-route-card {
 }
 .tt-pop-delta.is-pos { color: #10B981; }
 .tt-pop-delta.is-neg { color: #E11D48; }
+/* =========================================================================
+   LUDOTECA v1.4 — MORPHING RULETA, DIAL ORBITAL, DEDOS MULTITOUCH, DADOS 3D Y CIERRE DE PARTIDA
+   ========================================================================= */
+
+/* 1. Ruleta con Morphing Continuo (¿A qué jugar?) */
+.tt-morph-stage {
+  position: relative;
+  border-radius: 20px;
+  padding: 0.95rem 0.95rem 1rem;
+  background:
+    radial-gradient(ellipse 65% 80% at 50% 0%, rgba(245, 158, 11, 0.14) 0%, transparent 72%),
+    linear-gradient(160deg, #090D0D 0%, #111817 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  transition: box-shadow 0.45s ease, border-color 0.45s ease;
+}
+.tt-morph-bg-win {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, var(--win-c1, #227554) 0%, var(--win-c2, #123B2B) 100%);
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.tt-morph-stage.is-morphed {
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: 0 14px 32px -12px color-mix(in srgb, var(--win-c1, #000) 55%, rgba(0, 0, 0, 0.55));
+}
+.tt-morph-stage.is-morphed .tt-morph-bg-win {
+  opacity: 1;
+  transform: scale(1);
+}
+.tt-morph-stage .tt-reel-window {
+  margin: 0 -0.95rem;
+}
+.tt-morph-stage.is-morphed .tt-reel-pointer {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+@keyframes ttPointerTick {
+  0% { transform: translateX(-50%) rotate(0deg); }
+  35% { transform: translateX(-50%) rotate(-12deg); }
+  100% { transform: translateX(-50%) rotate(0deg); }
+}
+.tt-reel-pointer.is-tick {
+  transform-origin: top center;
+  animation: ttPointerTick 0.13s ease-out;
+}
+.tt-morph-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.46s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease 0.08s, margin-top 0.4s ease;
+  margin-top: 0;
+}
+.tt-morph-stage.is-morphed .tt-morph-reveal {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 0.7rem;
+}
+.tt-morph-reveal-inner {
+  overflow: hidden;
+}
+
+/* 2. Dial Orbital SVG (¿Quién empieza?) */
+.tt-dial-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0;
+}
+.tt-dial-needle {
+  transform-origin: 130px 130px;
+  will-change: transform;
+}
+.tt-dial-wedge {
+  transition: opacity 0.26s ease, filter 0.22s ease;
+}
+.tt-dial-wedge.is-pointed {
+  filter: brightness(1.18);
+}
+.tt-dial-wedge.is-winner {
+  filter: brightness(1.22) drop-shadow(0 0 10px rgba(251, 191, 36, 0.55));
+}
+.tt-dial-wedge.is-dim {
+  opacity: 0.34;
+}
+.tt-dial-win-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.32rem 0.78rem 0.32rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+}
+
+/* 3. Modo Multitouch "Dedos en mesa" (estilo Chwazi) */
+.tt-touch-pad {
+  position: relative;
+  height: 295px;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(52, 211, 153, 0.09) 0%, transparent 62%),
+    linear-gradient(160deg, #080C0C 0%, #101716 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.tt-touch-pad::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+  opacity: 0.45;
+  pointer-events: none;
+}
+.tt-touch-pad.is-locked {
+  border-color: rgba(251, 191, 36, 0.52);
+}
+.tt-touch-center-ring {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.tt-touch-rings {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tt-touch-status {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.72);
+  background: rgba(9, 13, 13, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  padding: 0.35rem 0.6rem;
+  pointer-events: none;
+}
+.tt-fring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+.tt-fring-core {
+  position: absolute;
+  left: -38px;
+  top: -38px;
+  width: 76px;
+  height: 76px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fc, #38BDF8) 22%, rgba(9, 13, 13, 0.65));
+  border: 3px solid var(--fc, #38BDF8);
+  box-shadow: 0 0 22px -2px var(--fc, #38BDF8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, border-color 0.22s ease;
+}
+.tt-fring-badge {
+  font-family: var(--font-display) !important;
+  font-size: 20px;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+@keyframes ttFringPulse {
+  0% { transform: scale(0.95); opacity: 0.72; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+.tt-fring-pulse {
+  position: absolute;
+  left: -38px;
+  top: -38px;
+  width: 76px;
+  height: 76px;
+  border-radius: 999px;
+  border: 2px solid var(--fc, #38BDF8);
+  animation: ttFringPulse 1.1s ease-out infinite;
+}
+.tt-fring.is-loser .tt-fring-core {
+  transform: scale(0.18);
+  opacity: 0;
+}
+.tt-fring.is-loser .tt-fring-pulse {
+  display: none;
+}
+.tt-fring.is-winner .tt-fring-core {
+  transform: scale(1.32);
+  border-color: #FBBF24;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.42) 0%, color-mix(in srgb, var(--fc, #38BDF8) 38%, #0E1413) 100%);
+  box-shadow: 0 0 36px 2px rgba(251, 191, 36, 0.72);
+}
+.tt-fring.is-ordered .tt-fring-core {
+  transform: scale(1.06);
+}
+
+/* 4. Dados 3D Reales (preserve-3d) y Moneda Metálica 3D */
+.tt-stage-3d-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 92px;
+}
+.tt-cube-wrap,
+.tt-coin-wrap,
+.tt-poly-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.tt-cube-scene {
+  width: 60px;
+  height: 60px;
+  perspective: 340px;
+}
+.tt-cube-scene.is-sm {
+  width: 52px;
+  height: 52px;
+}
+.tt-cube3d {
+  width: 60px;
+  height: 60px;
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.tt-cube3d.is-sm {
+  width: 52px;
+  height: 52px;
+}
+.tt-cface {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #FFFFFF 0%, #E7ECF2 100%);
+  border: 1.5px solid rgba(15, 23, 42, 0.14);
+  box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.85), inset 0 -3px 6px rgba(15, 23, 42, 0.10);
+  backface-visibility: hidden;
+  padding: 2px;
+}
+.tt-cube3d .f-1 { transform: rotateY(0deg) translateZ(30px); }
+.tt-cube3d .f-6 { transform: rotateY(180deg) translateZ(30px); }
+.tt-cube3d .f-2 { transform: rotateY(90deg) translateZ(30px); }
+.tt-cube3d .f-5 { transform: rotateY(-90deg) translateZ(30px); }
+.tt-cube3d .f-3 { transform: rotateX(90deg) translateZ(30px); }
+.tt-cube3d .f-4 { transform: rotateX(-90deg) translateZ(30px); }
+
+.tt-cube3d.is-sm .f-1 { transform: rotateY(0deg) translateZ(26px); }
+.tt-cube3d.is-sm .f-6 { transform: rotateY(180deg) translateZ(26px); }
+.tt-cube3d.is-sm .f-2 { transform: rotateY(90deg) translateZ(26px); }
+.tt-cube3d.is-sm .f-5 { transform: rotateY(-90deg) translateZ(26px); }
+.tt-cube3d.is-sm .f-3 { transform: rotateX(90deg) translateZ(26px); }
+.tt-cube3d.is-sm .f-4 { transform: rotateX(-90deg) translateZ(26px); }
+
+@keyframes ttCubeBounce {
+  0%   { transform: translateY(0) scale(1); }
+  28%  { transform: translateY(-28px) scale(1.08); }
+  56%  { transform: translateY(0) scale(0.96); }
+  74%  { transform: translateY(-10px) scale(1.02); }
+  88%  { transform: translateY(0) scale(0.99); }
+  94%  { transform: translateY(-3px) scale(1); }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes ttShadowBounce {
+  0%   { transform: scale(1); opacity: 0.52; }
+  28%  { transform: scale(0.54); opacity: 0.18; }
+  56%  { transform: scale(1.06); opacity: 0.56; }
+  74%  { transform: scale(0.78); opacity: 0.32; }
+  88%  { transform: scale(1.02); opacity: 0.52; }
+  100% { transform: scale(1); opacity: 0.50; }
+}
+.tt-cube-jump.is-bouncing { animation: ttCubeBounce 880ms cubic-bezier(0.28, 0.14, 0.30, 1) both; }
+.tt-cube-jump.is-bouncing-alt { animation: ttCubeBounce 980ms cubic-bezier(0.28, 0.14, 0.30, 1) both; }
+.tt-floor-shadow {
+  width: 56px;
+  height: 10px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.65) 0%, transparent 72%);
+  opacity: 0.50;
+}
+.tt-floor-shadow.is-sm { width: 46px; }
+.tt-floor-shadow.is-bouncing { animation: ttShadowBounce 880ms cubic-bezier(0.28, 0.14, 0.30, 1) both; }
+.tt-floor-shadow.is-bouncing-alt { animation: ttShadowBounce 980ms cubic-bezier(0.28, 0.14, 0.30, 1) both; }
+
+/* Moneda 3D de doble cara */
+.tt-coin-scene {
+  width: 74px;
+  height: 74px;
+  perspective: 420px;
+}
+.tt-coin3d {
+  width: 74px;
+  height: 74px;
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.tt-coin-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.tt-coin-face.is-front { transform: rotateX(0deg) translateZ(1.5px); }
+.tt-coin-face.is-back  { transform: rotateX(180deg) translateZ(1.5px); }
+
+@keyframes ttCoinToss {
+  0%   { transform: translateY(0) scale(1); }
+  36%  { transform: translateY(-34px) scale(1.14); }
+  74%  { transform: translateY(2px) scale(0.96); }
+  88%  { transform: translateY(-6px) scale(1.02); }
+  100% { transform: translateY(0) scale(1); }
+}
+.tt-coin-jump.is-coin-tossing { animation: ttCoinToss 960ms cubic-bezier(0.25, 0.12, 0.25, 1) both; }
+.tt-floor-shadow.is-coin-tossing { animation: ttShadowBounce 960ms cubic-bezier(0.25, 0.12, 0.25, 1) both; }
+
+.tt-dice-readout {
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.tt-dice-readout.is-rolling {
+  opacity: 0.25;
+  transform: translateY(3px);
+}
+
+/* 5. Tarjeta de Cierre tras Guardar Partida (Cinemática limpia + Ascenso de Maestría) */
+@keyframes recapHeroEnter {
+  0%   { opacity: 0; transform: translateY(8px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.recap-hero-enter {
+  animation: recapHeroEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes recapStaggerIn {
+  0%   { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.recap-stagger-in {
+  animation: recapStaggerIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.recap-delta-pop {
+  opacity: 0.72;
+  transform: scale(0.92);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+.recap-delta-pop.is-revealed {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Ascenso de Maestría C-SS con brillo metálico y pulso dorado */
+.recap-mastery-promo.is-cinematic {
+  position: relative;
+  overflow: hidden;
+  animation: recapHeroEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  box-shadow: 0 12px 28px -12px var(--mg-aura, rgba(245, 158, 11, 0.55));
+}
+@keyframes recapPromoSweep {
+  0%   { transform: translateX(-130%) skewX(-18deg); opacity: 0; }
+  20%  { opacity: 0.9; }
+  100% { transform: translateX(260%) skewX(-18deg); opacity: 0; }
+}
+.recap-promo-sheen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 44%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.26) 50%, transparent 100%);
+  pointer-events: none;
+  animation: recapPromoSweep 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both;
+}
+@keyframes recapCrestPop {
+  0%   { opacity: 0; transform: scale(0.45) rotate(-14deg); filter: brightness(1.7); }
+  65%  { opacity: 1; transform: scale(1.12) rotate(3deg); filter: brightness(1.18); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); filter: brightness(1); }
+}
+.recap-crest-pop {
+  animation: recapCrestPop 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
