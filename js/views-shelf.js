@@ -1045,7 +1045,7 @@ function openGameHighscoresModal(gameId) {
                         <span class="font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/50 shrink-0">${st.wins}V/${st.count}P</span>
                       </div>
                       <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 truncate mt-0.5">
-                        Med. <strong class="text-ink dark:text-white/90">${st.avg}</strong> · ${isLowest ? 'Máx' : 'Mín'} ${st.worst} · PB el ${esc(st.bestDate)}
+                        Med. <strong class="text-ink dark:text-white/90">${st.avg}</strong> · ${isLowest ? 'Máx' : 'Mín'} ${st.worst} · ${esc(String(st.bestDate || '').replace(/\s+20(\d{2})$/, " '$1"))}
                       </div>
                     </div>
                   </div>
@@ -1420,7 +1420,7 @@ function formatRulesBodyRichHtml(text) {
 function formatRulesNotesHtml(notesText, gameColor = '#227554') {
   const lines = String(notesText || '').split('\n').map((l) => l.trim()).filter(Boolean);
   if (lines.length === 0) {
-    return `<div class="p-4 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-dashed border-[#DFD8CB] dark:border-white/15 text-xs text-inkMuted dark:text-white/55 italic text-center">Todavía no hay reglas apuntadas para este juego. Pulsa «Editar» para añadir setup, puntuación o reglas de casa.</div>`;
+    return `<div class="p-4 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-dashed border-black/[0.09] dark:border-white/15 text-xs text-inkMuted dark:text-white/55 italic text-center">Todavía no hay reglas apuntadas para este juego. Pulsa «Editar» para añadir setup, puntuación o reglas de casa.</div>`;
   }
 
   let extractedTiebreak = '';
@@ -1571,7 +1571,7 @@ function openGameSheetModal(gameId) {
                 class="btn-tap px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
                   editingRules
                     ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent'
-                    : 'bg-white dark:bg-surfaceDarkAlt text-emeraldBrand dark:text-emerald-400 border-[#E2DACE] dark:border-white/12'
+                    : 'bg-white dark:bg-surfaceDarkAlt text-emeraldBrand dark:text-emerald-400 border-black/[0.08] dark:border-white/12'
                 }">
                 ${editingRules ? 'Vista lectura' : 'Editar'}
               </button>
@@ -1893,7 +1893,7 @@ function openRatingsOverviewModal(initialScope = 'all') {
         </div>
       </div>
     `).join('') : `
-      <div class="p-6 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-dashed border-[#DFD8CB] dark:border-white/15 text-center space-y-1">
+      <div class="p-6 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-dashed border-black/[0.09] dark:border-white/15 text-center space-y-1">
         <div class="text-xs font-extrabold text-ink dark:text-white">Sin juegos valorados aún</div>
         <p class="text-[11px] text-inkMuted dark:text-white/55">Toca cualquier juego de abajo para estrenar el recuento.</p>
       </div>
@@ -2109,7 +2109,7 @@ function openQuickRateModal(gameId, opts = {}) {
 
         <!-- Comparativa del grupo -->
         ${allRated.length > 0 ? `
-          <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 p-3 space-y-2">
+          <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 p-3 space-y-2">
             <div class="flex items-center justify-between text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">
               <span>Notas del grupo</span>
               ${avgStr ? `<span class="text-goldBrand dark:text-amber-300 tabular-nums">Media <span class="star-glyph">★</span> ${avgStr}</span>` : ''}
@@ -2482,7 +2482,7 @@ function openGameModal(existingGame = null) {
           <div class="space-y-2.5 pt-1 border-t border-black/[0.06] dark:border-white/10">
             <div>
               <div class="block text-xs font-bold mb-1.5">Tipo de puntuación</div>
-              <div class="seg-control seg-grid grid-cols-3 bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15" data-seg-id="new-game-mode">
+              <div class="seg-control seg-grid grid-cols-3 bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15" data-seg-id="new-game-mode">
                 <span class="seg-thumb seg-thumb-pine"></span>
                 <button type="button" data-pick-mode="points" data-seg-active="${currentMode === 'points' ? 'true' : 'false'}"
                   class="seg-btn btn-tap py-2 rounded-lg text-xs font-extrabold ${currentMode === 'points' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
@@ -2501,7 +2501,7 @@ function openGameModal(existingGame = null) {
 
             <div>
               <div class="block text-xs font-bold mb-1.5">Complejidad / Peso</div>
-              <div class="seg-control seg-grid grid-cols-3 bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15" data-seg-id="new-game-weight">
+              <div class="seg-control seg-grid grid-cols-3 bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15" data-seg-id="new-game-weight">
                 <span class="seg-thumb seg-thumb-amber"></span>
                 <button type="button" data-pick-weight="light" data-seg-active="${currentWeight === 'light' ? 'true' : 'false'}"
                   class="seg-btn btn-tap py-2 rounded-lg text-[11px] font-extrabold ${currentWeight === 'light' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
@@ -2522,17 +2522,17 @@ function openGameModal(existingGame = null) {
               <div>
                 <label for="new-game-minp" class="block text-[11px] font-bold mb-1">Mín. jug.</label>
                 <input id="new-game-minp" type="number" min="1" max="12" value="${esc(currentMinP)}"
-                  class="w-full h-10 bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 rounded-xl px-2.5 text-center text-xs font-bold outline-none" />
+                  class="w-full h-10 bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 rounded-xl px-2.5 text-center text-xs font-bold outline-none" />
               </div>
               <div>
                 <label for="new-game-maxp" class="block text-[11px] font-bold mb-1">Máx. jug.</label>
                 <input id="new-game-maxp" type="number" min="1" max="20" value="${esc(currentMaxP)}"
-                  class="w-full h-10 bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 rounded-xl px-2.5 text-center text-xs font-bold outline-none" />
+                  class="w-full h-10 bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 rounded-xl px-2.5 text-center text-xs font-bold outline-none" />
               </div>
               <div>
                 <label for="new-game-dur" class="block text-[11px] font-bold mb-1">Duración (m)</label>
                 <input id="new-game-dur" type="number" min="5" max="360" value="${esc(currentDur)}"
-                  class="w-full h-10 bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 rounded-xl px-2.5 text-center text-xs font-bold outline-none" />
+                  class="w-full h-10 bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 rounded-xl px-2.5 text-center text-xs font-bold outline-none" />
               </div>
             </div>
           </div>
@@ -2540,22 +2540,22 @@ function openGameModal(existingGame = null) {
           <div>
             <label for="new-game-winmodes" class="block text-xs font-bold mb-1.5">Formas de ganar / objetivos (opcional)</label>
             <input id="new-game-winmodes" type="text" maxlength="120" value="${esc(currentWinModesStr)}" placeholder="Separadas por coma · Ej. 40 puntos, 30 puntos, 4 Sirenas"
-              class="w-full bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 focus:border-emeraldBrand rounded-xl px-3 py-2 text-xs outline-none" />
+              class="w-full bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 focus:border-emeraldBrand rounded-xl px-3 py-2 text-xs outline-none" />
           </div>
 
           <div>
             <label for="new-game-rules" class="block text-xs font-bold mb-1.5">Chuleta de setup / reglas (opcional)</label>
             <textarea id="new-game-rules" rows="3" maxlength="1200" placeholder="Cartas iniciales, desempates, recordatorios..."
-              class="w-full bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 focus:border-emeraldBrand rounded-xl px-3 py-2 text-xs outline-none resize-none">${esc(currentRulesNotes)}</textarea>
+              class="w-full bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 focus:border-emeraldBrand rounded-xl px-3 py-2 text-xs outline-none resize-none">${esc(currentRulesNotes)}</textarea>
           </div>
 
           <div class="grid grid-cols-1 ${currentMode === 'points' ? 'sm:grid-cols-2' : ''} gap-2">
-            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 cursor-pointer select-none">
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 cursor-pointer select-none">
               <input id="new-game-solo" type="checkbox" ${currentHasSolo ? 'checked' : ''} class="w-4 h-4 accent-[#227554] rounded" />
               <span class="text-xs font-bold text-ink dark:text-white">Tiene modo Solitario</span>
             </label>
             ${currentMode === 'points' ? `
-              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 cursor-pointer select-none">
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 cursor-pointer select-none">
                 <input id="new-game-lowest" type="checkbox" ${currentLowestWins ? 'checked' : ''} class="w-4 h-4 accent-[#227554] rounded" />
                 <span class="text-xs font-bold text-ink dark:text-white">Menor puntuación gana</span>
               </label>

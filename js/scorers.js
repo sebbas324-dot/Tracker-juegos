@@ -671,7 +671,7 @@ function renderFlip7Modal(restoreY = null) {
         class="btn-tap calc-p-card shrink-0 min-w-[104px] p-2.5 rounded-2xl border text-left transition-all ${
           active
             ? 'bg-[#7C3AED] text-white border-[#7C3AED] shadow-sm'
-            : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
+            : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-black/[0.08] dark:border-white/12'
         }">
         <div class="calc-p-head flex items-center gap-1.5 min-w-0">
           ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
@@ -707,7 +707,7 @@ function renderFlip7Modal(restoreY = null) {
         class="btn-tap h-9 rounded-xl font-extrabold text-xs tabular-nums border ${
           sel
             ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
-            : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
+            : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-black/[0.08] dark:border-white/12'
         }">+${m}</button>
     `;
   }).join('');
@@ -720,12 +720,15 @@ function renderFlip7Modal(restoreY = null) {
   const bodyHtml = `
     <div class="space-y-3.5">
       <div class="calc-sticky-dock">
-        <div class="scroll-strip-cards is-tight no-scrollbar">${playerStrip}</div>
+        <div class="wiz-live-row">
+          <div class="scroll-strip-cards is-tight no-scrollbar flex-1">${playerStrip}</div>
+          <button type="button" data-f7="reset-all" class="btn-tap wiz-dark-ico shrink-0" title="Reiniciar Flip 7" aria-label="Reiniciar">${''}<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+        </div>
       </div>
 
       ${maxTotal >= 200 ? `<div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-800 dark:text-amber-200 text-xs font-bold text-center">¡Alguien llegó a 200+ pts! Termina la ronda y pasa los totales al registro.</div>` : ''}
 
-      <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-3">
+      <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
             <div class="text-xs font-extrabold text-ink dark:text-white">Mano de ${esc(pl.name)}</div>
@@ -781,14 +784,10 @@ function renderFlip7Modal(restoreY = null) {
     subtitle: 'Aplica ×2 solo a números, luego modificadores y +15',
     bodyHtml,
     actions: [
-      {
-        label: 'Reiniciar',
-        keepOpen: true,
-        onClick: () => { flip7State = null; openFlip7Scorer(); },
-      },
+      { label: 'Cerrar' },
       {
         label: 'Pasar totales al registro',
-        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+        className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
         onClick: () => {
           draft.calcSnapshot = { kind: 'flip7', state: JSON.parse(JSON.stringify(flip7State)) };
           flip7State.players.forEach((p, idx) => {
@@ -841,6 +840,9 @@ function renderFlip7Modal(restoreY = null) {
     } else if (act === 'undo-round') {
       flip7State.players[flip7State.activeIdx].rounds.pop();
       renderFlip7Modal();
+    } else if (act === 'reset-all') {
+      flip7State = null;
+      openFlip7Scorer();
     }
   };
 }
@@ -928,7 +930,7 @@ function renderSushiModal(restoreY = null) {
   const rd = pl.rounds[sushiState.roundIdx];
 
   const rowStepper = (label, sub, key, val, isPudding = false) => `
-    <div class="flex items-center justify-between gap-2 py-2.5 border-b border-[#EFEAE0] dark:border-white/8 last:border-0">
+    <div class="flex items-center justify-between gap-2 py-2.5 border-b border-black/[0.06] dark:border-white/8 last:border-0">
       <div class="flex items-center gap-2.5 min-w-0">
         ${sushiIconSvg(key)}
         <div class="min-w-0">
@@ -958,13 +960,14 @@ function renderSushiModal(restoreY = null) {
           `).join('')}
         </div>
 
-        <div class="scroll-strip-cards is-tight no-scrollbar">
+        <div class="wiz-live-row">
+          <div class="scroll-strip-cards is-tight no-scrollbar flex-1">
           ${sushiState.players.map((p, i) => `
             <button type="button" data-sg="player" data-idx="${i}"
               class="btn-tap calc-p-card shrink-0 min-w-[96px] p-2 rounded-xl border text-left ${
                 i === sushiState.activeIdx
                   ? 'bg-pine dark:bg-[#E11D48] text-white border-transparent'
-                  : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
+                  : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-black/[0.08] dark:border-white/12'
               }">
               <div class="calc-p-head flex items-center gap-1.5 min-w-0">
                 ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
@@ -973,16 +976,18 @@ function renderSushiModal(restoreY = null) {
               <div class="calc-p-score font-display text-base font-extrabold tabular-nums mt-0.5">${calc[i].total} <span class="calc-p-unit text-[10px] font-medium opacity-75">pts</span></div>
             </button>
           `).join('')}
+          </div>
+          <button type="button" data-sg="reset-all" class="btn-tap wiz-dark-ico shrink-0" title="Reiniciar Sushi Go!" aria-label="Reiniciar"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
         </div>
       </div>
 
-      <div class="px-3.5 py-2 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10">
+      <div class="px-3.5 py-2 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10">
         ${rowStepper('Tempura (cartas)', 'Cada pareja = 5 pts', 'tempura', rd.tempura)}
         ${rowStepper('Sashimi (cartas)', 'Cada trío = 10 pts', 'sashimi', rd.sashimi)}
         ${rowStepper('Gyozas', '1 / 3 / 6 / 10 / 15 pts', 'gyoza', rd.gyoza)}
         ${rowStepper('Iconos de Maki', '1.º +6 pts · 2.º +3 pts (auto)', 'maki', rd.maki)}
         <div class="pt-2.5 pb-1.5 text-[11px] font-bold text-inkMuted dark:text-white/55">Nigiris (normal y sobre Wasabi ×3)</div>
-        <div class="grid grid-cols-3 gap-1.5 pb-2.5 border-b border-[#EFEAE0] dark:border-white/8">
+        <div class="grid grid-cols-3 gap-1.5 pb-2.5 border-b border-black/[0.06] dark:border-white/8">
           ${[
             { k: 'n1', l: 'Tortilla', pts: '1', v: rd.n1, dot: '#FACC15', w: false },
             { k: 'n2', l: 'Salmón', pts: '2', v: rd.n2, dot: '#FB7185', w: false },
@@ -991,16 +996,16 @@ function renderSushiModal(restoreY = null) {
             { k: 'w2', l: 'Salmón+W', pts: '6', v: rd.w2, dot: '#FB7185', w: true },
             { k: 'w3', l: 'Calamar+W', pts: '9', v: rd.w3, dot: '#CBD5E1', w: true },
           ].map((x) => `
-            <div class="p-2 rounded-xl ${x.w ? 'bg-emeraldBrand/8 border-emeraldBrand/25' : 'bg-canvas/80 dark:bg-surfaceDark border-[#E7E0D4] dark:border-white/10'} border text-center">
+            <div class="p-2 rounded-xl ${x.w ? 'bg-emeraldBrand/8 border-emeraldBrand/25' : 'bg-canvas/80 dark:bg-surfaceDark border-black/[0.08] dark:border-white/10'} border text-center">
               <div class="flex items-center justify-center gap-1">
                 <span class="w-2 h-2 rounded-full shrink-0" style="background:${x.dot};"></span>
                 <span class="text-[10px] font-bold text-ink dark:text-white truncate">${x.l}</span>
               </div>
               <div class="text-[9.5px] font-extrabold ${x.w ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/50'} mt-0.5">+${x.pts} pts</div>
               <div class="mt-1.5 flex items-center justify-center gap-1.5">
-                <button type="button" data-sg="step" data-key="${x.k}" data-delta="-1" class="btn-tap w-6 h-6 rounded-md bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/12 text-xs font-bold">−</button>
+                <button type="button" data-sg="step" data-key="${x.k}" data-delta="-1" class="btn-tap w-6 h-6 rounded-md bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/12 text-xs font-bold">−</button>
                 <span class="text-xs font-extrabold tabular-nums w-4">${x.v}</span>
-                <button type="button" data-sg="step" data-key="${x.k}" data-delta="1" class="btn-tap w-6 h-6 rounded-md bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/12 text-xs font-bold">+</button>
+                <button type="button" data-sg="step" data-key="${x.k}" data-delta="1" class="btn-tap w-6 h-6 rounded-md bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/12 text-xs font-bold">+</button>
               </div>
             </div>
           `).join('')}
@@ -1017,14 +1022,10 @@ function renderSushiModal(restoreY = null) {
     subtitle: 'Makis y pudines se calculan automáticamente entre jugadores',
     bodyHtml,
     actions: [
-      {
-        label: 'Reiniciar',
-        keepOpen: true,
-        onClick: () => { sushiState = null; openSushiGoScorer(); },
-      },
+      { label: 'Cerrar' },
       {
         label: 'Pasar totales al registro',
-        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+        className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
         onClick: () => {
           draft.calcSnapshot = { kind: 'sushigo', state: JSON.parse(JSON.stringify(sushiState)) };
           const totals = calcSushiTotals();
@@ -1062,6 +1063,9 @@ function renderSushiModal(restoreY = null) {
       const d = Number(el.dataset.delta);
       sushiState.players[sushiState.activeIdx].puddings = Math.max(0, sushiState.players[sushiState.activeIdx].puddings + d);
       renderSushiModal();
+    } else if (act === 'reset-all') {
+      sushiState = null;
+      openSushiGoScorer();
     }
   };
 }
@@ -1737,7 +1741,7 @@ function renderFarawayModal(restoreY = null) {
         class="btn-tap calc-p-card shrink-0 min-w-[98px] p-2.5 rounded-2xl border text-left transition-all ${
           active
             ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-sm'
-            : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
+            : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-black/[0.08] dark:border-white/12'
         }">
         <div class="calc-p-head flex items-center gap-1.5 min-w-0">
           ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
@@ -1751,7 +1755,7 @@ function renderFarawayModal(restoreY = null) {
   const cardSlotsHtml = pl.cards.map((val, idx) => {
     const cardNum = 8 - idx;
     return `
-      <div class="flex items-center justify-between gap-2 py-2 border-b border-[#EFEAE0] dark:border-white/8 last:border-0">
+      <div class="flex items-center justify-between gap-2 py-2 border-b border-black/[0.06] dark:border-white/8 last:border-0">
         <div class="flex items-center gap-2.5 min-w-0">
           <span class="w-8 h-9 rounded-xl bg-[#0284C7]/12 border border-[#0284C7]/25 text-[#0284C7] dark:text-sky-300 font-display font-extrabold text-xs flex flex-col items-center justify-center shrink-0 tabular-nums leading-none">
             <span class="text-[8px] opacity-65">REG</span>
@@ -1776,11 +1780,14 @@ function renderFarawayModal(restoreY = null) {
   const bodyHtml = `
     <div class="space-y-3.5">
       <div class="calc-sticky-dock">
-        <div class="scroll-strip-cards is-tight no-scrollbar">${playerStrip}</div>
+        <div class="wiz-live-row">
+          <div class="scroll-strip-cards is-tight no-scrollbar flex-1">${playerStrip}</div>
+          <button type="button" data-fw="reset-all" class="btn-tap wiz-dark-ico shrink-0" title="Reiniciar Faraway" aria-label="Reiniciar"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+        </div>
       </div>
 
-      <div class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10">
-        <div class="flex items-center justify-between pb-2 mb-1 border-b border-[#EFEAE0] dark:border-white/10">
+      <div class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10">
+        <div class="flex items-center justify-between pb-2 mb-1 border-b border-black/[0.06] dark:border-white/10">
           <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Orden inverso (8 → 1)</span>
           <span id="fw-subtotal-badge" class="text-xs font-extrabold text-[#0284C7] dark:text-sky-300 tabular-nums">Regiones: ${curSum.regions} pts</span>
         </div>
@@ -1810,14 +1817,10 @@ function renderFarawayModal(restoreY = null) {
     subtitle: 'Ve revelando de derecha (8) a izquierda (1) y suma los Santuarios',
     bodyHtml,
     actions: [
-      {
-        label: 'Reiniciar',
-        keepOpen: true,
-        onClick: () => { farawayState = null; openFarawayScorer(); },
-      },
+      { label: 'Cerrar' },
       {
         label: 'Pasar totales al registro',
-        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+        className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
         onClick: () => {
           draft.calcSnapshot = { kind: 'faraway', state: JSON.parse(JSON.stringify(farawayState)) };
           farawayState.players.forEach((p, idx) => {
@@ -1853,6 +1856,9 @@ function renderFarawayModal(restoreY = null) {
       const cur = farawayState.players[farawayState.activeIdx].sanctuaries || 0;
       farawayState.players[farawayState.activeIdx].sanctuaries = Math.max(0, cur + delta);
       renderFarawayModal();
+    } else if (act === 'reset-all') {
+      farawayState = null;
+      openFarawayScorer();
     }
   };
 
@@ -1906,7 +1912,7 @@ function renderOdinModal(restoreY = null) {
           ? 'bg-gradient-to-br from-[#4F46E5] to-[#312E81] text-white border-transparent shadow-sm'
           : hitLimit
             ? 'bg-coralBrand/10 border-coralBrand/40 text-ink dark:text-white'
-            : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
+            : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-black/[0.08] dark:border-white/12'
       }">
         <div class="calc-p-head flex items-center justify-between gap-1">
           <span class="flex items-center gap-1.5 min-w-0">
@@ -1927,7 +1933,7 @@ function renderOdinModal(restoreY = null) {
   }).join('');
 
   const roundInputRows = odinState.players.map((p, i) => `
-    <div class="p-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-2">
+    <div class="p-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 space-y-2">
       <div class="flex items-center justify-between gap-2">
         <span class="flex items-center gap-1.5 min-w-0">
           ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px]')}
@@ -1955,7 +1961,10 @@ function renderOdinModal(restoreY = null) {
   const bodyHtml = `
     <div class="space-y-3.5">
       <div class="calc-sticky-dock">
-        <div class="scroll-strip-cards is-tight no-scrollbar">${playerStrip}</div>
+        <div class="wiz-live-row">
+          <div class="scroll-strip-cards is-tight no-scrollbar flex-1">${playerStrip}</div>
+          <button type="button" data-od="reset-all" class="btn-tap wiz-dark-ico shrink-0" title="Reiniciar Odín" aria-label="Reiniciar"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+        </div>
       </div>
 
       ${gameEnded ? `<div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-800 dark:text-amber-200 text-xs font-bold text-center">¡Alguien llegó a 15+ pts! Partida terminada · gana quien tenga MENOS puntos.</div>` : ''}
@@ -1981,14 +1990,10 @@ function renderOdinModal(restoreY = null) {
     subtitle: '1 punto por cada carta en mano · termina al llegar a 15 (gana el menor)',
     bodyHtml,
     actions: [
-      {
-        label: 'Reiniciar',
-        keepOpen: true,
-        onClick: () => { odinState = null; openOdinScorer(); },
-      },
+      { label: 'Cerrar' },
       {
         label: 'Pasar totales al registro',
-        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+        className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
         onClick: () => {
           draft.calcSnapshot = { kind: 'odin', state: JSON.parse(JSON.stringify(odinState)) };
           odinState.players.forEach((p, idx) => {
@@ -2025,6 +2030,9 @@ function renderOdinModal(restoreY = null) {
     } else if (act === 'undo') {
       odinState.players.forEach((p) => { p.rounds.pop(); });
       renderOdinModal();
+    } else if (act === 'reset-all') {
+      odinState = null;
+      openOdinScorer();
     }
   };
 }
@@ -2104,7 +2112,7 @@ function renderHarmoniesModal(restoreY = null) {
         class="btn-tap calc-p-card shrink-0 min-w-[108px] p-2.5 rounded-2xl border text-left transition-all ${
           active
             ? 'bg-[#2E7D4F] text-white border-[#2E7D4F] shadow-sm'
-            : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
+            : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-black/[0.08] dark:border-white/12'
         }">
         <div class="calc-p-head flex items-center gap-1.5 min-w-0">
           ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
@@ -2117,7 +2125,7 @@ function renderHarmoniesModal(restoreY = null) {
   }).join('');
 
   const tokenStepperRow = (tokenSvg, label, unitPts, key, val, rowPts) => `
-    <div class="flex items-center justify-between gap-2.5 py-2 border-b border-[#EFEAE0] dark:border-white/8 last:border-0">
+    <div class="flex items-center justify-between gap-2.5 py-2 border-b border-black/[0.06] dark:border-white/8 last:border-0">
       <div class="flex items-center gap-2.5 min-w-0">
         ${tokenSvg}
         <div class="min-w-0">
@@ -2137,7 +2145,7 @@ function renderHarmoniesModal(restoreY = null) {
   `;
 
   const waterSectionHtml = side === 'A' ? `
-    <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-2.5">
+    <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 space-y-2.5">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="text-xs font-extrabold text-ink dark:text-white">Agua · Río más largo</div>
@@ -2168,8 +2176,8 @@ function renderHarmoniesModal(restoreY = null) {
       </div>
     </div>
   ` : `
-    <div class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10">
-      <div class="flex items-center justify-between pb-1.5 mb-0.5 border-b border-[#EFEAE0] dark:border-white/8">
+    <div class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10">
+      <div class="flex items-center justify-between pb-1.5 mb-0.5 border-b border-black/[0.06] dark:border-white/8">
         <span class="text-xs font-extrabold text-ink dark:text-white">Agua · Islas (Cara B)</span>
         <span class="px-2 py-0.5 rounded-lg bg-[#D9911E]/15 text-amber-800 dark:text-amber-300 text-xs font-extrabold tabular-nums">${cur.water} pts</span>
       </div>
@@ -2184,25 +2192,28 @@ function renderHarmoniesModal(restoreY = null) {
       <div class="calc-sticky-dock space-y-2">
         <div class="calc-dock-extra flex flex-wrap items-center gap-1.5">
           <button type="button" data-hm="side" data-val="A"
-            class="btn-tap flex-1 py-1.5 px-2.5 rounded-xl text-xs font-bold border ${side === 'A' ? 'bg-[#2B7A9B] text-white border-[#2B7A9B]' : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white/80 border-[#E2DACE] dark:border-white/12'}">
+            class="btn-tap flex-1 py-1.5 px-2.5 rounded-xl text-xs font-bold border ${side === 'A' ? 'bg-[#2B7A9B] text-white border-[#2B7A9B]' : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white/80 border-black/[0.08] dark:border-white/12'}">
             Cara A · Río
           </button>
           <button type="button" data-hm="side" data-val="B"
-            class="btn-tap flex-1 py-1.5 px-2.5 rounded-xl text-xs font-bold border ${side === 'B' ? 'bg-[#D9911E] text-white border-[#D9911E]' : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white/80 border-[#E2DACE] dark:border-white/12'}">
+            class="btn-tap flex-1 py-1.5 px-2.5 rounded-xl text-xs font-bold border ${side === 'B' ? 'bg-[#D9911E] text-white border-[#D9911E]' : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white/80 border-black/[0.08] dark:border-white/12'}">
             Cara B · Islas
           </button>
           <button type="button" data-hm="toggle-spirit"
-            class="btn-tap py-1.5 px-3 rounded-xl text-xs font-bold border ${spiritOn ? 'bg-[#6D5A99] text-white border-[#6D5A99]' : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white/80 border-[#E2DACE] dark:border-white/12'}">
+            class="btn-tap py-1.5 px-3 rounded-xl text-xs font-bold border ${spiritOn ? 'bg-[#6D5A99] text-white border-[#6D5A99]' : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white/80 border-black/[0.08] dark:border-white/12'}">
             ${spiritOn ? '✓ Espíritu' : '+ Espíritu'}
           </button>
         </div>
 
-        <div class="scroll-strip-cards is-tight no-scrollbar">${playerStrip}</div>
+        <div class="wiz-live-row">
+          <div class="scroll-strip-cards is-tight no-scrollbar flex-1">${playerStrip}</div>
+          <button type="button" data-hm="reset-all" class="btn-tap wiz-dark-ico shrink-0" title="Reiniciar Harmonies" aria-label="Reiniciar"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+        </div>
       </div>
 
       <!-- Árboles con pilas 3D -->
-      <div class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10">
-        <div class="flex items-center justify-between pb-1.5 mb-0.5 border-b border-[#EFEAE0] dark:border-white/8">
+      <div class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10">
+        <div class="flex items-center justify-between pb-1.5 mb-0.5 border-b border-black/[0.06] dark:border-white/8">
           <span class="text-xs font-extrabold text-ink dark:text-white">Árboles</span>
           <span class="px-2 py-0.5 rounded-lg bg-[#2E7D4F]/14 text-[#2E7D4F] dark:text-emerald-300 text-xs font-extrabold tabular-nums">${cur.trees} pts</span>
         </div>
@@ -2212,8 +2223,8 @@ function renderHarmoniesModal(restoreY = null) {
       </div>
 
       <!-- Montañas con torres grises 3D -->
-      <div class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10">
-        <div class="flex items-center justify-between pb-1.5 mb-0.5 border-b border-[#EFEAE0] dark:border-white/8">
+      <div class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10">
+        <div class="flex items-center justify-between pb-1.5 mb-0.5 border-b border-black/[0.06] dark:border-white/8">
           <div>
             <span class="text-xs font-extrabold text-ink dark:text-white">Montañas</span>
             <span class="text-[10px] text-inkMuted dark:text-white/50 ml-1">(adyacentes a otra)</span>
@@ -2226,8 +2237,8 @@ function renderHarmoniesModal(restoreY = null) {
       </div>
 
       <!-- Campos y Edificios -->
-      <div class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10">
-        <div class="flex items-center justify-between pb-1.5 mb-0.5 border-b border-[#EFEAE0] dark:border-white/8">
+      <div class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10">
+        <div class="flex items-center justify-between pb-1.5 mb-0.5 border-b border-black/[0.06] dark:border-white/8">
           <span class="text-xs font-extrabold text-ink dark:text-white">Campos y Edificios</span>
           <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-800 dark:text-amber-300 text-xs font-extrabold tabular-nums">${cur.fields + cur.buildings} pts</span>
         </div>
@@ -2239,7 +2250,7 @@ function renderHarmoniesModal(restoreY = null) {
       ${waterSectionHtml}
 
       <!-- Animales -->
-      <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-2.5">
+      <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
             ${hmCubeSvg()}
@@ -2320,14 +2331,10 @@ function renderHarmoniesModal(restoreY = null) {
     subtitle: 'Desglose visual con fichas sincronizado con Google Sheets',
     bodyHtml,
     actions: [
-      {
-        label: 'Reiniciar',
-        keepOpen: true,
-        onClick: () => { harmoniesState = null; openHarmoniesScorer(); },
-      },
+      { label: 'Cerrar' },
       {
         label: 'Pasar totales al registro',
-        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+        className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
         onClick: () => {
           draft.calcSnapshot = { kind: 'harmonies', state: JSON.parse(JSON.stringify(harmoniesState)) };
           const finalCalcs = harmoniesState.players.map((p) => calcHarmoniesPlayer(p, harmoniesState.side, harmoniesState.spiritEnabled));
@@ -2411,6 +2418,9 @@ function renderHarmoniesModal(restoreY = null) {
         p.animalAdj = (p.animalAdj || 0) + d;
       }
       renderHarmoniesModal();
+    } else if (act === 'reset-all') {
+      harmoniesState = null;
+      openHarmoniesScorer();
     }
   };
 }
@@ -3619,8 +3629,14 @@ function renderTfmModal(restoreY = null) {
 }
 
 // -------------------------------------------------------------------------
-// MARCADOR EN VIVO: TICKET TO RIDE: EUROPA (TRENES REALES 1..8 A ESCALA + STICKY DOCK)
+// MARCADOR EN VIVO: TICKET TO RIDE: EUROPA v1.3 (3 PESTAÑAS · 2×2 + ANCHO COMPLETO + FINAL SEGMENTADO)
 // -------------------------------------------------------------------------
+const TTR_TABS = [
+  { id: 'routes',  label: 'Recorridos' },
+  { id: 'extras',  label: 'Extras' },
+  { id: 'summary', label: 'Final' },
+];
+
 function openTtrScorer() {
   if (!ttrState) hydrateCalculatorFromDraft('ttr');
   const names = draft.players.map((p, i) => p.name.trim() || `Jugador ${i + 1}`);
@@ -3628,9 +3644,11 @@ function openTtrScorer() {
     name, r1: 0, r2: 0, r3: 0, r4: 0, r6: 0, r8: 0,
     stationsLeft: 3, tickets: [], longestRoute: false,
   });
-  if (!ttrState || ttrState.players.length !== names.length) {
-    ttrState = { activeIdx: 0, ticketMode: 'ok', players: names.map(makePlayer) };
+  if (!ttrState || !Array.isArray(ttrState.players) || ttrState.players.length !== names.length) {
+    ttrState = { activeIdx: 0, tabIdx: 0, ticketMode: 'ok', players: names.map(makePlayer) };
   } else {
+    ttrState.tabIdx = Math.max(0, Math.min(2, Number(ttrState.tabIdx) || 0));
+    ttrState.activeIdx = Math.max(0, Math.min(names.length - 1, Number(ttrState.activeIdx) || 0));
     ttrState.players.forEach((p, i) => { p.name = names[i]; });
   }
   renderTtrModal(0);
@@ -3647,213 +3665,374 @@ function calcTtrPlayer(p) {
   return { routesPts, trainsUsed, stationsPts, ticketsPts, ticketsCompleted, longestPts, total };
 }
 
+function applyTtrToDraft() {
+  draft.calcSnapshot = { kind: 'ttr', state: JSON.parse(JSON.stringify(ttrState)) };
+  const calcs = ttrState.players.map(calcTtrPlayer);
+  draft.scoreBreakdown = ttrState.players.map((p, idx) => ({
+    kind: 'ttr',
+    jugador: p.name,
+    total: calcs[idx].total,
+    items: [
+      { l: 'Recorridos', v: calcs[idx].routesPts },
+      { l: 'Estaciones', v: calcs[idx].stationsPts },
+      { l: 'Billetes', v: calcs[idx].ticketsPts },
+      { l: 'Expreso', v: calcs[idx].longestPts },
+    ],
+    tieNote: `Billetes compl.: ${calcs[idx].ticketsCompleted} · Estaciones: ${p.stationsLeft}`,
+  }));
+
+  calcs.forEach((c, idx) => {
+    if (draft.players[idx]) draft.players[idx].score = String(c.total);
+  });
+
+  const maxScore = Math.max(...calcs.map((c) => c.total));
+  const tied = calcs.map((c, idx) => (c.total === maxScore ? idx : -1)).filter((i) => i >= 0);
+  if (tied.length > 1) {
+    const tk = (i) => calcs[i].ticketsCompleted * 100 + (ttrState.players[i].stationsLeft || 0);
+    const bestTk = Math.max(...tied.map(tk));
+    const minTk = Math.min(...tied.map(tk));
+    if (bestTk > minTk) {
+      draft.manualWinnerOverride = true;
+      draft.players.forEach((p, idx) => { p.winner = tied.includes(idx) && tk(idx) === bestTk; });
+      showToast('Totales de Europa pasados (desempate aplicado)', 'success');
+    } else {
+      draft.manualWinnerOverride = false;
+      syncAutoWinners();
+      showToast('Totales y desglose de Europa pasados', 'success');
+    }
+  } else {
+    draft.manualWinnerOverride = false;
+    syncAutoWinners();
+    showToast('Totales y desglose de Europa pasados', 'success');
+  }
+
+  saveDraftLocal();
+  renderLogTab();
+}
+
 function renderTtrModal(restoreY = null) {
+  const tabIdx = Math.max(0, Math.min(2, Number(ttrState.tabIdx) || 0));
+  ttrState.tabIdx = tabIdx;
   const pl = ttrState.players[ttrState.activeIdx];
   const allCalcs = ttrState.players.map(calcTtrPlayer);
   const cur = allCalcs[ttrState.activeIdx];
   const trainsPct = Math.min(100, Math.round((cur.trainsUsed / 45) * 100));
 
-  const playerStrip = ttrState.players.map((p, i) => {
-    const active = i === ttrState.activeIdx;
-    return `
-      <button type="button" data-tr="player" data-idx="${i}"
-        class="btn-tap calc-p-card shrink-0 min-w-[104px] p-2.5 rounded-2xl border text-left transition-all ${
-          active
-            ? 'bg-[#D97706] text-white border-[#D97706] shadow-sm'
-            : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
-        }">
-        <div class="calc-p-head flex items-center gap-1.5 min-w-0">
-          ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
-          <div class="text-[11px] font-bold truncate">${esc(p.name)}</div>
-        </div>
-        <div class="calc-p-score font-display text-lg font-extrabold tabular-nums mt-0.5">${allCalcs[i].total} <span class="calc-p-unit text-[10px] font-medium opacity-75">pts</span></div>
-      </button>
-    `;
-  }).join('');
+  const totals = allCalcs.map((c) => c.total);
+  const maxVal = totals.length > 0 ? Math.max(...totals) : 0;
+  const minVal = totals.length > 0 ? Math.min(...totals) : 0;
+  const soleLeader = totals.length > 1 && maxVal > minVal && totals.filter((v) => v === maxVal).length === 1;
 
-  const routeDefs = [
-    { k: 'r1', len: 1, pts: 1 },
-    { k: 'r2', len: 2, pts: 2 },
-    { k: 'r3', len: 3, pts: 4 },
-    { k: 'r4', len: 4, pts: 7 },
-    { k: 'r6', len: 6, pts: 15 },
-    { k: 'r8', len: 8, pts: 21 },
-  ];
-  const ticketPresets = [5, 6, 7, 8, 9, 10, 11, 12, 13, 20, 21];
-
-  const bodyHtml = `
-    <div class="space-y-3">
-      <div class="calc-sticky-dock">
-        <div class="scroll-strip-cards is-tight no-scrollbar">${playerStrip}</div>
+  // Selector compacto de jugadores + botón de reinicio arriba
+  const dockPlayersHtml = `
+    <div class="wiz-live-row">
+      <div class="wiz-live-scroll no-scrollbar flex-1">
+        ${ttrState.players.map((p, i) => {
+          const isSel = tabIdx < 2 && i === ttrState.activeIdx;
+          const isLead = soleLeader && allCalcs[i].total === maxVal;
+          return `
+            <button type="button" data-tr="player" data-idx="${i}"
+              class="btn-tap wiz-live-chip ttr-p-chip ${isSel ? 'is-selected' : (isLead ? 'is-leader' : '')}">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${isSel ? '#FFFFFF' : getPlayerColor(p.name)};"></span>
+              <span class="wiz-live-name">${esc(p.name)}</span>
+              <strong class="font-mono-num wiz-live-val">${allCalcs[i].total}</strong>
+            </button>
+          `;
+        }).join('')}
       </div>
+      <button type="button" data-tr="reset-all" class="btn-tap wiz-dark-ico shrink-0" title="Reiniciar Ticket to Ride" aria-label="Reiniciar">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+    </div>
+  `;
 
-      <!-- Recorridos con trenes reales de 1, 2, 3, 4, 6 y 8 vagones exactos -->
-      <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-2.5">
-        <div class="flex items-center justify-between gap-2 pb-1">
-          <div class="min-w-0 flex-1">
-            <div class="text-xs font-extrabold text-ink dark:text-white">Recorridos completados</div>
-            <div class="flex items-center gap-2 mt-1">
-              <div class="flex-1 h-1.5 rounded-full bg-black/8 dark:bg-white/10 overflow-hidden">
-                <div class="h-full rounded-full ${cur.trainsUsed > 45 ? 'bg-coralBrand' : 'bg-[#D97706]'}" style="width:${trainsPct}%;"></div>
+  const tabDone = [
+    ttrState.players.some((p) => (p.r1 + p.r2 + p.r3 + p.r4 + p.r6 + p.r8) > 0),
+    ttrState.players.some((p) => p.tickets.length > 0 || p.longestRoute || p.stationsLeft !== 3),
+    false,
+  ];
+
+  const dockHtml = `
+    <div class="calc-sticky-dock">
+      ${dockPlayersHtml}
+      <div class="wiz-tabs-bar is-3" role="tablist">
+        ${TTR_TABS.map((t, idx) => `
+          <button type="button" data-tr="tab" data-idx="${idx}" role="tab" aria-selected="${idx === tabIdx ? 'true' : 'false'}"
+            class="btn-tap wiz-tab-btn ${idx === tabIdx ? 'is-active' : ''} ${tabDone[idx] ? 'is-done' : ''}">
+            <span>${t.label}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  let contentHtml = '';
+
+  if (tabIdx === 0) {
+    // Pestaña 1: Recorridos — 1–4 vagones en cuadrícula 2×2 + 6–8 vagones a ancho completo
+    const shortRoutes = [
+      { k: 'r1', len: 1, pts: 1 },
+      { k: 'r2', len: 2, pts: 2 },
+      { k: 'r3', len: 3, pts: 4 },
+      { k: 'r4', len: 4, pts: 7 },
+    ];
+    const longRoutes = [
+      { k: 'r6', len: 6, pts: 15 },
+      { k: 'r8', len: 8, pts: 21 },
+    ];
+
+    contentHtml = `
+      <div class="space-y-3 anim-in">
+        <!-- Cabecera de vagones usados del jugador activo -->
+        <div class="wiz-card" style="--p-col:${getPlayerColor(pl.name)};">
+          <div class="p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                ${renderPlayerAvatarHtml(pl.name, 'w-6 h-6 text-[9px] shrink-0')}
+                <span class="font-display text-xs font-extrabold text-ink dark:text-white truncate">${esc(pl.name)} · Recorridos</span>
               </div>
-              <span class="text-[10px] font-bold ${cur.trainsUsed > 45 ? 'text-coralBrand' : 'text-inkMuted dark:text-white/55'} tabular-nums shrink-0">${cur.trainsUsed}/45 vag.</span>
+              <span class="font-mono-num px-2 py-0.5 rounded-lg bg-amber-500/14 text-amber-800 dark:text-amber-300 text-xs font-extrabold tabular-nums shrink-0">${cur.routesPts} pts</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="flex-1 h-1.5 rounded-full bg-black/[0.07] dark:bg-white/10 overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300 ${cur.trainsUsed > 45 ? 'bg-coralBrand' : 'bg-[#C27803]'}" style="width:${trainsPct}%;"></div>
+              </div>
+              <span class="font-mono-num text-[10px] font-bold ${cur.trainsUsed > 45 ? 'text-coralBrand' : 'text-inkMuted dark:text-white/55'} tabular-nums shrink-0">${cur.trainsUsed}/45 vag.</span>
             </div>
           </div>
-          <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-800 dark:text-amber-300 text-xs font-extrabold tabular-nums shrink-0">${cur.routesPts} pts</span>
         </div>
 
-        <div class="space-y-1.5">
-          ${routeDefs.map((r) => {
+        <!-- Cuadrícula 2×2 para recorridos cortos (1, 2, 3 y 4 vagones) -->
+        <div class="grid grid-cols-2 gap-2">
+          ${shortRoutes.map((r) => {
             const qty = pl[r.k] || 0;
             const rowPts = qty * r.pts;
             return `
-              <div class="px-2.5 py-2 rounded-xl bg-canvas/75 dark:bg-surfaceDark border ${qty > 0 ? 'border-amber-500/35' : 'border-black/[0.06] dark:border-white/10'} flex items-center justify-between gap-2">
+              <div class="ttr-route-card ${qty > 0 ? 'is-active' : ''}">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-display text-xs font-extrabold text-ink dark:text-white">${r.len} ${r.len === 1 ? 'vagón' : 'vag.'}</span>
+                  <span class="font-mono-num text-[10px] font-bold ${rowPts > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-inkMuted dark:text-white/50'}">
+                    ${rowPts > 0 ? `+${rowPts}` : `${r.pts}p`}
+                  </span>
+                </div>
+                <div class="py-1 flex items-center overflow-hidden">${ttrTrainTrackSvg(r.len)}</div>
+                <div class="wiz-stepper-v9 is-compact w-full justify-between">
+                  <button type="button" data-tr="step" data-key="${r.k}" data-delta="-1" class="btn-tap wiz-v9-btn" aria-label="Restar">−</button>
+                  <span class="wiz-v9-val tabular-nums ${qty > 0 ? 'is-set' : ''}">${qty}</span>
+                  <button type="button" data-tr="step" data-key="${r.k}" data-delta="1" class="btn-tap wiz-v9-btn" aria-label="Sumar">+</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Ancho completo para recorridos largos (6 y 8 vagones) -->
+        <div class="space-y-2">
+          ${longRoutes.map((r) => {
+            const qty = pl[r.k] || 0;
+            const rowPts = qty * r.pts;
+            return `
+              <div class="ttr-route-card is-wide ${qty > 0 ? 'is-active' : ''}">
                 <div class="min-w-0 flex-1 space-y-1">
                   <div class="flex items-center overflow-hidden">${ttrTrainTrackSvg(r.len)}</div>
                   <div class="flex items-center gap-1.5 text-[10.5px] tabular-nums">
-                    <span class="font-extrabold text-ink dark:text-white">${r.len} ${r.len === 1 ? 'vagón' : 'vagones'}</span>
-                    <span class="text-inkMuted dark:text-white/55">· ${r.pts} ${r.pts === 1 ? 'pt' : 'pts'}</span>
-                    ${rowPts > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-800 dark:text-amber-300 font-extrabold text-[9.5px]">+${rowPts}</span>` : ''}
+                    <span class="font-display font-extrabold text-ink dark:text-white">${r.len} vagones</span>
+                    <span class="font-mono-num text-inkMuted dark:text-white/55">· ${r.pts} pts</span>
+                    ${rowPts > 0 ? `<span class="font-mono-num px-1.5 py-0.5 rounded bg-amber-500/14 text-amber-800 dark:text-amber-300 font-extrabold text-[9.5px]">+${rowPts}</span>` : ''}
                   </div>
                 </div>
-                <div class="calc-stepper is-compact shrink-0">
-                  <button type="button" data-tr="step" data-key="${r.k}" data-delta="-1" class="btn-tap calc-step-btn">−</button>
-                  <span class="calc-step-val">${qty}</span>
-                  <button type="button" data-tr="step" data-key="${r.k}" data-delta="1" class="btn-tap calc-step-btn">+</button>
+                <div class="wiz-stepper-v9 is-compact shrink-0">
+                  <button type="button" data-tr="step" data-key="${r.k}" data-delta="-1" class="btn-tap wiz-v9-btn" aria-label="Restar">−</button>
+                  <span class="wiz-v9-val tabular-nums ${qty > 0 ? 'is-set' : ''}">${qty}</span>
+                  <button type="button" data-tr="step" data-key="${r.k}" data-delta="1" class="btn-tap wiz-v9-btn" aria-label="Sumar">+</button>
                 </div>
               </div>
             `;
           }).join('')}
         </div>
       </div>
+    `;
+  } else if (tabIdx === 1) {
+    // Pestaña 2: Extras (Estaciones, Expreso Europeo y Billetes de destino)
+    const ticketPresets = [5, 6, 7, 8, 9, 10, 11, 12, 13, 20, 21];
 
-      <!-- Estaciones y Expreso Europeo -->
-      <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <div class="text-xs font-bold text-ink dark:text-white">Estaciones sin usar</div>
-            <div class="text-[10px] text-inkMuted dark:text-white/55">4 pts c/u · ahora: +${cur.stationsPts} pts</div>
-          </div>
-          <div class="grid grid-cols-4 gap-1">
-            ${[0, 1, 2, 3].map((n) => `
-              <button type="button" data-tr="set-stations" data-val="${n}"
-                class="btn-tap w-8 h-8 rounded-lg text-xs font-extrabold border ${pl.stationsLeft === n ? 'bg-[#D97706] text-white border-[#D97706]' : 'bg-canvas dark:bg-surfaceDark text-ink dark:text-white/80 border-black/[0.07] dark:border-white/10'}">${n}</button>
-            `).join('')}
-          </div>
-        </div>
+    contentHtml = `
+      <div class="space-y-3 anim-in">
+        <!-- Estaciones y Expreso Europeo -->
+        <div class="wiz-card" style="--p-col:${getPlayerColor(pl.name)};">
+          <div class="p-3.5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="font-display text-xs font-extrabold text-ink dark:text-white">Estaciones sin usar · ${esc(pl.name)}</div>
+                <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5">4 pts c/u · ahora: +${cur.stationsPts} pts</div>
+              </div>
+              <div class="grid grid-cols-4 gap-1 shrink-0">
+                ${[0, 1, 2, 3].map((n) => `
+                  <button type="button" data-tr="set-stations" data-val="${n}"
+                    class="btn-tap w-8 h-8 rounded-lg font-mono-num text-xs font-extrabold border ${pl.stationsLeft === n ? 'bg-[#C27803] text-white border-[#C27803]' : 'bg-canvas dark:bg-surfaceDark text-ink dark:text-white/80 border-black/[0.08] dark:border-white/10'}">${n}</button>
+                `).join('')}
+              </div>
+            </div>
 
-        <button type="button" data-tr="toggle-longest"
-          class="btn-tap w-full py-2 px-3 rounded-xl text-xs font-extrabold border flex items-center justify-between ${pl.longestRoute ? 'bg-emeraldBrand text-white border-emeraldBrand' : 'bg-canvas dark:bg-surfaceDark text-ink dark:text-white/80 border-black/[0.07] dark:border-white/10'}">
-          <span>Expreso Europeo (ruta continua más larga)</span>
-          <span>${pl.longestRoute ? '✓ +10 pts' : '+10 pts'}</span>
-        </button>
-      </div>
-
-      <!-- Billetes de destino -->
-      <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <div class="text-xs font-extrabold text-ink dark:text-white">Billetes de destino</div>
-          <span class="px-2 py-0.5 rounded-lg text-xs font-extrabold tabular-nums ${cur.ticketsPts >= 0 ? 'bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300' : 'bg-coralBrand/14 text-coralBrand'}">${cur.ticketsPts >= 0 ? '+' : ''}${cur.ticketsPts} pts</span>
-        </div>
-
-        <div class="grid grid-cols-2 gap-1.5">
-          <button type="button" data-tr="ticket-mode" data-val="ok"
-            class="btn-tap py-1.5 rounded-xl text-xs font-extrabold border ${ttrState.ticketMode === 'ok' ? 'bg-emeraldBrand text-white border-emeraldBrand' : 'bg-canvas dark:bg-surfaceDark text-inkMuted border-black/[0.07] dark:border-white/10'}">
-            ✓ Completado (+)
-          </button>
-          <button type="button" data-tr="ticket-mode" data-val="fail"
-            class="btn-tap py-1.5 rounded-xl text-xs font-extrabold border ${ttrState.ticketMode === 'fail' ? 'bg-coralBrand text-white border-coralBrand' : 'bg-canvas dark:bg-surfaceDark text-inkMuted border-black/[0.07] dark:border-white/10'}">
-            ✕ No completado (−)
-          </button>
-        </div>
-
-        <div class="flex flex-wrap gap-1.5">
-          ${ticketPresets.map((v) => `
-            <button type="button" data-tr="add-ticket" data-val="${v}"
-              class="btn-tap px-2.5 h-8 rounded-lg text-xs font-extrabold tabular-nums border ${ttrState.ticketMode === 'ok' ? 'bg-emeraldBrand/10 text-emeraldBrand dark:text-emerald-300 border-emeraldBrand/25' : 'bg-coralBrand/10 text-coralBrand border-coralBrand/25'}">
-              ${ttrState.ticketMode === 'ok' ? '+' : '−'}${v}
+            <button type="button" data-tr="toggle-longest"
+              class="btn-tap w-full py-2.5 px-3 rounded-xl text-xs font-extrabold border flex items-center justify-between ${pl.longestRoute ? 'bg-emeraldBrand text-white border-emeraldBrand' : 'bg-canvas dark:bg-surfaceDark text-ink dark:text-white/80 border-black/[0.08] dark:border-white/10'}">
+              <span>Expreso Europeo (ruta más larga)</span>
+              <span class="font-mono-num">${pl.longestRoute ? '✓ +10' : '+10 pts'}</span>
             </button>
-          `).join('')}
-        </div>
-
-        <div class="flex items-center justify-between gap-2 pt-1 text-[11px]">
-          <div class="min-w-0 truncate text-inkMuted dark:text-white/60">
-            ${pl.tickets.length > 0
-              ? `Billetes: <strong class="text-ink dark:text-white tabular-nums">${pl.tickets.map((t) => `${t.ok ? '+' : '−'}${t.val}`).join(' · ')}</strong>`
-              : 'Toca el valor de cada billete para sumarlo o restarlo'}
           </div>
-          ${pl.tickets.length > 0 ? `<button type="button" data-tr="undo-ticket" class="btn-tap text-coralBrand font-bold shrink-0">Deshacer</button>` : ''}
+        </div>
+
+        <!-- Billetes de destino -->
+        <div class="wiz-card" style="--p-col:#C27803;">
+          <div class="p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-display text-xs font-extrabold text-ink dark:text-white">Billetes de destino</div>
+              <span class="font-mono-num px-2 py-0.5 rounded-lg text-xs font-extrabold tabular-nums ${cur.ticketsPts >= 0 ? 'bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300' : 'bg-coralBrand/14 text-coralBrand'}">${cur.ticketsPts >= 0 ? '+' : ''}${cur.ticketsPts} pts</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-tr="ticket-mode" data-val="ok"
+                class="btn-tap py-1.5 rounded-xl text-xs font-extrabold border ${ttrState.ticketMode === 'ok' ? 'bg-emeraldBrand text-white border-emeraldBrand' : 'bg-canvas dark:bg-surfaceDark text-inkMuted border-black/[0.08] dark:border-white/10'}">
+                ✓ Completado (+)
+              </button>
+              <button type="button" data-tr="ticket-mode" data-val="fail"
+                class="btn-tap py-1.5 rounded-xl text-xs font-extrabold border ${ttrState.ticketMode === 'fail' ? 'bg-coralBrand text-white border-coralBrand' : 'bg-canvas dark:bg-surfaceDark text-inkMuted border-black/[0.08] dark:border-white/10'}">
+                ✕ No completado (−)
+              </button>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              ${ticketPresets.map((v) => `
+                <button type="button" data-tr="add-ticket" data-val="${v}"
+                  class="btn-tap px-2.5 h-8 rounded-lg font-mono-num text-xs font-extrabold tabular-nums border ${ttrState.ticketMode === 'ok' ? 'bg-emeraldBrand/10 text-emeraldBrand dark:text-emerald-300 border-emeraldBrand/25' : 'bg-coralBrand/10 text-coralBrand border-coralBrand/25'}">
+                  ${ttrState.ticketMode === 'ok' ? '+' : '−'}${v}
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1 text-[11px]">
+              <div class="min-w-0 truncate text-inkMuted dark:text-white/60">
+                ${pl.tickets.length > 0
+                  ? `Billetes: <strong class="font-mono-num text-ink dark:text-white tabular-nums">${pl.tickets.map((t) => `${t.ok ? '+' : '−'}${t.val}`).join(' · ')}</strong>`
+                  : 'Toca el valor de cada billete para sumarlo o restarlo'}
+              </div>
+              ${pl.tickets.length > 0 ? `<button type="button" data-tr="undo-ticket" class="btn-tap text-coralBrand font-bold shrink-0">Deshacer</button>` : ''}
+            </div>
+          </div>
         </div>
       </div>
+    `;
+  } else {
+    // Pestaña 3: Final — Clasificación editorial + barra segmentada por categoría
+    const maxScore = Math.max(1, ...allCalcs.map((c) => c.total));
+    const tk = (i) => allCalcs[i].ticketsCompleted * 100 + (ttrState.players[i].stationsLeft || 0);
+    const ranked = ttrState.players.map((p, i) => ({
+      idx: i,
+      name: p.name,
+      calc: allCalcs[i],
+      stationsLeft: p.stationsLeft,
+      tie: tk(i),
+    })).sort((a, b) => (b.calc.total - a.calc.total) || (b.tie - a.tie));
 
-      <div class="p-3 rounded-2xl bg-[#9A4A06] text-white flex items-center justify-between gap-2">
-        <span class="text-xs font-semibold text-white/85">Total Europa · ${esc(pl.name)}</span>
-        <span class="font-display text-lg font-extrabold text-amber-200 tabular-nums">${cur.total} pts</span>
+    const topTotal = ranked[0]?.calc.total || 0;
+    const topTie = ranked[0]?.tie || 0;
+
+    contentHtml = `
+      <div class="space-y-3 anim-in">
+        <div class="wiz-board-card">
+          <div class="wiz-board-head">
+            <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.11em] text-inkMuted dark:text-white/55">Clasificación Final · Europa</span>
+            <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">Puntos</span>
+          </div>
+          <div class="wiz-board-list">
+            ${ranked.map((row, pos) => {
+              const c = row.calc;
+              const isWin = c.total === topTotal && row.tie === topTie && topTotal > 0;
+              return `
+                <div class="wiz-board-row ${isWin ? 'is-leader' : ''}">
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <span class="wiz-board-rank">
+                      ${isWin
+                        ? `<span class="star-glyph text-[14px] text-amber-500 leading-none">★</span>`
+                        : `<span class="font-mono-num text-[11px] font-bold text-inkMuted/70 dark:text-white/45">#${pos + 1}</span>`}
+                    </span>
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getPlayerColor(row.name)};"></span>
+                    <div class="min-w-0 flex-1">
+                      <div class="font-display text-[14.5px] ${isWin ? 'font-extrabold text-ink dark:text-white' : 'font-bold text-ink/85 dark:text-white/85'} truncate leading-tight">${esc(row.name)}</div>
+                      <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50 mt-0.5 truncate">
+                        Rec:${c.routesPts} · Est:${c.stationsPts} · Bil:${c.ticketsPts >= 0 ? `+${c.ticketsPts}` : c.ticketsPts}${c.longestPts ? ' · Exp:+10' : ''}
+                      </div>
+                      ${renderWizBreakdownBarHtml([
+                        { label: 'Recorridos', val: c.routesPts, color: '#C27803' },
+                        { label: 'Estaciones', val: c.stationsPts, color: '#0891B2' },
+                        { label: 'Billetes', val: Math.max(0, c.ticketsPts), color: '#10B981' },
+                        { label: 'Expreso', val: c.longestPts, color: '#7C3AED' },
+                      ], maxScore)}
+                    </div>
+                  </div>
+                  <span class="wiz-board-total tabular-nums ${isWin ? 'is-leader' : ''}">${c.total}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="wiz-board-legend font-mono-num">
+            <span><i style="background:#C27803;"></i>Recorridos</span>
+            <span><i style="background:#0891B2;"></i>Estaciones</span>
+            <span><i style="background:#10B981;"></i>Billetes</span>
+            <span><i style="background:#7C3AED;"></i>Expreso</span>
+          </div>
+        </div>
       </div>
-    </div>
-  `;
+    `;
+  }
+
+  const actions = [
+    {
+      label: tabIdx === 0 ? 'Cerrar' : `← ${TTR_TABS[tabIdx - 1].label}`,
+      keepOpen: tabIdx > 0,
+      onClick: () => {
+        if (tabIdx > 0) {
+          ttrState.tabIdx = tabIdx - 1;
+          tapHaptic(5);
+          renderTtrModal(0);
+        }
+      },
+    },
+    tabIdx < 2
+      ? {
+          label: `Siguiente: ${TTR_TABS[tabIdx + 1].label} →`,
+          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white',
+          style: 'background:#C27803;',
+          keepOpen: true,
+          onClick: () => {
+            ttrState.tabIdx = tabIdx + 1;
+            tapHaptic(6);
+            renderTtrModal(0);
+          },
+        }
+      : {
+          label: 'Pasar totales al registro',
+          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+          onClick: () => applyTtrToDraft(),
+        },
+  ];
 
   openCalcModal({
     kind: 'ttr',
     resetScroll: restoreY === 0,
+    syncActions: true,
     title: 'Ticket to Ride: Europa',
-    subtitle: 'Recorridos, estaciones, billetes y Expreso Europeo',
-    bodyHtml,
-    actions: [
-      {
-        label: 'Reiniciar',
-        keepOpen: true,
-        onClick: () => { ttrState = null; openTtrScorer(); },
-      },
-      {
-        label: 'Pasar totales al registro',
-        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
-        onClick: () => {
-          draft.calcSnapshot = { kind: 'ttr', state: JSON.parse(JSON.stringify(ttrState)) };
-          const calcs = ttrState.players.map(calcTtrPlayer);
-          draft.scoreBreakdown = ttrState.players.map((p, idx) => ({
-            kind: 'ttr',
-            jugador: p.name,
-            total: calcs[idx].total,
-            items: [
-              { l: 'Recorridos', v: calcs[idx].routesPts },
-              { l: 'Estaciones', v: calcs[idx].stationsPts },
-              { l: 'Billetes', v: calcs[idx].ticketsPts },
-              { l: 'Expreso', v: calcs[idx].longestPts },
-            ],
-            tieNote: `Billetes compl.: ${calcs[idx].ticketsCompleted} · Estaciones: ${p.stationsLeft}`,
-          }));
-
-          calcs.forEach((c, idx) => {
-            if (draft.players[idx]) draft.players[idx].score = String(c.total);
-          });
-
-          const maxScore = Math.max(...calcs.map((c) => c.total));
-          const tied = calcs.map((c, idx) => (c.total === maxScore ? idx : -1)).filter((i) => i >= 0);
-          if (tied.length > 1) {
-            const tk = (i) => calcs[i].ticketsCompleted * 100 + (ttrState.players[i].stationsLeft || 0);
-            const bestTk = Math.max(...tied.map(tk));
-            const minTk = Math.min(...tied.map(tk));
-            if (bestTk > minTk) {
-              draft.manualWinnerOverride = true;
-              draft.players.forEach((p, idx) => { p.winner = tied.includes(idx) && tk(idx) === bestTk; });
-              showToast('Totales de Europa pasados (desempate aplicado)', 'success');
-            } else {
-              draft.manualWinnerOverride = false;
-              syncAutoWinners();
-              showToast('Totales y desglose de Europa pasados', 'success');
-            }
-          } else {
-            draft.manualWinnerOverride = false;
-            syncAutoWinners();
-            showToast('Totales y desglose de Europa pasados', 'success');
-          }
-
-          saveDraftLocal();
-          renderLogTab();
-        },
-      },
-    ],
+    subtitle: tabIdx === 2 ? 'Resumen final y desempate' : `${TTR_TABS[tabIdx].label} · ${pl.name}`,
+    bodyHtml: `<div>${dockHtml}${contentHtml}</div>`,
+    actions,
+    onSwipeStep: (delta) => {
+      const nextT = Math.max(0, Math.min(2, tabIdx + delta));
+      if (nextT !== tabIdx) {
+        ttrState.tabIdx = nextT;
+        tapHaptic(6);
+        renderTtrModal(0);
+      }
+    },
   });
 
   document.getElementById('modal-body').onclick = (e) => {
@@ -3862,8 +4041,12 @@ function renderTtrModal(restoreY = null) {
     tapHaptic(6);
     const act = el.dataset.tr;
     const p = ttrState.players[ttrState.activeIdx];
-    if (act === 'player') {
-      ttrState.activeIdx = Number(el.dataset.idx);
+    if (act === 'tab') {
+      ttrState.tabIdx = Number(el.dataset.idx) || 0;
+      renderTtrModal(0);
+    } else if (act === 'player') {
+      ttrState.activeIdx = Number(el.dataset.idx) || 0;
+      if (ttrState.tabIdx === 2) ttrState.tabIdx = 0;
       renderTtrModal();
     } else if (act === 'step') {
       const k = el.dataset.key;
@@ -3885,6 +4068,9 @@ function renderTtrModal(restoreY = null) {
     } else if (act === 'undo-ticket') {
       p.tickets.pop();
       renderTtrModal();
+    } else if (act === 'reset-all') {
+      ttrState = null;
+      openTtrScorer();
     }
   };
 }

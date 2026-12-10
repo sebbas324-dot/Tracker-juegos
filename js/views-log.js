@@ -1725,7 +1725,7 @@ function openPostMatchRecapModal(record, recap) {
     actions: [
       {
         label: 'Compartir PNG',
-        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/15 text-ink dark:text-white',
+        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/15 text-ink dark:text-white',
         keepOpen: true,
         onClick: () => {
           pushCurrentModalToStack(() => openPostMatchRecapModal(record, recap));
@@ -1765,7 +1765,7 @@ function openHarmoniesBreakdownModal(matchId) {
               { l: 'Animales', v: b.animales ?? 0 },
             ];
         return `
-          <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-2">
+          <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="flex items-center gap-2 min-w-0">
                 ${renderPlayerAvatarHtml(b.jugador, 'w-6 h-6 text-[10px]')}

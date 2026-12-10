@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v10 (Edición X Definitiva)
-const CACHE_NAME = 'ludoteca-static-v10';
+  return `// Ludoteca — Service Worker Offline v1.3
+const CACHE_NAME = 'ludoteca-static-v1-3';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1089,7 +1089,7 @@ function openAppsScriptV2Modal() {
         Pega este código en tu proyecto de <strong>Google Apps Script</strong> (reemplazando el anterior) y pulsa <strong>Implementar → Gestionar implementaciones → Editar (lápiz) → Nueva versión</strong>. Mantiene tu misma URL <code class="font-mono">/exec</code> y añade las pestañas <code class="font-mono">Ludoteca_Juegos</code> y <code class="font-mono">Ludoteca_Perfiles</code>.
       </div>
       <textarea id="as-v2-textarea" readonly rows="12"
-        class="w-full bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 rounded-2xl p-3 text-[11px] font-mono text-ink dark:text-emerald-200 outline-none">${esc(code)}</textarea>
+        class="w-full bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 rounded-2xl p-3 text-[11px] font-mono text-ink dark:text-emerald-200 outline-none">${esc(code)}</textarea>
     </div>
   `;
   openModal({
@@ -1228,6 +1228,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v1.3',
+    date: 'Dic 2026',
+    headline: 'Utilidades cinéticas (ruleta, foco y dados animados), Ticket to Ride en 3 pestañas y unificación total',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Utilidades de Mesa con animaciones físicas', desc: 'Ruleta horizontal con desaceleración en ¿A qué jugar?, foco en salto por avatares en ¿Quién empieza?, dados SVG y moneda 3D animados en Dados y Moneda y destellos de puntuación en Marcador libre.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Ticket to Ride: Europa rediseñado en 3 pestañas + tope seguro en iOS', desc: 'Recorridos (cuadrícula 2×2 para 1–4 vagones y ancho completo para 6–8 manteniendo los trenes SVG), Extras y Final con barra segmentada, más límite de altura respetando la barra superior de iOS en todos los modales.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Las 9 calculadoras unificadas, Salón de Marcas sin cortes y limpieza técnica', desc: 'Harmonies, Flip 7, Sushi Go!, Faraway y Odín adoptan el botón de reinicio compacto arriba y estética limpia; eliminados bordes crema residuales, texto recortado en Salón de Marcas y actualizado el caché offline.' },
+    ],
+  },
   {
     version: 'v1.2',
     date: 'Dic 2026',
@@ -1722,7 +1732,7 @@ function openPatchNotesModal() {
         <div class="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">
           Qué hay de nuevo en ${esc(latest.version)}
         </div>
-        <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 p-3.5 space-y-3">
+        <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 p-3.5 space-y-3">
           ${latest.items.map((it) => `
             <div class="flex items-start gap-2.5">
               <span class="changelog-tag ${it.cls} mt-0.5">${esc(it.tag)}</span>
@@ -2034,18 +2044,18 @@ function openSyncSettingsModal(opts = {}) {
           </button>
         </div>
         <input id="cfg-sheets-url" type="url" value="${esc(currentUrl)}" placeholder="https://script.google.com/macros/s/.../exec"
-          class="w-full bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 focus:border-emeraldBrand rounded-xl px-3 py-2.5 text-xs font-mono text-ink dark:text-white outline-none" />
+          class="w-full bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 focus:border-emeraldBrand rounded-xl px-3 py-2.5 text-xs font-mono text-ink dark:text-white outline-none" />
       </div>
       <div>
         <label for="cfg-sheets-pin" class="block text-xs font-bold text-ink dark:text-white mb-1.5">PIN secreto (opcional, recomendado)</label>
         <input id="cfg-sheets-pin" type="password" value="${esc(currentPin)}" placeholder="Ej. 4829 o tu palabra clave"
-          class="w-full bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 focus:border-emeraldBrand rounded-xl px-3 py-2.5 text-xs text-ink dark:text-white outline-none" />
+          class="w-full bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 focus:border-emeraldBrand rounded-xl px-3 py-2.5 text-xs text-ink dark:text-white outline-none" />
         <p class="mt-1.5 text-[11px] text-inkMuted dark:text-white/55 leading-relaxed">
           Tanto la URL como el PIN se guardan solo en tu móvil (nunca en GitHub). Si pones un PIN aquí, escribe el mismo en <code class="font-mono px-1 py-0.5 rounded bg-black/5 dark:bg-white/10">SECRET_PIN</code> dentro de tu Apps Script.
         </p>
       </div>
 
-      <div class="pt-3 border-t border-[#EAE3D7] dark:border-white/10 space-y-2.5">
+      <div class="pt-3 border-t border-black/[0.07] dark:border-white/10 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div>
             <div class="text-xs font-bold text-ink dark:text-white">Catálogo y Perfiles en Sheets</div>
@@ -2062,15 +2072,15 @@ function openSyncSettingsModal(opts = {}) {
           </button>
         </div>
         ${syncState.connected ? `
-          <button type="button" id="btn-push-catalog-now" class="btn-tap w-full py-2 px-3 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 text-xs font-bold text-ink dark:text-white">
+          <button type="button" id="btn-push-catalog-now" class="btn-tap w-full py-2 px-3 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-xs font-bold text-ink dark:text-white">
             Sincronizar catálogo y perfiles ahora
           </button>
         ` : ''}
       </div>
 
-      <div id="sync-stats-scope-section" class="pt-3 border-t border-[#EAE3D7] dark:border-white/10 space-y-2.5"></div>
+      <div id="sync-stats-scope-section" class="pt-3 border-t border-black/[0.07] dark:border-white/10 space-y-2.5"></div>
 
-      <div class="pt-3 border-t border-[#EAE3D7] dark:border-white/10 space-y-2">
+      <div class="pt-3 border-t border-black/[0.07] dark:border-white/10 space-y-2">
         <div class="flex items-center justify-between gap-2">
           <div>
             <div class="text-xs font-bold text-ink dark:text-white">Modo 100 % Offline (PWA)</div>
@@ -2093,11 +2103,11 @@ function openSyncSettingsModal(opts = {}) {
         </div>
       </div>
 
-      <div class="pt-3 border-t border-[#EAE3D7] dark:border-white/10">
+      <div class="pt-3 border-t border-black/[0.07] dark:border-white/10">
         <div class="text-xs font-bold text-ink dark:text-white mb-2">Copia de seguridad local</div>
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" id="btn-export-json" class="btn-tap py-2 px-3 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 text-xs font-bold text-ink dark:text-white">Exportar JSON</button>
-          <label class="btn-tap py-2 px-3 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#DFD8CB] dark:border-white/15 text-xs font-bold text-ink dark:text-white text-center cursor-pointer">
+          <button type="button" id="btn-export-json" class="btn-tap py-2 px-3 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-xs font-bold text-ink dark:text-white">Exportar JSON</button>
+          <label class="btn-tap py-2 px-3 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-xs font-bold text-ink dark:text-white text-center cursor-pointer">
             Importar JSON
             <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
           </label>

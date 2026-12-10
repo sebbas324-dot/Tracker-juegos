@@ -2379,7 +2379,7 @@ function openRatingInfoModal(initialTab = 'elo') {
       const bodyHtml = `
         <div class="space-y-3 text-xs text-ink dark:text-white/85 leading-relaxed">
           ${tabsHtml}
-          <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 space-y-1.5">
+          <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 space-y-1.5">
             <div class="font-display text-sm font-extrabold text-ink dark:text-white">Escala unificada: 0.0 a 10.0</div>
             <p class="text-inkMuted dark:text-white/65">
               Todos arrancan en <strong class="text-ink dark:text-white">5.0 (500 pts)</strong>. Cada <strong>100 puntos</strong> equivalen exactamente a <strong>1.0</strong> de nota, con límites estrictos en <strong>0.0</strong> y <strong>10.0</strong>.
@@ -2531,7 +2531,7 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeas
           <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Dónde sumas y pierdes</span>
           <span class="text-[10px] font-semibold text-inkMuted dark:text-white/45 tabular-nums">${gamesArr.length} juegos</span>
         </div>
-        <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 px-3.5 py-2 space-y-2.5">
+        <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 px-3.5 py-2 space-y-2.5">
           ${highlighted.map((gs) => {
             const gObj = getGameById(gs.gameId);
             const pct = Math.max(8, Math.round((Math.abs(gs.netDelta) / maxAbs) * 100));
@@ -2743,15 +2743,15 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeas
 
         <!-- 3 hitos del jugador -->
         <div class="grid grid-cols-3 gap-2">
-          <div class="p-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 text-center">
+          <div class="p-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 text-center">
             <div class="text-[9.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/50">Pico máx.</div>
             <div class="font-display text-base font-extrabold text-goldBrand dark:text-amber-300 tabular-nums mt-0.5">${st.peakNote}</div>
           </div>
-          <div class="p-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 text-center">
+          <div class="p-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 text-center">
             <div class="text-[9.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/50">Mejor racha</div>
             <div class="font-display text-base font-extrabold text-ink dark:text-white tabular-nums mt-0.5">${st.bestStreak} seg.</div>
           </div>
-          <div class="p-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 text-center">
+          <div class="p-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 text-center">
             <div class="text-[9.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/50">Últ. cambio</div>
             <div class="font-display text-base font-extrabold tabular-nums mt-0.5 ${st.lastDelta > 0 ? 'text-emeraldBrand dark:text-emerald-400' : st.lastDelta < 0 ? 'text-coralBrand' : 'text-inkMuted'}">${formatRatingDelta(st.lastDelta, st.lastHitCap)}</div>
           </div>
@@ -2771,7 +2771,7 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeas
               ${slice.length < st.ratedPlays ? `Últimas ${slice.length} de ${st.ratedPlays}` : `${st.ratedPlays} ${st.ratedPlays === 1 ? 'partida' : 'partidas'}`}
             </span>
           </div>
-          <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 px-3.5 py-1.5 hairline-list">
+          <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 px-3.5 py-1.5 hairline-list">
             ${slice.map((h) => {
               const gObj = getGameById(h.gameId);
               const deltaCls = h.delta > 0 ? 'is-pos' : h.delta < 0 ? 'is-neg' : 'is-flat';
@@ -2808,7 +2808,7 @@ function openPlayerRatingDetailModal(playerKey, filterGameId = 'all', filterSeas
             <div class="flex items-center gap-2 pt-0.5">
               ${moreInBuffer > 0 ? `
                 <button type="button" data-prd="show-more"
-                  class="btn-tap flex-1 py-2 px-3 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 text-xs font-bold text-ink dark:text-white tabular-nums">
+                  class="btn-tap flex-1 py-2 px-3 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 text-xs font-bold text-ink dark:text-white tabular-nums">
                   Ver ${Math.min(5, moreInBuffer)} más (${moreInBuffer} ${moreInBuffer === 1 ? 'reciente' : 'recientes'})
                 </button>
               ` : ''}
@@ -2922,7 +2922,7 @@ function openSeasonsPalmaresModal(filterGameId = 'all') {
         <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Cuadro de Honor</span>
         <span class="text-[10px] font-semibold text-inkMuted dark:text-white/50">🥇 Títulos · 🥈 · 🥉</span>
       </div>
-      <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 p-2.5 space-y-1.5">
+      <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 p-2.5 space-y-1.5">
         ${leaderboard.map((row, idx) => `
           <button type="button" data-pal="open-player" data-key="${esc(row.key)}"
             class="btn-tap w-full p-2.5 rounded-xl flex items-center justify-between gap-2.5 text-left ${
@@ -2963,7 +2963,7 @@ function openSeasonsPalmaresModal(filterGameId = 'all') {
       <div class="space-y-2">
         ${closedSeasons.map((s) => `
           <button type="button" data-pal="jump-season" data-season-id="${esc(s.id)}"
-            class="btn-tap w-full text-left p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 hover:border-amber-500/45 space-y-2.5">
+            class="btn-tap w-full text-left p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 hover:border-amber-500/45 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
@@ -3005,7 +3005,7 @@ function openSeasonsPalmaresModal(filterGameId = 'all') {
       </div>
     </div>
   ` : `
-    <div class="p-4 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-dashed border-[#DFD8CB] dark:border-white/15 text-center space-y-1.5">
+    <div class="p-4 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-dashed border-black/[0.09] dark:border-white/15 text-center space-y-1.5">
       <div class="text-xs font-extrabold text-ink dark:text-white">Aún no ha cerrado ningún trimestre anterior</div>
       <p class="text-[11px] text-inkMuted dark:text-white/60 leading-relaxed">
         Al finalizar <strong>${esc(curSeason?.label || getCurrentSeasonInfo().label)}</strong> el <strong>${esc(formatDisplayDate(curSeason?.endIso || getCurrentSeasonInfo().endIso))}</strong>, el #1 quedará coronado aquí automáticamente y arrancará <strong>${esc(nextSeasonObj.label)}</strong> con Soft Reset al 50 %.
@@ -3019,7 +3019,7 @@ function openSeasonsPalmaresModal(filterGameId = 'all') {
         <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Proyección Soft Reset → ${esc(nextSeasonObj.label)}</span>
         <span class="text-[10px] font-semibold text-inkMuted dark:text-white/50">50 % hacia 5.0</span>
       </div>
-      <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 p-3 space-y-2">
+      <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 p-3 space-y-2">
         <p class="text-[11px] text-inkMuted dark:text-white/60 leading-relaxed">
           Si <strong>${esc(curSeason.label)}</strong> cerrase hoy, así arrancaría cada jugador el próximo trimestre:
         </p>

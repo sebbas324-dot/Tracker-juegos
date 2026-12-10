@@ -232,7 +232,7 @@ function openStatsPlayerFilterModal() {
                       ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent shadow-sm'
                       : isOpposite
                         ? 'bg-canvas/70 dark:bg-surfaceDark text-ink dark:text-white/85 border-dashed border-black/15 dark:border-white/20'
-                        : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-[#E2DACE] dark:border-white/12'
+                        : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-black/[0.08] dark:border-white/12'
                   } ${!isCurrent && !isOpposite && sharedN === 0 ? 'opacity-70' : ''}">
                   ${renderPlayerAvatarHtml(p.name, 'w-8 h-8 text-[10.5px] ring-1 ring-white/25')}
                   <div class="min-w-0 flex-1">
@@ -804,7 +804,7 @@ function buildShelfDustInnerHtml() {
           ${showDustyTab === 'unplayed' ? 'Ordenados por nota media del grupo' : 'Juegos que llevan más tiempo esperando salir a mesa'}
         </p>
       </div>
-      <div class="seg-control bg-canvas dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12" data-seg-id="dusty-tab">
+      <div class="seg-control bg-canvas dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12" data-seg-id="dusty-tab">
         <span class="seg-thumb ${showDustyTab === 'unplayed' ? 'seg-thumb-amber' : 'seg-thumb-pine'}"></span>
         <button type="button" data-action="set-dusty-tab" data-val="dusty" data-seg-active="${showDustyTab === 'dusty' ? 'true' : 'false'}"
           class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[11px] font-bold ${showDustyTab === 'dusty' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
@@ -2912,7 +2912,7 @@ function buildDonutCardInnerHtml(subset, pCtx) {
         <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">${esc(titleText)}</h3>
         <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">Arrastra el anillo o toca un juego para explorar</p>
       </div>
-      <div class="seg-control bg-canvas dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 shrink-0" data-seg-id="donut-mode">
+      <div class="seg-control bg-canvas dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 shrink-0" data-seg-id="donut-mode">
         <span class="seg-thumb seg-thumb-pine"></span>
         <button type="button" data-action="set-stats-donut-mode" data-val="plays" data-seg-active="${model.mode === 'plays' ? 'true' : 'false'}"
           class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold ${model.mode === 'plays' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
@@ -3981,7 +3981,7 @@ function buildUnifiedPointsCardInnerHtml(subset, pCtx, { skipAnim = false } = {}
           <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">Evolución de puntos</h3>
           <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5">${esc(getCompactGameName(g))}</p>
         </div>
-        <div class="seg-control bg-canvas dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 shrink-0" data-seg-id="recent-pts">
+        <div class="seg-control bg-canvas dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 shrink-0" data-seg-id="recent-pts">
           <span class="seg-thumb seg-thumb-pine"></span>
           <button type="button" data-action="set-recent-points-mode" data-val="recent" data-seg-active="${uiState.statsRecentPointsMode !== 'top' ? 'true' : 'false'}"
             class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-bold ${uiState.statsRecentPointsMode !== 'top' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
@@ -6828,7 +6828,7 @@ function buildMonthlyRhythmInnerHtml(subset) {
         <h3 class="font-display text-sm font-extrabold text-ink dark:text-white leading-tight">Ritmo mensual</h3>
         <p class="text-[11px] text-inkMuted dark:text-white/55 mt-0.5 tabular-nums">${totalRangePlays} partidas · toca un mes para ver detalle</p>
       </div>
-      <div class="seg-control bg-canvas dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 shrink-0" data-seg-id="monthly-scope">
+      <div class="seg-control bg-canvas dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 shrink-0" data-seg-id="monthly-scope">
         <span class="seg-thumb seg-thumb-pine"></span>
         <button type="button" data-action="set-monthly-scope" data-val="6m" data-seg-active="${!is12m ? 'true' : 'false'}"
           class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold ${!is12m ? 'text-white' : 'text-inkMuted dark:text-white/65'}">6M</button>
