@@ -12625,8 +12625,8 @@ html.dark .wiz-board-legend {
   gap: 0.24rem;
   padding: 0.22rem 0.54rem;
   border-radius: 7px;
-  background-color: color-mix(in srgb, var(--mt-col, #475569) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--mt-col, #475569) 22%, transparent);
+  background-color: color-mix(in srgb, var(--mt-col, #475569) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mt-col, #475569) 30%, transparent);
   color: var(--mt-txt-l, #334155);
   font-family: var(--font-display) !important;
   font-size: 10.5px;
@@ -12637,8 +12637,8 @@ html.dark .wiz-board-legend {
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
 }
 html.dark .mech-tag {
-  background-color: color-mix(in srgb, var(--mt-col, #94A3B8) 16%, transparent);
-  border-color: color-mix(in srgb, var(--mt-col, #94A3B8) 30%, transparent);
+  background-color: color-mix(in srgb, var(--mt-col, #94A3B8) 18%, transparent);
+  border-color: color-mix(in srgb, var(--mt-col, #94A3B8) 36%, transparent);
   color: var(--mt-txt-d, #E2E8F0);
 }
 .mech-tag.is-compact {
@@ -12716,18 +12716,19 @@ html.dark .stp-tag-card {
   color: var(--mt-txt-d, #F1F5F9);
 }
 .stp-tag-ico {
-  width: 26px;
-  height: 26px;
+  width: 27px;
+  height: 27px;
   border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: color-mix(in srgb, var(--mt-col, #475569) 15%, transparent);
-  color: var(--mt-col, #475569);
+  background-color: var(--mt-col, #475569);
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--mt-col, #475569) 55%, transparent);
 }
 html.dark .stp-tag-ico {
-  background-color: color-mix(in srgb, var(--mt-col, #94A3B8) 22%, transparent);
-  color: var(--mt-txt-d, #E2E8F0);
+  background-color: var(--mt-col, #64748B);
+  color: #FFFFFF;
 }
 .stp-tag-card.is-active,
 html.dark .stp-tag-card.is-active {
@@ -12774,3 +12775,229 @@ html.dark .tt-panel-card {
 }
 .max-w-\[74px\] { max-width: 74px; }
 .max-w-\[66px\] { max-width: 66px; }
+/* =========================================================================
+   LUDOTECA v1.2 — SALÓN DE MARCAS POR JUEGO (HISTÓRICO VISUAL PREMIUM)
+   ========================================================================= */
+button.shelf-game-ico.is-interactive {
+  cursor: pointer;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, filter 0.16s ease;
+}
+button.shelf-game-ico.is-interactive:hover {
+  filter: brightness(0.96);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--g-col, #227554) 32%, transparent) !important;
+}
+
+.ghs-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  padding: 1rem;
+  background:
+    radial-gradient(ellipse 68% 82% at 12% 10%, color-mix(in srgb, var(--g-c1, #227554) 38%, transparent) 0%, transparent 66%),
+    radial-gradient(ellipse 56% 74% at 94% 92%, color-mix(in srgb, var(--g-c2, #D97706) 28%, transparent) 0%, transparent 68%),
+    linear-gradient(150deg, #090D0D 0%, #101716 62%, #131512 100%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  color: #FFFFFF;
+}
+.ghs-hero-rail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3.5px;
+}
+.ghs-hero-badge {
+  padding: 0.25rem 0.58rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 11px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.90);
+  flex-shrink: 0;
+}
+
+.ghs-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  padding-top: 0.72rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
+}
+.ghs-kpi-cell {
+  padding: 0.45rem 0.55rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  min-width: 0;
+}
+.ghs-kpi-lbl {
+  font-family: var(--font-mono) !important;
+  font-size: 8.8px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: rgba(255, 255, 255, 0.52);
+}
+.ghs-kpi-val {
+  font-family: var(--font-display) !important;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.15;
+  margin-top: 0.18rem;
+  font-variant-numeric: tabular-nums;
+}
+.ghs-kpi-sub {
+  font-family: var(--font-mono) !important;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.62);
+  margin-top: 0.1rem;
+}
+
+/* Barra de filtro Sincronizar (Grupo activo | Todos) */
+.ghs-scope-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border-radius: 12px;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.08);
+}
+html.dark .ghs-scope-bar {
+  background-color: #111616;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+.ghs-scope-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32rem;
+  padding: 0.38rem 0.55rem;
+  border-radius: 9px;
+  font-family: var(--font-display) !important;
+  font-size: 11px;
+  font-weight: 700;
+  color: #5B6470;
+  min-width: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+html.dark .ghs-scope-btn {
+  color: rgba(255, 255, 255, 0.60);
+}
+.ghs-scope-btn.is-active {
+  background-color: #12241E;
+  color: #FFFFFF;
+}
+html.dark .ghs-scope-btn.is-active {
+  background-color: #227554;
+  color: #FFFFFF;
+}
+
+/* Filas del Salón de Marcas */
+.ghs-row-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  padding: 0.72rem 0.82rem 0.72rem 0.92rem;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.08);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.ghs-row-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3.5px;
+  border-radius: 0 4px 4px 0;
+  background: var(--row-col, #64748B);
+}
+html.dark .ghs-row-card {
+  background-color: #131A19;
+  border-color: rgba(255, 255, 255, 0.085);
+}
+.ghs-row-card.is-top-1 {
+  background: radial-gradient(ellipse 56% 90% at 96% 10%, rgba(245, 158, 11, 0.12) 0%, transparent 72%), #FFFFFF;
+  border-color: rgba(217, 119, 6, 0.34);
+}
+html.dark .ghs-row-card.is-top-1 {
+  background: radial-gradient(ellipse 56% 90% at 96% 10%, rgba(251, 191, 36, 0.14) 0%, transparent 72%), #131A19;
+  border-color: rgba(251, 191, 36, 0.34);
+}
+.ghs-row-card.is-mine {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--row-col, #227554) 34%, transparent);
+}
+.ghs-row-card.is-expandable {
+  cursor: pointer;
+}
+
+.ghs-rank-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono) !important;
+  font-size: 11px;
+  font-weight: 800;
+  background-color: rgba(15, 23, 28, 0.06);
+  color: #5B6470;
+  flex-shrink: 0;
+}
+html.dark .ghs-rank-badge {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.65);
+}
+.ghs-rank-badge.is-top-1 {
+  background: linear-gradient(135deg, #B45309, #F59E0B);
+  color: #FFFBEB;
+  box-shadow: 0 2px 8px -2px rgba(217, 119, 6, 0.55);
+}
+.ghs-rank-badge.is-top-2 {
+  background: linear-gradient(135deg, #64748B, #94A3B8);
+  color: #FFFFFF;
+}
+.ghs-rank-badge.is-top-3 {
+  background: linear-gradient(135deg, #9A3412, #D97706);
+  color: #FFFBEB;
+}
+
+.ghs-pb-chip {
+  padding: 0.08rem 0.34rem;
+  border-radius: 5px;
+  background-color: rgba(245, 158, 11, 0.16);
+  color: #92400E;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+html.dark .ghs-pb-chip {
+  background-color: rgba(251, 191, 36, 0.20);
+  color: #FDE68A;
+}
+
+.ghs-bar-track {
+  position: relative;
+  width: 100%;
+  height: 4.5px;
+  border-radius: 999px;
+  background-color: rgba(15, 23, 28, 0.07);
+  overflow: hidden;
+}
+html.dark .ghs-bar-track {
+  background-color: rgba(255, 255, 255, 0.09);
+}
+.ghs-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ghs-bar-fill.is-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
