@@ -4268,12 +4268,8 @@ html.dark .gamer-tier-row.is-current {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
-.vs-wave-stage {
-  padding: 0.15rem 0 0.05rem;
-}
-.vs-wave-seg-group {
-  transition: opacity 0.22s ease;
-}
+
+
 
 .vs-wave-focus-bar {
   width: 100%;
@@ -4289,53 +4285,12 @@ html.dark .gamer-tier-row.is-current {
   text-align: left;
 }
 
-.vs-wave-row {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.38rem;
-  padding: 0.28rem 0.36rem;
-  border-radius: 0.65rem;
-  border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.03);
-  text-align: left;
-  transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.18s ease, transform 0.12s ease;
-}
-.vs-wave-row:hover {
-  background: rgba(255, 255, 255, 0.075);
-}
-.vs-wave-row.is-focused {
-  background: rgba(255, 255, 255, 0.11);
-  border-color: var(--seg-col, rgba(255, 255, 255, 0.38));
-  box-shadow: 0 0 12px -5px var(--seg-col, rgba(255, 255, 255, 0.5));
-}
-.vs-wave-row.is-dimmed {
-  opacity: 0.38;
-}
-.vs-wave-swatch {
-  width: 8px;
-  height: 8px;
-  border-radius: 2.5px;
-  flex-shrink: 0;
-}
-.vs-wave-box-val {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  height: 20px;
-  padding: 0 0.32rem;
-  border-radius: 0.42rem;
-  background: rgba(0, 0, 0, 0.34);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  font-family: var(--font-display);
-  font-size: 10.5px;
-  font-weight: 800;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
+
+
+
+
+
+
 .pl-2 { padding-left: 0.5rem; }
 .border-l { border-left-width: 1px; }
 .overflow-visible { overflow: visible; }
@@ -4343,7 +4298,7 @@ html.dark .gamer-tier-row.is-current {
 .ml-2 { margin-left: 0.5rem; }
 .opacity-80 { opacity: 0.8; }
 .tracking-\[0\.13em\] { letter-spacing: 0.13em; }
-.vs-wave-cols { align-items: start; }
+
 
 /* === Ludoteca v5.4.1 — Onda Neón Continua & Pulido Global de Utilidades === */
 .w-20 { width: 5rem; }
@@ -4372,26 +4327,16 @@ html.dark .gamer-tier-row.is-current {
   from { opacity: 0.35; transform: scaleX(0.985); }
   to   { opacity: 1; transform: scaleX(1); }
 }
-.vs-wave-svg {
-  animation: vsWaveSoftIn 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-  transform-origin: center;
-}
-.vs-wave-tube-base {
-  transition: opacity 0.24s ease;
-}
-.vs-wave-focus-glow {
-  animation: fadeUp 0.18s ease;
-}
+
+
+
 .vs-wave-focus-bar {
   align-items: center;
   padding: 0.46rem 0.68rem;
 }
 
 /* === Ludoteca v5.5 — Onda Espejo, Dial Giratorio SVG y Filtro 1-Toque / Arena VS === */
-.vs-wave-row.is-right {
-  flex-direction: row-reverse;
-  text-align: right;
-}
+
 .flex-row-reverse { flex-direction: row-reverse; }
 .tracking-wide { letter-spacing: 0.025em; }
 .max-w-\[106px\] { max-width: 106px; }
@@ -13001,3 +12946,257 @@ html.dark .ghs-bar-track {
   top: 0;
   left: 0;
 }
+/* =========================================================================
+   LUDOTECA v1.3 — TOPE SEGURO iOS EN MODALES, TTR 2×2 Y UTILIDADES CINÉTICAS
+   ========================================================================= */
+
+/* 1. Tope seguro iOS (ningún modal vuelve a subir hasta la hora / Dynamic Island) */
+#modal-backdrop {
+  padding-top: max(1rem, calc(env(safe-area-inset-top, 0px) + 14px)) !important;
+}
+#modal-card {
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 26px) !important;
+}
+#modal-card.is-calc-mode {
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 22px) !important;
+}
+
+/* 2. Ticket to Ride: Europa v1.3 (Selector activo + Tarjetas 2×2 y ancho completo) */
+.ttr-p-chip.is-selected {
+  background-color: #C27803 !important;
+  border-color: #C27803 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 3px 10px -4px rgba(194, 120, 3, 0.55);
+}
+.ttr-p-chip.is-selected .wiz-live-name,
+.ttr-p-chip.is-selected .wiz-live-val {
+  color: #FFFFFF !important;
+}
+
+.ttr-route-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  padding: 0.65rem 0.72rem;
+  border-radius: 14px;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.08);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+html.dark .ttr-route-card {
+  background-color: #131A19;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+.ttr-route-card.is-active {
+  border-color: rgba(194, 120, 3, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(194, 120, 3, 0.16);
+}
+.ttr-route-card.is-wide {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+/* 3. Utilidades Cinéticas — Ruleta Carrusel Horizontal (¿A qué jugar?) */
+.tt-reel-viewport {
+  position: relative;
+  border-radius: 20px;
+  padding: 0.9rem 0 1rem;
+  background:
+    radial-gradient(ellipse 65% 80% at 50% 0%, rgba(245, 158, 11, 0.16) 0%, transparent 72%),
+    linear-gradient(160deg, #090D0D 0%, #111817 100%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  overflow: hidden;
+}
+.tt-reel-pointer {
+  position: absolute;
+  top: 28px;
+  bottom: 10px;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #FBBF24 0%, rgba(251, 191, 36, 0.25) 100%);
+  z-index: 12;
+  pointer-events: none;
+}
+.tt-reel-pointer::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 7px solid #FBBF24;
+}
+.tt-reel-window {
+  position: relative;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+}
+.tt-reel-track {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  will-change: transform;
+}
+.tt-reel-card {
+  width: 112px;
+  flex: 0 0 112px;
+  padding: 0.65rem 0.5rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
+}
+.tt-reel-card.is-winner {
+  transform: scale(1.06);
+  background: color-mix(in srgb, var(--g-c, #D97706) 28%, #0E1514);
+  border-color: #FBBF24;
+  box-shadow: 0 0 22px -4px rgba(251, 191, 36, 0.55);
+}
+.tt-reel-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+}
+.tt-reel-name {
+  font-family: var(--font-display) !important;
+  font-size: 11px;
+  font-weight: 800;
+  color: #FFFFFF;
+  line-height: 1.15;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes ttWinnerPop {
+  0% { opacity: 0; transform: scale(0.94) translateY(6px); }
+  65% { opacity: 1; transform: scale(1.015) translateY(0); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.tt-winner-pop {
+  animation: ttWinnerPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 4. Utilidades Cinéticas — Foco en Salto (¿Quién empieza?) y Cascada */
+.tt-spot-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.78rem 0.5rem 0.68rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1.5px solid rgba(255, 255, 255, 0.09);
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.16s ease;
+}
+.tt-spot-crown {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  color: #FBBF24;
+  opacity: 0;
+  transform: scale(0.6) translateY(3px);
+  transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tt-spot-card.is-hop {
+  transform: scale(1.04);
+  background: color-mix(in srgb, var(--sp-col, #34D399) 24%, rgba(15, 23, 22, 0.88));
+  border-color: color-mix(in srgb, var(--sp-col, #34D399) 85%, #FFFFFF);
+  box-shadow: 0 0 18px -4px var(--sp-col, #34D399);
+}
+.tt-spot-card.is-winner {
+  transform: scale(1.05);
+  background: linear-gradient(155deg, rgba(245, 158, 11, 0.24) 0%, color-mix(in srgb, var(--sp-col, #34D399) 22%, #101817) 100%);
+  border-color: #FBBF24;
+  box-shadow: 0 0 24px -4px rgba(251, 191, 36, 0.55);
+}
+.tt-spot-card.is-winner .tt-spot-crown {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+@keyframes ttStaggerIn {
+  from { opacity: 0; transform: translateY(7px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.tt-stagger-row {
+  animation: ttStaggerIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 5. Utilidades Cinéticas — Física de Dados SVG y Moneda 3D */
+.tt-dice-stage {
+  perspective: 520px;
+  transition: box-shadow 0.28s ease, border-color 0.28s ease;
+}
+.tt-dice-stage.is-crit {
+  border-color: rgba(251, 191, 36, 0.55) !important;
+  box-shadow: inset 0 0 38px -12px rgba(251, 191, 36, 0.45);
+}
+.tt-dice-stage.is-fumble {
+  border-color: rgba(244, 63, 94, 0.55) !important;
+  box-shadow: inset 0 0 36px -12px rgba(244, 63, 94, 0.42);
+}
+
+@keyframes ttDieTumble {
+  0%   { transform: translateY(0) rotate(0deg) scale(1); }
+  25%  { transform: translateY(-12px) rotate(-18deg) scale(1.08); }
+  55%  { transform: translateY(3px) rotate(16deg) scale(0.94); }
+  80%  { transform: translateY(-5px) rotate(-7deg) scale(1.03); }
+  100% { transform: translateY(0) rotate(0deg) scale(1); }
+}
+@keyframes ttCoinFlip3D {
+  0%   { transform: translateY(0) rotateX(0deg) scale(1); }
+  45%  { transform: translateY(-16px) rotateX(540deg) scale(1.1); }
+  85%  { transform: translateY(2px) rotateX(1040deg) scale(0.96); }
+  100% { transform: translateY(0) rotateX(1080deg) scale(1); }
+}
+@keyframes ttDieLand {
+  0%   { transform: scale(1.12); }
+  55%  { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+.tt-dice-stage.is-die-rolling .tt-dice-glyph {
+  animation: ttDieTumble 0.42s ease-in-out infinite;
+}
+.tt-dice-stage.is-coin-flipping .tt-dice-glyph {
+  animation: ttCoinFlip3D 0.44s cubic-bezier(0.32, 0.12, 0.25, 1) forwards;
+}
+.tt-dice-stage.is-landed .tt-dice-glyph {
+  animation: ttDieLand 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 6. Marcador libre — Destello flotante de puntuación (+5 / -1) */
+@keyframes ttPopDelta {
+  0%   { opacity: 0; transform: translateY(4px) scale(0.85); }
+  25%  { opacity: 1; transform: translateY(-6px) scale(1.06); }
+  100% { opacity: 0; transform: translateY(-18px) scale(0.96); }
+}
+.tt-pop-delta {
+  position: absolute;
+  right: 2.3rem;
+  top: -0.35rem;
+  font-size: 11px;
+  font-weight: 800;
+  pointer-events: none;
+  animation: ttPopDelta 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.tt-pop-delta.is-pos { color: #10B981; }
+.tt-pop-delta.is-neg { color: #E11D48; }
