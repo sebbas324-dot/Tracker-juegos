@@ -13852,3 +13852,275 @@ html.dark .tt-order-rank {
   opacity: 0.52;
   transform: translateY(1px);
 }
+/* =========================================================================
+   LUDOTECA v1.5 — CRONÓMETRO SUIZO (DIAL) Y RULETA EDITORIAL CON MORPHING PULIDO
+   ========================================================================= */
+
+/* 1. Cronómetro Suizo (Dial Orbital en ¿Quién empieza?) */
+.tt-chrono-stage {
+  position: relative;
+  overflow: hidden;
+  padding: 1.05rem 1rem 1.05rem;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background:
+    radial-gradient(ellipse 68% 68% at 50% 50%, rgba(255, 255, 255, 0.04) 0%, transparent 72%),
+    linear-gradient(160deg, #080C0C 0%, #0F1514 100%) !important;
+  transition: border-color 0.4s ease, box-shadow 0.45s ease;
+}
+.tt-chrono-stage.has-winner {
+  border-color: color-mix(in srgb, var(--dial-win-col, #FBBF24) 48%, rgba(255, 255, 255, 0.16));
+  box-shadow: inset 0 0 42px -18px color-mix(in srgb, var(--dial-win-col, #FBBF24) 55%, transparent);
+}
+
+.tt-chrono-wrap {
+  position: relative;
+  width: 244px;
+  height: 244px;
+  margin: 0 auto;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tt-chrono-svg {
+  width: 244px;
+  height: 244px;
+  display: block;
+  overflow: visible;
+}
+.tt-chrono-seg {
+  transition: opacity 0.30s ease, filter 0.24s ease;
+}
+.tt-chrono-seg.is-pointed {
+  filter: brightness(1.24);
+}
+.tt-chrono-seg.is-winner {
+  filter: brightness(1.16) drop-shadow(0 0 12px color-mix(in srgb, var(--seg-col, #FBBF24) 72%, transparent));
+}
+.tt-chrono-seg.is-dim {
+  opacity: 0.24;
+}
+
+.tt-chrono-pointer {
+  transform-origin: 140px 140px;
+  will-change: transform;
+}
+.tt-chrono-comet {
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+.tt-chrono-pointer.is-spinning .tt-chrono-comet {
+  opacity: 1;
+}
+
+/* Pantalla central nítida dentro del anillo */
+.tt-chrono-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+@keyframes ttChronoPop {
+  0%   { opacity: 0; transform: scale(0.84); }
+  65%  { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.tt-chrono-center-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  max-width: 122px;
+}
+.tt-chrono-center-body.is-winner {
+  animation: ttChronoPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.tt-chrono-win-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display) !important;
+  font-size: 13px;
+  font-weight: 800;
+  color: #FFFFFF;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.72), 0 6px 16px -4px rgba(0, 0, 0, 0.65);
+}
+
+/* 2. Ruleta Editorial v1.5 (Cero doble borde, marca de agua, halo luminoso y revelación escalonada) */
+.tt-morph-top-rail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.42) 50%, transparent 100%);
+  opacity: 0;
+  z-index: 16;
+  transition: opacity 0.45s ease;
+  pointer-events: none;
+}
+.tt-morph-stage.is-morphed .tt-morph-top-rail {
+  opacity: 1;
+}
+
+.tt-morph-bg-win {
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 10%, rgba(255, 255, 255, 0.14) 0%, transparent 62%),
+    linear-gradient(140deg, var(--win-c1, #227554) 0%, color-mix(in srgb, var(--win-c2, #123B2B) 88%, #070A0A) 100%);
+}
+.tt-morph-stage.is-morphed {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 16px 34px -14px color-mix(in srgb, var(--win-c1, #000) 60%, rgba(0, 0, 0, 0.65));
+}
+
+.tt-morph-wm {
+  position: absolute;
+  right: -14px;
+  bottom: -14px;
+  color: #FFFFFF;
+  opacity: 0;
+  transform: rotate(-12deg) scale(0.86);
+  pointer-events: none;
+  z-index: 2;
+  transition: opacity 0.55s ease 0.12s, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+}
+.tt-morph-stage.is-morphed .tt-morph-wm {
+  opacity: 0.11;
+  transform: rotate(-8deg) scale(1);
+}
+
+/* Botón discreto ↻ en la esquina superior derecha al mostrar el ganador */
+.tt-morph-respin {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.90);
+  z-index: 20;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.85);
+  transition: opacity 0.3s ease 0.2s, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.2s, background-color 0.14s ease;
+}
+.tt-morph-stage.is-morphed .tt-morph-respin {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+.tt-morph-respin:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+/* Eliminación total del doble borde en el carrusel */
+.tt-morph-stage .tt-reel-window {
+  height: 124px;
+  padding: 14px 0;
+}
+.tt-morph-stage.is-morphed .tt-reel-window {
+  height: 62px;
+  padding: 2px 0;
+}
+.tt-reel-card {
+  background: rgba(255, 255, 255, 0.032) !important;
+  border-color: transparent !important;
+  padding: 0.6rem 0.45rem;
+}
+.tt-reel-focus-frame {
+  top: 11px;
+  bottom: 11px;
+  width: 116px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(251, 191, 36, 0.55);
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.09) 0%, rgba(255, 255, 255, 0.03) 50%, rgba(251, 191, 36, 0.07) 100%);
+  box-shadow: 0 0 24px -10px rgba(251, 191, 36, 0.45);
+}
+.tt-reel-pip.is-top {
+  top: -9px;
+}
+.tt-reel-pip.is-bot {
+  bottom: -9px;
+}
+
+/* Halo luminoso y cristalino en el emblema ganador (se ve de lujo incluso en juegos oscuros) */
+.tt-reel-card.is-morphed-win .tt-reel-ico,
+.tt-morph-win-emblem {
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--win-c1, #334155) 45%, rgba(255, 255, 255, 0.22)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    0 0 26px -4px color-mix(in srgb, var(--win-c1, #FFFFFF) 70%, rgba(255, 255, 255, 0.30)),
+    0 10px 22px -8px rgba(0, 0, 0, 0.45);
+}
+
+/* Entrada escalonada de los elementos de la tarjeta al expandirse */
+.tt-morph-seq {
+  opacity: 0;
+  transform: translateY(7px);
+  transition: opacity 0.36s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tt-morph-stage.is-morphed .tt-morph-seq {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Botón secundario limpio debajo cuando ya hay un juego elegido */
+.tt-reroll-secondary {
+  background-color: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.10);
+  color: #1F2428;
+  box-shadow: 0 1px 2px rgba(15, 23, 28, 0.04);
+}
+html.dark .tt-reroll-secondary {
+  background-color: #131A19;
+  border-color: rgba(255, 255, 255, 0.11);
+  color: rgba(255, 255, 255, 0.88);
+}
+.tt-chrono-name {
+  font-family: var(--font-display) !important;
+  font-size: 15px;
+  font-weight: 800;
+  color: #FFFFFF;
+  line-height: 1.15;
+  margin-top: 0.35rem;
+  max-width: 118px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tt-chrono-name.is-spin {
+  font-size: 13.5px;
+  margin-top: 0;
+  max-width: 112px;
+}
+.tt-chrono-sub {
+  font-size: 8.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: rgba(255, 255, 255, 0.48);
+  margin-top: 0.22rem;
+}
+.tt-chrono-sub.is-gold {
+  color: rgba(252, 211, 77, 0.90);
+}
+.tt-morph-wm-svg {
+  width: 116px;
+  height: 116px;
+  display: block;
+}
