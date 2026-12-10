@@ -20,6 +20,7 @@ const DEFAULT_GAME_WEIGHTS = {
   monopoly_deal: 'light',
   sleeping_queens: 'light',
   the_mind: 'light',
+  claim: 'light',
   // Medio (×1.0)
   harmonies: 'medium',
   splendor_duel: 'medium',
@@ -36,6 +37,7 @@ const DEFAULT_GAME_WEIGHTS = {
   lotr_battle: 'medium',
   pandemic: 'medium',
   sky_team: 'medium',
+  propolis: 'medium',
   // Estrategia (×1.35)
   wyrmspan: 'heavy',
   terraforming_mars: 'heavy',

@@ -66,14 +66,19 @@ function getEnrichedShelfGames() {
   }
 
   const q = (uiState.shelfSearch || '').trim().toLowerCase();
+  const activeTags = Array.isArray(uiState.shelfTags) ? uiState.shelfTags.filter((id) => Boolean(getGameTagMeta(id))) : [];
   const list = enriched.filter(({ g, favorite, ratingSpread }) => {
     if (uiState.shelfSort === 'calc' && !g.quickCalc) return false;
     if (uiState.shelfSort === 'favorites' && !favorite) return false;
     if (uiState.shelfSort === 'disagreement' && ratingSpread === null) return false;
+    const gTags = getGameTags(g);
+    if (activeTags.length > 0 && !activeTags.every((tid) => gTags.includes(tid))) return false;
     if (!q) return true;
+    const tagText = gTags.map((tid) => (getGameTagMeta(tid)?.label || '').toLowerCase()).join(' ');
     return g.name.toLowerCase().includes(q)
       || (g.tagline || '').toLowerCase().includes(q)
-      || (g.rulesNotes || '').toLowerCase().includes(q);
+      || (g.rulesNotes || '').toLowerCase().includes(q)
+      || tagText.includes(q);
   });
 
   if (uiState.shelfSort === 'most_played') {
@@ -88,7 +93,7 @@ function getEnrichedShelfGames() {
     list.sort((a, b) => ((b.ratingSpread ?? -1) - (a.ratingSpread ?? -1)) || (b.rating - a.rating) || a.g.name.localeCompare(b.g.name, 'es'));
   }
 
-  return { shelfProfiles, isHome, activeProfile, enriched, list, sharedRatedCount, q };
+  return { shelfProfiles, isHome, activeProfile, enriched, list, sharedRatedCount, q, activeTags };
 }
 
 function renderShelfCardHtml(item, { isHome, activeProfile }) {
@@ -133,6 +138,17 @@ function renderShelfCardHtml(item, { isHome, activeProfile }) {
             <span class="shelf-sub-tag">${esc(g.tagline || 'Juego de mesa')}</span>
             <span class="shelf-sub-specs font-mono-num">${playersSpan} · ${durSpan}</span>
           </div>
+
+          ${(() => {
+            const gTags = getGameTags(g).slice(0, 3);
+            if (gTags.length === 0) return '';
+            const activeSet = new Set(Array.isArray(uiState.shelfTags) ? uiState.shelfTags : []);
+            return `
+              <div class="shelf-tags-row no-scrollbar">
+                ${gTags.map((tid) => renderGameTagPillHtml(tid, { interactive: true, active: activeSet.has(tid), compact: true })).join('')}
+              </div>
+            `;
+          })()}
         </div>
 
         <!-- Tira de telemetría hairline (Última · Récord/Ganador) -->
@@ -203,15 +219,18 @@ function renderShelfCardHtml(item, { isHome, activeProfile }) {
 }
 
 function buildShelfDynamicHtml() {
-  const { isHome, activeProfile, list, q } = getEnrichedShelfGames();
+  const { isHome, activeProfile, list, q, activeTags } = getEnrichedShelfGames();
+  const hasTagFilter = activeTags.length > 0;
   return list.length > 0
     ? list.map((item) => renderShelfCardHtml(item, { isHome, activeProfile })).join('')
     : `
       <div class="col-span-full card-pro rounded-[24px] border-dashed p-8 text-center">
         <p class="text-xs font-semibold text-inkMuted dark:text-white/60">
-          ${uiState.shelfSort === 'favorites' && !q
+          ${uiState.shelfSort === 'favorites' && !q && !hasTagFilter
             ? (isHome ? 'Nadie ha marcado favoritos ★ todavía' : `${esc(activeProfile.name)} aún no ha marcado favoritos ★`)
-            : `No hay juegos que coincidan con "${esc(uiState.shelfSearch)}"`}
+            : hasTagFilter && !q
+              ? 'Ningún juego combina todas esas mecánicas'
+              : `No hay juegos que coincidan con "${esc(uiState.shelfSearch)}"`}
         </p>
       </div>
     `;
@@ -221,7 +240,8 @@ function updateShelfGridOnly() {
   const grid = document.getElementById('shelf-cards-grid');
   const summaryEl = document.getElementById('shelf-summary-block');
   if (summaryEl) {
-    summaryEl.classList.toggle('hidden', Boolean((uiState.shelfSearch || '').trim()));
+    const hasTagsNow = Array.isArray(uiState.shelfTags) && uiState.shelfTags.length > 0;
+    summaryEl.classList.toggle('hidden', Boolean((uiState.shelfSearch || '').trim()) || hasTagsNow);
   }
   if (grid) grid.innerHTML = buildShelfDynamicHtml();
   else renderShelfTab();
@@ -287,18 +307,129 @@ function openShelfSortPickerModal() {
   }
 }
 
+
+function openShelfTagPickerModal() {
+  const renderTagPicker = () => {
+    const activeTags = Array.isArray(uiState.shelfTags) ? uiState.shelfTags : [];
+    const activeSet = new Set(activeTags);
+    const counts = {};
+    GAME_TAG_CATALOG.forEach((t) => { counts[t.id] = 0; });
+    games.forEach((g) => {
+      getGameTags(g).forEach((tid) => {
+        if (counts[tid] !== undefined) counts[tid] += 1;
+      });
+    });
+
+    const matchCount = games.filter((g) => {
+      if (activeTags.length === 0) return true;
+      const gt = getGameTags(g);
+      return activeTags.every((tid) => gt.includes(tid));
+    }).length;
+
+    const bodyHtml = `
+      <div class="space-y-3">
+        <div class="flex items-center justify-between gap-2 px-0.5">
+          <span class="text-[11px] font-semibold text-inkMuted dark:text-white/60">
+            ${activeTags.length > 0
+              ? `${activeTags.length} ${activeTags.length === 1 ? 'tipo activo' : 'tipos activos'} · <strong class="text-ink dark:text-white">${matchCount}</strong> ${matchCount === 1 ? 'juego' : 'juegos'}`
+              : 'Combina 1 o más mecánicas para filtrar'}
+          </span>
+          ${activeTags.length > 0 ? `
+            <button type="button" data-stp-clear="1" class="btn-tap text-[11px] font-extrabold text-coralBrand">
+              Limpiar
+            </button>
+          ` : ''}
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          ${GAME_TAG_CATALOG.map((tag) => {
+            const isSel = activeSet.has(tag.id);
+            const cnt = counts[tag.id] || 0;
+            return `
+              <button type="button" data-stp-tag="${esc(tag.id)}"
+                class="stp-tag-card btn-tap ${isSel ? 'is-active' : ''} ${cnt === 0 ? 'opacity-50' : ''}"
+                style="--mt-col:${tag.color}; --mt-txt-l:${tag.textLight}; --mt-txt-d:${tag.textDark};">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span class="stp-tag-ico shrink-0">
+                    ${gameIconSvg(tag.icon, 'w-3.5 h-3.5')}
+                  </span>
+                  <span class="font-display text-xs font-bold truncate">${esc(tag.label)}</span>
+                </span>
+                <span class="font-mono-num text-[10px] font-extrabold opacity-75 shrink-0">${cnt}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+
+    openModal({
+      title: 'Filtrar por tipo de juego',
+      subtitle: 'Mecánicas y estilo de mesa',
+      bodyHtml,
+      actions: [
+        ...(activeTags.length > 0 ? [{
+          label: 'Ver todos',
+          keepOpen: false,
+          onClick: () => {
+            uiState.shelfTags = [];
+            renderShelfTab();
+          },
+        }] : []),
+        {
+          label: `Ver ${matchCount} ${matchCount === 1 ? 'juego' : 'juegos'}`,
+          className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white',
+        },
+      ],
+    });
+
+    const bodyEl = document.getElementById('modal-body');
+    if (bodyEl) {
+      bodyEl.onclick = (e) => {
+        if (e.target.closest('[data-stp-clear]')) {
+          uiState.shelfTags = [];
+          try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+          renderShelfTab();
+          renderTagPicker();
+          return;
+        }
+        const btn = e.target.closest('[data-stp-tag]');
+        if (!btn) return;
+        const tid = btn.dataset.stpTag;
+        if (!Array.isArray(uiState.shelfTags)) uiState.shelfTags = [];
+        const i = uiState.shelfTags.indexOf(tid);
+        if (i >= 0) uiState.shelfTags.splice(i, 1);
+        else uiState.shelfTags.push(tid);
+        try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+        renderShelfTab();
+        renderTagPicker();
+      };
+    }
+  };
+
+  renderTagPicker();
+}
+
 function renderShelfTab() {
   const container = document.getElementById('view-shelf');
-  const { shelfProfiles, isHome, activeProfile, enriched, list, sharedRatedCount, q } = getEnrichedShelfGames();
+  const { shelfProfiles, isHome, activeProfile, enriched, list, sharedRatedCount, q, activeTags } = getEnrichedShelfGames();
+  const activeShelfTags = activeTags;
+  const hasTagFilter = activeShelfTags.length > 0;
+  const firstTagMeta = hasTagFilter ? getGameTagMeta(activeShelfTags[0]) : null;
+  const tagBtnLabel = !hasTagFilter
+    ? 'Tipo'
+    : (activeShelfTags.length === 1 ? firstTagMeta.label : `Tipo (${activeShelfTags.length})`);
 
   const cards = list.length > 0
     ? list.map((item) => renderShelfCardHtml(item, { isHome, activeProfile })).join('')
     : `
       <div class="col-span-full card-pro rounded-[24px] border-dashed p-8 text-center">
         <p class="text-xs font-semibold text-inkMuted dark:text-white/60">
-          ${uiState.shelfSort === 'favorites' && !q
+          ${uiState.shelfSort === 'favorites' && !q && !hasTagFilter
             ? (isHome ? 'Nadie ha marcado favoritos ★ todavía' : `${esc(activeProfile.name)} aún no ha marcado favoritos ★`)
-            : `No hay juegos que coincidan con "${esc(uiState.shelfSearch)}"`}
+            : hasTagFilter && !q
+              ? 'Ningún juego combina todas esas mecánicas'
+              : `No hay juegos que coincidan con "${esc(uiState.shelfSearch)}"`}
         </p>
       </div>
     `;
@@ -324,7 +455,7 @@ function renderShelfTab() {
   const playedTotal = enriched.filter((x) => x.playCount > 0).length;
 
   const unifiedPodioCardHtml = `
-    <section id="shelf-summary-block" class="shelf-podio-hero anim-in ${q ? 'hidden' : ''}">
+    <section id="shelf-summary-block" class="shelf-podio-hero anim-in ${(q || hasTagFilter) ? 'hidden' : ''}">
       <div class="shelf-podio-top">
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2 min-w-0">
@@ -381,10 +512,17 @@ function renderShelfTab() {
           <input id="shelf-search-input" type="search" value="${esc(uiState.shelfSearch)}" placeholder="Buscar título o regla..."
             class="w-full pl-9 pr-3 card-pro focus:border-emeraldBrand text-ink dark:text-white outline-none" />
         </div>
+        <button type="button" data-action="open-shelf-tag-picker"
+          class="shelf-sort-btn btn-tap shrink-0 ${hasTagFilter ? 'is-tag-active' : ''}"
+          style="${hasTagFilter && firstTagMeta ? `--mt-col:${firstTagMeta.color}; --mt-txt-l:${firstTagMeta.textLight}; --mt-txt-d:${firstTagMeta.textDark};` : ''}"
+          title="Filtrar por tipo / mecánica">
+          <span class="truncate max-w-[74px]">${esc(tagBtnLabel)}</span>
+          <svg class="w-3 h-3 opacity-65 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
         <button type="button" data-action="open-shelf-sort-picker"
           class="shelf-sort-btn btn-tap shrink-0 ${isCustomSort ? (activeSortObj.isFav ? 'is-fav' : 'is-active') : ''}"
-          title="Ordenar o filtrar colección">
-          <span class="truncate max-w-[84px]">${esc(activeSortObj.short)}</span>
+          title="Ordenar colección">
+          <span class="truncate max-w-[66px]">${esc(activeSortObj.short)}</span>
           <svg class="w-3 h-3 opacity-65 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <button type="button" data-action="open-add-game"
@@ -429,6 +567,19 @@ function renderShelfTab() {
         </div>
       </div>
     </div>
+
+    ${hasTagFilter ? `
+      <div class="shelf-active-tags-bar anim-in">
+        <div class="flex items-center gap-1.5 flex-wrap min-w-0 flex-1">
+          ${activeShelfTags.map((tid) => renderGameTagPillHtml(tid, { interactive: true, active: true, compact: true })).join('')}
+          <span class="font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/55 ml-0.5">${list.length} ${list.length === 1 ? 'juego' : 'juegos'}</span>
+        </div>
+        <button type="button" data-action="clear-shelf-tags"
+          class="btn-tap px-2 py-1 rounded-lg text-[10.5px] font-extrabold text-coralBrand shrink-0">
+          Quitar ✕
+        </button>
+      </div>
+    ` : ''}
 
     <!-- Tarjeta unificada Tu Ludoteca + Podio a ancho completo -->
     ${unifiedPodioCardHtml}
@@ -629,6 +780,16 @@ function openGameSheetModal(gameId) {
             })()}
           </div>
         </div>
+
+        ${(() => {
+          const gTags = getGameTags(g);
+          if (gTags.length === 0) return '';
+          return `
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${gTags.map((tid) => renderGameTagPillHtml(tid, { interactive: false })).join('')}
+            </div>
+          `;
+        })()}
 
         <!-- Chuleta de setup y reglas -->
         <div class="space-y-2">
@@ -1318,6 +1479,7 @@ function openGameModal(existingGame = null) {
   let currentMode = isEdit ? (existingGame.scoringType || 'points') : 'points';
   let currentLowestWins = isEdit ? Boolean(existingGame.lowestWins) : false;
   let currentWeight = isEdit ? getGameWeightKey(existingGame) : 'medium';
+  let currentTags = isEdit ? getGameTags(existingGame) : [];
   let currentDur = isEdit ? String(existingGame.defaultDuration || 30) : '30';
   let currentMinP = isEdit ? String(existingGame.minPlayers || 1) : '2';
   let currentMaxP = isEdit ? String(existingGame.maxPlayers || 4) : '4';
@@ -1409,6 +1571,11 @@ function openGameModal(existingGame = null) {
             <span id="ng-prev-shelf-sub" class="shelf-sub-tag">${esc(previewSub)}</span>
             <span id="ng-prev-shelf-specs" class="shelf-sub-specs font-mono-num">${playersSpan} · ${durSpan}</span>
           </div>
+          ${currentTags.length > 0 ? `
+            <div class="shelf-tags-row no-scrollbar pt-0.5">
+              ${currentTags.slice(0, 3).map((tid) => renderGameTagPillHtml(tid, { compact: true })).join('')}
+            </div>
+          ` : ''}
         </div>
       </div>
     ` : `
@@ -1466,6 +1633,24 @@ function openGameModal(existingGame = null) {
             <label for="new-game-tagline" class="block text-xs font-bold mb-1.5">Subtítulo corto (opcional)</label>
             <input id="new-game-tagline" type="text" maxlength="40" value="${esc(currentTagline)}" placeholder="Ej. Losetas y fauna"
               class="w-full h-9 input-pro rounded-xl px-3 text-xs text-ink dark:text-white outline-none" />
+          </div>
+
+          <!-- Tipos / Mecánicas del juego (multi-selección) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold">Tipo de juego / Mecánicas</span>
+              <span class="font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/50">${currentTags.length}/3 recom.</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${GAME_TAG_CATALOG.map((tag) => {
+                const isSel = currentTags.includes(tag.id);
+                return renderGameTagPillHtml(tag.id, {
+                  interactive: true,
+                  active: isSel,
+                  dataAttr: `data-pick-tag="${esc(tag.id)}"`,
+                });
+              }).join('')}
+            </div>
           </div>
 
           <!-- Paleta de 48 colores únicos (bloquea los ocupados) -->
@@ -1669,6 +1854,7 @@ function openGameModal(existingGame = null) {
                 if (lowestWins) target.lowestWins = true;
                 else delete target.lowestWins;
                 target.weight = currentWeight;
+                target.tags = [...currentTags];
                 target.defaultDuration = defaultDuration;
                 target.minPlayers = minPlayers;
                 target.maxPlayers = maxPlayers;
@@ -1711,6 +1897,7 @@ function openGameModal(existingGame = null) {
                 scoringType,
                 ...(lowestWins ? { lowestWins: true } : {}),
                 weight: currentWeight,
+                tags: [...currentTags],
                 minPlayers,
                 maxPlayers,
                 defaultDuration,
@@ -1782,6 +1969,17 @@ function openGameModal(existingGame = null) {
       if (catBtn) {
         syncFieldsFromDom();
         iconCategory = catBtn.dataset.ngIconCat || 'all';
+        renderForm();
+        return;
+      }
+      const tagBtn = e.target.closest('[data-pick-tag]');
+      if (tagBtn) {
+        syncFieldsFromDom();
+        const tid = tagBtn.dataset.pickTag;
+        const idx = currentTags.indexOf(tid);
+        if (idx >= 0) currentTags.splice(idx, 1);
+        else currentTags.push(tid);
+        try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
         renderForm();
         return;
       }

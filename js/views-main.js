@@ -1118,6 +1118,28 @@ function bindGlobalEvents() {
         if (typeof openShelfSortPickerModal === 'function') openShelfSortPickerModal();
         break;
       }
+      case 'open-shelf-tag-picker': {
+        if (typeof openShelfTagPickerModal === 'function') openShelfTagPickerModal();
+        break;
+      }
+      case 'toggle-shelf-tag': {
+        const tId = el.dataset.tag;
+        if (tId) {
+          if (!Array.isArray(uiState.shelfTags)) uiState.shelfTags = [];
+          const idx = uiState.shelfTags.indexOf(tId);
+          if (idx >= 0) uiState.shelfTags.splice(idx, 1);
+          else uiState.shelfTags.push(tId);
+          try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+          renderShelfTab();
+        }
+        break;
+      }
+      case 'clear-shelf-tags': {
+        uiState.shelfTags = [];
+        try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+        renderShelfTab();
+        break;
+      }
       case 'set-shelf-profile': {
         setActiveShelfProfile(el.dataset.key || SHELF_HOME_KEY);
         renderShelfTab();

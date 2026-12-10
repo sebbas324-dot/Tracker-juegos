@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v1.0';
+const APP_VERSION = 'v1.1';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -438,6 +438,40 @@ const DEFAULT_GAMES = [
     quickCalc: 'sushigo',
     tagline: 'Draft de 3 rondas',
   },
+  {
+    id: 'propolis',
+    name: 'Propolis',
+    shortCode: 'PRP',
+    color: '#D97706',
+    color2: '#92400E',
+    icon: 'bee',
+    scoringType: 'points',
+    weight: 'medium',
+    minPlayers: 1,
+    maxPlayers: 4,
+    defaultDuration: 30,
+    extraType: 'none',
+    playModes: ['Multijugador', 'Solitario'],
+    tagline: 'Colmenas, polen y colocación',
+  },
+  {
+    id: 'claim',
+    name: 'Claim',
+    shortCode: 'CLM',
+    color: '#1D4ED8',
+    color2: '#172554',
+    icon: 'shield',
+    scoringType: 'winner_only',
+    weight: 'light',
+    minPlayers: 2,
+    maxPlayers: 2,
+    defaultDuration: 25,
+    extraType: 'none',
+    winModeLabel: 'Facciones ganadas',
+    winModes: ['3 facciones', '4 facciones', '5 facciones', 'Desempate'],
+    allowCustomWinMode: true,
+    tagline: 'Bazas en dos fases a 2',
+  },
 ];
 
 const LEGACY_GAME_COLORS_V1 = {
@@ -466,6 +500,8 @@ const LEGACY_GAME_COLORS_V1 = {
   sleeping_queens: '#EC4899',
   exploding_kittens: '#EA580C',
   sushi_go: '#E11D48',
+  propolis: '#D97706',
+  claim: '#1D4ED8',
 };
 
 function migrateGamePaletteColors(gameList) {
@@ -681,7 +717,97 @@ const DEFAULT_RULES_NOTES = {
     '• Obligatorios cada ronda: Eje (la diferencia inclina el avión; nunca llegar a X) y Motores (la suma avanza la pista según los marcadores azul y naranja). Usad Radio, Tren, Flaps, Frenos y Café (±1 en un dado). Al cerrar la ronda el avión baja 1 nivel de altitud.',
     '• Aterrizaje (última ronda): Para ganar debéis alcanzar el aeropuerto exacto sin tráfico en pista, desplegar todo el tren y los flaps, dejar el eje nivelado (0) y frenar con suma de motores menor o igual que el marcador de frenos (2, 4 o 6).',
   ].join('\n'),
+  propolis: [
+    '• Setup: Coloca el paisaje de flores, el mazo de estructuras (con 4 visibles) y el suministro de polen y propóleo. Cada jugador recibe su tablero de colmena, 1 carta inicial, sus abejas obreras (básicas y guardias) y recursos de salida.',
+    '• Turno: Elige 1 acción: 1) Enviar una abeja a una flor para recolectar polen/propóleo o disputar mayoría en el paisaje. 2) Construir una estructura pagando su coste de polen para activar motores y efectos. 3) Retirar todas tus abejas del tablero (fortificando tus estructuras y activando efectos de producción).',
+    '• Puntuación y Fin: La partida termina cuando un jugador alcanza 10 estructuras construidas (incluyendo la inicial y el Palacio de la Reina). Suma los puntos de tus estructuras, sets de estandartes de gremio, mayoría en el paisaje y recursos sobrantes.',
+    '• Desempate: Quien tenga más recursos sobrantes (polen y propóleo).',
+  ].join('\n'),
+  claim: [
+    '• Setup: Duelo exclusivo para 2 jugadores con 5 facciones (Goblins, Caballeros, No Muertos, Enanos y Dobles). Baraja las 52 cartas, reparte 13 a cada jugador y deja el resto en mazo boca abajo.',
+    '• Fase 1 (Reclutamiento): Se juegan 13 bazas por la carta boca arriba del mazo. Hay que seguir el palo (facción) si se puede; gana la carta más alta del palo inicial (salvo poder de facción: Caballeros vencen a Goblins; Dobles copian el palo). El ganador se lleva la carta visible para su mano de Fase 2 y el perdedor roba la siguiente carta boca abajo. Los No Muertos ganados pasan ya a tu pila de puntuación.',
+    '• Fase 2 (Duelo de Facciones): Juega 13 bazas con tu nueva mano de 13 cartas. El ganador de cada baza añade ambas cartas a su pila de puntuación (los Enanos van siempre a la pila del perdedor).',
+    '• Fin y Desempate: Cuenta cuántas cartas tiene cada jugador en cada una de las 5 facciones. Gana quien consiga mayoría en al menos 3 de las 5 facciones. Desempate en una facción: quien posea la carta de mayor valor numérico de esa facción.',
+  ].join('\n'),
 };
+
+// =========================================================================
+// 2B. ETIQUETAS DE MECÁNICA / TIPO DE JUEGO (12 CATEGORÍAS CURADAS — v1.1)
+// =========================================================================
+const GAME_TAG_CATALOG = [
+  { id: 'engine',    label: 'Motor',           color: '#D97706', textLight: '#92400E', textDark: '#FCD34D', icon: 'gear'      },
+  { id: 'worker',    label: 'Colocación',      color: '#C2410C', textLight: '#9A3412', textDark: '#FDBA74', icon: 'meeple'    },
+  { id: 'tiles',     label: 'Losetas',         color: '#059669', textLight: '#065F46', textDark: '#6EE7B7', icon: 'hex'       },
+  { id: 'coop',      label: 'Cooperativo',     color: '#0D9488', textLight: '#115E59', textDark: '#5EEAD4', icon: 'mind'      },
+  { id: 'draft',     label: 'Draft',           color: '#0891B2', textLight: '#155E75', textDark: '#67E8F9', icon: 'cards'     },
+  { id: 'tricks',    label: 'Bazas',           color: '#2563EB', textLight: '#1E40AF', textDark: '#93C5FD', icon: 'shield'    },
+  { id: 'hand',      label: 'Gestión de mano', color: '#4F46E5', textLight: '#3730A3', textDark: '#A5B4FC', icon: 'hand'      },
+  { id: 'sets',      label: 'Set Collection',  color: '#7C3AED', textLight: '#5B21B6', textDark: '#C4B5FD', icon: 'gem'       },
+  { id: 'takethat',  label: 'Take That',       color: '#DB2777', textLight: '#9D174D', textDark: '#F9A8D4', icon: 'sword'     },
+  { id: 'area',      label: 'Control de área', color: '#BE123C', textLight: '#9F1239', textDark: '#FDA4AF', icon: 'castle'    },
+  { id: 'push',      label: 'Push your luck',  color: '#EA580C', textLight: '#9A3412', textDark: '#FDBA74', icon: 'flame'     },
+  { id: 'deduction', label: 'Deducción',       color: '#475569', textLight: '#334155', textDark: '#CBD5E1', icon: 'magnifier' },
+];
+
+const GAME_TAG_BY_ID = Object.fromEntries(GAME_TAG_CATALOG.map((t) => [t.id, t]));
+
+const DEFAULT_GAME_TAGS = {
+  wyrmspan:          ['engine', 'hand', 'sets'],
+  splendor_duel:     ['engine', 'draft', 'sets'],
+  terraforming_mars: ['engine', 'draft', 'tiles'],
+  harmonies:         ['tiles', 'draft', 'sets'],
+  lotr_duel:         ['draft', 'area', 'engine'],
+  lotr_battle:       ['area', 'hand'],
+  jaipur:            ['sets', 'hand'],
+  unstable_unicorns: ['takethat', 'hand', 'engine'],
+  oceanos_de_papel:  ['sets', 'push', 'hand'],
+  last_bullet:       ['takethat', 'deduction'],
+  splendor_marvel:   ['engine', 'sets'],
+  azul_duel:         ['tiles', 'draft'],
+  ttr_europa:        ['sets', 'hand'],
+  monopoly_deal:     ['sets', 'takethat', 'hand'],
+  skull_king:        ['tricks', 'push'],
+  faraway:           ['draft', 'sets', 'hand'],
+  trio:              ['deduction', 'sets'],
+  virus:             ['takethat', 'sets', 'hand'],
+  odin:              ['hand', 'tricks'],
+  got_five:          ['hand', 'sets'],
+  the_mind:          ['coop', 'deduction'],
+  pandemic:          ['coop', 'hand', 'sets'],
+  sky_team:          ['coop', 'worker'],
+  flip_7:            ['push', 'hand'],
+  sleeping_queens:   ['sets', 'takethat', 'hand'],
+  exploding_kittens: ['push', 'takethat', 'hand'],
+  sushi_go:          ['draft', 'sets'],
+  propolis:          ['worker', 'engine', 'area'],
+  claim:             ['tricks', 'sets', 'hand'],
+};
+
+function getGameTagMeta(tagId) {
+  return GAME_TAG_BY_ID[String(tagId || '').trim()] || null;
+}
+
+function getGameTags(game) {
+  if (!game) return [];
+  if (Array.isArray(game.tags)) {
+    return game.tags.filter((id) => Boolean(GAME_TAG_BY_ID[id]));
+  }
+  const def = game.id ? DEFAULT_GAME_TAGS[game.id] : null;
+  if (Array.isArray(def)) return [...def];
+  return game.scoringType === 'coop' ? ['coop'] : [];
+}
+
+function renderGameTagPillHtml(tagId, { interactive = false, active = false, action = 'toggle-shelf-tag', dataAttr = '', compact = false, onDark = false } = {}) {
+  const meta = getGameTagMeta(tagId);
+  if (!meta) return '';
+  const styleStr = `--mt-col:${meta.color}; --mt-txt-l:${meta.textLight}; --mt-txt-d:${meta.textDark};`;
+  const cls = `mech-tag ${compact ? 'is-compact' : ''} ${onDark ? 'is-on-dark' : ''} ${active ? 'is-active' : ''}`;
+  if (interactive) {
+    const attrStr = dataAttr || `data-action="${action}" data-tag="${esc(meta.id)}"`;
+    return `<button type="button" ${attrStr} class="${cls} btn-tap" style="${styleStr}">${esc(meta.label)}</button>`;
+  }
+  return `<span class="${cls}" style="${styleStr}">${esc(meta.label)}</span>`;
+}
 
 const TFM_CORPS = [
   'Credicor', 'Ecoline', 'Helion', 'Interplanetary Cin.', 'Inventrix',
@@ -917,6 +1043,7 @@ let uiState = {
   logGameMode: 'recent', // 'recent' | 'favorites' | 'all'
   shelfSearch: '',
   shelfSort: 'default', // 'default' | 'favorites' | 'rating' | 'most_played' | 'az' | 'calc'
+  shelfTags: [], // array de IDs de GAME_TAG_CATALOG
   shelfProfileKey: 'all',
   lastPersonProfileKey: 'sebas',
   openCorpPickerIdx: -1,
@@ -946,6 +1073,7 @@ let tableToolsState = {
   pickPlayers: 0, // 0 = cualquiera
   pickMaxTime: 0, // 0 = cualquiera
   pickType: 'all', // 'all' | 'competitive' | 'coop' | 'solo'
+  pickTags: [], // array de IDs de GAME_TAG_CATALOG
   pickOnlyFavs: false,
   pickDustyFirst: false,
   pickedGameId: null,
@@ -1375,6 +1503,8 @@ const GAME_SHORT_CODES_BY_ID = {
   sleeping_queens: 'SQ',
   exploding_kittens: 'EK',
   sushi_go: 'SGO!',
+  propolis: 'PRP',
+  claim: 'CLM',
 };
 
 const GAME_SHORT_CODES_BY_NAME = {
@@ -1411,6 +1541,8 @@ const GAME_SHORT_CODES_BY_NAME = {
   'exploding kittens': 'EK',
   'sushi go!': 'SGO!',
   'sushi go': 'SGO!',
+  'propolis': 'PRP',
+  'claim': 'CLM',
 };
 
 function normalizeShortCodeKey(str) {
@@ -2423,6 +2555,10 @@ function migrateBundledGameDefaults(gameList) {
     if (!g || !g.id) return;
     if (g.id === 'pandemic' && (g.icon === 'biohazard' || g.icon === 'earth')) {
       g.icon = 'mask';
+      changed = true;
+    }
+    if (!Array.isArray(g.tags) && DEFAULT_GAME_TAGS[g.id]) {
+      g.tags = [...DEFAULT_GAME_TAGS[g.id]];
       changed = true;
     }
     if (!DEFAULT_RULES_NOTES[g.id]) return;

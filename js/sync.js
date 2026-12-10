@@ -1229,6 +1229,17 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 
 const PATCH_NOTES_HISTORY = [
   {
+    version: 'v1.1',
+    date: 'Dic 2026',
+    headline: 'Etiquetas por mecánica, Propolis & Claim, Calculadoras Premium y Utilidades renovadas',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Clasificación por mecánicas (12 tipos con color propio)', desc: 'Cada juego luce sus etiquetas en tinte suave editorial (Motor, Bazas, Draft, Set Collection, Push your luck, Colocación…) tocables para filtrar al instante, junto al nuevo selector Tipo ▾ en Ludoteca y el filtro por mecánicas en ¿A qué jugar?.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Propolis y Claim añadidos a la ludoteca + lente Tipo en el Dial', desc: 'Incorporadas las fichas completas, iconos, colores únicos y reglas rápidas de Propolis (1–4p) y Claim (duelo a 2 en 2 fases), además de la nueva lente Tipo en el Dial giratorio de Stats.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Calculadoras Premium y rediseño de Skull King', desc: 'Solucionado el solapamiento en el dock superior de todas las calculadoras, cabecera con icono de cada juego, barras segmentadas por categoría en Final (Marte y Wyrmspan) y nuevo Skull King con cápsula de ronda, botón 0, botón ✓ de acierto e iconos SVG en Bonus.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Utilidades de Mesa en estética Técnico Suizo', desc: 'Rediseño limpio del Bento Grid, filtro por mecánicas en el Decisor al azar y mejoras visuales en sorteo de inicio, dados y marcador libre.' },
+    ],
+  },
+  {
     version: 'v1.0',
     date: 'Dic 2026',
     headline: 'Ludoteca 1.0 · Edición Definitiva: Maestría C–SS, Estudio de Juegos y Pulido Integral',
@@ -1679,7 +1690,9 @@ const PATCH_NOTES_HISTORY = [
 
 function openPatchNotesModal() {
   const latest = PATCH_NOTES_HISTORY[0];
-  const older = PATCH_NOTES_HISTORY.slice(1);
+  const stableOlder = PATCH_NOTES_HISTORY.slice(1).filter((r) => /^v1\./i.test(r.version));
+  const betaOlder = PATCH_NOTES_HISTORY.slice(1).filter((r) => !/^v1\./i.test(r.version));
+  const older = betaOlder;
 
   const bodyHtml = `
     <div class="space-y-4">
@@ -1711,6 +1724,30 @@ function openPatchNotesModal() {
           `).join('')}
         </div>
       </div>
+
+      ${stableOlder.length > 0 ? `
+        <div class="space-y-2">
+          <div class="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">
+            Versiones 1.x anteriores
+          </div>
+          ${stableOlder.map((rel) => `
+            <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.07] dark:border-white/10 p-3 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display text-xs font-extrabold text-ink dark:text-white">${esc(rel.version)} · ${esc(rel.headline)}</span>
+                <span class="text-[10px] font-semibold text-inkMuted dark:text-white/45 shrink-0">${esc(rel.date)}</span>
+              </div>
+              <div class="space-y-1">
+                ${rel.items.map((it) => `
+                  <div class="flex items-start gap-2 text-[11px] text-inkMuted dark:text-white/65 leading-snug">
+                    <span class="w-1.5 h-1.5 rounded-full bg-goldBrand mt-1.5 shrink-0"></span>
+                    <span><strong class="text-ink dark:text-white/90">${esc(it.title)}:</strong> ${esc(it.desc)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
 
       <!-- Archivo de etapas Beta anteriores (v3.9 – v10) -->
       ${older.length > 0 ? `

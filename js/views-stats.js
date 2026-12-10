@@ -2611,7 +2611,7 @@ function summarizeDonutDominance(matches, pCtx) {
 }
 
 function buildDonutRingModel(subset, mode, pCtx) {
-  const cleanMode = (mode === 'hours' || mode === 'weight') ? mode : 'plays';
+  const cleanMode = (mode === 'hours' || mode === 'weight' || mode === 'tags') ? mode : 'plays';
   const totalPlays = subset.length;
   const totalMins = subset.reduce((s, m) => s + (Number(m.duration) || 0), 0);
   const totalHours = Number((totalMins / 60).toFixed(1));
@@ -2619,7 +2619,57 @@ function buildDonutRingModel(subset, mode, pCtx) {
 
   let rawItems = [];
 
-  if (cleanMode === 'weight') {
+  if (cleanMode === 'tags') {
+    const tagBuckets = {};
+    subset.forEach((m) => {
+      const gObj = getGameById(m.gameId);
+      const gTags = getGameTags(gObj);
+      const primaryTags = gTags.length > 0 ? gTags : ['deduction'];
+      const share = 1 / primaryTags.length;
+      primaryTags.forEach((tid) => {
+        const meta = getGameTagMeta(tid);
+        if (!meta) return;
+        if (!tagBuckets[tid]) {
+          tagBuckets[tid] = {
+            id: tid,
+            label: meta.label,
+            fullName: meta.label,
+            color: meta.color,
+            color2: meta.textLight || meta.color,
+            icon: meta.icon || 'dice',
+            matches: [],
+            gameIds: new Set(),
+            mins: 0,
+          };
+        }
+        const bk = tagBuckets[tid];
+        bk.matches.push(m);
+        bk.gameIds.add(m.gameId);
+        bk.mins += (Number(m.duration) || 0) * share;
+      });
+    });
+    rawItems = Object.values(tagBuckets)
+      .filter((t) => t.matches.length > 0)
+      .sort((a, b) => (b.matches.length - a.matches.length) || a.label.localeCompare(b.label, 'es'))
+      .map((t) => {
+        const hrs = Number((t.mins / 60).toFixed(1));
+        const dom = summarizeDonutDominance(t.matches, pCtx);
+        return {
+          id: t.id,
+          isGame: false,
+          label: t.label,
+          fullName: t.fullName,
+          color: t.color,
+          color2: t.color2,
+          icon: t.icon,
+          count: t.matches.length,
+          hours: hrs,
+          value: t.matches.length,
+          gamesCount: t.gameIds.size,
+          dom,
+        };
+      });
+  } else if (cleanMode === 'weight') {
     const tiers = {
       heavy:  { id: 'heavy',  label: 'Estrategia', fullName: 'Estrategia (×1.35)', color: '#B4451F', color2: '#7A2A10', icon: 'dragon', matches: [], gameIds: new Set(), mins: 0 },
       medium: { id: 'medium', label: 'Medio',      fullName: 'Medio (×1.0)',       color: '#2563EB', color2: '#1E3A8A', icon: 'hex',    matches: [], gameIds: new Set(), mins: 0 },
@@ -2699,7 +2749,7 @@ function buildDonutRingModel(subset, mode, pCtx) {
       ? `${it.hours}h`
       : `${it.count} (${pct}%)`;
     const centerVal = cleanMode === 'hours' ? `${it.hours}h` : `${pct}%`;
-    const centerSub = cleanMode === 'weight'
+    const centerSub = (cleanMode === 'weight' || cleanMode === 'tags')
       ? `${it.count}p · ${it.gamesCount} ${it.gamesCount === 1 ? 'juego' : 'juegos'}`
       : (cleanMode === 'hours'
           ? `${it.count}p · ${pct}%`
@@ -2727,10 +2777,12 @@ function buildDonutRingModel(subset, mode, pCtx) {
     uniqueGamesCount,
     items,
     defaultVal: cleanMode === 'hours' ? `${totalHours}h` : String(totalPlays),
-    defaultLbl: cleanMode === 'hours' ? 'en mesa' : (cleanMode === 'weight' ? 'por peso' : 'partidas'),
+    defaultLbl: cleanMode === 'hours' ? 'en mesa' : (cleanMode === 'weight' ? 'por peso' : (cleanMode === 'tags' ? 'por tipo' : 'partidas')),
     defaultSub: cleanMode === 'weight'
       ? `${items.length} ${items.length === 1 ? 'nivel' : 'niveles'} · ${uniqueGamesCount} juegos`
-      : `${uniqueGamesCount} ${uniqueGamesCount === 1 ? 'juego' : 'juegos'}`,
+      : (cleanMode === 'tags'
+          ? `${items.length} mecánicas · ${uniqueGamesCount} juegos`
+          : `${uniqueGamesCount} ${uniqueGamesCount === 1 ? 'juego' : 'juegos'}`),
   };
 }
 
@@ -2873,6 +2925,10 @@ function buildDonutCardInnerHtml(subset, pCtx) {
         <button type="button" data-action="set-stats-donut-mode" data-val="weight" data-seg-active="${model.mode === 'weight' ? 'true' : 'false'}"
           class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold ${model.mode === 'weight' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
           Peso
+        </button>
+        <button type="button" data-action="set-stats-donut-mode" data-val="tags" data-seg-active="${model.mode === 'tags' ? 'true' : 'false'}"
+          class="seg-btn btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold ${model.mode === 'tags' ? 'text-white' : 'text-inkMuted dark:text-white/65'}">
+          Tipo
         </button>
       </div>
     </div>
