@@ -14124,3 +14124,277 @@ html.dark .tt-reroll-secondary {
   height: 116px;
   display: block;
 }
+/* =========================================================================
+   LUDOTECA v1.6 — CIERRE POST-PARTIDA TÉCNICO SUIZO (HERO, ELO + MAESTRÍA, HITOS)
+   ========================================================================= */
+
+.recap-hero-v16 {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  padding: 1rem 1rem 0.95rem;
+  background:
+    radial-gradient(ellipse 68% 82% at 14% 12%, color-mix(in srgb, var(--g-c1, #227554) 38%, transparent) 0%, transparent 66%),
+    radial-gradient(ellipse 56% 74% at 94% 92%, color-mix(in srgb, var(--g-c2, #D97706) 28%, transparent) 0%, transparent 68%),
+    linear-gradient(150deg, #090D0D 0%, #101716 62%, #131512 100%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  color: #FFFFFF;
+}
+.recap-hero-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--g-c1, #227554) 34%, rgba(255, 255, 255, 0.14));
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+}
+.recap-hero-title {
+  font-family: var(--font-display) !important;
+  font-size: 17px;
+  font-weight: 800;
+  color: #FFFFFF;
+  line-height: 1.15;
+}
+.recap-velada-chip {
+  padding: 0.16rem 0.48rem;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(252, 211, 77, 0.36);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #FDE68A;
+  max-width: 140px;
+}
+.recap-hero-winner {
+  margin-top: 0.85rem;
+  padding: 0.68rem 0.78rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+.recap-win-avatars {
+  display: flex;
+  align-items: center;
+}
+.recap-win-avatars > * + * {
+  margin-left: -6px;
+}
+.recap-winner-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: #FCD34D;
+}
+.recap-hero-score {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 0.32rem 0.62rem;
+  border-radius: 10px;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.34);
+}
+.recap-wincond-chip {
+  padding: 0.28rem 0.6rem;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.92);
+  max-width: 120px;
+}
+
+.recap-promo-v16 {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 0.9rem 0.95rem;
+  background:
+    radial-gradient(ellipse 68% 85% at 88% 50%, var(--mg-aura, rgba(245, 158, 11, 0.30)) 0%, transparent 72%),
+    linear-gradient(148deg, #090D0D 0%, #111817 100%);
+  border: 1px solid color-mix(in srgb, var(--mg-col, #F59E0B) 48%, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 12px 28px -12px var(--mg-aura, rgba(245, 158, 11, 0.55));
+  animation: recapHeroEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.recap-promo-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.recap-promo-title {
+  font-family: var(--font-display) !important;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #FFFFFF;
+  line-height: 1.2;
+  margin-top: 0.15rem;
+}
+
+.recap-player-card-v16 {
+  position: relative;
+  overflow: hidden;
+  border-radius: 15px;
+  padding: 0.72rem 0.82rem 0.72rem 0.95rem;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.085);
+  box-shadow: 0 2px 6px -4px rgba(15, 23, 28, 0.08);
+}
+.recap-player-card-v16::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3.5px;
+  border-radius: 0 4px 4px 0;
+  background: var(--row-col, #64748B);
+}
+html.dark .recap-player-card-v16 {
+  background-color: #131A19;
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: none;
+}
+.recap-player-card-v16.is-winner {
+  background:
+    radial-gradient(ellipse 58% 95% at 96% 10%, rgba(245, 158, 11, 0.12) 0%, transparent 74%),
+    #FFFFFF;
+  border-color: rgba(217, 119, 6, 0.34);
+}
+html.dark .recap-player-card-v16.is-winner {
+  background:
+    radial-gradient(ellipse 58% 95% at 96% 10%, rgba(251, 191, 36, 0.14) 0%, transparent 74%),
+    #131A19;
+  border-color: rgba(251, 191, 36, 0.32);
+}
+
+.recap-mastery-strip {
+  margin-top: 0.62rem;
+  padding-top: 0.52rem;
+  border-top: 1px solid rgba(15, 23, 28, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+}
+html.dark .recap-mastery-strip {
+  border-top-color: rgba(255, 255, 255, 0.075);
+}
+.recap-m-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(22, 21, 19, 0.86);
+}
+html.dark .recap-m-title {
+  color: rgba(255, 255, 255, 0.86);
+}
+.recap-mastery-bar-track {
+  width: 100%;
+  height: 4.5px;
+  border-radius: 999px;
+  background-color: rgba(15, 23, 28, 0.07);
+  overflow: hidden;
+}
+html.dark .recap-mastery-bar-track {
+  background-color: rgba(255, 255, 255, 0.09);
+}
+.recap-mastery-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.recap-mshift {
+  padding: 0.08rem 0.36rem;
+  border-radius: 6px;
+  font-size: 9.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.recap-mshift.is-up {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #047857;
+}
+html.dark .recap-mshift.is-up {
+  background-color: rgba(52, 211, 153, 0.20);
+  color: #6EE7B7;
+}
+.recap-mshift.is-down {
+  background-color: rgba(225, 29, 72, 0.13);
+  color: #BE123C;
+}
+html.dark .recap-mshift.is-down {
+  background-color: rgba(251, 113, 133, 0.18);
+  color: #FDA4AF;
+}
+
+.recap-ms-v16 {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.64rem 0.78rem 0.64rem 0.92rem;
+  border-radius: 14px;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.08);
+}
+.recap-ms-v16::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3.5px;
+  border-radius: 0 4px 4px 0;
+  background: #D97706;
+}
+html.dark .recap-ms-v16 {
+  background-color: #131A19;
+  border-color: rgba(255, 255, 255, 0.085);
+}
+.recap-ms-v16.is-gold::before    { background: #D97706; }
+.recap-ms-v16.is-emerald::before { background: #10B981; }
+.recap-ms-v16.is-violet::before  { background: #7C3AED; }
+.recap-ms-v16.is-ruby::before    { background: #E11D48; }
+
+.recap-ms-v16-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.share-png-frame {
+  border-radius: 1rem;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 28, 0.10);
+  background-color: #080C0C;
+  box-shadow: 0 14px 32px -12px rgba(8, 12, 12, 0.45);
+}
+html.dark .share-png-frame {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.text-\[\#142620\] { color: #142620; }
+.bg-coralBrand\/\[0\.07\] { background-color: rgba(225, 29, 72, 0.07); }
+.grid-cols-\[1fr_86px\] { grid-template-columns: 1fr 86px; }
+html.dark .dark\:bg-\[\#1B2B25\] { background-color: #1B2B25; }
+html.dark .dark\:bg-white\/\[0\.06\] { background-color: rgba(255, 255, 255, 0.06); }

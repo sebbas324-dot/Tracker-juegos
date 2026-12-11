@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v1.5
-const CACHE_NAME = 'ludoteca-static-v1-5-1';
+// Ludoteca — Service Worker Offline v1.6
+const CACHE_NAME = 'ludoteca-static-v1-6';
 const PRECACHE_URLS = [
   './',
   './index.html',
