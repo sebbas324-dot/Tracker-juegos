@@ -994,7 +994,7 @@ function runAnimatedOrbitalDial(selected) {
         stage.classList.add('has-winner');
       }
 
-      const btn = document.querySelector('[data-tt-action="roll-starter"]');
+      const btn = document.getElementById('tt-starter-roll-btn');
       if (btn) {
         btn.disabled = false;
         btn.textContent = 'Girar de nuevo';
@@ -1192,6 +1192,7 @@ function bindFingerPadEvents() {
 }
 
 function runAnimatedStarterRoll() {
+  if (tableToolsV6State.starterAnimating) return;
   const pool = getActiveTablePlayerPool();
   const sel = tableToolsState.starterSelected.filter((n) => pool.includes(n));
   if (sel.length < 2) return;
@@ -1680,7 +1681,7 @@ function renderStarterSubViewHtml() {
           </div>
         ` : ''}
 
-        <button type="button" data-tt-action="roll-starter" ${selected.length < 2 || isAnim ? 'disabled' : ''}
+        <button id="tt-starter-roll-btn" type="button" data-tt-action="roll-starter" ${selected.length < 2 || isAnim ? 'disabled' : ''}
           class="btn-tap btn-primary-pro w-full py-3 px-4 rounded-xl text-white font-display text-sm font-extrabold disabled:opacity-45">
           ${isAnim
             ? 'Girando dial…'
