@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v1.5
-const CACHE_NAME = 'ludoteca-static-v1-5-1';
+  return `// Ludoteca — Service Worker Offline v1.6
+const CACHE_NAME = 'ludoteca-static-v1-6';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1228,6 +1228,17 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v1.6',
+    date: 'Dic 2026',
+    headline: 'Cierre Post-Partida Técnico Suizo (Elo + Maestría sincronizados con tu grupo), Resumen reabrible y Tarjetas PNG 1.6',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Cierre tras guardar partida alineado con tu filtro de Sincronizar', desc: 'Calcula Elo, puestos y Maestría (C–SS) respetando automáticamente tu grupo activo (ej. R+S), con selector rápido para alternar entre Grupo y Global dentro del propio resumen.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Maestría siempre visible, ascensos de sello por juego y descensos claros', desc: 'Cada jugador muestra su nota Elo animada, su rango de Maestría (letra + índice /100 + barra de progreso animada), placa cinematográfica de ascenso global (A → A+), subidas de sello en el juego y avisos claros de descenso.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Rediseño Técnico Suizo de Partida Registrada y Tarjetas PNG', desc: 'Portada oscura editorial hermana del Salón de Marcas, filas limpias con riel de color, hitos sobrios sin cajas pastel y renovación completa de Compartir PNG (partida y resumen con rangos C–SS).' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Resumen de partida reabrible desde el Salón de Marcas', desc: 'Toca cualquier marca en el Salón de Marcas para volver a ver el impacto exacto de Elo, Maestría e hitos que produjo esa partida.' },
+    ],
+  },
   {
     version: 'v1.5',
     date: 'Dic 2026',

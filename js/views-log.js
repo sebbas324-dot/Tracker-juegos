@@ -1176,42 +1176,7 @@ async function saveDraftMatch() {
   const originalSource = draft.editingOriginalSource || 'local';
   const createdAtMs = isEditing && draft.editingCreatedAtMs ? Number(draft.editingCreatedAtMs) : Date.now();
 
-  // Captura estado previo para el resumen de cierre (récords, Rango de Mesa e insignias)
-  const prevMatchCountBeforeSave = matchHistory.length;
-  const prevRankBeforeSave = !isEditing ? computeGamerRank(matchHistory).level : null;
-  const prevBadgesSnap = !isEditing && prevMatchCountBeforeSave >= 2
-    ? captureBadgesSnapshot(computeAllBadges(matchHistory, null), game.id)
-    : null;
-  const prevMasterySnap = !isEditing && effScoring !== 'coop' && typeof computeMasterySystem === 'function'
-    ? (() => {
-        const snap = {};
-        const preM = computeMasterySystem(matchHistory, { includeTimeline: false });
-        Object.values(preM.byKey || {}).forEach((pm) => {
-          snap[pm.key] = {
-            gradeId: pm.grade.id,
-            gradeOrder: pm.grade.order,
-            index: pm.index,
-            evolvedTitle: pm.evolvedTitle,
-            plays: pm.plays,
-          };
-        });
-        return snap;
-      })()
-    : null;
-  let prevGameBestScore = null;
-  if (!isEditing && effScoring === 'points' && topScore !== null) {
-    matchHistory.forEach((hm) => {
-      if (hm.gameId !== game.id) return;
-      (hm.players || []).forEach((hp) => {
-        if (hp.score !== null && hp.score !== undefined && !isNaN(hp.score)) {
-          const v = Number(hp.score);
-          if (prevGameBestScore === null || (game.lowestWins ? v < prevGameBestScore : v > prevGameBestScore)) {
-            prevGameBestScore = v;
-          }
-        }
-      });
-    });
-  }
+  // El resumen de cierre v1.6 reconstruye antes/después respetando el filtro activo de Sincronizar
   const hasSheetsConfigured = Boolean(syncState.apiUrl || getSavedSheetsUrl());
 
   const record = {
@@ -1316,15 +1281,7 @@ async function saveDraftMatch() {
         switchTab('history', { resetScroll: true });
       } else {
         renderLogTab();
-        const recapData = buildPostMatchRecapData(record, {
-          game,
-          prevMatchCountBeforeSave,
-          prevRankBeforeSave,
-          prevGameBestScore,
-          prevBadgesSnap,
-          prevMasterySnap,
-        });
-        setTimeout(() => openPostMatchRecapModal(record, recapData), 180);
+        setTimeout(() => openPostMatchRecapModal(record, null, { isFreshSave: true }), 160);
       }
     } else {
       renderLogTab();
@@ -1335,39 +1292,160 @@ async function saveDraftMatch() {
 
 
 // =========================================================================
-// 9B. TARJETA DE CIERRE TRAS GUARDAR PARTIDA (v5.1)
+// 9B. TARJETA DE CIERRE POST-PARTIDA v1.6 (TÉCNICO SUIZO · SYNC-SCOPE · ELO + MAESTRÍA)
 // =========================================================================
-function captureBadgesSnapshot(badgesData, targetGameId) {
+function captureBadgesSnapshot(badgesList, gameId) {
   const map = {};
-  if (!badgesData) return map;
-  const addList = (list) => {
-    (list || []).forEach((b) => {
-      if (!b || !b.id) return;
-      map[b.id] = {
-        id: b.id,
-        title: b.title || '',
-        tier: b.tier || 'gold',
-        symbol: b.symbol || 'trophy',
-        metric: b.metric || '',
-        isTeamBadge: Boolean(b.isTeamBadge),
-        holders: Array.isArray(b.holders) ? [...b.holders] : [],
-      };
-    });
-  };
-  addList(badgesData.globalBadges);
-  const gSec = (badgesData.gameSections || []).find((s) => s.game?.id === targetGameId);
-  if (gSec) addList(gSec.badges);
+  (badgesList || []).forEach((b) => {
+    if (b.isGameSpecific && b.gameId && b.gameId !== gameId) return;
+    map[b.id] = {
+      id: b.id,
+      title: b.title,
+      metric: b.metric,
+      isTeamBadge: Boolean(b.isTeamBadge),
+      holders: Array.isArray(b.holders) ? [...b.holders] : [],
+    };
+  });
   return map;
 }
 
-function buildPostMatchRecapData(record, { game, prevMatchCountBeforeSave, prevRankBeforeSave, prevGameBestScore, prevBadgesSnap, prevMasterySnap = null }) {
-  const postRatings = computeRatingSystem(matchHistory, { includeTimeline: false, maxHistory: 0 });
-  const matchEloMap = postRatings.byMatch[record.id] || {};
+function doesRecordFitStatsScope(record, scopeRes) {
+  if (!record || !scopeRes || !scopeRes.active) return false;
+  const pKeys = [...new Set((record.players || []).map((p) => normName(p.name)).filter(Boolean))];
+  if (pKeys.length === 0) return false;
+  if (!pKeys.every((k) => scopeRes.enabledKeysSet.has(k))) return false;
+  if (scopeRes.mode === 'exact') {
+    return scopeRes.enabledKeysSet.size > 0 && pKeys.length === scopeRes.enabledKeysSet.size;
+  }
+  if (scopeRes.mode === 'group3') {
+    return pKeys.length >= 3;
+  }
+  return true;
+}
+
+function buildPostMatchRecapData(record, opts = {}) {
+  const game = opts.game || getGameById(record.gameId);
+  const scopeRes = typeof getStatsScopeResolution === 'function'
+    ? getStatsScopeResolution()
+    : { active: false, label: '', filteredMatches: matchHistory };
+  const recordFitsScope = doesRecordFitStatsScope(record, scopeRes);
+  const hasSyncScopeOption = Boolean(scopeRes.active && recordFitsScope);
+  const useSyncScope = opts.useSyncScope !== undefined
+    ? Boolean(opts.useSyncScope && hasSyncScopeOption)
+    : hasSyncScopeOption;
+
+  const rawPool = useSyncScope ? (scopeRes.filteredMatches || []) : (matchHistory || []);
+  const chronoPool = [...rawPool];
+  if (!chronoPool.some((m) => m && m.id === record.id)) {
+    chronoPool.push(record);
+  }
+  chronoPool.sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)) || String(a.id || '').localeCompare(String(b.id || '')));
+
+  const recIdx = chronoPool.findIndex((m) => m && m.id === record.id);
+  const matchesBefore = recIdx > 0 ? chronoPool.slice(0, recIdx) : [];
+  const matchesUpTo = recIdx >= 0 ? chronoPool.slice(0, recIdx + 1) : [record];
+  const scoringType = getMatchScoringType(record);
+  const isCoop = scoringType === 'coop';
+
+  // 1) Elo (antes / después dentro del scope activo)
+  const postRatings = !isCoop && typeof computeRatingSystem === 'function'
+    ? computeRatingSystem(matchesUpTo, { includeTimeline: false, includeByMatch: true, maxHistory: 0 })
+    : { byMatch: {}, byKey: {} };
+  const matchEloMap = postRatings.byMatch?.[record.id] || {};
+
+  // 2) Maestría Global (antes / después dentro del mismo scope!)
+  const hasMastery = !isCoop && typeof computeMasterySystem === 'function';
+  const preM = hasMastery && matchesBefore.length > 0
+    ? computeMasterySystem(matchesBefore, { includeTimeline: false })
+    : { byKey: {} };
+  const postM = hasMastery
+    ? computeMasterySystem(matchesUpTo, { includeTimeline: false })
+    : { byKey: {} };
+
+  // 3) Maestría específica de ESTE juego (sellos por juego antes / después)
+  const gameMatchesBefore = matchesBefore.filter((m) => m.gameId === game.id);
+  const gameMatchesUpTo = matchesUpTo.filter((m) => m.gameId === game.id);
+  const preGameM = hasMastery && gameMatchesBefore.length > 0
+    ? computeMasterySystem(gameMatchesBefore, { gameId: game.id, includeTimeline: false })
+    : { byKey: {} };
+  const postGameM = hasMastery && gameMatchesUpTo.length > 0
+    ? computeMasterySystem(gameMatchesUpTo, { gameId: game.id, includeTimeline: false })
+    : { byKey: {} };
+
+  const masteryPromotions = [];
+  const milestones = [];
+  let hasMajorCelebration = false;
+
   const eloRows = (record.players || []).map((pl) => {
     const key = normName(pl.name);
     const rInfo = matchEloMap[key] || null;
-    const st = postRatings.byKey[key] || null;
+    const st = postRatings.byKey?.[key] || null;
     const rankTr = rInfo ? getRankTransitionInfo(rInfo.rankBefore, rInfo.rankAfter) : null;
+
+    const mPrev = preM.byKey?.[key] || null;
+    const mPost = postM.byKey?.[key] || null;
+    let mChange = 'same'; // 'up' | 'down' | 'new' | 'same'
+    if (mPost) {
+      if (!mPrev || mPrev.plays < 1) {
+        mChange = 'new';
+      } else if (mPost.grade.order > mPrev.grade.order) {
+        mChange = 'up';
+      } else if (mPost.grade.order < mPrev.grade.order) {
+        mChange = 'down';
+      }
+    }
+
+    const masteryInfo = mPost ? {
+      prevGrade: mPrev ? mPrev.grade : null,
+      grade: mPost.grade,
+      prevIndex: mPrev ? mPrev.index : mPost.index,
+      index: mPost.index,
+      indexDelta: mPrev ? (mPost.index - mPrev.index) : 0,
+      prevProgressPct: mPrev ? (mPrev.grade.id === mPost.grade.id ? mPrev.progressPct : (mChange === 'up' ? 0 : 100)) : 0,
+      progressPct: mPost.progressPct,
+      nextGrade: mPost.nextGrade,
+      ptsToNext: mPost.ptsToNext,
+      evolvedTitle: mPost.evolvedTitle,
+      prevTitle: mPrev ? mPrev.evolvedTitle : mPost.evolvedTitle,
+      change: mChange,
+      playsBefore: mPrev ? mPrev.plays : 0,
+    } : null;
+
+    if (masteryInfo && masteryInfo.change === 'up' && masteryInfo.playsBefore >= 1) {
+      masteryPromotions.push({
+        name: pl.name,
+        key,
+        prevGradeId: masteryInfo.prevGrade.id,
+        prevGrade: masteryInfo.prevGrade,
+        newGrade: masteryInfo.grade,
+        evolvedTitle: masteryInfo.evolvedTitle,
+        prevIndex: masteryInfo.prevIndex,
+        newIndex: masteryInfo.index,
+      });
+      hasMajorCelebration = true;
+    } else if (masteryInfo && masteryInfo.change === 'same' && masteryInfo.playsBefore >= 3 && masteryInfo.evolvedTitle !== masteryInfo.prevTitle) {
+      milestones.push({
+        tone: 'violet',
+        icon: 'star',
+        title: `Estilo evolucionado · ${pl.name}`,
+        detail: `Ahora es ${masteryInfo.evolvedTitle} (${masteryInfo.grade.id} · ${masteryInfo.index}/100)`,
+      });
+    }
+
+    // Ascenso de sello individual en ESTE juego concreto
+    const gPrev = preGameM.byKey?.[key] || null;
+    const gPost = postGameM.byKey?.[key] || null;
+    if (gPrev && gPost && gPrev.plays >= 1 && gPost.grade.order > gPrev.grade.order) {
+      milestones.push({
+        tone: 'violet',
+        icon: 'seal',
+        title: `Sello ${gPost.grade.id} en ${game.name} · ${pl.name}`,
+        detail: `Sube de ${gPrev.grade.id} a ${gPost.grade.id} (${gPost.index}/100 en este juego)`,
+        sealGrade: gPost.grade,
+      });
+      hasMajorCelebration = true;
+    }
+
     return {
       name: pl.name,
       key,
@@ -1377,14 +1455,12 @@ function buildPostMatchRecapData(record, { game, prevMatchCountBeforeSave, prevR
       tag: pl.tag || '',
       rInfo,
       rankTr,
+      masteryInfo,
       currentStreak: st ? st.currentStreak : 0,
     };
   });
 
-  const milestones = [];
-  let hasMajorCelebration = false;
-
-  // 1) Cambios de liderato y subidas de puesto
+  // 4) Cambios de liderato y subidas de puesto
   const newLeaders = eloRows.filter((r) => r.rankTr && r.rankTr.becameLeader);
   const climbers = eloRows.filter((r) => r.rankTr && r.rankTr.promoted && !r.rankTr.becameLeader);
   if (newLeaders.length > 0) {
@@ -1393,7 +1469,7 @@ function buildPostMatchRecapData(record, { game, prevMatchCountBeforeSave, prevR
         tone: 'gold',
         icon: 'crown',
         title: `${r.name} toma el liderato (#1)`,
-        detail: `Sube del puesto #${r.rankTr.prev} al #1 del Ranking global`,
+        detail: `Sube del puesto #${r.rankTr.prev} al #1${useSyncScope ? ` en ${scopeRes.label}` : ' del Ranking global'}`,
       });
     });
     hasMajorCelebration = true;
@@ -1408,7 +1484,20 @@ function buildPostMatchRecapData(record, { game, prevMatchCountBeforeSave, prevR
     });
   }
 
-  // 2) Récord histórico del juego (o 4 Sirenas en Sea Salt & Paper)
+  // 5) Récord histórico del juego (o 4 Sirenas en Sea Salt & Paper)
+  let prevGameBestScore = null;
+  if (scoringType === 'points' && record.topScore !== null && record.topScore !== undefined && record.topScore !== '') {
+    gameMatchesBefore.forEach((hm) => {
+      (hm.players || []).forEach((hp) => {
+        if (hp.score !== null && hp.score !== undefined && hp.score !== '' && !isNaN(hp.score)) {
+          const v = Number(hp.score);
+          if (prevGameBestScore === null || (game.lowestWins ? v < prevGameBestScore : v > prevGameBestScore)) {
+            prevGameBestScore = v;
+          }
+        }
+      });
+    });
+  }
   if (isFourMermaidsMatch(record)) {
     milestones.push({
       tone: 'gold',
@@ -1417,10 +1506,10 @@ function buildPostMatchRecapData(record, { game, prevMatchCountBeforeSave, prevR
       detail: `${record.winnerLabel} logra la jugada legendaria`,
     });
     hasMajorCelebration = true;
-  } else if (record.scoringType === 'points' && prevGameBestScore !== null && record.topScore !== null) {
+  } else if (scoringType === 'points' && prevGameBestScore !== null && record.topScore !== null && record.topScore !== undefined && record.topScore !== '') {
     const beatRecord = game.lowestWins
-      ? record.topScore < prevGameBestScore
-      : record.topScore > prevGameBestScore;
+      ? Number(record.topScore) < prevGameBestScore
+      : Number(record.topScore) > prevGameBestScore;
     if (beatRecord) {
       milestones.push({
         tone: 'gold',
@@ -1432,9 +1521,10 @@ function buildPostMatchRecapData(record, { game, prevMatchCountBeforeSave, prevR
     }
   }
 
-  // 3) Insignias arrebatadas o recién conquistadas en la Sala de Trofeos
-  if (prevBadgesSnap && prevMatchCountBeforeSave >= 2) {
-    const postBadgesSnap = captureBadgesSnapshot(computeAllBadges(matchHistory, null), game.id);
+  // 6) Insignias arrebatadas o recién conquistadas en la Sala de Trofeos
+  if (matchesBefore.length >= 2 && typeof computeAllBadges === 'function') {
+    const prevBadgesSnap = captureBadgesSnapshot(computeAllBadges(matchesBefore, null), game.id);
+    const postBadgesSnap = captureBadgesSnapshot(computeAllBadges(matchesUpTo, null), game.id);
     const badgeDiffs = [];
 
     Object.values(postBadgesSnap).forEach((nb) => {
@@ -1458,95 +1548,61 @@ function buildPostMatchRecapData(record, { game, prevMatchCountBeforeSave, prevR
           detail: `${gainedTxt} se la quita a ${formatHolderNames(lost)} (${nb.metric})`,
           major: true,
         });
-      } else if (prevHolders.length > 0) {
+      } else if (prevHolders.length === 0) {
         badgeDiffs.push({
           prio: 2,
           tone: 'violet',
           icon: 'medal',
-          title: `Insignia igualada: ${nb.title}`,
-          detail: `${gainedTxt} comparte el título (${nb.metric})`,
-          major: false,
-        });
-      } else {
-        badgeDiffs.push({
-          prio: 3,
-          tone: 'violet',
-          icon: 'medal',
           title: `Nueva insignia: ${nb.title}`,
-          detail: `Conquistada por ${gainedTxt} (${nb.metric})`,
+          detail: `${gainedTxt} estrena el título (${nb.metric})`,
           major: false,
         });
       }
     });
 
-    badgeDiffs.sort((a, b) => a.prio - b.prio);
-    badgeDiffs.slice(0, 3).forEach((bd) => {
+    badgeDiffs.sort((a, b) => a.prio - b.prio).slice(0, 2).forEach((bd) => {
       milestones.push({ tone: bd.tone, icon: bd.icon, title: bd.title, detail: bd.detail });
       if (bd.major) hasMajorCelebration = true;
     });
   }
 
-  // 4) Racha activa destacada del ganador (>= 3 seguidas)
+  // 7) Racha activa del ganador (3+ seguidas)
   const hotWinner = eloRows.find((r) => r.winner && r.currentStreak >= 3);
   if (hotWinner) {
     milestones.push({
       tone: 'ruby',
       icon: 'flame',
       title: `En racha: ${hotWinner.name} lleva ${hotWinner.currentStreak} seguidas`,
-      detail: 'Victorias consecutivas en partidas valoradas',
+      detail: useSyncScope ? `Victorias consecutivas en ${scopeRes.label}` : 'Victorias consecutivas en partidas valoradas',
     });
   }
 
-  // 5) Subida de Rango de Mesa
-  const postRank = prevRankBeforeSave !== null ? computeGamerRank(matchHistory) : null;
-  if (postRank && postRank.level > prevRankBeforeSave) {
-    milestones.push({
-      tone: 'emerald',
-      icon: 'rank',
-      title: `¡Nuevo rango desbloqueado! Nv. ${postRank.level} · ${postRank.title}`,
-      detail: `${postRank.totalPlays} partidas acumuladas · ${postRank.tagline}`,
-    });
-    hasMajorCelebration = true;
-  }
-
-  // Detección de ascenso de letra (C–SS) y evolución de título en Maestría
-  const masteryPromotions = [];
-  if (prevMasterySnap && record.scoringType !== 'coop' && typeof computeMasterySystem === 'function') {
-    const postM = computeMasterySystem(matchHistory, { includeTimeline: false });
-    (record.players || []).forEach((pl) => {
-      const k = normName(pl.name);
-      const prev = prevMasterySnap[k];
-      const post = postM.byKey[k];
-      if (!prev || !post || prev.plays < 1) return;
-      if (post.grade.order > prev.gradeOrder) {
-        masteryPromotions.push({
-          name: pl.name,
-          key: k,
-          prevGradeId: prev.gradeId,
-          newGrade: post.grade,
-          evolvedTitle: post.evolvedTitle,
-          prevIndex: prev.index,
-          newIndex: post.index,
-        });
-        hasMajorCelebration = true;
-      } else if (post.grade.order === prev.gradeOrder && prev.plays >= 3 && post.evolvedTitle !== prev.evolvedTitle) {
-        milestones.push({
-          tone: 'violet',
-          icon: 'star',
-          title: `Estilo evolucionado · ${pl.name}`,
-          detail: `Ahora es ${post.evolvedTitle} (${post.grade.id} · ${post.index}/100)`,
-        });
-      }
-    });
+  // 8) Subida de Rango de Mesa
+  if (typeof computeGamerRank === 'function') {
+    const preRank = computeGamerRank(matchesBefore);
+    const postRank = computeGamerRank(matchesUpTo);
+    if (postRank && preRank && postRank.level > preRank.level) {
+      milestones.push({
+        tone: 'emerald',
+        icon: 'rank',
+        title: `¡Nuevo rango de mesa! Nv. ${postRank.level} · ${postRank.title}`,
+        detail: `${postRank.totalPlays} partidas acumuladas · ${postRank.tagline}`,
+      });
+      hasMajorCelebration = true;
+    }
   }
 
   return {
     game,
     eloRows,
     hasElo: eloRows.some((r) => Boolean(r.rInfo)),
+    hasMastery: eloRows.some((r) => Boolean(r.masteryInfo)),
     masteryPromotions,
     milestones,
     hasMajorCelebration,
+    hasSyncScopeOption,
+    useSyncScope,
+    scopeLabel: scopeRes.label || 'Grupo activo',
   };
 }
 
@@ -1554,13 +1610,24 @@ function animatePostMatchRecapNumbers() {
   const bodyEl = document.getElementById('modal-body');
   if (!bodyEl) return;
 
-  // 1) Contador fluido de notas Elo (antes -> después en 440ms)
   const eloNodes = Array.from(bodyEl.querySelectorAll('[data-recap-elo-anim]'));
   const idxNodes = Array.from(bodyEl.querySelectorAll('[data-recap-idx-anim]'));
-  if (eloNodes.length === 0 && idxNodes.length === 0) return;
+  const progBars = Array.from(bodyEl.querySelectorAll('[data-recap-bar-target]'));
+
+  requestAnimationFrame(() => {
+    progBars.forEach((bar) => {
+      const target = bar.dataset.recapBarTarget;
+      if (target !== undefined) bar.style.width = `${target}%`;
+    });
+  });
+
+  if (eloNodes.length === 0 && idxNodes.length === 0) {
+    bodyEl.querySelectorAll('.recap-delta-pop').forEach((el) => el.classList.add('is-revealed'));
+    return;
+  }
 
   const startTs = performance.now();
-  const dur = 480;
+  const dur = 460;
 
   const step = (now) => {
     const t = Math.min(1, (now - startTs) / dur);
@@ -1591,210 +1658,332 @@ function animatePostMatchRecapNumbers() {
   requestAnimationFrame(step);
 }
 
-function openPostMatchRecapModal(record, recap) {
-  const g = recap.game || getGameById(record.gameId);
-  const isCoop = record.scoringType === 'coop';
-  const hasPromos = Array.isArray(recap.masteryPromotions) && recap.masteryPromotions.length > 0;
+function openPostMatchRecapModal(record, initialRecap = null, opts = {}) {
+  if (!record) return;
+  const isFreshSave = Boolean(opts.isFreshSave);
+  let activeUseSync = opts.useSyncScope !== undefined ? Boolean(opts.useSyncScope) : undefined;
+  let celebratedOnce = false;
 
-  const milestoneIconHtml = (kind, tone) => {
-    const toneStyle = {
-      gold: 'background:rgba(245,158,11,0.18); color:#B45309;',
-      emerald: 'background:rgba(34,117,84,0.16); color:#1B6346;',
-      violet: 'background:rgba(124,58,237,0.15); color:#6D28D9;',
-      ruby: 'background:rgba(225,29,72,0.15); color:#BE123C;',
-    }[tone] || 'background:rgba(245,158,11,0.18); color:#B45309;';
+  const crownFilledSvg = (cls = 'w-3.5 h-3.5') =>
+    `<svg class="${cls} shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 18h18v2H3v-2Zm0-2L5 7l4.8 4.2L12 5l2.2 6.2L19 7l2 9H3Z"/></svg>`;
 
-    const svgMap = {
-      crown: gameIconSvg('crown', 'w-4 h-4'),
-      flame: flameIconSvg('w-4 h-4'),
-      up: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>`,
-      star: `<span class="star-glyph text-[15px] leading-none">★</span>`,
-      medal: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>`,
-      rank: `<span class="font-display text-[11px] font-extrabold">NV</span>`,
+  const renderRecap = () => {
+    const recap = (initialRecap && activeUseSync === undefined)
+      ? initialRecap
+      : buildPostMatchRecapData(record, { useSyncScope: activeUseSync });
+    activeUseSync = recap.useSyncScope;
+
+    const g = recap.game || getGameById(record.gameId);
+    const isCoop = getMatchScoringType(record) === 'coop';
+    const hasPromos = Array.isArray(recap.masteryPromotions) && recap.masteryPromotions.length > 0;
+    const winners = (record.players || []).filter((p) => p.winner);
+    const hasScore = record.topScore !== null && record.topScore !== undefined && record.topScore !== '';
+    const winCondText = !hasScore && record.meta?.winType ? String(record.meta.winType) : '';
+
+    const milestoneIconHtml = (ms) => {
+      const toneMap = {
+        gold:    { bg: 'rgba(245, 158, 11, 0.14)', col: '#B45309' },
+        emerald: { bg: 'rgba(16, 185, 129, 0.14)', col: '#047857' },
+        violet:  { bg: 'rgba(124, 58, 237, 0.14)', col: '#6D28D9' },
+        ruby:    { bg: 'rgba(225, 29, 72, 0.14)',  col: '#BE123C' },
+      };
+      const t = toneMap[ms.tone] || toneMap.gold;
+      const svgMap = {
+        crown: crownFilledSvg('w-4 h-4'),
+        flame: flameIconSvg('w-4 h-4'),
+        up: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>`,
+        star: `<span class="star-glyph text-sm leading-none">★</span>`,
+        medal: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>`,
+        seal: ms.sealGrade
+          ? `<span class="font-display text-xs font-extrabold" style="color:${ms.sealGrade.color};">${esc(ms.sealGrade.id)}</span>`
+          : gameIconSvg(g.icon, 'w-4 h-4'),
+        rank: `<span class="font-display text-[11px] font-extrabold">NV</span>`,
+      };
+      return `<span class="recap-ms-v16-ico" style="background:${t.bg}; color:${t.col};">${svgMap[ms.icon] || svgMap.star}</span>`;
     };
-    return `<span class="recap-ms-icon" style="${toneStyle}">${svgMap[kind] || svgMap.star}</span>`;
-  };
 
-  const eloSectionHtml = recap.hasElo ? `
-    <div class="space-y-2">
-      <div class="flex items-center justify-between px-0.5">
-        <span class="font-mono-num text-[10px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Impacto en el Ranking</span>
-        <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">Escala 0.0 – 10.0</span>
+    const scopeBarHtml = recap.hasSyncScopeOption ? `
+      <div class="ghs-scope-bar">
+        <button type="button" data-rc-scope="sync"
+          class="btn-tap ghs-scope-btn ${recap.useSyncScope ? 'is-active' : ''}">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+          <span class="truncate">${esc(recap.scopeLabel)}</span>
+        </button>
+        <button type="button" data-rc-scope="all"
+          class="btn-tap ghs-scope-btn ${!recap.useSyncScope ? 'is-active' : ''}">
+          <span>Global</span>
+        </button>
       </div>
-      <div class="space-y-1.5">
-        ${recap.eloRows.map((row, idx) => {
-          const r = row.rInfo;
-          const dCls = r ? (r.delta > 0 ? 'is-pos' : r.delta < 0 ? 'is-neg' : 'is-flat') : 'is-flat';
-          const dTxt = r ? formatRatingDelta(r.delta, r.hitCap) : '—';
-          const rankBadge = r ? renderRankChangeBadgeHtml(r.rankBefore, r.rankAfter) : '';
-          return `
-            <div class="recap-elo-row recap-stagger-in ${row.winner ? 'is-winner' : ''}" style="animation-delay:${70 + idx * 55}ms;">
-              <div class="flex items-center gap-2.5 min-w-0">
-                ${renderPlayerAvatarHtml(row.name, 'w-8 h-8 text-[10.5px]')}
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    ${row.winner ? `<span class="text-goldBrand shrink-0">${gameIconSvg('crown', 'w-3.5 h-3.5')}</span>` : ''}
-                    <span class="text-xs sm:text-sm font-extrabold text-ink dark:text-white truncate">${esc(row.name)}</span>
-                    ${row.score !== null && row.score !== undefined ? `<span class="font-mono-num text-[11px] font-extrabold text-emeraldBrand dark:text-emerald-400 tabular-nums shrink-0">${row.score} pts</span>` : ''}
-                  </div>
-                  ${r ? `
-                    <div class="font-mono-num text-[10.5px] font-semibold text-inkMuted dark:text-white/55 tabular-nums mt-0.5">
-                      ${formatRatingNote(r.before)} → <strong class="text-ink dark:text-white" data-recap-elo-anim="1" data-from-pts="${r.before}" data-to-pts="${r.after}">${formatRatingNote(r.before)}</strong>
-                      ${r.rankAfter ? ` · #${r.rankAfter}` : ''}
-                    </div>
-                  ` : ''}
+    ` : '';
+
+    const masteryPromosHtml = hasPromos ? `
+      <div class="space-y-2.5">
+        ${recap.masteryPromotions.map((mp, idx) => `
+          <div class="recap-promo-v16 ${mp.newGrade.cls}"
+            style="--mg-col:${mp.newGrade.color}; --mg-aura:${mp.newGrade.aura}; animation-delay:${idx * 90}ms;">
+            <div class="mastery-top-rail" style="background:${mp.newGrade.rail};" aria-hidden="true"></div>
+            <div class="recap-promo-sheen" aria-hidden="true"></div>
+            <div class="flex items-center justify-between gap-2.5 relative z-10">
+              <div class="min-w-0">
+                <div class="recap-promo-eyebrow" style="color:${mp.newGrade.colorLight};">
+                  <span class="star-glyph text-[11px]">★</span>
+                  <span>Ascenso de Maestría</span>
+                </div>
+                <div class="recap-promo-title truncate">
+                  ${esc(mp.name)} sube a Rango ${esc(mp.newGrade.id)}
+                </div>
+                <div class="text-[11px] font-semibold text-white/80 truncate mt-0.5 tabular-nums">
+                  <strong style="color:${mp.newGrade.colorLight};">${esc(mp.evolvedTitle)}</strong> · <span class="font-mono-num" data-recap-idx-anim="1" data-from-idx="${mp.prevIndex}" data-to-idx="${mp.newIndex}">${mp.prevIndex}</span><span class="font-mono-num opacity-65">/100</span>
                 </div>
               </div>
-              <div class="flex flex-col items-end shrink-0">
-                <span class="rating-delta-chip is-lg recap-delta-pop ${dCls}">${esc(dTxt)}</span>
-                ${rankBadge}
+              <div class="flex items-center gap-1.5 shrink-0">
+                <div class="recap-crest-old">
+                  ${renderMasteryCrestSvg(mp.prevGradeId, `rpPrev_${mp.key}`, 'w-9 h-9 opacity-60')}
+                </div>
+                <span class="text-white/55 font-extrabold text-xs">→</span>
+                <div class="mastery-crest-stage recap-crest-pop ${mp.newGrade.cls}">
+                  ${renderMasteryCrestSvg(mp.newGrade.id, `rpNew_${mp.key}`, 'w-14 h-14')}
+                </div>
               </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    </div>
-  ` : (record.players.length > 0 ? `
-    <div class="flex flex-wrap gap-1.5 justify-center">
-      ${record.players.map((pl) => `
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-canvas dark:bg-surfaceDarkAlt border border-black/[0.07] dark:border-white/10 text-ink dark:text-white">
-          ${renderPlayerAvatarHtml(pl.name, 'w-5 h-5 text-[8.5px]')}
-          <span>${esc(pl.name)}</span>
-          ${pl.score !== null && pl.score !== undefined ? `<strong class="font-mono-num text-emeraldBrand dark:text-emerald-400 tabular-nums">${pl.score}</strong>` : ''}
-        </span>
-      `).join('')}
-    </div>
-  ` : '');
-
-  const milestonesHtml = recap.milestones.length > 0 ? `
-    <div class="space-y-2">
-      <div class="px-0.5 font-mono-num text-[10px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">
-        Hitos de esta partida
-      </div>
-      <div class="space-y-1.5">
-        ${recap.milestones.map((ms, idx) => `
-          <div class="recap-milestone-row recap-stagger-in is-${ms.tone}" style="animation-delay:${160 + idx * 65}ms;">
-            ${milestoneIconHtml(ms.icon, ms.tone)}
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-extrabold text-ink dark:text-white leading-snug">${esc(ms.title)}</div>
-              <div class="text-[10.5px] font-medium text-inkMuted dark:text-white/60 leading-snug mt-0.5">${esc(ms.detail)}</div>
             </div>
           </div>
         `).join('')}
       </div>
-    </div>
-  ` : '';
+    ` : '';
 
-  const masteryPromosHtml = hasPromos ? `
-    <div class="space-y-2.5">
-      ${recap.masteryPromotions.map((mp, idx) => `
-        <div class="recap-mastery-promo is-cinematic ${mp.newGrade.cls}"
-          style="--mg-col:${mp.newGrade.color}; --mg-aura:${mp.newGrade.aura}; animation-delay:${idx * 90}ms;">
-          <div class="mastery-top-rail" style="background:${mp.newGrade.rail};" aria-hidden="true"></div>
-          <div class="recap-promo-sheen" aria-hidden="true"></div>
-          <div class="flex items-center justify-between gap-2.5 relative z-10">
-            <div class="min-w-0">
-              <div class="inline-flex items-center gap-1.5 font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.14em]" style="color:${mp.newGrade.colorLight};">
-                <span class="star-glyph text-[10.5px]">★</span>
-                <span>Ascenso de Maestría</span>
-              </div>
-              <div class="font-display text-sm sm:text-base font-extrabold text-white truncate mt-0.5">
-                ${esc(mp.name)} sube a Rango ${esc(mp.newGrade.id)}
-              </div>
-              <div class="text-[11px] font-semibold text-white/78 truncate mt-0.5 tabular-nums">
-                <strong style="color:${mp.newGrade.colorLight};">${esc(mp.evolvedTitle)}</strong> · <span class="font-mono-num" data-recap-idx-anim="1" data-from-idx="${mp.prevIndex}" data-to-idx="${mp.newIndex}">${mp.prevIndex}</span><span class="opacity-65">/100</span>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <div class="recap-crest-old">
-                ${renderMasteryCrestSvg(mp.prevGradeId, `rpPrev_${mp.key}`, 'w-9 h-9 opacity-65')}
-              </div>
-              <span class="text-white/55 font-extrabold text-xs">→</span>
-              <div class="mastery-crest-stage recap-crest-pop ${mp.newGrade.cls}">
-                ${renderMasteryCrestSvg(mp.newGrade.id, `rpNew_${mp.key}`, 'w-14 h-14')}
-              </div>
-            </div>
-          </div>
+    const playersImpactHtml = (recap.hasElo || recap.hasMastery) ? `
+      <div class="space-y-2">
+        <div class="flex items-center justify-between px-0.5">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Impacto en mesa</span>
+          <span class="text-[10.5px] font-semibold text-inkMuted dark:text-white/45">Elo · Maestría C–SS</span>
         </div>
-      `).join('')}
-    </div>
-  ` : '';
+        <div class="space-y-2">
+          ${recap.eloRows.map((row, idx) => {
+            const r = row.rInfo;
+            const m = row.masteryInfo;
+            const pCol = getPlayerColor(row.name);
+            const dCls = r ? (r.delta > 0 ? 'is-pos' : r.delta < 0 ? 'is-neg' : 'is-flat') : 'is-flat';
+            const dTxt = r ? formatRatingDelta(r.delta, r.hitCap) : '';
+            const rankBadge = r ? renderRankChangeBadgeHtml(r.rankBefore, r.rankAfter) : '';
+            const gradeShiftHtml = m && m.change === 'up' && m.prevGrade
+              ? `<span class="recap-mshift is-up font-mono-num">▲ ${esc(m.prevGrade.id)}→${esc(m.grade.id)}</span>`
+              : (m && m.change === 'down' && m.prevGrade
+                  ? `<span class="recap-mshift is-down font-mono-num">▼ ${esc(m.prevGrade.id)}→${esc(m.grade.id)}</span>`
+                  : '');
 
-  const bodyHtml = `
-    <div class="space-y-4">
-      <!-- Portada con color del juego + ganador -->
-      <div class="recap-hero recap-hero-enter cover-sheen" style="background: linear-gradient(132deg, ${g.color}, ${g.color2 || g.color});">
-        <div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>
-        <div class="flex items-center justify-between gap-2.5 relative z-10">
-          <div class="flex items-center gap-3 min-w-0">
-            <div class="w-11 h-11 rounded-2xl bg-white/18 border border-white/25 flex items-center justify-center shrink-0">
-              ${gameIconSvg(g.icon, 'w-6 h-6')}
-            </div>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <div class="font-display text-base font-extrabold leading-tight truncate">${esc(record.gameName)}</div>
-                ${record.meta?.veladaName ? `<span class="px-2 py-0.5 rounded-full bg-black/28 border border-amber-300/35 text-[9.5px] font-extrabold text-amber-200 truncate max-w-[160px]">🌙 ${esc(record.meta.veladaName)}</span>` : ''}
-              </div>
-              <div class="font-mono-num text-[10.5px] text-white/80 mt-0.5 truncate tabular-nums">
-                ${esc(formatDisplayDate(record.date, record.createdAtMs))}${record.duration ? ` · ${record.duration}m` : ''}${record.extraLabel ? ` · ${esc(record.extraLabel)}` : ''}
-              </div>
-            </div>
-          </div>
-        </div>
+            return `
+              <div class="recap-player-card-v16 recap-stagger-in ${row.winner ? 'is-winner' : ''}"
+                style="--row-col:${pCol}; animation-delay:${70 + idx * 55}ms;">
+                <div class="flex items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    ${renderPlayerAvatarHtml(row.name, 'w-9 h-9 text-[10.5px] shrink-0')}
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        ${row.winner ? `<span class="text-goldBrand shrink-0">${crownFilledSvg('w-3.5 h-3.5')}</span>` : ''}
+                        <span class="font-display text-sm font-extrabold text-ink dark:text-white truncate">${esc(row.name)}</span>
+                        ${row.score !== null && row.score !== undefined && row.score !== '' ? `<span class="font-mono-num text-[11px] font-extrabold text-emeraldBrand dark:text-emerald-400 tabular-nums shrink-0">${row.score} pts</span>` : ''}
+                      </div>
+                      ${r ? `
+                        <div class="flex items-center gap-1.5 text-[11px] font-semibold text-inkMuted dark:text-white/55 mt-0.5 flex-wrap">
+                          <span class="font-mono-num tabular-nums">${formatRatingNote(r.before)}</span>
+                          <span class="text-inkMuted/60 dark:text-white/35">→</span>
+                          <strong class="font-mono-num text-ink dark:text-white tabular-nums" data-recap-elo-anim="1" data-from-pts="${r.before}" data-to-pts="${r.after}">${formatRatingNote(r.before)}</strong>
+                          ${r.rankAfter ? `<span class="font-mono-num text-[10px] text-inkMuted/75 dark:text-white/45">· #${r.rankAfter}</span>` : ''}
+                        </div>
+                      ` : ''}
+                    </div>
+                  </div>
+                  ${r ? `
+                    <div class="flex flex-col items-end gap-0.5 shrink-0">
+                      <span class="rating-delta-chip is-lg recap-delta-pop ${dCls}">${esc(dTxt)}</span>
+                      ${rankBadge}
+                    </div>
+                  ` : ''}
+                </div>
 
-        <div class="recap-winner-box relative z-10">
-          <div class="min-w-0">
-            <div class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-amber-300">
-              ${isCoop ? 'Resultado del equipo' : 'Campeón en mesa'}
-            </div>
-            <div class="font-display text-base sm:text-lg font-extrabold text-white truncate mt-0.5">
-              ${esc(record.winnerLabel || '—')}
-            </div>
-          </div>
-          ${record.topScore !== null && record.topScore !== undefined ? `
-            <div class="px-2.5 py-1 rounded-xl bg-amber-400/20 border border-amber-300/35 font-display text-lg font-extrabold text-amber-200 tabular-nums shrink-0">
-              ${record.topScore} <span class="text-[10px] font-bold opacity-85">pts</span>
-            </div>
-          ` : ''}
+                ${m ? `
+                  <div class="recap-mastery-strip">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        ${renderMasteryLetterPillHtml(m.grade.id, 'is-xs')}
+                        <span class="recap-m-title truncate">${esc(m.evolvedTitle)}</span>
+                        ${gradeShiftHtml}
+                      </div>
+                      <div class="font-mono-num text-[10.5px] font-bold tabular-nums shrink-0 flex items-center gap-1">
+                        <span class="text-ink dark:text-white" data-recap-idx-anim="1" data-from-idx="${m.prevIndex}" data-to-idx="${m.index}">${m.prevIndex}</span><span class="text-inkMuted/70 dark:text-white/40">/100</span>
+                        ${m.indexDelta !== 0 ? `<span class="text-[9.5px] font-extrabold ${m.indexDelta > 0 ? 'text-emeraldBrand dark:text-emerald-400' : 'text-coralBrand'}">${m.indexDelta > 0 ? `+${m.indexDelta}` : m.indexDelta}</span>` : ''}
+                      </div>
+                    </div>
+                    <div class="recap-mastery-bar-track">
+                      <div class="recap-mastery-bar-fill" style="width:${m.prevProgressPct}%; background:${m.grade.rail};" data-recap-bar-target="${Math.max(5, m.progressPct)}"></div>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
         </div>
       </div>
+    ` : (record.players.length > 0 ? `
+      <div class="flex flex-wrap gap-1.5 justify-center">
+        ${record.players.map((pl) => `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 text-ink dark:text-white">
+            ${renderPlayerAvatarHtml(pl.name, 'w-5 h-5 text-[8.5px]')}
+            <span>${esc(pl.name)}</span>
+            ${pl.score !== null && pl.score !== undefined && pl.score !== '' ? `<strong class="font-mono-num text-emeraldBrand dark:text-emerald-400 tabular-nums">${pl.score}</strong>` : ''}
+          </span>
+        `).join('')}
+      </div>
+    ` : '');
 
-      ${masteryPromosHtml}
-      ${eloSectionHtml}
-      ${milestonesHtml}
-    </div>
-  `;
+    const milestonesHtml = recap.milestones.length > 0 ? `
+      <div class="space-y-2">
+        <div class="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">
+          Hitos de esta partida
+        </div>
+        <div class="space-y-2">
+          ${recap.milestones.map((ms, idx) => `
+            <div class="recap-ms-v16 recap-stagger-in is-${ms.tone}" style="animation-delay:${155 + idx * 60}ms;">
+              ${milestoneIconHtml(ms)}
+              <div class="min-w-0 flex-1">
+                <div class="font-display text-xs font-extrabold text-ink dark:text-white leading-snug">${esc(ms.title)}</div>
+                <div class="text-[11px] font-medium text-inkMuted dark:text-white/60 leading-snug mt-0.5">${esc(ms.detail)}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : '';
 
-  openModal({
-    title: 'Partida registrada',
-    subtitle: syncState.connected ? 'Sincronizada con Google Sheets ✓' : 'Guardada en este dispositivo ✓',
-    bodyHtml,
-    actions: [
-      {
-        label: 'Compartir PNG',
-        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/15 text-ink dark:text-white',
-        keepOpen: true,
-        onClick: () => {
-          pushCurrentModalToStack(() => openPostMatchRecapModal(record, recap));
-          ensureShareAndRun('openShareMatchPngModal', record.id);
+    const metaParts = [
+      formatDisplayDate(record.date, record.createdAtMs),
+      record.duration ? `${record.duration} min` : '',
+      record.extraLabel || '',
+    ].filter(Boolean);
+
+    const bodyHtml = `
+      <div class="space-y-3.5">
+        <div class="recap-hero-v16 recap-hero-enter cover-sheen" style="--g-c1:${g.color}; --g-c2:${g.color2 || g.color};">
+          <div class="ghs-hero-rail" style="background: linear-gradient(90deg, ${g.color}, ${g.color2 || g.color});"></div>
+          <div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>
+
+          <div class="flex items-center justify-between gap-2.5 relative z-10">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="recap-hero-ico shrink-0" style="--g-c1:${g.color};">
+                ${gameIconSvg(g.icon, 'w-6 h-6')}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <div class="recap-hero-title truncate">${esc(record.gameName)}</div>
+                  ${record.meta?.veladaName ? `<span class="recap-velada-chip truncate">${esc(record.meta.veladaName)}</span>` : ''}
+                </div>
+                <div class="text-[11px] font-medium text-white/70 mt-0.5 truncate">
+                  ${esc(metaParts.join(' · '))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="recap-hero-winner relative z-10">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${!isCoop && winners.length > 0 ? `
+                <div class="recap-win-avatars shrink-0">
+                  ${winners.slice(0, 2).map((w) => renderPlayerAvatarHtml(w.name, 'w-9 h-9 text-[10.5px] ring-2 ring-amber-300/60')).join('')}
+                </div>
+              ` : `
+                <div class="w-9 h-9 rounded-full bg-emeraldBrand/25 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
+                  ${crownFilledSvg('w-4 h-4')}
+                </div>
+              `}
+              <div class="min-w-0">
+                <div class="recap-winner-eyebrow">
+                  ${!isCoop ? crownFilledSvg('w-3 h-3') : ''}
+                  <span>${isCoop ? 'Resultado del equipo' : 'Campeón en mesa'}</span>
+                </div>
+                <div class="font-display text-base font-extrabold text-white truncate leading-tight mt-0.5">
+                  ${esc(record.winnerLabel || '—')}
+                </div>
+              </div>
+            </div>
+
+            ${hasScore ? `
+              <div class="recap-hero-score shrink-0">
+                <span class="font-display text-lg font-extrabold text-amber-200 tabular-nums leading-none">${record.topScore}</span>
+                <span class="font-mono-num text-[9.5px] font-bold text-amber-200/75 ml-0.5">pts</span>
+              </div>
+            ` : (winCondText ? `
+              <span class="recap-wincond-chip shrink-0 truncate">
+                ${esc(winCondText)}
+              </span>
+            ` : '')}
+          </div>
+        </div>
+
+        ${scopeBarHtml}
+        ${masteryPromosHtml}
+        ${playersImpactHtml}
+        ${milestonesHtml}
+      </div>
+    `;
+
+    openModal({
+      title: isFreshSave ? 'Partida registrada' : 'Resumen de partida',
+      subtitle: isFreshSave
+        ? (syncState.connected ? 'Sincronizada con Google Sheets ✓' : 'Guardada en este dispositivo ✓')
+        : `${record.gameName} · ${formatDisplayDate(record.date, record.createdAtMs)}`,
+      bodyHtml,
+      actions: [
+        {
+          label: 'Compartir PNG',
+          className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-ink dark:text-white',
+          keepOpen: true,
+          onClick: () => {
+            pushCurrentModalToStack(() => openPostMatchRecapModal(record, null, { isFreshSave, useSyncScope: activeUseSync }));
+            ensureShareAndRun('openShareMatchPngModal', record.id);
+          },
         },
-      },
-      {
-        label: 'Listo',
-        className: 'btn-tap px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
-      },
-    ],
-  });
+        {
+          label: 'Listo',
+          className: 'btn-tap px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white',
+        },
+      ],
+    });
 
-  requestAnimationFrame(() => animatePostMatchRecapNumbers());
+    const bodyEl = document.getElementById('modal-body');
+    if (bodyEl) {
+      bodyEl.onclick = (e) => {
+        const scBtn = e.target.closest('[data-rc-scope]');
+        if (!scBtn) return;
+        const nextSync = scBtn.dataset.rcScope === 'sync';
+        if (nextSync !== activeUseSync) {
+          activeUseSync = nextSync;
+          try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+          renderRecap();
+        }
+      };
+    }
 
-  if (hasPromos) {
-    try { if (navigator.vibrate) navigator.vibrate([14, 55, 24]); } catch (e) {}
-    setTimeout(() => launchCelebrationSparkles(), 140);
-  } else if (recap.hasMajorCelebration) {
-    try { if (navigator.vibrate) navigator.vibrate(14); } catch (e) {}
-    setTimeout(() => launchCelebrationSparkles(), 140);
-  }
+    requestAnimationFrame(() => animatePostMatchRecapNumbers());
+
+    if (!celebratedOnce && isFreshSave) {
+      celebratedOnce = true;
+      if (hasPromos) {
+        try { if (navigator.vibrate) navigator.vibrate([14, 55, 24]); } catch (e) {}
+        setTimeout(() => launchCelebrationSparkles(), 140);
+      } else if (recap.hasMajorCelebration) {
+        try { if (navigator.vibrate) navigator.vibrate(14); } catch (e) {}
+        setTimeout(() => launchCelebrationSparkles(), 140);
+      }
+    }
+  };
+
+  renderRecap();
+}
+
+function openMatchRecapModalById(matchId) {
+  const m = (matchHistory || []).find((x) => x.id === matchId);
+  if (!m) return;
+  openPostMatchRecapModal(m, null, { isFreshSave: false });
 }
 
 function openHarmoniesBreakdownModal(matchId) {

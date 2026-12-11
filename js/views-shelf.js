@@ -798,7 +798,8 @@ function openGameHighscoresModal(gameId) {
                 const dStr = formatDisplayDate(m.date, m.createdAtMs);
                 const cond = m.meta?.winType || m.extraLabel || '';
                 return `
-                  <div class="px-3 py-2 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
+                  <button type="button" data-ghs="open-recap" data-match-id="${esc(m.id)}"
+                    class="btn-tap w-full text-left px-3 py-2 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 min-w-0">
                       ${renderPlayerAvatarHtml(mainW, 'w-6 h-6 text-[8.5px] shrink-0')}
                       <div class="min-w-0">
@@ -806,8 +807,11 @@ function openGameHighscoresModal(gameId) {
                         <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50 truncate">${esc(dStr)}${cond ? ` · ${esc(cond)}` : ''}</div>
                       </div>
                     </div>
-                    <span class="font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/50 shrink-0">${(m.players || []).length}p</span>
-                  </div>
+                    <span class="inline-flex items-center gap-1 font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/50 shrink-0">
+                      <span>${(m.players || []).length}p</span>
+                      <svg class="w-3 h-3 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 18 6-6-6-6"/></svg>
+                    </span>
+                  </button>
                 `;
               }).join('')}
             </div>
@@ -839,10 +843,19 @@ function openGameHighscoresModal(gameId) {
       const bEl = document.getElementById('modal-body');
       if (bEl) {
         bEl.onclick = (e) => {
-          const el = e.target.closest('[data-ghs="scope"]');
+          const el = e.target.closest('[data-ghs]');
           if (!el) return;
-          useSyncScope = el.dataset.val === 'scope';
-          renderHall();
+          const act = el.dataset.ghs;
+          if (act === 'scope') {
+            useSyncScope = el.dataset.val === 'scope';
+            renderHall();
+          } else if (act === 'open-recap') {
+            const mid = el.dataset.matchId;
+            if (mid && typeof openMatchRecapModalById === 'function') {
+              pushCurrentModalToStack(() => openGameHighscoresModal(g.id));
+              openMatchRecapModalById(mid);
+            }
+          }
         };
       }
       return;
@@ -965,8 +978,8 @@ function openGameHighscoresModal(gameId) {
               : `<span class="ghs-rank-badge ${rank <= 3 ? `is-top-${rank}` : ''}">${rank}</span>`;
 
             return `
-              <div class="ghs-row-card ${rank <= 3 ? `is-top-${rank}` : ''} ${isHl ? 'is-mine' : ''} ${hasBd ? 'is-expandable' : ''}"
-                style="--row-col:${pCol};" ${hasBd ? `data-ghs="toggle-bd" data-row-id="${esc(en.id)}" role="button" tabindex="0"` : ''}>
+              <div class="ghs-row-card ${rank <= 3 ? `is-top-${rank}` : ''} ${isHl ? 'is-mine' : ''} is-expandable"
+                style="--row-col:${pCol};" data-ghs="${hasBd ? 'toggle-bd' : 'open-recap'}" data-row-id="${esc(en.id)}" data-match-id="${esc(en.match.id)}" role="button" tabindex="0">
                 <div class="flex items-center justify-between gap-2.5">
                   <div class="flex items-center gap-2.5 min-w-0 flex-1">
                     ${rankEl}
@@ -990,7 +1003,9 @@ function openGameHighscoresModal(gameId) {
                     </div>
                     ${hasBd ? `
                       <svg class="w-3.5 h-3.5 text-inkMuted/60 dark:text-white/40 transition-transform" style="transform:rotate(${isExp ? '180deg' : '0deg'});" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-                    ` : ''}
+                    ` : `
+                      <svg class="w-3.5 h-3.5 text-inkMuted/45 dark:text-white/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    `}
                   </div>
                 </div>
 
@@ -1009,6 +1024,12 @@ function openGameHighscoresModal(gameId) {
                       `).join('')}
                     </div>
                     ${en.breakdown.tieNote ? `<div class="text-[10px] text-inkMuted dark:text-white/55">${esc(en.breakdown.tieNote)}</div>` : ''}
+                    <div class="pt-1 flex justify-end">
+                      <button type="button" data-ghs="open-recap" data-match-id="${esc(en.match.id)}"
+                        class="btn-tap px-2.5 py-1 rounded-lg bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[10.5px] font-extrabold">
+                        Ver resumen completo →
+                      </button>
+                    </div>
                   </div>
                 ` : ''}
               </div>
@@ -1167,6 +1188,12 @@ function openGameHighscoresModal(gameId) {
           expandedRowId = expandedRowId === rid ? '' : rid;
           try { if (navigator.vibrate) navigator.vibrate(4); } catch (err) {}
           renderHall();
+        } else if (act === 'open-recap') {
+          const mid = el.dataset.matchId;
+          if (mid && typeof openMatchRecapModalById === 'function') {
+            pushCurrentModalToStack(() => openGameHighscoresModal(g.id));
+            openMatchRecapModalById(mid);
+          }
         } else if (act === 'show-more') {
           visibleLimit += 20;
           renderHall();

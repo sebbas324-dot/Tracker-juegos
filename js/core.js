@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v1.5';
+const APP_VERSION = 'v1.6';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -2493,7 +2493,7 @@ function openModal({ title, subtitle = '', bodyHtml, actions = [], onRestore = n
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = act.label;
-      btn.className = act.className || 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/15 text-ink dark:text-white';
+      btn.className = act.className || 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/15 text-ink dark:text-white';
       btn.addEventListener('click', () => {
         if (!act.keepOpen) closeModal();
         if (typeof act.onClick === 'function') act.onClick();
@@ -3364,7 +3364,7 @@ function openPlayerProfilesModal() {
       const bodyHtml = `
         <div class="space-y-4">
           <!-- Cabecera del perfil editado -->
-          <div class="p-4 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 flex items-center gap-3.5">
+          <div class="p-4 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 flex items-center gap-3.5">
             <span id="pp-preview-avatar" class="w-12 h-12 rounded-2xl inline-flex items-center justify-center font-display text-lg font-extrabold text-white shrink-0 shadow-sm ${isHiddenNow ? 'opacity-55' : ''}" style="background:${tempColor};">
               ${esc(tempInitials || computeDefaultInitials(tempRename))}
             </span>
@@ -3409,7 +3409,7 @@ function openPlayerProfilesModal() {
           </div>
 
           <!-- Visibilidad en Registrar y Ludoteca -->
-          <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 flex items-center justify-between gap-3">
+          <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 flex items-center justify-between gap-3">
             <div class="min-w-0">
               <div class="text-xs font-extrabold text-ink dark:text-white">
                 ${isHiddenNow ? 'Oculto en Registrar y Ludoteca' : 'Visible en Registrar y Ludoteca'}
@@ -3641,7 +3641,7 @@ function openPlayerProfilesModal() {
       const rSt = rSys?.byKey?.[p.key] || null;
       const wr = p.plays > 0 ? Math.round((p.wins / p.plays) * 100) : 0;
       return `
-        <div class="w-full p-2.5 pl-3 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-[#E7E0D4] dark:border-white/10 hover:border-emeraldBrand flex items-center justify-between gap-2 ${p.hidden ? 'opacity-75' : ''}">
+        <div class="w-full p-2.5 pl-3 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 hover:border-emeraldBrand flex items-center justify-between gap-2 ${p.hidden ? 'opacity-75' : ''}">
           <button type="button" data-pp="edit-player" data-key="${esc(p.key)}"
             class="btn-tap flex items-center gap-3 min-w-0 flex-1 text-left">
             <span class="w-10 h-10 rounded-xl inline-flex items-center justify-center font-display text-sm font-extrabold text-white shrink-0 shadow-xs ${p.hidden ? 'opacity-60' : ''}" style="background:${prof.color};">
@@ -3699,7 +3699,7 @@ function openPlayerProfilesModal() {
             ` : ''}
 
             ${hiddenList.length > 0 ? `
-              <div class="pt-2 border-t border-[#EAE3D7] dark:border-white/10 space-y-2">
+              <div class="pt-2 border-t border-black/[0.07] dark:border-white/10 space-y-2">
                 <div class="flex items-center justify-between px-0.5">
                   <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">
                     Ocultos en Registrar y Ludoteca (${hiddenList.length})
@@ -3710,7 +3710,7 @@ function openPlayerProfilesModal() {
             ` : ''}
           </div>
         ` : `
-          <div class="p-6 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-dashed border-[#DFD8CB] dark:border-white/15 text-center text-xs text-inkMuted dark:text-white/55">
+          <div class="p-6 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-dashed border-black/[0.09] dark:border-white/15 text-center text-xs text-inkMuted dark:text-white/55">
             Añade tus jugadores habituales arriba o registra tu primera partida para personalizar colores e iniciales.
           </div>
         `}

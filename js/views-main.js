@@ -1233,6 +1233,10 @@ function bindGlobalEvents() {
         ensureShareAndRun('openShareMatchPngModal', el.dataset.id);
         break;
       }
+      case 'open-match-recap': {
+        if (typeof openMatchRecapModalById === 'function') openMatchRecapModalById(el.dataset.id);
+        break;
+      }
       case 'open-recap-png': {
         ensureShareAndRun('openRecapPngModal');
         break;
