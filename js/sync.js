@@ -865,7 +865,7 @@ function rebuildStatsSheet(ss, matchSh) {
 
 function getServiceWorkerSource() {
   return `// Ludoteca — Service Worker Offline v1.6
-const CACHE_NAME = 'ludoteca-static-v1-6';
+const CACHE_NAME = 'ludoteca-static-v1-6-1';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1229,7 +1229,7 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 
 const PATCH_NOTES_HISTORY = [
   {
-    version: 'v1.6',
+    version: 'v1.6.1',
     date: 'Dic 2026',
     headline: 'Cierre Post-Partida Técnico Suizo (Elo + Maestría sincronizados con tu grupo), Resumen reabrible y Tarjetas PNG 1.6',
     items: [

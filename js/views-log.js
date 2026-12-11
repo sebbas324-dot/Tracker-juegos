@@ -1294,18 +1294,31 @@ async function saveDraftMatch() {
 // =========================================================================
 // 9B. TARJETA DE CIERRE POST-PARTIDA v1.6 (TÉCNICO SUIZO · SYNC-SCOPE · ELO + MAESTRÍA)
 // =========================================================================
-function captureBadgesSnapshot(badgesList, gameId) {
+function captureBadgesSnapshot(badgesData, targetGameId) {
   const map = {};
-  (badgesList || []).forEach((b) => {
-    if (b.isGameSpecific && b.gameId && b.gameId !== gameId) return;
-    map[b.id] = {
-      id: b.id,
-      title: b.title,
-      metric: b.metric,
-      isTeamBadge: Boolean(b.isTeamBadge),
-      holders: Array.isArray(b.holders) ? [...b.holders] : [],
-    };
-  });
+  if (!badgesData) return map;
+  const addList = (list) => {
+    if (!Array.isArray(list)) return;
+    list.forEach((b) => {
+      if (!b || !b.id) return;
+      map[b.id] = {
+        id: b.id,
+        title: b.title || '',
+        tier: b.tier || 'gold',
+        symbol: b.symbol || 'trophy',
+        metric: b.metric || '',
+        isTeamBadge: Boolean(b.isTeamBadge),
+        holders: Array.isArray(b.holders) ? [...b.holders] : [],
+      };
+    });
+  };
+  if (Array.isArray(badgesData)) {
+    addList(badgesData);
+  } else {
+    addList(badgesData.globalBadges);
+    const gSec = (badgesData.gameSections || []).find((s) => s && s.game && s.game.id === targetGameId);
+    if (gSec) addList(gSec.badges);
+  }
   return map;
 }
 
@@ -1523,6 +1536,7 @@ function buildPostMatchRecapData(record, opts = {}) {
 
   // 6) Insignias arrebatadas o recién conquistadas en la Sala de Trofeos
   if (matchesBefore.length >= 2 && typeof computeAllBadges === 'function') {
+    try {
     const prevBadgesSnap = captureBadgesSnapshot(computeAllBadges(matchesBefore, null), game.id);
     const postBadgesSnap = captureBadgesSnapshot(computeAllBadges(matchesUpTo, null), game.id);
     const badgeDiffs = [];
@@ -1564,6 +1578,9 @@ function buildPostMatchRecapData(record, opts = {}) {
       milestones.push({ tone: bd.tone, icon: bd.icon, title: bd.title, detail: bd.detail });
       if (bd.major) hasMajorCelebration = true;
     });
+    } catch (badgeErr) {
+      console.error('Error calculando diff de insignias en resumen:', badgeErr);
+    }
   }
 
   // 7) Racha activa del ganador (3+ seguidas)
