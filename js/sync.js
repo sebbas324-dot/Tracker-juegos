@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v1.4.1
-const CACHE_NAME = 'ludoteca-static-v1-4-1';
+  return `// Ludoteca — Service Worker Offline v1.5
+const CACHE_NAME = 'ludoteca-static-v1-5';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1228,6 +1228,15 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v1.5',
+    date: 'Dic 2026',
+    headline: 'Dial Cronómetro Suizo, Ruleta Editorial con Morphing Pulido y cierre de Utilidades Flagship',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Dial Orbital rediseñado como Cronómetro Suizo', desc: 'Anillo hueco segmentado con escala exterior de 60 marcas, puntero dorado orbitando por el bisel sin tapar nombres y pantalla central limpia con el veredicto del ganador.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Ruleta y tarjeta ganadora de ¿A qué jugar? mucho más limpias', desc: 'Eliminado el doble borde al girar, visor central con punteros separados, marca de agua editorial y halo luminoso en el emblema ganador (incluso en juegos oscuros como Skull King) y jerarquía de botones depurada.' },
+    ],
+  },
   {
     version: 'v1.4.1',
     date: 'Dic 2026',
