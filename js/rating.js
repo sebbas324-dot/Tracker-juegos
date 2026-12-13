@@ -3476,9 +3476,12 @@ function _computeGamerRankCore(matches) {
   list.forEach((m) => {
     countsByGame[m.gameId] = (countsByGame[m.gameId] || 0) + 1;
   });
+  const ownedList = typeof getOwnedGames === 'function' ? getOwnedGames() : games;
+  const ownedIds = new Set(ownedList.map((g) => g.id));
   const uniquePlayed = Object.keys(countsByGame).length;
-  const totalCollection = Math.max(uniquePlayed, games.length || 0);
-  const collectionPct = totalCollection > 0 ? Math.min(100, Math.round((uniquePlayed / totalCollection) * 100)) : 0;
+  const uniqueOwnedPlayed = Object.keys(countsByGame).filter((gid) => ownedIds.has(gid)).length;
+  const totalCollection = Math.max(uniqueOwnedPlayed, ownedList.length || 0);
+  const collectionPct = totalCollection > 0 ? Math.min(100, Math.round((uniqueOwnedPlayed / totalCollection) * 100)) : 0;
   const masteredGames = Object.values(countsByGame).filter((c) => c >= 3).length;
 
   let currentIdx = 0;
@@ -3746,7 +3749,8 @@ function computeShelfDustRanking() {
 function _computeShelfDustRankingCore() {
   const played = [];
   const unplayed = [];
-  games.forEach((g) => {
+  const ownedList = typeof getOwnedGames === 'function' ? getOwnedGames() : games;
+  ownedList.forEach((g) => {
     const gMatches = matchHistory.filter((m) => m.gameId === g.id);
     const avgInfo = getGameAverageRating(g);
     if (gMatches.length === 0) {

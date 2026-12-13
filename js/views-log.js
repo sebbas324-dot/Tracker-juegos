@@ -41,79 +41,287 @@ function getLogGameActivityMaps() {
   return { playCountsByGame, lastPlayedStamp };
 }
 
-function getLogOrderedGames(mode = 'recent', searchQuery = '') {
+function getLogOrderedGames(mode = 'recent', searchQuery = '', opts = {}) {
   const { playCountsByGame, lastPlayedStamp } = getLogGameActivityMaps();
   const activeShelfProf = getActiveShelfProfile();
   const q = String(searchQuery || '').trim().toLowerCase();
+  const includeExternal = opts.includeExternal !== undefined
+    ? Boolean(opts.includeExternal)
+    : (typeof isFriendGamesIncludedNow === 'function' && isFriendGamesIncludedNow());
 
   let list = games.filter((g) => {
+    const isExt = typeof isExternalGame === 'function' && isExternalGame(g);
     if (q) {
+      const ownerBlob = String(g.ownerName || '').toLowerCase();
       return g.name.toLowerCase().includes(q)
         || getCompactGameName(g).toLowerCase().includes(q)
-        || (g.tagline || '').toLowerCase().includes(q);
+        || (g.tagline || '').toLowerCase().includes(q)
+        || (isExt && ownerBlob.includes(q));
     }
+    if (mode === 'external') return isExt;
+    if (isExt && !includeExternal && mode !== 'all_with_ext') return false;
     if (mode === 'favorites') return isGameFavoriteFor(g, activeShelfProf.key);
     if (mode === 'calc') return Boolean(g.quickCalc);
     return true;
   });
 
-  if (!q && (mode === 'recent' || mode === 'favorites')) {
+  if (!q && (mode === 'recent' || mode === 'favorites' || mode === 'external')) {
     list = [...list].sort((a, b) => {
       const sA = lastPlayedStamp[a.id] || '';
       const sB = lastPlayedStamp[b.id] || '';
       if (sA && sB) return sB.localeCompare(sA);
       if (sA) return -1;
       if (sB) return 1;
-      return (playCountsByGame[b.id] || 0) - (playCountsByGame[a.id] || 0);
+      return (playCountsByGame[b.id] || 0) - (playCountsByGame[a.id] || 0) || a.name.localeCompare(b.name, 'es');
     });
-  } else if (mode === 'all' && !q) {
+  } else if ((mode === 'all' || mode === 'all_with_ext') && !q) {
     list = [...list].sort((a, b) => a.name.localeCompare(b.name, 'es'));
   }
 
   return { list, playCountsByGame, lastPlayedStamp, activeShelfProf };
 }
 
-function openLogGamePickerModal() {
-  let pickerMode = 'recent'; // 'recent' | 'favorites' | 'calc' | 'all'
-  let searchQuery = '';
-  const activeShelfProf = getActiveShelfProfile();
-  const favCount = games.filter((g) => isGameFavoriteFor(g, activeShelfProf.key)).length;
-  const calcCount = games.filter((g) => Boolean(g.quickCalc)).length;
+function selectLogGameAndClose(gameId) {
+  const g = getGameById(gameId);
+  if (draft.gameId !== g.id) {
+    resetAllCalculators();
+    draft.calcSnapshot = null;
+    draft.scoreBreakdown = null;
+    draft.harmoniesBreakdown = null;
+  }
+  draft.gameId = g.id;
+  draft.duration = g.defaultDuration || 30;
+  draft.winMode = '';
+  draft.customWinMode = '';
+  draft.playMode = '';
+  draft.manualWinnerOverride = false;
+  uiState.logGameSearch = '';
+  uiState.logSearchOpen = false;
+  saveDraftLocal();
+  closeModal();
+  try { if (navigator.vibrate) navigator.vibrate(7); } catch (e) {}
+  renderLogTab();
+  setTimeout(() => {
+    const activePill = document.querySelector('[data-active-game-pill="true"]');
+    if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }, 45);
+}
 
-  const selectAndClose = (gameId) => {
-    const g = getGameById(gameId);
-    if (draft.gameId !== g.id) {
-      resetAllCalculators();
-      draft.calcSnapshot = null;
-      draft.scoreBreakdown = null;
-      draft.harmoniesBreakdown = null;
+function openQuickAddExternalGameModal(prefillName = '', onCreated = null) {
+  let extName = String(prefillName || '').trim();
+  let ownerName = '';
+  let scoringType = 'points';
+  let weightPreset = 'medium';
+
+  const extPalette = [
+    ['#0284C7', '#0369A1'],
+    ['#7C3AED', '#5B21B6'],
+    ['#0D9488', '#115E59'],
+    ['#D97706', '#B45309'],
+    ['#E11D48', '#9F1239'],
+    ['#2563EB', '#1D4ED8'],
+    ['#059669', '#047857'],
+  ];
+
+  const weightPresets = [
+    { id: 'light',  label: 'Ligero',     sub: '~20m', dur: 20, weight: 0.90 },
+    { id: 'medium', label: 'Medio',      sub: '~45m', dur: 45, weight: 1.05 },
+    { id: 'heavy',  label: 'Estrategia', sub: '~75m', dur: 75, weight: 1.25 },
+  ];
+
+  const ownerSuggestions = (typeof frequentPlayers !== 'undefined' ? frequentPlayers : [])
+    .filter((n) => {
+      const k = normName(n);
+      if (!k) return false;
+      if (typeof isProfileHidden === 'function' && isProfileHidden(k)) return false;
+      if (typeof isProfileDeleted === 'function' && isProfileDeleted(k)) return false;
+      return true;
+    })
+    .slice(0, 6);
+
+  const renderQuickModal = () => {
+    const bodyHtml = `
+      <div class="space-y-3.5">
+        <div>
+          <label for="ext-game-name" class="block text-xs font-bold text-ink dark:text-white mb-1.5">Nombre del juego</label>
+          <input id="ext-game-name" type="text" maxlength="44" value="${esc(extName)}" placeholder="Ej. Catan, Heat, Azul..."
+            class="w-full h-10 input-pro rounded-xl px-3.5 text-sm font-semibold text-ink dark:text-white outline-none" />
+        </div>
+
+        <div>
+          <label for="ext-game-owner" class="block text-xs font-bold text-ink dark:text-white mb-1.5">
+            ¿De quién es? <span class="font-medium text-inkMuted dark:text-white/50">(opcional)</span>
+          </label>
+          <input id="ext-game-owner" type="text" maxlength="24" value="${esc(ownerName)}" placeholder="Ej. Tommy, Paula..."
+            class="w-full h-10 input-pro rounded-xl px-3.5 text-xs sm:text-sm font-semibold text-ink dark:text-white outline-none" />
+          ${ownerSuggestions.length > 0 ? `
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              ${ownerSuggestions.map((nm) => `
+                <button type="button" data-qext="owner" data-val="${esc(nm)}"
+                  class="btn-tap inline-flex items-center gap-1 pl-1 pr-2.5 py-0.5 rounded-full text-[11px] font-bold border ${normName(ownerName) === normName(nm) ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent' : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white/80 border-black/[0.08] dark:border-white/12'}">
+                  ${renderPlayerAvatarHtml(nm, 'w-4 h-4 text-[8px]')}
+                  <span>${esc(nm)}</span>
+                </button>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Cómo se puntúa</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            ${[
+              { id: 'points',      l: 'Puntos' },
+              { id: 'winner_only', l: 'Ganador' },
+              { id: 'coop',        l: 'Coop' },
+            ].map((opt) => `
+              <button type="button" data-qext="scoring" data-val="${opt.id}"
+                class="btn-tap py-2 px-2 rounded-xl text-xs font-extrabold border ${scoringType === opt.id ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent' : 'bg-white dark:bg-surfaceDarkAlt text-inkMuted dark:text-white/75 border-black/[0.08] dark:border-white/12'}">
+                ${opt.l}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Peso (para Elo y Maestría)</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            ${weightPresets.map((w) => `
+              <button type="button" data-qext="weight" data-val="${w.id}"
+                class="btn-tap py-2 px-2 rounded-xl text-center border ${weightPreset === w.id ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent' : 'bg-white dark:bg-surfaceDarkAlt text-inkMuted dark:text-white/75 border-black/[0.08] dark:border-white/12'}">
+                <div class="text-xs font-extrabold leading-tight">${w.label}</div>
+                <div class="font-mono-num text-[9.5px] opacity-75 mt-0.5">${w.sub}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <p class="text-[11px] text-inkMuted dark:text-white/55 leading-relaxed">
+          No entra en tu estantería propia ni en <em>Sin estrenar</em>, pero sí cuenta en Elo, Maestría, Historial y Salón de Marcas.
+        </p>
+      </div>
+    `;
+
+    openModal({
+      title: 'Juego de amigo',
+      subtitle: 'Alta rápida externa · reutilizable en futuras noches',
+      bodyHtml,
+      actions: [
+        { label: 'Cancelar' },
+        {
+          label: 'Añadir y elegir',
+          className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+          keepOpen: true,
+          onClick: () => {
+            const nameEl = document.getElementById('ext-game-name');
+            const ownerEl = document.getElementById('ext-game-owner');
+            const finalName = (nameEl?.value ?? extName).trim();
+            const finalOwner = (ownerEl?.value ?? ownerName).trim();
+            if (!finalName) {
+              showToast('Escribe el nombre del juego', 'neutral');
+              if (nameEl) nameEl.focus();
+              return;
+            }
+            const dup = games.find((g) => normName(g.name) === normName(finalName));
+            if (dup) {
+              showToast(`"${dup.name}" ya existía · seleccionado`, 'neutral');
+              if (typeof onCreated === 'function') onCreated(dup.id);
+              else selectLogGameAndClose(dup.id);
+              return;
+            }
+
+            const wp = weightPresets.find((w) => w.id === weightPreset) || weightPresets[1];
+            const pair = extPalette[hashStringIndex(finalName.toLowerCase(), extPalette.length)];
+            const slug = finalName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 22) || 'ext';
+            const newId = `ext_${slug}_${Date.now().toString(36).slice(-4)}`;
+            const newGame = {
+              id: newId,
+              name: finalName,
+              tagline: finalOwner ? `Juego de ${finalOwner}` : 'Juego de amigo',
+              color: pair[0],
+              color2: pair[1],
+              icon: scoringType === 'coop' ? 'shield' : 'dice',
+              scoringType,
+              extraType: 'none',
+              defaultDuration: wp.dur,
+              minPlayers: 2,
+              maxPlayers: 6,
+              eloWeight: wp.weight,
+              external: true,
+              ownerName: finalOwner,
+              metaUpdatedAt: Date.now(),
+            };
+
+            games.push(newGame);
+            saveGamesLocal(true);
+            if (syncState.connected && syncState.apiUrl) {
+              syncFromSheets({ silent: true });
+            }
+            showToast(`"${finalName}" añadido como juego de amigo`, 'success');
+            if (typeof onCreated === 'function') onCreated(newGame.id);
+            else selectLogGameAndClose(newGame.id);
+          },
+        },
+      ],
+    });
+
+    const bodyEl = document.getElementById('modal-body');
+    const nInp = document.getElementById('ext-game-name');
+    const oInp = document.getElementById('ext-game-owner');
+    if (nInp) {
+      nInp.addEventListener('input', (e) => { extName = e.target.value; });
+      if (!extName) setTimeout(() => nInp.focus(), 40);
     }
-    draft.gameId = g.id;
-    draft.duration = g.defaultDuration || 30;
-    draft.winMode = '';
-    draft.customWinMode = '';
-    draft.playMode = '';
-    draft.manualWinnerOverride = false;
-    uiState.logGameSearch = '';
-    uiState.logSearchOpen = false;
-    saveDraftLocal();
-    closeModal();
-    try { if (navigator.vibrate) navigator.vibrate(7); } catch (e) {}
-    renderLogTab();
-    setTimeout(() => {
-      const activePill = document.querySelector('[data-active-game-pill="true"]');
-      if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    }, 45);
+    if (oInp) {
+      oInp.addEventListener('input', (e) => { ownerName = e.target.value; });
+    }
+    if (bodyEl) {
+      bodyEl.onclick = (e) => {
+        const btn = e.target.closest('[data-qext]');
+        if (!btn) return;
+        const act = btn.dataset.qext;
+        const val = btn.dataset.val || '';
+        if (nInp) extName = nInp.value;
+        if (oInp) ownerName = oInp.value;
+        if (act === 'owner') {
+          ownerName = normName(ownerName) === normName(val) ? '' : val;
+          renderQuickModal();
+        } else if (act === 'scoring') {
+          scoringType = val;
+          renderQuickModal();
+        } else if (act === 'weight') {
+          weightPreset = val;
+          renderQuickModal();
+        }
+      };
+    }
   };
 
+  renderQuickModal();
+}
+
+function openLogGamePickerModal() {
+  const ownedGames = typeof getOwnedGames === 'function' ? getOwnedGames() : games;
+  const extGames = typeof getExternalGames === 'function' ? getExternalGames() : [];
+  let pickerMode = 'recent';
+  let searchQuery = '';
+  const activeShelfProf = getActiveShelfProfile();
+  const favCount = ownedGames.filter((g) => isGameFavoriteFor(g, activeShelfProf.key)).length;
+  const calcCount = ownedGames.filter((g) => Boolean(g.quickCalc)).length;
+
   const renderListHtml = () => {
-    const { list, playCountsByGame } = getLogOrderedGames(pickerMode, searchQuery);
-    if (list.length === 0) {
-      return `<div class="py-7 text-center text-xs text-inkMuted dark:text-white/55">No hay juegos que coincidan${searchQuery ? ` con "${esc(searchQuery)}"` : ''}.</div>`;
-    }
-    return list.map((g) => {
+    const { list, playCountsByGame } = getLogOrderedGames(pickerMode, searchQuery, {
+      includeExternal: pickerMode === 'external' || isFriendGamesIncludedNow(),
+    });
+    const cleanQ = searchQuery.trim();
+    const exactExists = cleanQ
+      ? games.some((g) => normName(g.name) === normName(cleanQ))
+      : false;
+
+    const rowsHtml = list.map((g) => {
       const isSel = g.id === draft.gameId;
       const isFav = isGameFavoriteFor(g, activeShelfProf.key);
+      const isExt = isExternalGame(g);
       const plays = playCountsByGame[g.id] || 0;
       return `
         <button type="button" data-lgp-game="${esc(g.id)}"
@@ -127,6 +335,7 @@ function openLogGamePickerModal() {
               <span class="flex items-center gap-1.5 min-w-0">
                 <span class="font-display text-xs sm:text-sm font-extrabold text-ink dark:text-white truncate">${esc(g.name)}</span>
                 ${isFav ? `<span class="star-glyph text-[11px] text-amber-500 shrink-0">★</span>` : ''}
+                ${isExt ? `<span class="ext-game-pill shrink-0">${esc(formatExternalOwnerLabel(g))}</span>` : ''}
               </span>
               <span class="block text-[10.5px] text-inkMuted dark:text-white/55 truncate mt-0.5 tabular-nums">
                 ${g.minPlayers || 1}${g.maxPlayers && g.maxPlayers !== (g.minPlayers || 1) ? `–${g.maxPlayers}` : ''} jug · ${g.defaultDuration || 30}m${g.quickCalc ? ' · Marcador' : ''}
@@ -140,6 +349,36 @@ function openLogGamePickerModal() {
         </button>
       `;
     }).join('');
+
+    const quickExtCtaHtml = (!exactExists && (cleanQ || pickerMode === 'external' || list.length === 0)) ? `
+      <button type="button" data-lgp-add-ext="${esc(cleanQ)}"
+        class="btn-tap ext-picker-cta w-full">
+        <span class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </span>
+        <span class="min-w-0 flex-1 text-left">
+          <span class="block font-display text-xs font-extrabold text-ink dark:text-white truncate">
+            ${cleanQ ? `Registrar «${esc(cleanQ)}» (juego de amigo)` : 'Añadir juego de un amigo'}
+          </span>
+          <span class="block text-[10.5px] text-inkMuted dark:text-white/55 truncate">
+            No entra en tu ludoteca · sí cuenta en Elo e Historial
+          </span>
+        </span>
+      </button>
+    ` : '';
+
+    if (list.length === 0) {
+      return `
+        <div class="space-y-2.5 py-2">
+          <div class="py-3 text-center text-xs text-inkMuted dark:text-white/55">
+            No está en tu ludoteca${cleanQ ? ` ("${esc(cleanQ)}")` : ''}.
+          </div>
+          ${quickExtCtaHtml}
+        </div>
+      `;
+    }
+
+    return `${rowsHtml}${quickExtCtaHtml ? `<div class="pt-1.5">${quickExtCtaHtml}</div>` : ''}`;
   };
 
   const renderModal = () => {
@@ -147,29 +386,28 @@ function openLogGamePickerModal() {
       { id: 'recent', label: 'Recientes' },
       ...(favCount > 0 ? [{ id: 'favorites', label: `★ ${favCount}` }] : []),
       ...(calcCount > 0 ? [{ id: 'calc', label: `Marcador (${calcCount})` }] : []),
-      { id: 'all', label: `A–Z (${games.length})` },
+      { id: 'all', label: `A–Z (${ownedGames.length})` },
+      ...(extGames.length > 0 ? [{ id: 'external', label: `De amigos (${extGames.length})` }] : []),
     ];
 
     const bodyHtml = `
       <div class="space-y-3">
         <div class="relative">
           <svg class="w-4 h-4 text-inkMuted dark:text-white/45 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="lgp-search-input" type="search" value="${esc(searchQuery)}" placeholder="Buscar entre tus ${games.length} juegos..." autocomplete="off"
+          <input id="lgp-search-input" type="search" value="${esc(searchQuery)}" placeholder="Buscar juego propio o de amigo..." autocomplete="off"
             class="w-full h-10 input-pro rounded-xl pl-9 pr-3 text-xs font-semibold text-ink dark:text-white outline-none" />
         </div>
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           ${modeChips.map((c) => `
             <button type="button" data-lgp-mode="${c.id}"
-              class="btn-tap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+              class="btn-tap shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
                 pickerMode === c.id
                   ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent'
-                  : 'pill-chip text-inkMuted dark:text-white/75'
-              }">
-              ${c.label}
-            </button>
+                  : 'bg-white dark:bg-surfaceDarkAlt text-inkMuted dark:text-white/70 border-black/[0.08] dark:border-white/10'
+              }">${esc(c.label)}</button>
           `).join('')}
         </div>
-        <div id="lgp-list" class="space-y-1.5">
+        <div id="lgp-list" class="space-y-1.5 max-h-[340px] overflow-y-auto pr-0.5">
           ${renderListHtml()}
         </div>
       </div>
@@ -177,12 +415,23 @@ function openLogGamePickerModal() {
 
     openModal({
       title: 'Elegir juego',
-      subtitle: `${games.length} juegos en tu ludoteca`,
+      subtitle: extGames.length > 0
+        ? `${ownedGames.length} en tu ludoteca · ${extGames.length} de amigos`
+        : `${ownedGames.length} juegos en tu ludoteca`,
       bodyHtml,
       actions: [
         {
-          label: '+ Nuevo juego',
-          className: 'btn-tap px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300 border border-emeraldBrand/25',
+          label: '+ De amigo',
+          className: 'btn-tap px-3 py-2.5 rounded-xl text-xs font-bold bg-amber-500/12 text-amber-800 dark:text-amber-300 border border-amber-500/25',
+          keepOpen: true,
+          onClick: () => {
+            pushCurrentModalToStack(() => openLogGamePickerModal());
+            openQuickAddExternalGameModal(searchQuery);
+          },
+        },
+        {
+          label: '+ Propio',
+          className: 'btn-tap px-3 py-2.5 rounded-xl text-xs font-bold bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300 border border-emeraldBrand/25',
           keepOpen: true,
           onClick: () => {
             pushCurrentModalToStack(() => openLogGamePickerModal());
@@ -210,187 +459,21 @@ function openLogGamePickerModal() {
           renderModal();
           return;
         }
+        const extBtn = e.target.closest('[data-lgp-add-ext]');
+        if (extBtn) {
+          pushCurrentModalToStack(() => openLogGamePickerModal());
+          openQuickAddExternalGameModal(extBtn.dataset.lgpAddExt || searchQuery);
+          return;
+        }
         const gameBtn = e.target.closest('[data-lgp-game]');
         if (gameBtn) {
-          selectAndClose(gameBtn.dataset.lgpGame);
+          selectLogGameAndClose(gameBtn.dataset.lgpGame);
         }
       };
     }
   };
 
   renderModal();
-}
-
-function renderPlayModeInlineHtml(game) {
-  if (!Array.isArray(game.playModes) || game.playModes.length === 0) return '';
-  const activeMode = getEffectivePlayMode(game);
-  const skyColors = { Verde: '#16A34A', Amarillo: '#D97706', Rojo: '#DC2626', Negro: '#334155' };
-  return `
-    <div class="log-extra-row">
-      <span class="log-extra-label">${esc(game.playModeLabel || 'Modo')}</span>
-      <div class="log-extra-controls">
-        <div class="log-extra-pills">
-          ${game.playModes.map((pm) => {
-            const active = activeMode === pm;
-            const optCol = (game.extraType === 'sky_team' && skyColors[pm]) ? skyColors[pm] : game.color;
-            return `
-              <button type="button" data-action="set-play-mode" data-val="${esc(pm)}"
-                class="btn-tap log-opt-pill ${active ? 'is-active' : ''}"
-                style="${active ? `--opt-col:${optCol};` : ''}">
-                ${esc(pm)}
-              </button>
-            `;
-          }).join('')}
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function renderWinModeInlineHtml(game) {
-  if (!Array.isArray(game.winModes) || game.winModes.length === 0) return '';
-  const activeWm = getEffectiveWinMode(game);
-  const isCustom = activeWm === '__custom__';
-  const rawHeading = (game.winModeLabel || 'Victoria')
-    .replace(/^Condición de\s+/i, '')
-    .replace(/^Forma de\s+/i, '')
-    .replace(/^Objetivo\s*\/\s*Victoria$/i, 'Objetivo')
-    .replace(/^Objetivo de puntos$/i, 'Objetivo')
-    .replace(/^Cómo se ganó$/i, 'Victoria');
-  const heading = rawHeading.trim() || 'Victoria';
-
-  return `
-    <div class="log-extra-row">
-      <span class="log-extra-label">${esc(heading)}</span>
-      <div class="log-extra-controls">
-        <div class="log-extra-pills">
-          ${game.winModes.map((opt) => {
-            const active = activeWm === opt;
-            return `
-              <button type="button" data-action="set-win-mode" data-val="${esc(opt)}"
-                class="btn-tap log-opt-pill ${active ? 'is-active' : ''}"
-                style="${active ? `--opt-col:${game.color};` : ''}">
-                ${esc(opt)}
-              </button>
-            `;
-          }).join('')}
-          ${game.allowCustomWinMode ? `
-            <button type="button" data-action="set-win-mode" data-val="__custom__"
-              class="btn-tap log-opt-pill is-dashed ${isCustom ? 'is-active' : ''}"
-              style="${isCustom ? `--opt-col:${game.color};` : ''}">
-              + Otra
-            </button>
-          ` : ''}
-        </div>
-      </div>
-      ${isCustom ? `
-        <div class="pt-1">
-          <input id="draft-custom-win-mode" type="text" maxlength="36" value="${esc(draft.customWinMode || '')}"
-            placeholder="Ej. 50 puntos, 6 órganos, 4 sets..."
-            class="w-full h-8 input-pro rounded-lg px-2.5 text-xs font-semibold text-ink dark:text-white outline-none" />
-        </div>
-      ` : ''}
-    </div>
-  `;
-}
-
-function renderGameExtrasHtml(game) {
-  const rows = [];
-
-  if (game.extraType === 'harmonies') {
-    const pmHtml = renderPlayModeInlineHtml(game);
-    if (pmHtml) rows.push(pmHtml);
-    rows.push(`
-      <div class="log-extra-row">
-        <span class="log-extra-label">Tablero</span>
-        <div class="log-extra-controls">
-          <div class="log-extra-pills">
-            <button type="button" data-action="set-draft-field" data-field="harmoniesSide" data-val="A"
-              class="btn-tap log-opt-pill ${draft.harmoniesSide === 'A' ? 'is-active' : ''}" style="--opt-col:#2B7A9B;">
-              Cara A · Río
-            </button>
-            <button type="button" data-action="set-draft-field" data-field="harmoniesSide" data-val="B"
-              class="btn-tap log-opt-pill ${draft.harmoniesSide === 'B' ? 'is-active' : ''}" style="--opt-col:#D9911E;">
-              Cara B · Islas
-            </button>
-            <button type="button" data-action="toggle-draft-bool" data-field="harmoniesSpirit"
-              class="btn-tap log-opt-pill ${draft.harmoniesSpirit ? 'is-active' : ''}" style="--opt-col:#6D5A99;">
-              ${draft.harmoniesSpirit ? '✓ Espíritu' : '+ Espíritu'}
-            </button>
-          </div>
-        </div>
-      </div>
-    `);
-  } else if (game.extraType === 'tfm') {
-    const pmHtml = renderPlayModeInlineHtml(game);
-    if (pmHtml) rows.push(pmHtml);
-    const maps = ['Tharsis', 'Hellas', 'Elysium'];
-    rows.push(`
-      <div class="log-extra-row">
-        <span class="log-extra-label">Mapa y generación</span>
-        <div class="log-extra-controls">
-          <div class="log-extra-pills">
-            ${maps.map((m) => `
-              <button type="button" data-action="set-draft-field" data-field="tfmMap" data-val="${m}"
-                class="btn-tap log-opt-pill ${draft.tfmMap === m ? 'is-active' : ''}" style="--opt-col:#C84B31;">
-                ${m}
-              </button>
-            `).join('')}
-          </div>
-          <div class="inline-flex items-center gap-1 bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg p-0.5 shrink-0">
-            <button type="button" data-action="step-tfm-gen" data-delta="-1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">−</button>
-            <span class="font-mono-num px-1.5 text-[11px] font-bold">G${draft.tfmGenerations}</span>
-            <button type="button" data-action="step-tfm-gen" data-delta="1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">+</button>
-          </div>
-        </div>
-      </div>
-    `);
-  } else if (game.extraType === 'themind' || getEffectiveScoringType(game) === 'coop') {
-    const pmHtml = renderPlayModeInlineHtml(game);
-    if (pmHtml) rows.push(pmHtml);
-    const showLevels = game.extraType === 'themind';
-    rows.push(`
-      <div class="log-extra-row">
-        <span class="log-extra-label">${showLevels ? 'Resultado y nivel' : 'Resultado'}</span>
-        <div class="log-extra-controls">
-          <div class="log-extra-pills">
-            <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="true"
-              class="btn-tap log-opt-pill ${draft.coopWon ? 'is-active' : ''}" style="--opt-col:#227554;">
-              ✓ Superado
-            </button>
-            <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="false"
-              class="btn-tap log-opt-pill ${!draft.coopWon ? 'is-active' : ''}" style="--opt-col:#D04E36;">
-              ✕ Derrota
-            </button>
-          </div>
-          ${showLevels ? `
-            <div class="inline-flex items-center gap-1 bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg p-0.5 shrink-0">
-              <button type="button" data-action="step-coop-level" data-delta="-1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">−</button>
-              <span class="font-mono-num px-1.5 text-[11px] font-bold">Nv.${draft.coopLevel}</span>
-              <button type="button" data-action="step-coop-level" data-delta="1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">+</button>
-            </div>
-          ` : ''}
-        </div>
-      </div>
-    `);
-  } else if (Array.isArray(game.playModes) && game.playModes.length > 0) {
-    const pmHtml = renderPlayModeInlineHtml(game);
-    if (pmHtml) rows.push(pmHtml);
-  }
-
-  const winHtml = renderWinModeInlineHtml(game);
-  if (winHtml) rows.push(winHtml);
-
-  if (rows.length === 0) return '';
-  return `<div class="log-extras-strip">${rows.join('')}</div>`;
-}
-
-function getLastTablePlayersForGame(gameId) {
-  const byGame = matchHistory.find((m) => m.gameId === gameId && Array.isArray(m.players) && m.players.length > 0);
-  const src = byGame || matchHistory.find((m) => Array.isArray(m.players) && m.players.length > 0);
-  if (!src) return { names: [], fromSameGame: false };
-  const names = [...new Set(src.players.map((p) => String(p.name || '').trim()).filter(Boolean))];
-  return { names, fromSameGame: Boolean(byGame) };
 }
 
 function buildCompactGamePillsHtml(visibleGames, activeGame, playCountsByGame, activeShelfProf) {
@@ -436,7 +519,9 @@ function renderLogTab() {
   syncAutoWinners();
 
   const activeShelfProf = getActiveShelfProfile();
-  const favCount = games.filter((g) => isGameFavoriteFor(g, activeShelfProf.key)).length;
+  const includeExtNow = typeof isFriendGamesIncludedNow === 'function' && isFriendGamesIncludedNow();
+  const logPoolGames = includeExtNow ? games : (typeof getOwnedGames === 'function' ? getOwnedGames() : games);
+  const favCount = logPoolGames.filter((g) => isGameFavoriteFor(g, activeShelfProf.key)).length;
   if (uiState.logGameMode === 'favorites' && favCount === 0) {
     uiState.logGameMode = 'recent';
   }
@@ -592,7 +677,7 @@ function renderLogTab() {
                 <span class="font-display text-xs font-bold text-white truncate">${esc(activeVelada.name)}</span>
               </div>
               <div class="text-[10.5px] text-white/65 truncate tabular-nums">
-                ${vMatches.length > 0 ? `${vMatches.length}p${vDur ? ` · ${vDur}` : ''}` : 'Auto-agrupando partidas'}
+                ${vMatches.length > 0 ? `${vMatches.length}p${vDur ? ` · ${vDur}` : ''}` : 'Auto-agrupando partidas'}${activeVelada.includeExternal ? ' · +Amigos' : ''}
               </div>
             </div>
           </div>
@@ -627,7 +712,7 @@ function renderLogTab() {
     </div>
   ` : '';
 
-  const railSig = `${effectiveStripMode}|${favCount}|${games.length}|${Boolean(activeVelada)}|${Boolean(draft.editingMatchId)}|${visibleGames.map((g) => g.id).join(',')}`;
+  const railSig = `${effectiveStripMode}|${favCount}|${logPoolGames.length}|${Boolean(activeVelada)}|${includeExtNow ? 1 : 0}|${Boolean(draft.editingMatchId)}|${visibleGames.map((g) => g.id).join(',')}`;
   const existingRailWrap = document.getElementById('log-rail-slot');
   const existingBodySlot = document.getElementById('log-dynamic-body-slot');
   const canPatchInPlace = Boolean(existingRailWrap && existingBodySlot && existingRailWrap.dataset.railSig === railSig);
@@ -650,7 +735,7 @@ function renderLogTab() {
           <button type="button" data-action="open-log-game-picker"
             class="btn-tap log-mode-chip is-picker" title="Ver todos los juegos y buscar">
             <span>Todos</span>
-            <span class="font-mono-num text-[10px] opacity-65">${games.length}</span>
+            <span class="font-mono-num text-[10px] opacity-65">${logPoolGames.length}</span>
             <svg class="w-3 h-3 opacity-60 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
         </div>
@@ -692,7 +777,10 @@ function renderLogTab() {
             ${gameIconSvg(game.icon, 'w-5 h-5')}
           </span>
           <div class="min-w-0 flex-1">
-            <div class="font-display text-[15px] font-bold text-ink dark:text-white leading-snug line-clamp-2">${esc(game.name)}</div>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <div class="font-display text-[15px] font-bold text-ink dark:text-white leading-snug line-clamp-2">${esc(game.name)}</div>
+              ${isExternalGame(game) ? `<span class="ext-game-pill shrink-0">${esc(formatExternalOwnerLabel(game))}</span>` : ''}
+            </div>
             <div class="text-[11px] text-inkMuted dark:text-white/55 leading-tight truncate mt-0.5">
               ${esc(game.tagline || 'Registro rápido')}
             </div>

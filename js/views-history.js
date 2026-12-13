@@ -119,6 +119,8 @@ function syncUpdatedVeladaMatchesToSheets(changedMatches) {
 function openStartVeladaModal() {
   const presets = ['Noche de juegos', 'Tarde de mesa', 'Con amigos', 'Fin de semana', 'Maratón'];
   const defaultName = `Velada · ${formatSessionDateLabel(todayISO(), { shortWeekday: true })}`;
+  const extCount = typeof getExternalGames === 'function' ? getExternalGames().length : 0;
+  let includeExternal = false;
 
   const bodyHtml = `
     <div class="space-y-3.5">
@@ -133,12 +135,23 @@ function openStartVeladaModal() {
         <div class="flex flex-wrap gap-1.5">
           ${presets.map((p) => `
             <button type="button" data-sv-preset="${esc(p)}"
-              class="btn-tap px-2.5 py-1.5 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 text-xs font-bold text-ink dark:text-white/85 hover:border-emeraldBrand">
+              class="btn-tap px-2.5 py-1.5 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 text-xs font-bold text-ink dark:text-white/85 hover:border-emeraldBrand">
               ${esc(p)}
             </button>
           `).join('')}
         </div>
       </div>
+
+      <button type="button" id="sv-ext-toggle" data-sv-toggle-ext="1" aria-pressed="false"
+        class="btn-tap velada-ext-switch w-full">
+        <span class="min-w-0 flex-1 text-left">
+          <span class="block font-display text-xs font-extrabold text-ink dark:text-white">Incluir juegos de amigos esta noche</span>
+          <span class="block text-[10.5px] text-inkMuted dark:text-white/55 mt-0.5">
+            ${extCount > 0 ? `Muestra los ${extCount} juegos externos en Registrar y ¿A qué jugar? hasta cerrar` : 'Activa juegos externos en Registrar y ruleta hasta cerrar la velada'}
+          </span>
+        </span>
+        <span id="sv-ext-knob" class="velada-switch-track shrink-0"><span class="velada-switch-thumb"></span></span>
+      </button>
 
       <p class="text-[11px] text-inkMuted dark:text-white/60 leading-relaxed">
         Todas las partidas que guardes a partir de ahora se agruparán automáticamente en esta velada (incluso si pasáis de medianoche) hasta que pulses <strong>Finalizar</strong>.
@@ -162,10 +175,11 @@ function openStartVeladaModal() {
             id: 'vel_' + Date.now().toString(36),
             name: cleanName,
             startedAtMs: Date.now(),
+            includeExternal: Boolean(includeExternal),
           };
           saveActiveVeladaLocal();
           renderLogTab();
-          showToast(`Velada iniciada: ${cleanName}`, 'success');
+          showToast(includeExternal ? `Velada iniciada (+ juegos de amigos)` : `Velada iniciada: ${cleanName}`, 'success');
         },
       },
     ],
@@ -175,6 +189,14 @@ function openStartVeladaModal() {
   const inp = document.getElementById('start-velada-name');
   if (inp) setTimeout(() => inp.focus(), 40);
   bodyEl.onclick = (e) => {
+    const extBtn = e.target.closest('[data-sv-toggle-ext]');
+    if (extBtn) {
+      includeExternal = !includeExternal;
+      extBtn.classList.toggle('is-on', includeExternal);
+      extBtn.setAttribute('aria-pressed', includeExternal ? 'true' : 'false');
+      try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+      return;
+    }
     const btn = e.target.closest('[data-sv-preset]');
     if (!btn) return;
     if (inp) {
@@ -285,7 +307,7 @@ function openVeladaEditorModal(existingVeladaId = null) {
           <div class="flex flex-wrap gap-1.5">
             ${presets.map((p) => `
               <button type="button" data-ve="preset" data-val="${esc(p)}"
-                class="btn-tap px-2.5 py-1 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-[#E2DACE] dark:border-white/12 text-[11px] font-bold text-ink dark:text-white/80 hover:border-emeraldBrand">
+                class="btn-tap px-2.5 py-1 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 text-[11px] font-bold text-ink dark:text-white/80 hover:border-emeraldBrand">
                 ${esc(p)}
               </button>
             `).join('')}
@@ -490,7 +512,7 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
   const hasBreakdown = Array.isArray(m.meta?.breakdown) && m.meta.breakdown.length > 0;
   const outerCls = nestedInGroup
     ? `hist-match-nested ${isExpanded ? 'is-expanded' : ''}`
-    : `card-pro hist-match-card anim-in ${isExpanded ? 'is-expanded' : ''}`;
+    : `card-pro hist-match-card ${isExpanded ? 'is-expanded' : ''}`;
 
   const dateMeta = !hideDate
     ? `${formatDisplayDate(m.date, m.createdAtMs)}${m.duration ? ` · ${m.duration}m` : ''}`
@@ -549,7 +571,7 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
   }
 
   return `
-    <article class="${outerCls}" style="--g-col:${g.color};">
+    <article class="${outerCls}" data-hist-card-id="${esc(m.id)}" style="--g-col:${g.color};">
       <div class="hist-match-rail" style="background:${g.color};"></div>
       <div class="hist-match-inner">
         <!-- Zona táctil principal: toca para desplegar acciones -->
@@ -590,49 +612,57 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
           ${m.notes ? `<p class="hist-match-note">${esc(m.notes)}</p>` : ''}
         </div>
 
-        <!-- Desglose rápido (visible dentro del despliegue si existe) -->
-        ${hasBreakdown && isExpanded ? `
-          <div class="pt-2">
-            <button type="button" data-action="view-harmonies-breakdown" data-id="${esc(m.id)}"
-              class="btn-tap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold" style="background:${g.color}16; color:${g.color};">
-              Ver desglose por categorías →
-            </button>
-          </div>
-        ` : ''}
+        <!-- Despliegue fluido por CSS Grid (0fr -> 1fr, cero recargas en iOS) -->
+        <div class="hist-drawer-collapse ${isExpanded ? 'is-open' : ''}">
+          <div class="hist-drawer-collapse-inner">
+            ${hasBreakdown ? `
+              <div class="pt-2">
+                <button type="button" data-action="view-harmonies-breakdown" data-id="${esc(m.id)}"
+                  class="btn-tap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold" style="background:${g.color}16; color:${g.color};">
+                  Ver desglose por categorías →
+                </button>
+              </div>
+            ` : ''}
 
-        <!-- Barra de acciones plegable (oculta hasta tocar la partida) -->
-        ${isExpanded ? `
-          <div class="hist-actions-drawer anim-in">
-            <button type="button" data-action="share-match-png" data-id="${esc(m.id)}"
-              class="btn-tap history-action-btn is-blue" title="Exportar tarjeta PNG" aria-label="Compartir PNG">
-              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>
-              </svg>
-              <span>PNG</span>
-            </button>
-            <button type="button" data-action="edit-match" data-id="${esc(m.id)}"
-              class="btn-tap history-action-btn is-amber" title="Editar partida" aria-label="Editar partida">
-              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
-              </svg>
-              <span>Editar</span>
-            </button>
-            <button type="button" data-action="rematch-match" data-id="${esc(m.id)}"
-              class="btn-tap history-action-btn is-emerald" title="Revancha (cargar juego y jugadores)" aria-label="Revancha">
-              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
-              </svg>
-              <span>Repetir</span>
-            </button>
-            <button type="button" data-action="delete-match" data-id="${esc(m.id)}"
-              class="btn-tap history-action-btn is-danger" title="Eliminar partida" aria-label="Eliminar">
-              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-              </svg>
-              <span>Borrar</span>
-            </button>
+            <div class="hist-actions-drawer is-5">
+              <button type="button" data-action="open-match-recap" data-id="${esc(m.id)}"
+                class="btn-tap history-action-btn is-emerald" title="Ver resumen e impacto Elo/Maestría" aria-label="Resumen">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
+                </svg>
+                <span>Resumen</span>
+              </button>
+              <button type="button" data-action="share-match-png" data-id="${esc(m.id)}"
+                class="btn-tap history-action-btn is-blue" title="Exportar tarjeta PNG" aria-label="Compartir PNG">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>
+                </svg>
+                <span>PNG</span>
+              </button>
+              <button type="button" data-action="edit-match" data-id="${esc(m.id)}"
+                class="btn-tap history-action-btn is-amber" title="Editar partida" aria-label="Editar partida">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                </svg>
+                <span>Editar</span>
+              </button>
+              <button type="button" data-action="rematch-match" data-id="${esc(m.id)}"
+                class="btn-tap history-action-btn is-emerald" title="Revancha (cargar juego y jugadores)" aria-label="Revancha">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+                </svg>
+                <span>Repetir</span>
+              </button>
+              <button type="button" data-action="delete-match" data-id="${esc(m.id)}"
+                class="btn-tap history-action-btn is-danger" title="Eliminar partida" aria-label="Eliminar">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                </svg>
+                <span>Borrar</span>
+              </button>
+            </div>
           </div>
-        ` : ''}
+        </div>
       </div>
     </article>
   `;
@@ -766,8 +796,8 @@ function buildHistoryDynamicHtml() {
       subParts.push(oppTxt);
 
       return `
-        <div class="hairline-row">
-          <button type="button" data-action="toggle-ledger-match" data-id="${esc(m.id)}" class="ledger-row-btn">
+        <div class="hairline-row ${isExp ? 'is-expanded' : ''}" data-ledger-row-id="${esc(m.id)}">
+          <button type="button" data-action="toggle-ledger-match" data-id="${esc(m.id)}" class="ledger-row-btn" aria-expanded="${isExp ? 'true' : 'false'}">
             <div class="flex items-center justify-between gap-2.5">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border" style="background:${g.color}15; border-color:${g.color}28; color:${g.color};">
@@ -795,8 +825,9 @@ function buildHistoryDynamicHtml() {
             </div>
           </button>
 
-          ${isExp ? `
-            <div class="ledger-row-expand space-y-2.5 anim-in">
+          <div class="hist-drawer-collapse ${isExp ? 'is-open' : ''}">
+            <div class="hist-drawer-collapse-inner">
+            <div class="ledger-row-expand space-y-2.5">
               ${rankTr ? `
                 <div class="rank-change-banner ${rankTr.becameLeader ? 'is-leader' : (rankTr.promoted ? 'is-up' : 'is-down')}">
                   <span class="truncate">${rankTr.becameLeader ? '▲ Sube al liderato' : (rankTr.promoted ? '▲ Sube de puesto' : '▼ Baja de puesto')}</span>
@@ -833,7 +864,11 @@ function buildHistoryDynamicHtml() {
                 </button>
               ` : ''}
               ${m.notes ? `<p class="text-[11px] text-inkMuted dark:text-white/60 italic bg-canvas/60 dark:bg-surfaceDarkAlt/60 rounded-xl px-2.5 py-1.5 border-l-2 border-emeraldBrand/45">${esc(m.notes)}</p>` : ''}
-              <div class="grid grid-cols-4 gap-1 pt-0.5">
+              <div class="hist-actions-drawer is-5 is-inline">
+                <button type="button" data-action="open-match-recap" data-id="${esc(m.id)}" class="btn-tap history-action-btn is-emerald">
+                  <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                  <span>Resumen</span>
+                </button>
                 <button type="button" data-action="share-match-png" data-id="${esc(m.id)}" class="btn-tap history-action-btn is-blue">
                   <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
                   <span>PNG</span>
@@ -852,7 +887,8 @@ function buildHistoryDynamicHtml() {
                 </button>
               </div>
             </div>
-          ` : ''}
+            </div>
+          </div>
         </div>
       `;
     };
@@ -972,8 +1008,8 @@ function buildHistoryDynamicHtml() {
       `;
     }
 
-    const collapsedGamesPreview = isCollapsed ? `
-      <div class="mt-2 pt-2 border-t border-white/10 flex flex-wrap items-center gap-1.5">
+    const collapsedGamesPreview = `
+      <div class="velada-collapsed-preview ${isCollapsed ? '' : 'hidden'} mt-2 pt-2 border-t border-white/10 flex flex-wrap items-center gap-1.5">
         ${grp.matches.slice(0, 6).map((m) => {
           const g = getGameById(m.gameId);
           return `
@@ -985,10 +1021,10 @@ function buildHistoryDynamicHtml() {
         }).join('')}
         ${grp.matches.length > 6 ? `<span class="text-[10px] font-bold text-white/60">+${grp.matches.length - 6}</span>` : ''}
       </div>
-    ` : '';
+    `;
 
     return `
-      <section class="session-group-card anim-in">
+      <section class="session-group-card ${isCollapsed ? 'is-collapsed' : ''}" data-velada-card-id="${esc(grp.id)}">
         <div class="velada-hdr-wrap">
           <button type="button" data-action="toggle-velada-collapse" data-velada-id="${esc(grp.id)}" class="velada-hdr-main btn-tap">
             <div class="flex items-center gap-1.5 min-w-0">
@@ -1006,6 +1042,12 @@ function buildHistoryDynamicHtml() {
 
           <div class="velada-hdr-actions">
             ${mvpHtml}
+            ${grp.matches.length >= 2 ? `
+              <button type="button" data-action="open-session-summary" data-kind="velada" data-velada-id="${esc(grp.id)}" data-name="${esc(grp.name)}"
+                class="btn-tap velada-summary-btn shrink-0" title="Resumen y top de la velada">
+                Resumen
+              </button>
+            ` : ''}
             <button type="button" data-action="edit-velada" data-velada-id="${esc(grp.id)}"
               class="btn-tap w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/85 shrink-0"
               title="Editar velada" aria-label="Editar velada">
@@ -1014,18 +1056,20 @@ function buildHistoryDynamicHtml() {
             <button type="button" data-action="toggle-velada-collapse" data-velada-id="${esc(grp.id)}"
               class="btn-tap w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/80 shrink-0"
               aria-label="Desplegar o plegar velada">
-              <svg class="w-3.5 h-3.5 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${isCollapsed ? '0deg' : '180deg'});">
+              <svg class="w-3.5 h-3.5 hist-group-chev ${isCollapsed ? '' : 'is-open'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                 <path d="m6 9 6 6 6-6"/>
               </svg>
             </button>
           </div>
         </div>
 
-        ${!isCollapsed ? `
-          <div class="hist-group-stack">
-            ${grp.matches.map((m) => renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup: true, hideDate: false, showVeladaBadge: false })).join('')}
+        <div class="hist-group-collapse ${isCollapsed ? '' : 'is-open'}">
+          <div class="hist-group-collapse-inner">
+            <div class="hist-group-stack">
+              ${grp.matches.map((m) => renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup: true, hideDate: false, showVeladaBadge: false })).join('')}
+            </div>
           </div>
-        ` : ''}
+        </div>
       </section>
     `;
   };
@@ -1036,10 +1080,10 @@ function buildHistoryDynamicHtml() {
     const durText = formatSessionDuration(totalMins);
 
     return `
-      <section class="day-session-card anim-in">
-        <button type="button" data-action="toggle-session-collapse" data-date="${esc(grp.dateIso)}"
-          class="day-session-hdr btn-tap ${isCollapsed ? 'is-collapsed' : ''}">
-          <div class="flex items-center gap-2 min-w-0">
+      <section class="day-session-card ${isCollapsed ? 'is-collapsed' : ''}" data-day-card-iso="${esc(grp.dateIso)}">
+        <div class="day-session-hdr-bar ${isCollapsed ? 'is-collapsed' : ''}">
+          <button type="button" data-action="toggle-session-collapse" data-date="${esc(grp.dateIso)}"
+            class="day-session-hdr-hit btn-tap">
             <span class="w-2 h-2 rounded-full bg-emeraldBrand shrink-0"></span>
             <span class="font-display text-xs font-extrabold text-ink dark:text-white truncate">
               ${esc(formatSessionDateLabel(grp.dateIso))}
@@ -1047,17 +1091,29 @@ function buildHistoryDynamicHtml() {
             <span class="font-mono-num text-[10.5px] font-medium text-inkMuted dark:text-white/55 shrink-0">
               ${grp.matches.length}p${durText ? ` · ${durText}` : ''}
             </span>
+          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-action="open-session-summary" data-kind="day" data-date="${esc(grp.dateIso)}"
+              class="btn-tap hist-session-summary-btn" title="Resumen y top del día">
+              Resumen
+            </button>
+            <button type="button" data-action="toggle-session-collapse" data-date="${esc(grp.dateIso)}"
+              class="btn-tap w-6 h-6 rounded-lg flex items-center justify-center text-inkMuted dark:text-white/50"
+              aria-label="Desplegar o plegar día">
+              <svg class="w-3.5 h-3.5 hist-group-chev ${isCollapsed ? '' : 'is-open'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </button>
           </div>
-          <svg class="w-3.5 h-3.5 text-inkMuted dark:text-white/50 shrink-0 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${isCollapsed ? '0deg' : '180deg'});">
-            <path d="m6 9 6 6 6-6"/>
-          </svg>
-        </button>
+        </div>
 
-        ${!isCollapsed ? `
-          <div class="hist-group-stack">
-            ${grp.matches.map((m) => renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup: true, hideDate: true, showVeladaBadge: false })).join('')}
+        <div class="hist-group-collapse ${isCollapsed ? '' : 'is-open'}">
+          <div class="hist-group-collapse-inner">
+            <div class="hist-group-stack">
+              ${grp.matches.map((m) => renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup: true, hideDate: true, showVeladaBadge: false })).join('')}
+            </div>
           </div>
-        ` : ''}
+        </div>
       </section>
     `;
   };
@@ -1270,5 +1326,543 @@ function renderHistoryTab() {
     });
   }
 }
+// =========================================================================
+// 11B. DESPLIEGUE IN-PLACE A 60FPS (CERO PANTALLAZOS NI PÉRDIDA DE SCROLL)
+// =========================================================================
+function toggleHistoryMatchInPlace(matchId) {
+  const prevId = uiState.expandedMatchId;
+  const nextId = prevId === matchId ? null : matchId;
+  uiState.expandedMatchId = nextId;
+  try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
 
+  const region = document.getElementById('history-dynamic-region');
+  if (!region) {
+    updateHistoryDynamicRegion();
+    return;
+  }
 
+  const syncCard = (id, open) => {
+    if (!id) return;
+    const cards = Array.from(region.querySelectorAll('[data-hist-card-id]')).filter((el) => el.dataset.histCardId === id);
+    cards.forEach((card) => {
+      card.classList.toggle('is-expanded', open);
+      const hit = card.querySelector('.hist-match-hit');
+      if (hit) hit.setAttribute('aria-expanded', open ? 'true' : 'false');
+      const chev = card.querySelector('.hist-match-chev');
+      if (chev) chev.classList.toggle('is-open', open);
+      const drawer = card.querySelector('.hist-drawer-collapse');
+      if (drawer) drawer.classList.toggle('is-open', open);
+    });
+  };
+
+  if (prevId && prevId !== nextId) syncCard(prevId, false);
+  if (nextId) syncCard(nextId, true);
+}
+
+function toggleLedgerMatchInPlace(matchId) {
+  const prevId = uiState.expandedHistoryLedgerId;
+  const nextId = prevId === matchId ? null : matchId;
+  uiState.expandedHistoryLedgerId = nextId;
+  try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+
+  const region = document.getElementById('history-dynamic-region');
+  if (!region) {
+    updateHistoryDynamicRegion();
+    return;
+  }
+
+  const syncRow = (id, open) => {
+    if (!id) return;
+    const rows = Array.from(region.querySelectorAll('[data-ledger-row-id]')).filter((el) => el.dataset.ledgerRowId === id);
+    rows.forEach((row) => {
+      row.classList.toggle('is-expanded', open);
+      const btn = row.querySelector('.ledger-row-btn');
+      if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      const drawer = row.querySelector('.hist-drawer-collapse');
+      if (drawer) drawer.classList.toggle('is-open', open);
+    });
+  };
+
+  if (prevId && prevId !== nextId) syncRow(prevId, false);
+  if (nextId) syncRow(nextId, true);
+}
+
+function toggleDaySessionCollapseInPlace(dateIso) {
+  if (!dateIso) return;
+  if (!uiState.collapsedSessionDates) uiState.collapsedSessionDates = {};
+  const isCollapsed = !uiState.collapsedSessionDates[dateIso];
+  uiState.collapsedSessionDates[dateIso] = isCollapsed;
+  try { if (navigator.vibrate) navigator.vibrate(4); } catch (err) {}
+
+  const region = document.getElementById('history-dynamic-region');
+  if (!region) {
+    updateHistoryDynamicRegion();
+    return;
+  }
+  const cards = Array.from(region.querySelectorAll('[data-day-card-iso]')).filter((el) => el.dataset.dayCardIso === dateIso);
+  if (cards.length === 0) {
+    updateHistoryDynamicRegion();
+    return;
+  }
+  cards.forEach((card) => {
+    card.classList.toggle('is-collapsed', isCollapsed);
+    const bar = card.querySelector('.day-session-hdr-bar');
+    if (bar) bar.classList.toggle('is-collapsed', isCollapsed);
+    const chev = card.querySelector('.hist-group-chev');
+    if (chev) chev.classList.toggle('is-open', !isCollapsed);
+    const body = card.querySelector('.hist-group-collapse');
+    if (body) body.classList.toggle('is-open', !isCollapsed);
+  });
+}
+
+function toggleVeladaCollapseInPlace(veladaId) {
+  if (!veladaId) return;
+  if (!uiState.collapsedVeladaIds) uiState.collapsedVeladaIds = {};
+  const isCollapsed = !uiState.collapsedVeladaIds[veladaId];
+  uiState.collapsedVeladaIds[veladaId] = isCollapsed;
+  try { if (navigator.vibrate) navigator.vibrate(4); } catch (err) {}
+
+  const region = document.getElementById('history-dynamic-region');
+  if (!region) {
+    updateHistoryDynamicRegion();
+    return;
+  }
+  const cards = Array.from(region.querySelectorAll('[data-velada-card-id]')).filter((el) => el.dataset.veladaCardId === veladaId);
+  if (cards.length === 0) {
+    updateHistoryDynamicRegion();
+    return;
+  }
+  cards.forEach((card) => {
+    card.classList.toggle('is-collapsed', isCollapsed);
+    const chev = card.querySelector('.hist-group-chev');
+    if (chev) chev.classList.toggle('is-open', !isCollapsed);
+    const prev = card.querySelector('.velada-collapsed-preview');
+    if (prev) prev.classList.toggle('hidden', !isCollapsed);
+    const body = card.querySelector('.hist-group-collapse');
+    if (body) body.classList.toggle('is-open', !isCollapsed);
+  });
+}
+
+// =========================================================================
+// 11C. RESUMEN DE SESIÓN (DÍA O VELADA) + TOP DE LA NOCHE (v1.7)
+// =========================================================================
+function buildSessionSummaryData({ kind = 'day', veladaId = '', dateIso = '', name = '' } = {}) {
+  const isVelada = kind === 'velada' && Boolean(veladaId);
+  const sessionMatches = (matchHistory || []).filter((m) => {
+    if (isVelada) return String(m.meta?.veladaId || '') === String(veladaId);
+    if (m.meta?.veladaId) return false;
+    return normalizeDateToISO(m.date, m.createdAtMs) === dateIso;
+  });
+
+  if (sessionMatches.length === 0) return null;
+
+  const chronoMatches = [...sessionMatches].sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
+  const title = isVelada
+    ? (name || chronoMatches[0]?.meta?.veladaName || 'Velada')
+    : formatSessionDateLabel(dateIso);
+  const subtitle = isVelada
+    ? formatVeladaDateSpan(chronoMatches)
+    : 'Resumen de la jornada';
+
+  const totalPlays = chronoMatches.length;
+  const totalMins = chronoMatches.reduce((s, m) => s + (Number(m.duration) || 0), 0);
+  const durLabel = formatSessionDuration(totalMins) || '—';
+  const uniqueGameIds = [...new Set(chronoMatches.map((m) => m.gameId))];
+
+  const scopeRes = typeof getStatsScopeResolution === 'function' ? getStatsScopeResolution() : null;
+  const fitsSyncScope = Boolean(
+    scopeRes && scopeRes.active && typeof doesRecordFitStatsScope === 'function'
+    && chronoMatches.every((m) => doesRecordFitStatsScope(m, scopeRes))
+  );
+  const ratingPool = fitsSyncScope ? (scopeRes.filteredMatches || matchHistory) : matchHistory;
+  const ratingSys = typeof computeRatingSystem === 'function'
+    ? computeRatingSystem(ratingPool, { includeTimeline: false, includeByMatch: true, maxHistory: 0 })
+    : { byMatch: {} };
+
+  const playerMap = {};
+  let compPlays = 0;
+  let coopPlays = 0;
+  let coopWins = 0;
+
+  chronoMatches.forEach((m) => {
+    const isCoop = getMatchScoringType(m) === 'coop';
+    if (isCoop) {
+      coopPlays += 1;
+      if (m.meta?.coopWon) coopWins += 1;
+      return;
+    }
+    compPlays += 1;
+    const mElo = ratingSys.byMatch?.[m.id] || {};
+    (m.players || []).forEach((pl) => {
+      const clean = String(pl.name || '').trim();
+      const k = normName(clean);
+      if (!k) return;
+      if (!playerMap[k]) {
+        playerMap[k] = { key: k, name: clean, plays: 0, wins: 0, netDelta: 0, ratedPlays: 0 };
+      }
+      playerMap[k].plays += 1;
+      if (pl.winner) playerMap[k].wins += 1;
+      const rInfo = mElo[k];
+      if (rInfo) {
+        playerMap[k].netDelta += (Number(rInfo.delta) || 0);
+        playerMap[k].ratedPlays += 1;
+      }
+    });
+  });
+
+  const rankedPlayers = Object.values(playerMap).map((p) => ({
+    ...p,
+    winRate: p.plays > 0 ? Math.round((p.wins / p.plays) * 100) : 0,
+  })).sort((a, b) =>
+    (b.wins - a.wins)
+    || (b.netDelta - a.netDelta)
+    || (b.winRate - a.winRate)
+    || (b.plays - a.plays)
+    || a.name.localeCompare(b.name, 'es')
+  );
+
+  let mvp = null;
+  if (rankedPlayers.length > 0 && rankedPlayers[0].wins > 0) {
+    const top = rankedPlayers[0];
+    const tied = rankedPlayers.filter((p) => p.wins === top.wins && p.netDelta === top.netDelta);
+    if (tied.length === 1) {
+      mvp = { kind: 'mvp', player: top };
+    } else {
+      mvp = { kind: 'tie', players: tied, wins: top.wins, netDelta: top.netDelta };
+    }
+  } else if (coopPlays > 0 && compPlays === 0) {
+    mvp = { kind: 'coop', wins: coopWins, total: coopPlays };
+  }
+
+  const highlights = [];
+
+  const byGame = {};
+  chronoMatches.forEach((m) => {
+    if (!byGame[m.gameId]) byGame[m.gameId] = { game: getGameById(m.gameId), plays: 0, mins: 0 };
+    byGame[m.gameId].plays += 1;
+    byGame[m.gameId].mins += (Number(m.duration) || 0);
+  });
+  const topGame = Object.values(byGame).sort((a, b) => (b.plays - a.plays) || (b.mins - a.mins))[0] || null;
+  if (topGame) {
+    highlights.push({
+      tone: 'emerald',
+      icon: 'game',
+      gameIcon: topGame.game.icon,
+      title: `Protagonista · ${topGame.game.name}`,
+      detail: `${topGame.plays} ${topGame.plays === 1 ? 'partida' : 'partidas'}${topGame.mins > 0 ? ` · ${formatSessionDuration(topGame.mins)}` : ''}`,
+    });
+  }
+
+  const topGainer = [...rankedPlayers].filter((p) => p.netDelta > 0).sort((a, b) => b.netDelta - a.netDelta)[0] || null;
+  if (topGainer) {
+    highlights.push({
+      tone: 'gold',
+      icon: 'up',
+      title: `Mayor subida Elo · ${topGainer.name}`,
+      detail: `+${topGainer.netDelta} pts acumulados en esta sesión`,
+    });
+  }
+
+  const firstSessionKey = matchChronoKey(chronoMatches[0]);
+  let sessionRecordHit = null;
+  chronoMatches.forEach((m) => {
+    if (sessionRecordHit) return;
+    if (getMatchScoringType(m) !== 'points' || m.topScore === null || m.topScore === undefined || m.topScore === '') return;
+    const g = getGameById(m.gameId);
+    const priorMatches = (matchHistory || []).filter((hm) => hm.gameId === m.gameId && hm.id !== m.id && matchChronoKey(hm) < firstSessionKey);
+    if (priorMatches.length === 0) return;
+    let prevBest = null;
+    priorMatches.forEach((hm) => {
+      (hm.players || []).forEach((hp) => {
+        if (hp.score !== null && hp.score !== undefined && hp.score !== '' && !isNaN(hp.score)) {
+          const v = Number(hp.score);
+          if (prevBest === null || (g.lowestWins ? v < prevBest : v > prevBest)) prevBest = v;
+        }
+      });
+    });
+    if (prevBest !== null) {
+      const beat = g.lowestWins ? Number(m.topScore) < prevBest : Number(m.topScore) > prevBest;
+      if (beat) {
+        sessionRecordHit = { game: g, score: m.topScore, prevBest, winner: m.winnerLabel };
+      }
+    }
+  });
+  if (sessionRecordHit) {
+    highlights.push({
+      tone: 'violet',
+      icon: 'star',
+      title: `Récord batido en ${sessionRecordHit.game.name}`,
+      detail: `${sessionRecordHit.winner} hizo ${sessionRecordHit.score} pts (anterior: ${sessionRecordHit.prevBest})`,
+    });
+  }
+
+  return {
+    kind: isVelada ? 'velada' : 'day',
+    veladaId,
+    dateIso,
+    title,
+    subtitle,
+    scopeLabel: fitsSyncScope ? scopeRes.label : '',
+    totalPlays,
+    totalMins,
+    durLabel,
+    uniqueGamesCount: uniqueGameIds.length,
+    compPlays,
+    coopPlays,
+    coopWins,
+    mvp,
+    rankedPlayers,
+    highlights: highlights.slice(0, 3),
+    matches: chronoMatches,
+    ratingSys,
+  };
+}
+
+function openSessionSummaryModal(opts = {}) {
+  const data = buildSessionSummaryData(opts);
+  if (!data) {
+    showToast('No hay partidas en esta sesión', 'neutral');
+    return;
+  }
+
+  const crownFilledSvg = (cls = 'w-3.5 h-3.5') =>
+    `<svg class="${cls} shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 18h18v2H3v-2Zm0-2L5 7l4.8 4.2L12 5l2.2 6.2L19 7l2 9H3Z"/></svg>`;
+
+  let mvpBlockHtml = '';
+  if (data.mvp?.kind === 'mvp') {
+    const mp = data.mvp.player;
+    const netTxt = mp.ratedPlays > 0 ? `${mp.netDelta > 0 ? `+${mp.netDelta}` : mp.netDelta} Elo` : `${mp.winRate}%`;
+    mvpBlockHtml = `
+      <div class="recap-hero-winner relative z-10">
+        <div class="flex items-center gap-2.5 min-w-0">
+          ${renderPlayerAvatarHtml(mp.name, 'w-9 h-9 text-[10.5px] ring-2 ring-amber-300/60 shrink-0')}
+          <div class="min-w-0">
+            <div class="recap-winner-eyebrow">
+              ${crownFilledSvg('w-3 h-3')}
+              <span>MVP de la ${data.kind === 'velada' ? 'velada' : 'jornada'}</span>
+            </div>
+            <div class="font-display text-base font-extrabold text-white truncate leading-tight mt-0.5">${esc(mp.name)}</div>
+          </div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="font-display text-base font-extrabold text-amber-200 tabular-nums leading-none">${mp.wins}V / ${mp.plays}P</div>
+          <div class="font-mono-num text-[10px] font-bold text-emerald-300 mt-0.5 tabular-nums">${esc(netTxt)}</div>
+        </div>
+      </div>
+    `;
+  } else if (data.mvp?.kind === 'tie') {
+    const namesTxt = data.mvp.players.map((p) => p.name).join(' · ');
+    mvpBlockHtml = `
+      <div class="recap-hero-winner relative z-10">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="recap-win-avatars shrink-0">
+            ${data.mvp.players.slice(0, 3).map((p) => renderPlayerAvatarHtml(p.name, 'w-8 h-8 text-[9.5px] ring-2 ring-amber-300/60')).join('')}
+          </div>
+          <div class="min-w-0">
+            <div class="recap-winner-eyebrow">
+              ${crownFilledSvg('w-3 h-3')}
+              <span>Empate en cabeza</span>
+            </div>
+            <div class="font-display text-sm font-extrabold text-white truncate leading-tight mt-0.5">${esc(namesTxt)}</div>
+          </div>
+        </div>
+        <div class="recap-hero-score shrink-0">
+          <span class="font-display text-base font-extrabold text-amber-200 tabular-nums leading-none">${data.mvp.wins}V</span>
+        </div>
+      </div>
+    `;
+  } else if (data.mvp?.kind === 'coop') {
+    mvpBlockHtml = `
+      <div class="recap-hero-winner relative z-10">
+        <div class="min-w-0">
+          <div class="recap-winner-eyebrow"><span>Sesión cooperativa</span></div>
+          <div class="font-display text-base font-extrabold text-white mt-0.5">${data.mvp.wins} de ${data.mvp.total} superadas</div>
+        </div>
+      </div>
+    `;
+  }
+
+  const maxWinsRef = Math.max(1, ...data.rankedPlayers.map((p) => p.wins));
+
+  const playersTopHtml = data.rankedPlayers.length > 0 ? `
+    <div class="space-y-2">
+      <div class="flex items-center justify-between px-0.5">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Top de la sesión</span>
+        <span class="text-[10.5px] font-semibold text-inkMuted dark:text-white/45">
+          ${data.scopeLabel ? `${esc(data.scopeLabel)} · ` : ''}Victorias · Balance Elo
+        </span>
+      </div>
+      <div class="space-y-2">
+        ${data.rankedPlayers.map((pl, idx) => {
+          const pCol = getPlayerColor(pl.name);
+          const barPct = pl.wins > 0 ? Math.max(12, Math.round((pl.wins / maxWinsRef) * 100)) : 0;
+          const dCls = pl.netDelta > 0 ? 'is-pos' : (pl.netDelta < 0 ? 'is-neg' : 'is-flat');
+          const dTxt = pl.ratedPlays > 0 ? (pl.netDelta > 0 ? `+${pl.netDelta}` : `${pl.netDelta}`) : '—';
+          const isFirst = idx === 0 && pl.wins > 0;
+          return `
+            <div class="recap-player-card-v16 ${isFirst ? 'is-winner' : ''}" style="--row-col:${pCol};">
+              <div class="flex items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                  <span class="sess-rank-num font-mono-num ${isFirst ? 'is-top' : ''}">${isFirst ? '★' : `#${idx + 1}`}</span>
+                  ${renderPlayerAvatarHtml(pl.name, 'w-8 h-8 text-[10px] shrink-0')}
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="font-display text-sm font-extrabold text-ink dark:text-white truncate">${esc(pl.name)}</span>
+                      <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/55 shrink-0">${pl.wins}V/${pl.plays}P · ${pl.winRate}%</span>
+                    </div>
+                    <div class="recap-mastery-bar-track mt-1.5">
+                      <div class="recap-mastery-bar-fill" style="width:${barPct}%; background:${pCol};"></div>
+                    </div>
+                  </div>
+                </div>
+                ${pl.ratedPlays > 0 ? `<span class="rating-delta-chip is-lg ${dCls} shrink-0">${esc(dTxt)}</span>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+      ${data.coopPlays > 0 ? `
+        <div class="px-3 py-2 rounded-xl bg-emeraldBrand/10 border border-emeraldBrand/22 text-[11px] font-bold text-emeraldBrand dark:text-emerald-300 flex items-center justify-between">
+          <span>Cooperativo en esta sesión</span>
+          <span class="font-mono-num">${data.coopWins}V / ${data.coopPlays}P</span>
+        </div>
+      ` : ''}
+    </div>
+  ` : '';
+
+  const highlightsHtml = data.highlights.length > 0 ? `
+    <div class="space-y-2">
+      <div class="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Destacados</div>
+      <div class="space-y-2">
+        ${data.highlights.map((hl) => {
+          const ico = hl.icon === 'game'
+            ? gameIconSvg(hl.gameIcon || 'dice', 'w-4 h-4')
+            : (hl.icon === 'up'
+                ? `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>`
+                : `<span class="star-glyph text-sm leading-none">★</span>`);
+          const toneStyle = {
+            emerald: 'background:rgba(16,185,129,0.14); color:#047857;',
+            gold:    'background:rgba(245,158,11,0.14); color:#B45309;',
+            violet:  'background:rgba(124,58,237,0.14); color:#6D28D9;',
+          }[hl.tone] || 'background:rgba(245,158,11,0.14); color:#B45309;';
+          return `
+            <div class="recap-ms-v16 is-${hl.tone}">
+              <span class="recap-ms-v16-ico" style="${toneStyle}">${ico}</span>
+              <div class="min-w-0 flex-1">
+                <div class="font-display text-xs font-extrabold text-ink dark:text-white leading-snug">${esc(hl.title)}</div>
+                <div class="text-[11px] font-medium text-inkMuted dark:text-white/60 leading-snug mt-0.5">${esc(hl.detail)}</div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  ` : '';
+
+  const matchesListHtml = `
+    <div class="space-y-2">
+      <div class="flex items-center justify-between px-0.5">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Partidas de la sesión (${data.totalPlays})</span>
+        <span class="text-[10px] font-semibold text-inkMuted dark:text-white/45">Toca para abrir</span>
+      </div>
+      <div class="space-y-1.5">
+        ${data.matches.map((m, idx) => {
+          const g = getGameById(m.gameId);
+          const isCoop = getMatchScoringType(m) === 'coop';
+          const hasSc = m.topScore !== null && m.topScore !== undefined && m.topScore !== '';
+          return `
+            <button type="button" data-sess-match="${esc(m.id)}"
+              class="btn-tap sess-match-row w-full text-left">
+              <span class="font-mono-num text-[10px] font-bold text-inkMuted/65 dark:text-white/40 w-4 shrink-0">${idx + 1}.</span>
+              <span class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                style="background:${g.color}18; color:${g.color}; box-shadow: inset 0 0 0 1px ${g.color}28;">
+                ${gameIconSvg(g.icon, 'w-4 h-4')}
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block font-display text-xs font-extrabold text-ink dark:text-white truncate">${esc(m.gameName)}</span>
+                <span class="block text-[10.5px] text-inkMuted dark:text-white/55 truncate">
+                  ${isCoop ? (m.meta?.coopWon ? '✓ Superado' : '✕ Derrota') : `★ ${esc(m.winnerLabel || '—')}`}
+                  ${m.duration ? ` · ${m.duration}m` : ''}
+                </span>
+              </span>
+              <span class="flex items-center gap-1.5 shrink-0">
+                ${hasSc ? `<span class="font-mono-num text-xs font-extrabold text-emeraldBrand dark:text-emerald-400 tabular-nums">${m.topScore}p</span>` : ''}
+                <svg class="w-3.5 h-3.5 text-inkMuted/50 dark:text-white/35" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m9 18 6-6-6-6"/></svg>
+              </span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+
+  const bodyHtml = `
+    <div class="space-y-4">
+      <div class="recap-hero-v16 recap-hero-enter cover-sheen" style="--g-c1:#10B981; --g-c2:#D97706;">
+        <div class="ghs-hero-rail" style="background: linear-gradient(90deg, #10B981, #FBBF24);"></div>
+        <div class="relative z-10">
+          <div class="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.14em] text-amber-300">
+            ${data.kind === 'velada' ? 'Resumen de Velada' : 'Resumen del Día'}${data.scopeLabel ? ` · ${esc(data.scopeLabel)}` : ''}
+          </div>
+          <div class="font-display text-lg font-extrabold text-white leading-tight mt-0.5 truncate">${esc(data.title)}</div>
+          <div class="text-[11px] font-medium text-white/65 mt-0.5">${esc(data.subtitle)}</div>
+        </div>
+
+        <div class="sess-kpi-grid relative z-10">
+          <div class="sess-kpi-box">
+            <div class="sess-kpi-lbl">Partidas</div>
+            <div class="sess-kpi-val">${data.totalPlays}</div>
+          </div>
+          <div class="sess-kpi-box">
+            <div class="sess-kpi-lbl">En mesa</div>
+            <div class="sess-kpi-val">${esc(data.durLabel)}</div>
+          </div>
+          <div class="sess-kpi-box">
+            <div class="sess-kpi-lbl">Juegos</div>
+            <div class="sess-kpi-val">${data.uniqueGamesCount}</div>
+          </div>
+        </div>
+
+        ${mvpBlockHtml}
+      </div>
+
+      ${playersTopHtml}
+      ${highlightsHtml}
+      ${matchesListHtml}
+    </div>
+  `;
+
+  openModal({
+    title: data.kind === 'velada' ? 'Resumen de Velada' : 'Resumen del Día',
+    subtitle: `${data.title} · ${data.totalPlays} partidas`,
+    bodyHtml,
+    actions: [
+      {
+        label: 'Compartir PNG',
+        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-ink dark:text-white',
+        keepOpen: true,
+        onClick: () => {
+          pushCurrentModalToStack(() => openSessionSummaryModal(opts));
+          ensureShareAndRun('openShareSessionPngModal', opts);
+        },
+      },
+      {
+        label: 'Cerrar',
+        className: 'btn-tap px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white',
+      },
+    ],
+  });
+
+  const bodyEl = document.getElementById('modal-body');
+  if (bodyEl) {
+    bodyEl.onclick = (e) => {
+      const mBtn = e.target.closest('[data-sess-match]');
+      if (!mBtn) return;
+      const mid = mBtn.dataset.sessMatch;
+      if (mid && typeof openMatchRecapModalById === 'function') {
+        pushCurrentModalToStack(() => openSessionSummaryModal(opts));
+        openMatchRecapModalById(mid);
+      }
+    };
+  }
+}

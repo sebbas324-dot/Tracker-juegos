@@ -7,7 +7,8 @@ function getEnrichedShelfGames() {
   const isHome = isShelfHomeMode();
   const activeProfile = getActiveShelfProfile();
 
-  const enriched = games.map((g, origIdx) => {
+  const ownedGames = typeof getOwnedGames === 'function' ? getOwnedGames() : games;
+  const enriched = ownedGames.map((g, origIdx) => {
     const gMatches = isHome
       ? matchHistory.filter((m) => m.gameId === g.id)
       : matchHistory.filter((m) =>
@@ -264,7 +265,9 @@ function getShelfSortOptions({ isHome, favTotal, sharedRatedCount }) {
 
 function openShelfSortPickerModal() {
   const { isHome, activeProfile, sharedRatedCount } = getEnrichedShelfGames();
-  const favTotal = games.filter((g) => (isHome ? isGameFavoriteByAny(g) : isGameFavoriteFor(g, activeProfile.key))).length;
+  const ownedShelfGames = typeof getOwnedGames === 'function' ? getOwnedGames() : games;
+  const extShelfGames = typeof getExternalGames === 'function' ? getExternalGames() : [];
+  const favTotal = ownedShelfGames.filter((g) => (isHome ? isGameFavoriteByAny(g) : isGameFavoriteFor(g, activeProfile.key))).length;
   const opts = getShelfSortOptions({ isHome, favTotal, sharedRatedCount });
   const current = uiState.shelfSort || 'default';
 
@@ -1230,7 +1233,9 @@ function renderShelfTab() {
     `;
 
   const deletedDefaultsCount = DEFAULT_GAMES.filter((d) => deletedGameIds.includes(d.id) && !games.some((g) => g.id === d.id)).length;
-  const favTotal = games.filter((g) => (isHome ? isGameFavoriteByAny(g) : isGameFavoriteFor(g, activeProfile.key))).length;
+  const ownedShelfGames = typeof getOwnedGames === 'function' ? getOwnedGames() : games;
+  const extShelfGames = typeof getExternalGames === 'function' ? getExternalGames() : [];
+  const favTotal = ownedShelfGames.filter((g) => (isHome ? isGameFavoriteByAny(g) : isGameFavoriteFor(g, activeProfile.key))).length;
   const sortOpts = getShelfSortOptions({ isHome, favTotal, sharedRatedCount });
   const activeSortObj = sortOpts.find((o) => o.val === uiState.shelfSort) || sortOpts[0];
   const isCustomSort = activeSortObj.val !== 'default';
@@ -1382,6 +1387,62 @@ function renderShelfTab() {
     <div id="shelf-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 stagger-list">
       ${cards}
     </div>
+
+    ${extShelfGames.length > 0 ? (() => {
+      const extOpen = Boolean(uiState.shelfShowExternal);
+      const extCardsHtml = extOpen ? extShelfGames.map((eg) => {
+        const gPlays = matchHistory.filter((m) => m.gameId === eg.id).length;
+        return `
+          <div class="shelf-ext-row">
+            <button type="button" data-action="open-game-sheet" data-id="${esc(eg.id)}"
+              class="btn-tap flex items-center gap-2.5 min-w-0 flex-1 text-left">
+              <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                style="background:${eg.color}18; color:${eg.color}; box-shadow: inset 0 0 0 1px ${eg.color}28;">
+                ${gameIconSvg(eg.icon, 'w-4 h-4')}
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="flex items-center gap-1.5 min-w-0">
+                  <span class="font-display text-xs sm:text-sm font-extrabold text-ink dark:text-white truncate">${esc(eg.name)}</span>
+                  <span class="ext-game-pill shrink-0">${esc(formatExternalOwnerLabel(eg))}</span>
+                </span>
+                <span class="block font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5">
+                  ${gPlays} ${gPlays === 1 ? 'partida' : 'partidas'} · ${eg.defaultDuration || 30}m
+                </span>
+              </span>
+            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${gPlays > 0 ? `
+                <button type="button" data-action="open-game-highscores" data-id="${esc(eg.id)}"
+                  class="btn-tap w-8 h-8 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.07] dark:border-white/10 flex items-center justify-center text-amber-600 dark:text-amber-300"
+                  title="Salón de Marcas" aria-label="Salón de Marcas">
+                  ${gameIconSvg('crown', 'w-3.5 h-3.5')}
+                </button>
+              ` : ''}
+              <button type="button" data-action="promote-external-game" data-id="${esc(eg.id)}"
+                class="btn-tap px-2.5 h-8 rounded-xl bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 border border-emeraldBrand/22 text-[10.5px] font-extrabold"
+                title="Pasar a mi ludoteca propia">
+                + Mío
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('') : '';
+
+      return `
+        <section class="shelf-ext-box mt-2">
+          <button type="button" data-action="toggle-shelf-external"
+            class="btn-tap shelf-ext-hdr" aria-expanded="${extOpen ? 'true' : 'false'}">
+            <span class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+              <span class="font-display text-xs font-extrabold text-ink dark:text-white truncate">Jugados de amigos</span>
+              <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/55">${extShelfGames.length}</span>
+            </span>
+            <svg class="w-3.5 h-3.5 text-inkMuted dark:text-white/50 transition-transform" style="transform:rotate(${extOpen ? '180deg' : '0deg'});" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          ${extOpen ? `<div class="p-2.5 pt-1 space-y-2 anim-in">${extCardsHtml}</div>` : ''}
+        </section>
+      `;
+    })() : ''}
 
     ${deletedDefaultsCount > 0 ? `
       <div class="pt-2 text-center">
@@ -1548,6 +1609,15 @@ function openGameSheetModal(gameId) {
         <!-- Portada compacta -->
         <div class="cover-sheen p-4 rounded-2xl text-white relative" style="background: linear-gradient(135deg, ${g.color}, ${g.color2 || g.color});">
           <div class="cover-watermark">${gameIconSvg(g.icon, 'w-20 h-20')}</div>
+          ${isExternalGame(g) ? `
+            <div class="relative z-10 mb-2.5 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-black/28 border border-amber-300/35">
+              <span class="text-[10.5px] font-bold text-amber-200 truncate">Juego externo · ${esc(formatExternalOwnerLabel(g))}</span>
+              <button type="button" data-gs="promote-external"
+                class="btn-tap px-2.5 py-1 rounded-lg bg-white text-pine text-[10px] font-extrabold shrink-0">
+                Pasar a mi ludoteca
+              </button>
+            </div>
+          ` : ''}
           <div class="flex items-center justify-between gap-2 relative z-10">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-10 h-10 rounded-xl bg-white/18 border border-white/25 flex items-center justify-center shrink-0">
@@ -1751,6 +1821,12 @@ function openGameSheetModal(gameId) {
           draft.duration = lg.defaultDuration || 30;
           saveDraftLocal();
           switchTab('log', { resetScroll: true });
+        }
+      } else if (act === 'promote-external') {
+        if (promoteExternalGameToOwned(gameId)) {
+          showToast(`"${g.name}" pasó a tu ludoteca propia`, 'success');
+          renderActiveTab();
+          renderSheet();
         }
       } else if (act === 'edit-game') {
         const lg = games.find((x) => x.id === gameId);

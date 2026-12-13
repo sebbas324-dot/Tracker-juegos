@@ -129,7 +129,9 @@ function getPickerCandidates() {
     }
   });
 
-  const baseWithoutTags = games.filter((g) => {
+  const includeExt = Boolean(tableToolsState.pickIncludeExternal || (typeof isFriendGamesIncludedNow === 'function' && isFriendGamesIncludedNow()));
+  const poolGames = includeExt ? games : (typeof getOwnedGames === 'function' ? getOwnedGames() : games);
+  const baseWithoutTags = poolGames.filter((g) => {
     if (tableToolsState.pickPlayers > 0) {
       const minP = Number(g.minPlayers) || 1;
       const maxP = Number(g.maxPlayers) || 8;
@@ -1534,6 +1536,12 @@ function renderPickerSubViewHtml() {
             class="btn-tap tt-chip ${tableToolsState.pickDustyFirst ? 'is-active' : ''}">
             Sin jugar hace tiempo
           </button>
+          ${typeof getExternalGames === 'function' && getExternalGames().length > 0 ? `
+            <button type="button" data-tt-toggle="pickIncludeExternal"
+              class="btn-tap tt-chip ${(tableToolsState.pickIncludeExternal || (typeof isFriendGamesIncludedNow === 'function' && isFriendGamesIncludedNow())) ? 'is-active' : ''}">
+              + De amigos (${getExternalGames().length})
+            </button>
+          ` : ''}
         </div>
       </div>
 

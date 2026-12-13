@@ -772,16 +772,22 @@ function bindGlobalEvents() {
       }
       case 'toggle-ledger-match': {
         const mid = el.dataset.id;
-        uiState.expandedHistoryLedgerId = uiState.expandedHistoryLedgerId === mid ? null : mid;
-        try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
-        updateHistoryDynamicRegion();
+        if (typeof toggleLedgerMatchInPlace === 'function') {
+          toggleLedgerMatchInPlace(mid);
+        } else {
+          uiState.expandedHistoryLedgerId = uiState.expandedHistoryLedgerId === mid ? null : mid;
+          updateHistoryDynamicRegion();
+        }
         break;
       }
       case 'toggle-history-match': {
         const mid = el.dataset.id;
-        uiState.expandedMatchId = uiState.expandedMatchId === mid ? null : mid;
-        try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
-        updateHistoryDynamicRegion();
+        if (typeof toggleHistoryMatchInPlace === 'function') {
+          toggleHistoryMatchInPlace(mid);
+        } else {
+          uiState.expandedMatchId = uiState.expandedMatchId === mid ? null : mid;
+          updateHistoryDynamicRegion();
+        }
         break;
       }
       case 'open-game-filter-picker': {
@@ -802,18 +808,37 @@ function bindGlobalEvents() {
       case 'toggle-session-collapse': {
         const dtIso = el.dataset.date || '';
         if (dtIso) {
-          if (!uiState.collapsedSessionDates) uiState.collapsedSessionDates = {};
-          uiState.collapsedSessionDates[dtIso] = !uiState.collapsedSessionDates[dtIso];
-          updateHistoryDynamicRegion();
+          if (typeof toggleDaySessionCollapseInPlace === 'function') {
+            toggleDaySessionCollapseInPlace(dtIso);
+          } else {
+            if (!uiState.collapsedSessionDates) uiState.collapsedSessionDates = {};
+            uiState.collapsedSessionDates[dtIso] = !uiState.collapsedSessionDates[dtIso];
+            updateHistoryDynamicRegion();
+          }
         }
         break;
       }
       case 'toggle-velada-collapse': {
         const vId = el.dataset.veladaId || '';
         if (vId) {
-          if (!uiState.collapsedVeladaIds) uiState.collapsedVeladaIds = {};
-          uiState.collapsedVeladaIds[vId] = !uiState.collapsedVeladaIds[vId];
-          updateHistoryDynamicRegion();
+          if (typeof toggleVeladaCollapseInPlace === 'function') {
+            toggleVeladaCollapseInPlace(vId);
+          } else {
+            if (!uiState.collapsedVeladaIds) uiState.collapsedVeladaIds = {};
+            uiState.collapsedVeladaIds[vId] = !uiState.collapsedVeladaIds[vId];
+            updateHistoryDynamicRegion();
+          }
+        }
+        break;
+      }
+      case 'open-session-summary': {
+        if (typeof openSessionSummaryModal === 'function') {
+          openSessionSummaryModal({
+            kind: el.dataset.kind === 'velada' ? 'velada' : 'day',
+            veladaId: el.dataset.veladaId || '',
+            dateIso: el.dataset.date || '',
+            name: el.dataset.name || '',
+          });
         }
         break;
       }
@@ -1235,6 +1260,20 @@ function bindGlobalEvents() {
       }
       case 'open-match-recap': {
         if (typeof openMatchRecapModalById === 'function') openMatchRecapModalById(el.dataset.id);
+        break;
+      }
+      case 'toggle-shelf-external': {
+        uiState.shelfShowExternal = !uiState.shelfShowExternal;
+        renderShelfTab();
+        break;
+      }
+      case 'promote-external-game': {
+        const gid = el.dataset.id;
+        const gObj = games.find((x) => x.id === gid);
+        if (gObj && typeof promoteExternalGameToOwned === 'function' && promoteExternalGameToOwned(gid)) {
+          showToast(`"${gObj.name}" pasó a tu ludoteca propia`, 'success');
+          renderShelfTab();
+        }
         break;
       }
       case 'open-recap-png': {

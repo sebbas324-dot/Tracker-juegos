@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v1.6.1';
+const APP_VERSION = 'v1.7';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -1005,6 +1005,7 @@ let uiState = {
   historyGroupMode: 'sessions', // 'sessions' (Días + Veladas) | 'flat' (Lista)
   collapsedSessionDates: {},
   collapsedVeladaIds: {},
+  shelfShowExternal: false,
   statsFilterGame: 'all',
   statsSubTab: 'overview', // 'overview' | 'ranking' | 'badges'
   rankingSeasonId: 'all', // 'all' (Histórico) | 'YYYY-Q1'..'YYYY-Q4'
@@ -1076,6 +1077,7 @@ let tableToolsState = {
   pickTags: [], // array de IDs de GAME_TAG_CATALOG
   pickOnlyFavs: false,
   pickDustyFirst: false,
+  pickIncludeExternal: false,
   pickedGameId: null,
   isRollingGame: false,
   // Sorteo "¿Quién empieza?"
@@ -1438,6 +1440,41 @@ function getGameById(id) {
     defaultDuration: 30,
   };
 }
+function isExternalGame(g) {
+  return Boolean(g && g.external);
+}
+
+function getOwnedGames() {
+  return (games || []).filter((g) => !isExternalGame(g));
+}
+
+function getExternalGames() {
+  return (games || []).filter((g) => isExternalGame(g));
+}
+
+function isFriendGamesIncludedNow() {
+  return Boolean(activeVelada && activeVelada.includeExternal);
+}
+
+function formatExternalOwnerLabel(g) {
+  if (!g || !g.external) return '';
+  const owner = String(g.ownerName || '').trim();
+  return owner ? `De ${owner}` : 'De amigo';
+}
+
+function promoteExternalGameToOwned(gameId) {
+  const g = (games || []).find((x) => x.id === gameId);
+  if (!g || !g.external) return false;
+  delete g.external;
+  delete g.ownerName;
+  g.metaUpdatedAt = Date.now();
+  saveGamesLocal(true);
+  if (syncState.connected && syncState.apiUrl) {
+    syncFromSheets({ silent: true });
+  }
+  return true;
+}
+
 
 const COMPACT_GAME_NAMES = {
   lotr_duel: 'LOTR: Duel',

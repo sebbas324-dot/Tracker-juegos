@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v1.6
-const CACHE_NAME = 'ludoteca-static-v1-6-1';
+  return `// Ludoteca — Service Worker Offline v1.7
+const CACHE_NAME = 'ludoteca-static-v1-7';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1137,7 +1137,7 @@ async function syncFromSheets({ silent = false } = {}) {
   const computeStateFingerprint = () => {
     try {
       const mSig = matchHistory.map((m) => `${m.id}|${m.date}|${m.duration}|${m.topScore}|${m.winnerLabel}|${(m.players || []).length}|${m.pendingSync ? 1 : 0}`).join(';');
-      const gSig = games.map((g) => `${g.id}|${g.name}|${JSON.stringify(g.ratingsByPlayer || {})}|${JSON.stringify(g.favoritesByPlayer || {})}|${g.rulesUpdatedAt || 0}|${g.metaUpdatedAt || 0}`).join(';');
+      const gSig = games.map((g) => `${g.id}|${g.name}|${g.external ? 1 : 0}|${g.ownerName || ''}|${JSON.stringify(g.ratingsByPlayer || {})}|${JSON.stringify(g.favoritesByPlayer || {})}|${g.rulesUpdatedAt || 0}|${g.metaUpdatedAt || 0}`).join(';');
       const pSig = JSON.stringify(playerProfiles || {});
       return `${mSig}##${gSig}##${pSig}`;
     } catch (e) {
@@ -1228,6 +1228,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v1.7',
+    date: 'Dic 2026',
+    headline: 'Historial sin pantallazos (60fps), Resumen de Día/Velada con PNG y Juegos de Amigos sin ensuciar tu estantería',
+    items: [
+      { tag: 'Mejora', cls: 'is-fix', title: 'Historial fluido a 60 fps sin recargas ni pantallazos', desc: 'Desplegar partidas, días o veladas anima directamente en el DOM sin reconstruir la lista ni perder el scroll en iOS, e incluye el botón Resumen en cada partida.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Resumen de Sesión (Día y Velada) + Póster PNG', desc: 'En días y veladas con 2+ partidas aparece el botón Resumen en su cabecera: MVP de la noche, top con balance neto de Elo, destacados, lista clicable de partidas y póster PNG.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Juegos de amigos integrados sin ensuciar Registrar ni Ludoteca', desc: 'Añádelos al instante desde Todos ▾ o actívalos temporalmente al iniciar una Velada. Cuentan en Elo, Maestría e Historial sin contaminar tu colección, y puedes pasarlos a tu ludoteca en 1 toque.' },
+    ],
+  },
   {
     version: 'v1.6.1',
     date: 'Dic 2026',
