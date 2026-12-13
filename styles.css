@@ -14727,3 +14727,95 @@ html.dark .sess-copa-chip.is-top {
   border-color: rgba(251, 191, 36, 0.36);
   color: #FDE68A;
 }
+/* =========================================================================
+   LUDOTECA v1.8 — MESAS SEPARADAS POR DÍA Y DESGLOSE TÁCTIL COPA DE LA NOCHE
+   ========================================================================= */
+.sess-mvp-reason {
+  padding-top: 0.45rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(253, 230, 138, 0.86);
+}
+.sess-table-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.34rem 0.68rem;
+  border-radius: 10px;
+  font-family: var(--font-display) !important;
+  font-size: 11px;
+  font-weight: 800;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(15, 23, 28, 0.09);
+  color: #5B6470;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+html.dark .sess-table-chip {
+  background-color: #131A19;
+  border-color: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.72);
+}
+.sess-table-chip.is-active {
+  background-color: #142620;
+  border-color: transparent;
+  color: #FFFFFF;
+}
+html.dark .sess-table-chip.is-active {
+  background-color: #227554;
+  color: #FFFFFF;
+}
+
+.sess-help-dot {
+  width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono) !important;
+  font-size: 10px;
+  font-weight: 800;
+  background-color: rgba(15, 23, 28, 0.07);
+  color: #5B6470;
+}
+html.dark .sess-help-dot {
+  background-color: rgba(255, 255, 255, 0.11);
+  color: rgba(255, 255, 255, 0.72);
+}
+.sess-help-dot.is-active {
+  background-color: #227554;
+  color: #FFFFFF;
+}
+.sess-copa-help {
+  padding: 0.58rem 0.72rem;
+  border-radius: 12px;
+  background-color: rgba(34, 117, 84, 0.07);
+  border: 1px solid rgba(34, 117, 84, 0.18);
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: #1F2428;
+}
+html.dark .sess-copa-help {
+  background-color: rgba(52, 211, 153, 0.10);
+  border-color: rgba(52, 211, 153, 0.22);
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.sess-p-breakdown {
+  margin-top: 0.55rem;
+  padding-top: 0.48rem;
+  border-top: 1px solid rgba(15, 23, 28, 0.065);
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+}
+html.dark .sess-p-breakdown {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+.sess-pb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
