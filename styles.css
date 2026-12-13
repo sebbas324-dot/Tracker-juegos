@@ -112,20 +112,6 @@ img, svg, video, canvas {
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      background-color: #F5F1E8;
-      background-image:
-        radial-gradient(ellipse 70% 42% at 6% 0%, rgba(34, 117, 84, 0.11) 0%, transparent 65%),
-        radial-gradient(ellipse 58% 36% at 96% 4%, rgba(212, 138, 23, 0.10) 0%, transparent 62%),
-        radial-gradient(ellipse 70% 45% at 50% 100%, rgba(18, 36, 30, 0.05) 0%, transparent 70%);
-    }
-    /* Fondo limpio optimizado para 120Hz en iOS/Android (sin filtro feTurbulence) */
-
-    html.dark #app-bg {
-      background-color: #080E0C;
-      background-image:
-        radial-gradient(ellipse 70% 44% at 8% 0%, rgba(34, 117, 84, 0.22) 0%, transparent 65%),
-        radial-gradient(ellipse 58% 36% at 94% 6%, rgba(212, 138, 23, 0.13) 0%, transparent 62%),
-        radial-gradient(ellipse 65% 45% at 50% 100%, rgba(124, 58, 237, 0.09) 0%, transparent 70%);
     }
 
 
@@ -356,24 +342,21 @@ img, svg, video, canvas {
         0 5px 14px -5px rgba(16, 185, 129, 0.42);
     }
     #nav-history-badge {
-      top: -4px !important;
-      right: -2px !important;
-      min-width: 17px !important;
-      height: 16px !important;
-      padding: 0 4.5px !important;
-      font-size: 9px !important;
-      font-weight: 800 !important;
-      line-height: 14px !important;
-      border-radius: 999px !important;
-      background: linear-gradient(135deg, #227554, #14533A) !important;
-      color: #FFFFFF !important;
-      border: 1.5px solid rgba(253, 251, 247, 0.96) !important;
-      box-shadow: 0 2px 6px rgba(16, 38, 31, 0.28);
+      top: 1px;
+      right: 8px;
+      width: 7px;
+      height: 7px;
+      min-width: 7px;
+      padding: 0;
+      border-radius: 999px;
+      background-color: #F59E0B;
+      border: 1.5px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(217, 119, 6, 0.45);
+      pointer-events: none;
     }
     html.dark #nav-history-badge {
-      border-color: rgba(11, 20, 17, 0.96) !important;
-      background: linear-gradient(135deg, #34D399, #10B981) !important;
-      color: #06130E !important;
+      border-color: #0B0F0E;
+      background-color: #FBBF24;
     }
     @media (min-width: 640px) {
       .nav-btn {
@@ -5125,12 +5108,7 @@ html.dark .stats-subtab-count.is-active {
   color: #FDE68A;
 }
 
-/* Difuminado de borde en tira de jugadores + VS refinado */
-.stats-player-scroll {
-  padding: 0.25rem 1.25rem 0.25rem 0.15rem;
-  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 22px), transparent 100%);
-  mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 22px), transparent 100%);
-}
+/* Difuminado condicional gestionado en v1.9+ (.stats-player-scroll.has-overflow) */
 .stats-player-vs-dock {
   padding-left: 0.1rem;
   border-left-width: 0;
@@ -14998,4 +14976,59 @@ html.dark .wiz-stepper-v9.sk-stepper-bids {
 html.dark .wiz-stepper-v9.sk-stepper-tricks {
   border-color: rgba(52, 211, 153, 0.30);
   background-color: rgba(16, 185, 129, 0.10);
+}
+/* =========================================================================
+   LUDOTECA v2.0 — FONDO DOODLE VECTORIAL, BARRA INFERIOR LIMPIA Y TRANSICIONES DE MODALES
+   ========================================================================= */
+
+/* 1. Lienzo Editorial con Patrón Doodle SVG de tus propios iconos de Ludoteca (320×320, 120Hz GPU) */
+#app-bg {
+  background-color: #F1F3F5;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22320%22%20height=%22320%22%20viewBox=%220%200%20320%20320%22%3E%3Cg%20fill=%22none%22%20stroke=%22%23122620%22%20stroke-width=%221.42%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20opacity=%220.048%22%3E%3Cg%20transform=%22translate%2824%2024%29%20rotate%28-12%2012%2012%29%20scale%281.06%29%22%3E%3Ccircle%20cx=%2212%22%20cy=%225.5%22%20r=%222.3%22/%3E%3Cpath%20d=%22M6.4%2010.6%2012%209.1l5.6%201.5-1.9%204.4%202.3%205.2h-4l-2-3.2-2%203.2H6l2.3-5.2-1.9-4.4Z%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28110%2040%29%20rotate%2814%2012%2012%29%20scale%281.06%29%22%3E%3Crect%20x=%224.2%22%20y=%224.2%22%20width=%2215.6%22%20height=%2215.6%22%20rx=%223.4%22/%3E%3Ccircle%20cx=%229%22%20cy=%229%22%20r=%221.05%22%20fill=%22%23122620%22%20stroke=%22none%22/%3E%3Ccircle%20cx=%2215%22%20cy=%229%22%20r=%221.05%22%20fill=%22%23122620%22%20stroke=%22none%22/%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%221.05%22%20fill=%22%23122620%22%20stroke=%22none%22/%3E%3Ccircle%20cx=%229%22%20cy=%2215%22%20r=%221.05%22%20fill=%22%23122620%22%20stroke=%22none%22/%3E%3Ccircle%20cx=%2215%22%20cy=%2215%22%20r=%221.05%22%20fill=%22%23122620%22%20stroke=%22none%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28194%2020%29%20rotate%28-8%2012%2012%29%20scale%281.06%29%22%3E%3Cpath%20d=%22M4.5%2018.5c1.5-5.6%205.2-10.2%2012.2-12.5-.8%203.1-1.3%205%202.3%205.9-2.8%201.8-4.7%203.8-4.8%207.6-3.2-.6-6.2-.5-9.7-1Z%22/%3E%3Cpath%20d=%22M9.5%2013.5%205.2%209.2c2.8-.2%205%20.7%206.8%202.2M14.2%207.5%2013%204.2%22/%3E%3Ccircle%20cx=%2214.6%22%20cy=%229.6%22%20r=%220.95%22%20fill=%22%23122620%22%20stroke=%22none%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28272%2042%29%20rotate%2816%2012%2012%29%20scale%281.06%29%22%3E%3Cpolygon%20points=%226.2,4.5%2017.8,4.5%2021.3,9.8%2012,20.6%202.7,9.8%22/%3E%3Cpath%20d=%22M2.7%209.8h18.6M12%2020.6%208.5%209.8%2012%204.5l3.5%205.3L12%2020.6Z%22/%3E%3C/g%3E%3Cg%20transform=%22translate%2860%20118%29%20rotate%2810%2012%2012%29%20scale%281.06%29%22%3E%3Cpath%20d=%22M5.4%2011.4a6.6%206.6%200%201%201%2013.2%200c0%202.4-1.2%204.3-3%205.3v2.6H8.4v-2.6c-1.8-1-3-2.9-3-5.3Z%22/%3E%3Ccircle%20cx=%229.4%22%20cy=%2211.4%22%20r=%221.2%22%20fill=%22%23122620%22%20stroke=%22none%22/%3E%3Crect%20x=%2213.2%22%20y=%2210.2%22%20width=%222.6%22%20height=%222.4%22%20rx=%220.7%22%20fill=%22%23122620%22%20stroke=%22none%22/%3E%3Cpath%20d=%22M13.2%2010.4%2017.4%207.7M10.6%2019.3v-2M13.4%2019.3v-2%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28146%20134%29%20rotate%28-14%2012%2012%29%20scale%281.06%29%22%3E%3Cpath%20d=%22M20.2%204.6c.7.7.4%202-.5%202.8l-3.6%203.6%202.1%207-1.7%201.7-3.5-5.5-3.3%203.3.5%202.4-1.3%201.3-2-3.1-3.1-2%201.3-1.3%202.4.5%203.3-3.3-5.5-3.5%201.7-1.7%207%202.1%203.6-3.6c.8-.9%202.1-1.2%202.8-.5Z%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28232%20114%29%20rotate%2811%2012%2012%29%20scale%281.06%29%22%3E%3Cpath%20d=%22M3.4%2017.2%205.4%208l4.6%203.6%202-5.6%202%205.6%204.6-3.6%202%209.2H3.4ZM4.4%2020h15.2%22/%3E%3Ccircle%20cx=%2212%22%20cy=%2214.2%22%20r=%220.95%22%20fill=%22%23122620%22%20stroke=%22none%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28278%20152%29%20rotate%28-6%2012%2012%29%20scale%281.06%29%22%3E%3Cpolygon%20points=%2212,2.4%2020.4,7.2%2020.4,16.8%2012,21.6%203.6,16.8%203.6,7.2%22/%3E%3Cpath%20d=%22M5.8%2015.6%209.3%2010.6l2.5%203.3%202.3-2.9%204.1%204.6%22/%3E%3Ccircle%20cx=%2215.2%22%20cy=%228.3%22%20r=%221.15%22%20fill=%22%23122620%22%20stroke=%22none%22/%3E%3C/g%3E%3Cg%20transform=%22translate%2822%20214%29%20rotate%28-15%2012%2012%29%20scale%281.06%29%22%3E%3Crect%20x=%224.2%22%20y=%224.8%22%20width=%2211%22%20height=%2214.8%22%20rx=%222.1%22/%3E%3Cpath%20d=%22M15.2%206.8h2.5a2%202%200%200%201%202%202v9.6a2%202%200%200%201-2%202H9.2a2%202%200%200%201-2-2v-.8%22/%3E%3Cpath%20d=%22M7.8%209.8h3.8l-2%205.4%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28106%20234%29%20rotate%2813%2012%2012%29%20scale%281.06%29%22%3E%3Cpath%20d=%22M14.5%204.4c3.1-.4%205.1%201.6%204.7%204.7-.5%203.5-3.1%206.6-6.6%208.2l-4.3-4.3c1.6-3.5%204.7-6.1%206.2-8.6Z%22/%3E%3Ccircle%20cx=%2214.1%22%20cy=%229.8%22%20r=%221.25%22%20fill=%22%23122620%22%20stroke=%22none%22/%3E%3Cpath%20d=%22M7.9%2013.4%205%2014.4l2.4%202.4%201-2.9M5.4%2019l2.2-2.2%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28190%20212%29%20rotate%28-10%2012%2012%29%20scale%281.06%29%22%3E%3Crect%20x=%225.4%22%20y=%224%22%20width=%2213.2%22%20height=%2212.2%22%20rx=%223%22/%3E%3Cpath%20d=%22M5.4%2010.4h13.2M8.3%2019.8l2-3.6M15.7%2019.8l-2-3.6M7%2018.8h10M9.6%207h4.8%22/%3E%3Ccircle%20cx=%229.2%22%20cy=%2213.4%22%20r=%221.05%22%20fill=%22%23122620%22%20stroke=%22none%22/%3E%3Ccircle%20cx=%2214.8%22%20cy=%2213.4%22%20r=%221.05%22%20fill=%22%23122620%22%20stroke=%22none%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28268%20236%29%20rotate%289%2012%2012%29%20scale%281.06%29%22%3E%3Cpath%20d=%22M12%204v10M12%204.6l6.2%207.2H12M12%206.4%206.8%2011.8H12M4.4%2015.2h15.2l-2.1%204H6.5l-2.1-4Z%22/%3E%3C/g%3E%3Ccircle%20cx=%2276%22%20cy=%2276%22%20r=%221.5%22%20fill=%22%23122620%22%20stroke=%22none%22/%3E%3Ccircle%20cx=%22164%22%20cy=%2282%22%20r=%222.6%22/%3E%3Cpath%20d=%22M248%2074v6M245%2077h6%22/%3E%3Cpolygon%20points=%2230,168%2033.5,171.5%2030,175%2026.5,171.5%22/%3E%3Ccircle%20cx=%22118%22%20cy=%22186%22%20r=%221.5%22%20fill=%22%23122620%22%20stroke=%22none%22/%3E%3Ccircle%20cx=%22206%22%20cy=%22174%22%20r=%222.4%22/%3E%3Cpath%20d=%22M294%20202v5.5M291.2%20204.8h5.5%22/%3E%3Cpolygon%20points=%2268,284%2071.5,287.5%2068,291%2064.5,287.5%22/%3E%3Ccircle%20cx=%22158%22%20cy=%22288%22%20r=%221.6%22%20fill=%22%23122620%22%20stroke=%22none%22/%3E%3Ccircle%20cx=%22242%22%20cy=%22286%22%20r=%222.5%22/%3E%3Cpath%20d=%22M18%20114v5M15.5%20116.5h5%22/%3E%3Ccircle%20cx=%22298%22%20cy=%2296%22%20r=%221.4%22%20fill=%22%23122620%22%20stroke=%22none%22/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 320px 320px;
+}
+html.dark #app-bg {
+  background-color: #090C0C;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22320%22%20height=%22320%22%20viewBox=%220%200%20320%20320%22%3E%3Cg%20fill=%22none%22%20stroke=%22%23D8EDE5%22%20stroke-width=%221.42%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%20opacity=%220.042%22%3E%3Cg%20transform=%22translate%2824%2024%29%20rotate%28-12%2012%2012%29%20scale%281.06%29%22%3E%3Ccircle%20cx=%2212%22%20cy=%225.5%22%20r=%222.3%22/%3E%3Cpath%20d=%22M6.4%2010.6%2012%209.1l5.6%201.5-1.9%204.4%202.3%205.2h-4l-2-3.2-2%203.2H6l2.3-5.2-1.9-4.4Z%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28110%2040%29%20rotate%2814%2012%2012%29%20scale%281.06%29%22%3E%3Crect%20x=%224.2%22%20y=%224.2%22%20width=%2215.6%22%20height=%2215.6%22%20rx=%223.4%22/%3E%3Ccircle%20cx=%229%22%20cy=%229%22%20r=%221.05%22%20fill=%22%23D8EDE5%22%20stroke=%22none%22/%3E%3Ccircle%20cx=%2215%22%20cy=%229%22%20r=%221.05%22%20fill=%22%23D8EDE5%22%20stroke=%22none%22/%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%221.05%22%20fill=%22%23D8EDE5%22%20stroke=%22none%22/%3E%3Ccircle%20cx=%229%22%20cy=%2215%22%20r=%221.05%22%20fill=%22%23D8EDE5%22%20stroke=%22none%22/%3E%3Ccircle%20cx=%2215%22%20cy=%2215%22%20r=%221.05%22%20fill=%22%23D8EDE5%22%20stroke=%22none%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28194%2020%29%20rotate%28-8%2012%2012%29%20scale%281.06%29%22%3E%3Cpath%20d=%22M4.5%2018.5c1.5-5.6%205.2-10.2%2012.2-12.5-.8%203.1-1.3%205%202.3%205.9-2.8%201.8-4.7%203.8-4.8%207.6-3.2-.6-6.2-.5-9.7-1Z%22/%3E%3Cpath%20d=%22M9.5%2013.5%205.2%209.2c2.8-.2%205%20.7%206.8%202.2M14.2%207.5%2013%204.2%22/%3E%3Ccircle%20cx=%2214.6%22%20cy=%229.6%22%20r=%220.95%22%20fill=%22%23D8EDE5%22%20stroke=%22none%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28272%2042%29%20rotate%2816%2012%2012%29%20scale%281.06%29%22%3E%3Cpolygon%20points=%226.2,4.5%2017.8,4.5%2021.3,9.8%2012,20.6%202.7,9.8%22/%3E%3Cpath%20d=%22M2.7%209.8h18.6M12%2020.6%208.5%209.8%2012%204.5l3.5%205.3L12%2020.6Z%22/%3E%3C/g%3E%3Cg%20transform=%22translate%2860%20118%29%20rotate%2810%2012%2012%29%20scale%281.06%29%22%3E%3Cpath%20d=%22M5.4%2011.4a6.6%206.6%200%201%201%2013.2%200c0%202.4-1.2%204.3-3%205.3v2.6H8.4v-2.6c-1.8-1-3-2.9-3-5.3Z%22/%3E%3Ccircle%20cx=%229.4%22%20cy=%2211.4%22%20r=%221.2%22%20fill=%22%23D8EDE5%22%20stroke=%22none%22/%3E%3Crect%20x=%2213.2%22%20y=%2210.2%22%20width=%222.6%22%20height=%222.4%22%20rx=%220.7%22%20fill=%22%23D8EDE5%22%20stroke=%22none%22/%3E%3Cpath%20d=%22M13.2%2010.4%2017.4%207.7M10.6%2019.3v-2M13.4%2019.3v-2%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28146%20134%29%20rotate%28-14%2012%2012%29%20scale%281.06%29%22%3E%3Cpath%20d=%22M20.2%204.6c.7.7.4%202-.5%202.8l-3.6%203.6%202.1%207-1.7%201.7-3.5-5.5-3.3%203.3.5%202.4-1.3%201.3-2-3.1-3.1-2%201.3-1.3%202.4.5%203.3-3.3-5.5-3.5%201.7-1.7%207%202.1%203.6-3.6c.8-.9%202.1-1.2%202.8-.5Z%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28232%20114%29%20rotate%2811%2012%2012%29%20scale%281.06%29%22%3E%3Cpath%20d=%22M3.4%2017.2%205.4%208l4.6%203.6%202-5.6%202%205.6%204.6-3.6%202%209.2H3.4ZM4.4%2020h15.2%22/%3E%3Ccircle%20cx=%2212%22%20cy=%2214.2%22%20r=%220.95%22%20fill=%22%23D8EDE5%22%20stroke=%22none%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28278%20152%29%20rotate%28-6%2012%2012%29%20scale%281.06%29%22%3E%3Cpolygon%20points=%2212,2.4%2020.4,7.2%2020.4,16.8%2012,21.6%203.6,16.8%203.6,7.2%22/%3E%3Cpath%20d=%22M5.8%2015.6%209.3%2010.6l2.5%203.3%202.3-2.9%204.1%204.6%22/%3E%3Ccircle%20cx=%2215.2%22%20cy=%228.3%22%20r=%221.15%22%20fill=%22%23D8EDE5%22%20stroke=%22none%22/%3E%3C/g%3E%3Cg%20transform=%22translate%2822%20214%29%20rotate%28-15%2012%2012%29%20scale%281.06%29%22%3E%3Crect%20x=%224.2%22%20y=%224.8%22%20width=%2211%22%20height=%2214.8%22%20rx=%222.1%22/%3E%3Cpath%20d=%22M15.2%206.8h2.5a2%202%200%200%201%202%202v9.6a2%202%200%200%201-2%202H9.2a2%202%200%200%201-2-2v-.8%22/%3E%3Cpath%20d=%22M7.8%209.8h3.8l-2%205.4%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28106%20234%29%20rotate%2813%2012%2012%29%20scale%281.06%29%22%3E%3Cpath%20d=%22M14.5%204.4c3.1-.4%205.1%201.6%204.7%204.7-.5%203.5-3.1%206.6-6.6%208.2l-4.3-4.3c1.6-3.5%204.7-6.1%206.2-8.6Z%22/%3E%3Ccircle%20cx=%2214.1%22%20cy=%229.8%22%20r=%221.25%22%20fill=%22%23D8EDE5%22%20stroke=%22none%22/%3E%3Cpath%20d=%22M7.9%2013.4%205%2014.4l2.4%202.4%201-2.9M5.4%2019l2.2-2.2%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28190%20212%29%20rotate%28-10%2012%2012%29%20scale%281.06%29%22%3E%3Crect%20x=%225.4%22%20y=%224%22%20width=%2213.2%22%20height=%2212.2%22%20rx=%223%22/%3E%3Cpath%20d=%22M5.4%2010.4h13.2M8.3%2019.8l2-3.6M15.7%2019.8l-2-3.6M7%2018.8h10M9.6%207h4.8%22/%3E%3Ccircle%20cx=%229.2%22%20cy=%2213.4%22%20r=%221.05%22%20fill=%22%23D8EDE5%22%20stroke=%22none%22/%3E%3Ccircle%20cx=%2214.8%22%20cy=%2213.4%22%20r=%221.05%22%20fill=%22%23D8EDE5%22%20stroke=%22none%22/%3E%3C/g%3E%3Cg%20transform=%22translate%28268%20236%29%20rotate%289%2012%2012%29%20scale%281.06%29%22%3E%3Cpath%20d=%22M12%204v10M12%204.6l6.2%207.2H12M12%206.4%206.8%2011.8H12M4.4%2015.2h15.2l-2.1%204H6.5l-2.1-4Z%22/%3E%3C/g%3E%3Ccircle%20cx=%2276%22%20cy=%2276%22%20r=%221.5%22%20fill=%22%23D8EDE5%22%20stroke=%22none%22/%3E%3Ccircle%20cx=%22164%22%20cy=%2282%22%20r=%222.6%22/%3E%3Cpath%20d=%22M248%2074v6M245%2077h6%22/%3E%3Cpolygon%20points=%2230,168%2033.5,171.5%2030,175%2026.5,171.5%22/%3E%3Ccircle%20cx=%22118%22%20cy=%22186%22%20r=%221.5%22%20fill=%22%23D8EDE5%22%20stroke=%22none%22/%3E%3Ccircle%20cx=%22206%22%20cy=%22174%22%20r=%222.4%22/%3E%3Cpath%20d=%22M294%20202v5.5M291.2%20204.8h5.5%22/%3E%3Cpolygon%20points=%2268,284%2071.5,287.5%2068,291%2064.5,287.5%22/%3E%3Ccircle%20cx=%22158%22%20cy=%22288%22%20r=%221.6%22%20fill=%22%23D8EDE5%22%20stroke=%22none%22/%3E%3Ccircle%20cx=%22242%22%20cy=%22286%22%20r=%222.5%22/%3E%3Cpath%20d=%22M18%20114v5M15.5%20116.5h5%22/%3E%3Ccircle%20cx=%22298%22%20cy=%2296%22%20r=%221.4%22%20fill=%22%23D8EDE5%22%20stroke=%22none%22/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 320px 320px;
+}
+
+/* Asegura que las tarjetas de sesión en Historial sean opacas para mantener el fondo solo fuera de las cards */
+.day-session-card {
+  background-color: #FFFFFF;
+}
+html.dark .day-session-card {
+  background-color: #111616;
+}
+
+/* 2. Respiro superior sutil en barra inferior para separar la línea activa del icono */
+#bottom-nav {
+  padding-top: 0.36rem;
+}
+.nav-btn .nav-ind {
+  top: -6px;
+}
+
+/* 3. Micro-transiciones suaves al navegar adelante/atrás entre modales apilados */
+@keyframes modalPaneForward {
+  from { opacity: 0; transform: translate3d(14px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes modalPaneBack {
+  from { opacity: 0; transform: translate3d(-14px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+#modal-body.modal-pane-forward {
+  animation: modalPaneForward 0.175s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#modal-body.modal-pane-back {
+  animation: modalPaneBack 0.175s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  #modal-body.modal-pane-forward,
+  #modal-body.modal-pane-back {
+    animation: none;
+  }
 }
