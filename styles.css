@@ -14673,3 +14673,57 @@ html.dark .shelf-ext-row {
     max-width: 92px;
   }
 }
+/* =========================================================================
+   LUDOTECA v1.7.1 — PORTADA COMPACTA DE SESIÓN Y CHIPS DE COPA DE LA NOCHE
+   ========================================================================= */
+.sess-hero-compact {
+  padding: 0.9rem 0.95rem 0.88rem;
+}
+.sess-hero-compact .sess-mvp-box {
+  margin-top: 0.72rem;
+  padding: 0.62rem 0.76rem;
+}
+.sess-kpi-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  padding: 0.24rem 0.56rem;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.78);
+}
+.sess-kpi-inline strong {
+  color: #FFFFFF;
+  font-weight: 800;
+}
+.sess-player-row {
+  padding: 0.62rem 0.78rem 0.62rem 0.88rem;
+}
+.sess-copa-chip {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 0.26rem 0.56rem;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  background-color: rgba(15, 23, 28, 0.06);
+  border: 1px solid rgba(15, 23, 28, 0.08);
+  color: #161513;
+}
+html.dark .sess-copa-chip {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.11);
+  color: #FFFFFF;
+}
+.sess-copa-chip.is-top {
+  background-color: rgba(245, 158, 11, 0.16);
+  border-color: rgba(217, 119, 6, 0.34);
+  color: #92400E;
+}
+html.dark .sess-copa-chip.is-top {
+  background-color: rgba(251, 191, 36, 0.18);
+  border-color: rgba(251, 191, 36, 0.36);
+  color: #FDE68A;
+}
