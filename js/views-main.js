@@ -668,7 +668,7 @@ function bindGlobalEvents() {
         const g = getGameById(draft.gameId);
         const effScoring = getEffectiveScoringType(g);
         draft.manualWinnerOverride = true;
-        if (effScoring === 'winner_only') {
+        if (effScoring === 'winner_only' && !g.allowMultiWinner) {
           const willBeWinner = !draft.players[idx].winner;
           draft.players.forEach((p, i) => {
             p.winner = willBeWinner && i === idx;

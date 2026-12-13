@@ -1525,13 +1525,15 @@ function computeMatchCopaPoints(match) {
     });
   } else {
     const winners = participants.filter((p) => p.winner);
-    const hasRanks = participants.every((p) => p.rank >= 1);
+    const losers = participants.filter((p) => !p.winner);
+    const distinctLoserRanks = new Set(losers.map((p) => p.rank).filter((r) => r >= 2));
+    const hasDistinctLoserRanks = distinctLoserRanks.size > 1;
     participants.forEach((p) => {
       if (p.winner) {
         rankBaseMap[p.key] = 3.0;
         relBonusMap[p.key] = 1.0;
         placeMap[p.key] = 1;
-      } else if (hasRanks && winners.length > 0) {
+      } else if (hasDistinctLoserRanks && winners.length > 0 && p.rank >= 2) {
         const clampedR = Math.max(2, Math.min(N, p.rank));
         rankBaseMap[p.key] = 3.0 * ((N - clampedR) / (N - 1));
         relBonusMap[p.key] = 0.60;
@@ -1539,11 +1541,12 @@ function computeMatchCopaPoints(match) {
       } else {
         rankBaseMap[p.key] = 0.0;
         relBonusMap[p.key] = 0.60;
-        placeMap[p.key] = N;
+        placeMap[p.key] = 2;
       }
     });
   }
 
+  const hasDistinctRanks = allScored || (new Set(participants.filter((p) => !p.winner).map((p) => p.rank).filter((r) => r >= 2)).size > 1);
   const perPlayer = {};
   participants.forEach((p) => {
     const base = rankBaseMap[p.key] ?? 0;
@@ -1553,6 +1556,7 @@ function computeMatchCopaPoints(match) {
       base,
       rel,
       place: placeMap[p.key] || (p.winner ? 1 : N),
+      hasDistinctRanks,
       totalPlayers: N,
       score: p.score,
       winner: p.winner,
@@ -1707,6 +1711,7 @@ function buildSessionSummaryData({ kind = 'day', veladaId = '', dateIso = '', na
         gameName: g.name,
         gameColor: g.color,
         place: entry.place,
+        hasDistinctRanks: entry.hasDistinctRanks,
         totalPlayers: entry.totalPlayers,
         winner: entry.winner,
         score: entry.score,
@@ -2002,10 +2007,8 @@ function openSessionSummaryModal(opts = {}) {
                     <span class="sess-rank-num font-mono-num ${isLeader ? 'is-top' : ''}">${isLeader ? '★' : `#${idx + 1}`}</span>
                     ${renderPlayerAvatarHtml(pl.name, 'w-8 h-8 text-[10px] shrink-0')}
                     <div class="min-w-0 flex-1">
-                      <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
-                        <span class="font-display text-sm font-extrabold text-ink dark:text-white truncate">${esc(pl.name)}</span>
-                        <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/55 truncate">${esc(metaBits.join(' · '))}</span>
-                      </div>
+                      <div class="font-display text-sm font-extrabold text-ink dark:text-white truncate leading-tight">${esc(pl.name)}</div>
+                      <div class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/55 truncate mt-0.5 leading-tight">${esc(metaBits.join(' · '))}</div>
                       <div class="recap-mastery-bar-track mt-1.5">
                         <div class="recap-mastery-bar-fill" style="width:${barPct}%; background:${pCol};"></div>
                       </div>
@@ -2024,11 +2027,17 @@ function openSessionSummaryModal(opts = {}) {
                   <div class="hist-drawer-collapse-inner">
                     <div class="sess-p-breakdown">
                       ${pl.breakdown.map((b) => {
-                        const placeTxt = b.winner ? '★ #1' : `#${b.place}/${b.totalPlayers}`;
+                        const placeTxt = b.isScored
+                          ? (b.winner ? '★ #1' : `#${b.place}/${b.totalPlayers}`)
+                          : (b.winner ? '★ Victoria' : (b.hasDistinctRanks ? `#${b.place}/${b.totalPlayers}` : 'No ganador'));
                         const scTxt = b.isScored && b.score !== null ? ` (${b.score}p)` : '';
                         const formulaTxt = b.isScored
                           ? `${b.base.toFixed(1)} puesto + ${Math.round(b.rel * 100)}% marcador${b.weightMult !== 1 ? ` · ×${b.weightMult}` : ''}`
-                          : `${b.base.toFixed(1)} puesto + ${b.rel.toFixed(1)} base${b.weightMult !== 1 ? ` · ×${b.weightMult}` : ''}`;
+                          : (b.winner
+                              ? `3.0 victoria + 1.0 base${b.weightMult !== 1 ? ` · ×${b.weightMult}` : ''}`
+                              : (b.hasDistinctRanks
+                                  ? `${b.base.toFixed(1)} puesto + ${b.rel.toFixed(1)} base${b.weightMult !== 1 ? ` · ×${b.weightMult}` : ''}`
+                                  : `Participación (${b.rel.toFixed(1)} base${b.weightMult !== 1 ? ` · ×${b.weightMult}` : ''})`));
                         return `
                           <div class="sess-pb-row">
                             <div class="min-w-0 flex-1">

@@ -307,8 +307,8 @@ function _computeRatingSystemCore(matches, options = {}) {
           marginSamples[pj.key].push(marginMult);
         } else if (pi.rank !== pj.rank) {
           sI = pi.rank < pj.rank ? 1 : 0;
-        } else if (!pi.winner && !pj.winner && (scoringType === 'winner_only' || isSpecialNonPointsWin)) {
-          // En victorias especiales o solo-ganador con 3+ jugadores, los no-ganadores no se quitan puntos entre sí
+        } else if (pi.winner === pj.winner && (scoringType === 'winner_only' || isSpecialNonPointsWin)) {
+          // En victorias por bandos o solo-ganador, compañeros del mismo bando (ganadores o perdedores) no intercambian Elo entre sí
           continue;
         } else {
           sI = 0.5;
@@ -1651,7 +1651,7 @@ function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false
           sI = (isLowestWins ? pi.score < pj.score : pi.score > pj.score) ? 1 : 0;
         } else if (pi.rank !== pj.rank) {
           sI = pi.rank < pj.rank ? 1 : 0;
-        } else if (!pi.winner && !pj.winner && (scoringType === 'winner_only' || isSpecialWin)) {
+        } else if (pi.winner === pj.winner && (scoringType === 'winner_only' || isSpecialWin)) {
           return;
         } else {
           sI = 0.5;

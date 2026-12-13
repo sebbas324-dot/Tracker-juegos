@@ -5,7 +5,7 @@
 function syncAutoWinners() {
   const g = getGameById(draft.gameId);
   const effScoring = getEffectiveScoringType(g);
-  if (effScoring === 'winner_only') {
+  if (effScoring === 'winner_only' && !g.allowMultiWinner) {
     let foundFirst = false;
     draft.players.forEach((p) => {
       if (p.winner) {
@@ -766,7 +766,7 @@ function renderLogTab() {
         <div class="flex items-center gap-2">
           ${!isCoop ? `
             <button type="button" data-action="toggle-player-winner" data-idx="${idx}"
-              title="Marcar como ganador"
+              title="${game.allowMultiWinner ? 'Marcar ganadores del bando (puedes elegir varios)' : 'Marcar como ganador'}"
               class="btn-tap log-win-toggle ${isWinRow ? 'is-winner' : ''}">
               ${gameIconSvg('crown', 'w-3.5 h-3.5')}
             </button>
@@ -988,7 +988,7 @@ function renderLogTab() {
       <div class="log-sheet-section">
         <div class="flex items-center justify-between gap-2 mb-2">
           <span class="font-mono-num text-[10px] font-semibold uppercase tracking-[0.11em] text-inkMuted dark:text-white/50 whitespace-nowrap truncate">
-            Marcador · ${draft.players.length}P${effScoring === 'winner_only' ? ' · 👑' : ''}
+            Marcador · ${draft.players.length}P${effScoring === 'winner_only' ? (game.allowMultiWinner ? ' · 👑 Bandos' : ' · 👑') : ''}
           </span>
           <div class="flex items-center gap-1.5">
             <button type="button" data-action="open-player-profiles"
@@ -1387,16 +1387,44 @@ async function saveDraftMatch() {
       }
     });
   } else if (effScoring === 'winner_only') {
-    const firstWinnerIdx = cleanedPlayers.findIndex((p) => p.winner);
-    if (firstWinnerIdx < 0) {
-      showToast('Toca la corona del jugador ganador', 'neutral');
-      return;
+    if (game.allowMultiWinner) {
+      const markedWinners = cleanedPlayers.filter((p) => p.winner);
+      if (markedWinners.length === 0) {
+        showToast('Toca la corona de los jugadores del bando ganador', 'neutral');
+        return;
+      }
+      if (cleanedPlayers.length >= 2 && markedWinners.length === cleanedPlayers.length) {
+        showToast('Deja sin corona a los jugadores del bando perdedor', 'neutral');
+        return;
+      }
+      const winModeText = getResolvedWinModeText(game);
+      const twoFactions = Array.isArray(game.winModes) && game.winModes.length === 2 ? game.winModes : null;
+      const matchedWinFaction = twoFactions && winModeText
+        ? twoFactions.find((f) => normName(f) === normName(winModeText))
+        : '';
+      const otherFaction = matchedWinFaction
+        ? (twoFactions.find((f) => normName(f) !== normName(matchedWinFaction)) || '')
+        : '';
+
+      cleanedPlayers.forEach((p) => {
+        p.rank = p.winner ? 1 : 2;
+        if (!p.tag && matchedWinFaction) {
+          p.tag = p.winner ? matchedWinFaction : otherFaction;
+        }
+      });
+      cleanedPlayers.sort((a, b) => (b.winner ? 1 : 0) - (a.winner ? 1 : 0));
+    } else {
+      const firstWinnerIdx = cleanedPlayers.findIndex((p) => p.winner);
+      if (firstWinnerIdx < 0) {
+        showToast('Toca la corona del jugador ganador', 'neutral');
+        return;
+      }
+      cleanedPlayers.forEach((p, idx) => {
+        p.winner = idx === firstWinnerIdx;
+        p.rank = idx === firstWinnerIdx ? 1 : 2;
+      });
+      cleanedPlayers.sort((a, b) => (b.winner ? 1 : 0) - (a.winner ? 1 : 0));
     }
-    cleanedPlayers.forEach((p, idx) => {
-      p.winner = idx === firstWinnerIdx;
-      p.rank = idx === firstWinnerIdx ? 1 : 2;
-    });
-    cleanedPlayers.sort((a, b) => (b.winner ? 1 : 0) - (a.winner ? 1 : 0));
   } else {
     // Cooperativo o Solitario supervivencia
     cleanedPlayers.forEach((p) => {
@@ -1420,9 +1448,19 @@ async function saveDraftMatch() {
   } else if (cleanedPlayers.length === 1) {
     winnerLabel = `${cleanedPlayers[0].name} (Solitario)`;
   } else if (winners.length > 1) {
-    winnerLabel = `Empate: ${winners.map((w) => w.name).join(' y ')}`;
+    if (effScoring === 'winner_only' && game.allowMultiWinner) {
+      const fName = meta?.winType ? String(meta.winType).trim() : '';
+      const wNames = winners.map((w) => w.name).join(', ');
+      winnerLabel = fName ? `${fName} · ${wNames}` : wNames;
+    } else {
+      winnerLabel = `Empate: ${winners.map((w) => w.name).join(' y ')}`;
+    }
   } else if (winners.length === 1) {
-    winnerLabel = winners[0].name;
+    if (effScoring === 'winner_only' && game.allowMultiWinner && meta?.winType) {
+      winnerLabel = `${String(meta.winType).trim()} · ${winners[0].name}`;
+    } else {
+      winnerLabel = winners[0].name;
+    }
   } else {
     winnerLabel = cleanedPlayers[0].name;
   }

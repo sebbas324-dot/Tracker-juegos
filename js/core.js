@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v1.8';
+const APP_VERSION = 'v1.8.1';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -495,6 +495,7 @@ const DEFAULT_GAMES = [
     color2: '#450A0A',
     icon: 'ship',
     scoringType: 'winner_only',
+    allowMultiWinner: true,
     weight: 'light',
     minPlayers: 3,
     maxPlayers: 8,
@@ -2690,6 +2691,11 @@ function migrateBundledGameDefaults(gameList) {
       g.tags = [...DEFAULT_GAME_TAGS[g.id]];
       changed = true;
     }
+    const defMulti = DEFAULT_GAMES.find((d) => d.id === g.id);
+    if (defMulti && defMulti.allowMultiWinner && !g.allowMultiWinner) {
+      g.allowMultiWinner = true;
+      changed = true;
+    }
     if (!DEFAULT_RULES_NOTES[g.id]) return;
     const curNotes = typeof g.rulesNotes === 'string' ? g.rulesNotes.trim() : '';
     const legacyNotes = LEGACY_RULES_NOTES_V1[g.id] ? LEGACY_RULES_NOTES_V1[g.id].trim() : '';
@@ -2912,6 +2918,10 @@ function loadLocalData() {
       }
       if (def.lowestWins && !existing.lowestWins) {
         existing.lowestWins = def.lowestWins;
+        gamesChanged = true;
+      }
+      if (def.allowMultiWinner && !existing.allowMultiWinner) {
+        existing.allowMultiWinner = true;
         gamesChanged = true;
       }
       if (def.extraType && def.extraType !== 'none' && (!existing.extraType || existing.extraType === 'none')) {

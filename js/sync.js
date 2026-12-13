@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v1.8
-const CACHE_NAME = 'ludoteca-static-v1-8';
+  return `// Ludoteca — Service Worker Offline v1.8.1
+const CACHE_NAME = 'ludoteca-static-v1-8-1';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1228,6 +1228,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v1.8.1',
+    date: 'Dic 2026',
+    headline: 'Victorias por bandos en Traitors on Board, altura uniforme en el Top y ajuste justo de puntos en juegos sin marcador',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Selección múltiple de ganadores por bandos en Traitors on Board', desc: 'Marca varias coronas a la vez para el bando ganador (Piratas o Amotinados): etiqueta automáticamente cada bando, guarda todos los ganadores y evita que compañeros se quiten Elo o Maestría entre sí.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Puntuación justa en juegos sin marcador dentro de la Copa de la Noche', desc: 'Los jugadores no ganadores en juegos tipo Last Bullet o Virus! ya no reciben puntos de «2.º puesto» artificial; ganar una partida siempre pesa claramente por encima de acumular derrotas.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Tarjetas del Top de la sesión con altura uniforme', desc: 'Nombre fijo en la primera línea y resumen (victorias · porcentaje · margen) en la segunda para que todas las posiciones mantengan la misma altura y alineación.' },
+    ],
+  },
   {
     version: 'v1.8',
     date: 'Dic 2026',
