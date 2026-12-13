@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v1.8.1';
+const APP_VERSION = 'v1.9';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -2285,7 +2285,24 @@ function setActiveShelfProfile(key) {
 
 // Motor FLIP ligero para píldora deslizante en controles segmentados
 const segThumbPrevState = {};
+function syncScrollFadeMasks() {
+  document.querySelectorAll('.stats-player-scroll').forEach((el) => {
+    const update = () => {
+      const hasOv = el.scrollWidth > el.clientWidth + 3;
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 3;
+      el.classList.toggle('has-overflow', hasOv);
+      el.classList.toggle('is-scroll-end', !hasOv || atEnd);
+    };
+    update();
+    if (!el.dataset.fadeBound) {
+      el.dataset.fadeBound = '1';
+      el.addEventListener('scroll', update, { passive: true });
+    }
+  });
+}
+
 function syncSegmentedControls() {
+  syncScrollFadeMasks();
   document.querySelectorAll('.seg-control[data-seg-id]').forEach((wrap) => {
     const id = wrap.dataset.segId;
     const thumb = wrap.querySelector(':scope > .seg-thumb');

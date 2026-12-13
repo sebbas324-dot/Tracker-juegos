@@ -1120,6 +1120,7 @@ function openSkullKingScorer() {
       phase: 'bids',
       roundsMenuOpen: false,
       openBonusIdx: -1,
+      tricksTouchedRounds: {},
       players: names.map((name) => ({
         name,
         rounds: Array.from({ length: 10 }, makeEmptySkRound),
@@ -1127,6 +1128,9 @@ function openSkullKingScorer() {
     };
   } else {
     if (!['bids', 'tricks', 'standings'].includes(skullKingState.phase)) skullKingState.phase = 'bids';
+    if (!skullKingState.tricksTouchedRounds || typeof skullKingState.tricksTouchedRounds !== 'object') {
+      skullKingState.tricksTouchedRounds = {};
+    }
     skullKingState.roundsMenuOpen = false;
     skullKingState.openBonusIdx = -1;
     skullKingState.players.forEach((p, i) => {
@@ -1258,17 +1262,35 @@ function renderSkullKingModal(restoreY = null) {
         <span style="width:${roundProgressPct}%;"></span>
       </div>
 
-      <div class="wiz-tabs-bar is-3" role="tablist">
+      <div class="wiz-tabs-bar is-3 sk-phase-tabs" role="tablist">
         ${[
-          { id: 'bids', label: 'Apuestas' },
-          { id: 'tricks', label: 'Bazas' },
-          { id: 'standings', label: 'Tabla' },
+          { id: 'bids', label: '1 · Apuestas' },
+          { id: 'tricks', label: '2 · Bazas' },
+          { id: 'standings', label: '3 · Tabla' },
         ].map((t) => `
           <button type="button" data-sk="phase" data-val="${t.id}" role="tab" aria-selected="${phase === t.id ? 'true' : 'false'}"
-            class="btn-tap wiz-tab-btn ${phase === t.id ? 'is-active' : ''}">
+            class="btn-tap wiz-tab-btn is-sk-${t.id} ${phase === t.id ? 'is-active' : ''}">
             <span>${t.label}</span>
           </button>
         `).join('')}
+      </div>
+
+      <div class="sk-phase-banner is-${phase}">
+        <span class="sk-phase-dot" aria-hidden="true"></span>
+        <span class="sk-phase-title">
+          ${phase === 'bids'
+            ? `Paso 1 · Apuestas (Ronda ${rNum})`
+            : (phase === 'tricks'
+                ? `Paso 2 · Bazas ganadas (Ronda ${rNum})`
+                : `Clasificación tras Ronda ${rNum}`)}
+        </span>
+        <span class="sk-phase-hint font-mono-num">
+          ${phase === 'bids'
+            ? `${confirmedBidsCount}/${skullKingState.players.length} conf.`
+            : (phase === 'tricks'
+                ? (tricksMatch ? 'Cuadra ✓' : `${tricksSum}/${rNum} bazas`)
+                : `R${rNum}/10`)}
+        </span>
       </div>
     </div>
   `;
@@ -1297,16 +1319,19 @@ function renderSkullKingModal(restoreY = null) {
                     </div>
                   </div>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" data-sk="bid-zero" data-idx="${pIdx}"
-                    class="btn-tap sk-zero-btn font-mono-num ${isZeroBid ? 'is-active' : ''}"
-                    title="Apostar 0 bazas (+${10 * rNum} pts si acierta)">
-                    ${isZeroBid ? '0 ✓' : '0'}
-                  </button>
-                  <div class="wiz-stepper-v9 is-compact">
-                    <button type="button" data-sk="bid" data-idx="${pIdx}" data-delta="-1" class="btn-tap wiz-v9-btn" aria-label="Restar apuesta">−</button>
-                    <span class="wiz-v9-val tabular-nums ${rd.bidSet ? 'is-set' : ''}">${rd.bidSet ? rd.bid : '—'}</span>
-                    <button type="button" data-sk="bid" data-idx="${pIdx}" data-delta="1" class="btn-tap wiz-v9-btn" aria-label="Sumar apuesta">+</button>
+                <div class="sk-ctrl-col shrink-0">
+                  <span class="sk-ctrl-lbl is-bids font-mono-num">APUESTA</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-sk="bid-zero" data-idx="${pIdx}"
+                      class="btn-tap sk-zero-btn font-mono-num ${isZeroBid ? 'is-active' : ''}"
+                      title="Apostar 0 bazas (+${10 * rNum} pts si acierta)">
+                      ${isZeroBid ? '0 ✓' : '0'}
+                    </button>
+                    <div class="wiz-stepper-v9 is-compact sk-stepper-bids">
+                      <button type="button" data-sk="bid" data-idx="${pIdx}" data-delta="-1" class="btn-tap wiz-v9-btn" aria-label="Restar apuesta">−</button>
+                      <span class="wiz-v9-val tabular-nums ${rd.bidSet ? 'is-set' : ''}">${rd.bidSet ? rd.bid : '—'}</span>
+                      <button type="button" data-sk="bid" data-idx="${pIdx}" data-delta="1" class="btn-tap wiz-v9-btn" aria-label="Sumar apuesta">+</button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1316,18 +1341,20 @@ function renderSkullKingModal(restoreY = null) {
       </div>
     `;
   } else if (phase === 'tricks') {
+    const roundTricksEntered = tricksSum > 0 || Boolean(skullKingState.tricksTouchedRounds?.[rIdx]);
     mainContentHtml = `
       <div class="space-y-2.5 anim-in">
         ${skullKingState.players.map((p, pIdx) => {
           const rd = p.rounds[rIdx];
           const bonusVal = getSkullKingEntryBonus(rd);
           const rPts = calcSkullKingRoundPoints(rNum, rd);
-          const exact = rd.active && rd.bid === rd.won;
-          const missed = rd.active && rd.bid !== rd.won;
+          const showLiveOutcome = rd.active && roundTricksEntered;
+          const exact = showLiveOutcome && rd.bid === rd.won;
+          const missed = showLiveOutcome && rd.bid !== rd.won;
           const bonusOpen = skullKingState.openBonusIdx === pIdx && exact;
           const railCol = exact ? '#10B981' : (missed ? '#E11D48' : getPlayerColor(p.name));
-          const deltaCls = !rd.active ? 'is-flat' : (rPts > 0 ? 'is-pos' : (rPts < 0 ? 'is-neg' : 'is-flat'));
-          const deltaTxt = !rd.active ? '—' : (rPts > 0 ? `+${rPts}` : `${rPts}`);
+          const deltaCls = !showLiveOutcome ? 'is-flat' : (rPts > 0 ? 'is-pos' : (rPts < 0 ? 'is-neg' : 'is-flat'));
+          const deltaTxt = !showLiveOutcome ? '—' : (rPts > 0 ? `+${rPts}` : `${rPts}`);
 
           return `
             <div class="wiz-card ${exact ? 'is-sk-hit' : (missed ? 'is-sk-miss' : '')}" style="--p-col:${railCol};">
@@ -1343,24 +1370,27 @@ function renderSkullKingModal(restoreY = null) {
                   </div>
                 </div>
 
-                <div class="flex items-center gap-1.5 shrink-0">
-                  ${exact ? `
-                    <button type="button" data-sk="toggle-bonus" data-idx="${pIdx}"
-                      class="btn-tap sk-bonus-btn font-mono-num ${bonusVal > 0 ? 'has-bonus' : ''} ${bonusOpen ? 'is-open' : ''}"
-                      title="Añadir bonus de captura">
-                      ${bonusVal > 0 ? `+${bonusVal}` : '+ Bon'}
-                    </button>
-                  ` : `
-                    <button type="button" data-sk="match-bid" data-idx="${pIdx}"
-                      class="btn-tap sk-hit-btn"
-                      title="Igualar a su apuesta (${rd.bid}) en 1 toque" aria-label="Igualar apuesta (${rd.bid})">
-                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                    </button>
-                  `}
-                  <div class="wiz-stepper-v9 is-compact">
-                    <button type="button" data-sk="won" data-idx="${pIdx}" data-delta="-1" class="btn-tap wiz-v9-btn" aria-label="Restar baza">−</button>
-                    <span class="wiz-v9-val tabular-nums is-set">${rd.won}</span>
-                    <button type="button" data-sk="won" data-idx="${pIdx}" data-delta="1" class="btn-tap wiz-v9-btn" aria-label="Sumar baza">+</button>
+                <div class="sk-ctrl-col shrink-0">
+                  <span class="sk-ctrl-lbl is-tricks font-mono-num">BAZAS</span>
+                  <div class="flex items-center gap-1.5">
+                    ${exact ? `
+                      <button type="button" data-sk="toggle-bonus" data-idx="${pIdx}"
+                        class="btn-tap sk-bonus-btn font-mono-num ${bonusVal > 0 ? 'has-bonus' : ''} ${bonusOpen ? 'is-open' : ''}"
+                        title="Añadir bonus de captura">
+                        ${bonusVal > 0 ? `+${bonusVal}` : '+ Bon'}
+                      </button>
+                    ` : `
+                      <button type="button" data-sk="match-bid" data-idx="${pIdx}"
+                        class="btn-tap sk-hit-btn"
+                        title="Igualar a su apuesta (${rd.bid}) en 1 toque" aria-label="Igualar apuesta (${rd.bid})">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                      </button>
+                    `}
+                    <div class="wiz-stepper-v9 is-compact sk-stepper-tricks">
+                      <button type="button" data-sk="won" data-idx="${pIdx}" data-delta="-1" class="btn-tap wiz-v9-btn" aria-label="Restar baza">−</button>
+                      <span class="wiz-v9-val tabular-nums is-set">${rd.won}</span>
+                      <button type="button" data-sk="won" data-idx="${pIdx}" data-delta="1" class="btn-tap wiz-v9-btn" aria-label="Sumar baza">+</button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1546,6 +1576,7 @@ function renderSkullKingModal(restoreY = null) {
             p.rounds[rIdx].bidSet = true;
             p.rounds[rIdx].active = true;
           });
+          skullKingState.tricksTouchedRounds[rIdx] = true;
           skullKingState.phase = 'standings';
           skullKingState.openBonusIdx = -1;
           tapHaptic(8);
@@ -1556,13 +1587,23 @@ function renderSkullKingModal(restoreY = null) {
   } else if (rIdx < 9) {
     actions = [
       {
+        label: '← Bazas',
+        className: 'btn-tap px-3 py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/14 text-ink dark:text-white',
+        keepOpen: true,
+        onClick: () => {
+          skullKingState.phase = 'tricks';
+          skullKingState.openBonusIdx = -1;
+          renderSkullKingModal(0);
+        },
+      },
+      {
         label: 'Finalizar',
-        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/14 text-inkMuted dark:text-white/75',
+        className: 'btn-tap px-3 py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/14 text-inkMuted dark:text-white/75',
         onClick: () => applySkullKingToDraft(),
       },
       {
         label: `Ronda ${rNum + 1} →`,
-        className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white',
+        className: 'btn-tap flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white',
         style: 'background:#334155;',
         keepOpen: true,
         onClick: () => {
@@ -1600,7 +1641,7 @@ function renderSkullKingModal(restoreY = null) {
     syncActions: true,
     title: 'Skull King',
     subtitle: 'Mazo 1–13 · 10 rondas',
-    bodyHtml: `<div>${dockHtml}${mainContentHtml}</div>`,
+    bodyHtml: `<div class="sk-stage is-phase-${phase}">${dockHtml}${mainContentHtml}</div>`,
     actions,
   });
 
@@ -1625,7 +1666,9 @@ function renderSkullKingModal(restoreY = null) {
         skullKingState.roundIdx = nextR;
         skullKingState.roundsMenuOpen = false;
         skullKingState.openBonusIdx = -1;
-        skullKingState.phase = 'bids';
+        const targetPlayed = skullKingState.players.some((p) => p.rounds[nextR].active && (Number(p.rounds[nextR].won) || 0) > 0)
+          || Boolean(skullKingState.tricksTouchedRounds?.[nextR]);
+        skullKingState.phase = targetPlayed ? 'tricks' : 'bids';
         renderSkullKingModal(0);
       }
     } else if (act === 'phase') {
@@ -1662,6 +1705,7 @@ function renderSkullKingModal(restoreY = null) {
       rd.bidSet = true;
       rd.active = true;
       rd.won = Math.max(0, Math.min(rNum, Number(rd.bid) || 0));
+      skullKingState.tricksTouchedRounds[rIdx] = true;
       renderSkullKingModal();
     } else if (act === 'won') {
       const pIdx = Number(el.dataset.idx);
@@ -1669,6 +1713,7 @@ function renderSkullKingModal(restoreY = null) {
       const rd = skullKingState.players[pIdx].rounds[rIdx];
       rd.active = true;
       rd.won = Math.max(0, Math.min(rNum, (Number(rd.won) || 0) + delta));
+      skullKingState.tricksTouchedRounds[rIdx] = true;
       if (rd.bid !== rd.won && skullKingState.openBonusIdx === pIdx) {
         skullKingState.openBonusIdx = -1;
       }

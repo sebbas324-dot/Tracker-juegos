@@ -1260,7 +1260,7 @@ function renderShelfTab() {
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2 min-w-0">
             <h2 class="font-display text-sm sm:text-[15px] font-bold text-white leading-tight truncate">Tu Ludoteca</h2>
-            <span class="font-mono-num px-1.5 py-0.5 rounded-md bg-white/10 border border-white/12 text-[10px] font-bold text-white/85 shrink-0">${games.length}</span>
+            <span class="font-mono-num px-1.5 py-0.5 rounded-md bg-white/10 border border-white/12 text-[10px] font-bold text-white/85 shrink-0">${ownedShelfGames.length}</span>
           </div>
           <div class="font-mono-num text-[10px] text-white/55 mt-0.5 truncate">
             ${isHome ? 'Promedio general' : `Perfil · ${esc(activeProfile.name)}`} · ${ratedTotal} val. · ${playedTotal} jug.

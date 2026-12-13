@@ -1475,10 +1475,16 @@ function openScorerByKind(calcKind) {
     dispatch();
     return;
   }
-  showToast('Cargando marcador...', 'neutral');
+  const loadToastTimer = setTimeout(() => showToast('Cargando marcador...', 'neutral'), 260);
   window.ensureLazyModule('scorers')
-    .then(dispatch)
-    .catch(() => showToast('No se pudo cargar el marcador', 'danger'));
+    .then(() => {
+      clearTimeout(loadToastTimer);
+      dispatch();
+    })
+    .catch(() => {
+      clearTimeout(loadToastTimer);
+      showToast('No se pudo cargar el marcador', 'danger');
+    });
 }
 
 function ensureShareAndRun(fnName, ...args) {
@@ -1486,12 +1492,16 @@ function ensureShareAndRun(fnName, ...args) {
     window[fnName](...args);
     return;
   }
-  showToast('Preparando tarjeta PNG...', 'neutral');
+  const shareToastTimer = setTimeout(() => showToast('Preparando tarjeta PNG...', 'neutral'), 260);
   window.ensureLazyModule('share')
     .then(() => {
+      clearTimeout(shareToastTimer);
       if (typeof window[fnName] === 'function') window[fnName](...args);
     })
-    .catch(() => showToast('No se pudo cargar el generador de tarjetas', 'danger'));
+    .catch(() => {
+      clearTimeout(shareToastTimer);
+      showToast('No se pudo cargar el generador de tarjetas', 'danger');
+    });
 }
 
 

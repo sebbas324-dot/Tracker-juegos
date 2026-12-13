@@ -4408,6 +4408,7 @@ function renderStatsTab() {
 
   // Barra superior compartida: Riel rebajado ligero (Stats | Ranking | Insignias) + Tira de jugadores difuminada + Filtro de juegos sutil
   const topControlsHtml = `
+    <div class="stats-controls-stack">
     <div class="seg-control seg-grid seg-stats-bar stats-seg-rail grid-cols-3 gap-1" data-seg-id="stats-subtabs">
       <span class="seg-thumb seg-thumb-elevated"></span>
       <button type="button" data-action="set-stats-subtab" data-val="overview" data-seg-active="${uiState.statsSubTab === 'overview' ? 'true' : 'false'}"
@@ -4443,6 +4444,7 @@ function renderStatsTab() {
     </div>
 
     ${playerFilterPillHtml}
+    </div>
   `;
 
   // Estado vacío si A y B no han jugado juntos todavía
@@ -4514,7 +4516,7 @@ function renderStatsTab() {
 
     // Tira de selector de Temporadas (Histórico | T4 2026 | T3 2026 ... + Palmarés)
     const seasonBarHtml = seasonsEngine.seasonsDesc.length > 0 ? `
-      <div class="stats-player-bar">
+      <div class="stats-player-bar stats-season-bar">
         <div class="stats-player-scroll no-scrollbar">
           <button type="button" data-action="set-ranking-season" data-val="all"
             class="season-pill btn-tap shrink-0 ${!isSeasonalView ? 'is-active' : ''}">

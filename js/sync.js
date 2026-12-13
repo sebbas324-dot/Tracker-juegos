@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v1.8.1
-const CACHE_NAME = 'ludoteca-static-v1-8-1';
+  return `// Ludoteca — Service Worker Offline v1.9
+const CACHE_NAME = 'ludoteca-static-v1-9';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1228,6 +1228,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v1.9',
+    date: 'Dic 2026',
+    headline: 'Calculadora Skull King a prueba de despistes, cabecera compacta en Stats y pulido general',
+    items: [
+      { tag: 'Mejora', cls: 'is-fix', title: 'Skull King: fases diferenciadas, botón ← Bazas y flechas inteligentes', desc: 'Identidad propia por fase (Apuestas en índigo, Bazas en esmeralda y Tabla en ámbar) con micro-etiqueta sobre el stepper, sin falso verde antes de repartir bazas, botón ← Bazas en todas las rondas y flecha < inteligente.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Cabecera de Stats más compacta y sin cortar nombres', desc: 'Espaciado ajustado entre las sub-pestañas, los jugadores y las temporadas; el difuminado lateral ahora solo aparece cuando realmente hay scroll horizontal.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Contador de Ludoteca alineado (31), margen inferior en Registrar y apertura limpia', desc: 'La tarjeta Tu Ludoteca cuenta solo tus juegos propios, los formularios largos (como Terraforming Mars) tienen respiro extra sobre la barra inferior y el aviso Cargando marcador solo aparece si tarda en red.' },
+    ],
+  },
   {
     version: 'v1.8.1',
     date: 'Dic 2026',
