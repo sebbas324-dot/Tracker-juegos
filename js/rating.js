@@ -21,6 +21,10 @@ const DEFAULT_GAME_WEIGHTS = {
   sleeping_queens: 'light',
   the_mind: 'light',
   claim: 'light',
+  traitors_on_board: 'light',
+  ext_uno_flip: 'light',
+  ext_demo_crazy: 'light',
+  ext_monopoly_cheaters: 'light',
   // Medio (×1.0)
   harmonies: 'medium',
   splendor_duel: 'medium',
@@ -38,6 +42,7 @@ const DEFAULT_GAME_WEIGHTS = {
   pandemic: 'medium',
   sky_team: 'medium',
   propolis: 'medium',
+  the_crew: 'medium',
   // Estrategia (×1.35)
   wyrmspan: 'heavy',
   terraforming_mars: 'heavy',

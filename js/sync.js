@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v1.7.1
-const CACHE_NAME = 'ludoteca-static-v1-7-1';
+  return `// Ludoteca — Service Worker Offline v1.8
+const CACHE_NAME = 'ludoteca-static-v1-8';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1228,6 +1228,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v1.8',
+    date: 'Dic 2026',
+    headline: 'Mesas separadas en el Resumen del Día, desglose táctil de Copa de la Noche y 5 juegos nuevos (propios + amigos)',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Separación automática de mesas dentro de un mismo día', desc: 'Si un mismo día juegas con tu pareja y luego con amigos, el Resumen del Día detecta cada mesa por separado (Todo el día | Sebas · Tommy | Raquel · Sebas) y recalcula MVP, Top y PNG para la mesa elegida.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Desglose táctil de los puntos Copa y razón de desempate', desc: 'Toca cualquier jugador en el Top de la sesión para ver exactamente cuánto sumó en cada partida (puesto + rendimiento en marcador × peso), con motivo visible en el MVP cuando empatan a victorias y botón de fórmula (?).' },
+      { tag: 'Nuevo', cls: 'is-new', title: '5 nuevos juegos añadidos al catálogo', desc: 'Añadidos The Crew y Traitors on Board a tu ludoteca propia (31 juegos), y UNO Flip!, Demo Crazy y Monopoly Cheaters en Juegos de Amigos (Virus! se mantiene unificado en tu colección).' },
+    ],
+  },
   {
     version: 'v1.7.1',
     date: 'Dic 2026',

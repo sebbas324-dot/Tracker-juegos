@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v1.7.1';
+const APP_VERSION = 'v1.8';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -472,6 +472,93 @@ const DEFAULT_GAMES = [
     allowCustomWinMode: true,
     tagline: 'Bazas en dos fases a 2',
   },
+  {
+    id: 'the_crew',
+    name: 'The Crew',
+    shortCode: 'CRW',
+    color: '#1E3A8A',
+    color2: '#0F172A',
+    icon: 'rocket',
+    scoringType: 'coop',
+    weight: 'medium',
+    minPlayers: 2,
+    maxPlayers: 5,
+    defaultDuration: 20,
+    extraType: 'none',
+    tagline: 'Bazas cooperativas en el espacio',
+  },
+  {
+    id: 'traitors_on_board',
+    name: 'Traitors on Board',
+    shortCode: 'TOB',
+    color: '#991B1B',
+    color2: '#450A0A',
+    icon: 'ship',
+    scoringType: 'winner_only',
+    weight: 'light',
+    minPlayers: 3,
+    maxPlayers: 8,
+    defaultDuration: 25,
+    extraType: 'none',
+    winModeLabel: 'Bando ganador',
+    winModes: ['Piratas', 'Amotinados'],
+    allowCustomWinMode: true,
+    tagline: 'Piratas, tesoros y traidores ocultos',
+  },
+  {
+    id: 'ext_uno_flip',
+    name: 'UNO Flip!',
+    shortCode: 'UNF',
+    color: '#7E22CE',
+    color2: '#0891B2',
+    icon: 'cards',
+    scoringType: 'winner_only',
+    weight: 'light',
+    minPlayers: 2,
+    maxPlayers: 10,
+    defaultDuration: 20,
+    extraType: 'none',
+    external: true,
+    ownerName: '',
+    winModeLabel: 'Lado final',
+    winModes: ['Lado Claro', 'Lado Oscuro'],
+    allowCustomWinMode: true,
+    tagline: 'Cartas de doble cara · Claro y Oscuro',
+  },
+  {
+    id: 'ext_demo_crazy',
+    name: 'Demo Crazy',
+    shortCode: 'DMC',
+    color: '#EA580C',
+    color2: '#9A3412',
+    icon: 'drama',
+    scoringType: 'winner_only',
+    weight: 'light',
+    minPlayers: 3,
+    maxPlayers: 8,
+    defaultDuration: 25,
+    extraType: 'none',
+    external: true,
+    ownerName: '',
+    tagline: 'Party caótico de leyes y votaciones',
+  },
+  {
+    id: 'ext_monopoly_cheaters',
+    name: 'Monopoly Cheaters',
+    shortCode: 'MCH',
+    color: '#B91C1C',
+    color2: '#1E293B',
+    icon: 'coin',
+    scoringType: 'winner_only',
+    weight: 'light',
+    minPlayers: 2,
+    maxPlayers: 6,
+    defaultDuration: 45,
+    extraType: 'none',
+    external: true,
+    ownerName: '',
+    tagline: 'Edición Tramposos · haz trampa sin que te pillen',
+  },
 ];
 
 const LEGACY_GAME_COLORS_V1 = {
@@ -781,6 +868,11 @@ const DEFAULT_GAME_TAGS = {
   sushi_go:          ['draft', 'sets'],
   propolis:          ['worker', 'engine', 'area'],
   claim:             ['tricks', 'sets', 'hand'],
+  the_crew:          ['coop', 'tricks', 'hand'],
+  traitors_on_board: ['deduction', 'takethat', 'hand'],
+  ext_uno_flip:      ['takethat', 'hand'],
+  ext_demo_crazy:    ['takethat'],
+  ext_monopoly_cheaters: ['takethat', 'push'],
 };
 
 function getGameTagMeta(tagId) {
@@ -4269,7 +4361,7 @@ function updateHeaderSubtitle(tabName = uiState.activeTab) {
     log: 'Registrar nueva partida',
     history: `${matchHistory.length} ${matchHistory.length === 1 ? 'partida registrada' : 'partidas registradas'}`,
     stats: 'Estadísticas y récords',
-    shelf: `${games.length} juegos en colección`,
+    shelf: `${typeof getOwnedGames === 'function' ? getOwnedGames().length : games.length} juegos en colección`,
   };
   el.textContent = subMap[tab] || 'Diario de Partidas';
 }

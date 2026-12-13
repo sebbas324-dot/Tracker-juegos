@@ -891,9 +891,9 @@ function buildSessionCardCanvas(sessionData) {
   ctx.fillStyle = '#FCD34D';
   ctx.fillText(sessionData.kind === 'velada' ? 'COPA DE LA VELADA' : 'COPA DE LA JORNADA', 106, 122);
 
-  ctx.font = '800 50px "Space Grotesk", "Manrope", sans-serif';
+  ctx.font = '800 48px "Space Grotesk", "Manrope", sans-serif';
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText(canvasTruncateText(ctx, sessionData.title, W - 212), 106, 182);
+  ctx.fillText(canvasTruncateText(ctx, sessionData.subtitle ? `${sessionData.title} · ${sessionData.subtitle.replace(/^Mesa:\s*/i, '')}` : sessionData.title, W - 212), 106, 182);
 
   // Tira compacta de KPIs
   const kpis = [

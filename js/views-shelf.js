@@ -1232,7 +1232,7 @@ function renderShelfTab() {
       </div>
     `;
 
-  const deletedDefaultsCount = DEFAULT_GAMES.filter((d) => deletedGameIds.includes(d.id) && !games.some((g) => g.id === d.id)).length;
+  const deletedDefaultsCount = DEFAULT_GAMES.filter((d) => !isExternalGame(d) && deletedGameIds.includes(d.id) && !games.some((g) => g.id === d.id)).length;
   const ownedShelfGames = typeof getOwnedGames === 'function' ? getOwnedGames() : games;
   const extShelfGames = typeof getExternalGames === 'function' ? getExternalGames() : [];
   const favTotal = ownedShelfGames.filter((g) => (isHome ? isGameFavoriteByAny(g) : isGameFavoriteFor(g, activeProfile.key))).length;
@@ -1878,7 +1878,8 @@ function openRatingsOverviewModal(initialScope = 'all') {
     const isMedia = scopeKey === 'all';
     const activeProf = !isMedia ? (candidates.find((c) => c.key === scopeKey) || null) : null;
 
-    const items = games.map((g) => {
+    const ownedForRatings = typeof getOwnedGames === 'function' ? getOwnedGames() : games;
+    const items = ownedForRatings.map((g) => {
       const raters = candidates
         .map((c) => ({ ...c, rating: getGameRatingFor(g, c.key), fav: isGameFavoriteFor(g, c.key) }))
         .filter((r) => r.rating > 0)
@@ -1916,7 +1917,7 @@ function openRatingsOverviewModal(initialScope = 'all') {
     const midTierCount = rated.filter((x) => x.score >= 2.95 && x.score < 3.95).length;
     const lowTierCount = rated.filter((x) => x.score < 2.95).length;
     const fourTo45Count = Math.max(0, highTierCount - masterpiecesCount);
-    const ratedPct = games.length > 0 ? Math.round((rated.length / games.length) * 100) : 0;
+    const ratedPct = ownedForRatings.length > 0 ? Math.round((rated.length / ownedForRatings.length) * 100) : 0;
     const topItem = rated[0] || null;
     const topTies = topItem ? rated.filter((x) => Math.abs(x.score - topItem.score) < 0.05).length - 1 : 0;
 
@@ -2034,7 +2035,7 @@ function openRatingsOverviewModal(initialScope = 'all') {
                 <span class="px-1.5 py-0.5 rounded-md bg-white/12 text-[9px] font-extrabold text-emerald-200 tabular-nums shrink-0">${ratedPct}%</span>
               </div>
               <div class="font-display text-base font-extrabold leading-tight mt-1 tabular-nums">
-                ${rated.length} de ${games.length} juegos valorados
+                ${rated.length} de ${ownedForRatings.length} juegos valorados
               </div>
               ${topItem ? `
                 <div class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-200 mt-1.5 max-w-full">
@@ -2785,7 +2786,7 @@ function openGameModal(existingGame = null) {
               draft.duration = newGame.defaultDuration;
               saveDraftLocal();
               closeModal();
-              document.getElementById('header-subtitle').textContent = `${games.length} juegos en colección`;
+              document.getElementById('header-subtitle').textContent = `${typeof getOwnedGames === 'function' ? getOwnedGames().length : games.length} juegos en colección`;
               renderActiveTab();
               showToast(`${name} añadido a tu ludoteca`, 'success');
             }
@@ -2937,7 +2938,7 @@ function confirmDeleteGame(gameId) {
             saveDraftLocal();
           }
 
-          document.getElementById('header-subtitle').textContent = `${games.length} juegos en colección`;
+          document.getElementById('header-subtitle').textContent = `${typeof getOwnedGames === 'function' ? getOwnedGames().length : games.length} juegos en colección`;
           renderActiveTab();
           showToast(`${game.name} eliminado de la ludoteca`, 'neutral');
         },
@@ -2957,7 +2958,7 @@ function restoreDefaultGames() {
   deletedGameIds = [];
   saveGamesLocal();
   saveDeletedGamesLocal();
-  document.getElementById('header-subtitle').textContent = `${games.length} juegos en colección`;
+  document.getElementById('header-subtitle').textContent = `${typeof getOwnedGames === 'function' ? getOwnedGames().length : games.length} juegos en colección`;
   renderActiveTab();
   showToast(restored > 0 ? `${restored} ${restored === 1 ? 'juego restaurado' : 'juegos restaurados'}` : 'Ludoteca al día', 'success');
 }
