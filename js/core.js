@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v1.9';
+const APP_VERSION = 'v2.0';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -2559,6 +2559,7 @@ function triggerMilestoneCelebration(msg) {
 let modalNavStack = [];
 let currentModalRestoreFn = null;
 let _restoringFromModalStack = false;
+let _lastModalStackDepth = 0;
 
 function ensureModalBackButton() {
   let btn = document.getElementById('modal-back-btn');
@@ -2617,6 +2618,14 @@ function openModal({ title, subtitle = '', bodyHtml, actions = [], onRestore = n
   const modalBodyEl = document.getElementById('modal-body');
   const isSameModalUpdate = !wasClosed && titleEl && titleEl.textContent === title;
   const prevModalScrollTop = isSameModalUpdate ? modalBodyEl.scrollTop : 0;
+  const prevDepth = _lastModalStackDepth;
+  const nextDepth = modalNavStack.length;
+  const navTransitionCls = (!wasClosed && !isSameModalUpdate)
+    ? (_restoringFromModalStack
+        ? 'modal-pane-back'
+        : (nextDepth > prevDepth ? 'modal-pane-forward' : ''))
+    : '';
+  _lastModalStackDepth = nextDepth;
 
   titleEl.textContent = title;
   const subEl = document.getElementById('modal-subtitle');
@@ -2627,8 +2636,13 @@ function openModal({ title, subtitle = '', bodyHtml, actions = [], onRestore = n
     subEl.classList.add('hidden');
   }
   modalBodyEl.onclick = null;
+  modalBodyEl.classList.remove('modal-pane-forward', 'modal-pane-back');
   modalBodyEl.innerHTML = bodyHtml;
   modalBodyEl.scrollTop = isSameModalUpdate ? prevModalScrollTop : 0;
+  if (navTransitionCls) {
+    void modalBodyEl.offsetWidth;
+    modalBodyEl.classList.add(navTransitionCls);
+  }
 
   const actionsEl = document.getElementById('modal-actions');
   actionsEl.innerHTML = '';
@@ -2665,6 +2679,7 @@ function openModal({ title, subtitle = '', bodyHtml, actions = [], onRestore = n
 function closeModal() {
   modalNavStack = [];
   currentModalRestoreFn = null;
+  _lastModalStackDepth = 0;
   const backBtn = document.getElementById('modal-back-btn');
   if (backBtn) backBtn.classList.add('hidden');
 
@@ -4055,7 +4070,46 @@ function toggleFavoriteGame(gameId, profileKey = null) {
   const next = !isGameFavoriteFor(g, prof.key);
   setGameFavoriteFor(g, next, prof.key);
   saveGamesLocal();
-  renderActiveTab();
+  try { if (navigator.vibrate) navigator.vibrate(6); } catch (e) {}
+
+  let patchedInPlace = false;
+  if (uiState.activeTab === 'shelf' && uiState.shelfSort !== 'favorites') {
+    const shelfContainer = document.getElementById('view-shelf');
+    if (shelfContainer) {
+      const card = Array.from(shelfContainer.querySelectorAll('[data-shelf-card-id]')).find((el) => el.dataset.shelfCardId === g.id);
+      const favBtn = card ? card.querySelector('.shelf-fav-btn') : null;
+      if (favBtn) {
+        favBtn.classList.toggle('is-fav', next);
+        favBtn.title = next ? `Quitar de favoritos (${prof.name})` : `Marcar favorito (${prof.name})`;
+        const starEl = favBtn.querySelector('.star-glyph');
+        if (starEl) starEl.textContent = next ? '★' : '☆';
+
+        const profBtn = Array.from(shelfContainer.querySelectorAll('[data-action="set-shelf-profile"]')).find((el) => el.dataset.key === prof.key);
+        if (profBtn) {
+          const ownedList = typeof getOwnedGames === 'function' ? getOwnedGames() : games;
+          const newFavCount = ownedList.filter((item) => isGameFavoriteFor(item, prof.key)).length;
+          let badgeEl = profBtn.querySelector('[data-shelf-prof-fav]');
+          if (newFavCount > 0) {
+            if (!badgeEl) {
+              badgeEl = document.createElement('span');
+              badgeEl.dataset.shelfProfFav = prof.key;
+              badgeEl.className = 'inline-flex items-center gap-0.5 text-[10px] font-extrabold tabular-nums text-amber-700 dark:text-amber-300';
+              profBtn.appendChild(badgeEl);
+            }
+            badgeEl.title = `${newFavCount} ${newFavCount === 1 ? 'juego favorito' : 'juegos favoritos'}`;
+            badgeEl.innerHTML = `<span class="star-glyph text-goldBrand dark:text-amber-300">★</span>${newFavCount}`;
+          } else if (badgeEl) {
+            badgeEl.remove();
+          }
+        }
+        patchedInPlace = true;
+      }
+    }
+  }
+
+  if (!patchedInPlace) {
+    renderActiveTab();
+  }
   showToast(
     next ? `★ ${g.name} añadido a favoritos (${prof.name})` : `${g.name} quitado de favoritos (${prof.name})`,
     'neutral'

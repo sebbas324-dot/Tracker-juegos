@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v1.9
-const CACHE_NAME = 'ludoteca-static-v1-9';
+  return `// Ludoteca — Service Worker Offline v2.0
+const CACHE_NAME = 'ludoteca-static-v2-0';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1228,6 +1228,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v2.0',
+    date: 'Dic 2026',
+    headline: 'Fondo editorial con iconos de tu Ludoteca, barra inferior limpia, transiciones nativas entre modales y pulido técnico',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Fondo sutil estilo doodle con tus propios juegos', desc: 'Mosaico vectorial SVG de 320px hecho a medida con 12 símbolos de tu colección (meeple, dado, dragón, Skull King, hexágono, gema, avión, cohete, barco, cartas, corona y tren) en modo claro y oscuro, siempre fuera de las tarjetas y a 60/120 fps.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Barra inferior limpia (sin el contador acumulado)', desc: 'Eliminado el globo numérico del icono de Historial para que los 4 accesos queden limpios y simétricos; ahora aparece un puntito ámbar discreto únicamente cuando hay partidas pendientes en cola offline.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Transiciones fluidas entre modales apilados y favoritos sin salto', desc: 'Al navegar entre modales (Resumen del Día → Partida → PNG y al volver con ←) el contenido desliza suavemente, y marcar favoritos en Ludoteca actualiza la tarjeta al instante sin reconstruir la estantería.' },
+    ],
+  },
   {
     version: 'v1.9',
     date: 'Dic 2026',
@@ -2048,16 +2058,24 @@ function renderSyncBadge() {
     label.className = 'header-sync-text';
     label.textContent = 'Local';
   }
+  updateNavBadge();
 }
 
 function updateNavBadge() {
   const badge = document.getElementById('nav-history-badge');
   if (!badge) return;
-  if (matchHistory.length > 0) {
-    badge.textContent = matchHistory.length > 99 ? '99+' : matchHistory.length;
+  const pending = typeof getPendingSyncCount === 'function' ? getPendingSyncCount() : 0;
+  badge.textContent = '';
+  if (pending > 0) {
+    badge.classList.add('is-pending-dot');
     badge.classList.remove('hidden');
+    badge.title = `${pending} ${pending === 1 ? 'cambio pendiente' : 'cambios pendientes'} de subir a Sheets`;
+    badge.setAttribute('aria-label', badge.title);
   } else {
+    badge.classList.remove('is-pending-dot');
     badge.classList.add('hidden');
+    badge.removeAttribute('title');
+    badge.removeAttribute('aria-label');
   }
 }
 

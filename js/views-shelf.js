@@ -103,7 +103,7 @@ function renderShelfCardHtml(item, { isHome, activeProfile }) {
   const durSpan = `${g.defaultDuration || 30}m`;
 
   return `
-    <article class="card-pro shelf-card anim-in" style="--g-col:${g.color};">
+    <article class="card-pro shelf-card anim-in" data-shelf-card-id="${esc(g.id)}" style="--g-col:${g.color};">
       <div class="shelf-card-rail" style="background: linear-gradient(90deg, ${g.color}, ${g.color2 || g.color});"></div>
       <div class="shelf-card-body">
         <!-- Cabecera editorial limpia (título + píldoras arriba, subtítulo y telemetría anclados debajo) -->
@@ -1347,7 +1347,7 @@ function renderShelfTab() {
             const pCol = getPlayerColor(prof.name);
             const pColDark = getPlayerColorOnDark(prof.name);
             const favBadge = prof.favCount > 0
-              ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-extrabold tabular-nums text-amber-700 dark:text-amber-300" title="${prof.favCount} ${prof.favCount === 1 ? 'juego favorito' : 'juegos favoritos'}"><span class="star-glyph text-goldBrand dark:text-amber-300">★</span>${prof.favCount}</span>`
+              ? `<span data-shelf-prof-fav="${esc(prof.key)}" class="inline-flex items-center gap-0.5 text-[10px] font-extrabold tabular-nums text-amber-700 dark:text-amber-300" title="${prof.favCount} ${prof.favCount === 1 ? 'juego favorito' : 'juegos favoritos'}"><span class="star-glyph text-goldBrand dark:text-amber-300">★</span>${prof.favCount}</span>`
               : '';
             return `
               <button type="button" data-action="set-shelf-profile" data-key="${esc(prof.key)}"
