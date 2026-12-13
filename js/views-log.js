@@ -124,9 +124,9 @@ function openQuickAddExternalGameModal(prefillName = '', onCreated = null) {
   ];
 
   const weightPresets = [
-    { id: 'light',  label: 'Ligero',     sub: '~20m', dur: 20, weight: 0.90 },
-    { id: 'medium', label: 'Medio',      sub: '~45m', dur: 45, weight: 1.05 },
-    { id: 'heavy',  label: 'Estrategia', sub: '~75m', dur: 75, weight: 1.25 },
+    { id: 'light',  label: 'Ligero',     sub: '×0.75 · ~20m', dur: 20 },
+    { id: 'medium', label: 'Medio',      sub: '×1.0 · ~45m',  dur: 45 },
+    { id: 'heavy',  label: 'Estrategia', sub: '×1.35 · ~75m', dur: 75 },
   ];
 
   const ownerSuggestions = (typeof frequentPlayers !== 'undefined' ? frequentPlayers : [])
@@ -246,7 +246,7 @@ function openQuickAddExternalGameModal(prefillName = '', onCreated = null) {
               defaultDuration: wp.dur,
               minPlayers: 2,
               maxPlayers: 6,
-              eloWeight: wp.weight,
+              weight: wp.id,
               external: true,
               ownerName: finalOwner,
               metaUpdatedAt: Date.now(),
@@ -474,6 +474,178 @@ function openLogGamePickerModal() {
   };
 
   renderModal();
+}
+
+function renderPlayModeInlineHtml(game) {
+  if (!Array.isArray(game.playModes) || game.playModes.length === 0) return '';
+  const activeMode = getEffectivePlayMode(game);
+  const skyColors = { Verde: '#16A34A', Amarillo: '#D97706', Rojo: '#DC2626', Negro: '#334155' };
+  return `
+    <div class="log-extra-row">
+      <span class="log-extra-label">${esc(game.playModeLabel || 'Modo')}</span>
+      <div class="log-extra-controls">
+        <div class="log-extra-pills">
+          ${game.playModes.map((pm) => {
+            const active = activeMode === pm;
+            const optCol = (game.extraType === 'sky_team' && skyColors[pm]) ? skyColors[pm] : game.color;
+            return `
+              <button type="button" data-action="set-play-mode" data-val="${esc(pm)}"
+                class="btn-tap log-opt-pill ${active ? 'is-active' : ''}"
+                style="${active ? `--opt-col:${optCol};` : ''}">
+                ${esc(pm)}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderWinModeInlineHtml(game) {
+  if (!Array.isArray(game.winModes) || game.winModes.length === 0) return '';
+  const activeWm = getEffectiveWinMode(game);
+  const isCustom = activeWm === '__custom__';
+  const rawHeading = (game.winModeLabel || 'Victoria')
+    .replace(/^Condición de\s+/i, '')
+    .replace(/^Forma de\s+/i, '')
+    .replace(/^Objetivo\s*\/\s*Victoria$/i, 'Objetivo')
+    .replace(/^Objetivo de puntos$/i, 'Objetivo')
+    .replace(/^Cómo se ganó$/i, 'Victoria');
+  const heading = rawHeading.trim() || 'Victoria';
+
+  return `
+    <div class="log-extra-row">
+      <span class="log-extra-label">${esc(heading)}</span>
+      <div class="log-extra-controls">
+        <div class="log-extra-pills">
+          ${game.winModes.map((opt) => {
+            const active = activeWm === opt;
+            return `
+              <button type="button" data-action="set-win-mode" data-val="${esc(opt)}"
+                class="btn-tap log-opt-pill ${active ? 'is-active' : ''}"
+                style="${active ? `--opt-col:${game.color};` : ''}">
+                ${esc(opt)}
+              </button>
+            `;
+          }).join('')}
+          ${game.allowCustomWinMode ? `
+            <button type="button" data-action="set-win-mode" data-val="__custom__"
+              class="btn-tap log-opt-pill is-dashed ${isCustom ? 'is-active' : ''}"
+              style="${isCustom ? `--opt-col:${game.color};` : ''}">
+              + Otra
+            </button>
+          ` : ''}
+        </div>
+      </div>
+      ${isCustom ? `
+        <div class="pt-1">
+          <input id="draft-custom-win-mode" type="text" maxlength="36" value="${esc(draft.customWinMode || '')}"
+            placeholder="Ej. 50 puntos, 6 órganos, 4 sets..."
+            class="w-full h-8 input-pro rounded-lg px-2.5 text-xs font-semibold text-ink dark:text-white outline-none" />
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function renderGameExtrasHtml(game) {
+  const rows = [];
+
+  if (game.extraType === 'harmonies') {
+    const pmHtml = renderPlayModeInlineHtml(game);
+    if (pmHtml) rows.push(pmHtml);
+    rows.push(`
+      <div class="log-extra-row">
+        <span class="log-extra-label">Tablero</span>
+        <div class="log-extra-controls">
+          <div class="log-extra-pills">
+            <button type="button" data-action="set-draft-field" data-field="harmoniesSide" data-val="A"
+              class="btn-tap log-opt-pill ${draft.harmoniesSide === 'A' ? 'is-active' : ''}" style="--opt-col:#2B7A9B;">
+              Cara A · Río
+            </button>
+            <button type="button" data-action="set-draft-field" data-field="harmoniesSide" data-val="B"
+              class="btn-tap log-opt-pill ${draft.harmoniesSide === 'B' ? 'is-active' : ''}" style="--opt-col:#D9911E;">
+              Cara B · Islas
+            </button>
+            <button type="button" data-action="toggle-draft-bool" data-field="harmoniesSpirit"
+              class="btn-tap log-opt-pill ${draft.harmoniesSpirit ? 'is-active' : ''}" style="--opt-col:#6D5A99;">
+              ${draft.harmoniesSpirit ? '✓ Espíritu' : '+ Espíritu'}
+            </button>
+          </div>
+        </div>
+      </div>
+    `);
+  } else if (game.extraType === 'tfm') {
+    const pmHtml = renderPlayModeInlineHtml(game);
+    if (pmHtml) rows.push(pmHtml);
+    const maps = ['Tharsis', 'Hellas', 'Elysium'];
+    rows.push(`
+      <div class="log-extra-row">
+        <span class="log-extra-label">Mapa y generación</span>
+        <div class="log-extra-controls">
+          <div class="log-extra-pills">
+            ${maps.map((m) => `
+              <button type="button" data-action="set-draft-field" data-field="tfmMap" data-val="${m}"
+                class="btn-tap log-opt-pill ${draft.tfmMap === m ? 'is-active' : ''}" style="--opt-col:#C84B31;">
+                ${m}
+              </button>
+            `).join('')}
+          </div>
+          <div class="inline-flex items-center gap-1 bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg p-0.5 shrink-0">
+            <button type="button" data-action="step-tfm-gen" data-delta="-1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">−</button>
+            <span class="font-mono-num px-1.5 text-[11px] font-bold">G${draft.tfmGenerations}</span>
+            <button type="button" data-action="step-tfm-gen" data-delta="1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">+</button>
+          </div>
+        </div>
+      </div>
+    `);
+  } else if (game.extraType === 'themind' || getEffectiveScoringType(game) === 'coop') {
+    const pmHtml = renderPlayModeInlineHtml(game);
+    if (pmHtml) rows.push(pmHtml);
+    const showLevels = game.extraType === 'themind';
+    rows.push(`
+      <div class="log-extra-row">
+        <span class="log-extra-label">${showLevels ? 'Resultado y nivel' : 'Resultado'}</span>
+        <div class="log-extra-controls">
+          <div class="log-extra-pills">
+            <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="true"
+              class="btn-tap log-opt-pill ${draft.coopWon ? 'is-active' : ''}" style="--opt-col:#227554;">
+              ✓ Superado
+            </button>
+            <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="false"
+              class="btn-tap log-opt-pill ${!draft.coopWon ? 'is-active' : ''}" style="--opt-col:#D04E36;">
+              ✕ Derrota
+            </button>
+          </div>
+          ${showLevels ? `
+            <div class="inline-flex items-center gap-1 bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg p-0.5 shrink-0">
+              <button type="button" data-action="step-coop-level" data-delta="-1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">−</button>
+              <span class="font-mono-num px-1.5 text-[11px] font-bold">Nv.${draft.coopLevel}</span>
+              <button type="button" data-action="step-coop-level" data-delta="1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">+</button>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `);
+  } else if (Array.isArray(game.playModes) && game.playModes.length > 0) {
+    const pmHtml = renderPlayModeInlineHtml(game);
+    if (pmHtml) rows.push(pmHtml);
+  }
+
+  const winHtml = renderWinModeInlineHtml(game);
+  if (winHtml) rows.push(winHtml);
+
+  if (rows.length === 0) return '';
+  return `<div class="log-extras-strip">${rows.join('')}</div>`;
+}
+
+function getLastTablePlayersForGame(gameId) {
+  const byGame = matchHistory.find((m) => m.gameId === gameId && Array.isArray(m.players) && m.players.length > 0);
+  const src = byGame || matchHistory.find((m) => Array.isArray(m.players) && m.players.length > 0);
+  if (!src) return { names: [], fromSameGame: false };
+  const names = [...new Set(src.players.map((p) => String(p.name || '').trim()).filter(Boolean))];
+  return { names, fromSameGame: Boolean(byGame) };
 }
 
 function buildCompactGamePillsHtml(visibleGames, activeGame, playCountsByGame, activeShelfProf) {

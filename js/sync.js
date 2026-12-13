@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v1.7
-const CACHE_NAME = 'ludoteca-static-v1-7';
+  return `// Ludoteca — Service Worker Offline v1.7.1
+const CACHE_NAME = 'ludoteca-static-v1-7-1';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1229,13 +1229,13 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 
 const PATCH_NOTES_HISTORY = [
   {
-    version: 'v1.7',
+    version: 'v1.7.1',
     date: 'Dic 2026',
-    headline: 'Historial sin pantallazos (60fps), Resumen de Día/Velada con PNG y Juegos de Amigos sin ensuciar tu estantería',
+    headline: 'Copa de la Noche adimensional en Resumen de Sesión, arreglo de Registrar, Historial 60fps y Juegos de Amigos',
     items: [
-      { tag: 'Mejora', cls: 'is-fix', title: 'Historial fluido a 60 fps sin recargas ni pantallazos', desc: 'Desplegar partidas, días o veladas anima directamente en el DOM sin reconstruir la lista ni perder el scroll en iOS, e incluye el botón Resumen en cada partida.' },
-      { tag: 'Nuevo', cls: 'is-new', title: 'Resumen de Sesión (Día y Velada) + Póster PNG', desc: 'En días y veladas con 2+ partidas aparece el botón Resumen en su cabecera: MVP de la noche, top con balance neto de Elo, destacados, lista clicable de partidas y póster PNG.' },
-      { tag: 'Nuevo', cls: 'is-new', title: 'Juegos de amigos integrados sin ensuciar Registrar ni Ludoteca', desc: 'Añádelos al instante desde Todos ▾ o actívalos temporalmente al iniciar una Velada. Cuentan en Elo, Maestría e Historial sin contaminar tu colección, y puedes pasarlos a tu ludoteca en 1 toque.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'MVP y Top de Sesión por «Copa de la Noche» (sin sesgo de Elo)', desc: 'Cada partida reparte puntos adimensionales según puesto en mesa, peso del juego (Ligero ×0.75 · Medio ×1.0 · Estrategia ×1.35) y rendimiento relativo en el marcador, con portada compacta y póster PNG actualizado.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Corrección de carga en Registrar y peso exacto en Juegos de Amigos', desc: 'Restauradas las utilidades de extras/última mesa en Registrar y alineado el campo de peso de los juegos externos con el motor de Elo y Maestría.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Historial fluido a 60 fps sin pantallazos + Juegos de Amigos', desc: 'Acordeones CSS directos en el DOM al abrir partidas/sesiones, botón Resumen en cada partida y juegos de amigos accesibles desde Todos ▾ o al iniciar una Velada.' },
     ],
   },
   {

@@ -837,12 +837,14 @@ function buildSessionCardCanvas(sessionData) {
   const W = 1080;
   const players = (sessionData.rankedPlayers || []).slice(0, 6);
   const matches = (sessionData.matches || []).slice(0, 8);
-  const H = 640 + players.length * 96 + (matches.length > 0 ? 78 + matches.length * 64 : 0) + 120;
+  const H = 620 + players.length * 96 + (matches.length > 0 ? 78 + matches.length * 64 : 0) + 120;
 
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
+
+  const fmtPts = (v) => (Number(v) || 0).toFixed(1);
 
   const bg = ctx.createLinearGradient(0, 0, W, H);
   bg.addColorStop(0, '#080C0C');
@@ -869,7 +871,7 @@ function buildSessionCardCanvas(sessionData) {
   ctx.stroke();
 
   ctx.save();
-  canvasRoundRect(ctx, 64, 68, W - 128, 456, 34);
+  canvasRoundRect(ctx, 64, 68, W - 128, 434, 34);
   ctx.fillStyle = '#101716';
   ctx.fill();
   ctx.clip();
@@ -880,24 +882,20 @@ function buildSessionCardCanvas(sessionData) {
   ctx.fillRect(64, 68, W - 128, 10);
   ctx.restore();
 
-  canvasRoundRect(ctx, 64, 68, W - 128, 456, 34);
+  canvasRoundRect(ctx, 64, 68, W - 128, 434, 34);
   ctx.strokeStyle = 'rgba(255,255,255,0.12)';
   ctx.lineWidth = 1.6;
   ctx.stroke();
 
   ctx.font = '800 20px "IBM Plex Mono", "Space Grotesk", monospace';
   ctx.fillStyle = '#FCD34D';
-  const eyebrow = sessionData.kind === 'velada' ? 'RESUMEN DE VELADA' : 'RESUMEN DE JORNADA';
-  ctx.fillText(sessionData.scopeLabel ? `${eyebrow} · ${sessionData.scopeLabel.toUpperCase()}` : eyebrow, 106, 124);
+  ctx.fillText(sessionData.kind === 'velada' ? 'COPA DE LA VELADA' : 'COPA DE LA JORNADA', 106, 122);
 
   ctx.font = '800 50px "Space Grotesk", "Manrope", sans-serif';
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText(canvasTruncateText(ctx, sessionData.title, W - 212), 106, 186);
+  ctx.fillText(canvasTruncateText(ctx, sessionData.title, W - 212), 106, 182);
 
-  ctx.font = '600 23px "Manrope", sans-serif';
-  ctx.fillStyle = 'rgba(255,255,255,0.68)';
-  ctx.fillText(canvasTruncateText(ctx, sessionData.subtitle, W - 212), 106, 224);
-
+  // Tira compacta de KPIs
   const kpis = [
     { l: 'PARTIDAS', v: String(sessionData.totalPlays) },
     { l: 'EN MESA',  v: String(sessionData.durLabel || '—') },
@@ -906,7 +904,7 @@ function buildSessionCardCanvas(sessionData) {
   const kw = (W - 212 - 28) / 3;
   kpis.forEach((k, i) => {
     const kx = 106 + i * (kw + 14);
-    canvasRoundRect(ctx, kx, 250, kw, 98, 20);
+    canvasRoundRect(ctx, kx, 214, kw, 94, 20);
     ctx.fillStyle = 'rgba(255,255,255,0.05)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.09)';
@@ -914,14 +912,15 @@ function buildSessionCardCanvas(sessionData) {
     ctx.stroke();
     ctx.font = '700 17px "IBM Plex Mono", monospace';
     ctx.fillStyle = 'rgba(255,255,255,0.52)';
-    ctx.fillText(k.l, kx + 22, 282);
-    ctx.font = '800 36px "Space Grotesk", sans-serif';
+    ctx.fillText(k.l, kx + 22, 246);
+    ctx.font = '800 35px "Space Grotesk", sans-serif';
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(k.v, kx + 22, 328);
+    ctx.fillText(k.v, kx + 22, 290);
   });
 
-  const mvpY = 370;
-  canvasRoundRect(ctx, 106, mvpY, W - 212, 122, 24);
+  // Bloque MVP
+  const mvpY = 334;
+  canvasRoundRect(ctx, 106, mvpY, W - 212, 130, 24);
   ctx.fillStyle = 'rgba(255,255,255,0.055)';
   ctx.fill();
   ctx.strokeStyle = 'rgba(251, 191, 36, 0.36)';
@@ -932,7 +931,7 @@ function buildSessionCardCanvas(sessionData) {
     const mp = sessionData.mvp.player;
     const prof = getPlayerProfile(mp.name);
     ctx.beginPath();
-    ctx.arc(164, mvpY + 61, 30, 0, Math.PI * 2);
+    ctx.arc(164, mvpY + 65, 31, 0, Math.PI * 2);
     ctx.fillStyle = prof.color;
     ctx.fill();
     ctx.lineWidth = 3;
@@ -941,56 +940,56 @@ function buildSessionCardCanvas(sessionData) {
     ctx.font = '800 22px "Space Grotesk", sans-serif';
     ctx.fillStyle = '#FFFFFF';
     ctx.textAlign = 'center';
-    ctx.fillText(prof.initials, 164, mvpY + 69);
+    ctx.fillText(prof.initials, 164, mvpY + 73);
     ctx.textAlign = 'left';
 
-    canvasDrawCrown(ctx, 214, mvpY + 24, 21, '#FBBF24');
+    canvasDrawCrown(ctx, 214, mvpY + 26, 21, '#FBBF24');
     ctx.font = '800 18px "Space Grotesk", sans-serif';
     ctx.fillStyle = '#FCD34D';
-    ctx.fillText('MVP DE LA SESIÓN', 242, mvpY + 42);
-    ctx.font = '800 36px "Space Grotesk", sans-serif';
+    ctx.fillText('MVP DE LA SESIÓN', 242, mvpY + 44);
+    ctx.font = '800 38px "Space Grotesk", sans-serif';
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(canvasTruncateText(ctx, mp.name, 420), 214, mvpY + 90);
+    ctx.fillText(canvasTruncateText(ctx, mp.name, 420), 214, mvpY + 94);
 
     ctx.textAlign = 'right';
-    ctx.font = '800 34px "Space Grotesk", sans-serif';
+    ctx.font = '800 38px "Space Grotesk", sans-serif';
     ctx.fillStyle = '#FDE68A';
-    ctx.fillText(`${mp.wins}V / ${mp.plays}P`, W - 134, mvpY + 64);
-    if (mp.ratedPlays > 0) {
-      ctx.font = '700 21px "IBM Plex Mono", monospace';
-      ctx.fillStyle = mp.netDelta >= 0 ? '#6EE7B7' : '#FDA4AF';
-      ctx.fillText(`${mp.netDelta > 0 ? `+${mp.netDelta}` : mp.netDelta} Elo`, W - 134, mvpY + 98);
-    }
+    ctx.fillText(`${fmtPts(mp.sessionPts)} pts`, W - 134, mvpY + 66);
+    ctx.font = '700 21px "IBM Plex Mono", monospace';
+    ctx.fillStyle = 'rgba(255,255,255,0.72)';
+    ctx.fillText(`${mp.wins}V/${mp.plays}P · ${mp.winRate}%`, W - 134, mvpY + 102);
     ctx.textAlign = 'left';
   } else if (sessionData.mvp?.kind === 'tie') {
-    canvasDrawCrown(ctx, 134, mvpY + 24, 21, '#FBBF24');
+    canvasDrawCrown(ctx, 134, mvpY + 26, 21, '#FBBF24');
     ctx.font = '800 18px "Space Grotesk", sans-serif';
     ctx.fillStyle = '#FCD34D';
-    ctx.fillText('EMPATE EN CABEZA', 162, mvpY + 42);
+    ctx.fillText('EMPATE EN CABEZA', 162, mvpY + 44);
     ctx.font = '800 32px "Space Grotesk", sans-serif';
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(canvasTruncateText(ctx, sessionData.mvp.players.map((p) => p.name).join(' · '), W - 360), 134, mvpY + 90);
+    ctx.fillText(canvasTruncateText(ctx, sessionData.mvp.players.map((p) => p.name).join(' · '), W - 380), 134, mvpY + 94);
     ctx.textAlign = 'right';
     ctx.font = '800 36px "Space Grotesk", sans-serif';
     ctx.fillStyle = '#FDE68A';
-    ctx.fillText(`${sessionData.mvp.wins}V`, W - 134, mvpY + 76);
+    ctx.fillText(`${fmtPts(sessionData.mvp.sessionPts)} pts`, W - 134, mvpY + 76);
     ctx.textAlign = 'left';
   } else {
     ctx.font = '800 28px "Space Grotesk", sans-serif';
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(`${sessionData.totalPlays} partidas jugadas en equipo`, 134, mvpY + 72);
+    ctx.fillText(`${sessionData.totalPlays} partidas jugadas en equipo`, 134, mvpY + 74);
   }
 
-  let curY = 562;
+  let curY = 542;
   if (players.length > 0) {
     ctx.font = '800 20px "IBM Plex Mono", monospace';
     ctx.fillStyle = 'rgba(255,255,255,0.68)';
-    ctx.fillText('CLASIFICACIÓN DE LA SESIÓN', 68, curY);
+    ctx.fillText('TOP DE LA SESIÓN · COPA DE LA NOCHE', 68, curY);
     curY += 26;
 
     players.forEach((pl, idx) => {
       const prof = getPlayerProfile(pl.name);
-      const isTop = idx === 0 && pl.wins > 0;
+      const isTop = sessionData.mvp?.kind === 'mvp'
+        ? sessionData.mvp.player.key === pl.key
+        : (sessionData.mvp?.kind === 'tie' && sessionData.mvp.players.some((t) => t.key === pl.key));
       canvasRoundRect(ctx, 64, curY, W - 128, 80, 20);
       ctx.fillStyle = isTop ? 'rgba(245, 158, 11, 0.12)' : 'rgba(255,255,255,0.045)';
       ctx.fill();
@@ -1018,26 +1017,22 @@ function buildSessionCardCanvas(sessionData) {
 
       ctx.font = '800 28px "Space Grotesk", sans-serif';
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(canvasTruncateText(ctx, pl.name, 420), 198, curY + 50);
+      ctx.fillText(canvasTruncateText(ctx, pl.name, 410), 198, curY + 50);
 
-      let rx = W - 94;
-      if (pl.ratedPlays > 0) {
-        const dTxt = pl.netDelta > 0 ? `+${pl.netDelta}` : `${pl.netDelta}`;
-        canvasRoundRect(ctx, rx - 80, curY + 21, 80, 38, 12);
-        ctx.fillStyle = pl.netDelta > 0 ? 'rgba(16,185,129,0.22)' : (pl.netDelta < 0 ? 'rgba(244,63,94,0.22)' : 'rgba(255,255,255,0.10)');
-        ctx.fill();
-        ctx.textAlign = 'center';
-        ctx.font = '800 21px "IBM Plex Mono", monospace';
-        ctx.fillStyle = pl.netDelta > 0 ? '#6EE7B7' : (pl.netDelta < 0 ? '#FDA4AF' : '#FFFFFF');
-        ctx.fillText(dTxt, rx - 40, curY + 47);
-        ctx.textAlign = 'left';
-        rx -= 98;
-      }
+      // Chip de Puntos Copa
+      const ptsTxt = `${fmtPts(pl.sessionPts)} pts`;
+      canvasRoundRect(ctx, W - 216, curY + 20, 124, 40, 12);
+      ctx.fillStyle = isTop ? 'rgba(251,191,36,0.22)' : 'rgba(255,255,255,0.09)';
+      ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.font = '800 21px "IBM Plex Mono", monospace';
+      ctx.fillStyle = isTop ? '#FDE68A' : '#FFFFFF';
+      ctx.fillText(ptsTxt, W - 154, curY + 47);
 
       ctx.textAlign = 'right';
-      ctx.font = '800 26px "IBM Plex Mono", monospace';
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(`${pl.wins}V/${pl.plays}P`, rx, curY + 49);
+      ctx.font = '700 22px "IBM Plex Mono", monospace';
+      ctx.fillStyle = 'rgba(255,255,255,0.72)';
+      ctx.fillText(`${pl.wins}V/${pl.plays}P`, W - 236, curY + 48);
       ctx.textAlign = 'left';
       curY += 96;
     });
@@ -1084,7 +1079,7 @@ function buildSessionCardCanvas(sessionData) {
   ctx.textAlign = 'right';
   ctx.font = '600 20px "IBM Plex Mono", monospace';
   ctx.fillStyle = 'rgba(255,255,255,0.44)';
-  ctx.fillText(`${typeof APP_VERSION === 'string' ? APP_VERSION : 'v1.7'} · Diario de Partidas`, W - 74, footY);
+  ctx.fillText(`${typeof APP_VERSION === 'string' ? APP_VERSION : 'v1.7.1'} · Diario de Partidas`, W - 74, footY);
   ctx.textAlign = 'left';
 
   return canvas;

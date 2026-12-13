@@ -1444,8 +1444,150 @@ function toggleVeladaCollapseInPlace(veladaId) {
 }
 
 // =========================================================================
-// 11C. RESUMEN DE SESIÓN (DÍA O VELADA) + TOP DE LA NOCHE (v1.7)
+// 11C. RESUMEN DE SESIÓN (DÍA O VELADA) — COPA DE LA NOCHE ADIMENSIONAL (v1.7.1)
 // =========================================================================
+function computeMatchCopaPoints(match) {
+  const scoringType = getMatchScoringType(match);
+  if (scoringType === 'coop') return null;
+
+  const rawPlayers = Array.isArray(match.players) ? match.players : [];
+  const seen = new Set();
+  const participants = [];
+  rawPlayers.forEach((p, idx) => {
+    const clean = String(p.name || '').trim();
+    const k = normName(clean);
+    if (!k || seen.has(k)) return;
+    seen.add(k);
+    const hasScore = p.score !== null && p.score !== undefined && p.score !== '' && !isNaN(p.score);
+    participants.push({
+      key: k,
+      name: clean,
+      idx,
+      winner: Boolean(p.winner),
+      rank: Number(p.rank) || 0,
+      hasScore,
+      score: hasScore ? Number(p.score) : null,
+    });
+  });
+
+  const N = participants.length;
+  if (N < 2) return null;
+
+  const g = getGameById(match.gameId);
+  const wInfo = typeof getGameWeightInfo === 'function' ? getGameWeightInfo(g) : { mult: 1.0, label: 'Medio' };
+  const weightMult = Number(wInfo?.mult) || 1.0;
+
+  const allScored = scoringType === 'points' && participants.every((p) => p.hasScore);
+  const rankBaseMap = {};
+  const relBonusMap = {};
+
+  if (allScored) {
+    const lowestWins = Boolean(g.lowestWins);
+    const sorted = [...participants].sort((a, b) =>
+      lowestWins ? (a.score - b.score) : (b.score - a.score)
+    );
+
+    // Puntuación base por puesto [0..3.0], promediando slots en caso de empate exacto
+    let i = 0;
+    while (i < N) {
+      let j = i;
+      while (j + 1 < N && sorted[j + 1].score === sorted[i].score) j += 1;
+      let sumBase = 0;
+      for (let slot = i; slot <= j; slot++) {
+        sumBase += 3.0 * ((N - 1 - slot) / (N - 1));
+      }
+      const avgBase = sumBase / (j - i + 1);
+      for (let slot = i; slot <= j; slot++) {
+        rankBaseMap[sorted[slot].key] = avgBase;
+      }
+      i = j + 1;
+    }
+
+    // Rendimiento relativo adimensional r_i in [0, 1] (cancela el tope de puntos de cada juego)
+    const scores = participants.map((p) => p.score);
+    const minS = Math.min(...scores);
+    const maxS = Math.max(...scores);
+
+    participants.forEach((p) => {
+      let rel = 1.0;
+      if (lowestWins) {
+        const shift = minS <= 0 ? (1 - minS) : 0;
+        const adjMin = minS + shift;
+        const adjP = p.score + shift;
+        rel = adjP > 0 ? Math.max(0, Math.min(1, adjMin / adjP)) : 1.0;
+      } else {
+        const shift = minS < 0 ? -minS : 0;
+        const adjMax = maxS + shift;
+        const adjP = p.score + shift;
+        rel = adjMax > 0 ? Math.max(0, Math.min(1, adjP / adjMax)) : 1.0;
+      }
+      relBonusMap[p.key] = rel;
+    });
+  } else {
+    // Juegos sin puntos (winner_only) o partidas con puntos incompletos:
+    // Ganador = 3.0 + 1.00 = 4.0*w (idéntico al ganador en juego por puntos), resto = puesto + 0.60 neutro
+    const winners = participants.filter((p) => p.winner);
+    const hasRanks = participants.every((p) => p.rank >= 1);
+    participants.forEach((p) => {
+      if (p.winner) {
+        rankBaseMap[p.key] = 3.0;
+        relBonusMap[p.key] = 1.0;
+      } else if (hasRanks && winners.length > 0) {
+        const clampedR = Math.max(2, Math.min(N, p.rank));
+        rankBaseMap[p.key] = 3.0 * ((N - clampedR) / (N - 1));
+        relBonusMap[p.key] = 0.60;
+      } else {
+        rankBaseMap[p.key] = 0.0;
+        relBonusMap[p.key] = 0.60;
+      }
+    });
+  }
+
+  const perPlayer = {};
+  participants.forEach((p) => {
+    const base = rankBaseMap[p.key] ?? 0;
+    const rel = relBonusMap[p.key] ?? 0.60;
+    perPlayer[p.key] = {
+      pts: weightMult * (base + rel),
+      rel,
+      isScored: allScored,
+      weightMult,
+    };
+  });
+
+  // Detecta final más ajustado si es partida por puntos con 2+ jugadores
+  let closeFinish = null;
+  if (allScored && N >= 2) {
+    const lowestWins = Boolean(g.lowestWins);
+    const sorted = [...participants].sort((a, b) =>
+      lowestWins ? (a.score - b.score) : (b.score - a.score)
+    );
+    const best = sorted[0];
+    const second = sorted[1];
+    const gap = Math.abs(best.score - second.score);
+    const refMax = Math.max(1, Math.abs(best.score));
+    const gapRatio = gap / refMax;
+    if (gap > 0 && gapRatio <= 0.12) {
+      closeFinish = {
+        game: g,
+        winnerName: best.name,
+        secondName: second.name,
+        bestScore: best.score,
+        secondScore: second.score,
+        gap,
+        gapRatio,
+      };
+    }
+  }
+
+  return { perPlayer, weightMult, allScored, closeFinish };
+}
+
+function formatSessionCopaPts(val) {
+  const n = Number(val) || 0;
+  return n.toFixed(1);
+}
+
 function buildSessionSummaryData({ kind = 'day', veladaId = '', dateIso = '', name = '' } = {}) {
   const isVelada = kind === 'velada' && Boolean(veladaId);
   const sessionMatches = (matchHistory || []).filter((m) => {
@@ -1460,82 +1602,102 @@ function buildSessionSummaryData({ kind = 'day', veladaId = '', dateIso = '', na
   const title = isVelada
     ? (name || chronoMatches[0]?.meta?.veladaName || 'Velada')
     : formatSessionDateLabel(dateIso);
-  const subtitle = isVelada
-    ? formatVeladaDateSpan(chronoMatches)
-    : 'Resumen de la jornada';
+  const subtitle = isVelada ? formatVeladaDateSpan(chronoMatches) : '';
 
   const totalPlays = chronoMatches.length;
   const totalMins = chronoMatches.reduce((s, m) => s + (Number(m.duration) || 0), 0);
   const durLabel = formatSessionDuration(totalMins) || '—';
   const uniqueGameIds = [...new Set(chronoMatches.map((m) => m.gameId))];
 
-  const scopeRes = typeof getStatsScopeResolution === 'function' ? getStatsScopeResolution() : null;
-  const fitsSyncScope = Boolean(
-    scopeRes && scopeRes.active && typeof doesRecordFitStatsScope === 'function'
-    && chronoMatches.every((m) => doesRecordFitStatsScope(m, scopeRes))
-  );
-  const ratingPool = fitsSyncScope ? (scopeRes.filteredMatches || matchHistory) : matchHistory;
-  const ratingSys = typeof computeRatingSystem === 'function'
-    ? computeRatingSystem(ratingPool, { includeTimeline: false, includeByMatch: true, maxHistory: 0 })
-    : { byMatch: {} };
-
   const playerMap = {};
   let compPlays = 0;
   let coopPlays = 0;
   let coopWins = 0;
+  let tightestMatch = null;
+  let bestScoreHighlight = null;
 
   chronoMatches.forEach((m) => {
-    const isCoop = getMatchScoringType(m) === 'coop';
-    if (isCoop) {
+    const scoringType = getMatchScoringType(m);
+    if (scoringType === 'coop') {
       coopPlays += 1;
       if (m.meta?.coopWon) coopWins += 1;
       return;
     }
+
+    const copa = computeMatchCopaPoints(m);
+    if (!copa) return;
     compPlays += 1;
-    const mElo = ratingSys.byMatch?.[m.id] || {};
+
+    if (copa.closeFinish && (!tightestMatch || copa.closeFinish.gapRatio < tightestMatch.gapRatio)) {
+      tightestMatch = copa.closeFinish;
+    }
+
+    const g = getGameById(m.gameId);
     (m.players || []).forEach((pl) => {
       const clean = String(pl.name || '').trim();
       const k = normName(clean);
-      if (!k) return;
+      if (!k || !copa.perPlayer[k]) return;
+      const entry = copa.perPlayer[k];
       if (!playerMap[k]) {
-        playerMap[k] = { key: k, name: clean, plays: 0, wins: 0, netDelta: 0, ratedPlays: 0 };
+        playerMap[k] = {
+          key: k,
+          name: clean,
+          plays: 0,
+          wins: 0,
+          sessionPts: 0,
+          relSum: 0,
+          relCount: 0,
+        };
       }
       playerMap[k].plays += 1;
       if (pl.winner) playerMap[k].wins += 1;
-      const rInfo = mElo[k];
-      if (rInfo) {
-        playerMap[k].netDelta += (Number(rInfo.delta) || 0);
-        playerMap[k].ratedPlays += 1;
+      playerMap[k].sessionPts += entry.pts;
+      if (entry.isScored) {
+        playerMap[k].relSum += entry.rel;
+        playerMap[k].relCount += 1;
+      }
+
+      // Mejor marca de la noche en partidas por puntos (no lowestWins)
+      if (scoringType === 'points' && !g.lowestWins && pl.score !== null && pl.score !== undefined && pl.score !== '' && !isNaN(pl.score)) {
+        const sc = Number(pl.score);
+        if (!bestScoreHighlight || sc > bestScoreHighlight.score) {
+          bestScoreHighlight = { playerName: clean, score: sc, game: g };
+        }
       }
     });
   });
 
+  const EPS = 0.005;
   const rankedPlayers = Object.values(playerMap).map((p) => ({
     ...p,
     winRate: p.plays > 0 ? Math.round((p.wins / p.plays) * 100) : 0,
-  })).sort((a, b) =>
-    (b.wins - a.wins)
-    || (b.netDelta - a.netDelta)
-    || (b.winRate - a.winRate)
-    || (b.plays - a.plays)
-    || a.name.localeCompare(b.name, 'es')
-  );
+    avgRelPct: p.relCount > 0 ? Math.round((p.relSum / p.relCount) * 100) : null,
+  })).sort((a, b) => {
+    if (Math.abs(b.sessionPts - a.sessionPts) > EPS) return b.sessionPts - a.sessionPts;
+    if (b.wins !== a.wins) return b.wins - a.wins;
+    if (b.winRate !== a.winRate) return b.winRate - a.winRate;
+    return (b.plays - a.plays) || a.name.localeCompare(b.name, 'es');
+  });
 
   let mvp = null;
-  if (rankedPlayers.length > 0 && rankedPlayers[0].wins > 0) {
+  if (rankedPlayers.length > 0 && rankedPlayers[0].sessionPts > 0) {
     const top = rankedPlayers[0];
-    const tied = rankedPlayers.filter((p) => p.wins === top.wins && p.netDelta === top.netDelta);
+    const tied = rankedPlayers.filter((p) =>
+      Math.abs(p.sessionPts - top.sessionPts) <= EPS && p.wins === top.wins
+    );
     if (tied.length === 1) {
       mvp = { kind: 'mvp', player: top };
     } else {
-      mvp = { kind: 'tie', players: tied, wins: top.wins, netDelta: top.netDelta };
+      mvp = { kind: 'tie', players: tied, wins: top.wins, sessionPts: top.sessionPts };
     }
   } else if (coopPlays > 0 && compPlays === 0) {
     mvp = { kind: 'coop', wins: coopWins, total: coopPlays };
   }
 
+  // Destacados de la sesión (100% de la mesa, cero Elo)
   const highlights = [];
 
+  // 1) Juego protagonista
   const byGame = {};
   chronoMatches.forEach((m) => {
     if (!byGame[m.gameId]) byGame[m.gameId] = { game: getGameById(m.gameId), plays: 0, mins: 0 };
@@ -1553,16 +1715,7 @@ function buildSessionSummaryData({ kind = 'day', veladaId = '', dateIso = '', na
     });
   }
 
-  const topGainer = [...rankedPlayers].filter((p) => p.netDelta > 0).sort((a, b) => b.netDelta - a.netDelta)[0] || null;
-  if (topGainer) {
-    highlights.push({
-      tone: 'gold',
-      icon: 'up',
-      title: `Mayor subida Elo · ${topGainer.name}`,
-      detail: `+${topGainer.netDelta} pts acumulados en esta sesión`,
-    });
-  }
-
+  // 2) Récord histórico batido durante esta sesión (prioridad máxima si ocurrió)
   const firstSessionKey = matchChronoKey(chronoMatches[0]);
   let sessionRecordHit = null;
   chronoMatches.forEach((m) => {
@@ -1587,12 +1740,38 @@ function buildSessionSummaryData({ kind = 'day', veladaId = '', dateIso = '', na
       }
     }
   });
+
   if (sessionRecordHit) {
     highlights.push({
       tone: 'violet',
       icon: 'star',
-      title: `Récord batido en ${sessionRecordHit.game.name}`,
-      detail: `${sessionRecordHit.winner} hizo ${sessionRecordHit.score} pts (anterior: ${sessionRecordHit.prevBest})`,
+      title: `Récord batido · ${sessionRecordHit.game.name}`,
+      detail: `${sessionRecordHit.winner} firmó ${sessionRecordHit.score} pts (anterior: ${sessionRecordHit.prevBest})`,
+    });
+  } else if (bestScoreHighlight) {
+    highlights.push({
+      tone: 'gold',
+      icon: 'star',
+      title: `Mejor marca de la noche · ${bestScoreHighlight.playerName}`,
+      detail: `${bestScoreHighlight.score} pts en ${bestScoreHighlight.game.name}`,
+    });
+  }
+
+  // 3) Final ajustado o Invicto de la sesión
+  const unbeaten = rankedPlayers.find((p) => p.plays >= 2 && p.wins === p.plays);
+  if (unbeaten) {
+    highlights.push({
+      tone: 'gold',
+      icon: 'crown',
+      title: `Invicto · ${unbeaten.name}`,
+      detail: `Pleno de victorias (${unbeaten.wins}V/${unbeaten.plays}P · 100%)`,
+    });
+  } else if (tightestMatch) {
+    highlights.push({
+      tone: 'ruby',
+      icon: 'flame',
+      title: `Final ajustado · ${tightestMatch.game.name}`,
+      detail: `${tightestMatch.winnerName} (${tightestMatch.bestScore}) vs ${tightestMatch.secondName} (${tightestMatch.secondScore}) · diferencia de ${tightestMatch.gap}p`,
     });
   }
 
@@ -1602,7 +1781,6 @@ function buildSessionSummaryData({ kind = 'day', veladaId = '', dateIso = '', na
     dateIso,
     title,
     subtitle,
-    scopeLabel: fitsSyncScope ? scopeRes.label : '',
     totalPlays,
     totalMins,
     durLabel,
@@ -1614,7 +1792,6 @@ function buildSessionSummaryData({ kind = 'day', veladaId = '', dateIso = '', na
     rankedPlayers,
     highlights: highlights.slice(0, 3),
     matches: chronoMatches,
-    ratingSys,
   };
 }
 
@@ -1631,9 +1808,8 @@ function openSessionSummaryModal(opts = {}) {
   let mvpBlockHtml = '';
   if (data.mvp?.kind === 'mvp') {
     const mp = data.mvp.player;
-    const netTxt = mp.ratedPlays > 0 ? `${mp.netDelta > 0 ? `+${mp.netDelta}` : mp.netDelta} Elo` : `${mp.winRate}%`;
     mvpBlockHtml = `
-      <div class="recap-hero-winner relative z-10">
+      <div class="recap-hero-winner sess-mvp-box relative z-10">
         <div class="flex items-center gap-2.5 min-w-0">
           ${renderPlayerAvatarHtml(mp.name, 'w-9 h-9 text-[10.5px] ring-2 ring-amber-300/60 shrink-0')}
           <div class="min-w-0">
@@ -1645,15 +1821,15 @@ function openSessionSummaryModal(opts = {}) {
           </div>
         </div>
         <div class="text-right shrink-0">
-          <div class="font-display text-base font-extrabold text-amber-200 tabular-nums leading-none">${mp.wins}V / ${mp.plays}P</div>
-          <div class="font-mono-num text-[10px] font-bold text-emerald-300 mt-0.5 tabular-nums">${esc(netTxt)}</div>
+          <div class="font-display text-base font-extrabold text-amber-200 tabular-nums leading-none">${formatSessionCopaPts(mp.sessionPts)} <span class="font-mono-num text-[10px] font-bold opacity-80">pts</span></div>
+          <div class="font-mono-num text-[10px] font-semibold text-white/72 mt-0.5 tabular-nums">${mp.wins}V/${mp.plays}P · ${mp.winRate}%</div>
         </div>
       </div>
     `;
   } else if (data.mvp?.kind === 'tie') {
     const namesTxt = data.mvp.players.map((p) => p.name).join(' · ');
     mvpBlockHtml = `
-      <div class="recap-hero-winner relative z-10">
+      <div class="recap-hero-winner sess-mvp-box relative z-10">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="recap-win-avatars shrink-0">
             ${data.mvp.players.slice(0, 3).map((p) => renderPlayerAvatarHtml(p.name, 'w-8 h-8 text-[9.5px] ring-2 ring-amber-300/60')).join('')}
@@ -1666,14 +1842,15 @@ function openSessionSummaryModal(opts = {}) {
             <div class="font-display text-sm font-extrabold text-white truncate leading-tight mt-0.5">${esc(namesTxt)}</div>
           </div>
         </div>
-        <div class="recap-hero-score shrink-0">
-          <span class="font-display text-base font-extrabold text-amber-200 tabular-nums leading-none">${data.mvp.wins}V</span>
+        <div class="text-right shrink-0">
+          <div class="font-display text-base font-extrabold text-amber-200 tabular-nums leading-none">${formatSessionCopaPts(data.mvp.sessionPts)} <span class="font-mono-num text-[10px] font-bold opacity-80">pts</span></div>
+          <div class="font-mono-num text-[10px] font-semibold text-white/70 mt-0.5">${data.mvp.wins}V</div>
         </div>
       </div>
     `;
   } else if (data.mvp?.kind === 'coop') {
     mvpBlockHtml = `
-      <div class="recap-hero-winner relative z-10">
+      <div class="recap-hero-winner sess-mvp-box relative z-10">
         <div class="min-w-0">
           <div class="recap-winner-eyebrow"><span>Sesión cooperativa</span></div>
           <div class="font-display text-base font-extrabold text-white mt-0.5">${data.mvp.wins} de ${data.mvp.total} superadas</div>
@@ -1682,40 +1859,40 @@ function openSessionSummaryModal(opts = {}) {
     `;
   }
 
-  const maxWinsRef = Math.max(1, ...data.rankedPlayers.map((p) => p.wins));
+  const maxPtsRef = Math.max(0.1, ...data.rankedPlayers.map((p) => p.sessionPts));
 
   const playersTopHtml = data.rankedPlayers.length > 0 ? `
     <div class="space-y-2">
-      <div class="flex items-center justify-between px-0.5">
+      <div class="flex items-center justify-between gap-2 px-0.5">
         <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Top de la sesión</span>
-        <span class="text-[10.5px] font-semibold text-inkMuted dark:text-white/45">
-          ${data.scopeLabel ? `${esc(data.scopeLabel)} · ` : ''}Victorias · Balance Elo
-        </span>
+        <span class="text-[10px] font-semibold text-inkMuted dark:text-white/45">Copa · puesto, peso y margen</span>
       </div>
-      <div class="space-y-2">
+      <div class="space-y-1.5">
         ${data.rankedPlayers.map((pl, idx) => {
           const pCol = getPlayerColor(pl.name);
-          const barPct = pl.wins > 0 ? Math.max(12, Math.round((pl.wins / maxWinsRef) * 100)) : 0;
-          const dCls = pl.netDelta > 0 ? 'is-pos' : (pl.netDelta < 0 ? 'is-neg' : 'is-flat');
-          const dTxt = pl.ratedPlays > 0 ? (pl.netDelta > 0 ? `+${pl.netDelta}` : `${pl.netDelta}`) : '—';
-          const isFirst = idx === 0 && pl.wins > 0;
+          const barPct = pl.sessionPts > 0 ? Math.max(8, Math.round((pl.sessionPts / maxPtsRef) * 100)) : 0;
+          const isLeader = data.mvp?.kind === 'mvp'
+            ? data.mvp.player.key === pl.key
+            : (data.mvp?.kind === 'tie' && data.mvp.players.some((t) => t.key === pl.key));
           return `
-            <div class="recap-player-card-v16 ${isFirst ? 'is-winner' : ''}" style="--row-col:${pCol};">
+            <div class="recap-player-card-v16 sess-player-row ${isLeader ? 'is-winner' : ''}" style="--row-col:${pCol};">
               <div class="flex items-center justify-between gap-2.5">
                 <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                  <span class="sess-rank-num font-mono-num ${isFirst ? 'is-top' : ''}">${isFirst ? '★' : `#${idx + 1}`}</span>
+                  <span class="sess-rank-num font-mono-num ${isLeader ? 'is-top' : ''}">${isLeader ? '★' : `#${idx + 1}`}</span>
                   ${renderPlayerAvatarHtml(pl.name, 'w-8 h-8 text-[10px] shrink-0')}
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-1.5 min-w-0">
                       <span class="font-display text-sm font-extrabold text-ink dark:text-white truncate">${esc(pl.name)}</span>
-                      <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/55 shrink-0">${pl.wins}V/${pl.plays}P · ${pl.winRate}%</span>
+                      <span class="font-mono-num text-[10.5px] font-semibold text-inkMuted dark:text-white/55 shrink-0">${pl.wins}V/${pl.plays}P · ${pl.winRate}%</span>
                     </div>
                     <div class="recap-mastery-bar-track mt-1.5">
                       <div class="recap-mastery-bar-fill" style="width:${barPct}%; background:${pCol};"></div>
                     </div>
                   </div>
                 </div>
-                ${pl.ratedPlays > 0 ? `<span class="rating-delta-chip is-lg ${dCls} shrink-0">${esc(dTxt)}</span>` : ''}
+                <span class="sess-copa-chip font-mono-num shrink-0 ${isLeader ? 'is-top' : ''}">
+                  ${formatSessionCopaPts(pl.sessionPts)}<span class="text-[9px] opacity-75 ml-0.5">pts</span>
+                </span>
               </div>
             </div>
           `;
@@ -1733,17 +1910,20 @@ function openSessionSummaryModal(opts = {}) {
   const highlightsHtml = data.highlights.length > 0 ? `
     <div class="space-y-2">
       <div class="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Destacados</div>
-      <div class="space-y-2">
+      <div class="space-y-1.5">
         ${data.highlights.map((hl) => {
           const ico = hl.icon === 'game'
             ? gameIconSvg(hl.gameIcon || 'dice', 'w-4 h-4')
-            : (hl.icon === 'up'
-                ? `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>`
-                : `<span class="star-glyph text-sm leading-none">★</span>`);
+            : (hl.icon === 'crown'
+                ? crownFilledSvg('w-4 h-4')
+                : (hl.icon === 'flame'
+                    ? flameIconSvg('w-4 h-4')
+                    : `<span class="star-glyph text-sm leading-none">★</span>`));
           const toneStyle = {
             emerald: 'background:rgba(16,185,129,0.14); color:#047857;',
             gold:    'background:rgba(245,158,11,0.14); color:#B45309;',
             violet:  'background:rgba(124,58,237,0.14); color:#6D28D9;',
+            ruby:    'background:rgba(225,29,72,0.14); color:#BE123C;',
           }[hl.tone] || 'background:rgba(245,158,11,0.14); color:#B45309;';
           return `
             <div class="recap-ms-v16 is-${hl.tone}">
@@ -1797,29 +1977,22 @@ function openSessionSummaryModal(opts = {}) {
   `;
 
   const bodyHtml = `
-    <div class="space-y-4">
-      <div class="recap-hero-v16 recap-hero-enter cover-sheen" style="--g-c1:#10B981; --g-c2:#D97706;">
+    <div class="space-y-3.5">
+      <!-- Portada compacta sin textos duplicados -->
+      <div class="recap-hero-v16 sess-hero-compact recap-hero-enter cover-sheen" style="--g-c1:#10B981; --g-c2:#D97706;">
         <div class="ghs-hero-rail" style="background: linear-gradient(90deg, #10B981, #FBBF24);"></div>
-        <div class="relative z-10">
-          <div class="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.14em] text-amber-300">
-            ${data.kind === 'velada' ? 'Resumen de Velada' : 'Resumen del Día'}${data.scopeLabel ? ` · ${esc(data.scopeLabel)}` : ''}
-          </div>
-          <div class="font-display text-lg font-extrabold text-white leading-tight mt-0.5 truncate">${esc(data.title)}</div>
-          <div class="text-[11px] font-medium text-white/65 mt-0.5">${esc(data.subtitle)}</div>
-        </div>
 
-        <div class="sess-kpi-grid relative z-10">
-          <div class="sess-kpi-box">
-            <div class="sess-kpi-lbl">Partidas</div>
-            <div class="sess-kpi-val">${data.totalPlays}</div>
+        <div class="flex items-baseline justify-between gap-2 relative z-10">
+          <div class="min-w-0">
+            <div class="font-display text-lg font-extrabold text-white leading-tight truncate">${esc(data.title)}</div>
+            ${data.subtitle ? `<div class="text-[11px] font-medium text-white/62 mt-0.5 truncate">${esc(data.subtitle)}</div>` : ''}
           </div>
-          <div class="sess-kpi-box">
-            <div class="sess-kpi-lbl">En mesa</div>
-            <div class="sess-kpi-val">${esc(data.durLabel)}</div>
-          </div>
-          <div class="sess-kpi-box">
-            <div class="sess-kpi-lbl">Juegos</div>
-            <div class="sess-kpi-val">${data.uniqueGamesCount}</div>
+          <div class="sess-kpi-inline font-mono-num shrink-0">
+            <span><strong>${data.totalPlays}</strong>p</span>
+            <span class="opacity-40">·</span>
+            <span><strong>${esc(data.durLabel)}</strong></span>
+            <span class="opacity-40">·</span>
+            <span><strong>${data.uniqueGamesCount}</strong> ${data.uniqueGamesCount === 1 ? 'juego' : 'juegos'}</span>
           </div>
         </div>
 
