@@ -14819,3 +14819,183 @@ html.dark .sess-p-breakdown {
   justify-content: space-between;
   gap: 0.5rem;
 }
+/* =========================================================================
+   LUDOTECA v1.9 — CABECERA COMPACTA STATS, DIFUMINADO CONDICIONAL, REGISTRAR Y SKULL KING
+   ========================================================================= */
+
+/* 1. Cabecera compacta de controles en Stats (elimina el hueco sobrante entre filas) */
+.stats-controls-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.stats-controls-stack + div {
+  margin-top: 0.55rem !important;
+}
+.stats-controls-stack + div > .stats-season-bar:first-child {
+  margin-bottom: -0.35rem;
+}
+
+/* Difuminado lateral en tiras de jugadores: SOLO cuando realmente hay desborde horizontal */
+.stats-player-scroll {
+  padding: 0.10rem 0.15rem !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+.stats-player-scroll.has-overflow:not(.is-scroll-end) {
+  padding-right: 1.15rem !important;
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 20px), transparent 100%) !important;
+  mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 20px), transparent 100%) !important;
+}
+
+/* 2. Respiro extra al pie de Registrar (evita que Terraforming Mars roce la barra inferior) */
+#view-log {
+  padding-bottom: 1.5rem;
+}
+
+/* 3. Skull King — Identidad clara por fase manteniendo el stepper compacto − / + */
+.sk-stage.is-phase-bids .sk-round-rail > span {
+  background: linear-gradient(90deg, #3730A3 0%, #6366F1 100%);
+}
+.sk-stage.is-phase-tricks .sk-round-rail > span {
+  background: linear-gradient(90deg, #047857 0%, #10B981 100%);
+}
+.sk-stage.is-phase-standings .sk-round-rail > span {
+  background: linear-gradient(90deg, #B45309 0%, #F59E0B 100%);
+}
+
+.sk-phase-tabs .wiz-tab-btn.is-sk-bids.is-active {
+  background-color: #EEF2FF;
+  color: #3730A3;
+  box-shadow: inset 0 0 0 1px rgba(79, 70, 229, 0.24), 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+html.dark .sk-phase-tabs .wiz-tab-btn.is-sk-bids.is-active {
+  background-color: rgba(99, 102, 241, 0.22);
+  color: #C7D2FE;
+  box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.35);
+}
+.sk-phase-tabs .wiz-tab-btn.is-sk-tricks.is-active {
+  background-color: #ECFDF5;
+  color: #047857;
+  box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.28), 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+html.dark .sk-phase-tabs .wiz-tab-btn.is-sk-tricks.is-active {
+  background-color: rgba(16, 185, 129, 0.22);
+  color: #6EE7B7;
+  box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.35);
+}
+.sk-phase-tabs .wiz-tab-btn.is-sk-standings.is-active {
+  background-color: #FFFBEB;
+  color: #B45309;
+  box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.30), 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+html.dark .sk-phase-tabs .wiz-tab-btn.is-sk-standings.is-active {
+  background-color: rgba(245, 158, 11, 0.20);
+  color: #FDE68A;
+  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.34);
+}
+
+.sk-phase-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.36rem 0.62rem;
+  border-radius: 10px;
+  font-size: 10.5px;
+  font-weight: 800;
+  border: 1px solid transparent;
+}
+.sk-phase-banner.is-bids {
+  background-color: rgba(79, 70, 229, 0.08);
+  border-color: rgba(79, 70, 229, 0.18);
+  color: #3730A3;
+}
+html.dark .sk-phase-banner.is-bids {
+  background-color: rgba(99, 102, 241, 0.14);
+  border-color: rgba(129, 140, 248, 0.26);
+  color: #C7D2FE;
+}
+.sk-phase-banner.is-tricks {
+  background-color: rgba(16, 185, 129, 0.09);
+  border-color: rgba(16, 185, 129, 0.22);
+  color: #065F46;
+}
+html.dark .sk-phase-banner.is-tricks {
+  background-color: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.26);
+  color: #6EE7B7;
+}
+.sk-phase-banner.is-standings {
+  background-color: rgba(245, 158, 11, 0.10);
+  border-color: rgba(245, 158, 11, 0.24);
+  color: #92400E;
+}
+html.dark .sk-phase-banner.is-standings {
+  background-color: rgba(245, 158, 11, 0.15);
+  border-color: rgba(251, 191, 36, 0.26);
+  color: #FDE68A;
+}
+
+.sk-phase-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+.sk-phase-title {
+  font-family: var(--font-display) !important;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sk-phase-hint {
+  font-size: 10px;
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.sk-ctrl-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+}
+.sk-ctrl-lbl {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  line-height: 1;
+  padding-right: 0.2rem;
+}
+.sk-ctrl-lbl.is-bids {
+  color: #4F46E5;
+}
+html.dark .sk-ctrl-lbl.is-bids {
+  color: #A5B4FC;
+}
+.sk-ctrl-lbl.is-tricks {
+  color: #059669;
+}
+html.dark .sk-ctrl-lbl.is-tricks {
+  color: #6EE7B7;
+}
+
+.wiz-stepper-v9.sk-stepper-bids {
+  border-color: rgba(79, 70, 229, 0.24);
+  background-color: rgba(79, 70, 229, 0.05);
+}
+html.dark .wiz-stepper-v9.sk-stepper-bids {
+  border-color: rgba(129, 140, 248, 0.28);
+  background-color: rgba(99, 102, 241, 0.10);
+}
+.wiz-stepper-v9.sk-stepper-tricks {
+  border-color: rgba(16, 185, 129, 0.28);
+  background-color: rgba(16, 185, 129, 0.06);
+}
+html.dark .wiz-stepper-v9.sk-stepper-tricks {
+  border-color: rgba(52, 211, 153, 0.30);
+  background-color: rgba(16, 185, 129, 0.10);
+}
