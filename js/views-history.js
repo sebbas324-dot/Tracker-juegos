@@ -1009,65 +1009,75 @@ function buildHistoryDynamicHtml() {
     }
 
     const collapsedGamesPreview = `
-      <div class="velada-collapsed-preview ${isCollapsed ? '' : 'hidden'} mt-2 pt-2 border-t border-white/10 flex flex-wrap items-center gap-1.5">
-        ${grp.matches.slice(0, 6).map((m) => {
+      <div class="velada-collapsed-preview ${isCollapsed ? '' : 'hidden'} mt-2.5 pt-2.5 border-t border-white/10 flex flex-wrap items-center gap-1.5">
+        ${grp.matches.slice(0, 8).map((m) => {
           const g = getGameById(m.gameId);
           return `
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/10 text-[10px] font-bold text-white/85">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-white/10 text-[10.5px] font-bold text-white/85">
               <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${g.color};"></span>
-              <span class="truncate max-w-[130px]">${esc(getCompactGameName(g))}</span>
+              <span class="truncate max-w-[140px]">${esc(getCompactGameName(g))}</span>
             </span>
           `;
         }).join('')}
-        ${grp.matches.length > 6 ? `<span class="text-[10px] font-bold text-white/60">+${grp.matches.length - 6}</span>` : ''}
+        ${grp.matches.length > 8 ? `<span class="text-[10px] font-bold text-white/60">+${grp.matches.length - 8}</span>` : ''}
       </div>
     `;
 
     return `
       <section class="session-group-card ${isCollapsed ? 'is-collapsed' : ''}" data-velada-card-id="${esc(grp.id)}">
-        <div class="velada-hdr-wrap">
-          <button type="button" data-action="toggle-velada-collapse" data-velada-id="${esc(grp.id)}" class="velada-hdr-main btn-tap">
-            <div class="flex items-center gap-1.5 min-w-0">
+        <div class="velada-hdr-wrap is-v22">
+          <!-- Fila 1: Identidad completa sin cortes + editar/plegar -->
+          <div class="velada-hdr-top">
+            <button type="button" data-action="toggle-velada-collapse" data-velada-id="${esc(grp.id)}"
+              class="btn-tap flex items-center gap-2 min-w-0 flex-1 text-left">
               <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-300/35 text-[9px] font-extrabold uppercase tracking-[0.12em] text-amber-200 shrink-0">
                 ${isLive ? `<span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>` : ''}
                 <span>Velada</span>
               </span>
-              <span class="font-display text-sm font-extrabold text-white truncate">${esc(grp.name)}</span>
-            </div>
-            <div class="text-[11px] font-semibold text-white/70 tabular-nums mt-1 truncate">
-              ${esc(dateSpan)} · ${grp.matches.length} ${grp.matches.length === 1 ? 'partida' : 'partidas'}${durText ? ` · ${durText}` : ''}${uniquePlayers.size >= 3 ? ` · ${uniquePlayers.size} jug.` : ''}
-            </div>
-            ${collapsedGamesPreview}
-          </button>
+              <span class="font-display text-[14.5px] font-extrabold text-white truncate leading-tight">${esc(grp.name)}</span>
+            </button>
 
-          <div class="velada-hdr-actions">
-            ${mvpHtml}
-            ${grp.matches.length >= 2 ? `
-              <button type="button" data-action="open-session-summary" data-kind="velada" data-velada-id="${esc(grp.id)}" data-name="${esc(grp.name)}"
-                class="btn-tap velada-summary-btn shrink-0" title="Resumen y top de la velada">
-                Resumen
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-action="edit-velada" data-velada-id="${esc(grp.id)}"
+                class="btn-tap w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/85 shrink-0"
+                title="Editar velada" aria-label="Editar velada">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"/></svg>
               </button>
-            ` : ''}
-            <button type="button" data-action="share-day-log-png" data-kind="velada" data-velada-id="${esc(grp.id)}" data-name="${esc(grp.name)}"
-              class="btn-tap w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/85 shrink-0"
-              title="Recuento de partidas de la velada (PNG)" aria-label="Recuento PNG de la velada">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-            </button>
-            <button type="button" data-action="edit-velada" data-velada-id="${esc(grp.id)}"
-              class="btn-tap w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/85 shrink-0"
-              title="Editar velada" aria-label="Editar velada">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-            </button>
-            <button type="button" data-action="toggle-velada-collapse" data-velada-id="${esc(grp.id)}"
-              class="btn-tap w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/80 shrink-0"
-              aria-label="Desplegar o plegar velada">
-              <svg class="w-3.5 h-3.5 hist-group-chev ${isCollapsed ? '' : 'is-open'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m6 9 6 6 6-6"/>
-              </svg>
-            </button>
+              <button type="button" data-action="toggle-velada-collapse" data-velada-id="${esc(grp.id)}"
+                class="btn-tap w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/80 shrink-0"
+                title="${isCollapsed ? 'Desplegar velada' : 'Plegar velada'}" aria-label="Desplegar o plegar velada">
+                <svg class="w-3.5 h-3.5 hist-group-chev ${isCollapsed ? '' : 'is-open'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </button>
+            </div>
           </div>
-        </div>
 
+          <!-- Fila 2: Fecha y ritmo a la izquierda · MVP, Resumen y compartir PNG a la derecha -->
+          <div class="velada-hdr-sub">
+            <button type="button" data-action="toggle-velada-collapse" data-velada-id="${esc(grp.id)}"
+              class="btn-tap min-w-0 flex-1 text-left text-[11px] font-semibold text-white/70 tabular-nums truncate">
+              ${esc(dateSpan)} · ${grp.matches.length}p${durText ? ` · ${durText}` : ''}${uniquePlayers.size >= 3 ? ` · ${uniquePlayers.size} jug.` : ''}
+            </button>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${mvpHtml}
+              ${grp.matches.length >= 2 ? `
+                <button type="button" data-action="open-session-summary" data-kind="velada" data-velada-id="${esc(grp.id)}" data-name="${esc(grp.name)}"
+                  class="btn-tap velada-summary-btn shrink-0" title="Resumen y top de la velada">
+                  Resumen
+                </button>
+              ` : ''}
+              <button type="button" data-action="share-day-log-png" data-kind="velada" data-velada-id="${esc(grp.id)}" data-name="${esc(grp.name)}"
+                class="btn-tap w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/85 shrink-0"
+                title="Recuento de partidas de la velada (PNG)" aria-label="Recuento PNG de la velada">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+              </button>
+            </div>
+          </div>
+
+          ${collapsedGamesPreview}
+        </div>
         <div class="hist-group-collapse ${isCollapsed ? '' : 'is-open'}">
           <div class="hist-group-collapse-inner">
             <div class="hist-group-stack">

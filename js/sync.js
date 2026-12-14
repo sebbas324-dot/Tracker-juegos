@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v2.1
-const CACHE_NAME = 'ludoteca-static-v2-1';
+  return `// Ludoteca — Service Worker Offline v2.2
+const CACHE_NAME = 'ludoteca-static-v2-2';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1228,6 +1228,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v2.2',
+    date: 'Dic 2026',
+    headline: 'Cabecera de Veladas en 2 filas, Recuento PNG adaptativo en 2 columnas y pie minimalista con logo centrado',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Cabecera de Veladas limpia sin nombres cortados', desc: 'Reorganizada en 2 filas completas (título con editar/plegar arriba, fecha con MVP, Resumen y compartir abajo) y vista plegada de juegos a ancho completo.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Recuento del Día PNG adaptativo (1 o 2 columnas)', desc: 'De 1 a 4 partidas mantiene el formato detallado en 1 columna; a partir de 5 partidas pasa automáticamente a cuadrícula compacta de 2 columnas para que los días largos no se alarguen.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Pie minimalista en todos los PNG y nombres de archivo limpios', desc: 'Solo el emblema de Ludoteca centrado abajo sin texto lateral ni versión a la derecha, y tildes normalizadas al descargar la imagen.' },
+    ],
+  },
   {
     version: 'v2.1',
     date: 'Dic 2026',

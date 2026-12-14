@@ -161,6 +161,20 @@ function canvasDrawBrandHex(ctx, cx, cy, r, isLight = false) {
   ctx.restore();
 }
 
+function slugifyShareFilename(str, fallback = 'ludoteca') {
+  const clean = String(str || fallback)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return clean || fallback;
+}
+
+function drawCenteredBrandFooter(ctx, W, H, pal) {
+  canvasDrawBrandHex(ctx, W / 2, H - 54, 21, pal.isLight);
+}
+
 function canvasMeasureMasteryPillWidth(ctx, gradeMeta) {
   if (!gradeMeta) return 0;
   ctx.save();
@@ -799,16 +813,7 @@ function buildMatchCardCanvas(match, iconImg = null, theme = 'dark') {
     curY += 110;
   }
 
-  const footY = H - 68;
-  canvasDrawBrandHex(ctx, 94, footY - 8, 22, pal.isLight);
-  ctx.font = '800 24px "Space Grotesk", "Manrope", sans-serif';
-  ctx.fillStyle = pal.inkStrong;
-  ctx.fillText('Ludoteca', 130, footY);
-  ctx.textAlign = 'right';
-  ctx.font = '600 20px "IBM Plex Mono", "Manrope", monospace';
-  ctx.fillStyle = pal.inkDim;
-  ctx.fillText(`${typeof APP_VERSION === 'string' ? APP_VERSION : 'v2.1'} · Diario de Partidas`, W - 74, footY);
-  ctx.textAlign = 'left';
+  drawCenteredBrandFooter(ctx, W, H, pal);
 
   return canvas;
 }
@@ -818,18 +823,81 @@ function buildMatchCardCanvas(match, iconImg = null, theme = 'dark') {
 // =========================================================================
 function buildDayLogCardCanvas(sessionData, iconMap = {}, theme = 'dark') {
   const pal = getShareThemePalette(theme);
-  const matches = (sessionData.matches || []).slice(0, 10);
+  const matches = (sessionData.matches || []).slice(0, 16);
   const W = 1080;
+  const innerW = W - 128; // 952
+  const useTwoCol = matches.length >= 5;
+  const colGap = 18;
+  const colW = (innerW - colGap) / 2; // 467
 
-  // Calcula altura exacta por partida (cooperativos compactos, competitivos según jugadores)
-  const cardHeights = matches.map((m) => {
+  const getSingleColHeight = (m) => {
     const isCoop = getMatchScoringType(m) === 'coop';
     if (isCoop) return 156;
     const pCount = Math.min(6, (m.players || []).length);
     return 104 + Math.max(1, pCount) * 52 + 16;
-  });
-  const totalCardsH = cardHeights.reduce((a, b) => a + b + 20, 0);
-  const H = 310 + totalCardsH + 150 + 92;
+  };
+
+  const getCompactColHeight = (m) => {
+    const isCoop = getMatchScoringType(m) === 'coop';
+    if (isCoop) return 140;
+    const pCount = Math.min(4, (m.players || []).length);
+    return 86 + Math.max(1, pCount) * 40 + 14;
+  };
+
+  // Construye filas adaptativas: 1 col (1-4 partidas) o 2 cols (5+ partidas, con span-2 en mesas grandes 5+ jug. o impar final)
+  const layoutRows = [];
+  if (!useTwoCol) {
+    matches.forEach((m, idx) => {
+      layoutRows.push({
+        type: 'single',
+        items: [{ m, idx, x: 64, w: innerW }],
+        h: getSingleColHeight(m),
+      });
+    });
+  } else {
+    let i = 0;
+    while (i < matches.length) {
+      const mA = matches[i];
+      const isLargeA = getMatchScoringType(mA) !== 'coop' && (mA.players || []).length >= 5;
+      if (isLargeA) {
+        layoutRows.push({
+          type: 'single',
+          items: [{ m: mA, idx: i, x: 64, w: innerW }],
+          h: getSingleColHeight(mA),
+        });
+        i += 1;
+        continue;
+      }
+
+      const mB = i + 1 < matches.length ? matches[i + 1] : null;
+      const isLargeB = mB ? (getMatchScoringType(mB) !== 'coop' && (mB.players || []).length >= 5) : false;
+
+      if (!mB || isLargeB) {
+        // Última tarjeta impar o siguiente es mesa grande -> ancho completo elegante
+        layoutRows.push({
+          type: 'single',
+          items: [{ m: mA, idx: i, x: 64, w: innerW }],
+          h: getSingleColHeight(mA),
+        });
+        i += 1;
+      } else {
+        const hPair = Math.max(getCompactColHeight(mA), getCompactColHeight(mB));
+        layoutRows.push({
+          type: 'pair',
+          items: [
+            { m: mA, idx: i, x: 64, w: colW },
+            { m: mB, idx: i + 1, x: 64 + colW + colGap, w: colW },
+          ],
+          h: hPair,
+        });
+        i += 2;
+      }
+    }
+  }
+
+  const rowGap = useTwoCol ? 16 : 20;
+  const totalCardsH = layoutRows.reduce((sum, r) => sum + r.h + rowGap, 0);
+  const H = 304 + totalCardsH + 126 + 98;
 
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -840,8 +908,8 @@ function buildDayLogCardCanvas(sessionData, iconMap = {}, theme = 'dark') {
 
   // Cabecera editorial de la jornada
   ctx.save();
-  canvasRoundRect(ctx, 64, 66, W - 128, 206, 32);
-  const hdrGrad = ctx.createLinearGradient(64, 66, W - 64, 272);
+  canvasRoundRect(ctx, 64, 66, innerW, 204, 32);
+  const hdrGrad = ctx.createLinearGradient(64, 66, W - 64, 270);
   hdrGrad.addColorStop(0, pal.heroTop);
   hdrGrad.addColorStop(1, pal.heroBot);
   ctx.fillStyle = hdrGrad;
@@ -851,23 +919,22 @@ function buildDayLogCardCanvas(sessionData, iconMap = {}, theme = 'dark') {
   rail.addColorStop(0, '#10B981');
   rail.addColorStop(1, '#FBBF24');
   ctx.fillStyle = rail;
-  ctx.fillRect(64, 66, W - 128, 10);
+  ctx.fillRect(64, 66, innerW, 10);
   ctx.restore();
 
-  canvasRoundRect(ctx, 64, 66, W - 128, 206, 32);
+  canvasRoundRect(ctx, 64, 66, innerW, 204, 32);
   ctx.strokeStyle = pal.heroStroke;
   ctx.lineWidth = 1.6;
   ctx.stroke();
 
   ctx.font = '800 19px "IBM Plex Mono", "Space Grotesk", monospace';
   ctx.fillStyle = pal.goldText;
-  ctx.fillText(sessionData.kind === 'velada' ? 'RECUENTO DE LA VELADA' : 'RECUENTO DEL DÍA', 104, 120);
+  ctx.fillText(sessionData.kind === 'velada' ? 'RECUENTO DE LA VELADA' : 'RECUENTO DEL DÍA', 104, 118);
 
   ctx.font = '800 50px "Space Grotesk", "Manrope", sans-serif';
   ctx.fillStyle = pal.inkStrong;
-  ctx.fillText(canvasTruncateText(ctx, sessionData.title, W - 210), 104, 182);
+  ctx.fillText(canvasTruncateText(ctx, sessionData.title, W - 210), 104, 180);
 
-  // Píldoras de ritmo del día (Partidas · En mesa · Juegos)
   const statPills = [
     `${sessionData.totalPlays} ${sessionData.totalPlays === 1 ? 'partida' : 'partidas'}`,
     sessionData.durLabel && sessionData.durLabel !== '—' ? sessionData.durLabel : null,
@@ -877,54 +944,47 @@ function buildDayLogCardCanvas(sessionData, iconMap = {}, theme = 'dark') {
   statPills.forEach((txt) => {
     ctx.font = '700 19px "IBM Plex Mono", monospace';
     const pw = Math.ceil(ctx.measureText(txt).width) + 28;
-    canvasRoundRect(ctx, px, 208, pw, 36, 11);
+    canvasRoundRect(ctx, px, 206, pw, 36, 11);
     ctx.fillStyle = pal.chipBg;
     ctx.fill();
     ctx.strokeStyle = pal.chipStroke;
     ctx.lineWidth = 1.2;
     ctx.stroke();
     ctx.fillStyle = pal.inkBody;
-    ctx.fillText(txt, px + 14, 232);
+    ctx.fillText(txt, px + 14, 230);
     px += pw + 12;
   });
 
-  // Lista completa de partidas jugadas ese día
-  let curY = 304;
-  matches.forEach((m, idx) => {
+  // Renderizado de tarjeta individual (1 columna completa)
+  const drawFullCard = (m, idx, x, y, w, h) => {
     const g = getGameById(m.gameId);
-    const ch = cardHeights[idx];
     const isCoop = getMatchScoringType(m) === 'coop';
     const perf = computeMatchPerformanceGrades(m);
     const players = (m.players || []).slice(0, 6);
 
-    canvasRoundRect(ctx, 64, curY, W - 128, ch, 26);
+    canvasRoundRect(ctx, x, y, w, h, 26);
     ctx.fillStyle = pal.cardBg;
     ctx.fill();
     ctx.strokeStyle = pal.cardStroke;
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Riel lateral de color del juego
-    canvasRoundRect(ctx, 64, curY + 18, 7, ch - 36, 4);
+    canvasRoundRect(ctx, x, y + 18, 7, h - 36, 4);
     ctx.fillStyle = g.color || '#10B981';
     ctx.fill();
 
-    // Icono del juego
     const icoImg = iconMap[g.icon] || null;
-    canvasRoundRect(ctx, 94, curY + 22, 58, 58, 16);
+    canvasRoundRect(ctx, x + 30, y + 22, 58, 58, 16);
     ctx.fillStyle = (g.color || '#10B981') + (pal.isLight ? '1E' : '30');
     ctx.fill();
     ctx.strokeStyle = (g.color || '#10B981') + (pal.isLight ? '42' : '58');
     ctx.lineWidth = 1.5;
     ctx.stroke();
-    if (icoImg) {
-      ctx.drawImage(icoImg, 106, curY + 34, 34, 34);
-    }
+    if (icoImg) ctx.drawImage(icoImg, x + 42, y + 34, 34, 34);
 
-    // Título + meta (duración / extra)
     ctx.font = '800 30px "Space Grotesk", "Manrope", sans-serif';
     ctx.fillStyle = pal.inkStrong;
-    ctx.fillText(canvasTruncateText(ctx, m.gameName, 540), 170, curY + 50);
+    ctx.fillText(canvasTruncateText(ctx, m.gameName, 530), x + 106, y + 50);
 
     const subBits = [];
     if (m.duration) subBits.push(`${m.duration}m`);
@@ -934,87 +994,83 @@ function buildDayLogCardCanvas(sessionData, iconMap = {}, theme = 'dark') {
     }
     ctx.font = '600 18px "IBM Plex Mono", "Manrope", monospace';
     ctx.fillStyle = pal.inkMuted;
-    ctx.fillText(canvasTruncateText(ctx, subBits.join(' · ') || `Partida #${idx + 1}`, 520), 170, curY + 78);
+    ctx.fillText(canvasTruncateText(ctx, subBits.join(' · ') || `Partida #${idx + 1}`, 520), x + 106, y + 78);
 
-    // Sello de nota del ganador o veredicto a la derecha de la cabecera
     if (perf.verdict && perf.verdict !== 'PARTIDA EN MESA' && !isCoop) {
       ctx.font = '800 15px "IBM Plex Mono", monospace';
       const vw = Math.ceil(ctx.measureText(perf.verdict).width) + 24;
-      canvasRoundRect(ctx, W - 92 - vw, curY + 31, vw, 30, 9);
+      canvasRoundRect(ctx, x + w - 28 - vw, y + 31, vw, 30, 9);
       ctx.fillStyle = perf.verdictTone === 'rose' ? pal.roseBg : (perf.verdictTone === 'emerald' ? pal.emeraldBg : pal.winBoxBg);
       ctx.fill();
       ctx.fillStyle = perf.verdictTone === 'rose' ? pal.roseText : (perf.verdictTone === 'emerald' ? pal.emeraldText : pal.goldText);
       ctx.textAlign = 'center';
-      ctx.fillText(perf.verdict, W - 92 - vw / 2, curY + 51);
+      ctx.fillText(perf.verdict, x + w - 28 - vw / 2, y + 51);
       ctx.textAlign = 'left';
     }
 
-    // Separador fino
     ctx.fillStyle = pal.cardStroke;
-    ctx.fillRect(94, curY + 94, W - 188, 1.2);
+    ctx.fillRect(x + 30, y + 94, w - 60, 1.2);
 
     if (isCoop) {
       const won = Boolean(m.meta?.coopWon);
       const pillTxt = won ? '✓ Superado' : '✕ Derrota';
       ctx.font = '800 20px "Space Grotesk", sans-serif';
       const pw = Math.ceil(ctx.measureText(pillTxt).width) + 28;
-      canvasRoundRect(ctx, 94, curY + 106, pw, 36, 11);
+      canvasRoundRect(ctx, x + 30, y + 106, pw, 36, 11);
       ctx.fillStyle = won ? pal.emeraldBg : pal.roseBg;
       ctx.fill();
       ctx.fillStyle = won ? pal.emeraldText : pal.roseText;
-      ctx.fillText(pillTxt, 108, curY + 131);
+      ctx.fillText(pillTxt, x + 44, y + 131);
 
-      let cx = 94 + pw + 20;
+      let cx = x + 30 + pw + 20;
+      const maxCoopX = x + w - 104;
       players.forEach((pl) => {
         const prof = getPlayerProfile(pl.name);
+        ctx.font = '700 22px "Manrope", sans-serif';
+        const nw = Math.ceil(ctx.measureText(pl.name).width);
+        if (cx + nw + 26 > maxCoopX) return;
         ctx.beginPath();
-        ctx.arc(cx + 8, curY + 124, 7, 0, Math.PI * 2);
+        ctx.arc(cx + 8, y + 124, 7, 0, Math.PI * 2);
         ctx.fillStyle = prof.color;
         ctx.fill();
-        ctx.font = '700 22px "Manrope", sans-serif';
         ctx.fillStyle = pal.inkBody;
-        ctx.fillText(pl.name, cx + 22, curY + 132);
-        cx += Math.ceil(ctx.measureText(pl.name).width) + 42;
+        ctx.fillText(pl.name, cx + 22, y + 132);
+        cx += nw + 42;
       });
 
       const cgW = canvasMeasureMatchGradeWidth(ctx, perf.teamGrade, 34);
-      canvasDrawMatchGradePill(ctx, W - 92 - cgW, curY + 107, perf.teamGrade, 34, pal.isLight);
+      canvasDrawMatchGradePill(ctx, x + w - 28 - cgW, y + 107, perf.teamGrade, 34, pal.isLight);
     } else {
-      let py = curY + 106;
+      let py = y + 106;
       players.forEach((pl, pIdx) => {
         const prof = getPlayerProfile(pl.name);
         const pPerf = perf.byKey[normName(pl.name)] || { grade: 'B' };
 
         if (pl.winner) {
-          canvasRoundRect(ctx, 90, py - 4, W - 180, 44, 12);
+          canvasRoundRect(ctx, x + 26, py - 4, w - 52, 44, 12);
           ctx.fillStyle = pal.winBoxBg;
           ctx.fill();
         }
 
-        // Posición (#1 / #2 / #3)
         ctx.font = '700 18px "IBM Plex Mono", monospace';
         ctx.fillStyle = pl.winner ? pal.goldText : pal.inkDim;
-        ctx.fillText(pl.winner ? '#1' : `#${pl.rank || (pIdx + 1)}`, 104, py + 24);
+        ctx.fillText(pl.winner ? '#1' : `#${pl.rank || (pIdx + 1)}`, x + 40, py + 24);
 
-        // Punto de color del jugador
         ctx.beginPath();
-        ctx.arc(154, py + 18, 7.5, 0, Math.PI * 2);
+        ctx.arc(x + 90, py + 18, 7.5, 0, Math.PI * 2);
         ctx.fillStyle = prof.color;
         ctx.fill();
 
-        // Nombre alineado + Corona a la derecha del nombre
-        const nmX = 176;
+        const nmX = x + 112;
         ctx.font = pl.winner ? '800 24px "Space Grotesk", "Manrope", sans-serif' : '600 23px "Manrope", sans-serif';
         ctx.fillStyle = pl.winner ? pal.inkStrong : pal.inkBody;
         const pName = canvasTruncateText(ctx, pl.tag ? `${pl.name} · ${pl.tag}` : pl.name, 420);
         ctx.fillText(pName, nmX, py + 26);
         if (pl.winner) {
-          const nw = ctx.measureText(pName).width;
-          canvasDrawCrown(ctx, nmX + nw + 10, py + 4, 21, pal.crownColor);
+          canvasDrawCrown(ctx, nmX + ctx.measureText(pName).width + 10, py + 4, 21, pal.crownColor);
         }
 
-        // Nota S+..F a la derecha + Puntos
-        let rx = W - 100;
+        let rx = x + w - 36;
         const gw = canvasMeasureMatchGradeWidth(ctx, pPerf.grade, 32);
         canvasDrawMatchGradePill(ctx, rx - gw, py + 2, pPerf.grade, 32, pal.isLight);
         rx -= (gw + 18);
@@ -1030,13 +1086,133 @@ function buildDayLogCardCanvas(sessionData, iconMap = {}, theme = 'dark') {
         py += 52;
       });
     }
+  };
 
-    curY += ch + 20;
+  // Renderizado de tarjeta compacta (2 columnas para días con 5+ partidas)
+  const drawCompactCard = (m, idx, x, y, w, h) => {
+    const g = getGameById(m.gameId);
+    const isCoop = getMatchScoringType(m) === 'coop';
+    const perf = computeMatchPerformanceGrades(m);
+    const players = (m.players || []).slice(0, 4);
+
+    canvasRoundRect(ctx, x, y, w, h, 22);
+    ctx.fillStyle = pal.cardBg;
+    ctx.fill();
+    ctx.strokeStyle = pal.cardStroke;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    canvasRoundRect(ctx, x, y + 16, 6, h - 32, 3);
+    ctx.fillStyle = g.color || '#10B981';
+    ctx.fill();
+
+    const icoImg = iconMap[g.icon] || null;
+    canvasRoundRect(ctx, x + 20, y + 16, 44, 44, 13);
+    ctx.fillStyle = (g.color || '#10B981') + (pal.isLight ? '1E' : '30');
+    ctx.fill();
+    ctx.strokeStyle = (g.color || '#10B981') + (pal.isLight ? '40' : '56');
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    if (icoImg) ctx.drawImage(icoImg, x + 29, y + 25, 26, 26);
+
+    ctx.font = '800 23px "Space Grotesk", "Manrope", sans-serif';
+    ctx.fillStyle = pal.inkStrong;
+    ctx.fillText(canvasTruncateText(ctx, m.gameName, w - 94), x + 76, y + 38);
+
+    const subBits = [];
+    if (m.duration) subBits.push(`${m.duration}m`);
+    if (m.extraLabel) {
+      const cleanedExtra = String(m.extraLabel).split(/\s*·\s*/).filter((pt) => !isCoop || !/^(superado|derrota)$/i.test(pt.trim())).join(' · ');
+      if (cleanedExtra) subBits.push(cleanedExtra);
+    }
+    ctx.font = '600 14.5px "IBM Plex Mono", "Manrope", monospace';
+    ctx.fillStyle = pal.inkMuted;
+    ctx.fillText(canvasTruncateText(ctx, subBits.join(' · ') || `Partida #${idx + 1}`, w - 94), x + 76, y + 60);
+
+    ctx.fillStyle = pal.cardStroke;
+    ctx.fillRect(x + 20, y + 74, w - 40, 1);
+
+    if (isCoop) {
+      const won = Boolean(m.meta?.coopWon);
+      const pillTxt = won ? '✓ Superado' : '✕ Derrota';
+      ctx.font = '800 16px "Space Grotesk", sans-serif';
+      const pw = Math.ceil(ctx.measureText(pillTxt).width) + 22;
+      canvasRoundRect(ctx, x + 20, y + 88, pw, 32, 9);
+      ctx.fillStyle = won ? pal.emeraldBg : pal.roseBg;
+      ctx.fill();
+      ctx.fillStyle = won ? pal.emeraldText : pal.roseText;
+      ctx.fillText(pillTxt, x + 31, y + 109);
+
+      const namesStr = players.map((p) => p.name).join(' · ');
+      ctx.font = '600 16.5px "Manrope", sans-serif';
+      ctx.fillStyle = pal.inkBody;
+      const cgW = canvasMeasureMatchGradeWidth(ctx, perf.teamGrade, 28);
+      ctx.fillText(canvasTruncateText(ctx, namesStr, w - 62 - pw - cgW), x + 28 + pw, y + 110);
+      canvasDrawMatchGradePill(ctx, x + w - 20 - cgW, y + 90, perf.teamGrade, 28, pal.isLight);
+    } else {
+      let py = y + 86;
+      players.forEach((pl, pIdx) => {
+        const prof = getPlayerProfile(pl.name);
+        const pPerf = perf.byKey[normName(pl.name)] || { grade: 'B' };
+
+        if (pl.winner) {
+          canvasRoundRect(ctx, x + 16, py - 2, w - 32, 34, 10);
+          ctx.fillStyle = pal.winBoxBg;
+          ctx.fill();
+        }
+
+        ctx.font = '700 15px "IBM Plex Mono", monospace';
+        ctx.fillStyle = pl.winner ? pal.goldText : pal.inkDim;
+        ctx.fillText(pl.winner ? '#1' : `#${pl.rank || (pIdx + 1)}`, x + 25, py + 20);
+
+        ctx.beginPath();
+        ctx.arc(x + 62, py + 15, 6, 0, Math.PI * 2);
+        ctx.fillStyle = prof.color;
+        ctx.fill();
+
+        const hasSc = pl.score !== null && pl.score !== undefined && pl.score !== '';
+        let rx = x + w - 22;
+        const gw = canvasMeasureMatchGradeWidth(ctx, pPerf.grade, 28);
+        canvasDrawMatchGradePill(ctx, rx - gw, py + 1, pPerf.grade, 28, pal.isLight);
+        rx -= (gw + 12);
+
+        if (hasSc) {
+          ctx.textAlign = 'right';
+          ctx.font = pl.winner ? '800 21px "Space Grotesk", sans-serif' : '700 19.5px "Space Grotesk", sans-serif';
+          ctx.fillStyle = pl.winner ? pal.emeraldText : pal.inkBody;
+          ctx.fillText(`${pl.score}`, rx, py + 21);
+          ctx.textAlign = 'left';
+          rx -= (Math.ceil(ctx.measureText(`${pl.score}`).width) + 12);
+        }
+
+        const nmX = x + 78;
+        const maxNmW = Math.max(80, rx - nmX - (pl.winner ? 28 : 6));
+        ctx.font = pl.winner ? '800 20px "Space Grotesk", "Manrope", sans-serif' : '600 19px "Manrope", sans-serif';
+        ctx.fillStyle = pl.winner ? pal.inkStrong : pal.inkBody;
+        const pName = canvasTruncateText(ctx, pl.name, maxNmW);
+        ctx.fillText(pName, nmX, py + 21);
+        if (pl.winner) {
+          canvasDrawCrown(ctx, nmX + ctx.measureText(pName).width + 7, py + 3, 18, pal.crownColor);
+        }
+        py += 40;
+      });
+    }
+  };
+
+  let curY = 296;
+  layoutRows.forEach((row) => {
+    if (row.type === 'single') {
+      const it = row.items[0];
+      drawFullCard(it.m, it.idx, it.x, curY, it.w, row.h);
+    } else {
+      row.items.forEach((it) => drawCompactCard(it.m, it.idx, it.x, curY, it.w, row.h));
+    }
+    curY += row.h + rowGap;
   });
 
-  // Balance rápido del día (solo victorias de hoy, cero rankings globales)
-  curY += 6;
-  canvasRoundRect(ctx, 64, curY, W - 128, 114, 24);
+  // Balance rápido de la jornada
+  curY += 4;
+  canvasRoundRect(ctx, 64, curY, innerW, 112, 24);
   ctx.fillStyle = pal.cardBg;
   ctx.fill();
   ctx.strokeStyle = pal.cardStroke;
@@ -1045,7 +1221,7 @@ function buildDayLogCardCanvas(sessionData, iconMap = {}, theme = 'dark') {
 
   ctx.font = '800 17px "IBM Plex Mono", monospace';
   ctx.fillStyle = pal.inkMuted;
-  ctx.fillText('BALANCE DE LA JORNADA', 96, curY + 38);
+  ctx.fillText('BALANCE DE LA JORNADA', 96, curY + 37);
 
   const winTally = {};
   let coopWinsToday = 0;
@@ -1072,15 +1248,15 @@ function buildDayLogCardCanvas(sessionData, iconMap = {}, theme = 'dark') {
     ctx.font = '800 19px "Space Grotesk", sans-serif';
     const tw = Math.ceil(ctx.measureText(chipTxt).width) + 42;
     if (tx + tw > W - 96) return;
-    canvasRoundRect(ctx, tx, curY + 56, tw, 38, 12);
+    canvasRoundRect(ctx, tx, curY + 55, tw, 38, 12);
     ctx.fillStyle = pal.chipBg;
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(tx + 18, curY + 75, 6.5, 0, Math.PI * 2);
+    ctx.arc(tx + 18, curY + 74, 6.5, 0, Math.PI * 2);
     ctx.fillStyle = prof.color;
     ctx.fill();
     ctx.fillStyle = pal.inkStrong;
-    ctx.fillText(chipTxt, tx + 32, curY + 82);
+    ctx.fillText(chipTxt, tx + 32, curY + 81);
     tx += tw + 12;
   });
   if (coopTotalToday > 0) {
@@ -1088,25 +1264,15 @@ function buildDayLogCardCanvas(sessionData, iconMap = {}, theme = 'dark') {
     ctx.font = '800 19px "Space Grotesk", sans-serif';
     const cw = Math.ceil(ctx.measureText(cTxt).width) + 28;
     if (tx + cw <= W - 96) {
-      canvasRoundRect(ctx, tx, curY + 56, cw, 38, 12);
+      canvasRoundRect(ctx, tx, curY + 55, cw, 38, 12);
       ctx.fillStyle = pal.emeraldBg;
       ctx.fill();
       ctx.fillStyle = pal.emeraldText;
-      ctx.fillText(cTxt, tx + 14, curY + 82);
+      ctx.fillText(cTxt, tx + 14, curY + 81);
     }
   }
 
-  const footY = H - 56;
-  canvasDrawBrandHex(ctx, 94, footY - 8, 22, pal.isLight);
-  ctx.font = '800 24px "Space Grotesk", sans-serif';
-  ctx.fillStyle = pal.inkStrong;
-  ctx.fillText('Ludoteca', 130, footY);
-  ctx.textAlign = 'right';
-  ctx.font = '600 20px "IBM Plex Mono", monospace';
-  ctx.fillStyle = pal.inkDim;
-  ctx.fillText(`${typeof APP_VERSION === 'string' ? APP_VERSION : 'v2.1'} · Recuento del Día`, W - 74, footY);
-  ctx.textAlign = 'left';
-
+  drawCenteredBrandFooter(ctx, W, H, pal);
   return canvas;
 }
 
@@ -1336,16 +1502,7 @@ function buildSessionCardCanvas(sessionData, theme = 'dark') {
     });
   }
 
-  const footY = H - 68;
-  canvasDrawBrandHex(ctx, 94, footY - 8, 22, pal.isLight);
-  ctx.font = '800 24px "Space Grotesk", sans-serif';
-  ctx.fillStyle = pal.inkStrong;
-  ctx.fillText('Ludoteca', 130, footY);
-  ctx.textAlign = 'right';
-  ctx.font = '600 20px "IBM Plex Mono", monospace';
-  ctx.fillStyle = pal.inkDim;
-  ctx.fillText(`${typeof APP_VERSION === 'string' ? APP_VERSION : 'v2.1'} · Diario de Partidas`, W - 74, footY);
-  ctx.textAlign = 'left';
+  drawCenteredBrandFooter(ctx, W, H, pal);
 
   return canvas;
 }
@@ -1537,15 +1694,7 @@ function buildRecapCardCanvas({ title, subtitle, matches, playerCtx = null, them
     ctx.fillText(`${rate}% victorias`, px + 24, curY + 190);
   });
 
-  const footY = H - 70;
-  ctx.font = '600 20px "IBM Plex Mono", monospace';
-  ctx.fillStyle = pal.inkDim;
-  ctx.fillText(`Generado el ${formatDisplayDate(todayISO())}`, 74, footY);
-  ctx.textAlign = 'right';
-  ctx.font = '800 21px "Space Grotesk", sans-serif';
-  ctx.fillStyle = pal.inkBody;
-  ctx.fillText(`Ludoteca ${typeof APP_VERSION === 'string' ? APP_VERSION : 'v2.1'} · Diario de Partidas`, W - 74, footY);
-  ctx.textAlign = 'left';
+  drawCenteredBrandFooter(ctx, W, H, pal);
 
   return canvas;
 }
@@ -1594,7 +1743,7 @@ async function openShareMatchPngModal(matchId) {
     loadGameIconImage(g.icon, g.color || '#12241E', 280),
   ]);
 
-  const safeName = (m.gameName || 'partida').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  const safeName = slugifyShareFilename(m.gameName, 'partida');
   const filename = `ludoteca_${safeName}_${m.date || todayISO()}.png`;
 
   const renderMatchShare = () => {
@@ -1678,7 +1827,7 @@ async function openShareDayLogPngModal(sessionOpts = {}) {
     lightMap[g.icon] = lImg;
   }));
 
-  const safeName = (data.title || 'dia').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  const safeName = slugifyShareFilename(data.title, 'dia');
   const filename = `ludoteca_recuento_${safeName}.png`;
 
   const renderDayLogShare = () => {
@@ -1737,7 +1886,7 @@ function openShareSessionPngModal(sessionOpts = {}) {
     return;
   }
   let theme = getDefaultShareTheme();
-  const safeName = (data.title || 'sesion').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  const safeName = slugifyShareFilename(data.title, 'sesion');
   const filename = `ludoteca_sesion_${safeName}.png`;
 
   const renderSessionShare = () => {
