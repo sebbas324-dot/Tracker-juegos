@@ -1538,11 +1538,14 @@ function rulesSectionMeta(head) {
   };
 }
 
-function formatRulesBodyRichHtml(text) {
+function formatRulesBodyRichHtml(text, { allowStepBadges = false } = {}) {
   let safe = esc(text);
   safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-bold text-ink dark:text-white">$1</strong>');
   safe = safe.replace(/\*([^*]+)\*/g, '<em class="italic opacity-85">$1</em>');
-  safe = safe.replace(/(^|\s)(\d)\)\s*/g, '$1<span class="rules-step-badge">$2</span>');
+  if (allowStepBadges) {
+    // Solo pasos reales al inicio de línea o tras punto, nunca paréntesis de cierre como "de 6)"
+    safe = safe.replace(/(^|\n|\.\s+)(\d)\)\s+/g, '$1<span class="rules-step-badge">$2</span>');
+  }
   return safe;
 }
 
@@ -1582,7 +1585,7 @@ function formatRulesNotesHtml(notesText, gameColor = '#227554') {
             <span class="rules-badge-icon ${b.meta.cls}" aria-hidden="true">${b.meta.svg}</span>
             <div class="min-w-0 flex-1">
               ${b.head ? `<div class="rules-row-head ${b.meta.cls}">${esc(b.head)}</div>` : ''}
-              <p class="rules-row-body">${formatRulesBodyRichHtml(b.body)}</p>
+              <p class="rules-row-body">${formatRulesBodyRichHtml(b.body, { allowStepBadges: true })}</p>
             </div>
           </div>
         `).join('')}
@@ -1637,15 +1640,35 @@ function renderStructuredRuleGuideHtml(guide, gameColor = '#227554') {
         </div>
       ` : ''}
 
-      ${guide.setup?.length ? `
+      ${(guide.setup?.length || guide.setupTable) ? `
         <section id="rg-sec-setup" class="rg-card" style="--gs-col:${gameColor};">
           <div class="rg-sec-hdr">
             <span class="rules-badge-icon ${setupMeta.cls}">${setupMeta.svg}</span>
             <h4 class="rg-sec-title">Preparación (Setup)</h4>
           </div>
-          <ul class="rg-bullet-list">
-            ${guide.setup.map((item) => `<li>${formatRulesBodyRichHtml(item)}</li>`).join('')}
-          </ul>
+          ${guide.setupTable && Array.isArray(guide.setupTable.rows) ? `
+            <div class="rg-setup-table-wrap">
+              <table class="rg-setup-table">
+                <thead>
+                  <tr>
+                    ${(guide.setupTable.headers || []).map((h) => `<th>${esc(h)}</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${guide.setupTable.rows.map((row) => `
+                    <tr>
+                      ${row.map((cell, ci) => `<td class="${ci === 0 ? 'is-key font-mono-num' : ''}">${esc(cell)}</td>`).join('')}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : ''}
+          ${guide.setup?.length ? `
+            <ul class="rg-bullet-list">
+              ${guide.setup.map((item) => `<li>${formatRulesBodyRichHtml(item)}</li>`).join('')}
+            </ul>
+          ` : ''}
         </section>
       ` : ''}
 
@@ -1912,7 +1935,7 @@ function openGameSheetModal(gameId, { initialTab = 'rules' } = {}) {
               </div>
             </div>
             <button type="button" data-gs="toggle-edit-rules"
-              class="btn-tap shrink-0 px-2.5 py-1 rounded-lg bg-black/25 hover:bg-black/40 border border-white/20 text-[10.5px] font-bold text-white/95">
+              class="btn-tap rg-house-btn shrink-0">
               ${editingNotes ? 'Cerrar' : (guide ? (houseNoteVal ? '✎ Casa' : '+ Casa') : 'Editar')}
             </button>
           </div>

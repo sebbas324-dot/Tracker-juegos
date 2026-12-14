@@ -1,4 +1,4 @@
-// Ludoteca v2.4 — Módulo Lazy: Guías Completas de Mesa (34 juegos estructurados + Dudas Frecuentes)
+// Ludoteca v2.5 — Módulo Lazy: Guías Completas Verificadas (34 juegos + Tablas de Reparto + Dudas)
 window.GAME_RULES_LIBRARY = {
   "skull_king": {
     "edition": "Edición clásica · Mazo 1–13 (66 cartas)",
@@ -85,6 +85,10 @@ window.GAME_RULES_LIBRARY = {
       {
         "q": "¿Qué palo se sigue si el líder sale con carta especial?",
         "a": "Si sale con **Huida**, el siguiente jugador fija el palo a seguir. Si sale con **Pirata, Sirena o Skull King**, no hay palo obligatorio y todos juegan libremente."
+      },
+      {
+        "q": "¿Cómo se reparte en las rondas 9 y 10 si jugamos 7 u 8 personas con el mazo clásico (66 cartas)?",
+        "a": "Como el mazo clásico tiene **66 cartas**, en las rondas donde `N × jugadores > 66` se reparte el **máximo equitativo posible** (**7p:** 9 cartas en R9 y R10 · **8p:** 8 cartas en R8, R9 y R10)."
       }
     ],
     "end": "Termina al puntuar la **Ronda 10**. Gana quien acumule más puntos totales.",
@@ -98,12 +102,12 @@ window.GAME_RULES_LIBRARY = {
         "v": "4 rondas"
       },
       {
-        "k": "Inicio",
-        "v": "3 mon · 1 huevo"
+        "k": "Inicio ronda",
+        "v": "6 mon · 1 huevo"
       },
       {
-        "k": "Cartas",
-        "v": "4 de 6 (paga 3 rec.)"
+        "k": "Setup cartas",
+        "v": "4 de 6 + 3 rec."
       },
       {
         "k": "Límite",
@@ -111,9 +115,9 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "setup": [
-      "**Recursos iniciales:** cada jugador recibe **3 monedas**, **1 huevo**, **3 cartas de dragón** y **3 de cueva**.",
-      "**Selección inicial:** de esas 6 cartas puedes quedarte **hasta 4 cartas** en total (mezcla de dragones y cuevas a tu elección) y eliges **3 recursos** de cualquier tipo (carne, oro, cristal o leche).",
-      "**Tablero:** coloca **1 objetivo público** por ronda (4 en total), **3 dragones** y **3 cuevas** boca arriba en los expositores y elige cara del **Gremio de Dragones**."
+      "**Recursos de Ronda 1:** cada jugador recibe su tablero, aventurero, **6 monedas** y **1 huevo** (colócalo en uno de tus nidos). *Al empezar cada una de las 4 rondas recibirás de nuevo 6 monedas y 1 huevo.*",
+      "**Cartas y recursos iniciales:** roba **3 cartas de dragón** y **3 de cueva**, quédate **4 cartas en total** (descarta 2) y elige **3 recursos cualesquiera** (oro, cristal, carne o leche).",
+      "**Tablero central:** coloca el tablero de **Gremio de Dragones** por la cara del número de jugadores, **4 losetas de objetivo** (1 por ronda) y **3 dragones + 3 cuevas** boca arriba."
     ],
     "turn": [
       "**Excavar cueva:** paga **1 moneda** + coste de la casilla (en columnas 3 y 4 cuesta además 1 huevo). Coloca 1 cueva en el primer espacio libre de una fila y activa su beneficio inmediato.",
@@ -409,56 +413,76 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Se dispara si la bolsa no puede rellenar un espacio o si alguien termina su turno con **≤ 2 casillas vacías**. Se termina la ronda para que todos jueguen el mismo número de turnos.",
-    "tiebreak": "Más cubos de animal colocados sobre el tablero."
+    "tiebreak": "Más cubos de animal colocados sobre el tablero.",
+    "setupTable": {
+      "headers": [
+        "Jugadores",
+        "Espacios centrales",
+        "Fichas / espacio"
+      ],
+      "rows": [
+        [
+          "2p",
+          "3 espacios",
+          "3 fichas (9 en mesa)"
+        ],
+        [
+          "3–4p",
+          "5 espacios",
+          "3 fichas (15 en mesa)"
+        ]
+      ]
+    }
   },
   "lotr_duel": {
     "edition": "Duelo por la Tierra Media · 2 jugadores",
     "quick": [
       {
-        "k": "Bandos",
-        "v": "Comunidad vs Sauron"
+        "k": "Inicio",
+        "v": "Com: 3🪙 · Sau: 2🪙"
       },
       {
-        "k": "Capítulos",
-        "v": "3 pirámides"
+        "k": "Unidades",
+        "v": "2 Arnor · 2 Mordor"
       },
       {
-        "k": "Monedas",
-        "v": "2 Com · 3 Sauron"
+        "k": "1.er turno",
+        "v": "Empieza Sauron"
       },
       {
         "k": "Victoria",
-        "v": "Anillo · 6P · 7Reg"
+        "v": "Anillo · 6 Razas · 7 Reg."
       }
     ],
     "setup": [
-      "**Tablero central:** coloca la **Carrera del Anillo** (Frodo/Sam delante de los Nazgûl), las **7 Regiones** con las unidades iniciales de ambos bandos y **3 losetas de Lugar** boca arriba.",
-      "**Capítulos:** forma la pirámide del **Capítulo 1** (boca arriba y boca abajo según el diagrama). La Comunidad empieza con **2 monedas** y Sauron con **3 monedas**."
+      "**Tablero central y unidades:** coloca **2 unidades de la Comunidad en Arnor** y **2 unidades de Sauron en Mordor**. Monta la pista de la **Carrera del Anillo** debajo (Frodo/Sam delante de los Nazgûl).",
+      "**Monedas y fichas:** la **Comunidad empieza con 3 monedas** y **Sauron con 2 monedas** *(empieza jugando Sauron)*. Coloca las pilas de **Alianza** por raza boca abajo arriba y revela **3 losetas de Lugar**.",
+      "**Capítulos:** forma la pirámide del **Capítulo 1** según el diagrama (3 cartas sobrantes al descarte boca abajo)."
     ],
     "turn": [
-      "**Elegir carta de la pirámide (1 de 2 usos):** toma cualquier carta totalmente descubierta y **cómprala** (pagando sus símbolos de recurso o 1 moneda por cada recurso faltante; gratis si tienes el símbolo de enlace) O **descártala** para cobrar monedas según el capítulo (**1 / 2 / 3 monedas**).",
-      "**O comprar una loseta de Lugar:** paga su coste en recursos/monedas para colocar tu Fortaleza en esa Región y activar su efecto inmediato.",
-      "**Resolver conflictos y alianzas:** si en una Región coinciden unidades de ambos bandos, se eliminan **1 a 1** al instante. Al juntar símbolos iguales de una raza desbloqueas una ficha de **Alianza**."
+      "**Opción A — Tomar 1 carta descubierta de la pirámide:** **juégala** pagando sus símbolos de Habilidad/monedas (1 moneda por cada habilidad faltante; gratis si tienes su símbolo de enlace desde el Cap. 2) **O descártala boca abajo** para cobrar tantas monedas como el capítulo actual (**1 / 2 / 3 monedas**).",
+      "**Opción B — Tomar 1 loseta de Lugar:** paga su coste + **1 moneda adicional por cada Fortaleza tuya** que ya esté en el tablero (la 1.ª no tiene recargo). Coloca tu Fortaleza en esa Región y aplica su efecto (no se repone hasta cambiar de capítulo).",
+      "**Resolver conflictos y alianzas:** si en una Región coinciden unidades de ambos bandos, se retiran **1 a 1** hasta que solo quede un bando (las Fortalezas no provocan conflicto). Al reunir **2 símbolos iguales** de una raza, miras 2 fichas de Alianza y te quedas 1 (una vez por partida puedes hacerlo también con **3 razas distintas**)."
     ],
-    "scoringTitle": "3 Formas de Victoria Inmediata",
+    "scoringTitle": "Las 3 Victorias Inmediatas y Final",
     "scoring": [
       {
         "k": "Carrera del Anillo",
-        "v": "Victoria directa",
+        "v": "Victoria inmediata",
         "note": "Comunidad llega al Monte del Destino · Sauron alcanza a los Hobbits"
       },
       {
         "k": "Apoyo de los Pueblos",
         "v": "6 razas distintas",
-        "note": "Reunir los 6 símbolos de raza diferentes en tus cartas verdes"
+        "note": "Reunir 6 símbolos de raza diferentes (la ficha de Águila cuenta como raza)"
       },
       {
-        "k": "Control de la Tierra Media",
+        "k": "Conquista de la Tierra Media",
         "v": "7 de 7 Regiones",
-        "note": "Tener presencia (unidad o fortaleza) en las 7 Regiones a la vez"
+        "note": "Tener presencia (al menos 1 unidad o 1 fortaleza) en las 7 Regiones a la vez"
       },
       {
-        "k": "Fin del Capítulo 3",
+        "k": "Final del Capítulo 3",
         "v": "Más Regiones",
         "note": "Si nadie ganó antes, vence quien tenga presencia en más Regiones"
       }
@@ -466,79 +490,80 @@ window.GAME_RULES_LIBRARY = {
     "faq": [
       {
         "q": "¿Qué significa tener presencia en una Región?",
-        "a": "Tener al menos **1 unidad** o **1 fortaleza** tuya en esa Región. Las unidades rivales se eliminan 1 a 1 al coincidir, pero las fortalezas no se destruyen."
+        "a": "Tener al menos **1 unidad** o **1 fortaleza** tuya en esa Región. Las unidades rivales se eliminan 1 a 1 al coincidir, pero las fortalezas enemigas ni provocan conflicto ni impiden colocar unidades ahí."
       },
       {
         "q": "¿Quién empieza el Capítulo 2 y el Capítulo 3?",
-        "a": "El jugador que jugó la última carta del capítulo anterior decide quién empieza el siguiente capítulo (si no hubo victoria inmediata)."
+        "a": "Se alternan los turnos con normalidad tras retirar la última carta del capítulo anterior (salvo efecto de turno extra), y se reponen los Lugares hasta volver a tener 3 visibles."
       },
       {
-        "q": "¿Los símbolos de recurso se gastan al comprar una carta?",
-        "a": "**No.** Los símbolos de tus cartas grises son permanentes; solo gastas monedas para suplir los símbolos que aún no produzcas."
+        "q": "¿Los símbolos de habilidad se gastan al comprar una carta?",
+        "a": "**No.** Cada símbolo de tus cartas grises puede usarse una vez por turno de forma permanente; si te falta alguno, pagas **1 moneda** a la reserva por símbolo faltante."
       }
     ],
-    "end": "Termina al instante con cualquiera de las **3 victorias inmediatas**, o al agotarse la pirámide del **Capítulo 3**.",
-    "tiebreak": "Al final del Capítulo 3, si ambos tienen presencia en el mismo número de Regiones, la victoria es compartida."
+    "end": "Termina **al instante** con cualquiera de las 3 victorias inmediatas, o al tomar la última carta del **Capítulo 3**.",
+    "tiebreak": "Al final del Capítulo 3, si ambos jugadores tienen presencia en el mismo número de Regiones, la victoria es compartida."
   },
   "lotr_battle": {
-    "edition": "Batalla por la Tierra Media · 2–4 jugadores",
+    "edition": "The Battle for Middle-Earth (Kosmos) · 2–4 jugadores",
     "quick": [
       {
-        "k": "Jugadores",
-        "v": "2–4 jugadores"
+        "k": "Mano inicio",
+        "v": "3 cartas de Anillo"
       },
       {
-        "k": "Objetivo",
-        "v": "Capturar villanos"
+        "k": "Enemigos",
+        "v": "3 visibles en mesa"
       },
       {
-        "k": "Puntuación",
-        "v": "Suma de VP"
+        "k": "Fila Mordor",
+        "v": "3 = contraataque"
       },
       {
-        "k": "Clave",
-        "v": "Golpe de gracia"
+        "k": "Puntos",
+        "v": "1 a 10 VP / enemigo"
       }
     ],
     "setup": [
-      "**Mazos:** baraja el mazo de **Villanos/Aventura** y revela los enemigos activos en el centro según el número de jugadores.",
-      "**Mano inicial:** reparte la mano inicial de **Héroes y Acciones** a cada jugador y deja el mazo de robo accesible."
+      "**Dos mazos:** separa el **mazo de Enemigos** y el **mazo del Anillo** (cartas de Compañeros + cartas de Mordor).",
+      "**Mano inicial:** antes de barajar las cartas de Mordor en el mazo del Anillo, reparte **3 cartas de Compañero** a cada jugador; después baraja Mordor dentro del mazo del Anillo.",
+      "**Fila de Enemigos:** revela las **3 primeras cartas** del mazo de Enemigos en el centro de la mesa."
     ],
     "turn": [
-      "**Jugar cartas:** baja cartas de Héroe, equipo o acción para generar **fuerza de ataque** y activar habilidades de apoyo o robo.",
-      "**Atacar villanos:** asigna tu daño a los villanos activos. Si igualas o superas su resistencia, **derrotas y capturas** la carta de villano.",
-      "**Reponer:** retira cartas gastadas, rellena la fila de enemigos si fue derrotado alguno y repón tu mano hasta el límite."
+      "**Opción A — Robar del mazo del Anillo:** roba cartas hasta sacar **1 carta de Compañero** (la añades a tu mano). Cualquier **carta de Mordor** que salga va a la fila de Mordor; si la fila se llena (3 cartas), se dispara un **contraataque** (resuelve el efecto de la carta de Mordor más a la derecha, descarta el enemigo derecho y repón).",
+      "**Opción B — Jugar 1 Compañero a un grupo:** baja 1 carta de tu mano para empezar un **nuevo grupo (Comunidad)** o reforzar uno ya existente en tu zona *(no puedes mover compañeros entre grupos una vez colocados)*.",
+      "**Atacar (tras jugar carta):** si los símbolos de color de uno de tus grupos cubren todos los símbolos de **1 o varios Enemigos** visibles, puedes derrotarlos a la vez, llevarte sus cartas como puntos y descartar ese grupo (luego repón la fila a 3 enemigos)."
     ],
-    "scoringTitle": "Cálculo de Victoria",
+    "scoringTitle": "Combate, Habilidades y Puntuación",
     "scoring": [
       {
-        "k": "Villanos derrotados",
-        "v": "VP impresos",
-        "note": "Solo quien asesta el golpe final se queda la carta"
+        "k": "Enemigos derrotados",
+        "v": "1 a 10 VP c/u",
+        "note": "Suma el valor impreso de todas las cartas de enemigo que hayas capturado"
       },
       {
-        "k": "Bonificaciones de carta",
-        "v": "Según efecto",
-        "note": "Cartas de trofeo, artefactos o misiones cumplidas"
+        "k": "Ataque múltiple",
+        "v": "Permitido",
+        "note": "Un solo grupo puede derrotar varios enemigos a la vez si suma todos sus símbolos"
       },
       {
-        "k": "Daño parcial",
-        "v": "0 pts",
-        "note": "Cuidado con debilitar un jefe y dejar el remate al siguiente"
+        "k": "Contraataque de Mordor",
+        "v": "3.ª carta Mordor",
+        "note": "Ejecuta el efecto derecho (pérdida de cartas o grupos) y elimina 1 enemigo de la mesa"
       }
     ],
     "faq": [
       {
-        "q": "¿Qué pasa si dos jugadores ayudan a dañar al mismo villano?",
-        "a": "La carta de villano y sus puntos se los lleva quien consiga **rematarlo** en su turno."
+        "q": "¿Puedo reorganizar mis grupos de Compañeros en mesa más adelante?",
+        "a": "**No.** Una vez colocas un Compañero en un grupo, permanece en ese grupo hasta que ataque o sea descartado por Mordor."
       },
       {
-        "q": "¿Cuándo se repone la fila de enemigos?",
-        "a": "Al final del turno en que un villano cae, se revela el siguiente del mazo para mantener la zona activa completa."
+        "q": "¿Si robo varias cartas de Mordor seguidas, pierdo el turno sin llevarme Compañero?",
+        "a": "**No.** Tras resolver cualquier contraataque que se active, sigues robando hasta obtener **1 Compañero** para tu mano."
       }
     ],
-    "end": "Al derrotar al villano final o agotarse el mazo de enemigos. Gana quien sume más puntos de victoria.",
-    "tiebreak": "Más villanos derrotados en total; si persiste, el villano capturado de mayor valor."
+    "end": "Termina cuando no quedan **Enemigos** ni en el mazo ni sobre la mesa. Gana quien acumule más puntos de victoria.",
+    "tiebreak": "Más cartas de Enemigo derrotadas; si persiste, el enemigo individual de mayor valor."
   },
   "jaipur": {
     "edition": "Al mejor de 3 rondas · 2 jugadores",
@@ -777,67 +802,96 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Al alcanzar **40 pts (2p)**, **35 pts (3p)** o **30 pts (4p)** al final de una ronda, o al instante si alguien reúne **4 Sirenas**.",
-    "tiebreak": "Quien tenga mayor puntuación total; en empate exacto al cruzar la meta, victoria compartida."
+    "tiebreak": "Quien tenga mayor puntuación total; en empate exacto al cruzar la meta, victoria compartida.",
+    "setupTable": {
+      "headers": [
+        "Jugadores",
+        "Meta Puntos",
+        "Instawin"
+      ],
+      "rows": [
+        [
+          "2p",
+          "40 puntos",
+          "4 Sirenas"
+        ],
+        [
+          "3p",
+          "35 puntos",
+          "4 Sirenas"
+        ],
+        [
+          "4p",
+          "30 puntos",
+          "4 Sirenas"
+        ]
+      ]
+    }
   },
   "last_bullet": {
-    "edition": "PvP (2–5p) · Cooperativo · Solitario",
+    "edition": "Inoua Games · Faroleo y ruleta táctica · 1–5 jugadores",
     "quick": [
+      {
+        "k": "Cargador",
+        "v": "10 balas ocultas"
+      },
+      {
+        "k": "Decisión",
+        "v": "Auto-disparo o Rival"
+      },
+      {
+        "k": "Objetos",
+        "v": "Ventaja y defensa"
+      },
       {
         "k": "Modos",
         "v": "PvP · Coop · Solo"
-      },
-      {
-        "k": "Recurso",
-        "v": "Balas / Cargador"
-      },
-      {
-        "k": "Clave",
-        "v": "Defensa y recarga"
-      },
-      {
-        "k": "Victoria",
-        "v": "Último en pie"
       }
     ],
     "setup": [
-      "**Elige modo:** prepara el mazo y objetivos según juguéis en **PvP (2–5p)**, **Cooperativo** o **Solitario** (recuerda marcar el modo al registrar en la app).",
-      "**Equipamiento inicial:** cada jugador recibe su personaje/vidas, cargador inicial y mano inicial de cartas de disparo, defensa y habilidad."
+      "**Personajes y vidas:** cada jugador elige **1 personaje** con su habilidad especial y prepara su marcador de **vidas** y cartas de **objeto** iniciales según el modo elegido (**PvP 2–5p**, **Cooperativo** o **Solitario**).",
+      "**Cargador en mesa:** baraja y coloca las **10 cartas de bala boca abajo** en el centro (mezcla conocida de balas inofensivas/con premio y balas mortales)."
     ],
     "turn": [
-      "**Evaluar cargador:** comprueba tus balas disponibles antes de atacar o gastar defensas.",
-      "**Ejecutar acciones:** dispara a objetivos a alcance, activa habilidades de personaje, usa coberturas/esquivas o **recarga** cuando te quedes expuesto.",
-      "**Resolver impactos y reponer:** aplica bajas o daño y repón cartas según las reglas del modo elegido."
+      "**Usar objetos / habilidad (opcional):** antes de apretar el gatillo puedes jugar cartas de **objeto** para espiar balas, protegerte, manipular el orden o forzar jugadas rivales.",
+      "**Elegir objetivo y disparar:** revela la siguiente bala apuntando **a ti mismo** (si es inofensiva/buena obtienes **recompensa u objeto extra** y ventaja de turno) o **a un rival** (para intentar quitarle una vida).",
+      "**Resolver impacto:** si la bala es mortal, el objetivo pierde **1 vida** (salvo protección por objeto/habilidad). Si se agotan las **10 balas**, se barajan y revelan **10 balas nuevas**."
     ],
-    "scoringTitle": "Condiciones según Modo",
+    "scoringTitle": "Modos de Juego y Claves",
     "scoring": [
       {
+        "k": "Bala inofensiva (en ti)",
+        "v": "Recompensa / Objeto",
+        "note": "Arriesgar contigo mismo te equipa para dominar la ronda"
+      },
+      {
+        "k": "Bala mortal",
+        "v": "−1 vida al objetivo",
+        "note": "Usa objetos de defensa o información para evitar recibirla"
+      },
+      {
         "k": "Modo PvP (2–5p)",
-        "v": "Último superviviente",
-        "note": "Elimina al resto gestionando tus defensas y recargas"
+        "v": "Último en pie",
+        "note": "Sobrevive hasta eliminar al resto de jugadores"
       },
       {
-        "k": "Modo Cooperativo",
-        "v": "Objetivo común",
-        "note": "Coordinad recargas y coberturas para sobrevivir todos"
-      },
-      {
-        "k": "Modo Solitario",
-        "v": "Superar escenario",
-        "note": "Sobrevive a las oleadas con recursos limitados"
+        "k": "Coop / Solitario",
+        "v": "Superar el reto",
+        "note": "Recuerda marcar el modo arriba al registrar la partida en la app"
       }
     ],
     "faq": [
       {
-        "q": "¿Puedo atacar si no tengo balas en el cargador?",
-        "a": "**No.** Necesitas invertir tu acción en recargar antes de volver a disparar, momento en el que eres más vulnerable."
+        "q": "¿Conviene dispararse a uno mismo al principio del cargador?",
+        "a": "Cuando aún quedan muchas balas inofensivas, auto-dispararte es la mejor forma de conseguir **objetos clave** antes de que el cargador se vuelva letal."
       },
       {
-        "q": "¿Cómo se registra en Ludoteca según el modo?",
-        "a": "En la pestaña Registrar elige **PvP**, **Cooperativo** o **Solitario** arriba para que las estadísticas de Elo y victorias se separen correctamente."
+        "q": "¿Qué pasa si se acaban las 10 balas y aún quedan varios jugadores vivos?",
+        "a": "Se prepara un **nuevo cargador de 10 balas ocultas** y la partida continúa hasta que solo quede un superviviente."
       }
     ],
-    "end": "Termina cuando queda un único superviviente (PvP) o cuando se completa/falla el objetivo del escenario (Coop/Solo).",
-    "tiebreak": "En eliminación simultánea: más vidas/escudos restantes antes del último cruce o revancha rápida."
+    "end": "En PvP gana el **último jugador con vidas**; en Cooperativo/Solitario termina al completar o fallar el escenario.",
+    "tiebreak": "No existe empate en PvP (siempre queda un único superviviente)."
   },
   "splendor_marvel": {
     "edition": "Gemas del Infinito · 2–4 jugadores",
@@ -906,10 +960,38 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "En cuanto un jugador cumple las **3 condiciones del Guantelete**, se termina la ronda en curso para que todos tengan los mismos turnos.",
-    "tiebreak": "Más puntos totales > poseer la loseta ¡Vengadores Unidos! > menos cartas de personaje compradas."
+    "tiebreak": "Más puntos totales > poseer la loseta ¡Vengadores Unidos! > menos cartas de personaje compradas.",
+    "setupTable": {
+      "headers": [
+        "Jugadores",
+        "Gemas / color",
+        "Lugares",
+        "S.H.I.E.L.D."
+      ],
+      "rows": [
+        [
+          "2p",
+          "4 fichas",
+          "2 losetas",
+          "5 comodines"
+        ],
+        [
+          "3p",
+          "5 fichas",
+          "3 losetas",
+          "5 comodines"
+        ],
+        [
+          "4p",
+          "7 fichas",
+          "4 losetas",
+          "5 comodines"
+        ]
+      ]
+    }
   },
   "azul_duel": {
-    "edition": "Cúpulas y Azulejos · 2 jugadores",
+    "edition": "Duelo de Cúpulas · 2 jugadores · 5 rondas",
     "quick": [
       {
         "k": "Rondas",
@@ -917,66 +999,72 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "k": "Fábricas",
-        "v": "5 expositores"
+        "v": "4×4 + 1 Grande (5)"
       },
       {
-        "k": "Penalización",
-        "v": "Suelo roto"
+        "k": "Cúpulas",
+        "v": "3 placas visibles"
       },
       {
-        "k": "Objetivo",
-        "v": "Cúpulas y bonos"
+        "k": "Suelo roto",
+        "v": "−1 / −2 / −3 / −4"
       }
     ],
     "setup": [
-      "**Tableros:** cada jugador prepara su tablero de palacio con líneas de patrón y espacio para **placas de cúpula**.",
-      "**Centro:** despliega las **5 fábricas** con fichas de la bolsa, las placas de cúpula disponibles y los **objetivos de bonificación** comunes de la partida."
+      "**Fábricas (5 en total):** saca de la bolsa **4 azulejos** para cada una de las **4 fábricas pequeñas** y **5 azulejos** para la **fábrica grande** (coloca la ficha de **1.º jugador [−2 pts]** en la grande).",
+      "**Tablero central:** revela **3 placas de Cúpula** boca arriba, coloca las **3 tablillas de puntuación final** (para la 1.ª partida, las 3 con estrella), las fichas de **Bonus** boca abajo bajo las fábricas y las fichas de puntuación en 0/5."
     ],
     "turn": [
-      "**Fase 1 — Colocar placas de cúpula:** por turnos, elegid y colocad placas de cúpula en vuestro tablero (definirán los colores y requisitos que podréis completar).",
-      "**Fase 2 — Draft de azulejos:** toma todos los azulejos de **1 color** de una fábrica (los sobrantes pasan a las pilas del centro en el orden que elijas) O toma el color superior de las pilas del centro (quien coge el marcador de 1.º jugador va primero la próxima ronda pero pierde 1 pt en el suelo).",
-      "**Fase 3 — Alicatado y puntuación:** por cada línea de patrón completa, traslada 1 azulejo a su casilla de la cúpula y puntúa adyacencias en fila/columna; resta las penalizaciones del suelo."
+      "**Opción 1 — Tomar 1 color de una fábrica (lado Sol):** coge todos los azulejos de 1 color de una fábrica y colócalos en una única línea de patrón *(exceso al Suelo roto)*. Apila los azulejos sobrantes en el **orden que tú elijas** sobre la ficha de Bonus de esa fábrica.",
+      "**Opción 2 — Tomar de las pilas (lado Luna):** elige 1 color y llévate **todos los azulejos de ese color que estén ARRIBA** en las pilas de todas las fábricas. Si vacías completamente una fábrica, se revela su ficha de **Bonus**.",
+      "**Opción 3 — Coger una ficha de Bonus revelada:** colócala en el hueco de la ronda actual (máx. 2; dos medios azulejos/bonus equivalen a un azulejo comodín al completar líneas).",
+      "**Opción 4 — Reclamar 1 placa de Cúpula (Rondas 1–4):** pon 1 ficha tuya para llevarte 1 de las 3 placas visibles (o paga **1 + X puntos** para mirar y elegir del mazo oculto) y colócala en tu palacio.",
+      "**Alicatado y fin de ronda:** por cada línea llena traslada 1 azulejo a su cúpula puntuando adyacencias; resta **−2 pts** si tienes la ficha de 1.º jugador y las penalizaciones del Suelo roto."
     ],
-    "scoringTitle": "Puntuación y Bonos",
+    "scoringTitle": "Puntuación, Suelo Roto y Final",
     "scoring": [
       {
         "k": "Azulejo aislado",
         "v": "1 pt",
-        "note": "Si no toca ningún otro azulejo al colocarse"
+        "note": "Si no toca otros azulejos ortogonalmente"
       },
       {
-        "k": "Adyacencias",
-        "v": "Suma fila + col.",
-        "note": "Cada línea horizontal y vertical conectada puntúa entera"
+        "k": "Línea / Columna conectada",
+        "v": "Suma total",
+        "note": "Puntúa cada fila y columna continua en la que participe el azulejo"
       },
       {
-        "k": "Fichas de bonificación",
-        "v": "Comodín / Extra",
-        "note": "Ayudan a completar colores difíciles en tus cúpulas"
+        "k": "Ficha de 1.º jugador",
+        "v": "−2 pts",
+        "note": "Al coger de la fábrica grande; empiezas la ronda siguiente"
       },
       {
-        "k": "Objetivos de fin de partida",
-        "v": "Según losetas",
-        "note": "Cúpulas completas, colores completos o patrones de loseta"
+        "k": "Suelo roto (1.º a 4.º)",
+        "v": "−1 / −2 / −3 / −4",
+        "note": "Hasta −10 pts en una ronda (tu marcador nunca baja de 0)"
       },
       {
-        "k": "Suelo roto",
-        "v": "−1 a −3 c/u",
-        "note": "Cada azulejo sobrante resta puntos (nunca bajas de 0)"
+        "k": "Tablillas de objetivo (3)",
+        "v": "Tras Ronda 5",
+        "note": "Se suman al final de las 5 rondas"
       }
     ],
     "faq": [
       {
-        "q": "¿Puedo empezar un color en una línea si ya lo completé en esa fila de la cúpula?",
-        "a": "**No.** Si ese color ya está cubierto en esa fila/sección, cualquier azulejo sobrante cae directo al suelo roto."
+        "q": "¿En la Ronda 5 se vuelven a robar placas de Cúpula?",
+        "a": "**No.** En la 5.ª y última ronda ya no se reclaman nuevas placas de Cúpula; solo se draftean azulejos y bonus para rematar tu palacio."
       },
       {
-        "q": "¿Cómo funcionan las pilas del centro en Azul Duel?",
-        "a": "A diferencia del Azul clásico, las fichas sobrantes se apilan ordenadamente y **solo puedes tomar el color que esté arriba** en las pilas."
+        "q": "¿Cómo funciona el apilamiento en las fábricas?",
+        "a": "Cuando dejas azulejos sobrantes en una fábrica, **tú decides el orden de la pila**: el color que pongas arriba será el único accesible para el siguiente jugador."
+      },
+      {
+        "q": "¿Qué pasa si lleno una línea pero aún no tengo un espacio de Cúpula compatible?",
+        "a": "Si todavía te faltan placas por colocar en esa fila, el azulejo espera; si las 3 placas ya están puestas y no encaja, cae al **Suelo roto**."
       }
     ],
-    "end": "Termina al concluir la **5.ª ronda** y sumar los bonos de las losetas de objetivo final.",
-    "tiebreak": "Más placas/filas completadas; si persiste, victoria compartida."
+    "end": "Al completar el alicatado de la **5.ª ronda** y sumar las **3 tablillas de puntuación final**.",
+    "tiebreak": "Más placas de Cúpula completadas; si persiste, victoria compartida."
   },
   "ttr_europa": {
     "edition": "Mapa Europa · Túneles, Ferries y Estaciones",
@@ -1260,7 +1348,36 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Gana **de inmediato** quien consiga **3 Tríos** (o **2 conectados** en Modo Picante) o el **Trío de 7**.",
-    "tiebreak": "No existe empate: la victoria se declara al instante al completar el Trío ganador."
+    "tiebreak": "No existe empate: la victoria se declara al instante al completar el Trío ganador.",
+    "setupTable": {
+      "headers": [
+        "Jugadores",
+        "En mano",
+        "Al centro"
+      ],
+      "rows": [
+        [
+          "3p",
+          "9 cartas",
+          "9 cartas"
+        ],
+        [
+          "4p",
+          "7 cartas",
+          "8 cartas"
+        ],
+        [
+          "5p",
+          "6 cartas",
+          "6 cartas"
+        ],
+        [
+          "6p",
+          "5 cartas",
+          "6 cartas"
+        ]
+      ]
+    }
   },
   "virus": {
     "edition": "Clásico · 2–6 jugadores",
@@ -1410,65 +1527,74 @@ window.GAME_RULES_LIBRARY = {
     "tiebreak": "Menor cantidad de puntos en la última ronda (o victoria compartida)."
   },
   "got_five": {
-    "edition": "Deducción de 5 fichas · 2–5 jugadores",
+    "edition": "Blue Orange · Deducción ciega · 2–4 jugadores",
     "quick": [
+      {
+        "k": "Fichas",
+        "v": "60 (5 col. · 1–60)"
+      },
       {
         "k": "Atril",
         "v": "5 fichas ocultas"
       },
       {
-        "k": "Orden",
-        "v": "Menor → Mayor"
+        "k": "Mesa inicio",
+        "v": "5 fichas boca arriba"
       },
       {
-        "k": "Empate n.º",
-        "v": "Negro a la izq."
-      },
-      {
-        "k": "Objetivo",
-        "v": "Adivinar las 5"
+        "k": "Victoria",
+        "v": "Gritar «¡GOT FIVE!»"
       }
     ],
     "setup": [
-      "**Atriles:** reparte **5 fichas** secretas (números **0–9** en blanco y negro) a cada jugador y colócalas ordenadas de **izquierda a derecha (menor a mayor)**.",
-      "**Regla de empate de número:** si tienes el mismo número en negro y en blanco, el **negro siempre va a la izquierda** del blanco.",
-      "**Preguntas:** prepara el mazo de cartas de pregunta y coloca las cartas visibles en el centro."
+      "**Pantallas y hojas:** cada jugador coge **1 pantalla**, **1 tablero borrable** (que muestra las 60 fichas con color, número y 1–3 puntos) y **1 rotulador**, ocultos tras su pantalla.",
+      "**Atril ciego (5 fichas):** baraja las **60 fichas** (1–60 en 5 colores) boca abajo en el centro. Sin mirar sus números, roba **1 ficha de cada color** y colócalas mirando hacia tus rivales. Un rival las ordena en tu atril **de menor a mayor** siguiendo la flecha.",
+      "**Pistas iniciales:** voltea **5 fichas** boca arriba junto a la reserva. Antes del primer turno, todos tachan en su hoja los números visibles en los atriles rivales y en las 5 fichas del centro."
     ],
     "turn": [
-      "**Elegir pregunta:** selecciona una carta de pregunta visible (sumas de posiciones, cantidad de colores, adyacencias, ubicación de un número…) y resuélvela sobre el objetivo según las reglas de la mesa.",
-      "**Anotar pistas:** marca en tu hoja las deducciones obtenidas descartando números y colores imposibles.",
-      "**Intentar resolver:** cuando creas conocer exactamente los **5 números (y colores)** en orden, declara tu solución."
+      "**Opción 1 — Revelar 1 ficha:** roba 1 ficha boca abajo del color que elijas de la reserva, anuncia su número en voz alta y déjala boca arriba en el centro visible para todos.",
+      "**Opción 2 — Categorizar:** elige una ficha visible del centro y pídele a un vecino que la coloque en una de las **6 muescas** de tu atril para indicarte **entre qué dos fichas tuyas** encaja por orden numérico.",
+      "**Opción 3 — Comparar puntos:** coloca una ficha visible frente a **1 de tus 5 fichas** (no hace falta que sea del mismo color) y pregunta a tu vecino si tienen la **misma cantidad de puntos (1, 2 o 3)**. Solo responde «Sí» o «No» *(si dice «No», gírala en diagonal para recordarlo)*."
     ],
-    "scoringTitle": "Reglas de Deducción Clave",
+    "scoringTitle": "Reglas de Deducción y Resolución",
     "scoring": [
       {
-        "k": "Orden estricto",
-        "v": "Izq. menor → Der. mayor",
-        "note": "Usa los extremos para acotar todo el centro"
+        "k": "Prohibición absoluta",
+        "v": "No mirar tu atril",
+        "note": "Nunca puedes ver tus propios números ni leer en voz alta los de los rivales"
       },
       {
-        "k": "Mismo número (B y N)",
-        "v": "Negro < Blanco",
-        "note": "Ejemplo: 4 Negro siempre va antes que 4 Blanco"
+        "k": "Orden del atril",
+        "v": "Ascendente (→)",
+        "note": "Menor a la izquierda, mayor a la derecha; cada color aparece exactamente 1 vez"
       },
       {
-        "k": "Fallo al adivinar",
-        "v": "Penalización / sigue",
-        "note": "Quien acierta primero los 5 exactos se lleva la victoria"
+        "k": "Declarar «¡GOT FIVE!»",
+        "v": "En cualquier momento",
+        "note": "Incluso fuera de tu turno; recitas tus 5 números en orden ascendente"
+      },
+      {
+        "k": "Un único intento",
+        "v": "Acierto = Victoria",
+        "note": "Si aciertas los 5 ganas al instante; si fallas aunque sea uno, quedas eliminado"
       }
     ],
     "faq": [
       {
-        "q": "¿El 5 es verde/especial o blanco y negro?",
-        "a": "Recuerda revisar si tu edición usa fichas de color neutro (como el 5) para las preguntas de «¿cuántas fichas negras/blancas tienes?»."
+        "q": "¿Puedo gritar «¡GOT FIVE!» durante el turno de otro jugador?",
+        "a": "**Sí.** En cuanto creas tener deducidos tus 5 números exactos, puedes anunciarlo en cualquier momento sin esperar tu turno."
       },
       {
-        "q": "¿Puedo preguntar por un número aunque yo ya lo tenga?",
-        "a": "**Sí**, siempre que la carta de pregunta esté disponible en el centro."
+        "q": "¿Las fichas usadas para Categorizar o Comparar se quedan visibles para todos?",
+        "a": "**Sí.** Permanecen boca arriba frente a tu atril hasta el final de la partida, así que todos ven las pistas que vas obteniendo."
+      },
+      {
+        "q": "¿Puedo usar una misma ficha para hacer varias preguntas?",
+        "a": "Cada ficha del centro que colocas en tu zona de pistas queda asignada allí; para nuevas preguntas usas otra ficha disponible del centro."
       }
     ],
-    "end": "Gana el primer jugador que deduzca correctamente las **5 fichas en orden exacto** (en 2–3p se suele igualar el último turno si ambos aciertan en la misma ronda).",
-    "tiebreak": "Si ambos aciertan en la misma ronda, gana quien necesitó menos pistas o victoria compartida."
+    "end": "Gana al instante el primer jugador que grite **«¡GOT FIVE!»** y acierte sus **5 números en orden ascendente** (o el último jugador en pie si los demás fallan).",
+    "tiebreak": "No existe empate: gana quien cante primero la secuencia correcta."
   },
   "the_mind": {
     "edition": "Cooperativo en silencio absoluto · 2–4 jugadores",
@@ -1529,7 +1655,35 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Victoria al completar el último nivel según número de jugadores; derrota inmediata si perdéis la **última Vida**.",
-    "tiebreak": "Cooperativo puro: gana o pierde todo el equipo junto."
+    "tiebreak": "Cooperativo puro: gana o pierde todo el equipo junto.",
+    "setupTable": {
+      "headers": [
+        "Jugadores",
+        "Vidas inicio",
+        "Shurikens",
+        "Nivel final"
+      ],
+      "rows": [
+        [
+          "2p",
+          "2 Vidas",
+          "1",
+          "Nivel 12"
+        ],
+        [
+          "3p",
+          "3 Vidas",
+          "1",
+          "Nivel 10"
+        ],
+        [
+          "4p",
+          "4 Vidas",
+          "1",
+          "Nivel 8"
+        ]
+      ]
+    }
   },
   "pandemic": {
     "edition": "Cooperativo contra 4 enfermedades · 2–4 jugadores",
@@ -1604,7 +1758,31 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Victoria instantánea al descubrir la **4.ª cura**; derrota al activarse cualquiera de las 3 condiciones de pérdida.",
-    "tiebreak": "Cooperativo puro: gana o pierde todo el equipo."
+    "tiebreak": "Cooperativo puro: gana o pierde todo el equipo.",
+    "setupTable": {
+      "headers": [
+        "Jugadores",
+        "Cartas inicio",
+        "Dificultad (Epidemias)"
+      ],
+      "rows": [
+        [
+          "2p",
+          "4 cartas",
+          "Intro: 4 Epidemias"
+        ],
+        [
+          "3p",
+          "3 cartas",
+          "Normal: 5 Epidemias"
+        ],
+        [
+          "4p",
+          "2 cartas",
+          "Heroico: 6 Epidemias"
+        ]
+      ]
+    }
   },
   "sky_team": {
     "edition": "Aterrizaje cooperativo a 2 · 7 rondas",
@@ -1809,14 +1987,37 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Termina al instante en cuanto un jugador alcance la meta de **Reinas** o de **puntos** (o si se despiertan todas las Reinas, gana quien sume más puntos).",
-    "tiebreak": "Mayor cantidad de Reinas; si persiste, victoria compartida."
+    "tiebreak": "Mayor cantidad de Reinas; si persiste, victoria compartida.",
+    "setupTable": {
+      "headers": [
+        "Jugadores",
+        "Mano",
+        "Meta Victoria"
+      ],
+      "rows": [
+        [
+          "2–3p",
+          "5 cartas",
+          "5 Reinas ó 50 pts"
+        ],
+        [
+          "4–5p",
+          "5 cartas",
+          "4 Reinas ó 40 pts"
+        ]
+      ]
+    }
   },
   "exploding_kittens": {
     "edition": "Party Pack · 2–10 jugadores",
     "quick": [
       {
         "k": "Inicio",
-        "v": "7 cartas + 1 Desact."
+        "v": "7 c. + 1 Desact. (8)"
+      },
+      {
+        "k": "Mazo",
+        "v": "Huellas según jug."
       },
       {
         "k": "Bombas",
@@ -1825,16 +2026,12 @@ window.GAME_RULES_LIBRARY = {
       {
         "k": "Combos",
         "v": "2=azar · 3=pedir"
-      },
-      {
-        "k": "Meta",
-        "v": "Último en pie"
       }
     ],
     "setup": [
-      "**Separar:** retira todos los **Exploding Kittens** y **Desactivaciones (Defuse)** del mazo.",
-      "**Reparto:** da **7 cartas + 1 Desactivación** a cada jugador.",
-      "**Armar mazo:** mete **(N − 1) Exploding Kittens** (y las Desactivaciones sobrantes) y baraja bien."
+      "**Filtrar mazo (Party Pack):** retira los 9 Exploding Kittens y elige las cartas según la tabla (las de **huella** en la esquina son para grupos pequeños; sin huella para medianos; todas para 8–10p).",
+      "**Mano inicial (8 cartas):** aparta todas las **Desactivaciones (Defuse)** y da **1 a cada jugador** (devuelve las sobrantes al mazo). Baraja y reparte **7 cartas** más a cada uno.",
+      "**Insertar bombas:** mete **(N − 1) Exploding Kittens** en el mazo y baraja bien."
     ],
     "turn": [
       "**Jugar cartas (0, 1 o las que quieras):** usa acciones antes de robar: **Pasar (Skip)**, **Ataque** (acabas sin robar y el siguiente juega 2 turnos — se acumulan), **Ver el Futuro** (mira las 3 superiores), **Barajar**, **Favor** o **Combos de Gatos**.",
@@ -1875,7 +2072,31 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Gana el **último jugador superviviente** en la mesa.",
-    "tiebreak": "No existe empate: siempre queda un único ganador."
+    "tiebreak": "No existe empate: siempre queda un único ganador.",
+    "setupTable": {
+      "headers": [
+        "Jugadores",
+        "Cartas a usar (Party Pack)",
+        "Exploding Kittens"
+      ],
+      "rows": [
+        [
+          "2–3p",
+          "Solo cartas CON huella (44)",
+          "1–2 (N − 1)"
+        ],
+        [
+          "4–7p",
+          "Solo cartas SIN huella (69)",
+          "3–6 (N − 1)"
+        ],
+        [
+          "8–10p",
+          "TODAS las cartas (113)",
+          "7–9 (N − 1)"
+        ]
+      ]
+    }
   },
   "sushi_go": {
     "edition": "Draft rápido · 3 rondas · 2–5 jugadores",
@@ -1954,67 +2175,136 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Al terminar la **3.ª ronda** y sumar/restar los **Puddings**. Gana quien acumule más puntos.",
-    "tiebreak": "Quien tenga más cartas de Pudding."
+    "tiebreak": "Quien tenga más cartas de Pudding.",
+    "setupTable": {
+      "headers": [
+        "Jugadores",
+        "Cartas / ronda",
+        "Pudding mín."
+      ],
+      "rows": [
+        [
+          "2p",
+          "10 cartas",
+          "Sin −6 pts"
+        ],
+        [
+          "3p",
+          "9 cartas",
+          "−6 pts"
+        ],
+        [
+          "4p",
+          "8 cartas",
+          "−6 pts"
+        ],
+        [
+          "5p",
+          "7 cartas",
+          "−6 pts"
+        ]
+      ]
+    }
   },
   "propolis": {
-    "edition": "Colocación de abejas y colmena · 1–4 jugadores",
+    "edition": "AEG · Colocación de abejas y motor · 1–4 jugadores",
     "quick": [
       {
-        "k": "Jugadores",
-        "v": "1–4 jugadores"
+        "k": "Abejas",
+        "v": "12 obreras / jug."
       },
       {
-        "k": "Acciones",
-        "v": "Enviar o Recoger"
+        "k": "Inicio rec.",
+        "v": "Todos en «1»"
       },
       {
-        "k": "Recursos",
-        "v": "Polen y Miel"
+        "k": "Mercado",
+        "v": "10 Estructuras"
       },
       {
         "k": "Fin",
-        "v": "Colmena completa"
+        "v": "10 Estructuras"
       }
     ],
+    "setupTable": {
+      "headers": [
+        "Jug.",
+        "Filas Paisaje (×4)",
+        "Palacios Reina"
+      ],
+      "rows": [
+        [
+          "1p (Solo)",
+          "2 filas (8 cartas)",
+          "5 cartas"
+        ],
+        [
+          "2p",
+          "2 filas (8 cartas)",
+          "5 cartas"
+        ],
+        [
+          "3p",
+          "3 filas (12 cartas)",
+          "5 cartas"
+        ],
+        [
+          "4p",
+          "4 filas (16 cartas)",
+          "5 cartas"
+        ]
+      ]
+    },
     "setup": [
-      "**Pradera central:** despliega el anillo/mercado de flores y cartas de **Estructura** y **Reina** según el número de jugadores.",
-      "**Colmena inicial:** cada jugador recibe su tablero de colmena, sus abejas obreras, polen inicial y carta inicial de producción."
+      "**Tablero personal:** cada jugador toma **1 tablero**, **6 marcadores de recurso** (colocados en la casilla **«1»** de cada track, dorado en comodín), **12 Abejas obreras** y **1 Estructura Inicial** al azar (quien tenga el número más bajo empieza).",
+      "**Mercado y Pradera:** despliega **10 cartas de Estructura** boca arriba, coloca los **Palacios de la Reina** encima y prepara las **filas de 4 cartas de Paisaje** según la tabla."
     ],
     "turn": [
-      "**Opción A — Enviar abejas a la pradera:** coloca **1 o más abejas** en una flor disponible (si ya hay abejas rivales, debes colocar más o pagar según la regla de mayoría) para **cosechar polen** y activar el efecto de esa flor.",
-      "**Opción B — Construir en tu colmena:** paga el coste en polen/miel para añadir una **Estructura** o celda a tu colmena, creando combos de adyacencia y motores permanentes.",
-      "**Opción C — Recoger y producir:** devuelve tus abejas a la colmena, activa la producción de tus estructuras/celdas y prepara tu siguiente oleada."
+      "**1. Desplegar abejas:** coloca las abejas que quieras (de pie) en huecos de **1 única carta de Paisaje vacía** y cobra cada recompensa (subir recurso, recuperar abeja de la reserva central o intercambiar 1 recurso por otro no comodín). *Si ocupas la última carta vacía de esa fila, ganas además **+1 comodín** y se resuelve la mayoría de la fila.*",
+      "**2. Fortificar abejas:** tumba de lado hasta **2 abejas tuyas** ya desplegadas en la pradera para **volver a cobrar** sus espacios y **duplicar su fuerza** en mayorías.",
+      "**3. Recoger abejas:** devuelve a tu reserva personal las abejas que quieras desde cualquier carta de Paisaje.",
+      "**4. Construir Estructura:** paga el coste (usando recursos permanentes de tus estructuras como descuento + tus tracks + abejas a la reserva central), añade la carta a tu colmena, cobra su bono marrón y repón el hueco del mercado a 10 cartas.",
+      "**5. Construir Palacio de la Reina (máx. 1 por partida):** cumple el requisito de **recursos permanentes** de tus estructuras y paga el coste de abejas (otorga puntos finales y un estandarte de Gremio comodín)."
     ],
-    "scoringTitle": "Fuentes de Puntuación",
+    "scoringTitle": "Mayorías y Puntuación Final",
     "scoring": [
       {
+        "k": "Resolver fila llena",
+        "v": "Mayoría (fort. = ×2)",
+        "note": "El ganador retira sus abejas, se descarta el paisaje vacío más derecho y entra 1 nuevo a la izq."
+      },
+      {
         "k": "Estructuras construidas",
-        "v": "VP impresos",
-        "note": "Valor base de las celdas y cámaras de tu colmena"
+        "v": "VP + Gremios",
+        "note": "Puntos base + combos por estandartes de Gremio (A, B, C, D)"
       },
       {
-        "k": "Objetivos de Reina / Patrones",
-        "v": "Condicional",
-        "note": "Bonificaciones por adyacencias y tipos de celdas"
+        "k": "Palacio de la Reina",
+        "v": "VP + Estandarte ★",
+        "note": "Su estandarte comodín cuenta como cualquier letra de Gremio al puntuar"
       },
       {
-        "k": "Miel y recursos refinados",
-        "v": "Según reserva",
-        "note": "Conversión final de miel/polen sobrante"
+        "k": "Disparo de final",
+        "v": "10 Estructuras",
+        "note": "Incluye tu Estructura Inicial y tu Palacio de la Reina; se igualan turnos"
       }
     ],
     "faq": [
       {
-        "q": "¿Cuándo conviene recoger las abejas?",
-        "a": "Cuando tus flores favoritas estén bloqueadas o necesites activar la producción de tu colmena para construir una estructura clave."
+        "q": "¿Puedo desplegar abejas en una carta de Paisaje que ya tiene abejas?",
+        "a": "**No.** Solo puedes desplegar en una carta de Paisaje completamente vacía (las abejas ya puestas pueden fortalecerse con la acción *Fortificar*)."
       },
       {
-        "q": "¿Se igualan los turnos al dispararse el final?",
-        "a": "**Sí**, se completa la ronda actual para que todos jueguen el mismo número de turnos."
+        "q": "¿Los recursos permanentes de mis Estructuras se gastan al construir?",
+        "a": "**No.** Funcionan como descuentos reutilizables (cada recurso permanente se puede aplicar una vez por compra), y para el Palacio de la Reina cuentan exclusivamente esos recursos permanentes."
+      },
+      {
+        "q": "¿Qué ocurre con las abejas de quienes NO ganan la mayoría en una fila llena?",
+        "a": "Se quedan sobre sus cartas de Paisaje (pueden seguir puntuando mayorías futuras o recogerse luego)."
       }
     ],
-    "end": "Se activa cuando un jugador completa su meta de colmena o se agotan las cartas clave; se igualan turnos y gana quien sume más puntos.",
-    "tiebreak": "Más polen/recursos sobrantes en la colmena."
+    "end": "Al alcanzar cualquier jugador **10 cartas de Estructura** en su colmena (incluyendo inicial y Palacio), se completa la ronda para que todos jueguen el mismo número de turnos.",
+    "tiebreak": "Más recursos sobrantes en tu tablero personal > más recursos comodín (dorados) sobrantes > victoria compartida."
   },
   "claim": {
     "edition": "Bazas en 2 fases · 2 jugadores",
@@ -2157,67 +2447,174 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "La misión se supera al completarse la última Tarea asignada (no hace falta jugar bazas sobrantes).",
-    "tiebreak": "Cooperativo: todo el equipo supera o repite la misión."
+    "tiebreak": "Cooperativo: todo el equipo supera o repite la misión.",
+    "setupTable": {
+      "headers": [
+        "Jugadores",
+        "Reparto (40 cartas)",
+        "Nota"
+      ],
+      "rows": [
+        [
+          "2p (JARVIS)",
+          "13 c/u + 14 JARVIS",
+          "JARVIS: 7 boca abajo + 7 boca arriba"
+        ],
+        [
+          "3p",
+          "13 / 13 / 14 cartas",
+          "Quien tenga el Cohete 4 es Comandante"
+        ],
+        [
+          "4p",
+          "10 cartas c/u",
+          "Reparto exacto (40 cartas)"
+        ],
+        [
+          "5p",
+          "8 cartas c/u",
+          "Reparto exacto (40 cartas)"
+        ]
+      ]
+    }
   },
   "traitors_on_board": {
-    "edition": "Roles ocultos y bandos · 3–8 jugadores",
+    "edition": "Traidores a Bordo · Roles ocultos · 3–8 jugadores",
     "quick": [
       {
-        "k": "Bandos",
-        "v": "Piratas vs Motín"
+        "k": "Mano",
+        "v": "3 cartas siempre"
       },
       {
-        "k": "Roles",
-        "v": "Secretos al inicio"
+        "k": "Botín (42 c.)",
+        "v": "+1 (20) · 0 (10) · −2 (12)"
       },
       {
-        "k": "Cofre",
-        "v": "Cartas boca abajo"
+        "k": "Plancha",
+        "v": "3 = por la borda"
       },
       {
-        "k": "Victoria",
-        "v": "Por bando"
+        "k": "Cofre meta",
+        "v": "5 a 12 según jug."
       }
     ],
+    "setupTable": {
+      "headers": [
+        "Jug.",
+        "Piratas",
+        "Amot.",
+        "Planchas",
+        "Meta Cofre"
+      ],
+      "rows": [
+        [
+          "3p",
+          "2",
+          "1",
+          "12",
+          "5"
+        ],
+        [
+          "4p",
+          "3",
+          "1",
+          "14",
+          "8"
+        ],
+        [
+          "5p",
+          "4",
+          "1",
+          "16",
+          "11"
+        ],
+        [
+          "6p",
+          "4",
+          "2",
+          "18",
+          "6"
+        ],
+        [
+          "7p",
+          "5",
+          "2",
+          "20",
+          "9"
+        ],
+        [
+          "8p",
+          "6",
+          "2",
+          "22",
+          "12"
+        ]
+      ]
+    },
     "setup": [
-      "**Roles secretos:** reparte las cartas de rol (**Piratas leales** vs **Traidores / Amotinados**) según el número de jugadores sin mostrarlas.",
-      "**Barco y mano:** prepara el cofre del tesoro, el mazo de cartas (monedas de oro, perlas, perlas negras/sabotaje y acciones) y reparte la mano inicial."
+      "**Roles y Planchas:** prepara solo las cartas de Rol y Plancha indicadas en la tabla (devuelve el resto a la caja). Reparte **1 rol boca abajo** a cada jugador en secreto.",
+      "**Mazo y mano inicial:** baraja juntas las **42 cartas de Botín** (20 de `+1`, 10 de `0` y 12 de `−2`) con las cartas de Acción y reparte **3 cartas** a cada jugador.",
+      "**Mesa:** deja espacio para el **Cofre** junto al mazo de robo y una pila de descarte aparte. Empieza el jugador más hablador."
     ],
     "turn": [
-      "**Jugar al cofre o acción:** en tu turno aportas cartas al cofre (en secreto) para acercarlo a la meta o saboteándolo si eres traidor, o juegas cartas de acción para investigar manos, intercambiar cartas o señalar sospechosos.",
-      "**Debate y plancha:** cuando se activen votaciones o sospechas, la tripulación debate quién está metiendo cartas negativas al cofre.",
-      "**Comprobación del cofre:** al llegar al límite de rondas o revelarse el cofre, se suma el valor real del botín."
+      "**Elige 1 única acción:** **A) Meter Botín al Cofre:** coloca 1 carta de Botín boca abajo sobre el Cofre y anuncia su valor en voz alta *(¡puedes mentir!; prohibido meter cartas de Acción en el Cofre)*. **B) Jugar 1 carta de Acción:** revélala, aplica su efecto y descártala boca abajo.",
+      "**Reponer mano:** al final de tu turno roba hasta volver a tener **3 cartas** en la mano *(excepto si jugaste «Captura milagrosa»)*. ",
+      "**Abrir el Cofre (solo Piratas):** al **inicio de su turno**, un Pirata puede anunciar que el Cofre ya alcanzó la meta; se revela y suma todo el contenido."
     ],
-    "scoringTitle": "Objetivos por Bando",
+    "scoringTitle": "Cartas de Acción y Condiciones de Victoria",
     "scoring": [
       {
-        "k": "Bando Piratas",
-        "v": "Meta del cofre ✓",
-        "note": "Alcanzar el valor de tesoro requerido protegiendo el botín"
+        "k": "Plancha (22 c.)",
+        "v": "3 = eliminado",
+        "note": "La pones frente a un jugador; con 3 revela su rol y sale del barco (puede seguir opinando)"
       },
       {
-        "k": "Bando Traidores",
-        "v": "Sabotear el cofre",
-        "note": "Impedir que el cofre llegue a la meta o tomar el control del barco"
+        "k": "Catalejo / Spyglass (3 c.)",
+        "v": "Mira 3 del Cofre",
+        "note": "Toma las 3 superiores del Cofre, barájalas, míralas en secreto y devuélvelas en el orden que quieras"
       },
       {
-        "k": "Registro en Ludoteca",
-        "v": "Multi-ganador",
-        "note": "Marca a todos los jugadores del bando ganador con la corona"
+        "k": "Hasta nunca (3 c.)",
+        "v": "Descarta 2 Cofre",
+        "note": "Retira boca abajo las 2 cartas superiores del Cofre sin mirarlas"
+      },
+      {
+        "k": "Vacía tus bolsillos (3 c.)",
+        "v": "Renueva mano",
+        "note": "Elige a un jugador: descarta toda su mano sin mostrarla y roba 3 cartas"
+      },
+      {
+        "k": "Captura milagrosa (3 c.)",
+        "v": "Roba 3, dev. 2",
+        "note": "Roba 3 cartas a tu mano y devuelve 2 encima del mazo en el orden que elijas (no robas al final)"
+      },
+      {
+        "k": "Victoria Piratas",
+        "v": "Cofre ≥ Meta / 0 Amot.",
+        "note": "Si abren el Cofre y llega a la meta, o si arrojan a todos los Amotinados por la borda"
+      },
+      {
+        "k": "Victoria Amotinados",
+        "v": "Cofre < Meta / Igualdad / Mazo",
+        "note": "Si el Cofre no llega, si igualan en número a los Piratas a bordo o si se agota el mazo"
       }
     ],
     "faq": [
       {
-        "q": "¿Se puede mentir sobre la carta que metiste en el cofre?",
-        "a": "**Sí**, el engaño, el faroleo y las acusaciones son el corazón del juego."
+        "q": "¿Por qué en 6 jugadores la meta del Cofre baja de 11 a 6?",
+        "a": "Porque a partir de 6 jugadores entran **2 Amotinados** en lugar de 1; al haber el doble de sabotaje, el objetivo baja para equilibrar la partida."
+      },
+      {
+        "q": "¿Puede un Amotinado declarar que se abre el Cofre para forzar la derrota pirata?",
+        "a": "**No.** Está prohibido: **solo un Pirata** puede declarar la apertura del Cofre al inicio de su turno."
       },
       {
         "q": "¿Cómo anoto el resultado en Ludoteca?",
-        "a": "El juego admite **múltiples ganadores**: pulsa el trofeo en todos los miembros del bando vencedor y anota el bando si quieres."
+        "a": "Al ser victoria por bandos, marca con el trofeo a **todos los miembros del bando ganador** al guardar la partida."
       }
     ],
-    "end": "Termina al abrirse el cofre final o cumplirse la condición de motín; gana el **bando completo** que cumplió su objetivo.",
-    "tiebreak": "No hay empate individual: vence el bando que logra su condición de victoria."
+    "end": "Termina al instante si un Pirata abre el Cofre, si caen todos los Amotinados, si hay tantos Amotinados como Piratas vivos, o si se agota el mazo de robo.",
+    "tiebreak": "No existe empate: siempre gana el bando completo de Piratas o el de Amotinados."
   },
   "ext_uno_flip": {
     "edition": "Doble cara · Lado Claro y Lado Oscuro",
@@ -2289,78 +2686,88 @@ window.GAME_RULES_LIBRARY = {
     "tiebreak": "Al jugar por rondas, menor cantidad de cartas en mano si se acorta la partida."
   },
   "ext_demo_crazy": {
-    "edition": "Party caótico de leyes y votaciones · 3–8 jugadores",
+    "edition": "GDM Games · Negociación, leyes y faroleo · 4–10 jugadores",
     "quick": [
       {
         "k": "Jugadores",
-        "v": "3–8 jugadores"
+        "v": "4–10 jugadores"
       },
       {
-        "k": "Mecánica",
-        "v": "Leyes activas"
+        "k": "Temática",
+        "v": "Hemiciclo y leyes"
       },
       {
-        "k": "Debate",
-        "v": "Votaciones"
+        "k": "Claves",
+        "v": "Pactos y votación"
       },
       {
-        "k": "Clave",
-        "v": "Memoria y caos"
+        "k": "Duración",
+        "v": "45–90 min"
       }
     ],
     "setup": [
-      "**Preparación:** reparte cartas/votos a cada jugador y deja el espacio central visible para las **Leyes aprobadas** que irán entrando en vigor."
+      "**Hemiciclo y partidos:** cada jugador recibe su identidad/partido político, sus fichas/cartas de **voto y negociación** y el mazo de **Propuestas de Ley** en el centro.",
+      "**Leyes vigentes:** reserva un espacio visible para ir acumulando las leyes aprobadas durante la legislatura."
     ],
     "turn": [
-      "**Proponer ley:** en tu turno presentas una ley absurda, restricción de habla/gesto o cambio de regla para toda la mesa.",
-      "**Votación:** todos votan a favor o en contra; si se aprueba, la ley queda **activa** y se acumula con las anteriores.",
-      "**Incumplir una ley:** cualquiera que detecte a un jugador rompiendo una ley activa lo señala y ese jugador sufre la penalización correspondiente."
+      "**Proponer y debatir:** el jugador activo presenta una propuesta de ley o moción ante el hemiciclo y abre una breve ronda de **negociación, pactos y faroleo**.",
+      "**Votación simultánea:** todos revelan su voto (a favor, en contra o abstención/veto según cartas en mano) para aprobar o tumbar la ley.",
+      "**Aplicar efectos:** si la ley se aprueba entra en vigor de inmediato, otorgando puntos/influencia o imponiendo nuevas reglas activas a la mesa."
     ],
-    "scoringTitle": "Claves de Mesa",
+    "scoringTitle": "Claves de Legislatura",
     "scoring": [
       {
-        "k": "Leyes acumulables",
-        "v": "Todas vigentes",
-        "note": "Salvo que una nueva ley derogue expresamente una anterior"
+        "k": "Pactos y traiciones",
+        "v": "No vinculantes",
+        "note": "Puedes prometer tu voto en el debate y cambiarlo al votar"
       },
       {
-        "k": "Acusación falsa",
-        "v": "Cuidado",
-        "note": "Asegúrate de que la ley siga vigente antes de señalar"
+        "k": "Leyes activas",
+        "v": "Se acumulan",
+        "note": "Si una nueva ley contradice a otra anterior, manda la más reciente"
+      },
+      {
+        "k": "Apuntes de tu edición",
+        "v": "Botón «+ Casa»",
+        "note": "Usa «+ Casa» arriba para anotar tu reparto de votos o variantes favoritas"
       }
     ],
     "faq": [
       {
-        "q": "¿Si dos leyes se contradicen, cuál manda?",
-        "a": "Prevalece siempre la **última ley aprobada** (o se resuelve por votación rápida de la mesa)."
+        "q": "¿Los acuerdos verbales durante el debate obligan a cumplirlos?",
+        "a": "**No**, el faroleo y las alianzas temporales son parte esencial del hemiciclo."
+      },
+      {
+        "q": "¿Cómo se resuelven empates en una votación?",
+        "a": "Salvo carta especial de desempate o voto de calidad del Presidente/jugador activo, una propuesta empatada **no se aprueba**."
       }
     ],
-    "end": "Termina al alcanzarse la condición de victoria/puntos acordada o al completarse el mazo de leyes.",
-    "tiebreak": "Quien haya cometido menos infracciones durante la partida."
+    "end": "Al finalizar la última ronda de la legislatura o alcanzarse el objetivo de influencia/escaños. Gana quien sume más puntos.",
+    "tiebreak": "Quien haya sacado adelante más propuestas propias durante la partida."
   },
   "ext_monopoly_cheaters": {
     "edition": "Edición Tramposos · 2–6 jugadores",
     "quick": [
       {
+        "k": "Inicio",
+        "v": "$1 500 por jug."
+      },
+      {
         "k": "Trampas",
         "v": "5 cartas en mesa"
       },
       {
+        "k": "Falsa acus.",
+        "v": "Pagas $100"
+      },
+      {
         "k": "Banquero",
         "v": "Rota cada turno"
-      },
-      {
-        "k": "Si cuela",
-        "v": "Cobras premio"
-      },
-      {
-        "k": "Si te pillan",
-        "v": "Esposas / Cárcel"
       }
     ],
     "setup": [
-      "**Trampas visibles:** revela **5 cartas de Trampa** en el centro del tablero (son las únicas trampas legales que otorgan recompensa).",
-      "**Sin banquero fijo:** la bandeja del Banco rota al siguiente jugador en cada turno para facilitar los robos."
+      "**Dinero inicial ($1 500 c/u):** entrega a cada jugador **2×500, 4×100, 1×50, 1×20 y 3×10** (deben mantenerse visibles en pilas separadas frente a ti, nunca apilados juntos).",
+      "**Trampas y hotel gratis:** coloca **5 cartas de Trampa** boca arriba en el centro, pon **1 hotel gratis** en la propiedad azul celeste marcada y entrega la bandeja del Banco al jugador inicial (rotará cada turno)."
     ],
     "turn": [
       "**Turno clásico + Trampa:** tira dados, mueve y compra/paga alquileres normalmente… mientras intentas ejecutar en secreto **1 de las 5 Trampas** visibles (robar billetes del banco, saltar casillas, no pagar alquiler, mover el peón rival, etc.).",
@@ -2392,7 +2799,7 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "q": "¿Si acuso a alguien de hacer trampa y era inocente?",
-        "a": "Pide ver las pruebas al instante; si no estaba haciendo ninguna de las 5 trampas, sigue su turno sin penalización."
+        "a": "Si el acusado demuestra su inocencia, quien lo acusó en falso debe pagarle **$100** de multa."
       }
     ],
     "end": "Cuando todas las propiedades han sido compradas y todos vuelven a pasar por la Salida (o bancarrota). Gana quien tenga más riqueza total (dinero + propiedades).",

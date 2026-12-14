@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v2.4
-const CACHE_NAME = 'ludoteca-static-v2-4';
+  return `// Ludoteca — Service Worker Offline v2.5
+const CACHE_NAME = 'ludoteca-static-v2-5';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1229,6 +1229,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v2.5',
+    date: 'Dic 2026',
+    headline: 'Reglas verificadas contra manuales oficiales, tablas de reparto por jugadores y correcciones visuales',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Tablas de reparto por jugadores dentro de Setup', desc: '11 juegos escalables (Traidores a Bordo, Trío, Splendor Marvel, Sushi Go!, Pandemic, The Crew, Exploding Kittens, Propolis, Harmonies, Sleeping Queens, Sea Salt & Paper y The Mind) muestran ahora su tabla exacta por número de jugadores.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Reglas completas verificadas contra manuales oficiales', desc: 'Actualizados al detalle Traidores a Bordo (roles/planchas/cofre 3–8p y mano de 3), Got Five! (60 fichas 1–60 en 5 colores), Last Bullet (10 balas ocultas), Propolis (12 abejas y 10 estructuras), Azul Duel (4×4 + fábrica grande de 5), LOTR: Duel (3/2 monedas y unidades), LOTR: Battle (3 cartas y fila Mordor), Wyrmspan (6 monedas + 1 huevo) y Monopoly Cheaters ($1 500).' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Botón «+ Casa» visible y números limpios sin círculos accidentales', desc: 'Corregido el contraste del botón «+ Casa» en la portada de Reglas y eliminado el formateo erróneo que encerraba números antes de un paréntesis.' },
+    ],
+  },
   {
     version: 'v2.4',
     date: 'Dic 2026',
