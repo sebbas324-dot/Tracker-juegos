@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v2.0
-const CACHE_NAME = 'ludoteca-static-v2-0';
+  return `// Ludoteca — Service Worker Offline v2.1
+const CACHE_NAME = 'ludoteca-static-v2-1';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1228,6 +1228,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v2.1',
+    date: 'Dic 2026',
+    headline: 'Tarjetas PNG tope de gama (Claro/Oscuro), Notas de Partida S+–F y Recuento del Día en 1 toque',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Notas de Partida (S+ · S · A · B · C · D · F) y rediseño PNG', desc: 'Las tarjetas de partida ahora muestran tu rendimiento real en esa mesa (nota S+–F, barra proporcional, margen real en puntos, sello de veredicto y corona simétrica a la derecha del nombre), sin mezclar Elo ni Maestría global.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Recuento del Día / Velada en 1 toque desde Historial', desc: 'Nuevo mini-botón junto a Resumen en la cabecera de cada día y velada para generar un póster PNG con todas las partidas jugadas ese día, sus marcadores reales y el balance de victorias de la jornada.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Selector Claro / Oscuro en todos los PNG y CSS optimizado', desc: 'Cambia entre estilo claro editorial y oscuro obsidiana antes de descargar o compartir cualquier tarjeta PNG (Partida, Recuento del Día, Resumen de Sesión y Stats), junto con el styles.css purgado (-32%) y transiciones de modales más nítidas.' },
+    ],
+  },
   {
     version: 'v2.0',
     date: 'Dic 2026',

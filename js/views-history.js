@@ -1048,6 +1048,11 @@ function buildHistoryDynamicHtml() {
                 Resumen
               </button>
             ` : ''}
+            <button type="button" data-action="share-day-log-png" data-kind="velada" data-velada-id="${esc(grp.id)}" data-name="${esc(grp.name)}"
+              class="btn-tap w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/85 shrink-0"
+              title="Recuento de partidas de la velada (PNG)" aria-label="Recuento PNG de la velada">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+            </button>
             <button type="button" data-action="edit-velada" data-velada-id="${esc(grp.id)}"
               class="btn-tap w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/85 shrink-0"
               title="Editar velada" aria-label="Editar velada">
@@ -1096,6 +1101,10 @@ function buildHistoryDynamicHtml() {
             <button type="button" data-action="open-session-summary" data-kind="day" data-date="${esc(grp.dateIso)}"
               class="btn-tap hist-session-summary-btn" title="Resumen y top del día">
               Resumen
+            </button>
+            <button type="button" data-action="share-day-log-png" data-kind="day" data-date="${esc(grp.dateIso)}"
+              class="btn-tap hist-day-share-btn" title="Recuento de partidas del día (PNG)" aria-label="Recuento PNG del día">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
             </button>
             <button type="button" data-action="toggle-session-collapse" data-date="${esc(grp.dateIso)}"
               class="btn-tap w-6 h-6 rounded-lg flex items-center justify-center text-inkMuted dark:text-white/50"

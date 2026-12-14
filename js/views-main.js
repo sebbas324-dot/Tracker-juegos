@@ -842,6 +842,15 @@ function bindGlobalEvents() {
         }
         break;
       }
+      case 'share-day-log-png': {
+        ensureShareAndRun('openShareDayLogPngModal', {
+          kind: el.dataset.kind === 'velada' ? 'velada' : 'day',
+          veladaId: el.dataset.veladaId || '',
+          dateIso: el.dataset.date || '',
+          name: el.dataset.name || '',
+        });
+        break;
+      }
       case 'start-velada': {
         openStartVeladaModal();
         break;
