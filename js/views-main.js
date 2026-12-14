@@ -895,7 +895,7 @@ function bindGlobalEvents() {
       }
       case 'set-stats-donut-mode': {
         const val = el.dataset.val;
-        const nextMode = (val === 'hours' || val === 'weight') ? val : 'plays';
+        const nextMode = (val === 'hours' || val === 'weight' || val === 'tags') ? val : 'plays';
         if (uiState.statsDonutMode === nextMode) break;
         uiState.statsDonutMode = nextMode;
         uiState.statsDonutSelectedIdx = -1;
