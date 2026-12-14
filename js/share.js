@@ -294,7 +294,7 @@ function computeMatchPerformanceGrades(match) {
     return {
       byKey,
       teamGrade,
-      verdict: won ? (isHard ? 'HAZANA EN EQUIPO' : 'MISION SUPERADA') : 'DERROTA EN EQUIPO',
+      verdict: won ? (isHard ? 'HAZAÑA EN EQUIPO' : 'MISIÓN SUPERADA') : 'DERROTA EN EQUIPO',
       verdictTone: won ? 'emerald' : 'rose',
       isNewRecord: false,
       winnerGrade: teamGrade,

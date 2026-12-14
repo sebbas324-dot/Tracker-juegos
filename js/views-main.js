@@ -1059,7 +1059,8 @@ function bindGlobalEvents() {
         uiState.masteryChartSelectedIdx = -1;
         updateHeaderSubtitle(uiState.activeTab);
         if (uiState.activeTab === 'stats') ensureStatsAndRun('renderStatsTab');
-        showToast('Mostrando todos los perfiles en Stats', 'neutral');
+        else if (uiState.activeTab === 'shelf') renderShelfTab();
+        showToast('Mostrando todos los perfiles', 'neutral');
         break;
       }
       case 'toggle-reset-preview': {
@@ -1157,7 +1158,7 @@ function bindGlobalEvents() {
         break;
       }
       case 'open-game-highscores': {
-        if (typeof openGameHighscoresModal === 'function') openGameHighscoresModal(el.dataset.gameId);
+        if (typeof openGameHighscoresModal === 'function') openGameHighscoresModal(el.dataset.gameId || el.dataset.id);
         break;
       }
       case 'toggle-shelf-tag': {

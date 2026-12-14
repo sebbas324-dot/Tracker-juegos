@@ -3,15 +3,31 @@
 // 13. TAB 4: LUDOTECA (ESTANTERÍA VISUAL + AÑADIR JUEGOS)
 // =========================================================================
 function getEnrichedShelfGames() {
-  const shelfProfiles = getShelfProfileCandidates();
+  const scopeRes = typeof getStatsScopeResolution === 'function'
+    ? getStatsScopeResolution()
+    : { active: false, label: '', enabledKeysSet: null, filteredMatches: matchHistory };
+  const isScopeActive = Boolean(scopeRes && scopeRes.active);
+  const allowedKeysSet = isScopeActive && scopeRes.enabledKeysSet && scopeRes.enabledKeysSet.size > 0
+    ? scopeRes.enabledKeysSet
+    : null;
+  const shelfProfiles = typeof getScopedShelfProfileCandidates === 'function'
+    ? getScopedShelfProfileCandidates()
+    : getShelfProfileCandidates();
+
+  // Si había un perfil seleccionado fuera del grupo activo, vuelve a vista general del grupo
+  if (!isShelfHomeMode() && allowedKeysSet && !allowedKeysSet.has(normName(uiState.shelfProfileKey))) {
+    uiState.shelfProfileKey = SHELF_HOME_KEY;
+  }
+
   const isHome = isShelfHomeMode();
   const activeProfile = getActiveShelfProfile();
+  const baseMatches = isScopeActive ? (scopeRes.filteredMatches || []) : (matchHistory || []);
 
   const ownedGames = typeof getOwnedGames === 'function' ? getOwnedGames() : games;
   const enriched = ownedGames.map((g, origIdx) => {
     const gMatches = isHome
-      ? matchHistory.filter((m) => m.gameId === g.id)
-      : matchHistory.filter((m) =>
+      ? baseMatches.filter((m) => m.gameId === g.id)
+      : baseMatches.filter((m) =>
           m.gameId === g.id
           && (m.players || []).some((p) => normName(p.name) === activeProfile.key)
         );
@@ -48,7 +64,9 @@ function getEnrichedShelfGames() {
       ? Number((Math.max(...raters.map((r) => r.rating)) - Math.min(...raters.map((r) => r.rating))).toFixed(1))
       : null;
 
-    const avgInfo = isHome ? getGameAverageRating(g) : null;
+    const avgInfo = isHome
+      ? (typeof getScopedGameAverageRating === 'function' ? getScopedGameAverageRating(g, allowedKeysSet) : getGameAverageRating(g))
+      : null;
     const rating = isHome ? avgInfo.avg : getGameRatingFor(g, activeProfile.key);
     const ratingLabel = isHome
       ? (avgInfo.count > 0 ? formatAverageRating(avgInfo.avg) : '')
@@ -57,7 +75,9 @@ function getEnrichedShelfGames() {
       ? raters.map((r) => `${r.name} ★${formatStarRating(r.rating)}`).join(' · ')
       : '';
     const ratingCount = isHome ? avgInfo.count : (rating > 0 ? 1 : 0);
-    const favorite = isHome ? isGameFavoriteByAny(g) : isGameFavoriteFor(g, activeProfile.key);
+    const favorite = isHome
+      ? (typeof isGameFavoriteByKeys === 'function' ? isGameFavoriteByKeys(g, allowedKeysSet) : isGameFavoriteByAny(g))
+      : isGameFavoriteFor(g, activeProfile.key);
     return { g, origIdx, playCount, lastMatch, highScore, hasFourMermaids, rating, ratingCount, ratingLabel, ratingTitle, favorite, raters, ratingSpread };
   });
 
@@ -94,17 +114,18 @@ function getEnrichedShelfGames() {
     list.sort((a, b) => ((b.ratingSpread ?? -1) - (a.ratingSpread ?? -1)) || (b.rating - a.rating) || a.g.name.localeCompare(b.g.name, 'es'));
   }
 
-  return { shelfProfiles, isHome, activeProfile, enriched, list, sharedRatedCount, q, activeTags };
+  return { shelfProfiles, isHome, activeProfile, enriched, list, sharedRatedCount, q, activeTags, scopeRes, isScopeActive, allowedKeysSet, baseMatches };
 }
 
 function renderShelfCardHtml(item, { isHome, activeProfile }) {
-  const { g, playCount, lastMatch, highScore, hasFourMermaids, ratingLabel, ratingTitle, favorite, raters, ratingSpread } = item;
+  const { g, playCount, lastMatch, highScore, hasFourMermaids, rating, ratingLabel, ratingTitle, favorite, raters, ratingSpread } = item;
   const playersSpan = `${g.minPlayers || 1}${g.maxPlayers && g.maxPlayers !== (g.minPlayers || 1) ? `–${g.maxPlayers}` : ''}p`;
   const durSpan = `${g.defaultDuration || 30}m`;
+  const isPerfect50 = Number(rating) >= 4.95;
 
   return `
-    <article class="card-pro shelf-card anim-in" data-shelf-card-id="${esc(g.id)}" style="--g-col:${g.color};">
-      <div class="shelf-card-rail" style="background: linear-gradient(90deg, ${g.color}, ${g.color2 || g.color});"></div>
+    <article class="card-pro shelf-card anim-in ${isPerfect50 ? 'is-hall-50' : ''}" data-shelf-card-id="${esc(g.id)}" style="--g-col:${g.color};">
+      <div class="shelf-card-rail" style="background: ${isPerfect50 ? 'linear-gradient(90deg, #B45309 0%, #F59E0B 48%, #FDE047 72%, #D97706 100%)' : `linear-gradient(90deg, ${g.color}, ${g.color2 || g.color})`};"></div>
       <div class="shelf-card-body">
         <!-- Cabecera editorial limpia (título + píldoras arriba, subtítulo y telemetría anclados debajo) -->
         <div class="space-y-2">
@@ -123,7 +144,7 @@ function renderShelfCardHtml(item, { isHome, activeProfile }) {
             <!-- Píldora de valoración + contador + favorito -->
             <div class="flex items-center gap-1 shrink-0">
               <button type="button" data-action="open-quick-rate" data-game-id="${esc(g.id)}"
-                class="btn-tap shelf-rate-pill ${ratingLabel ? 'is-rated' : ''}"
+                class="btn-tap shelf-rate-pill ${isPerfect50 ? 'is-perfect' : (ratingLabel ? 'is-rated' : '')}"
                 title="${ratingLabel ? (ratingTitle || 'Toca para cambiar valoración') : 'Toca para puntuar este juego'}">
                 <span class="star-glyph text-[11px] leading-none">${ratingLabel ? '★' : '☆'}</span>
                 <span class="tabular-nums">${ratingLabel ? ratingLabel : 'Nota'}</span>
@@ -264,10 +285,10 @@ function getShelfSortOptions({ isHome, favTotal, sharedRatedCount }) {
 }
 
 function openShelfSortPickerModal() {
-  const { isHome, activeProfile, sharedRatedCount } = getEnrichedShelfGames();
+  const { isHome, activeProfile, sharedRatedCount, allowedKeysSet } = getEnrichedShelfGames();
   const ownedShelfGames = typeof getOwnedGames === 'function' ? getOwnedGames() : games;
   const extShelfGames = typeof getExternalGames === 'function' ? getExternalGames() : [];
-  const favTotal = ownedShelfGames.filter((g) => (isHome ? isGameFavoriteByAny(g) : isGameFavoriteFor(g, activeProfile.key))).length;
+  const favTotal = ownedShelfGames.filter((g) => (isHome ? (typeof isGameFavoriteByKeys === 'function' ? isGameFavoriteByKeys(g, allowedKeysSet) : isGameFavoriteByAny(g)) : isGameFavoriteFor(g, activeProfile.key))).length;
   const opts = getShelfSortOptions({ isHome, favTotal, sharedRatedCount });
   const current = uiState.shelfSort || 'default';
 
@@ -1210,7 +1231,7 @@ function openGameHighscoresModal(gameId) {
 
 function renderShelfTab() {
   const container = document.getElementById('view-shelf');
-  const { shelfProfiles, isHome, activeProfile, enriched, list, sharedRatedCount, q, activeTags } = getEnrichedShelfGames();
+  const { shelfProfiles, isHome, activeProfile, enriched, list, sharedRatedCount, q, activeTags, scopeRes, isScopeActive, allowedKeysSet, baseMatches } = getEnrichedShelfGames();
   const activeShelfTags = activeTags;
   const hasTagFilter = activeShelfTags.length > 0;
   const firstTagMeta = hasTagFilter ? getGameTagMeta(activeShelfTags[0]) : null;
@@ -1235,7 +1256,7 @@ function renderShelfTab() {
   const deletedDefaultsCount = DEFAULT_GAMES.filter((d) => !isExternalGame(d) && deletedGameIds.includes(d.id) && !games.some((g) => g.id === d.id)).length;
   const ownedShelfGames = typeof getOwnedGames === 'function' ? getOwnedGames() : games;
   const extShelfGames = typeof getExternalGames === 'function' ? getExternalGames() : [];
-  const favTotal = ownedShelfGames.filter((g) => (isHome ? isGameFavoriteByAny(g) : isGameFavoriteFor(g, activeProfile.key))).length;
+  const favTotal = ownedShelfGames.filter((g) => (isHome ? (typeof isGameFavoriteByKeys === 'function' ? isGameFavoriteByKeys(g, allowedKeysSet) : isGameFavoriteByAny(g)) : isGameFavoriteFor(g, activeProfile.key))).length;
   const sortOpts = getShelfSortOptions({ isHome, favTotal, sharedRatedCount });
   const activeSortObj = sortOpts.find((o) => o.val === uiState.shelfSort) || sortOpts[0];
   const isCustomSort = activeSortObj.val !== 'default';
@@ -1253,6 +1274,7 @@ function renderShelfTab() {
 
   const ratedTotal = enriched.filter((x) => x.rating > 0).length;
   const playedTotal = enriched.filter((x) => x.playCount > 0).length;
+  const hofCount = enriched.filter((x) => x.rating >= 4.95).length;
 
   const unifiedPodioCardHtml = `
     <section id="shelf-summary-block" class="shelf-podio-hero anim-in ${(q || hasTagFilter) ? 'hidden' : ''}">
@@ -1263,20 +1285,22 @@ function renderShelfTab() {
             <span class="font-mono-num px-1.5 py-0.5 rounded-md bg-white/10 border border-white/12 text-[10px] font-bold text-white/85 shrink-0">${ownedShelfGames.length}</span>
           </div>
           <div class="font-mono-num text-[10px] text-white/55 mt-0.5 truncate">
-            ${isHome ? 'Promedio general' : `Perfil · ${esc(activeProfile.name)}`} · ${ratedTotal} val. · ${playedTotal} jug.
+            ${isHome ? (isScopeActive ? `Grupo · ${esc(scopeRes.label)}` : 'Promedio general') : `Perfil · ${esc(activeProfile.name)}`} · ${ratedTotal} val. · ${playedTotal} jug.
           </div>
         </div>
         <button type="button" data-action="open-ratings-overview" data-scope="${isHome ? 'all' : esc(activeProfile.key)}"
-          class="btn-tap shelf-podio-all-btn shrink-0" title="Ver recuento completo de valoraciones">
+          class="btn-tap shelf-podio-all-btn shrink-0" title="${hofCount > 0 ? 'Abrir Salón de la Fama 5.0 y Podio de valoraciones' : 'Ver recuento completo de valoraciones'}">
           ${gameIconSvg('crown', 'w-3 h-3 text-amber-300 shrink-0')}
-          <span>Podio</span>
+          <span>${hofCount > 0 ? 'Salón · Podio' : 'Podio'}</span>
           <span class="opacity-70">›</span>
         </button>
       </div>
 
       ${top3Rated.length > 0 ? `
         <div class="shelf-podio-list">
-          ${top3Rated.map((item, idx) => `
+          ${top3Rated.map((item, idx) => {
+            const isTop50 = item.rating >= 4.95;
+            return `
             <button type="button" data-action="open-game-sheet" data-game-id="${esc(item.g.id)}"
               class="shelf-top3-row is-wide btn-tap ${idx === 0 ? 'is-first' : ''}"
               title="${esc(item.g.name)} · ★ ${item.ratingLabel}">
@@ -1286,13 +1310,15 @@ function renderShelfTab() {
                   ${gameIconSvg(item.g.icon, 'w-3 h-3')}
                 </span>
                 <span class="text-xs ${idx === 0 ? 'font-bold text-white' : 'font-semibold text-white/85'} truncate leading-tight">${esc(item.g.name)}</span>
+                ${isTop50 ? `<span class="text-amber-300 shrink-0" title="Salón de la Fama · 5.0">${gameIconSvg('crown', 'w-3 h-3')}</span>` : ''}
               </span>
               <span class="flex items-center gap-2 shrink-0">
                 ${item.playCount > 0 ? `<span class="font-mono-num text-[10px] font-semibold text-white/45">${item.playCount}p</span>` : ''}
-                <span class="shelf-top3-score ${idx === 0 ? 'is-first' : ''}"><span class="star-glyph">★</span><span>${item.ratingLabel}</span></span>
+                <span class="shelf-top3-score ${isTop50 ? 'is-perfect' : (idx === 0 ? 'is-first' : '')}"><span class="star-glyph">★</span><span>${item.ratingLabel}</span></span>
               </span>
             </button>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
       ` : `
         <div class="pt-2.5 text-[11px] text-white/50 text-center">
@@ -1391,7 +1417,7 @@ function renderShelfTab() {
     ${extShelfGames.length > 0 ? (() => {
       const extOpen = Boolean(uiState.shelfShowExternal);
       const extCardsHtml = extOpen ? extShelfGames.map((eg) => {
-        const gPlays = matchHistory.filter((m) => m.gameId === eg.id).length;
+        const gPlays = baseMatches.filter((m) => m.gameId === eg.id).length;
         return `
           <div class="shelf-ext-row">
             <button type="button" data-action="open-game-sheet" data-game-id="${esc(eg.id)}"
@@ -1412,7 +1438,7 @@ function renderShelfTab() {
             </button>
             <div class="flex items-center gap-1.5 shrink-0">
               ${gPlays > 0 ? `
-                <button type="button" data-action="open-game-highscores" data-id="${esc(eg.id)}"
+                <button type="button" data-action="open-game-highscores" data-game-id="${esc(eg.id)}"
                   class="btn-tap w-8 h-8 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.07] dark:border-white/10 flex items-center justify-center text-amber-600 dark:text-amber-300"
                   title="Salón de Marcas" aria-label="Salón de Marcas">
                   ${gameIconSvg('crown', 'w-3.5 h-3.5')}
@@ -1608,10 +1634,21 @@ function renderStructuredRuleGuideHtml(guide, gameColor = '#227554') {
   const faqMeta = rulesSectionMeta('dudas');
   const endMeta = rulesSectionMeta('fin');
 
+  const scoreJumpLabel = guide.scoringTab || (
+    /faccion/i.test(guide.scoringTitle || '') ? 'Facciones'
+    : /jerarq/i.test(guide.scoringTitle || '') ? 'Jerarquía'
+    : /accion/i.test(guide.scoringTitle || '') ? 'Acciones'
+    : /victoria/i.test(guide.scoringTitle || '') ? 'Victoria'
+    : /brote/i.test(guide.scoringTitle || '') ? 'Brotes'
+    : /aterriz/i.test(guide.scoringTitle || '') ? 'Aterrizaje'
+    : /misi/i.test(guide.scoringTitle || '') ? 'Misiones'
+    : /carta/i.test(guide.scoringTitle || '') ? 'Cartas'
+    : 'Puntos'
+  );
   const jumpPills = [
-    guide.setup?.length ? { id: 'rg-sec-setup', label: 'Setup' } : null,
+    (guide.setup?.length || guide.setupTable) ? { id: 'rg-sec-setup', label: 'Setup' } : null,
     guide.turn?.length ? { id: 'rg-sec-turn', label: 'Turno' } : null,
-    guide.scoring?.length ? { id: 'rg-sec-score', label: 'Puntos' } : null,
+    guide.scoring?.length ? { id: 'rg-sec-score', label: scoreJumpLabel } : null,
     guide.faq?.length ? { id: 'rg-sec-faq', label: `Dudas (${guide.faq.length})` } : null,
     (guide.end || guide.tiebreak) ? { id: 'rg-sec-end', label: 'Fin' } : null,
   ].filter(Boolean);
@@ -1757,7 +1794,9 @@ function openGameSheetModal(gameId, { initialTab = 'rules' } = {}) {
   if (!initialGame) return;
 
   const openedInHome = isShelfHomeMode();
-  const candidates = getShelfProfileCandidates();
+  const candidates = typeof getScopedShelfProfileCandidates === 'function'
+    ? getScopedShelfProfileCandidates()
+    : getShelfProfileCandidates();
   let activeKey = getActiveShelfProfile().key;
   const draftRatings = {};
   const draftFavs = {};
@@ -1923,14 +1962,14 @@ function openGameSheetModal(gameId, { initialTab = 'rules' } = {}) {
       tabBodyHtml = `
         <div class="rg-hero-strip" style="--g-c1:${g.color}; --g-c2:${g.color2 || g.color};">
           <div class="flex items-center justify-between gap-2.5 relative z-10">
-            <div class="flex items-center gap-2.5 min-w-0">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
               <span class="w-9 h-9 rounded-xl bg-white/18 border border-white/25 flex items-center justify-center shrink-0 text-white">
                 ${gameIconSvg(g.icon, 'w-5 h-5')}
               </span>
-              <div class="min-w-0">
-                <div class="font-display text-[15px] font-extrabold text-white leading-tight truncate">${esc(g.name)}</div>
-                <div class="font-mono-num text-[10px] font-semibold text-white/80 mt-0.5 truncate">
-                  ${guide?.edition ? esc(guide.edition) : `${playersSpan} · ${g.defaultDuration || 30} min`}
+              <div class="min-w-0 flex-1">
+                <div class="font-display text-[14.5px] font-extrabold text-white leading-snug">${esc(g.name)}</div>
+                <div class="text-[11px] font-medium text-white/85 mt-0.5 leading-snug">
+                  ${guide?.edition ? esc(guide.edition) : esc(g.tagline || `${playersSpan} · ${g.defaultDuration || 30} min`)}
                 </div>
               </div>
             </div>
@@ -2094,7 +2133,7 @@ function openGameSheetModal(gameId, { initialTab = 'rules' } = {}) {
     openModal({
       title: activeTab === 'rules' ? g.name : `Ficha · ${g.name}`,
       subtitle: activeTab === 'rules'
-        ? (guide?.edition ? `Guía de mesa · ${guide.edition}` : `Guía rápida · ${playersSpan} · ${g.defaultDuration || 30} min`)
+        ? `${playersSpan} · ${g.defaultDuration || 30} min · Guía de mesa`
         : 'Valoraciones, favoritos y ajustes del juego',
       bodyHtml,
       actions: modalActions,
@@ -2219,7 +2258,18 @@ function getRatingBucketStep(val) {
 }
 
 function openRatingsOverviewModal(initialScope = 'all') {
-  const candidates = getShelfProfileCandidates();
+  const scopeRes = typeof getStatsScopeResolution === 'function'
+    ? getStatsScopeResolution()
+    : { active: false, label: '', enabledKeysSet: null, filteredMatches: matchHistory };
+  const isScopeActive = Boolean(scopeRes && scopeRes.active);
+  const allowedKeysSet = isScopeActive && scopeRes.enabledKeysSet && scopeRes.enabledKeysSet.size > 0
+    ? scopeRes.enabledKeysSet
+    : null;
+  const baseMatches = isScopeActive ? (scopeRes.filteredMatches || []) : (matchHistory || []);
+
+  const candidates = typeof getScopedShelfProfileCandidates === 'function'
+    ? getScopedShelfProfileCandidates()
+    : getShelfProfileCandidates();
   let scopeKey = initialScope && initialScope !== 'all'
     ? (candidates.some((c) => c.key === normName(initialScope)) ? normName(initialScope) : 'all')
     : 'all';
@@ -2237,11 +2287,16 @@ function openRatingsOverviewModal(initialScope = 'all') {
         .map((c) => ({ ...c, rating: getGameRatingFor(g, c.key), fav: isGameFavoriteFor(g, c.key) }))
         .filter((r) => r.rating > 0)
         .sort((a, b) => b.rating - a.rating);
-      const avgInfo = getGameAverageRating(g);
+      const avgInfo = typeof getScopedGameAverageRating === 'function'
+        ? getScopedGameAverageRating(g, allowedKeysSet)
+        : getGameAverageRating(g);
       const score = isMedia ? avgInfo.avg : getGameRatingFor(g, scopeKey);
-      const fav = isMedia ? isGameFavoriteByAny(g) : isGameFavoriteFor(g, scopeKey);
-      const plays = matchHistory.filter((m) => m.gameId === g.id).length;
-      return { g, raters, score, avgCount: avgInfo.count, fav, plays };
+      const fav = isMedia
+        ? (typeof isGameFavoriteByKeys === 'function' ? isGameFavoriteByKeys(g, allowedKeysSet) : isGameFavoriteByAny(g))
+        : isGameFavoriteFor(g, scopeKey);
+      const plays = baseMatches.filter((m) => m.gameId === g.id).length;
+      const isUnanimous = isMedia && candidates.length >= 2 && avgInfo.count >= candidates.length && score >= 4.95;
+      return { g, raters, score, avgCount: avgInfo.count, fav, plays, isUnanimous };
     });
 
     const rated = items
@@ -2257,15 +2312,19 @@ function openRatingsOverviewModal(initialScope = 'all') {
       .filter((x) => x.score <= 0)
       .sort((a, b) => (b.plays - a.plays) || a.g.name.localeCompare(b.g.name, 'es'));
 
-    const tierSteps = [5.0, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0];
+    // Salón de la Fama exclusivo para los 5.0 (se retiran de los bloques inferiores para no duplicar)
+    const hallOfFameGames = rated.filter((x) => x.score >= 4.95);
+    const nonHofRated = rated.filter((x) => x.score < 4.95);
+
+    const tierSteps = [4.5, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0];
     const groups = tierSteps.map((step) => ({
       step,
       label: getStarVerdictLabel(step),
       tierKey: getRatingTierVisualKey(step),
-      games: rated.filter((x) => getRatingBucketStep(x.score) === step),
+      games: nonHofRated.filter((x) => getRatingBucketStep(x.score) === step),
     })).filter((grp) => grp.games.length > 0);
 
-    const masterpiecesCount = rated.filter((x) => x.score >= 4.95).length;
+    const masterpiecesCount = hallOfFameGames.length;
     const highTierCount = rated.filter((x) => x.score >= 3.95).length;
     const midTierCount = rated.filter((x) => x.score >= 2.95 && x.score < 3.95).length;
     const lowTierCount = rated.filter((x) => x.score < 2.95).length;
@@ -2274,11 +2333,93 @@ function openRatingsOverviewModal(initialScope = 'all') {
     const topItem = rated[0] || null;
     const topTies = topItem ? rated.filter((x) => Math.abs(x.score - topItem.score) < 0.05).length - 1 : 0;
 
+    // Vitrina Obsidiana y Oro: Salón de la Fama 5.0
+    const hallOfFameHtml = hallOfFameGames.length > 0 ? `
+      <section class="hof-showcase anim-in">
+        <div class="hof-top-rail" aria-hidden="true"></div>
+        <div class="flex items-center justify-between gap-2 relative z-10 mb-3">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="hof-crown-box shrink-0">
+              ${gameIconSvg('crown', 'w-4 h-4 text-[#142620]')}
+            </span>
+            <div class="min-w-0">
+              <div class="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.14em] text-amber-300/90 leading-none">
+                Salón de la Fama
+              </div>
+              <h4 class="font-display text-sm sm:text-[15px] font-extrabold text-white leading-tight mt-0.5 truncate">
+                Obras Maestras · 5.0
+              </h4>
+            </div>
+          </div>
+          <span class="hof-count-pill font-mono-num shrink-0">
+            ${hallOfFameGames.length} ${hallOfFameGames.length === 1 ? 'joya' : 'joyas'}
+          </span>
+        </div>
+
+        <div class="space-y-2.5 relative z-10">
+          ${hallOfFameGames.map((it) => {
+            const barsToShow = isMedia
+              ? it.raters
+              : (activeProf ? [{ ...activeProf, rating: it.score, fav: it.fav }] : []);
+            const metaTxt = isMedia
+              ? `${it.avgCount} ${it.avgCount === 1 ? 'valoración' : 'valoraciones'}${it.plays > 0 ? ` · ${it.plays}p` : ''}`
+              : `${it.g.tagline || 'Obra maestra'}${it.plays > 0 ? ` · ${it.plays}p` : ''}`;
+            return `
+              <button type="button" data-ro="rate-game" data-game-id="${esc(it.g.id)}"
+                class="btn-tap hof-plaque">
+                <div class="flex items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <span class="hof-game-ico shrink-0" style="background: linear-gradient(135deg, ${it.g.color}, ${it.g.color2 || it.g.color});">
+                      ${gameIconSvg(it.g.icon, 'w-4 h-4 text-white')}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                        <span class="font-display text-sm font-extrabold text-white truncate leading-tight">${esc(it.g.name)}</span>
+                        ${it.isUnanimous ? `<span class="hof-unanimous-pill font-mono-num">Unánime</span>` : ''}
+                        ${!isMedia && it.fav ? `<span class="star-glyph text-xs text-amber-300 shrink-0" title="Favorito">★</span>` : ''}
+                      </div>
+                      <div class="font-mono-num text-[10px] font-semibold text-white/60 truncate mt-0.5">${esc(metaTxt)}</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="hof-score-pill">
+                      ${roundedStarHtml('text-[#142620] text-[11px]')}
+                      <span>5.0</span>
+                    </span>
+                    <svg class="w-3.5 h-3.5 text-amber-200/55 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                  </div>
+                </div>
+
+                ${barsToShow.length > 0 ? `
+                  <div class="hof-bars">
+                    ${barsToShow.map((r) => `
+                      <div class="flex items-center gap-2">
+                        ${renderPlayerAvatarHtml(r.name, 'w-5 h-5 text-[8.5px] ring-1 ring-white/25')}
+                        <div class="flex-1 min-w-0">
+                          <div class="flex items-center justify-between gap-2 text-[11px] leading-tight">
+                            <span class="font-bold text-white/90 truncate">${esc(r.name)}${r.fav ? ' <span class="star-glyph text-amber-300">★</span>' : ''}</span>
+                            <span class="font-mono-num font-extrabold text-amber-300 tabular-nums shrink-0">${formatStarRating(r.rating)}</span>
+                          </div>
+                          <div class="hof-bar-track mt-1">
+                            <div class="h-full rounded-full" style="width:100%; background: linear-gradient(90deg, ${r.color}, #FBBF24);"></div>
+                          </div>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    ` : '';
+
     const groupsHtml = groups.length > 0 ? groups.map((grp) => `
       <div class="space-y-2">
         <div class="flex items-center gap-2 px-0.5">
           <span class="rating-group-pill ${grp.tierKey}">
-            ${grp.step === 5 ? roundedStarHtml() : '<span class="w-1.5 h-1.5 rounded-full bg-current opacity-75"></span>'}
+            <span class="w-1.5 h-1.5 rounded-full bg-current opacity-75"></span>
             <span>${esc(grp.label)}</span>
           </span>
           <span class="trophy-section-line"></span>
@@ -2349,12 +2490,12 @@ function openRatingsOverviewModal(initialScope = 'all') {
           }).join('')}
         </div>
       </div>
-    `).join('') : `
+    `).join('') : (hallOfFameGames.length === 0 ? `
       <div class="p-6 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-dashed border-black/[0.09] dark:border-white/15 text-center space-y-1">
         <div class="text-xs font-extrabold text-ink dark:text-white">Sin juegos valorados aún</div>
         <p class="text-[11px] text-inkMuted dark:text-white/55">Toca cualquier juego de abajo para estrenar el recuento.</p>
       </div>
-    `;
+    ` : '');
 
     const unratedHtml = unrated.length > 0 ? `
       <div class="space-y-2 pt-1">
@@ -2375,6 +2516,10 @@ function openRatingsOverviewModal(initialScope = 'all') {
       </div>
     ` : '';
 
+    const heroEyebrow = isMedia
+      ? (isScopeActive ? `Grupo · ${esc(scopeRes.label)}` : 'Catálogo valorado')
+      : `Notas de ${esc(activeProf?.name || '')}`;
+
     const bodyHtml = `
       <div class="space-y-4">
         <!-- Resumen superior -->
@@ -2383,7 +2528,7 @@ function openRatingsOverviewModal(initialScope = 'all') {
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
                 <span class="text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-amber-300/90 truncate">
-                  ${isMedia ? 'Catálogo valorado' : `Notas de ${esc(activeProf?.name || '')}`}
+                  ${heroEyebrow}
                 </span>
                 <span class="px-1.5 py-0.5 rounded-md bg-white/12 text-[9px] font-extrabold text-emerald-200 tabular-nums shrink-0">${ratedPct}%</span>
               </div>
@@ -2410,7 +2555,7 @@ function openRatingsOverviewModal(initialScope = 'all') {
           ${rated.length > 0 ? `
             <div class="mt-3 pt-2.5 border-t border-white/10 space-y-1.5 relative z-10">
               <div class="rating-dist-track">
-                ${masterpiecesCount > 0 ? `<div class="rating-dist-seg" style="width:${(masterpiecesCount / rated.length) * 100}%; background: linear-gradient(90deg, #D97706, #F59E0B);" title="5.0 Obra maestra: ${masterpiecesCount}"></div>` : ''}
+                ${masterpiecesCount > 0 ? `<div class="rating-dist-seg" style="width:${(masterpiecesCount / rated.length) * 100}%; background: linear-gradient(90deg, #D97706, #F59E0B);" title="5.0 Salón de la Fama: ${masterpiecesCount}"></div>` : ''}
                 ${fourTo45Count > 0 ? `<div class="rating-dist-seg" style="width:${(fourTo45Count / rated.length) * 100}%; background: #FBBF24;" title="4.0–4.5: ${fourTo45Count}"></div>` : ''}
                 ${midTierCount > 0 ? `<div class="rating-dist-seg" style="width:${(midTierCount / rated.length) * 100}%; background: #FEF08A;" title="3.0–3.5: ${midTierCount}"></div>` : ''}
                 ${lowTierCount > 0 ? `<div class="rating-dist-seg" style="width:${(lowTierCount / rated.length) * 100}%; background: rgba(255, 255, 255, 0.24);" title="Menos de 3.0: ${lowTierCount}"></div>` : ''}
@@ -2450,10 +2595,11 @@ function openRatingsOverviewModal(initialScope = 'all') {
           </div>
         ` : ''}
 
-        <!-- Bloques ordenados por veredicto y nota -->
-        <div class="space-y-4">
-          ${groupsHtml}
-        </div>
+        <!-- Salón de la Fama · 5.0 -->
+        ${hallOfFameHtml}
+
+        <!-- Resto de categorías ordenadas por veredicto y nota -->
+        ${groupsHtml ? `<div class="space-y-4">${groupsHtml}</div>` : ''}
 
         ${unratedHtml}
       </div>
@@ -2461,7 +2607,9 @@ function openRatingsOverviewModal(initialScope = 'all') {
 
     openModal({
       title: 'Recuento de Valoraciones',
-      subtitle: 'Ordenado por nota y veredicto · toca un juego para puntuar',
+      subtitle: isScopeActive
+        ? `Grupo ${scopeRes.label} · toca un juego para puntuar`
+        : 'Ordenado por nota y veredicto · toca un juego para puntuar',
       bodyHtml,
       actions: [
         {
@@ -2493,7 +2641,9 @@ function openQuickRateModal(gameId, opts = {}) {
   const initialGame = games.find((x) => x.id === gameId);
   if (!initialGame) return;
 
-  const candidates = getShelfProfileCandidates();
+  const candidates = typeof getScopedShelfProfileCandidates === 'function'
+    ? getScopedShelfProfileCandidates()
+    : getShelfProfileCandidates();
   let activeKey = opts.overviewScope && opts.overviewScope !== 'all'
     ? opts.overviewScope
     : getActiveShelfProfile().key;

@@ -1,23 +1,23 @@
-// Ludoteca v2.5 — Módulo Lazy: Guías Completas Verificadas (34 juegos + Tablas de Reparto + Dudas)
+// Ludoteca v2.6 — Módulo Lazy: Guías de Mesa Editoriales (34 juegos verificados, sin abreviaturas)
 window.GAME_RULES_LIBRARY = {
   "skull_king": {
-    "edition": "Edición clásica · Mazo 1–13 (66 cartas)",
+    "edition": "Edición clásica · 1–13",
     "quick": [
       {
         "k": "Rondas",
-        "v": "10 (1→10 c.)"
+        "v": "10 rondas"
       },
       {
-        "k": "Mazo",
-        "v": "66 cartas (1–13)"
+        "k": "Mazo clásico",
+        "v": "66 cartas"
       },
       {
         "k": "Triunfo",
-        "v": "Negro (Pirata)"
+        "v": "Palo Negro"
       },
       {
-        "k": "Bonus",
-        "v": "+30 Pir · +50 Sir"
+        "k": "Bonus máx.",
+        "v": "+30 y +50 pts"
       }
     ],
     "setup": [
@@ -40,8 +40,8 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "k": "Triángulo especial",
-        "v": "Pir > Sir · SK > Pir · Sir > SK",
-        "note": "Si coinciden Pirata + Sirena + Skull King, gana la Sirena"
+        "v": "Pir > Sir > SK > Pir",
+        "note": "Pirata vence a Sirena, Skull King vence a Pirata (+30) y Sirena vence a Skull King (+50). Si coinciden los 3, gana la Sirena"
       },
       {
         "k": "Acertar apuesta (> 0)",
@@ -60,13 +60,13 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "k": "SK captura Pirata",
-        "v": "+30 c/u",
-        "note": "Solo si el jugador del Skull King acertó su apuesta"
+        "v": "+30 cada uno",
+        "note": "Por cada Pirata capturado por el Skull King (solo si aciertas tu apuesta)"
       },
       {
         "k": "Sirena captura al SK",
         "v": "+50 pts",
-        "note": "Solo si el jugador de la Sirena acertó su apuesta"
+        "note": "Si una Sirena captura al Skull King (solo si aciertas tu apuesta)"
       }
     ],
     "faq": [
@@ -92,26 +92,27 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Termina al puntuar la **Ronda 10**. Gana quien acumule más puntos totales.",
-    "tiebreak": "Más rondas acertadas; si persiste el empate, se comparte la victoria o se juega 1 ronda extra de desempate."
+    "tiebreak": "Más rondas acertadas; si persiste el empate, se comparte la victoria o se juega 1 ronda extra de desempate.",
+    "scoringTab": "Jerarquía"
   },
   "wyrmspan": {
-    "edition": "4 rondas · Construcción de motores",
+    "edition": "4 rondas · Motores",
     "quick": [
       {
         "k": "Rondas",
         "v": "4 rondas"
       },
       {
-        "k": "Inicio ronda",
-        "v": "6 mon · 1 huevo"
+        "k": "Por ronda",
+        "v": "6 monedas, 1 huevo"
       },
       {
-        "k": "Setup cartas",
-        "v": "4 de 6 + 3 rec."
+        "k": "Inicio",
+        "v": "4 cartas y 3 recursos"
       },
       {
-        "k": "Límite",
-        "v": "Máx. 9 rec / 9 cart"
+        "k": "Límite turno",
+        "v": "9 recursos y 9 cartas"
       }
     ],
     "setup": [
@@ -122,7 +123,7 @@ window.GAME_RULES_LIBRARY = {
     "turn": [
       "**Excavar cueva:** paga **1 moneda** + coste de la casilla (en columnas 3 y 4 cuesta además 1 huevo). Coloca 1 cueva en el primer espacio libre de una fila y activa su beneficio inmediato.",
       "**Atraer dragón:** paga **1 moneda** + coste impreso del dragón (recursos/huevos/leche) y colócalo en una cueva vacía compatible (Carmesí, Dorada o Amatista). Las crías requieren pagar su coste de crecimiento luego.",
-      "**Explorar cueva:** paga **1 moneda** (y en la misma cueva: **+1 huevo** en la 2.ª exploración de la ronda y **+2 huevos** en la 3.ª; máx. 3 por cueva/ronda). Avanza tu aventurero de izquierda a derecha activando cada «Al explorar» y el poder del fondo.",
+      "**Explorar cueva:** paga **1 moneda** (y en la misma cueva: **+1 huevo** en la 2.ª exploración de la ronda y **+2 huevos** en la 3.ª; máximo 3 por cueva/ronda). Avanza tu aventurero de izquierda a derecha activando cada «Al explorar» y el poder del fondo.",
       "**Pasar:** cuando no puedas o no quieras actuar más, pasas hasta la siguiente ronda. Al empezar cada nueva ronda recibes **6 monedas y 1 huevo**."
     ],
     "scoringTitle": "Tabla de Puntuación Final",
@@ -144,12 +145,12 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "k": "Huevos / Almacenados / Solapadas",
-        "v": "1 pt c/u",
+        "v": "1 pt cada uno",
         "note": "Cada huevo sobre dragón, recurso guardado o carta debajo"
       },
       {
         "k": "Monedas sobrantes",
-        "v": "1 pt c/u",
+        "v": "1 pt cada una",
         "note": "Cada moneda que conserves al final de la Ronda 4"
       },
       {
@@ -173,26 +174,27 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Al pasar todos en la **4.ª ronda**, se evalúa el último objetivo público y se suman todos los puntos.",
-    "tiebreak": "Más monedas sobrantes > más recursos sobrantes > más cartas en mano."
+    "tiebreak": "Más monedas sobrantes > más recursos sobrantes > más cartas en mano.",
+    "scoringTab": "Puntos"
   },
   "splendor_duel": {
-    "edition": "Duelo exclusivo a 2 jugadores",
+    "edition": "Duelo exclusivo · 2 jug",
     "quick": [
       {
         "k": "Tablero",
-        "v": "5×5 (25 gemas)"
+        "v": "5×5 en espiral"
       },
       {
-        "k": "Inicio 2.º",
+        "k": "Ventaja 2.º",
         "v": "+1 Privilegio"
       },
       {
         "k": "Límite",
-        "v": "10 gemas · 3 res."
+        "v": "10 gemas, 3 reservas"
       },
       {
         "k": "Victoria",
-        "v": "20p · 10👑 · 10 col."
+        "v": "20 pts o 10 coronas"
       }
     ],
     "setup": [
@@ -202,7 +204,7 @@ window.GAME_RULES_LIBRARY = {
     ],
     "turn": [
       "**Acciones opcionales (antes de la principal):** gastar Privilegios (1 gema NO oro por cada privilegio) y/o **rellenar el tablero** con la bolsa (si rellenas, tu rival gana **1 Privilegio**).",
-      "**Acción principal (elige 1):** **A) Tomar hasta 3 gemas** contiguas en línea recta (horizontal, vertical o diagonal, sin oro y sin huecos). **B) Comprar 1 carta** (de la pirámide o reservada). **C) Reservar 1 carta + 1 oro** (máx. 3 reservadas).",
+      "**Acción principal (elige 1):** **A) Tomar hasta 3 gemas** contiguas en línea recta (horizontal, vertical o diagonal, sin oro y sin huecos). **B) Comprar 1 carta** (de la pirámide o reservada). **C) Reservar 1 carta + 1 oro** (máximo 3 reservadas).",
       "**Comprobaciones al cerrar turno:** descarta gemas si pasas de **10**; si alcanzas **3 o 6 coronas**, elige inmediatamente 1 carta Real; luego comprueba si cumples una condición de victoria."
     ],
     "scoringTitle": "Reglas Clave y Victoria Inmediata",
@@ -248,31 +250,32 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "La partida termina **de inmediato** al final del turno en que un jugador cumple cualquiera de las 3 condiciones de victoria (no hay último turno del rival).",
-    "tiebreak": "No existe empate: el juego termina instantáneamente en cuanto el jugador activo alcanza una condición de victoria."
+    "tiebreak": "No existe empate: el juego termina instantáneamente en cuanto el jugador activo alcanza una condición de victoria.",
+    "scoringTab": "Victoria"
   },
   "terraforming_mars": {
-    "edition": "Base · Generaciones y Corporaciones",
+    "edition": "Base · Corporaciones",
     "quick": [
       {
         "k": "VT inicial",
-        "v": "20 (14 solo)"
+        "v": "20 (14 en solitario)"
       },
       {
-        "k": "Cartas",
-        "v": "3 M€ c/u"
+        "k": "Comprar carta",
+        "v": "3 M€"
       },
       {
-        "k": "Estándar",
-        "v": "8🌿=Veg · 8🔥=+1°C"
+        "k": "Conversión",
+        "v": "8 plantas o calor"
       },
       {
-        "k": "Fin",
-        "v": "14%O₂ · +8°C · 9🌊"
+        "k": "Metas fin",
+        "v": "14% O₂ · +8°C · 9"
       }
     ],
     "setup": [
       "**Marcadores:** coloca el Valor de Terraformación (**VT**) de cada jugador en **20** (en solitario en **14**). Producción inicial a **0** en partidas normales (o 1 en modo principiante).",
-      "**Corporación y mano:** reparte **2 corporaciones** (eliges 1) y **10 cartas de proyecto** (compras las que quieras a **3 M€ c/u** pagando con el dinero de tu corporación).",
+      "**Corporación y mano:** reparte **2 corporaciones** (eliges 1) y **10 cartas de proyecto** (compras las que quieras a **3 M€ cada una** pagando con el dinero de tu corporación).",
       "**Tablero:** 9 losetas de Océano en su pila, Temperatura en **−30 °C** y Oxígeno en **0 %**."
     ],
     "turn": [
@@ -284,12 +287,12 @@ window.GAME_RULES_LIBRARY = {
     "scoringTitle": "Hitos, Recompensas y Puntuación",
     "scoring": [
       {
-        "k": "Hitos (máx. 3 en total)",
+        "k": "Hitos (máximo 3 en total)",
         "v": "8 M€ → +5 pts",
         "note": "Terraformador (35 VT), Alcalde (3 ciud.), Jardinero (3 veg.), Constructor (8 edif.), Estratega (16 cartas)"
       },
       {
-        "k": "Recompensas (máx. 3)",
+        "k": "Recompensas (máximo 3)",
         "v": "8 / 14 / 20 M€",
         "note": "1.º gana +5 pts · 2.º gana +2 pts (en 2p solo puntúa el 1.º)"
       },
@@ -300,7 +303,7 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "k": "Losetas de Vegetación",
-        "v": "1 pt c/u",
+        "v": "1 pt cada una",
         "note": "Colocar una vegetación sube +1% O₂ (y +1 VT si no estaba al máx.)"
       },
       {
@@ -329,26 +332,27 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Al cerrar la generación en que los **3 parámetros globales** estén al máximo (**14 % O₂**, **+8 °C** y **9 Océanos**) + última fase de Vegetaciones.",
-    "tiebreak": "Más megacréditos (M€) sobrantes al final de la partida."
+    "tiebreak": "Más megacréditos (M€) sobrantes al final de la partida.",
+    "scoringTab": "Puntos"
   },
   "harmonies": {
-    "edition": "Cara A (Río) · Cara B (Islas)",
+    "edition": "Río (A) e Islas (B)",
     "quick": [
       {
-        "k": "Reserva",
-        "v": "3 fichas / espacio"
+        "k": "Por espacio",
+        "v": "3 fichas"
       },
       {
         "k": "Espacios",
-        "v": "3 (2p) · 5 (3–4p)"
+        "v": "3 o 5 (ver tabla)"
       },
       {
         "k": "Animales",
-        "v": "Máx. 4 activas"
+        "v": "Máximo 4 activas"
       },
       {
         "k": "Fin",
-        "v": "Bolsa o ≤2 huecos"
+        "v": "Bolsa o ≤ 2 huecos"
       }
     ],
     "setup": [
@@ -357,8 +361,8 @@ window.GAME_RULES_LIBRARY = {
     ],
     "turn": [
       "**Obligatorio — Coger 3 fichas:** toma las 3 fichas de un mismo espacio central y colócalas en tu tablero respetando las alturas permitidas (puedes apilar sobre fichas ya puestas en turnos previos).",
-      "**Opcional — Coger 1 carta de animal:** elige 1 de las 5 visibles (máx. **4 cartas sin completar** delante de ti). No se rellena hasta el final de tu turno.",
-      "**Opcional — Colocar cubos de animal:** en cualquier momento de tu turno, si tu tablero reproduce el patrón de una carta activa, coloca 1 cubo de esa carta sobre la ficha marcada (máx. 1 cubo por casilla)."
+      "**Opcional — Coger 1 carta de animal:** elige 1 de las 5 visibles (máximo **4 cartas sin completar** delante de ti). No se rellena hasta el final de tu turno.",
+      "**Opcional — Colocar cubos de animal:** en cualquier momento de tu turno, si tu tablero reproduce el patrón de una carta activa, coloca 1 cubo de esa carta sobre la ficha marcada (máximo 1 cubo por casilla)."
     ],
     "scoringTitle": "Reglas de Altura y Puntuación",
     "scoring": [
@@ -379,7 +383,7 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "k": "Edificios (Rojo)",
-        "v": "5 pts c/u",
+        "v": "5 pts cada uno",
         "note": "Altura 2 (base gris/marrón/roja + roja) tocando 3+ colores"
       },
       {
@@ -432,26 +436,27 @@ window.GAME_RULES_LIBRARY = {
           "3 fichas (15 en mesa)"
         ]
       ]
-    }
+    },
+    "scoringTab": "Puntos"
   },
   "lotr_duel": {
-    "edition": "Duelo por la Tierra Media · 2 jugadores",
+    "edition": "Tierra Media · 2 jug",
     "quick": [
       {
-        "k": "Inicio",
-        "v": "Com: 3🪙 · Sau: 2🪙"
+        "k": "Monedas",
+        "v": "Com. 3 · Sauron 2"
       },
       {
         "k": "Unidades",
         "v": "2 Arnor · 2 Mordor"
       },
       {
-        "k": "1.er turno",
-        "v": "Empieza Sauron"
+        "k": "Empieza",
+        "v": "Sauron"
       },
       {
         "k": "Victoria",
-        "v": "Anillo · 6 Razas · 7 Reg."
+        "v": "3 vías directas"
       }
     ],
     "setup": [
@@ -502,26 +507,27 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Termina **al instante** con cualquiera de las 3 victorias inmediatas, o al tomar la última carta del **Capítulo 3**.",
-    "tiebreak": "Al final del Capítulo 3, si ambos jugadores tienen presencia en el mismo número de Regiones, la victoria es compartida."
+    "tiebreak": "Al final del Capítulo 3, si ambos jugadores tienen presencia en el mismo número de Regiones, la victoria es compartida.",
+    "scoringTab": "Victoria"
   },
   "lotr_battle": {
-    "edition": "The Battle for Middle-Earth (Kosmos) · 2–4 jugadores",
+    "edition": "Kosmos · 2–4 jug",
     "quick": [
       {
-        "k": "Mano inicio",
-        "v": "3 cartas de Anillo"
+        "k": "Mano inicial",
+        "v": "3 Compañeros"
       },
       {
         "k": "Enemigos",
-        "v": "3 visibles en mesa"
+        "v": "3 visibles"
       },
       {
         "k": "Fila Mordor",
         "v": "3 = contraataque"
       },
       {
-        "k": "Puntos",
-        "v": "1 a 10 VP / enemigo"
+        "k": "Recompensa",
+        "v": "1 a 10 puntos"
       }
     ],
     "setup": [
@@ -538,7 +544,7 @@ window.GAME_RULES_LIBRARY = {
     "scoring": [
       {
         "k": "Enemigos derrotados",
-        "v": "1 a 10 VP c/u",
+        "v": "1 a 10 VP",
         "note": "Suma el valor impreso de todas las cartas de enemigo que hayas capturado"
       },
       {
@@ -563,26 +569,27 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Termina cuando no quedan **Enemigos** ni en el mazo ni sobre la mesa. Gana quien acumule más puntos de victoria.",
-    "tiebreak": "Más cartas de Enemigo derrotadas; si persiste, el enemigo individual de mayor valor."
+    "tiebreak": "Más cartas de Enemigo derrotadas; si persiste, el enemigo individual de mayor valor.",
+    "scoringTab": "Combate"
   },
   "jaipur": {
-    "edition": "Al mejor de 3 rondas · 2 jugadores",
+    "edition": "Mejor de 3 · 2 jug",
     "quick": [
       {
         "k": "Victoria",
-        "v": "2 Sellos (Bo3)"
+        "v": "2 Sellos"
       },
       {
         "k": "Mercado",
-        "v": "5 cartas (3🐪+2)"
+        "v": "3 camellos y 2 cartas"
       },
       {
         "k": "Límite mano",
-        "v": "7 cartas (sin 🐪)"
+        "v": "7 cartas"
       },
       {
-        "k": "Rebaño",
-        "v": "+5 pts mayor"
+        "k": "Mayor rebaño",
+        "v": "+5 puntos"
       }
     ],
     "setup": [
@@ -599,7 +606,7 @@ window.GAME_RULES_LIBRARY = {
     "scoring": [
       {
         "k": "Diamantes / Oro / Plata",
-        "v": "Mín. 2 cartas",
+        "v": "Mínimo 2 cartas",
         "note": "No se pueden vender de una en una"
       },
       {
@@ -643,21 +650,22 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "La ronda acaba al vaciarse **3 pilas de mercancía** o al agotarse el mazo de robo. Quien sume más puntos gana **1 Sello de Excelencia**; gana la partida el primero en lograr **2 Sellos**.",
-    "tiebreak": "En cada ronda: más fichas de bonificación > más fichas de mercancía."
+    "tiebreak": "En cada ronda: más fichas de bonificación > más fichas de mercancía.",
+    "scoringTab": "Puntos"
   },
   "unstable_unicorns": {
-    "edition": "2.ª edición · Caos en el Establo",
+    "edition": "2.ª edición · Establos",
     "quick": [
       {
         "k": "Inicio",
-        "v": "1 Bebé + 5 cartas"
+        "v": "1 Bebé y 5 cartas"
       },
       {
-        "k": "Meta 2–5p",
+        "k": "Meta 2–5 jug",
         "v": "7 Unicornios"
       },
       {
-        "k": "Meta 6–8p",
+        "k": "Meta 6–8 jug",
         "v": "6 Unicornios"
       },
       {
@@ -679,7 +687,7 @@ window.GAME_RULES_LIBRARY = {
     "scoring": [
       {
         "k": "Unicornios (Bebé/Básico/Mágico)",
-        "v": "1 c/u",
+        "v": "1 por carta",
         "note": "Cuentan para la meta (algunos especiales valen por 2)"
       },
       {
@@ -699,7 +707,7 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "k": "Super Relincho",
-        "v": "Inanularble",
+        "v": "Inanulable",
         "note": "Cancela una carta y NO puede recibir otro Relincho"
       }
     ],
@@ -718,25 +726,26 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Gana al instante el primer jugador que reúna **7 Unicornios** en su Establo (**6** en partidas de 6–8 jugadores).",
-    "tiebreak": "Si el mazo se agota con empate en unicornios, suma el total de **letras** de los nombres de los unicornios en cada Establo."
+    "tiebreak": "Si el mazo se agota con empate en unicornios, suma el total de **letras** de los nombres de los unicornios en cada Establo.",
+    "scoringTab": "Cartas"
   },
   "oceanos_de_papel": {
-    "edition": "Sea Salt & Paper · Combos y Sirenas",
+    "edition": "Origami y Sirenas",
     "quick": [
       {
-        "k": "Meta 2p",
-        "v": "40 puntos"
+        "k": "Mano inicial",
+        "v": "Vacía (0 cartas)"
       },
       {
-        "k": "Meta 3p / 4p",
-        "v": "35 / 30 pts"
+        "k": "Meta puntos",
+        "v": "30 a 40 puntos"
       },
       {
-        "k": "Cierre ronda",
-        "v": "7+ pts (Stop / Últ.)"
+        "k": "Cerrar ronda",
+        "v": "Desde 7 puntos"
       },
       {
-        "k": "Instawin",
+        "k": "Victoria ya",
         "v": "4 Sirenas"
       }
     ],
@@ -753,7 +762,7 @@ window.GAME_RULES_LIBRARY = {
     "scoring": [
       {
         "k": "Parejas Dúo jugadas",
-        "v": "+1 pt c/u",
+        "v": "+1 pt cada una",
         "note": "Cangrejos (pila), Barcos (turno), Peces (mazo), Tiburón+Nadador (roba 1)"
       },
       {
@@ -826,22 +835,23 @@ window.GAME_RULES_LIBRARY = {
           "4 Sirenas"
         ]
       ]
-    }
+    },
+    "scoringTab": "Puntos"
   },
   "last_bullet": {
-    "edition": "Inoua Games · Faroleo y ruleta táctica · 1–5 jugadores",
+    "edition": "Ruleta táctica · 1–5 jug",
     "quick": [
       {
         "k": "Cargador",
         "v": "10 balas ocultas"
       },
       {
-        "k": "Decisión",
-        "v": "Auto-disparo o Rival"
+        "k": "Disparo",
+        "v": "A ti o a un rival"
       },
       {
         "k": "Objetos",
-        "v": "Ventaja y defensa"
+        "v": "Espía y defensa"
       },
       {
         "k": "Modos",
@@ -891,26 +901,27 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "En PvP gana el **último jugador con vidas**; en Cooperativo/Solitario termina al completar o fallar el escenario.",
-    "tiebreak": "No existe empate en PvP (siempre queda un único superviviente)."
+    "tiebreak": "No existe empate en PvP (siempre queda un único superviviente).",
+    "scoringTab": "Modos"
   },
   "splendor_marvel": {
-    "edition": "Gemas del Infinito · 2–4 jugadores",
+    "edition": "Gemas del Infinito",
     "quick": [
       {
-        "k": "Gemas / color",
-        "v": "4 (2p) · 5 (3p) · 7 (4p)"
+        "k": "Gemas mesa",
+        "v": "4, 5 o 7 por color"
       },
       {
-        "k": "Límite fichas",
-        "v": "10 al fin de turno"
+        "k": "Límite mano",
+        "v": "10 fichas"
       },
       {
         "k": "Meta fin",
-        "v": "16+ pts + 5 col. + 🟢"
+        "v": "16 pts, 5 col. y N3"
       },
       {
         "k": "Vengadores",
-        "v": "+3 pts (mín. 3 iconos)"
+        "v": "+3 pts (3+ iconos)"
       }
     ],
     "setup": [
@@ -918,9 +929,9 @@ window.GAME_RULES_LIBRARY = {
       "**Cartas y Lugares:** despliega 4 cartas por cada Nivel (1, 2 y 3), coloca tantas losetas de **Lugar** como jugadores (2 en 2p) y deja la loseta **¡Vengadores Unidos!** (+3 pts) visible."
     ],
     "turn": [
-      "**Elige 1 acción:** **A) Tomar 3 gemas de colores distintos**. **B) Tomar 2 gemas del mismo color** (solo si quedan **4 o más** en esa pila). **C) Reservar 1 carta + 1 comodín S.H.I.E.L.D.** (máx. 3 reservadas). **D) Comprar 1 carta** (de mesa o reservada).",
+      "**Elige 1 acción:** **A) Tomar 3 gemas de colores distintos**. **B) Tomar 2 gemas del mismo color** (solo si quedan **4 o más** en esa pila). **C) Reservar 1 carta + 1 comodín S.H.I.E.L.D.** (máximo 3 reservadas). **D) Comprar 1 carta** (de mesa o reservada).",
       "**Gema del Tiempo (verde):** al comprar una carta de **Nivel 3** que muestre el icono verde, coges la ficha verde (no ocupa espacio de las 10 fichas).",
-      "**Vengadores y Lugares:** si llegas a 3+ iconos de Vengadores y superas a quien tiene la loseta **¡Vengadores Unidos!**, te la llevas (+3 pts). Si cumples el requisito de un Lugar, lo reclamas gratis (máx. 1 por turno)."
+      "**Vengadores y Lugares:** si llegas a 3+ iconos de Vengadores y superas a quien tiene la loseta **¡Vengadores Unidos!**, te la llevas (+3 pts). Si cumples el requisito de un Lugar, lo reclamas gratis (máximo 1 por turno)."
     ],
     "scoringTitle": "Requisitos del Guantelete y Fin",
     "scoring": [
@@ -988,10 +999,11 @@ window.GAME_RULES_LIBRARY = {
           "5 comodines"
         ]
       ]
-    }
+    },
+    "scoringTab": "Victoria"
   },
   "azul_duel": {
-    "edition": "Duelo de Cúpulas · 2 jugadores · 5 rondas",
+    "edition": "Cúpulas · 2 jug · 5 rondas",
     "quick": [
       {
         "k": "Rondas",
@@ -999,7 +1011,7 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "k": "Fábricas",
-        "v": "4×4 + 1 Grande (5)"
+        "v": "4 de 4 + 1 de 5"
       },
       {
         "k": "Cúpulas",
@@ -1007,7 +1019,7 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "k": "Suelo roto",
-        "v": "−1 / −2 / −3 / −4"
+        "v": "−1 a −4 puntos"
       }
     ],
     "setup": [
@@ -1017,7 +1029,7 @@ window.GAME_RULES_LIBRARY = {
     "turn": [
       "**Opción 1 — Tomar 1 color de una fábrica (lado Sol):** coge todos los azulejos de 1 color de una fábrica y colócalos en una única línea de patrón *(exceso al Suelo roto)*. Apila los azulejos sobrantes en el **orden que tú elijas** sobre la ficha de Bonus de esa fábrica.",
       "**Opción 2 — Tomar de las pilas (lado Luna):** elige 1 color y llévate **todos los azulejos de ese color que estén ARRIBA** en las pilas de todas las fábricas. Si vacías completamente una fábrica, se revela su ficha de **Bonus**.",
-      "**Opción 3 — Coger una ficha de Bonus revelada:** colócala en el hueco de la ronda actual (máx. 2; dos medios azulejos/bonus equivalen a un azulejo comodín al completar líneas).",
+      "**Opción 3 — Coger una ficha de Bonus revelada:** colócala en el hueco de la ronda actual (máximo 2; dos medios azulejos/bonus equivalen a un azulejo comodín al completar líneas).",
       "**Opción 4 — Reclamar 1 placa de Cúpula (Rondas 1–4):** pon 1 ficha tuya para llevarte 1 de las 3 placas visibles (o paga **1 + X puntos** para mirar y elegir del mazo oculto) y colócala en tu palacio.",
       "**Alicatado y fin de ronda:** por cada línea llena traslada 1 azulejo a su cúpula puntuando adyacencias; resta **−2 pts** si tienes la ficha de 1.º jugador y las penalizaciones del Suelo roto."
     ],
@@ -1064,26 +1076,27 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Al completar el alicatado de la **5.ª ronda** y sumar las **3 tablillas de puntuación final**.",
-    "tiebreak": "Más placas de Cúpula completadas; si persiste, victoria compartida."
+    "tiebreak": "Más placas de Cúpula completadas; si persiste, victoria compartida.",
+    "scoringTab": "Puntos"
   },
   "ttr_europa": {
-    "edition": "Mapa Europa · Túneles, Ferries y Estaciones",
+    "edition": "Europa · Túneles y Ferries",
     "quick": [
       {
-        "k": "Vagones",
-        "v": "45 + 3 Estaciones"
+        "k": "Reserva",
+        "v": "45 vagones y 3 est."
       },
       {
         "k": "Inicio",
-        "v": "4 cart · 1L + 3 bil."
+        "v": "4 cartas y 4 billetes"
       },
       {
         "k": "Estación libre",
-        "v": "+4 pts c/u"
+        "v": "+4 puntos"
       },
       {
         "k": "Ruta larga",
-        "v": "+10 pts"
+        "v": "+10 puntos"
       }
     ],
     "setup": [
@@ -1115,7 +1128,7 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "k": "Estaciones sin usar",
-        "v": "+4 pts c/u",
+        "v": "+4 pts cada una",
         "note": "Hasta +12 pts si no construiste ninguna"
       },
       {
@@ -1139,22 +1152,23 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Cuando alguien termina su turno con **≤ 2 vagones**, todos (incluido ese jugador) juegan **1 último turno**.",
-    "tiebreak": "Más billetes de destino completados > menos Estaciones construidas > poseedor del Expreso Europeo."
+    "tiebreak": "Más billetes de destino completados > menos Estaciones construidas > poseedor del Expreso Europeo.",
+    "scoringTab": "Puntos"
   },
   "monopoly_deal": {
-    "edition": "Juego de cartas rápido · 2–5 jugadores",
+    "edition": "Cartas rápido · 2–5 jug",
     "quick": [
       {
         "k": "Victoria",
-        "v": "3 sets completos"
+        "v": "3 sets distintos"
       },
       {
         "k": "Robo",
         "v": "2 cartas (5 si 0)"
       },
       {
-        "k": "Acciones",
-        "v": "Hasta 3 / turno"
+        "k": "Por turno",
+        "v": "Hasta 3 cartas"
       },
       {
         "k": "Límite mano",
@@ -1214,14 +1228,15 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Gana **de inmediato** el primer jugador que tenga **3 grupos completos de propiedades de colores distintos** al inicio o durante su turno.",
-    "tiebreak": "No hay empate: la partida concluye en el instante exacto en que se completa el 3.er set."
+    "tiebreak": "No hay empate: la partida concluye en el instante exacto en que se completa el 3.er set.",
+    "scoringTab": "Cartas"
   },
   "faraway": {
-    "edition": "8 regiones · Puntuación inversa 8 → 1",
+    "edition": "Puntuación inversa 8 → 1",
     "quick": [
       {
-        "k": "Rondas",
-        "v": "8 cartas"
+        "k": "Duración",
+        "v": "8 rondas"
       },
       {
         "k": "Mano",
@@ -1229,11 +1244,11 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "k": "Santuario",
-        "v": "Si N.º > anterior"
+        "v": "Si subes número"
       },
       {
-        "k": "Puntuación",
-        "v": "De derecha a izq."
+        "k": "Recuento",
+        "v": "De 8.ª a 1.ª"
       }
     ],
     "setup": [
@@ -1255,7 +1270,7 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "k": "Paso 2 — Revelar 8 → 1",
-        "v": "De derecha a izq.",
+        "v": "De 8.ª a 1.ª",
         "note": "Empiezas puntuando tu 8.ª carta y acabas en la 1.ª"
       },
       {
@@ -1284,22 +1299,23 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Al jugar la **8.ª Región**, se realiza el recuento inverso (8 → 1) y gana quien sume más puntos.",
-    "tiebreak": "Menor suma total de los números impresos en sus 8 cartas de Región."
+    "tiebreak": "Menor suma total de los números impresos en sus 8 cartas de Región.",
+    "scoringTab": "Puntos"
   },
   "trio": {
-    "edition": "Deducción y memoria · 3–6 jugadores",
+    "edition": "Deducción · 3–6 jug",
     "quick": [
       {
         "k": "Mazo",
-        "v": "36 cartas (1–12 ×3)"
+        "v": "36 cartas (1 al 12)"
       },
       {
-        "k": "Mano 3p/4p",
-        "v": "9 (9c) · 7 (8c)"
+        "k": "Reparto",
+        "v": "5 a 9 (ver tabla)"
       },
       {
-        "k": "Mano 5p/6p",
-        "v": "6 (6c) · 5 (6c)"
+        "k": "Mano",
+        "v": "Siempre ordenada"
       },
       {
         "k": "Victoria",
@@ -1377,14 +1393,15 @@ window.GAME_RULES_LIBRARY = {
           "6 cartas"
         ]
       ]
-    }
+    },
+    "scoringTab": "Victoria"
   },
   "virus": {
-    "edition": "Clásico · 2–6 jugadores",
+    "edition": "Clásico · 2–6 jug",
     "quick": [
       {
-        "k": "Mano",
-        "v": "3 cartas siempre"
+        "k": "Mano fija",
+        "v": "3 cartas"
       },
       {
         "k": "Victoria",
@@ -1410,7 +1427,7 @@ window.GAME_RULES_LIBRARY = {
     "scoring": [
       {
         "k": "Órganos (4 col. + multi)",
-        "v": "Máx. 1 por color",
+        "v": "Máximo 1 por color",
         "note": "Nunca puedes tener dos órganos del mismo color en tu cuerpo"
       },
       {
@@ -1454,26 +1471,27 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Gana al instante el primer jugador que tenga **4 órganos distintos sanos** (libres de virus; vacunados o inmunes cuentan como sanos).",
-    "tiebreak": "No existe empate: gana quien complete primero los 4 órganos sanos."
+    "tiebreak": "No existe empate: gana quien complete primero los 4 órganos sanos.",
+    "scoringTab": "Órganos"
   },
   "odin": {
-    "edition": "Escalada · Menos puntos gana",
+    "edition": "Escalada · Menos gana",
     "quick": [
       {
-        "k": "Inicio",
-        "v": "9 cartas / ronda"
+        "k": "Por ronda",
+        "v": "9 cartas"
       },
       {
         "k": "Jugada",
-        "v": "Mismo n.º o +1 c."
+        "v": "Mismo n.º o +1"
       },
       {
-        "k": "Meta fin",
-        "v": "Alguien ≥ 15 pts"
+        "k": "Fin partida",
+        "v": "Al llegar a 15 pts"
       },
       {
         "k": "Ganador",
-        "v": "MENOS puntos"
+        "v": "Menos puntos"
       }
     ],
     "setup": [
@@ -1481,7 +1499,7 @@ window.GAME_RULES_LIBRARY = {
       "**Mano:** reparte **9 cartas** a cada jugador al inicio de cada ronda."
     ],
     "turn": [
-      "**Jugar cartas (o Pasar):** juega **1 carta** o un **combo** (todas del **mismo color** O todas del **mismo número**) ordenando los dígitos de mayor a menor para formar un número (p. ej. 7 y 3 = **73**).",
+      "**Jugar cartas (o Pasar):** juega **1 carta** o un **combo** (todas del **mismo color** O todas del **mismo número**) ordenando los dígitos de mayor a menor para formar un número (por ejemplo, 7 y 3 = **73**).",
       "**Requisitos para superar la mesa:** debes jugar la **misma cantidad de cartas** o **1 carta más** que la jugada actual, y tu número formado debe ser **estrictamente mayor**.",
       "**Robar 1 carta de la mesa:** inmediatamente después de jugar, **tomas 1 carta** de la jugada anterior a tu mano y descartas el resto. *(Si al jugar vacías tu mano, NO robas y ganas la ronda).* ",
       "**Pasar:** si pasas, NO quedas eliminado de la baza; si sigue activa cuando te vuelva el turno puedes volver a jugar. Si todos los demás pasan, se limpia la mesa y el último que jugó abre baza nueva."
@@ -1489,14 +1507,14 @@ window.GAME_RULES_LIBRARY = {
     "scoringTitle": "Ejemplos de Jugadas y Puntos",
     "scoring": [
       {
-        "k": "1 carta (ej. 8)",
-        "v": "Supera con 9 o 2 cartas",
-        "note": "Cualquier combo de 2 cartas (ej. 21) vence a una sola carta"
+        "k": "1 carta (por ejemplo, 8)",
+        "v": "9 o 2 cartas",
+        "note": "Cualquier combo de 2 cartas (por ejemplo, 21) vence a una sola carta"
       },
       {
-        "k": "2 cartas (ej. 54)",
-        "v": "Supera con 55+ o 3 cartas",
-        "note": "Mismo color (ej. 7 y 2 rojos = 72) o mismo n.º (6 y 6 = 66)"
+        "k": "2 cartas (por ejemplo, 54)",
+        "v": "55+ o 3 cartas",
+        "note": "Mismo color (por ejemplo, 7 y 2 rojos = 72) o mismo n.º (6 y 6 = 66)"
       },
       {
         "k": "Fin de ronda",
@@ -1524,26 +1542,27 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Al acabar una ronda en la que algún jugador alcance o supere **15 puntos**. Gana quien tenga **menos puntos totales**.",
-    "tiebreak": "Menor cantidad de puntos en la última ronda (o victoria compartida)."
+    "tiebreak": "Menor cantidad de puntos en la última ronda (o victoria compartida).",
+    "scoringTab": "Puntos"
   },
   "got_five": {
-    "edition": "Blue Orange · Deducción ciega · 2–4 jugadores",
+    "edition": "Blue Orange · 2–4 jug",
     "quick": [
       {
-        "k": "Fichas",
-        "v": "60 (5 col. · 1–60)"
+        "k": "Reserva",
+        "v": "60 fichas (1–60)"
       },
       {
-        "k": "Atril",
+        "k": "Atril ciego",
         "v": "5 fichas ocultas"
       },
       {
-        "k": "Mesa inicio",
-        "v": "5 fichas boca arriba"
+        "k": "Pistas inicio",
+        "v": "5 boca arriba"
       },
       {
         "k": "Victoria",
-        "v": "Gritar «¡GOT FIVE!»"
+        "v": "Cantar ¡GOT FIVE!"
       }
     ],
     "setup": [
@@ -1594,26 +1613,27 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Gana al instante el primer jugador que grite **«¡GOT FIVE!»** y acierte sus **5 números en orden ascendente** (o el último jugador en pie si los demás fallan).",
-    "tiebreak": "No existe empate: gana quien cante primero la secuencia correcta."
+    "tiebreak": "No existe empate: gana quien cante primero la secuencia correcta.",
+    "scoringTab": "Deducción"
   },
   "the_mind": {
-    "edition": "Cooperativo en silencio absoluto · 2–4 jugadores",
+    "edition": "Cooperativo en silencio",
     "quick": [
       {
-        "k": "Meta niveles",
-        "v": "12(2p) · 10(3p) · 8(4p)"
+        "k": "Mazo",
+        "v": "Cartas del 1 al 100"
       },
       {
-        "k": "Vidas inicio",
-        "v": "Igual a jug. (2–4)"
+        "k": "Niveles",
+        "v": "8 a 12 (ver tabla)"
       },
       {
         "k": "Shuriken",
-        "v": "1 al empezar"
+        "v": "1 al inicio"
       },
       {
         "k": "Regla de oro",
-        "v": "Cero señales"
+        "v": "Silencio absoluto"
       }
     ],
     "setup": [
@@ -1683,18 +1703,19 @@ window.GAME_RULES_LIBRARY = {
           "Nivel 8"
         ]
       ]
-    }
+    },
+    "scoringTab": "Niveles"
   },
   "pandemic": {
-    "edition": "Cooperativo contra 4 enfermedades · 2–4 jugadores",
+    "edition": "Cooperativo · 4 enfermedades",
     "quick": [
       {
         "k": "Acciones",
         "v": "4 por turno"
       },
       {
-        "k": "Mano",
-        "v": "4(2p)·3(3p)·2(4p)"
+        "k": "Reparto",
+        "v": "2 a 4 (ver tabla)"
       },
       {
         "k": "Límite mano",
@@ -1782,10 +1803,11 @@ window.GAME_RULES_LIBRARY = {
           "Heroico: 6 Epidemias"
         ]
       ]
-    }
+    },
+    "scoringTab": "Brotes"
   },
   "sky_team": {
-    "edition": "Aterrizaje cooperativo a 2 · 7 rondas",
+    "edition": "Cooperativo a 2 · 7 rondas",
     "quick": [
       {
         "k": "Rondas",
@@ -1796,12 +1818,12 @@ window.GAME_RULES_LIBRARY = {
         "v": "4 por jugador"
       },
       {
-        "k": "Comunicación",
-        "v": "Solo ANTES de tirar"
+        "k": "Hablar",
+        "v": "Antes de tirar"
       },
       {
-        "k": "Aterrizaje",
-        "v": "Eje 0 · Mot < Fren"
+        "k": "Frenada",
+        "v": "Motores < Frenos"
       }
     ],
     "setup": [
@@ -1852,25 +1874,26 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Al resolver los 8 dados en la **Ronda 7 (0 pies)**: si cumplís los 4 requisitos de aterrizaje, **¡misión superada!**",
-    "tiebreak": "Cooperativo a 2: aterrizáis juntos o os estrelláis juntos."
+    "tiebreak": "Cooperativo a 2: aterrizáis juntos o os estrelláis juntos.",
+    "scoringTab": "Aterrizaje"
   },
   "flip_7": {
-    "edition": "Push your luck hasta 200 pts · 2–8 jugadores",
+    "edition": "Push your luck · 200 pts",
     "quick": [
       {
         "k": "Meta",
-        "v": "200+ puntos"
+        "v": "200 puntos"
       },
       {
         "k": "Flip 7",
         "v": "7 n.º = +15 pts"
       },
       {
-        "k": "Duplicado",
-        "v": "0 pts (pierdes ronda)"
+        "k": "Repetido",
+        "v": "0 pts en la ronda"
       },
       {
-        "k": "×2",
+        "k": "Carta ×2",
         "v": "Solo a números"
       }
     ],
@@ -1881,7 +1904,7 @@ window.GAME_RULES_LIBRARY = {
     "turn": [
       "**Pedir o Plantarse:** por turnos, cada jugador activo elige **PEDIR** (roba 1 carta) o **PLANTARSE** (aseguras tus puntos actuales y sales de la ronda).",
       "**Número repetido (Bust):** si robas un número que ya tienes, quedas eliminado de la ronda con **0 puntos**, salvo que tengas una **Segunda Oportunidad** (descartas el duplicado y la Segunda Oportunidad).",
-      "**Cartas de Acción:** **Congelar** (obliga a cualquier jugador activo a plantarse ya y puntuar lo que tenga), **Robar 3** (obliga a un jugador a robar 3 cartas seguidas) y **Segunda Oportunidad** (te protege 1 vez; máx. 1 por jugador — si robas otra debes regalarla).",
+      "**Cartas de Acción:** **Congelar** (obliga a cualquier jugador activo a plantarse ya y puntuar lo que tenga), **Robar 3** (obliga a un jugador a robar 3 cartas seguidas) y **Segunda Oportunidad** (te protege 1 vez; máximo 1 por jugador — si robas otra debes regalarla).",
       "**¡Flip 7!:** si reúnes **7 cartas numéricas distintas**, la ronda acaba **al instante** para todos y cobras **+15 pts extra**."
     ],
     "scoringTitle": "Orden Exacto de Puntuación",
@@ -1898,7 +1921,7 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "k": "3. Modificadores planos",
-        "v": "+2 / +4 / +6 / +8 / +10",
+        "v": "+2 a +10 pts",
         "note": "Se suman después del ×2 (no cuentan para el Flip 7)"
       },
       {
@@ -1922,26 +1945,27 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Al terminar la ronda en que al menos un jugador alcance o supere **200 puntos**. Gana quien tenga la puntuación más alta.",
-    "tiebreak": "Se juega 1 ronda extra de desempate entre los jugadores empatados en 1.º puesto."
+    "tiebreak": "Se juega 1 ronda extra de desempate entre los jugadores empatados en 1.º puesto.",
+    "scoringTab": "Puntos"
   },
   "sleeping_queens": {
-    "edition": "Reinas Durmientes · 2–5 jugadores",
+    "edition": "Reinas Durmientes · 2–5 jug",
     "quick": [
       {
-        "k": "Mano",
+        "k": "Mano fija",
         "v": "5 cartas"
       },
       {
-        "k": "Meta 2–3p",
-        "v": "5 Reinas o 50 pts"
+        "k": "Reinas mesa",
+        "v": "12 boca abajo"
       },
       {
-        "k": "Meta 4–5p",
-        "v": "4 Reinas o 40 pts"
+        "k": "Meta",
+        "v": "4 o 5 Reinas"
       },
       {
         "k": "Defensas",
-        "v": "Dragón · Varita"
+        "v": "Dragón y Varita"
       }
     ],
     "setup": [
@@ -1950,7 +1974,7 @@ window.GAME_RULES_LIBRARY = {
     ],
     "turn": [
       "**Jugar 1 acción (elige una):** **Rey** (despierta 1 Reina del centro), **Caballero** (roba 1 Reina rival, bloqueable con **Dragón**), **Poción somnífera** (duerme 1 Reina rival al centro, bloqueable con **Varita**), o **Bufón** (voltea la carta superior del mazo: si es de poder te la quedas y juegas otro turno; si es número, cuenta en sentido horario desde ti y ese jugador despierta 1 Reina).",
-      "**O descartar números (para renovar mano):** descarta **1 sola carta**, **2 números iguales** O una **suma exacta** (p. ej. 2+3=5 o 1+2+4=7).",
+      "**O descartar números (para renovar mano):** descarta **1 sola carta**, **2 números iguales** O una **suma exacta** (por ejemplo, 2+3=5 o 1+2+4=7).",
       "**Reponer mano:** roba cartas hasta volver a tener **5** en tu mano (quien usó Dragón o Varita también repone al instante)."
     ],
     "scoringTitle": "Reinas Especiales y Meta",
@@ -2006,26 +2030,27 @@ window.GAME_RULES_LIBRARY = {
           "4 Reinas ó 40 pts"
         ]
       ]
-    }
+    },
+    "scoringTab": "Reinas"
   },
   "exploding_kittens": {
-    "edition": "Party Pack · 2–10 jugadores",
+    "edition": "Party Pack · 2–10 jug",
     "quick": [
       {
-        "k": "Inicio",
-        "v": "7 c. + 1 Desact. (8)"
+        "k": "Mano inicial",
+        "v": "7 + 1 Desactivación"
       },
       {
         "k": "Mazo",
-        "v": "Huellas según jug."
+        "v": "Según huellas"
       },
       {
         "k": "Bombas",
-        "v": "N − 1 en el mazo"
+        "v": "Jugadores menos 1"
       },
       {
-        "k": "Combos",
-        "v": "2=azar · 3=pedir"
+        "k": "Meta",
+        "v": "Último en pie"
       }
     ],
     "setup": [
@@ -2096,26 +2121,27 @@ window.GAME_RULES_LIBRARY = {
           "7–9 (N − 1)"
         ]
       ]
-    }
+    },
+    "scoringTab": "Combos"
   },
   "sushi_go": {
-    "edition": "Draft rápido · 3 rondas · 2–5 jugadores",
+    "edition": "Draft · 3 rondas · 2–5 jug",
     "quick": [
       {
         "k": "Rondas",
         "v": "3 rondas"
       },
       {
-        "k": "Cartas 2p/3p",
-        "v": "10 · 9 cartas"
+        "k": "Mano",
+        "v": "7 a 10 (ver tabla)"
       },
       {
-        "k": "Cartas 4p/5p",
-        "v": "8 · 7 cartas"
+        "k": "Paso",
+        "v": "A la izquierda"
       },
       {
         "k": "Pudding",
-        "v": "+6 / −6 al final"
+        "v": "+6 o −6 al final"
       }
     ],
     "setup": [
@@ -2204,17 +2230,18 @@ window.GAME_RULES_LIBRARY = {
           "−6 pts"
         ]
       ]
-    }
+    },
+    "scoringTab": "Puntos"
   },
   "propolis": {
-    "edition": "AEG · Colocación de abejas y motor · 1–4 jugadores",
+    "edition": "Colmenas y polen · 1–4 jug",
     "quick": [
       {
         "k": "Abejas",
-        "v": "12 obreras / jug."
+        "v": "12 por jugador"
       },
       {
-        "k": "Inicio rec.",
+        "k": "Recursos",
         "v": "Todos en «1»"
       },
       {
@@ -2264,14 +2291,14 @@ window.GAME_RULES_LIBRARY = {
       "**2. Fortificar abejas:** tumba de lado hasta **2 abejas tuyas** ya desplegadas en la pradera para **volver a cobrar** sus espacios y **duplicar su fuerza** en mayorías.",
       "**3. Recoger abejas:** devuelve a tu reserva personal las abejas que quieras desde cualquier carta de Paisaje.",
       "**4. Construir Estructura:** paga el coste (usando recursos permanentes de tus estructuras como descuento + tus tracks + abejas a la reserva central), añade la carta a tu colmena, cobra su bono marrón y repón el hueco del mercado a 10 cartas.",
-      "**5. Construir Palacio de la Reina (máx. 1 por partida):** cumple el requisito de **recursos permanentes** de tus estructuras y paga el coste de abejas (otorga puntos finales y un estandarte de Gremio comodín)."
+      "**5. Construir Palacio de la Reina (máximo 1 por partida):** cumple el requisito de **recursos permanentes** de tus estructuras y paga el coste de abejas (otorga puntos finales y un estandarte de Gremio comodín)."
     ],
     "scoringTitle": "Mayorías y Puntuación Final",
     "scoring": [
       {
         "k": "Resolver fila llena",
-        "v": "Mayoría (fort. = ×2)",
-        "note": "El ganador retira sus abejas, se descarta el paisaje vacío más derecho y entra 1 nuevo a la izq."
+        "v": "Mayoría (tumb. ×2)",
+        "note": "El ganador retira sus abejas (las tumbadas valen ×2), se descarta el paisaje más a la derecha y entra uno nuevo a la izquierda"
       },
       {
         "k": "Estructuras construidas",
@@ -2280,7 +2307,7 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "k": "Palacio de la Reina",
-        "v": "VP + Estandarte ★",
+        "v": "VP + Comodín",
         "note": "Su estandarte comodín cuenta como cualquier letra de Gremio al puntuar"
       },
       {
@@ -2304,100 +2331,106 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Al alcanzar cualquier jugador **10 cartas de Estructura** en su colmena (incluyendo inicial y Palacio), se completa la ronda para que todos jueguen el mismo número de turnos.",
-    "tiebreak": "Más recursos sobrantes en tu tablero personal > más recursos comodín (dorados) sobrantes > victoria compartida."
+    "tiebreak": "Más recursos sobrantes en tu tablero personal > más recursos comodín (dorados) sobrantes > victoria compartida.",
+    "scoringTab": "Mayorías"
   },
   "claim": {
-    "edition": "Bazas en 2 fases · 2 jugadores",
+    "edition": "Bazas en 2 fases · 2 jug",
     "quick": [
       {
-        "k": "Fases",
-        "v": "2 fases × 13 bazas"
+        "k": "Estructura",
+        "v": "2 fases · 13 bazas"
       },
       {
-        "k": "Facciones",
-        "v": "5 facciones (52 c.)"
+        "k": "Mazo",
+        "v": "52 cartas · 5 palos"
       },
       {
         "k": "Victoria",
         "v": "3 de 5 facciones"
       },
       {
-        "k": "Clave",
-        "v": "Poderes de facción"
+        "k": "Empate palo",
+        "v": "Carta más alta"
       }
     ],
     "setup": [
-      "**Mazo (52 cartas):** Goblins (0–9), Enanos (0–9), No-Muertos (0–9), Doppelgängers (0–9) y Caballeros (2–9).",
-      "**Fase 1:** reparte **13 cartas** a cada jugador y deja las 26 restantes boca abajo como mazo de reclutamiento."
+      "**Mazo (52 cartas en 5 facciones):** Goblins (0–9, con **cinco 0**), Enanos (0–9), No-Muertos (0–9), Doppelgängers (0–9) y Caballeros (2–9).",
+      "**Fase 1:** reparte **13 cartas** a cada jugador y deja las 26 restantes boca abajo en el centro como mazo de reclutamiento."
     ],
     "turn": [
-      "**FASE 1 (Reclutar seguidores — 13 bazas):** voltea la carta superior del mazo. Jugad 1 baza siguiendo el palo inicial: el **ganador** se lleva la carta revelada boca abajo a su pila de Fase 2, y el **perdedor** roba la siguiente carta del mazo a ciegas.",
-      "**FASE 2 (Ganar votos — 13 bazas):** coged vuestras 13 cartas reclutadas de Fase 1. Jugad 13 bazas siguiendo el palo: el **ganador** guarda **ambas cartas** en su pila de puntuación (respetando la regla especial de los Enanos).",
-      "**Conteo por facciones:** separa tus cartas puntuadas por facción; quien tenga más cartas de una facción gana su voto."
+      "**FASE 1 — Reclutar seguidores (13 bazas):** voltea la carta superior del mazo central. Jugad 1 baza siguiendo la facción con la que se abrió: el **ganador** añade la carta revelada boca abajo a su mazo de Fase 2, el **perdedor** roba a ciegas la siguiente carta del mazo y el ganador abre la siguiente baza.",
+      "**FASE 2 — Ganar votos (13 bazas):** coged vuestras 13 cartas reclutadas de Fase 1. Jugad 13 bazas siguiendo facción: el **ganador** guarda **ambas cartas** en su pila de puntuación *(salvo los Enanos, que van al perdedor)* y abre la siguiente baza.",
+      "**Conteo final por facción:** separa tu pila de puntuación por facción (recuerda sumar los No-Muertos ganados en Fase 1). Quien tenga más cartas de una facción gana su voto."
     ],
     "scoringTitle": "Poderes de las 5 Facciones",
     "scoring": [
       {
-        "k": "Goblins (0–9)",
+        "k": "Goblins (0–9 · cinco 0)",
         "v": "Sin poder",
-        "note": "Fuerza pura por número"
+        "note": "Solo compiten por número; hay cinco cartas de valor 0 en el mazo"
       },
       {
         "k": "Caballeros (2–9)",
-        "v": "Vencen a Goblins",
-        "note": "Un Caballero SIEMPRE gana a un Goblin, aunque salga Goblin"
+        "v": "Ganan a Goblins",
+        "note": "Si tu rival abre la baza con un Goblin y tú respondes con un Caballero (al no tener Goblins), ganas la baza automáticamente aunque no hayas seguido facción"
       },
       {
         "k": "Doppelgängers (0–9)",
         "v": "Comodín de palo",
-        "note": "Pueden jugarse como si fueran del palo inicial (pero nunca salen como comodín)"
+        "note": "Puedes jugarlos sobre cualquier facción (aunque tengas cartas de esa facción) y compiten por número; si abres la baza con uno, se sigue Doppelgänger"
       },
       {
         "k": "No-Muertos (0–9)",
         "v": "Puntúan en Fase 1",
-        "note": "Los No-Muertos jugados en Fase 1 van directo a la pila de puntos del ganador"
+        "note": "Todos los No-Muertos jugados durante una baza en Fase 1 van directo a la pila de puntuación final del ganador de esa baza"
       },
       {
         "k": "Enanos (0–9)",
         "v": "Al perdedor en F2",
-        "note": "En Fase 2, cualquier Enano jugado va a la pila de puntos del PERDEDOR de la baza"
+        "note": "En Fase 2, cualquier Enano jugado en la baza va a la pila de puntuación del PERDEDOR de esa baza (en Fase 1 no tienen efecto)"
       }
     ],
     "faq": [
       {
-        "q": "¿Puedo jugar un Doppelgänger aunque tenga cartas del palo inicial?",
-        "a": "**Sí.** Los Doppelgängers siempre cuentan como del palo inicial para seguir palo (e incluso pueden jugarse cuando no tienes palo y ganar por número)."
+        "q": "¿Si mi rival abre con un Goblin y yo SÍ tengo Goblins, puedo lanzar un Caballero igualmente?",
+        "a": "**No.** Sigues estando obligado a jugar **Goblin** (o un Doppelgänger). El poder del Caballero solo entra en juego cuando no tienes Goblins y decides responder con un Caballero en lugar de descartar otra facción."
       },
       {
-        "q": "¿Si el líder sale con Doppelgänger, qué palo se sigue?",
-        "a": "Se sigue **Doppelgänger** (nadie puede copiar otro palo porque no se ha marcado ningún otro)."
+        "q": "¿Y si yo abro la baza con un Caballero y mi rival responde con un Goblin?",
+        "a": "Gana igualmente el **Caballero** (tanto por ser la facción inicial como por su poder contra Goblins)."
       },
       {
-        "q": "¿Qué pasa si empatamos en número de cartas dentro de una facción?",
-        "a": "Gana esa facción quien tenga en su pila la carta con el **número más alto** de esa facción."
+        "q": "¿Puedo jugar un Doppelgänger aunque tenga cartas de la facción inicial?",
+        "a": "**Sí.** Los Doppelgängers siempre son válidos para responder a cualquier facción, pero si los dos jugáis el mismo número gana quien abrió la baza."
+      },
+      {
+        "q": "¿Qué pasa si empatamos en cantidad de cartas dentro de una facción?",
+        "a": "Gana el voto de esa facción quien tenga la **carta con el número más alto** de esa facción en su pila."
       }
     ],
     "end": "Al terminar las 13 bazas de la Fase 2, gana quien controle al menos **3 de las 5 facciones**.",
-    "tiebreak": "En cada facción empatada en cantidad, decide la carta más alta de esa facción."
+    "tiebreak": "En cada facción empatada en cantidad, decide la carta más alta de esa facción.",
+    "scoringTab": "Facciones"
   },
   "the_crew": {
-    "edition": "Bazas cooperativas en el espacio · 2–5 jugadores",
+    "edition": "Bazas cooperativas · 2–5 jug",
     "quick": [
       {
         "k": "Mazo",
-        "v": "40 c. (4×1–9 + 4🚀)"
+        "v": "40 cartas"
       },
       {
         "k": "Triunfo",
-        "v": "Cohetes (1–4)"
+        "v": "4 Cohetes (1–4)"
       },
       {
         "k": "Comandante",
-        "v": "Quien tenga 🚀4"
+        "v": "Quien tenga Cohete 4"
       },
       {
         "k": "Radio",
-        "v": "1 pista / misión"
+        "v": "1 pista por misión"
       }
     ],
     "setup": [
@@ -2413,7 +2446,7 @@ window.GAME_RULES_LIBRARY = {
     "scoring": [
       {
         "k": "Éxito de misión",
-        "v": "Todas las tareas ✓",
+        "v": "Todas las tareas",
         "note": "Cada jugador ganó sus cartas objetivo en el orden pedido"
       },
       {
@@ -2457,45 +2490,46 @@ window.GAME_RULES_LIBRARY = {
       "rows": [
         [
           "2p (JARVIS)",
-          "13 c/u + 14 JARVIS",
+          "13 cada uno + 14",
           "JARVIS: 7 boca abajo + 7 boca arriba"
         ],
         [
           "3p",
           "13 / 13 / 14 cartas",
-          "Quien tenga el Cohete 4 es Comandante"
+          "Quien tenga Cohete 4 es Comandante"
         ],
         [
           "4p",
-          "10 cartas c/u",
+          "10 cartas",
           "Reparto exacto (40 cartas)"
         ],
         [
           "5p",
-          "8 cartas c/u",
+          "8 cartas",
           "Reparto exacto (40 cartas)"
         ]
       ]
-    }
+    },
+    "scoringTab": "Misiones"
   },
   "traitors_on_board": {
-    "edition": "Traidores a Bordo · Roles ocultos · 3–8 jugadores",
+    "edition": "Roles ocultos · 3–8 jug",
     "quick": [
       {
-        "k": "Mano",
-        "v": "3 cartas siempre"
+        "k": "Mano fija",
+        "v": "3 cartas"
       },
       {
-        "k": "Botín (42 c.)",
-        "v": "+1 (20) · 0 (10) · −2 (12)"
+        "k": "Botín",
+        "v": "42 cartas (+1, 0, −2)"
       },
       {
-        "k": "Plancha",
+        "k": "Planchas",
         "v": "3 = por la borda"
       },
       {
-        "k": "Cofre meta",
-        "v": "5 a 12 según jug."
+        "k": "Meta Cofre",
+        "v": "5 a 12 (ver tabla)"
       }
     ],
     "setupTable": {
@@ -2590,13 +2624,13 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "k": "Victoria Piratas",
-        "v": "Cofre ≥ Meta / 0 Amot.",
+        "v": "Cofre ≥ Meta",
         "note": "Si abren el Cofre y llega a la meta, o si arrojan a todos los Amotinados por la borda"
       },
       {
         "k": "Victoria Amotinados",
-        "v": "Cofre < Meta / Igualdad / Mazo",
-        "note": "Si el Cofre no llega, si igualan en número a los Piratas a bordo o si se agota el mazo"
+        "v": "Sabotaje o Mazo",
+        "note": "Si el Cofre no llega a la meta, si igualan a los Piratas a bordo o si se agota el mazo"
       }
     ],
     "faq": [
@@ -2614,26 +2648,27 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Termina al instante si un Pirata abre el Cofre, si caen todos los Amotinados, si hay tantos Amotinados como Piratas vivos, o si se agota el mazo de robo.",
-    "tiebreak": "No existe empate: siempre gana el bando completo de Piratas o el de Amotinados."
+    "tiebreak": "No existe empate: siempre gana el bando completo de Piratas o el de Amotinados.",
+    "scoringTab": "Acciones"
   },
   "ext_uno_flip": {
-    "edition": "Doble cara · Lado Claro y Lado Oscuro",
+    "edition": "Doble cara · Claro y Oscuro",
     "quick": [
       {
-        "k": "Inicio",
+        "k": "Mano inicial",
         "v": "7 cartas (Claro)"
       },
       {
         "k": "Carta FLIP",
-        "v": "Voltea TODO"
+        "v": "Voltea todo"
       },
       {
-        "k": "Oscuro",
-        "v": "+5 · Salta Todos"
+        "k": "Lado Oscuro",
+        "v": "Roba 5 y Salta"
       },
       {
         "k": "Aviso",
-        "v": "«¡UNO!» (+2 si no)"
+        "v": "Cantar «¡UNO!»"
       }
     ],
     "setup": [
@@ -2683,26 +2718,27 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Gana quien vacíe primero su mano (o el primero en sumar **500 pts** jugando varias rondas).",
-    "tiebreak": "Al jugar por rondas, menor cantidad de cartas en mano si se acorta la partida."
+    "tiebreak": "Al jugar por rondas, menor cantidad de cartas en mano si se acorta la partida.",
+    "scoringTab": "Cartas"
   },
   "ext_demo_crazy": {
-    "edition": "GDM Games · Negociación, leyes y faroleo · 4–10 jugadores",
+    "edition": "GDM Games · Leyes y votos",
     "quick": [
       {
         "k": "Jugadores",
-        "v": "4–10 jugadores"
+        "v": "4 a 10 personas"
       },
       {
-        "k": "Temática",
-        "v": "Hemiciclo y leyes"
+        "k": "Mecánica",
+        "v": "Debate y votación"
       },
       {
-        "k": "Claves",
-        "v": "Pactos y votación"
+        "k": "Pactos",
+        "v": "No vinculantes"
       },
       {
-        "k": "Duración",
-        "v": "45–90 min"
+        "k": "Leyes",
+        "v": "Se acumulan"
       }
     ],
     "setup": [
@@ -2743,22 +2779,23 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Al finalizar la última ronda de la legislatura o alcanzarse el objetivo de influencia/escaños. Gana quien sume más puntos.",
-    "tiebreak": "Quien haya sacado adelante más propuestas propias durante la partida."
+    "tiebreak": "Quien haya sacado adelante más propuestas propias durante la partida.",
+    "scoringTab": "Leyes"
   },
   "ext_monopoly_cheaters": {
-    "edition": "Edición Tramposos · 2–6 jugadores",
+    "edition": "Edición Tramposos · 2–6 jug",
     "quick": [
       {
-        "k": "Inicio",
-        "v": "$1 500 por jug."
+        "k": "Dinero inicio",
+        "v": "$1 500 por jugador"
       },
       {
         "k": "Trampas",
-        "v": "5 cartas en mesa"
+        "v": "5 cartas visibles"
       },
       {
         "k": "Falsa acus.",
-        "v": "Pagas $100"
+        "v": "Multa de $100"
       },
       {
         "k": "Banquero",
@@ -2766,7 +2803,7 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "setup": [
-      "**Dinero inicial ($1 500 c/u):** entrega a cada jugador **2×500, 4×100, 1×50, 1×20 y 3×10** (deben mantenerse visibles en pilas separadas frente a ti, nunca apilados juntos).",
+      "**Dinero inicial ($1 500 por jugador):** entrega a cada jugador **2×500, 4×100, 1×50, 1×20 y 3×10** (deben mantenerse visibles en pilas separadas frente a ti, nunca apilados juntos).",
       "**Trampas y hotel gratis:** coloca **5 cartas de Trampa** boca arriba en el centro, pon **1 hotel gratis** en la propiedad azul celeste marcada y entrega la bandeja del Banco al jugador inicial (rotará cada turno)."
     ],
     "turn": [
@@ -2803,6 +2840,7 @@ window.GAME_RULES_LIBRARY = {
       }
     ],
     "end": "Cuando todas las propiedades han sido compradas y todos vuelven a pasar por la Salida (o bancarrota). Gana quien tenga más riqueza total (dinero + propiedades).",
-    "tiebreak": "Mayor cantidad de dinero en efectivo."
+    "tiebreak": "Mayor cantidad de dinero en efectivo.",
+    "scoringTab": "Trampas"
   }
 };

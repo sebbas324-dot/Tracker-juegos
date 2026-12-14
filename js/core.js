@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v2.5';
+const APP_VERSION = 'v2.6';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -1963,12 +1963,39 @@ function formatAverageRating(avg) {
   return Number(avg).toFixed(1);
 }
 
+function getScopedGameAverageRating(g, allowedKeysSet = null) {
+  if (!g) return { avg: 0, count: 0 };
+  if (!allowedKeysSet || !(allowedKeysSet instanceof Set) || allowedKeysSet.size === 0) {
+    return getGameAverageRating(g);
+  }
+  const map = (g.ratingsByPlayer && typeof g.ratingsByPlayer === 'object') ? g.ratingsByPlayer : {};
+  const vals = [];
+  Object.entries(map).forEach(([k, v]) => {
+    if (!allowedKeysSet.has(normName(k))) return;
+    const nv = normalizeStarRating(v);
+    if (nv > 0) vals.push(nv);
+  });
+  if (vals.length === 0) return { avg: 0, count: 0 };
+  return { avg: vals.reduce((a, b) => a + b, 0) / vals.length, count: vals.length };
+}
+
 function isGameFavoriteByAny(g) {
   if (!g) return false;
   if (g.favoritesByPlayer && typeof g.favoritesByPlayer === 'object') {
     if (Object.values(g.favoritesByPlayer).some(Boolean)) return true;
   }
   return Boolean(g.favorite);
+}
+
+function isGameFavoriteByKeys(g, allowedKeysSet = null) {
+  if (!g) return false;
+  if (!allowedKeysSet || !(allowedKeysSet instanceof Set) || allowedKeysSet.size === 0) {
+    return isGameFavoriteByAny(g);
+  }
+  for (const k of allowedKeysSet) {
+    if (isGameFavoriteFor(g, k)) return true;
+  }
+  return false;
 }
 
 function isShelfHomeMode() {
@@ -2251,8 +2278,19 @@ function getShelfProfileCandidates({ includeHidden = false } = {}) {
   return Array.from(map.values());
 }
 
+function getScopedShelfProfileCandidates({ includeHidden = false } = {}) {
+  const all = getShelfProfileCandidates({ includeHidden });
+  if (typeof getStatsScopeResolution !== 'function') return all;
+  const scope = getStatsScopeResolution();
+  if (!scope || !scope.active || !scope.enabledKeysSet || scope.enabledKeysSet.size === 0) return all;
+  const filtered = all.filter((c) => scope.enabledKeysSet.has(c.key));
+  return filtered.length > 0 ? filtered : all;
+}
+
 function getActiveShelfProfile() {
-  const candidates = getShelfProfileCandidates();
+  const candidates = typeof getScopedShelfProfileCandidates === 'function'
+    ? getScopedShelfProfileCandidates()
+    : getShelfProfileCandidates();
   const rawKey = normName(uiState.shelfProfileKey);
   const wanted = (rawKey && rawKey !== SHELF_HOME_KEY)
     ? rawKey
@@ -4421,7 +4459,7 @@ function updateHeaderSubtitle(tabName = uiState.activeTab) {
   if (!el) return;
   const tab = tabName || uiState.activeTab || 'log';
 
-  if (tab === 'stats' && isStatsScopeActive()) {
+  if ((tab === 'stats' || tab === 'shelf') && isStatsScopeActive()) {
     const scope = getStatsScopeResolution();
     el.innerHTML = `
       <span class="header-scope-row">
