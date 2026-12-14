@@ -171,8 +171,40 @@ function slugifyShareFilename(str, fallback = 'ludoteca') {
   return clean || fallback;
 }
 
-function drawCenteredBrandFooter(ctx, W, H, pal) {
-  canvasDrawBrandHex(ctx, W / 2, H - 54, 21, pal.isLight);
+function drawCenteredBrandFooter(ctx, W, H, pal, contentBottom = null) {
+  const frameBottom = H - 36;
+  const cy = contentBottom !== null
+    ? Math.round((contentBottom + frameBottom) / 2)
+    : (frameBottom - 44);
+  const cx = W / 2;
+  const r = 20;
+  const halfBox = (r * 2.1) / 2;
+  const gap = 22;
+  const lineLen = 148;
+
+  ctx.save();
+  const lineColor = pal.isLight ? 'rgba(15, 23, 28, 0.14)' : 'rgba(255, 255, 255, 0.14)';
+  const leftGrad = ctx.createLinearGradient(cx - halfBox - gap - lineLen, cy, cx - halfBox - gap, cy);
+  leftGrad.addColorStop(0, 'rgba(0,0,0,0)');
+  leftGrad.addColorStop(1, lineColor);
+  ctx.strokeStyle = leftGrad;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(cx - halfBox - gap - lineLen, cy);
+  ctx.lineTo(cx - halfBox - gap, cy);
+  ctx.stroke();
+
+  const rightGrad = ctx.createLinearGradient(cx + halfBox + gap, cy, cx + halfBox + gap + lineLen, cy);
+  rightGrad.addColorStop(0, lineColor);
+  rightGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.strokeStyle = rightGrad;
+  ctx.beginPath();
+  ctx.moveTo(cx + halfBox + gap, cy);
+  ctx.lineTo(cx + halfBox + gap + lineLen, cy);
+  ctx.stroke();
+  ctx.restore();
+
+  canvasDrawBrandHex(ctx, cx, cy, r, pal.isLight);
 }
 
 function canvasMeasureMasteryPillWidth(ctx, gradeMeta) {
@@ -516,7 +548,17 @@ function buildMatchCardCanvas(match, iconImg = null, theme = 'dark') {
   const W = 1080;
   const rowH = 98;
   const rowGap = 14;
-  const H = 568 + players.length * (rowH + rowGap) + (winnerBd ? 96 : 0) + (hasNote ? 120 : 0) + 106;
+  const rowsEndY = 496 + players.length * (rowH + rowGap);
+  let matchContentBottom = players.length > 0 ? (rowsEndY - rowGap) : 464;
+  let extraY = rowsEndY;
+  if (winnerBd) {
+    matchContentBottom = extraY + 4 + 76;
+    extraY += 94;
+  }
+  if (hasNote) {
+    matchContentBottom = extraY + 8 + 92;
+  }
+  const H = matchContentBottom + 124;
 
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -813,7 +855,7 @@ function buildMatchCardCanvas(match, iconImg = null, theme = 'dark') {
     curY += 110;
   }
 
-  drawCenteredBrandFooter(ctx, W, H, pal);
+  drawCenteredBrandFooter(ctx, W, H, pal, matchContentBottom);
 
   return canvas;
 }
@@ -897,7 +939,8 @@ function buildDayLogCardCanvas(sessionData, iconMap = {}, theme = 'dark') {
 
   const rowGap = useTwoCol ? 16 : 20;
   const totalCardsH = layoutRows.reduce((sum, r) => sum + r.h + rowGap, 0);
-  const H = 304 + totalCardsH + 126 + 98;
+  const dayContentBottom = 296 + totalCardsH + 4 + 112;
+  const H = dayContentBottom + 124;
 
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -1272,7 +1315,7 @@ function buildDayLogCardCanvas(sessionData, iconMap = {}, theme = 'dark') {
     }
   }
 
-  drawCenteredBrandFooter(ctx, W, H, pal);
+  drawCenteredBrandFooter(ctx, W, H, pal, dayContentBottom);
   return canvas;
 }
 
@@ -1284,7 +1327,17 @@ function buildSessionCardCanvas(sessionData, theme = 'dark') {
   const W = 1080;
   const players = (sessionData.rankedPlayers || []).slice(0, 6);
   const matches = (sessionData.matches || []).slice(0, 8);
-  const H = 620 + players.length * 96 + (matches.length > 0 ? 78 + matches.length * 64 : 0) + 120;
+  let calcY = 542;
+  let sessionContentBottom = 502;
+  if (players.length > 0) {
+    calcY += 26 + players.length * 96;
+    sessionContentBottom = calcY - 16;
+  }
+  if (matches.length > 0) {
+    calcY += 20 + 24 + matches.length * 64;
+    sessionContentBottom = calcY - 10;
+  }
+  const H = sessionContentBottom + 124;
 
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -1502,7 +1555,7 @@ function buildSessionCardCanvas(sessionData, theme = 'dark') {
     });
   }
 
-  drawCenteredBrandFooter(ctx, W, H, pal);
+  drawCenteredBrandFooter(ctx, W, H, pal, sessionContentBottom);
 
   return canvas;
 }
@@ -1694,7 +1747,7 @@ function buildRecapCardCanvas({ title, subtitle, matches, playerCtx = null, them
     ctx.fillText(`${rate}% victorias`, px + 24, curY + 190);
   });
 
-  drawCenteredBrandFooter(ctx, W, H, pal);
+  drawCenteredBrandFooter(ctx, W, H, pal, 1196);
 
   return canvas;
 }
