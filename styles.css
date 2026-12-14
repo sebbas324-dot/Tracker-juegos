@@ -1,4 +1,4 @@
-/* Ludoteca v2.4 — Production Stylesheet (Purged & Optimized) */
+/* Ludoteca v2.5 — Production Stylesheet (Purged & Optimized) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:rgba(20,36,30,0.12)}
 html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:var(--font-ui)}
 body{margin:0;line-height:inherit}
@@ -2838,3 +2838,15 @@ html.dark .rg-faq-a{color:rgba(255,255,255,0.78)}
 .rg-house-box{padding:0.72rem 0.85rem;border-radius:14px;background:linear-gradient(95deg,rgba(245,158,11,0.12) 0%,rgba(254,243,199,0.34) 100%);border:1px solid rgba(217,119,6,0.28)}
 html.dark .rg-house-box{background:linear-gradient(95deg,rgba(251,191,36,0.14) 0%,rgba(245,158,11,0.06) 100%);border-color:rgba(251,191,36,0.28)}
 .whitespace-pre-line{white-space:pre-line}
+.rg-house-btn{height:28px;padding:0 0.65rem;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:0.25rem;background-color:rgba(0,0,0,0.34);border:1px solid rgba(255,255,255,0.34);color:#FFFFFF!important;font-family:var(--font-display)!important;font-size:11px;font-weight:800;line-height:1;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14)}
+.rg-house-btn:hover{background-color:rgba(0,0,0,0.50);border-color:rgba(255,255,255,0.52)}
+.rg-setup-table-wrap{margin-bottom:0.68rem;border-radius:11px;overflow:hidden;border:1px solid rgba(15,23,28,0.085);background-color:#F7F9FB}
+html.dark .rg-setup-table-wrap{border-color:rgba(255,255,255,0.09);background-color:rgba(255,255,255,0.03)}
+.rg-setup-table{width:100%;border-collapse:collapse;font-size:11px;line-height:1.3}
+.rg-setup-table th{padding:0.42rem 0.5rem;text-align:left;font-family:var(--font-mono)!important;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#5B6470;background-color:rgba(15,23,28,0.04);border-bottom:1px solid rgba(15,23,28,0.075)}
+html.dark .rg-setup-table th{color:rgba(255,255,255,0.55);background-color:rgba(255,255,255,0.05);border-bottom-color:rgba(255,255,255,0.08)}
+.rg-setup-table td{padding:0.38rem 0.5rem;color:#2A2E33;font-weight:600;border-bottom:1px solid rgba(15,23,28,0.055)}
+.rg-setup-table tr:last-child td{border-bottom-width:0}
+html.dark .rg-setup-table td{color:rgba(255,255,255,0.85);border-bottom-color:rgba(255,255,255,0.065)}
+.rg-setup-table td.is-key{font-weight:800;color:#12241E;white-space:nowrap}
+html.dark .rg-setup-table td.is-key{color:#6EE7B7}
