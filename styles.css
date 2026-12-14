@@ -1,4 +1,4 @@
-/* Ludoteca v2.2 — Production Stylesheet (Purged & Optimized) */
+/* Ludoteca v2.3 — Production Stylesheet (Purged & Optimized) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:rgba(20,36,30,0.12)}
 html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:var(--font-ui)}
 body{margin:0;line-height:inherit}
@@ -2756,3 +2756,26 @@ html.dark .hist-day-share-btn:hover{color:#6EE7B7;background-color:rgba(52,211,1
 .velada-hdr-sub{display:flex;align-items:center;justify-content:space-between;gap:0.5rem;min-width:0}
 .velada-hdr-sub .session-mvp-pill{max-width:118px}
 .max-w-\[140px\]{max-width:140px}
+.sess-reorder-pill{display:inline-flex;align-items:center;gap:0.24rem;padding:0.2rem 0.56rem;border-radius:999px;font-family:var(--font-display)!important;font-size:10.5px;font-weight:800;color:#12241E;background-color:#FFFFFF;border:1px solid rgba(15,23,28,0.11);box-shadow:0 1px 2px rgba(15,23,28,0.04);transition:background-color 0.14s ease,border-color 0.14s ease,color 0.14s ease}
+.sess-reorder-pill:hover{border-color:rgba(34,117,84,0.40);color:#166534}
+html.dark .sess-reorder-pill{background-color:#151C1B;border-color:rgba(255,255,255,0.12);color:rgba(255,255,255,0.88);box-shadow:none}
+html.dark .sess-reorder-pill:hover{border-color:rgba(52,211,153,0.40);color:#6EE7B7}
+.reorder-hint-box{padding:0.56rem 0.72rem;border-radius:12px;background-color:rgba(15,23,28,0.038);border:1px solid rgba(15,23,28,0.07);font-size:10.5px;line-height:1.45;color:#5B6470}
+html.dark .reorder-hint-box{background-color:rgba(255,255,255,0.045);border-color:rgba(255,255,255,0.08);color:rgba(255,255,255,0.62)}
+.reorder-match-card{position:relative;display:flex;align-items:center;gap:0.5rem;padding:0.58rem 0.62rem 0.58rem 0.72rem;border-radius:14px;background-color:#FFFFFF;border:1px solid rgba(15,23,28,0.085);box-shadow:0 1px 3px rgba(15,23,28,0.04);overflow:hidden;transition:border-color 0.15s ease,box-shadow 0.15s ease}
+.reorder-match-card::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3.5px;border-radius:0 4px 4px 0;background-color:var(--g-col,#227554)}
+html.dark .reorder-match-card{background-color:#131A19;border-color:rgba(255,255,255,0.09);box-shadow:none}
+.reorder-match-card.is-dragging-row{z-index:20;border-color:rgba(34,117,84,0.52);box-shadow:0 14px 28px -10px rgba(15,23,28,0.28);transition:none}
+html.dark .reorder-match-card.is-dragging-row{border-color:rgba(52,211,153,0.55);box-shadow:0 16px 32px -10px rgba(0,0,0,0.72)}
+.reorder-grip{width:22px;height:30px;display:inline-flex;align-items:center;justify-content:center;color:rgba(100,108,118,0.55);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;flex-shrink:0}
+.reorder-grip:active{cursor:grabbing;color:#12241E}
+html.dark .reorder-grip{color:rgba(255,255,255,0.36)}
+html.dark .reorder-grip:active{color:#FFFFFF}
+.reorder-pos-pill{min-width:26px;height:22px;padding:0 4px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;background-color:rgba(15,23,28,0.055);color:#5B6470;flex-shrink:0}
+html.dark .reorder-pos-pill{background-color:rgba(255,255,255,0.08);color:rgba(255,255,255,0.62)}
+.reorder-pos-pill.is-first{background-color:rgba(34,117,84,0.14);color:#166534}
+html.dark .reorder-pos-pill.is-first{background-color:rgba(52,211,153,0.18);color:#6EE7B7}
+.reorder-step-btn{width:28px;height:28px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background-color:#F4F6F8;border:1px solid rgba(15,23,28,0.085);color:#2A2F35}
+.reorder-step-btn:hover:not(:disabled){background-color:#12241E;border-color:#12241E;color:#FFFFFF}
+html.dark .reorder-step-btn{background-color:#182120;border-color:rgba(255,255,255,0.11);color:rgba(255,255,255,0.82)}
+html.dark .reorder-step-btn:hover:not(:disabled){background-color:#227554;border-color:#227554;color:#FFFFFF}
