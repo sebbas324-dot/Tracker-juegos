@@ -1240,7 +1240,7 @@ function bindGlobalEvents() {
         break;
       }
       case 'open-game-sheet': {
-        openGameSheetModal(el.dataset.gameId);
+        openGameSheetModal(el.dataset.gameId || el.dataset.id, { initialTab: el.dataset.sheetTab || 'rules' });
         break;
       }
       case 'open-quick-rate': {

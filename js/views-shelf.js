@@ -129,7 +129,7 @@ function renderShelfCardHtml(item, { isHome, activeProfile }) {
                 <span class="tabular-nums">${ratingLabel ? ratingLabel : 'Nota'}</span>
               </button>
               <span class="shelf-play-pill font-mono-num" title="${playCount} ${playCount === 1 ? 'partida' : 'partidas'}">${playCount}p</span>
-              <button type="button" data-action="${isHome ? 'open-game-sheet' : 'toggle-favorite-game'}" data-game-id="${esc(g.id)}"
+              <button type="button" data-action="${isHome ? 'open-game-sheet' : 'toggle-favorite-game'}" data-game-id="${esc(g.id)}" ${isHome ? 'data-sheet-tab="sheet"' : ''}
                 class="btn-tap shelf-fav-btn ${favorite ? 'is-fav' : ''}"
                 title="${isHome ? 'Ver o editar favoritos y valoraciones por perfil' : (favorite ? `Quitar de favoritos (${esc(activeProfile.name)})` : `Marcar favorito (${esc(activeProfile.name)})`)}"
                 aria-label="Favorito ${esc(g.name)}">
@@ -1394,7 +1394,7 @@ function renderShelfTab() {
         const gPlays = matchHistory.filter((m) => m.gameId === eg.id).length;
         return `
           <div class="shelf-ext-row">
-            <button type="button" data-action="open-game-sheet" data-id="${esc(eg.id)}"
+            <button type="button" data-action="open-game-sheet" data-game-id="${esc(eg.id)}"
               class="btn-tap flex items-center gap-2.5 min-w-0 flex-1 text-left">
               <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
                 style="background:${eg.color}18; color:${eg.color}; box-shadow: inset 0 0 0 1px ${eg.color}28;">
@@ -1466,6 +1466,46 @@ function renderShelfTab() {
 // -------------------------------------------------------------------------
 // FICHA DE REGLAS, SETUP Y VALORACIÓN PERSONAL (1–5 ESTRELLAS) POR JUEGO
 // -------------------------------------------------------------------------
+let _rulesLibraryPromise = null;
+
+function ensureRulesLibraryLoaded() {
+  if (window.GAME_RULES_LIBRARY && typeof window.GAME_RULES_LIBRARY === 'object') {
+    return Promise.resolve(window.GAME_RULES_LIBRARY);
+  }
+  if (_rulesLibraryPromise) return _rulesLibraryPromise;
+  _rulesLibraryPromise = new Promise((resolve) => {
+    const existing = document.querySelector('script[data-ludo-rules="1"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(window.GAME_RULES_LIBRARY || null), { once: true });
+      existing.addEventListener('error', () => resolve(null), { once: true });
+      return;
+    }
+    const sc = document.createElement('script');
+    sc.src = './js/rules.js';
+    sc.async = true;
+    sc.dataset.ludoRules = '1';
+    sc.onload = () => resolve(window.GAME_RULES_LIBRARY || null);
+    sc.onerror = () => { _rulesLibraryPromise = null; resolve(null); };
+    document.head.appendChild(sc);
+  });
+  return _rulesLibraryPromise;
+}
+
+function isLegacyOrDefaultRulesText(gameId, text) {
+  const clean = String(text || '').trim();
+  if (!clean) return true;
+  if (typeof DEFAULT_RULES_NOTES === 'object' && DEFAULT_RULES_NOTES[gameId] && clean === String(DEFAULT_RULES_NOTES[gameId]).trim()) {
+    return true;
+  }
+  if (typeof LEGACY_RULES_NOTES_V1 === 'object' && LEGACY_RULES_NOTES_V1[gameId] && clean === String(LEGACY_RULES_NOTES_V1[gameId]).trim()) {
+    return true;
+  }
+  if (gameId === 'skull_king' && typeof LEGACY_SKULL_KING_V2 === 'string' && clean === LEGACY_SKULL_KING_V2.trim()) {
+    return true;
+  }
+  return false;
+}
+
 function rulesSectionMeta(head) {
   const h = String(head || '').toLowerCase();
   if (h.includes('setup') || h.includes('prepar')) {
@@ -1480,7 +1520,7 @@ function rulesSectionMeta(head) {
       svg: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`,
     };
   }
-  if (h.includes('puntu') || h.includes('punto') || h.includes('victoria') || h.includes('objetivo')) {
+  if (h.includes('puntu') || h.includes('punto') || h.includes('victoria') || h.includes('objetivo') || h.includes('jerarq') || h.includes('tabla')) {
     return {
       cls: 'is-score',
       svg: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
@@ -1494,13 +1534,14 @@ function rulesSectionMeta(head) {
   }
   return {
     cls: 'is-note',
-    svg: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`,
+    svg: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
   };
 }
 
 function formatRulesBodyRichHtml(text) {
   let safe = esc(text);
-  // Convierte pasos numerados 1) 2) 3) en micro-insignias circulares limpias
+  safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-bold text-ink dark:text-white">$1</strong>');
+  safe = safe.replace(/\*([^*]+)\*/g, '<em class="italic opacity-85">$1</em>');
   safe = safe.replace(/(^|\s)(\d)\)\s*/g, '$1<span class="rules-step-badge">$2</span>');
   return safe;
 }
@@ -1515,11 +1556,10 @@ function formatRulesNotesHtml(notesText, gameColor = '#227554') {
   const blocks = lines.map((raw) => {
     const clean = raw.replace(/^[•\-*]\s*/, '');
     const colonIdx = clean.indexOf(':');
-    const hasHeading = colonIdx > 0 && colonIdx <= 26;
+    const hasHeading = colonIdx > 0 && colonIdx <= 28;
     const head = hasHeading ? clean.slice(0, colonIdx).trim() : '';
     let body = hasHeading ? clean.slice(colonIdx + 1).trim() : clean;
 
-    // Extrae "Desempate: ..." al pie para destacarlo en franja aparte
     const tbMatch = body.match(/(?:^|\.\s+)Desempate:\s*(.+)$/i);
     if (tbMatch && !extractedTiebreak) {
       extractedTiebreak = tbMatch[1].trim();
@@ -1557,7 +1597,139 @@ function formatRulesNotesHtml(notesText, gameColor = '#227554') {
   `;
 }
 
-function openGameSheetModal(gameId) {
+function renderStructuredRuleGuideHtml(guide, gameColor = '#227554') {
+  if (!guide) return '';
+  const setupMeta = rulesSectionMeta('setup');
+  const turnMeta = rulesSectionMeta('turno');
+  const scoreMeta = rulesSectionMeta('puntuacion');
+  const faqMeta = rulesSectionMeta('dudas');
+  const endMeta = rulesSectionMeta('fin');
+
+  const jumpPills = [
+    guide.setup?.length ? { id: 'rg-sec-setup', label: 'Setup' } : null,
+    guide.turn?.length ? { id: 'rg-sec-turn', label: 'Turno' } : null,
+    guide.scoring?.length ? { id: 'rg-sec-score', label: 'Puntos' } : null,
+    guide.faq?.length ? { id: 'rg-sec-faq', label: `Dudas (${guide.faq.length})` } : null,
+    (guide.end || guide.tiebreak) ? { id: 'rg-sec-end', label: 'Fin' } : null,
+  ].filter(Boolean);
+
+  return `
+    <div class="space-y-3">
+      ${Array.isArray(guide.quick) && guide.quick.length > 0 ? `
+        <div class="rg-quick-grid">
+          ${guide.quick.slice(0, 4).map((q) => `
+            <div class="rg-quick-cell">
+              <span class="rg-quick-k font-mono-num">${esc(q.k)}</span>
+              <span class="rg-quick-v">${esc(q.v)}</span>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      ${jumpPills.length > 1 ? `
+        <div class="rg-jump-bar no-scrollbar" role="navigation" aria-label="Saltar a sección">
+          ${jumpPills.map((p, idx) => `
+            <button type="button" data-rg-jump="${p.id}"
+              class="btn-tap rg-jump-pill ${idx === 0 ? 'is-first' : ''}">
+              ${esc(p.label)}
+            </button>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      ${guide.setup?.length ? `
+        <section id="rg-sec-setup" class="rg-card" style="--gs-col:${gameColor};">
+          <div class="rg-sec-hdr">
+            <span class="rules-badge-icon ${setupMeta.cls}">${setupMeta.svg}</span>
+            <h4 class="rg-sec-title">Preparación (Setup)</h4>
+          </div>
+          <ul class="rg-bullet-list">
+            ${guide.setup.map((item) => `<li>${formatRulesBodyRichHtml(item)}</li>`).join('')}
+          </ul>
+        </section>
+      ` : ''}
+
+      ${guide.turn?.length ? `
+        <section id="rg-sec-turn" class="rg-card" style="--gs-col:${gameColor};">
+          <div class="rg-sec-hdr">
+            <span class="rules-badge-icon ${turnMeta.cls}">${turnMeta.svg}</span>
+            <h4 class="rg-sec-title">Cómo se juega</h4>
+          </div>
+          <ol class="rg-steps-list">
+            ${guide.turn.map((step, i) => `
+              <li>
+                <span class="rg-step-num font-mono-num">${i + 1}</span>
+                <div class="rg-step-body">${formatRulesBodyRichHtml(step)}</div>
+              </li>
+            `).join('')}
+          </ol>
+        </section>
+      ` : ''}
+
+      ${guide.scoring?.length ? `
+        <section id="rg-sec-score" class="rg-card" style="--gs-col:${gameColor};">
+          <div class="rg-sec-hdr">
+            <span class="rules-badge-icon ${scoreMeta.cls}">${scoreMeta.svg}</span>
+            <h4 class="rg-sec-title">${esc(guide.scoringTitle || 'Puntuación y Reglas Clave')}</h4>
+          </div>
+          <div class="rg-score-table">
+            ${guide.scoring.map((row) => `
+              <div class="rg-score-row">
+                <div class="min-w-0 flex-1">
+                  <div class="rg-score-k">${esc(row.k)}</div>
+                  ${row.note ? `<div class="rg-score-note">${formatRulesBodyRichHtml(row.note)}</div>` : ''}
+                </div>
+                <span class="rg-score-v font-mono-num">${esc(row.v)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      ` : ''}
+
+      ${guide.faq?.length ? `
+        <section id="rg-sec-faq" class="rg-card" style="--gs-col:${gameColor};">
+          <div class="rg-sec-hdr">
+            <span class="rules-badge-icon ${faqMeta.cls}">${faqMeta.svg}</span>
+            <h4 class="rg-sec-title">Dudas frecuentes en mesa</h4>
+          </div>
+          <div class="rg-faq-list">
+            ${guide.faq.map((f) => `
+              <div class="rg-faq-item">
+                <div class="rg-faq-q">
+                  <span class="rg-faq-qmark font-mono-num">?</span>
+                  <span>${esc(f.q)}</span>
+                </div>
+                <div class="rg-faq-a">${formatRulesBodyRichHtml(f.a)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      ` : ''}
+
+      ${(guide.end || guide.tiebreak) ? `
+        <section id="rg-sec-end" class="rg-card is-end-card" style="--gs-col:${gameColor};">
+          ${guide.end ? `
+            <div class="rg-end-body">
+              <div class="rg-sec-hdr mb-1.5">
+                <span class="rules-badge-icon ${endMeta.cls}">${endMeta.svg}</span>
+                <h4 class="rg-sec-title">Fin de partida</h4>
+              </div>
+              <p class="rules-row-body">${formatRulesBodyRichHtml(guide.end)}</p>
+            </div>
+          ` : ''}
+          ${guide.tiebreak ? `
+            <div class="rules-tiebreak-box">
+              <span class="rules-tiebreak-tag">Desempate</span>
+              <span class="text-[11.5px] font-semibold text-ink dark:text-white/90 leading-snug">${formatRulesBodyRichHtml(guide.tiebreak)}</span>
+            </div>
+          ` : ''}
+        </section>
+      ` : ''}
+    </div>
+  `;
+}
+
+function openGameSheetModal(gameId, { initialTab = 'rules' } = {}) {
   const initialGame = games.find((x) => x.id === gameId);
   if (!initialGame) return;
 
@@ -1571,11 +1743,74 @@ function openGameSheetModal(gameId) {
     draftFavs[c.key] = isGameFavoriteFor(initialGame, c.key);
   });
 
-  let tempNotes = initialGame.rulesNotes !== undefined ? String(initialGame.rulesNotes) : (DEFAULT_RULES_NOTES[initialGame.id] || '');
-  let editingRules = !tempNotes.trim();
+  let activeTab = initialTab === 'sheet' ? 'sheet' : 'rules';
+  let rulesLibReady = Boolean(window.GAME_RULES_LIBRARY && typeof window.GAME_RULES_LIBRARY === 'object');
+  const getStructuredGuide = (gid) => (window.GAME_RULES_LIBRARY && window.GAME_RULES_LIBRARY[gid]) || null;
+
+  const rawStoredNotes = initialGame.rulesNotes !== undefined ? String(initialGame.rulesNotes) : '';
+  const hasCustomHouseText = !isLegacyOrDefaultRulesText(initialGame.id, rawStoredNotes);
+  let tempHouseNotes = hasCustomHouseText ? rawStoredNotes : '';
+  let tempCustomGameNotes = rawStoredNotes || (DEFAULT_RULES_NOTES[initialGame.id] || '');
+  let editingNotes = false;
+
+  if (!rulesLibReady) {
+    ensureRulesLibraryLoaded().then((lib) => {
+      rulesLibReady = true;
+      const backdrop = document.getElementById('modal-backdrop');
+      if (lib && backdrop && !backdrop.classList.contains('hidden')) {
+        renderSheet();
+      }
+    });
+  }
+
+  const commitSheetChanges = (liveGame, { saveProfileData = true, saveNotes = true, toastMsg = '' } = {}) => {
+    const ta = document.getElementById('gs-rules-textarea');
+    const guide = getStructuredGuide(liveGame.id);
+    if (ta) {
+      if (guide) tempHouseNotes = ta.value;
+      else tempCustomGameNotes = ta.value;
+    }
+
+    if (saveProfileData) {
+      candidates.forEach((c) => {
+        setGameRatingFor(liveGame, draftRatings[c.key] || 0, c.key);
+        setGameFavoriteFor(liveGame, Boolean(draftFavs[c.key]), c.key);
+      });
+      if (openedInHome) {
+        uiState.lastPersonProfileKey = activeKey;
+        try { localStorage.setItem(KEYS.SHELF_PROFILE, activeKey); } catch (e) {}
+      } else {
+        setActiveShelfProfile(activeKey);
+      }
+    }
+
+    if (saveNotes) {
+      const nextNotes = (guide ? tempHouseNotes : tempCustomGameNotes).trim();
+      const prevStored = String(liveGame.rulesNotes || '').trim();
+      if (guide) {
+        if (nextNotes) {
+          if (nextNotes !== prevStored) {
+            liveGame.rulesNotes = nextNotes;
+            liveGame.rulesUpdatedAt = Date.now();
+          }
+        } else if (!isLegacyOrDefaultRulesText(liveGame.id, prevStored)) {
+          liveGame.rulesNotes = DEFAULT_RULES_NOTES[liveGame.id] || '';
+          liveGame.rulesUpdatedAt = Date.now();
+        }
+      } else if (nextNotes !== prevStored) {
+        liveGame.rulesNotes = nextNotes;
+        liveGame.rulesUpdatedAt = Date.now();
+      }
+    }
+
+    saveGamesLocal();
+    renderActiveTab();
+    if (toastMsg) showToast(toastMsg, 'success');
+  };
 
   const renderSheet = () => {
     const g = games.find((x) => x.id === gameId) || initialGame;
+    const guide = getStructuredGuide(g.id);
     const curProf = candidates.find((c) => c.key === activeKey) || candidates[0];
     const gMatches = matchHistory.filter((m) =>
       m.gameId === g.id
@@ -1591,22 +1826,105 @@ function openGameSheetModal(gameId) {
       const parts = latestIso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
       if (parts) {
         const matchMidnight = new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])).getTime();
-        const now = new Date();
-        const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const nowD = new Date();
+        const todayMidnight = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate()).getTime();
         daysSince = Math.max(0, Math.round((todayMidnight - matchMidnight) / 86400000));
-      } else {
-        daysSince = 0;
       }
     }
+
     const tempRating = draftRatings[curProf.key] || 0;
     const tempFav = Boolean(draftFavs[curProf.key]);
     const otherRatings = candidates
-      .filter((c) => c.key !== curProf.key && (draftRatings[c.key] > 0 || draftFavs[c.key]))
-      .map((c) => ({ ...c, rating: draftRatings[c.key] || 0, favorite: Boolean(draftFavs[c.key]) }));
+      .filter((c) => c.key !== curProf.key && ((draftRatings[c.key] || 0) > 0 || draftFavs[c.key]))
+      .map((c) => ({ name: c.name, key: c.key, rating: draftRatings[c.key] || 0, fav: Boolean(draftFavs[c.key]), color: getPlayerColor(c.name) }));
 
-    const bodyHtml = `
-      <div class="space-y-4">
-        <!-- Portada compacta -->
+    const playersSpan = `${g.minPlayers || 1}${g.maxPlayers && g.maxPlayers !== (g.minPlayers || 1) ? `–${g.maxPlayers}` : ''} jug`;
+
+    const tabsBarHtml = `
+      <div class="rg-tabs-bar" role="tablist">
+        <button type="button" data-gs="switch-tab" data-tab="rules" role="tab" aria-selected="${activeTab === 'rules' ? 'true' : 'false'}"
+          class="btn-tap rg-tab-btn ${activeTab === 'rules' ? 'is-active' : ''}">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          <span>Reglas de mesa</span>
+        </button>
+        <button type="button" data-gs="switch-tab" data-tab="sheet" role="tab" aria-selected="${activeTab === 'sheet' ? 'true' : 'false'}"
+          class="btn-tap rg-tab-btn ${activeTab === 'sheet' ? 'is-active' : ''}">
+          <span class="star-glyph text-xs leading-none">★</span>
+          <span>Ficha y notas</span>
+        </button>
+      </div>
+    `;
+
+    let tabBodyHtml = '';
+
+    if (activeTab === 'rules') {
+      const houseNoteVal = tempHouseNotes.trim();
+      const houseSectionHtml = guide ? (
+        editingNotes ? `
+          <div class="rg-house-box is-editing space-y-2 anim-in">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono-num text-[10px] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">Reglas de casa / Tus apuntes</span>
+              ${houseNoteVal ? `<button type="button" data-gs="clear-house-notes" class="btn-tap text-[10.5px] font-bold text-coralBrand">Borrar nota</button>` : ''}
+            </div>
+            <textarea id="gs-rules-textarea" rows="4" maxlength="1400" placeholder="Ej: Regla especial de casa o recordatorio rápido..."
+              class="w-full input-pro rounded-xl p-2.5 text-xs leading-relaxed text-ink dark:text-white outline-none resize-none">${esc(tempHouseNotes)}</textarea>
+            <div class="flex items-center justify-end gap-1.5">
+              <button type="button" data-gs="toggle-edit-rules" class="btn-tap px-3 py-1.5 rounded-lg text-[11px] font-bold bg-black/[0.05] dark:bg-white/10 text-inkMuted dark:text-white/75">Cancelar</button>
+              <button type="button" data-gs="save-notes-inline" class="btn-tap px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-emeraldBrand text-white">Guardar nota</button>
+            </div>
+          </div>
+        ` : (houseNoteVal ? `
+          <div class="rg-house-box anim-in">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="font-mono-num text-[10px] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">Reglas de casa</span>
+              <button type="button" data-gs="toggle-edit-rules" class="btn-tap text-[10.5px] font-bold text-amber-800 dark:text-amber-200 hover:underline">Editar</button>
+            </div>
+            <p class="text-xs leading-relaxed text-ink dark:text-white/90 whitespace-pre-line">${formatRulesBodyRichHtml(houseNoteVal)}</p>
+          </div>
+        ` : '')
+      ) : '';
+
+      const customRulesHtml = !guide ? (
+        editingNotes ? `
+          <div class="space-y-2 anim-in">
+            <textarea id="gs-rules-textarea" rows="9" maxlength="2400" placeholder="Usa etiquetas como:\nSetup: ...\nTurno: 1) ... 2) ...\nPuntuación: ...\nDesempate: ..."
+              class="w-full input-pro rounded-2xl p-3 text-xs leading-relaxed text-ink dark:text-white outline-none resize-none">${esc(tempCustomGameNotes)}</textarea>
+            <div class="flex items-center justify-end gap-1.5">
+              <button type="button" data-gs="toggle-edit-rules" class="btn-tap px-3 py-1.5 rounded-lg text-[11px] font-bold bg-black/[0.05] dark:bg-white/10 text-inkMuted dark:text-white/75">Cancelar</button>
+              <button type="button" data-gs="save-notes-inline" class="btn-tap px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-emeraldBrand text-white">Guardar reglas</button>
+            </div>
+          </div>
+        ` : formatRulesNotesHtml(tempCustomGameNotes, g.color)
+      ) : '';
+
+      tabBodyHtml = `
+        <div class="rg-hero-strip" style="--g-c1:${g.color}; --g-c2:${g.color2 || g.color};">
+          <div class="flex items-center justify-between gap-2.5 relative z-10">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-9 h-9 rounded-xl bg-white/18 border border-white/25 flex items-center justify-center shrink-0 text-white">
+                ${gameIconSvg(g.icon, 'w-5 h-5')}
+              </span>
+              <div class="min-w-0">
+                <div class="font-display text-[15px] font-extrabold text-white leading-tight truncate">${esc(g.name)}</div>
+                <div class="font-mono-num text-[10px] font-semibold text-white/80 mt-0.5 truncate">
+                  ${guide?.edition ? esc(guide.edition) : `${playersSpan} · ${g.defaultDuration || 30} min`}
+                </div>
+              </div>
+            </div>
+            <button type="button" data-gs="toggle-edit-rules"
+              class="btn-tap shrink-0 px-2.5 py-1 rounded-lg bg-black/25 hover:bg-black/40 border border-white/20 text-[10.5px] font-bold text-white/95">
+              ${editingNotes ? 'Cerrar' : (guide ? (houseNoteVal ? '✎ Casa' : '+ Casa') : 'Editar')}
+            </button>
+          </div>
+        </div>
+
+        ${houseSectionHtml}
+        ${guide ? renderStructuredRuleGuideHtml(guide, g.color) : (!rulesLibReady ? `
+          <div class="p-6 text-center text-xs text-inkMuted dark:text-white/55">Cargando guía completa…</div>
+        ` : customRulesHtml)}
+      `;
+    } else {
+      tabBodyHtml = `
         <div class="cover-sheen p-4 rounded-2xl text-white relative" style="background: linear-gradient(135deg, ${g.color}, ${g.color2 || g.color});">
           <div class="cover-watermark">${gameIconSvg(g.icon, 'w-20 h-20')}</div>
           ${isExternalGame(g) ? `
@@ -1625,7 +1943,7 @@ function openGameSheetModal(gameId) {
               </div>
               <div class="min-w-0">
                 <div class="font-display text-base font-extrabold leading-tight truncate">${esc(g.name)}</div>
-                <div class="text-[11px] text-white/85 mt-0.5">${g.minPlayers || 1}${g.maxPlayers && g.maxPlayers !== (g.minPlayers || 1) ? `–${g.maxPlayers}` : ''} jug · ${g.defaultDuration || 30} min · ${gMatches.length} ${gMatches.length === 1 ? 'partida' : 'partidas'}</div>
+                <div class="text-[11px] text-white/85 mt-0.5">${playersSpan} · ${g.defaultDuration || 30} min · ${gMatches.length} ${gMatches.length === 1 ? 'partida' : 'partidas'}</div>
               </div>
             </div>
             <button type="button" data-gs="toggle-fav"
@@ -1656,33 +1974,6 @@ function openGameSheetModal(gameId) {
           `;
         })()}
 
-        <!-- Chuleta de setup y reglas -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Reglas rápidas, setup y desempates</span>
-            <div class="flex items-center gap-2 shrink-0">
-              ${DEFAULT_RULES_NOTES[g.id] && tempNotes.trim() !== DEFAULT_RULES_NOTES[g.id].trim() ? `
-                <button type="button" data-gs="reset-rules" class="btn-tap text-[11px] font-bold text-amber-700 dark:text-amber-300">Restaurar base</button>
-              ` : ''}
-              <button type="button" data-gs="toggle-edit-rules"
-                class="btn-tap px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
-                  editingRules
-                    ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent'
-                    : 'bg-white dark:bg-surfaceDarkAlt text-emeraldBrand dark:text-emerald-400 border-black/[0.08] dark:border-white/12'
-                }">
-                ${editingRules ? 'Vista lectura' : 'Editar'}
-              </button>
-            </div>
-          </div>
-          ${editingRules ? `
-            <textarea id="gs-rules-textarea" rows="9" maxlength="2400" placeholder="Apunta setup, turnos, puntuación, fin de partida y desempates..."
-              class="w-full input-pro rounded-2xl p-3 text-xs leading-relaxed text-ink dark:text-white outline-none resize-none">${esc(tempNotes)}</textarea>
-          ` : `
-            ${formatRulesNotesHtml(tempNotes, g.color)}
-          `}
-        </div>
-
-        <!-- Valoración táctil por perfil (desliza o toca media estrella) -->
         <div class="space-y-2.5">
           ${candidates.length > 1 ? `
             <div class="scroll-strip no-scrollbar">
@@ -1730,88 +2021,127 @@ function openGameSheetModal(gameId) {
           ` : ''}
         </div>
 
-        <!-- Acciones de gestión del juego -->
         <div class="pt-2 border-t border-black/[0.06] dark:border-white/10 grid grid-cols-3 gap-1.5">
           <button type="button" data-gs="quick-log" class="btn-tap py-2 px-2 rounded-xl bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[11px] font-extrabold">+ Registrar</button>
           <button type="button" data-gs="edit-game" class="btn-tap py-2 px-2 rounded-xl bg-canvas dark:bg-surfaceDarkAlt border border-black/[0.07] dark:border-white/10 text-ink dark:text-white/85 text-[11px] font-bold">Editar juego</button>
           <button type="button" data-gs="delete-game" class="btn-tap py-2 px-2 rounded-xl bg-coralBrand/10 text-coralBrand text-[11px] font-bold">Eliminar</button>
         </div>
+      `;
+    }
+
+    const bodyHtml = `
+      <div class="space-y-3.5">
+        ${tabsBarHtml}
+        ${tabBodyHtml}
       </div>
     `;
 
-    openModal({
-      title: 'Ficha y Reglas Rápidas',
-      subtitle: 'Guía completa de mesa · editable y guardada en tu ludoteca',
-      bodyHtml,
-      actions: [
-        { label: 'Cerrar' },
-        {
-          label: 'Guardar ficha',
-          className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
-          onClick: () => {
-            const liveGame = games.find((x) => x.id === gameId) || g;
-            const ta = document.getElementById('gs-rules-textarea');
-            if (ta) tempNotes = ta.value;
-            candidates.forEach((c) => {
-              setGameRatingFor(liveGame, draftRatings[c.key] || 0, c.key);
-              setGameFavoriteFor(liveGame, Boolean(draftFavs[c.key]), c.key);
-            });
-            const nextNotes = tempNotes.trim();
-            if (nextNotes !== String(liveGame.rulesNotes || '').trim()) {
-              liveGame.rulesNotes = nextNotes;
-              liveGame.rulesUpdatedAt = Date.now();
-            }
-            if (openedInHome) {
-              uiState.lastPersonProfileKey = activeKey;
-              try { localStorage.setItem(KEYS.SHELF_PROFILE, activeKey); } catch (e) {}
-            } else {
-              setActiveShelfProfile(activeKey);
-            }
-            saveGamesLocal();
-            renderActiveTab();
-            showToast(`Ficha de ${liveGame.name} guardada`, 'success');
+    const modalActions = activeTab === 'rules'
+      ? [
+          {
+            label: '+ Registrar',
+            className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-emeraldBrand dark:text-emerald-300',
+            onClick: () => {
+              const lg = games.find((x) => x.id === gameId);
+              if (lg) {
+                draft.gameId = lg.id;
+                draft.duration = lg.defaultDuration || 30;
+                saveDraftLocal();
+                switchTab('log', { resetScroll: true });
+              }
+            },
           },
-        },
-      ],
+          {
+            label: 'Cerrar',
+            className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white',
+          },
+        ]
+      : [
+          { label: 'Cerrar' },
+          {
+            label: 'Guardar ficha',
+            className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+            onClick: () => {
+              const liveGame = games.find((x) => x.id === gameId) || g;
+              commitSheetChanges(liveGame, { saveProfileData: true, saveNotes: true, toastMsg: `Ficha de ${liveGame.name} guardada` });
+            },
+          },
+        ];
+
+    openModal({
+      title: activeTab === 'rules' ? g.name : `Ficha · ${g.name}`,
+      subtitle: activeTab === 'rules'
+        ? (guide?.edition ? `Guía de mesa · ${guide.edition}` : `Guía rápida · ${playersSpan} · ${g.defaultDuration || 30} min`)
+        : 'Valoraciones, favoritos y ajustes del juego',
+      bodyHtml,
+      actions: modalActions,
     });
 
     const bodyEl = document.getElementById('modal-body');
     const taEl = document.getElementById('gs-rules-textarea');
     if (taEl) {
-      taEl.addEventListener('input', (e) => { tempNotes = e.target.value; });
+      taEl.addEventListener('input', (e) => {
+        if (guide) tempHouseNotes = e.target.value;
+        else tempCustomGameNotes = e.target.value;
+      });
     }
-    bindStarScrubber(bodyEl, {
-      onCommit: (val) => {
-        const ta = document.getElementById('gs-rules-textarea');
-        if (ta) tempNotes = ta.value;
-        draftRatings[activeKey] = val;
-        renderSheet();
-      },
-    });
+    if (activeTab === 'sheet') {
+      bindStarScrubber(bodyEl, {
+        onCommit: (val) => {
+          draftRatings[activeKey] = val;
+          renderSheet();
+        },
+      });
+    }
     bodyEl.onclick = (e) => {
+      const jumpBtn = e.target.closest('[data-rg-jump]');
+      if (jumpBtn) {
+        const targetEl = document.getElementById(jumpBtn.dataset.rgJump);
+        if (targetEl && bodyEl) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          try { if (navigator.vibrate) navigator.vibrate(4); } catch (err) {}
+        }
+        return;
+      }
+
       const el = e.target.closest('[data-gs]');
       if (!el) return;
       const act = el.dataset.gs;
-      if (act === 'switch-profile') {
-        const ta = document.getElementById('gs-rules-textarea');
-        if (ta) tempNotes = ta.value;
+      if (act === 'switch-tab') {
+        const nextTab = el.dataset.tab === 'sheet' ? 'sheet' : 'rules';
+        if (nextTab !== activeTab) {
+          activeTab = nextTab;
+          editingNotes = false;
+          try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+          renderSheet();
+        }
+      } else if (act === 'switch-profile') {
         activeKey = el.dataset.key || activeKey;
         renderSheet();
       } else if (act === 'toggle-fav') {
         draftFavs[activeKey] = !draftFavs[activeKey];
         renderSheet();
       } else if (act === 'set-rating') {
-        const ta = document.getElementById('gs-rules-textarea');
-        if (ta) tempNotes = ta.value;
         draftRatings[activeKey] = Number(el.dataset.val) || 0;
         renderSheet();
       } else if (act === 'toggle-edit-rules') {
         const ta = document.getElementById('gs-rules-textarea');
-        if (ta) tempNotes = ta.value;
-        editingRules = !editingRules;
+        if (ta) {
+          if (guide) tempHouseNotes = ta.value;
+          else tempCustomGameNotes = ta.value;
+        }
+        editingNotes = !editingNotes;
         renderSheet();
-      } else if (act === 'reset-rules') {
-        tempNotes = DEFAULT_RULES_NOTES[g.id] || '';
+      } else if (act === 'clear-house-notes') {
+        tempHouseNotes = '';
+        const liveGame = games.find((x) => x.id === gameId) || g;
+        editingNotes = false;
+        commitSheetChanges(liveGame, { saveProfileData: false, saveNotes: true, toastMsg: 'Reglas de casa eliminadas' });
+        renderSheet();
+      } else if (act === 'save-notes-inline') {
+        const liveGame = games.find((x) => x.id === gameId) || g;
+        editingNotes = false;
+        commitSheetChanges(liveGame, { saveProfileData: false, saveNotes: true, toastMsg: 'Notas guardadas' });
         renderSheet();
       } else if (act === 'quick-log') {
         closeModal();
@@ -1831,7 +2161,7 @@ function openGameSheetModal(gameId) {
       } else if (act === 'edit-game') {
         const lg = games.find((x) => x.id === gameId);
         if (lg) {
-          pushCurrentModalToStack(() => openGameSheetModal(gameId));
+          pushCurrentModalToStack(() => openGameSheetModal(gameId, { initialTab: activeTab }));
           openGameModal(lg);
         }
       } else if (act === 'delete-game') {

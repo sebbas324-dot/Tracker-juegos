@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v2.3
-const CACHE_NAME = 'ludoteca-static-v2-3';
+  return `// Ludoteca — Service Worker Offline v2.4
+const CACHE_NAME = 'ludoteca-static-v2-4';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -882,6 +882,7 @@ const PRECACHE_URLS = [
   './js/table-tools.js',
   './js/scorers.js',
   './js/share.js',
+  './js/rules.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -1228,6 +1229,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v2.4',
+    date: 'Dic 2026',
+    headline: 'Guía de Mesa Flagship (Reglas | Ficha) con tablas, dudas frecuentes y los 34 juegos completos',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Modal separado en Reglas y Ficha para consultar sin ruido', desc: 'Al abrir Reglas ves directamente la guía limpia de mesa (tira de datos rápidos, saltos de sección, pasos numerados, tablas de puntuación/jerarquía y Dudas frecuentes) sin estrellas ni botón de Guardar estorbando.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Los 34 juegos completos en un módulo propio (js/rules.js)', desc: 'Incluye edición clásica de Skull King (mazo 1–13 de 66 cartas con reglas de Tigresa, empates en baza y triángulo completo), además de The Crew, Traitors on Board, juegos de amigos y notas de casa editables aparte.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Caché offline actualizada y carga instantánea bajo demanda', desc: 'Las guías detalladas viven en js/rules.js (carga diferida con respaldo offline en Service Worker) para no engordar el arranque de la app.' },
+    ],
+  },
   {
     version: 'v2.3',
     date: 'Dic 2026',
