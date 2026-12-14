@@ -1,4 +1,4 @@
-/* Ludoteca v2.1 — Production Stylesheet (Purged & Optimized) */
+/* Ludoteca v2.2 — Production Stylesheet (Purged & Optimized) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:rgba(20,36,30,0.12)}
 html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:var(--font-ui)}
 body{margin:0;line-height:inherit}
@@ -2751,3 +2751,8 @@ html.dark .share-theme-btn.is-active{background-color:#227554;color:#FFFFFF}
 .hist-day-share-btn:hover{color:#12241E;background-color:rgba(34,117,84,0.12);border-color:rgba(34,117,84,0.28)}
 html.dark .hist-day-share-btn{color:rgba(255,255,255,0.72);background-color:rgba(255,255,255,0.07);border-color:rgba(255,255,255,0.12)}
 html.dark .hist-day-share-btn:hover{color:#6EE7B7;background-color:rgba(52,211,153,0.15);border-color:rgba(52,211,153,0.32)}
+.velada-hdr-wrap.is-v22{display:flex;flex-direction:column;gap:0.42rem;padding:0.76rem 0.88rem 0.72rem}
+.velada-hdr-top{display:flex;align-items:center;justify-content:space-between;gap:0.55rem;min-width:0}
+.velada-hdr-sub{display:flex;align-items:center;justify-content:space-between;gap:0.5rem;min-width:0}
+.velada-hdr-sub .session-mvp-pill{max-width:118px}
+.max-w-\[140px\]{max-width:140px}
