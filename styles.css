@@ -1,4 +1,4 @@
-/* Ludoteca v2.5 — Production Stylesheet (Purged & Optimized) */
+/* Ludoteca v2.6 — Production Stylesheet (Purged & Optimized) */
 *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:rgba(20,36,30,0.12)}
 html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:var(--font-ui)}
 body{margin:0;line-height:inherit}
@@ -2792,7 +2792,7 @@ html.dark .rg-tab-btn.is-active{background-color:#227554;color:#FFFFFF}
 html.dark .rg-quick-cell{background-color:#131A19;border-color:rgba(255,255,255,0.09)}
 .rg-quick-k{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6B7280;line-height:1.1}
 html.dark .rg-quick-k{color:rgba(255,255,255,0.48)}
-.rg-quick-v{font-family:var(--font-display)!important;font-size:12px;font-weight:800;color:#121716;line-height:1.2}
+.rg-quick-v{font-family:var(--font-display)!important;font-size:12px;font-weight:800;color:#121716;line-height:1.28}
 html.dark .rg-quick-v{color:#FFFFFF}
 .rg-jump-bar{display:flex;align-items:center;gap:0.35rem;overflow-x:auto;padding:0.05rem 0}
 .rg-jump-pill{height:27px;padding:0 0.68rem;border-radius:999px;background-color:#FFFFFF;border:1px solid rgba(15,23,28,0.09);color:#3F464D;font-family:var(--font-display)!important;font-size:11px;font-weight:700;white-space:nowrap;flex-shrink:0}
@@ -2824,7 +2824,7 @@ html.dark .rg-score-row{border-bottom-color:rgba(255,255,255,0.07)}
 html.dark .rg-score-k{color:#FFFFFF}
 .rg-score-note{font-size:11px;line-height:1.4;color:#5B6470;margin-top:0.15rem}
 html.dark .rg-score-note{color:rgba(255,255,255,0.58)}
-.rg-score-v{padding:0.18rem 0.5rem;border-radius:8px;background-color:rgba(15,23,28,0.055);color:#12241E;font-size:10.5px;font-weight:800;line-height:1.25;white-space:nowrap;flex-shrink:0}
+.rg-score-v{padding:0.2rem 0.52rem;border-radius:8px;background-color:rgba(15,23,28,0.055);color:#12241E;font-size:10.5px;font-weight:800;line-height:1.25;max-width:46%;text-align:right;flex-shrink:0}
 html.dark .rg-score-v{background-color:rgba(255,255,255,0.09);color:#FDE68A}
 .rg-faq-list{display:flex;flex-direction:column;gap:0.62rem}
 .rg-faq-item{padding:0.56rem 0.68rem;border-radius:12px;background-color:#F6F8FA;border:1px solid rgba(15,23,28,0.065)}
@@ -2850,3 +2850,25 @@ html.dark .rg-setup-table th{color:rgba(255,255,255,0.55);background-color:rgba(
 html.dark .rg-setup-table td{color:rgba(255,255,255,0.85);border-bottom-color:rgba(255,255,255,0.065)}
 .rg-setup-table td.is-key{font-weight:800;color:#12241E;white-space:nowrap}
 html.dark .rg-setup-table td.is-key{color:#6EE7B7}
+.shelf-card.is-hall-50{border-color:rgba(217,119,6,0.36)!important;box-shadow:0 6px 20px -14px rgba(217,119,6,0.38)}
+html.dark .shelf-card.is-hall-50{border-color:rgba(251,191,36,0.32)!important;box-shadow:0 8px 22px -14px rgba(245,158,11,0.28)}
+.shelf-rate-pill.is-perfect{background:linear-gradient(135deg,#B45309 0%,#D97706 52%,#F59E0B 100%);border-color:rgba(254,240,138,0.55);color:#FFFBEB;box-shadow:0 3px 10px -4px rgba(217,119,6,0.62)}
+html.dark .shelf-rate-pill.is-perfect{background:linear-gradient(135deg,#B45309 0%,#D97706 52%,#F59E0B 100%);border-color:rgba(254,240,138,0.55);color:#FFFBEB}
+.shelf-top3-score.is-perfect{background:linear-gradient(135deg,#B45309,#F59E0B);border-color:rgba(254,240,138,0.62);color:#FFFBEB;box-shadow:0 2px 8px -2px rgba(245,158,11,0.55)}
+.hof-showcase{position:relative;overflow:hidden;border-radius:20px;padding:0.95rem 0.92rem;background:radial-gradient(ellipse 74% 64% at 14% 0%,rgba(245,158,11,0.22) 0%,transparent 65%),radial-gradient(ellipse 58% 62% at 92% 100%,rgba(217,119,6,0.16) 0%,transparent 64%),linear-gradient(155deg,#0B100F 0%,#121917 55%,#1C160A 100%);border:1px solid rgba(251,191,36,0.34);box-shadow:inset 0 1px 0 rgba(254,240,138,0.18),0 14px 32px -16px rgba(10,16,14,0.65)}
+.hof-top-rail{position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#B45309 0%,#F59E0B 45%,#FDE047 68%,#D97706 100%);pointer-events:none}
+.hof-crown-box{width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#FEF08A 0%,#F59E0B 100%);box-shadow:0 4px 12px -4px rgba(245,158,11,0.65)}
+.hof-count-pill{padding:0.2rem 0.56rem;border-radius:999px;background:rgba(251,191,36,0.16);border:1px solid rgba(252,211,77,0.34);color:#FDE68A;font-size:10px;font-weight:800;line-height:1.1}
+.hof-plaque{position:relative;display:block;width:100%;text-align:left;overflow:hidden;border-radius:15px;padding:0.78rem 0.82rem 0.78rem 0.96rem;background:linear-gradient(145deg,rgba(255,255,255,0.075) 0%,rgba(255,255,255,0.03) 100%);border:1px solid rgba(251,191,36,0.28);transition:border-color 0.15s ease,background-color 0.15s ease,transform 0.13s ease}
+.hof-plaque::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3.5px;border-radius:0 4px 4px 0;background:linear-gradient(180deg,#FDE047 0%,#F59E0B 55%,#B45309 100%);pointer-events:none}
+.hof-plaque:hover{border-color:rgba(253,224,71,0.52);background:linear-gradient(145deg,rgba(255,255,255,0.11) 0%,rgba(255,255,255,0.045) 100%)}
+.hof-game-ico{width:36px;height:36px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(254,240,138,0.38);box-shadow:0 4px 10px -4px rgba(0,0,0,0.55)}
+.hof-unanimous-pill{padding:0.1rem 0.42rem;border-radius:6px;background:rgba(251,191,36,0.18);border:1px solid rgba(252,211,77,0.36);color:#FDE68A;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;line-height:1.15;flex-shrink:0}
+.hof-score-pill{display:inline-flex;align-items:center;gap:0.22rem;padding:0.26rem 0.56rem;border-radius:10px;background:linear-gradient(135deg,#FEF08A 0%,#F59E0B 100%);color:#142620;font-family:var(--font-display)!important;font-size:13px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;box-shadow:0 4px 12px -3px rgba(245,158,11,0.58)}
+.hof-bars{margin-top:0.65rem;padding-top:0.55rem;border-top:1px solid rgba(255,255,255,0.09);display:flex;flex-direction:column;gap:0.42rem}
+.hof-bar-track{height:4.5px;width:100%;border-radius:999px;background-color:rgba(255,255,255,0.10);overflow:hidden}
+.text-amber-200\/55{color:rgba(253,230,138,0.55)}
+.bg-current{background-color:currentColor}
+.duration-300{transition-duration:300ms}
+.text-amber-100\/85{color:rgba(254,243,199,0.85)}
+html.dark .dark\:text-white\/35{color:rgba(255,255,255,0.35)}
