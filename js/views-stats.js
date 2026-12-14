@@ -2779,9 +2779,9 @@ function buildDonutRingModel(subset, mode, pCtx) {
     defaultVal: cleanMode === 'hours' ? `${totalHours}h` : String(totalPlays),
     defaultLbl: cleanMode === 'hours' ? 'en mesa' : (cleanMode === 'weight' ? 'por peso' : (cleanMode === 'tags' ? 'por tipo' : 'partidas')),
     defaultSub: cleanMode === 'weight'
-      ? `${items.length} ${items.length === 1 ? 'nivel' : 'niveles'} · ${uniqueGamesCount} juegos`
+      ? `${items.length} ${items.length === 1 ? 'nivel' : 'niveles'}`
       : (cleanMode === 'tags'
-          ? `${items.length} mecánicas · ${uniqueGamesCount} juegos`
+          ? `${items.length} ${items.length === 1 ? 'mecánica' : 'mecánicas'}`
           : `${uniqueGamesCount} ${uniqueGamesCount === 1 ? 'juego' : 'juegos'}`),
   };
 }
@@ -2809,7 +2809,7 @@ function buildDonutCenterHudHtml(model, activeIdx) {
     return `
       <span class="font-display text-2xl font-extrabold text-ink dark:text-white tabular-nums leading-none">${esc(model.defaultVal)}</span>
       <span class="text-[10px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/60 mt-1">${esc(model.defaultLbl)}</span>
-      <span class="text-[9.5px] font-semibold text-inkMuted/80 dark:text-white/45 mt-0.5 tabular-nums truncate max-w-[96px]">${esc(model.defaultSub)}</span>
+      <span class="text-[9.5px] font-semibold text-inkMuted/80 dark:text-white/45 mt-0.5 tabular-nums truncate max-w-full px-1">${esc(model.defaultSub)}</span>
       ${model.items.length > 1 ? `<span class="mt-1.5 px-2 py-0.5 rounded-full bg-black/[0.045] dark:bg-white/[0.07] text-[8.5px] font-bold text-inkMuted dark:text-white/50">Gira o toca</span>` : ''}
     `;
   }
@@ -2819,8 +2819,8 @@ function buildDonutCenterHudHtml(model, activeIdx) {
       ${gameIconSvg(item.icon, 'w-3 h-3')}
     </span>
     <span class="font-display text-xl font-extrabold tabular-nums leading-none" style="color:${item.color};">${esc(item.centerVal)}</span>
-    <span class="text-[10px] font-extrabold text-ink dark:text-white mt-1 leading-tight truncate max-w-[96px]">${esc(item.label)}</span>
-    <span class="text-[9px] font-semibold text-inkMuted dark:text-white/55 mt-0.5 tabular-nums truncate max-w-[84px]">${esc(item.centerSub)}</span>
+    <span class="text-[10px] font-extrabold text-ink dark:text-white mt-1 leading-tight truncate max-w-full px-1">${esc(item.label)}</span>
+    <span class="text-[9px] font-semibold text-inkMuted dark:text-white/55 mt-0.5 tabular-nums truncate max-w-full px-1">${esc(item.centerSub)}</span>
   `;
 }
 
@@ -2961,7 +2961,7 @@ function buildDonutCardInnerHtml(subset, pCtx) {
         <!-- HUD Central Vivo (anclado por flexbox para no moverse al pulsar) -->
         <div class="donut-center-wrap">
           <button type="button" id="donut-center-hud" data-donut-reset="true"
-            class="donut-center-hud btn-tap" aria-label="Restablecer vista del anillo">
+            class="donut-center-hud btn-tap" style="width:124px;height:124px;" aria-label="Restablecer vista del anillo">
             ${buildDonutCenterHudHtml(model, selIdx)}
           </button>
         </div>

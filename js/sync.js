@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v2.2
-const CACHE_NAME = 'ludoteca-static-v2-2';
+  return `// Ludoteca — Service Worker Offline v2.3
+const CACHE_NAME = 'ludoteca-static-v2-3';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1136,7 +1136,7 @@ async function syncFromSheets({ silent = false } = {}) {
 
   const computeStateFingerprint = () => {
     try {
-      const mSig = matchHistory.map((m) => `${m.id}|${m.date}|${m.duration}|${m.topScore}|${m.winnerLabel}|${(m.players || []).length}|${m.pendingSync ? 1 : 0}`).join(';');
+      const mSig = matchHistory.map((m) => `${m.id}|${m.date}|${m.createdAtMs || 0}|${m.duration}|${m.topScore}|${m.winnerLabel}|${(m.players || []).length}|${m.pendingSync ? 1 : 0}`).join(';');
       const gSig = games.map((g) => `${g.id}|${g.name}|${g.external ? 1 : 0}|${g.ownerName || ''}|${JSON.stringify(g.ratingsByPlayer || {})}|${JSON.stringify(g.favoritesByPlayer || {})}|${g.rulesUpdatedAt || 0}|${g.metaUpdatedAt || 0}`).join(';');
       const pSig = JSON.stringify(playerProfiles || {});
       return `${mSig}##${gSig}##${pSig}`;
@@ -1228,6 +1228,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v2.3',
+    date: 'Dic 2026',
+    headline: 'Reordenar partidas dentro de un mismo día, anillo por Tipo operativo y logo PNG perfeccionado',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Reordenar partidas de un día o velada (arrastre + ↑/↓)', desc: 'Desde Resumen del Día / Velada → ↕ Ordenar puedes reorganizar el orden real en que se jugaron las partidas (por arrastre táctil o flechas rápidas), actualizando Historial, Elo, rachas, PNG y Google Sheets en un solo paso.' },
+      { tag: 'Mejora', cls: 'is-fix', title: 'Anillo de distribución por Tipo (mecánicas) y centro sin cortes', desc: 'Corregido el selector Tipo en Stats para explorar la distribución por mecánicas y ampliado el centro del dial para que ningún texto se recorte.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Emblema centrado exacto en todos los PNG', desc: 'El logo de Ludoteca queda matemáticamente centrado dentro del marco inferior en todas las tarjetas PNG (claro y oscuro) con líneas editoriales finas a ambos lados.' },
+    ],
+  },
   {
     version: 'v2.2',
     date: 'Dic 2026',

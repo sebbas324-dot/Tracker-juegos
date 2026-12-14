@@ -2121,9 +2121,16 @@ function openSessionSummaryModal(opts = {}) {
 
     const matchesListHtml = `
       <div class="space-y-2">
-        <div class="flex items-center justify-between px-0.5">
+        <div class="flex items-center justify-between gap-2 px-0.5">
           <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Partidas de la sesión (${data.totalPlays})</span>
-          <span class="text-[10px] font-semibold text-inkMuted dark:text-white/45">Toca para abrir</span>
+          ${data.totalAllDayPlays >= 2 ? `
+            <button type="button" data-sess-reorder="1"
+              class="btn-tap sess-reorder-pill"
+              title="Reordenar el orden cronológico de las partidas">
+              <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+              <span>Ordenar</span>
+            </button>
+          ` : `<span class="text-[10px] font-semibold text-inkMuted dark:text-white/45">Toca para abrir</span>`}
         </div>
         <div class="space-y-1.5">
           ${data.matches.map((m, idx) => {
@@ -2247,6 +2254,17 @@ function openSessionSummaryModal(opts = {}) {
           if (expandedPlayerKey) syncPCard(expandedPlayerKey, true);
           return;
         }
+        const reBtn = e.target.closest('[data-sess-reorder]');
+        if (reBtn) {
+          pushCurrentModalToStack(() => openSessionSummaryModal(curOpts));
+          openSessionReorderModal({
+            kind: curOpts.kind,
+            veladaId: curOpts.veladaId,
+            dateIso: curOpts.dateIso,
+            name: curOpts.name,
+          });
+          return;
+        }
         const mBtn = e.target.closest('[data-sess-match]');
         if (mBtn) {
           const mid = mBtn.dataset.sessMatch;
@@ -2260,4 +2278,348 @@ function openSessionSummaryModal(opts = {}) {
   };
 
   renderSessionModal();
+}
+// =========================================================================
+// REORDENAR PARTIDAS DENTRO DE UN MISMO DÍA O VELADA (v2.3)
+// =========================================================================
+function applySessionMatchReorder(orderedIdsByDate) {
+  if (!orderedIdsByDate || typeof orderedIdsByDate !== 'object') return [];
+  const byId = new Map((matchHistory || []).map((m) => [m.id, m]));
+  const changedMatches = [];
+
+  Object.entries(orderedIdsByDate).forEach(([dateIso, idList]) => {
+    if (!Array.isArray(idList) || idList.length < 2) return;
+    const groupMatches = idList.map((id) => byId.get(id)).filter(Boolean);
+    if (groupMatches.length < 2) return;
+
+    // Conserva los timestamps reales existentes del día ordenados ascendentemente
+    // y garantiza separación mínima estricta de 1 segundo para desempatar siempre.
+    const rawTimes = groupMatches
+      .map((m) => Number(m.createdAtMs) || 0)
+      .sort((a, b) => a - b);
+
+    const fallbackBase = /^\d{4}-\d{2}-\d{2}$/.test(dateIso)
+      ? new Date(`${dateIso}T12:00:00`).getTime()
+      : Date.now();
+
+    const monotonicTimes = [];
+    for (let i = 0; i < rawTimes.length; i++) {
+      let t = rawTimes[i] > 0 ? rawTimes[i] : (fallbackBase + i * 60000);
+      if (i > 0 && t <= monotonicTimes[i - 1]) {
+        t = monotonicTimes[i - 1] + 1000;
+      }
+      monotonicTimes.push(t);
+    }
+
+    groupMatches.forEach((m, idx) => {
+      const nextTs = monotonicTimes[idx];
+      if (Number(m.createdAtMs) !== nextTs) {
+        m.createdAtMs = nextTs;
+        changedMatches.push(m);
+      }
+    });
+  });
+
+  if (changedMatches.length === 0) return [];
+
+  matchHistory.sort((a, b) => matchChronoKey(b).localeCompare(matchChronoKey(a)));
+  syncUpdatedVeladaMatchesToSheets(changedMatches);
+  if (uiState.activeTab === 'history') {
+    updateHistoryDynamicRegion();
+  } else {
+    renderActiveTab();
+  }
+  return changedMatches;
+}
+
+function openSessionReorderModal(opts = {}) {
+  const isVelada = opts.kind === 'velada' && Boolean(opts.veladaId);
+  const dateIso = String(opts.dateIso || '');
+  const veladaId = String(opts.veladaId || '');
+
+  const rawMatches = (matchHistory || []).filter((m) => {
+    if (isVelada) return String(m.meta?.veladaId || '') === veladaId;
+    if (m.meta?.veladaId) return false;
+    return normalizeDateToISO(m.date, m.createdAtMs) === dateIso;
+  });
+
+  if (rawMatches.length < 2) {
+    showToast('Hace falta al menos 2 partidas para reordenar', 'neutral');
+    return;
+  }
+
+  // Agrupa por fecha (en días normales es 1 grupo; en veladas multi-día protege cada fecha)
+  const dateBucketsMap = new Map();
+  const sortedChrono = [...rawMatches].sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
+  sortedChrono.forEach((m) => {
+    const iso = normalizeDateToISO(m.date, m.createdAtMs);
+    if (!dateBucketsMap.has(iso)) dateBucketsMap.set(iso, []);
+    dateBucketsMap.get(iso).push(m);
+  });
+
+  const sections = Array.from(dateBucketsMap.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([iso, list]) => ({
+      dateIso: iso,
+      label: formatSessionDateLabel(iso),
+      initialIds: list.map((m) => m.id),
+      ids: list.map((m) => m.id),
+      canReorder: list.length >= 2,
+    }));
+
+  const byId = new Map(sortedChrono.map((m) => [m.id, m]));
+  const modalTitle = isVelada
+    ? (opts.name || sortedChrono[0]?.meta?.veladaName || 'Velada')
+    : formatSessionDateLabel(dateIso);
+  const isMultiDate = sections.length > 1;
+
+  const hasOrderChanged = () => sections.some((sec) => sec.ids.some((id, idx) => id !== sec.initialIds[idx]));
+
+  const renderReorderModal = () => {
+    const changed = hasOrderChanged();
+
+    const sectionsHtml = sections.map((sec, sIdx) => {
+      const total = sec.ids.length;
+      return `
+        <div class="space-y-2" data-reorder-section="${sIdx}">
+          <div class="flex items-center justify-between gap-2 px-0.5">
+            <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">
+              ${isMultiDate ? `${esc(sec.label)} · ` : ''}Orden cronológico (${total}p)
+            </span>
+            ${sec.canReorder ? `
+              <button type="button" data-reorder-invert="${sIdx}"
+                class="btn-tap inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-black/[0.045] dark:bg-white/[0.08] text-[10px] font-bold text-inkMuted dark:text-white/70 hover:text-ink dark:hover:text-white"
+                title="Invertir el orden completo">
+                <span>⇅</span>
+                <span>Invertir</span>
+              </button>
+            ` : ''}
+          </div>
+
+          <div class="space-y-1.5" data-reorder-list="${sIdx}">
+            ${sec.ids.map((id, idx) => {
+              const m = byId.get(id);
+              if (!m) return '';
+              const g = getGameById(m.gameId);
+              const isCoop = getMatchScoringType(m) === 'coop';
+              const hasSc = m.topScore !== null && m.topScore !== undefined && m.topScore !== '';
+              const summaryTxt = isCoop
+                ? (m.meta?.coopWon ? '✓ Superado' : '✕ Derrota')
+                : `★ ${m.winnerLabel || '—'}${hasSc ? ` · ${m.topScore}p` : ''}`;
+              const posLabel = idx === 0 ? '1.ª' : `${idx + 1}.ª`;
+
+              return `
+                <div class="reorder-match-card ${idx === 0 ? 'is-first' : ''}" data-reorder-row="${esc(id)}" data-sec="${sIdx}" data-idx="${idx}" style="--g-col:${g.color};">
+                  ${sec.canReorder ? `
+                    <span class="reorder-grip" data-reorder-handle="1" title="Arrastra para mover" aria-hidden="true">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+                    </span>
+                  ` : ''}
+
+                  <span class="reorder-pos-pill font-mono-num ${idx === 0 ? 'is-first' : ''}">${posLabel}</span>
+
+                  <span class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                    style="background:${g.color}18; color:${g.color}; box-shadow: inset 0 0 0 1px ${g.color}28;">
+                    ${gameIconSvg(g.icon, 'w-4 h-4')}
+                  </span>
+
+                  <div class="min-w-0 flex-1">
+                    <div class="font-display text-xs font-extrabold text-ink dark:text-white truncate leading-tight">${esc(m.gameName)}</div>
+                    <div class="text-[10.5px] font-medium text-inkMuted dark:text-white/55 truncate mt-0.5 leading-tight">
+                      ${esc(summaryTxt)}${m.duration ? ` · ${m.duration}m` : ''}
+                    </div>
+                  </div>
+
+                  ${sec.canReorder ? `
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" data-reorder-move="up" data-sec="${sIdx}" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''}
+                        class="btn-tap reorder-step-btn disabled:opacity-30" title="Mover antes" aria-label="Mover antes">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+                      </button>
+                      <button type="button" data-reorder-move="down" data-sec="${sIdx}" data-idx="${idx}" ${idx === total - 1 ? 'disabled' : ''}
+                        class="btn-tap reorder-step-btn disabled:opacity-30" title="Mover después" aria-label="Mover después">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                      </button>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const bodyHtml = `
+      <div class="space-y-3.5">
+        <div class="reorder-hint-box">
+          <span class="font-bold text-ink dark:text-white">De 1.ª jugada a última.</span>
+          En Historial saldrá arriba la más reciente; en Resumen, PNG, rachas y Elo se aplicará este orden.
+        </div>
+        ${sectionsHtml}
+      </div>
+    `;
+
+    openModal({
+      title: 'Ordenar partidas',
+      subtitle: `${modalTitle} · Arrastra o usa ↑ ↓`,
+      bodyHtml,
+      actions: [
+        {
+          label: 'Cancelar',
+          keepOpen: true,
+          onClick: () => {
+            if (modalNavStack.length > 0) popModalHistory();
+            else closeModal();
+          },
+        },
+        {
+          label: changed ? 'Guardar orden' : 'Listo',
+          className: `btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold ${changed ? 'bg-emeraldBrand text-white' : 'bg-pine dark:bg-emeraldBrand text-white'}`,
+          keepOpen: true,
+          onClick: () => {
+            if (!hasOrderChanged()) {
+              if (modalNavStack.length > 0) popModalHistory();
+              else closeModal();
+              return;
+            }
+            const mapByDate = {};
+            sections.forEach((sec) => {
+              if (sec.canReorder) mapByDate[sec.dateIso] = [...sec.ids];
+            });
+            const updated = applySessionMatchReorder(mapByDate);
+            if (updated.length > 0) {
+              try { if (navigator.vibrate) navigator.vibrate(10); } catch (err) {}
+              showToast('Orden de partidas actualizado', 'success');
+            }
+            if (modalNavStack.length > 0) popModalHistory();
+            else closeModal();
+          },
+        },
+      ],
+    });
+
+    const bodyEl = document.getElementById('modal-body');
+    if (!bodyEl) return;
+
+    // Botones rápidos ↑ / ↓ e Invertir
+    bodyEl.onclick = (e) => {
+      const invBtn = e.target.closest('[data-reorder-invert]');
+      if (invBtn) {
+        const sIdx = Number(invBtn.dataset.reorderInvert);
+        const sec = sections[sIdx];
+        if (sec && sec.canReorder) {
+          sec.ids.reverse();
+          try { if (navigator.vibrate) navigator.vibrate(7); } catch (err) {}
+          renderReorderModal();
+        }
+        return;
+      }
+
+      const mvBtn = e.target.closest('[data-reorder-move]');
+      if (!mvBtn) return;
+      const sIdx = Number(mvBtn.dataset.sec);
+      const idx = Number(mvBtn.dataset.idx);
+      const dir = mvBtn.dataset.reorderMove === 'up' ? -1 : 1;
+      const sec = sections[sIdx];
+      if (!sec) return;
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= sec.ids.length) return;
+      const tmp = sec.ids[idx];
+      sec.ids[idx] = sec.ids[targetIdx];
+      sec.ids[targetIdx] = tmp;
+      try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+      renderReorderModal();
+    };
+
+    // Arrastre táctil y de puntero fluido desde el grip de 6 puntos (sin interferir con scroll)
+    bodyEl.querySelectorAll('[data-reorder-handle]').forEach((handle) => {
+      handle.addEventListener('pointerdown', (e) => {
+        const rowEl = handle.closest('[data-reorder-row]');
+        const listEl = handle.closest('[data-reorder-list]');
+        if (!rowEl || !listEl) return;
+        const sIdx = Number(rowEl.dataset.sec);
+        const sec = sections[sIdx];
+        if (!sec || !sec.canReorder) return;
+
+        e.preventDefault();
+        const pointerId = e.pointerId;
+        try { handle.setPointerCapture(pointerId); } catch (err) {}
+
+        let currentIdx = Number(rowEl.dataset.idx);
+        let anchorY = e.clientY;
+        rowEl.classList.add('is-dragging-row');
+        try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {}
+
+        const onMove = (ev) => {
+          if (ev.pointerId !== pointerId) return;
+          const dy = ev.clientY - anchorY;
+          rowEl.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0) scale(1.015)`;
+
+          const siblings = Array.from(listEl.children);
+          const dragRect = rowEl.getBoundingClientRect();
+          const dragMid = dragRect.top + dragRect.height / 2;
+
+          let swapTargetIdx = -1;
+          for (let j = 0; j < siblings.length; j++) {
+            if (j === currentIdx) continue;
+            const rect = siblings[j].getBoundingClientRect();
+            const mid = rect.top + rect.height / 2;
+            if (j < currentIdx && dragMid < mid) {
+              swapTargetIdx = j;
+              break;
+            }
+            if (j > currentIdx && dragMid > mid) {
+              swapTargetIdx = j;
+            }
+          }
+
+          if (swapTargetIdx >= 0 && swapTargetIdx !== currentIdx) {
+            const movedId = sec.ids.splice(currentIdx, 1)[0];
+            sec.ids.splice(swapTargetIdx, 0, movedId);
+
+            const targetNode = siblings[swapTargetIdx];
+            const prevTop = rowEl.getBoundingClientRect().top;
+            if (swapTargetIdx < currentIdx) {
+              listEl.insertBefore(rowEl, targetNode);
+            } else {
+              listEl.insertBefore(rowEl, targetNode.nextSibling);
+            }
+            const nextTop = rowEl.getBoundingClientRect().top;
+            anchorY += (nextTop - prevTop);
+            rowEl.style.transform = `translate3d(0, ${(ev.clientY - anchorY).toFixed(1)}px, 0) scale(1.015)`;
+
+            currentIdx = swapTargetIdx;
+            Array.from(listEl.children).forEach((child, k) => {
+              child.dataset.idx = String(k);
+              const pill = child.querySelector('.reorder-pos-pill');
+              if (pill) {
+                pill.textContent = k === 0 ? '1.ª' : `${k + 1}.ª`;
+                pill.classList.toggle('is-first', k === 0);
+              }
+              child.classList.toggle('is-first', k === 0);
+            });
+            try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+          }
+        };
+
+        const onEnd = (ev) => {
+          if (ev.pointerId !== undefined && ev.pointerId !== pointerId) return;
+          try { handle.releasePointerCapture(pointerId); } catch (err) {}
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onEnd);
+          window.removeEventListener('pointercancel', onEnd);
+          rowEl.classList.remove('is-dragging-row');
+          rowEl.style.transform = '';
+          renderReorderModal();
+        };
+
+        window.addEventListener('pointermove', onMove, { passive: true });
+        window.addEventListener('pointerup', onEnd, { passive: true });
+        window.addEventListener('pointercancel', onEnd, { passive: true });
+      });
+    });
+  };
+
+  renderReorderModal();
 }
