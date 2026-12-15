@@ -1232,11 +1232,11 @@ const PATCH_NOTES_HISTORY = [
   {
     version: 'v2.6',
     date: 'Dic 2026',
-    headline: 'Salón de la Fama 5.0, Ludoteca sincronizada con tus perfiles activos y pulido editorial de las 34 reglas',
+    headline: 'Hall of Fame 5.0 con brillo propio, Ludoteca sincronizada con tus perfiles y reglas A/B/C/D limpias',
     items: [
-      { tag: 'Nuevo', cls: 'is-new', title: 'Salón de la Fama (5.0) y sello dorado en Ludoteca', desc: 'Los juegos con 5.0 estrenan vitrina obsidiana y dorada en Recuento de Valoraciones (con sello Unánime cuando todos los perfiles activos coinciden en 5.0), borde y pastilla dorada en la estantería y corona en el Podio.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Hall of Fame (5.0) con efecto foil por color y Podio simétrico', desc: 'Los juegos con 5.0 destacan en Hall of Fame y en la estantería con un resplandor suave y reflejo foil en el color de cada juego, sello Unánime y pastilla dorada; todas las notas del Podio lucen ahora cápsulas alineadas.' },
       { tag: 'Nuevo', cls: 'is-new', title: 'Ludoteca sincronizada con el grupo de perfiles de Sincronizar', desc: 'Al elegir un grupo o perfiles concretos en Sincronizar, Ludoteca y Recuento de Valoraciones muestran solo esos perfiles, sus medias, favoritos, partidas y récords, con la misma píldora en cabecera para volver a global en 1 toque.' },
-      { tag: 'Visual', cls: 'is-visual', title: 'Guías de mesa limpias en los 34 juegos (cero emojis y saltos contextuales)', desc: 'Tarjetas rápidas legibles de un vistazo sin abreviaturas ni cortes, saltos adaptados a cada juego (Facciones, Jerarquía, Acciones, Brotes, Aterrizaje, Misiones…) y reglas de Claim reescritas con claridad.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Guías de mesa editoriales (sub-opciones A/B/C/D y saltos contextuales)', desc: 'Las elecciones múltiples en Cómo se juega ahora van separadas en sub-opciones A/B/C/D limpias en 17 juegos, sin emojis ni abreviaturas en las tarjetas rápidas y con saltos adaptados a cada juego.' },
     ],
   },
   {

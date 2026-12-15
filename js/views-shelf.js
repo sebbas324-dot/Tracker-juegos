@@ -125,7 +125,7 @@ function renderShelfCardHtml(item, { isHome, activeProfile }) {
 
   return `
     <article class="card-pro shelf-card anim-in ${isPerfect50 ? 'is-hall-50' : ''}" data-shelf-card-id="${esc(g.id)}" style="--g-col:${g.color};">
-      <div class="shelf-card-rail" style="background: ${isPerfect50 ? 'linear-gradient(90deg, #B45309 0%, #F59E0B 48%, #FDE047 72%, #D97706 100%)' : `linear-gradient(90deg, ${g.color}, ${g.color2 || g.color})`};"></div>
+      <div class="shelf-card-rail" style="background: ${isPerfect50 ? 'linear-gradient(90deg, ${g.color} 0%, ${g.color} 40%, #F59E0B 78%, #FDE047 100%)' : `linear-gradient(90deg, ${g.color}, ${g.color2 || g.color})`};"></div>
       <div class="shelf-card-body">
         <!-- Cabecera editorial limpia (título + píldoras arriba, subtítulo y telemetría anclados debajo) -->
         <div class="space-y-2">
@@ -1289,9 +1289,9 @@ function renderShelfTab() {
           </div>
         </div>
         <button type="button" data-action="open-ratings-overview" data-scope="${isHome ? 'all' : esc(activeProfile.key)}"
-          class="btn-tap shelf-podio-all-btn shrink-0" title="${hofCount > 0 ? 'Abrir Salón de la Fama 5.0 y Podio de valoraciones' : 'Ver recuento completo de valoraciones'}">
+          class="btn-tap shelf-podio-all-btn shrink-0" title="${hofCount > 0 ? 'Abrir Hall of Fame 5.0 y Podio de valoraciones' : 'Ver recuento completo de valoraciones'}">
           ${gameIconSvg('crown', 'w-3 h-3 text-amber-300 shrink-0')}
-          <span>${hofCount > 0 ? 'Salón · Podio' : 'Podio'}</span>
+          <span>Podio</span>
           <span class="opacity-70">›</span>
         </button>
       </div>
@@ -1310,7 +1310,7 @@ function renderShelfTab() {
                   ${gameIconSvg(item.g.icon, 'w-3 h-3')}
                 </span>
                 <span class="text-xs ${idx === 0 ? 'font-bold text-white' : 'font-semibold text-white/85'} truncate leading-tight">${esc(item.g.name)}</span>
-                ${isTop50 ? `<span class="text-amber-300 shrink-0" title="Salón de la Fama · 5.0">${gameIconSvg('crown', 'w-3 h-3')}</span>` : ''}
+                ${isTop50 ? `<span class="text-amber-300 shrink-0" title="Hall of Fame · 5.0">${gameIconSvg('crown', 'w-3 h-3')}</span>` : ''}
               </span>
               <span class="flex items-center gap-2 shrink-0">
                 ${item.playCount > 0 ? `<span class="font-mono-num text-[10px] font-semibold text-white/45">${item.playCount}p</span>` : ''}
@@ -1716,12 +1716,35 @@ function renderStructuredRuleGuideHtml(guide, gameColor = '#227554') {
             <h4 class="rg-sec-title">Cómo se juega</h4>
           </div>
           <ol class="rg-steps-list">
-            ${guide.turn.map((step, i) => `
-              <li>
-                <span class="rg-step-num font-mono-num">${i + 1}</span>
-                <div class="rg-step-body">${formatRulesBodyRichHtml(step)}</div>
-              </li>
-            `).join('')}
+            ${guide.turn.map((step, i) => {
+              const isObj = step && typeof step === 'object';
+              const mainText = isObj ? step.text : step;
+              const opts = isObj && Array.isArray(step.options) ? step.options : [];
+              return `
+                <li>
+                  <span class="rg-step-num font-mono-num">${i + 1}</span>
+                  <div class="rg-step-body">
+                    <div>${formatRulesBodyRichHtml(mainText)}</div>
+                    ${opts.length > 0 ? `
+                      <div class="rg-subopts">
+                        ${opts.map((opt) => {
+                          const tag = String(opt.tag || '').trim();
+                          const isBullet = !tag || tag === '•';
+                          return `
+                            <div class="rg-subopt-row">
+                              ${isBullet
+                                ? `<span class="rg-subopt-dot" aria-hidden="true"></span>`
+                                : `<span class="rg-subopt-tag font-mono-num">${esc(tag)}</span>`}
+                              <span class="rg-subopt-text">${formatRulesBodyRichHtml(opt.text || '')}</span>
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+                </li>
+              `;
+            }).join('')}
           </ol>
         </section>
       ` : ''}
@@ -2312,7 +2335,7 @@ function openRatingsOverviewModal(initialScope = 'all') {
       .filter((x) => x.score <= 0)
       .sort((a, b) => (b.plays - a.plays) || a.g.name.localeCompare(b.g.name, 'es'));
 
-    // Salón de la Fama exclusivo para los 5.0 (se retiran de los bloques inferiores para no duplicar)
+    // Hall of Fame exclusivo para los 5.0 (se retiran de los bloques inferiores para no duplicar)
     const hallOfFameGames = rated.filter((x) => x.score >= 4.95);
     const nonHofRated = rated.filter((x) => x.score < 4.95);
 
@@ -2333,30 +2356,19 @@ function openRatingsOverviewModal(initialScope = 'all') {
     const topItem = rated[0] || null;
     const topTies = topItem ? rated.filter((x) => Math.abs(x.score - topItem.score) < 0.05).length - 1 : 0;
 
-    // Vitrina Obsidiana y Oro: Salón de la Fama 5.0
+    // Hall of Fame (5.0) — integrado en el mismo sistema visual con brillo foil en el color de cada juego
     const hallOfFameHtml = hallOfFameGames.length > 0 ? `
-      <section class="hof-showcase anim-in">
-        <div class="hof-top-rail" aria-hidden="true"></div>
-        <div class="flex items-center justify-between gap-2 relative z-10 mb-3">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="hof-crown-box shrink-0">
-              ${gameIconSvg('crown', 'w-4 h-4 text-[#142620]')}
-            </span>
-            <div class="min-w-0">
-              <div class="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.14em] text-amber-300/90 leading-none">
-                Salón de la Fama
-              </div>
-              <h4 class="font-display text-sm sm:text-[15px] font-extrabold text-white leading-tight mt-0.5 truncate">
-                Obras Maestras · 5.0
-              </h4>
-            </div>
-          </div>
-          <span class="hof-count-pill font-mono-num shrink-0">
-            ${hallOfFameGames.length} ${hallOfFameGames.length === 1 ? 'joya' : 'joyas'}
+      <div class="space-y-2">
+        <div class="flex items-center gap-2 px-0.5">
+          <span class="rating-group-pill rt-50">
+            ${gameIconSvg('crown', 'w-3 h-3 shrink-0')}
+            <span>Hall of Fame</span>
           </span>
+          <span class="trophy-section-line"></span>
+          <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/50 tabular-nums shrink-0">${hallOfFameGames.length}</span>
         </div>
 
-        <div class="space-y-2.5 relative z-10">
+        <div class="space-y-2.5">
           ${hallOfFameGames.map((it) => {
             const barsToShow = isMedia
               ? it.raters
@@ -2366,42 +2378,43 @@ function openRatingsOverviewModal(initialScope = 'all') {
               : `${it.g.tagline || 'Obra maestra'}${it.plays > 0 ? ` · ${it.plays}p` : ''}`;
             return `
               <button type="button" data-ro="rate-game" data-game-id="${esc(it.g.id)}"
-                class="btn-tap hof-plaque">
-                <div class="flex items-center justify-between gap-2.5">
+                class="rating-tier-card rt-50 is-hof-foil" style="--g-col:${it.g.color};">
+                <div class="flex items-center justify-between gap-2.5 relative z-10">
                   <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                    <span class="hof-game-ico shrink-0" style="background: linear-gradient(135deg, ${it.g.color}, ${it.g.color2 || it.g.color});">
-                      ${gameIconSvg(it.g.icon, 'w-4 h-4 text-white')}
+                    <span class="hof-foil-ico w-9 h-9 rounded-xl text-white flex items-center justify-center shrink-0"
+                      style="background: linear-gradient(135deg, ${it.g.color}, ${it.g.color2 || it.g.color});">
+                      ${gameIconSvg(it.g.icon, 'w-4 h-4')}
                     </span>
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
-                        <span class="font-display text-sm font-extrabold text-white truncate leading-tight">${esc(it.g.name)}</span>
-                        ${it.isUnanimous ? `<span class="hof-unanimous-pill font-mono-num">Unánime</span>` : ''}
-                        ${!isMedia && it.fav ? `<span class="star-glyph text-xs text-amber-300 shrink-0" title="Favorito">★</span>` : ''}
+                        <span class="font-display text-sm font-extrabold text-ink dark:text-white truncate">${esc(it.g.name)}</span>
+                        ${it.isUnanimous ? `<span class="hof-unanimous-tag font-mono-num">Unánime</span>` : ''}
+                        ${!isMedia && it.fav ? `<span class="star-glyph text-xs text-amber-500 dark:text-amber-300 shrink-0" title="Favorito">★</span>` : ''}
                       </div>
-                      <div class="font-mono-num text-[10px] font-semibold text-white/60 truncate mt-0.5">${esc(metaTxt)}</div>
+                      <div class="text-[10.5px] font-semibold text-inkMuted dark:text-white/60 truncate mt-0.5 tabular-nums">${esc(metaTxt)}</div>
                     </div>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
-                    <span class="hof-score-pill">
-                      ${roundedStarHtml('text-[#142620] text-[11px]')}
+                    <span class="rating-score-badge rt-50">
+                      ${roundedStarHtml()}
                       <span>5.0</span>
                     </span>
-                    <svg class="w-3.5 h-3.5 text-amber-200/55 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    <svg class="w-3.5 h-3.5 text-inkMuted/50 dark:text-white/35 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
                   </div>
                 </div>
 
                 ${barsToShow.length > 0 ? `
-                  <div class="hof-bars">
+                  <div class="mt-2.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-1.5 relative z-10">
                     ${barsToShow.map((r) => `
                       <div class="flex items-center gap-2">
-                        ${renderPlayerAvatarHtml(r.name, 'w-5 h-5 text-[8.5px] ring-1 ring-white/25')}
+                        ${renderPlayerAvatarHtml(r.name, 'w-5 h-5 text-[8.5px]')}
                         <div class="flex-1 min-w-0">
                           <div class="flex items-center justify-between gap-2 text-[11px] leading-tight">
-                            <span class="font-bold text-white/90 truncate">${esc(r.name)}${r.fav ? ' <span class="star-glyph text-amber-300">★</span>' : ''}</span>
-                            <span class="font-mono-num font-extrabold text-amber-300 tabular-nums shrink-0">${formatStarRating(r.rating)}</span>
+                            <span class="font-bold text-ink dark:text-white truncate">${esc(r.name)}${r.fav ? ' <span class="star-glyph text-amber-500 dark:text-amber-300">★</span>' : ''}</span>
+                            <span class="font-mono-num font-extrabold text-amber-700 dark:text-amber-300 tabular-nums shrink-0">${formatStarRating(r.rating)}</span>
                           </div>
-                          <div class="hof-bar-track mt-1">
-                            <div class="h-full rounded-full" style="width:100%; background: linear-gradient(90deg, ${r.color}, #FBBF24);"></div>
+                          <div class="rating-cmp-track mt-1">
+                            <div class="h-full rounded-full transition-all duration-300" style="width:100%; background:${r.color};"></div>
                           </div>
                         </div>
                       </div>
@@ -2412,7 +2425,7 @@ function openRatingsOverviewModal(initialScope = 'all') {
             `;
           }).join('')}
         </div>
-      </section>
+      </div>
     ` : '';
 
     const groupsHtml = groups.length > 0 ? groups.map((grp) => `
@@ -2555,7 +2568,7 @@ function openRatingsOverviewModal(initialScope = 'all') {
           ${rated.length > 0 ? `
             <div class="mt-3 pt-2.5 border-t border-white/10 space-y-1.5 relative z-10">
               <div class="rating-dist-track">
-                ${masterpiecesCount > 0 ? `<div class="rating-dist-seg" style="width:${(masterpiecesCount / rated.length) * 100}%; background: linear-gradient(90deg, #D97706, #F59E0B);" title="5.0 Salón de la Fama: ${masterpiecesCount}"></div>` : ''}
+                ${masterpiecesCount > 0 ? `<div class="rating-dist-seg" style="width:${(masterpiecesCount / rated.length) * 100}%; background: linear-gradient(90deg, #D97706, #F59E0B);" title="5.0 Hall of Fame: ${masterpiecesCount}"></div>` : ''}
                 ${fourTo45Count > 0 ? `<div class="rating-dist-seg" style="width:${(fourTo45Count / rated.length) * 100}%; background: #FBBF24;" title="4.0–4.5: ${fourTo45Count}"></div>` : ''}
                 ${midTierCount > 0 ? `<div class="rating-dist-seg" style="width:${(midTierCount / rated.length) * 100}%; background: #FEF08A;" title="3.0–3.5: ${midTierCount}"></div>` : ''}
                 ${lowTierCount > 0 ? `<div class="rating-dist-seg" style="width:${(lowTierCount / rated.length) * 100}%; background: rgba(255, 255, 255, 0.24);" title="Menos de 3.0: ${lowTierCount}"></div>` : ''}
@@ -2595,7 +2608,7 @@ function openRatingsOverviewModal(initialScope = 'all') {
           </div>
         ` : ''}
 
-        <!-- Salón de la Fama · 5.0 -->
+        <!-- Hall of Fame · 5.0 -->
         ${hallOfFameHtml}
 
         <!-- Resto de categorías ordenadas por veredicto y nota -->

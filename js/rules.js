@@ -1,4 +1,4 @@
-// Ludoteca v2.6 — Módulo Lazy: Guías de Mesa Editoriales (34 juegos verificados, sin abreviaturas)
+// Ludoteca v2.6 — Módulo Lazy: Guías de Mesa Editoriales (34 juegos, sub-opciones A/B/C/D y tablas)
 window.GAME_RULES_LIBRARY = {
   "skull_king": {
     "edition": "Edición clásica · 1–13",
@@ -203,8 +203,36 @@ window.GAME_RULES_LIBRARY = {
       "**Compensación:** el **2.º jugador** empieza la partida con **1 Privilegio**."
     ],
     "turn": [
-      "**Acciones opcionales (antes de la principal):** gastar Privilegios (1 gema NO oro por cada privilegio) y/o **rellenar el tablero** con la bolsa (si rellenas, tu rival gana **1 Privilegio**).",
-      "**Acción principal (elige 1):** **A) Tomar hasta 3 gemas** contiguas en línea recta (horizontal, vertical o diagonal, sin oro y sin huecos). **B) Comprar 1 carta** (de la pirámide o reservada). **C) Reservar 1 carta + 1 oro** (máximo 3 reservadas).",
+      {
+        "text": "**Acciones opcionales (antes de tu acción principal):**",
+        "options": [
+          {
+            "tag": "•",
+            "text": "**Gastar Privilegios:** 1 gema que NO sea oro por cada privilegio gastado."
+          },
+          {
+            "tag": "•",
+            "text": "**Rellenar el tablero** con la bolsa *(tu rival gana **1 Privilegio**)*."
+          }
+        ]
+      },
+      {
+        "text": "**Acción principal (elige 1):**",
+        "options": [
+          {
+            "tag": "A",
+            "text": "**Tomar hasta 3 gemas** contiguas en línea recta (horizontal, vertical o diagonal, sin oro y sin huecos)."
+          },
+          {
+            "tag": "B",
+            "text": "**Comprar 1 carta** de la pirámide o de tus reservadas."
+          },
+          {
+            "tag": "C",
+            "text": "**Reservar 1 carta** + 1 gema de oro *(máximo 3 reservadas)*."
+          }
+        ]
+      },
       "**Comprobaciones al cerrar turno:** descarta gemas si pasas de **10**; si alcanzas **3 o 6 coronas**, elige inmediatamente 1 carta Real; luego comprueba si cumples una condición de victoria."
     ],
     "scoringTitle": "Reglas Clave y Victoria Inmediata",
@@ -281,7 +309,23 @@ window.GAME_RULES_LIBRARY = {
     "turn": [
       "**Orden de turno:** a partir de la Generación 2, pasa el marcador de jugador inicial en sentido horario.",
       "**Investigación:** cada jugador roba **4 cartas** y compra las que quiera pagando **3 M€** por cada una (el resto se descarta).",
-      "**Acciones (por turnos):** haz **1 o 2 acciones** (jugar carta, proyecto estándar, activar acción azul de carta, reclamar Hito, financiar Recompensa, convertir 8 plantas en Vegetación o 8 calor en +1 °C) o **Pasa** para el resto de la generación.",
+      {
+        "text": "**Acciones (1 o 2 por turno, o Pasar para el resto de la generación):**",
+        "options": [
+          {
+            "tag": "•",
+            "text": "**Jugar 1 carta** de tu mano o activar una **acción azul** ya en mesa."
+          },
+          {
+            "tag": "•",
+            "text": "**Proyecto estándar** o reclamar un **Hito** (8 M€) / financiar una **Recompensa**."
+          },
+          {
+            "tag": "•",
+            "text": "**Convertir recursos:** 8 plantas en **Vegetación** o 8 calor en **+1 °C**."
+          }
+        ]
+      },
       "**Producción:** la **Energía sobrante** se convierte en **Calor**; después todos cobran **VT + producción de M€** y el resto de sus producciones."
     ],
     "scoringTitle": "Hitos, Recompensas y Puntuación",
@@ -465,7 +509,19 @@ window.GAME_RULES_LIBRARY = {
       "**Capítulos:** forma la pirámide del **Capítulo 1** según el diagrama (3 cartas sobrantes al descarte boca abajo)."
     ],
     "turn": [
-      "**Opción A — Tomar 1 carta descubierta de la pirámide:** **juégala** pagando sus símbolos de Habilidad/monedas (1 moneda por cada habilidad faltante; gratis si tienes su símbolo de enlace desde el Cap. 2) **O descártala boca abajo** para cobrar tantas monedas como el capítulo actual (**1 / 2 / 3 monedas**).",
+      {
+        "text": "**Opción A — Tomar 1 carta descubierta de la pirámide (elige uso):**",
+        "options": [
+          {
+            "tag": "A",
+            "text": "**Jugarla:** paga sus símbolos de Habilidad/monedas *(1 moneda por símbolo faltante; gratis si tienes su enlace desde el Cap. 2)*."
+          },
+          {
+            "tag": "B",
+            "text": "**Descartarla boca abajo:** cobras tantas monedas como el capítulo actual (**1 / 2 / 3 monedas**)."
+          }
+        ]
+      },
       "**Opción B — Tomar 1 loseta de Lugar:** paga su coste + **1 moneda adicional por cada Fortaleza tuya** que ya esté en el tablero (la 1.ª no tiene recargo). Coloca tu Fortaleza en esa Región y aplica su efecto (no se repone hasta cambiar de capítulo).",
       "**Resolver conflictos y alianzas:** si en una Región coinciden unidades de ambos bandos, se retiran **1 a 1** hasta que solo quede un bando (las Fortalezas no provocan conflicto). Al reunir **2 símbolos iguales** de una raza, miras 2 fichas de Alianza y te quedas 1 (una vez por partida puedes hacerlo también con **3 razas distintas**)."
     ],
@@ -598,7 +654,23 @@ window.GAME_RULES_LIBRARY = {
       "**Fichas:** ordena las 6 pilas de mercancía de mayor valor arriba a menor abajo y baraja boca abajo las 3 pilas de bonificación (**3, 4 y 5 cartas**)."
     ],
     "turn": [
-      "**Opción A — Tomar cartas (elige 1):** coger **1 sola mercancía** (repón del mazo); coger **TODOS los camellos** del mercado (repón); o **intercambiar 2+ cartas** entre el mercado y tu mano/rebaño (sin superar 7 cartas en mano).",
+      {
+        "text": "**Opción A — Tomar cartas del mercado (elige 1):**",
+        "options": [
+          {
+            "tag": "A",
+            "text": "**1 sola mercancía** y repones del mazo."
+          },
+          {
+            "tag": "B",
+            "text": "**Todos los camellos** del mercado a tu rebaño y repones del mazo."
+          },
+          {
+            "tag": "C",
+            "text": "**Intercambiar 2 o más cartas** entre el mercado y tu mano/rebaño *(sin pasar de 7 en mano)*."
+          }
+        ]
+      },
       "**Opción B — Vender mercancía:** descarta cartas de **un solo tipo** (Diamantes, Oro y Plata exigen **mínimo 2 cartas**). Toma tantas fichas de esa pila como cartas vendidas.",
       "**Bonificación por lote:** si vendes **3, 4 o 5+ cartas** en una misma venta, roba además la ficha superior del montón de bonus correspondiente."
     ],
@@ -678,10 +750,22 @@ window.GAME_RULES_LIBRARY = {
       "**Establo y mano:** cada jugador coloca **1 Unicornio Bebé** de la Guardería en su Establo y roba **5 cartas** del mazo principal."
     ],
     "turn": [
-      "**1. Inicio de turno:** resuelve todos los efectos «Si esta carta está en tu Establo al inicio de tu turno» (se activan simultáneamente).",
-      "**2. Fase de robo:** roba **1 carta** del mazo.",
-      "**3. Fase de acción (elige 1):** **juega 1 carta** de tu mano (Unicornio, Magia, Mejora o Desventaja) **O** **roba 1 carta extra**.",
-      "**4. Fin de turno:** descarta hasta quedarte con un máximo de **7 cartas** en la mano."
+      "**Inicio de turno:** resuelve a la vez todos los efectos «Si esta carta está en tu Establo al inicio de tu turno».",
+      "**Fase de robo:** roba **1 carta** del mazo.",
+      {
+        "text": "**Fase de acción (elige 1):**",
+        "options": [
+          {
+            "tag": "A",
+            "text": "**Jugar 1 carta** de tu mano (Unicornio, Magia, Mejora o Desventaja)."
+          },
+          {
+            "tag": "B",
+            "text": "**Robar 1 carta** adicional del mazo."
+          }
+        ]
+      },
+      "**Fin de turno:** descarta hasta quedarte con un máximo de **7 cartas** en la mano."
     ],
     "scoringTitle": "Tipos de Carta y Relinchos",
     "scoring": [
@@ -754,9 +838,33 @@ window.GAME_RULES_LIBRARY = {
       "**Manos:** todos los jugadores empiezan con la **mano vacía**."
     ],
     "turn": [
-      "**Robar (elige 1):** roba **2 cartas** del mazo (te quedas 1 y descartas 1 en cualquiera de las dos pilas) **O** toma la carta superior de una pila de descarte.",
+      {
+        "text": "**Robar carta (elige 1):**",
+        "options": [
+          {
+            "tag": "A",
+            "text": "**Del mazo:** roba 2 cartas, quédate 1 y descarta la otra en cualquiera de las 2 pilas."
+          },
+          {
+            "tag": "B",
+            "text": "**Del descarte:** toma la carta superior visible de cualquiera de las 2 pilas."
+          }
+        ]
+      },
       "**Jugar parejas Dúo (opcional, tantas como puedas):** baja 2 cartas iguales frente a ti para activar su efecto inmediato (+1 pt cada pareja al final).",
-      "**Cerrar ronda (opcional si tienes 7+ pts totales):** anuncia **«STOP»** (todos puntúan ya) o **«ÚLTIMA OPORTUNIDAD»** (cada rival tiene 1 último turno para intentar superarte)."
+      {
+        "text": "**Cerrar ronda (opcional si sumas 7 o más puntos):**",
+        "options": [
+          {
+            "tag": "A",
+            "text": "**«STOP»:** la ronda termina ya y todos suman sus cartas."
+          },
+          {
+            "tag": "B",
+            "text": "**«ÚLTIMA OPORTUNIDAD»:** cada rival juega 1 turno más para intentar superarte."
+          }
+        ]
+      }
     ],
     "scoringTitle": "Puntuación de Cartas y Cierre",
     "scoring": [
@@ -929,7 +1037,27 @@ window.GAME_RULES_LIBRARY = {
       "**Cartas y Lugares:** despliega 4 cartas por cada Nivel (1, 2 y 3), coloca tantas losetas de **Lugar** como jugadores (2 en 2p) y deja la loseta **¡Vengadores Unidos!** (+3 pts) visible."
     ],
     "turn": [
-      "**Elige 1 acción:** **A) Tomar 3 gemas de colores distintos**. **B) Tomar 2 gemas del mismo color** (solo si quedan **4 o más** en esa pila). **C) Reservar 1 carta + 1 comodín S.H.I.E.L.D.** (máximo 3 reservadas). **D) Comprar 1 carta** (de mesa o reservada).",
+      {
+        "text": "**Elige 1 acción en tu turno:**",
+        "options": [
+          {
+            "tag": "A",
+            "text": "**Tomar 3 gemas** de colores distintos."
+          },
+          {
+            "tag": "B",
+            "text": "**Tomar 2 gemas** del mismo color *(solo si quedan **4 o más** en esa pila)*."
+          },
+          {
+            "tag": "C",
+            "text": "**Reservar 1 carta** + 1 comodín S.H.I.E.L.D. *(máximo 3 reservadas)*."
+          },
+          {
+            "tag": "D",
+            "text": "**Comprar 1 carta** de la mesa o de tus reservadas."
+          }
+        ]
+      },
       "**Gema del Tiempo (verde):** al comprar una carta de **Nivel 3** que muestre el icono verde, coges la ficha verde (no ocupa espacio de las 10 fichas).",
       "**Vengadores y Lugares:** si llegas a 3+ iconos de Vengadores y superas a quien tiene la loseta **¡Vengadores Unidos!**, te la llevas (+3 pts). Si cumples el requisito de un Lugar, lo reclamas gratis (máximo 1 por turno)."
     ],
@@ -1105,7 +1233,19 @@ window.GAME_RULES_LIBRARY = {
     ],
     "turn": [
       "**Robar cartas de vagón:** roba **2 cartas** (boca arriba o del mazo). Si coges una **Locomotora boca arriba**, solo puedes coger esa carta (si la robas a ciegas del mazo sí cuenta como 1 de 2).",
-      "**Cubrir 1 trayecto:** paga cartas del color y longitud indicados (las Locomotoras son comodines). **Ferries:** exige tantas Locomotoras como iconos de locomotora impresos. **Túneles:** tras pagar, revela **3 cartas del mazo**; por cada carta del mismo color o Locomotora debes pagar **+1 carta** extra (si no puedes o no quieres, recuperas tus cartas y pierdes el turno).",
+      {
+        "text": "**Cubrir 1 trayecto:** paga cartas del color y longitud indicados *(Locomotoras = comodín)*:",
+        "options": [
+          {
+            "tag": "•",
+            "text": "**Ferries:** exige tantas Locomotoras como iconos de locomotora impresos."
+          },
+          {
+            "tag": "•",
+            "text": "**Túneles:** revela **3 cartas del mazo**; paga **+1 carta** extra por cada coincidencia de color o Locomotora *(si no puedes o no quieres, recuperas tus cartas y pierdes el turno)*."
+          }
+        ]
+      },
       "**Robar Billetes de destino:** roba 3 y quédate **al menos 1**.",
       "**Construir 1 Estación:** en una ciudad sin estación; cuesta **1 / 2 / 3 cartas del mismo color** (1.ª / 2.ª / 3.ª estación). Al final permite usar **1 trayecto rival** conectado a esa ciudad para tus billetes."
     ],
@@ -1181,7 +1321,23 @@ window.GAME_RULES_LIBRARY = {
     ],
     "turn": [
       "**Robar:** roba **2 cartas** del mazo. *(Si empiezas tu turno con **0 cartas en mano**, robas **5 cartas** en su lugar).*",
-      "**Jugar hasta 3 cartas:** en cualquier combinación: **Dinero** o **Acciones** a tu Banco, **Propiedades** a tu mesa, o cartas de **Acción** al descarte central para ejecutar su efecto.",
+      {
+        "text": "**Jugar hasta 3 cartas (en cualquier combinación):**",
+        "options": [
+          {
+            "tag": "A",
+            "text": "**Al Banco:** baja dinero o cartas de Acción boca arriba como fondos."
+          },
+          {
+            "tag": "B",
+            "text": "**Propiedades:** colócalas en tu zona de mesa para formar sets."
+          },
+          {
+            "tag": "C",
+            "text": "**Acción:** juégala al descarte central para ejecutar su efecto."
+          }
+        ]
+      },
       "**Reorganizar (gratis):** en tu turno puedes mover comodines de propiedad o casas/hoteles sin gastar acciones.",
       "**Descartar:** al final de tu turno, si tienes más de **7 cartas en mano**, descarta el exceso."
     ],
@@ -1327,7 +1483,19 @@ window.GAME_RULES_LIBRARY = {
       "**Mano ordenada:** cada jugador ordena su mano **de menor a mayor** (no puedes cambiar el orden salvo al robar/perder cartas)."
     ],
     "turn": [
-      "**Revelar una carta:** elige entre **A)** dar la vuelta a 1 carta boca abajo del centro, o **B)** pedir a cualquier jugador (o a ti mismo) que muestre su carta **MÁS BAJA** o su carta **MÁS ALTA**.",
+      {
+        "text": "**Revelar una carta (elige 1 opción en cada intento):**",
+        "options": [
+          {
+            "tag": "A",
+            "text": "**Del centro:** voltea 1 carta boca abajo de la mesa."
+          },
+          {
+            "tag": "B",
+            "text": "**De una mano:** pide a cualquier jugador (o a ti mismo) su carta **más baja** o su carta **más alta**."
+          }
+        ]
+      },
       "**Encadenar:** si la 2.ª carta coincide con la 1.ª, haces un 3.er intento para completar el **Trío**. Si en cualquier paso sale un número diferente, tu turno termina inmediatamente y todas las cartas vuelven a su sitio.",
       "**Ganar Trío:** si revelas 3 cartas iguales, las retiras frente a ti como 1 Trío completado."
     ],
@@ -1732,9 +1900,49 @@ window.GAME_RULES_LIBRARY = {
       "**Mazo de Epidemias:** divide el resto del mazo de Jugador en **4 (Intro) / 5 (Normal) / 6 (Heroico)** montones iguales, baraja **1 Epidemia** en cada montón y apílalos (los montones más grandes arriba)."
     ],
     "turn": [
-      "**1. Hasta 4 acciones:** Moverte (Coche/Ferry, Vuelo directo descartando destino, Vuelo chárter descartando origen, Puente aéreo entre Centros), **Construir Centro** (descarta ciudad actual), **Tratar enfermedad** (quita 1 cubo, o todos si ya hay cura), **Compartir conocimiento** (misma ciudad y carta de ESA ciudad) o **Descubrir cura** (5 cartas del mismo color en un Centro; Científica solo 4).",
-      "**2. Robar 2 cartas de Jugador:** si sale **Epidemia** resuélvela ya: **1)** Sube el marcador de Infección; **2)** Roba la carta de **abajo** del mazo de Infección y pon **3 cubos**; **3)** Baraja el descarte de Infección y ponlo **ENCIMA** del mazo. Descarta si pasas de **7 cartas**.",
-      "**3. Infectar ciudades:** roba tantas cartas de Infección como marque la velocidad actual y pon **1 cubo** en cada ciudad."
+      {
+        "text": "**Hasta 4 acciones (puedes repetir):**",
+        "options": [
+          {
+            "tag": "A",
+            "text": "**Moverte:** Coche/Ferry (adyacente), Vuelo directo (descarta destino), Vuelo chárter (descarta origen) o Puente aéreo (entre Centros)."
+          },
+          {
+            "tag": "B",
+            "text": "**Construir Centro:** descarta la carta de tu ciudad actual."
+          },
+          {
+            "tag": "C",
+            "text": "**Tratar enfermedad:** quita 1 cubo de tu ciudad *(o todos los de ese color si ya hay cura)*."
+          },
+          {
+            "tag": "D",
+            "text": "**Compartir conocimiento:** da o recibe la carta de la ciudad en la que ambos estáis."
+          },
+          {
+            "tag": "E",
+            "text": "**Descubrir cura:** descarta 5 cartas del mismo color en un Centro *(Científica solo 4)*."
+          }
+        ]
+      },
+      {
+        "text": "**Robar 2 cartas de Jugador** *(si sale **Epidemia**, resuélvela en orden y descarta si pasas de 7 cartas)*:",
+        "options": [
+          {
+            "tag": "1",
+            "text": "**Aumentar:** sube el marcador de velocidad de Infección."
+          },
+          {
+            "tag": "2",
+            "text": "**Infectar:** roba la carta de **abajo** del mazo de Infección y pon **3 cubos**."
+          },
+          {
+            "tag": "3",
+            "text": "**Intensificar:** baraja el descarte de Infección y ponlo **encima** del mazo."
+          }
+        ]
+      },
+      "**Infectar ciudades:** roba tantas cartas de Infección como marque la velocidad actual y coloca **1 cubo** en cada ciudad."
     ],
     "scoringTitle": "Brotes, Curas y Derrota",
     "scoring": [
@@ -1831,10 +2039,42 @@ window.GAME_RULES_LIBRARY = {
       "**Panel de cabina:** Flaps y Tren en posición inicial (naranja y azul en sus casillas base), Frenos en **0**, 1 ficha de Relanzar y los 3 huecos de Café vacíos."
     ],
     "turn": [
-      "**1. Planificar y tirar:** hablad libremente **ANTES** de tirar los dados. En cuanto tiréis vuestros 4 dados tras la pantalla, **silencio total** hasta final de ronda.",
-      "**2. Colocar 1 dado por turno:** empieza quien indique el color de la casilla actual de Altitud (azul = Piloto, naranja = Copiloto). Alternad hasta colocar los 8 dados.",
-      "**3. Obligatorios cada ronda:** **Eje** (ambos ponen 1 dado; el avión inclina por la diferencia; si llega a **3 = accidente**) y **Motores** (la suma avanza **0 / 1 / 2 casillas** respecto a los marcadores azul y naranja; chocar con avión o pasarse del aeropuerto = accidente).",
-      "**4. Resto de sistemas:** **Radio** (retira avión a esa distancia), **Tren de aterrizaje** (Piloto, sube marcador azul), **Flaps** (Copiloto en orden, sube marcador naranja), **Frenos** (Piloto en orden 2→4→6) y **Café** (da ficha de ±1 a cualquier dado)."
+      "**Planificar y tirar:** hablad libremente **antes** de tirar los dados. En cuanto tiréis vuestros 4 dados tras la pantalla, **silencio total** hasta final de ronda.",
+      "**Colocar 1 dado por turno:** empieza quien indique el color de la casilla actual de Altitud (azul = Piloto, naranja = Copiloto). Alternad hasta colocar los 8 dados.",
+      {
+        "text": "**Obligatorios cada ronda (ambos ponen 1 dado):**",
+        "options": [
+          {
+            "tag": "•",
+            "text": "**Eje:** el avión inclina por la diferencia de dados *(llegar a **3 = accidente**)*."
+          },
+          {
+            "tag": "•",
+            "text": "**Motores:** la suma avanza **0 / 1 / 2 casillas** respecto a los marcadores azul y naranja *(chocar con avión o pasarse = accidente)*."
+          }
+        ]
+      },
+      {
+        "text": "**Resto de sistemas de cabina:**",
+        "options": [
+          {
+            "tag": "•",
+            "text": "**Radio:** retira 1 avión situado a la distancia del valor del dado."
+          },
+          {
+            "tag": "•",
+            "text": "**Tren (Piloto) y Flaps (Copiloto):** despliegan luces verdes y suben marcadores azul/naranja."
+          },
+          {
+            "tag": "•",
+            "text": "**Frenos (Piloto):** en orden **2 → 4 → 6** para preparar la frenada final."
+          },
+          {
+            "tag": "•",
+            "text": "**Café:** otorga 1 ficha para modificar ±1 cualquier dado futuro."
+          }
+        ]
+      }
     ],
     "scoringTitle": "Requisitos del Aterrizaje Final (Ronda 7)",
     "scoring": [
@@ -1904,7 +2144,23 @@ window.GAME_RULES_LIBRARY = {
     "turn": [
       "**Pedir o Plantarse:** por turnos, cada jugador activo elige **PEDIR** (roba 1 carta) o **PLANTARSE** (aseguras tus puntos actuales y sales de la ronda).",
       "**Número repetido (Bust):** si robas un número que ya tienes, quedas eliminado de la ronda con **0 puntos**, salvo que tengas una **Segunda Oportunidad** (descartas el duplicado y la Segunda Oportunidad).",
-      "**Cartas de Acción:** **Congelar** (obliga a cualquier jugador activo a plantarse ya y puntuar lo que tenga), **Robar 3** (obliga a un jugador a robar 3 cartas seguidas) y **Segunda Oportunidad** (te protege 1 vez; máximo 1 por jugador — si robas otra debes regalarla).",
+      {
+        "text": "**Cartas de Acción (se resuelven al salir):**",
+        "options": [
+          {
+            "tag": "•",
+            "text": "**Congelar:** obliga a un jugador activo a plantarse ya y puntuar lo que tenga."
+          },
+          {
+            "tag": "•",
+            "text": "**Robar 3:** obliga a un jugador a robar 3 cartas seguidas."
+          },
+          {
+            "tag": "•",
+            "text": "**Segunda Oportunidad:** te salva de 1 repetido *(máximo 1 por jugador; si robas otra la regalas)*."
+          }
+        ]
+      },
       "**¡Flip 7!:** si reúnes **7 cartas numéricas distintas**, la ronda acaba **al instante** para todos y cobras **+15 pts extra**."
     ],
     "scoringTitle": "Orden Exacto de Puntuación",
@@ -1973,8 +2229,44 @@ window.GAME_RULES_LIBRARY = {
       "**Mano:** reparte **5 cartas** del mazo principal a cada jugador."
     ],
     "turn": [
-      "**Jugar 1 acción (elige una):** **Rey** (despierta 1 Reina del centro), **Caballero** (roba 1 Reina rival, bloqueable con **Dragón**), **Poción somnífera** (duerme 1 Reina rival al centro, bloqueable con **Varita**), o **Bufón** (voltea la carta superior del mazo: si es de poder te la quedas y juegas otro turno; si es número, cuenta en sentido horario desde ti y ese jugador despierta 1 Reina).",
-      "**O descartar números (para renovar mano):** descarta **1 sola carta**, **2 números iguales** O una **suma exacta** (por ejemplo, 2+3=5 o 1+2+4=7).",
+      {
+        "text": "**Jugar 1 carta de poder (elige una):**",
+        "options": [
+          {
+            "tag": "A",
+            "text": "**Rey:** despierta 1 Reina del centro."
+          },
+          {
+            "tag": "B",
+            "text": "**Caballero:** roba 1 Reina rival *(bloqueable con **Dragón**)*."
+          },
+          {
+            "tag": "C",
+            "text": "**Poción somnífera:** devuelve 1 Reina rival boca abajo al centro *(bloqueable con **Varita**)*."
+          },
+          {
+            "tag": "D",
+            "text": "**Bufón:** voltea la carta superior del mazo (si es poder te la quedas y repites turno; si es número, cuenta en sentido horario desde ti y ese jugador despierta 1 Reina)."
+          }
+        ]
+      },
+      {
+        "text": "**O descartar números para renovar mano (elige una forma):**",
+        "options": [
+          {
+            "tag": "A",
+            "text": "**1 sola carta** cualquiera."
+          },
+          {
+            "tag": "B",
+            "text": "**2 números iguales** (pareja)."
+          },
+          {
+            "tag": "C",
+            "text": "**Suma exacta** de 3 o más cartas *(por ejemplo, 2 + 3 = 5 o 1 + 2 + 4 = 7)*."
+          }
+        ]
+      },
       "**Reponer mano:** roba cartas hasta volver a tener **5** en tu mano (quien usó Dragón o Varita también repone al instante)."
     ],
     "scoringTitle": "Reinas Especiales y Meta",
@@ -2059,7 +2351,27 @@ window.GAME_RULES_LIBRARY = {
       "**Insertar bombas:** mete **(N − 1) Exploding Kittens** en el mazo y baraja bien."
     ],
     "turn": [
-      "**Jugar cartas (0, 1 o las que quieras):** usa acciones antes de robar: **Pasar (Skip)**, **Ataque** (acabas sin robar y el siguiente juega 2 turnos — se acumulan), **Ver el Futuro** (mira las 3 superiores), **Barajar**, **Favor** o **Combos de Gatos**.",
+      {
+        "text": "**Jugar cartas (0, 1 o las que quieras antes de robar):**",
+        "options": [
+          {
+            "tag": "•",
+            "text": "**Pasar (Skip):** terminas tu turno sin robar carta."
+          },
+          {
+            "tag": "•",
+            "text": "**Ataque:** acabas sin robar y el siguiente juega **2 turnos** *(acumulables)*."
+          },
+          {
+            "tag": "•",
+            "text": "**Ver el Futuro / Barajar / Favor:** mira las 3 superiores, baraja el mazo o pide 1 carta a un rival."
+          },
+          {
+            "tag": "•",
+            "text": "**Combos de Gatos:** 2 iguales roban 1 al azar · 3 iguales piden carta exacta."
+          }
+        ]
+      },
       "**Robar 1 carta:** tu turno termina robando la carta superior del mazo.",
       "**Si sale Exploding Kitten:** muestra una **Desactivación** y vuelve a meter el Exploding Kitten en secreto **donde quieras** del mazo. Sin Desactivación, quedas eliminado."
     ],
@@ -2287,11 +2599,11 @@ window.GAME_RULES_LIBRARY = {
       "**Mercado y Pradera:** despliega **10 cartas de Estructura** boca arriba, coloca los **Palacios de la Reina** encima y prepara las **filas de 4 cartas de Paisaje** según la tabla."
     ],
     "turn": [
-      "**1. Desplegar abejas:** coloca las abejas que quieras (de pie) en huecos de **1 única carta de Paisaje vacía** y cobra cada recompensa (subir recurso, recuperar abeja de la reserva central o intercambiar 1 recurso por otro no comodín). *Si ocupas la última carta vacía de esa fila, ganas además **+1 comodín** y se resuelve la mayoría de la fila.*",
-      "**2. Fortificar abejas:** tumba de lado hasta **2 abejas tuyas** ya desplegadas en la pradera para **volver a cobrar** sus espacios y **duplicar su fuerza** en mayorías.",
-      "**3. Recoger abejas:** devuelve a tu reserva personal las abejas que quieras desde cualquier carta de Paisaje.",
-      "**4. Construir Estructura:** paga el coste (usando recursos permanentes de tus estructuras como descuento + tus tracks + abejas a la reserva central), añade la carta a tu colmena, cobra su bono marrón y repón el hueco del mercado a 10 cartas.",
-      "**5. Construir Palacio de la Reina (máximo 1 por partida):** cumple el requisito de **recursos permanentes** de tus estructuras y paga el coste de abejas (otorga puntos finales y un estandarte de Gremio comodín)."
+      "**Desplegar abejas:** coloca las abejas que quieras (de pie) en huecos de **1 única carta de Paisaje vacía** y cobra cada recompensa (subir recurso, recuperar abeja de la reserva central o intercambiar 1 recurso por otro no comodín). *Si ocupas la última carta vacía de esa fila, ganas además **+1 comodín** y se resuelve la mayoría de la fila.*",
+      "**Fortificar abejas:** tumba de lado hasta **2 abejas tuyas** ya desplegadas en la pradera para **volver a cobrar** sus espacios y **duplicar su fuerza** en mayorías.",
+      "**Recoger abejas:** devuelve a tu reserva personal las abejas que quieras desde cualquier carta de Paisaje.",
+      "**Construir Estructura:** paga el coste (usando recursos permanentes de tus estructuras como descuento + tus tracks + abejas a la reserva central), añade la carta a tu colmena, cobra su bono marrón y repón el hueco del mercado a 10 cartas.",
+      "**Construir Palacio de la Reina (máximo 1 por partida):** cumple el requisito de **recursos permanentes** de tus estructuras y paga el coste de abejas (otorga puntos finales y un estandarte de Gremio comodín)."
     ],
     "scoringTitle": "Mayorías y Puntuación Final",
     "scoring": [
@@ -2591,7 +2903,19 @@ window.GAME_RULES_LIBRARY = {
       "**Mesa:** deja espacio para el **Cofre** junto al mazo de robo y una pila de descarte aparte. Empieza el jugador más hablador."
     ],
     "turn": [
-      "**Elige 1 única acción:** **A) Meter Botín al Cofre:** coloca 1 carta de Botín boca abajo sobre el Cofre y anuncia su valor en voz alta *(¡puedes mentir!; prohibido meter cartas de Acción en el Cofre)*. **B) Jugar 1 carta de Acción:** revélala, aplica su efecto y descártala boca abajo.",
+      {
+        "text": "**Elige 1 única acción en tu turno:**",
+        "options": [
+          {
+            "tag": "A",
+            "text": "**Meter Botín al Cofre:** coloca 1 carta de Botín boca abajo en el Cofre y anuncia su valor *(¡puedes mentir!; prohibido meter cartas de Acción)*."
+          },
+          {
+            "tag": "B",
+            "text": "**Jugar 1 carta de Acción:** revélala, resuelve su efecto y descártala boca abajo."
+          }
+        ]
+      },
       "**Reponer mano:** al final de tu turno roba hasta volver a tener **3 cartas** en la mano *(excepto si jugaste «Captura milagrosa»)*. ",
       "**Abrir el Cofre (solo Piratas):** al **inicio de su turno**, un Pirata puede anunciar que el Cofre ya alcanzó la meta; se revela y suma todo el contenido."
     ],
