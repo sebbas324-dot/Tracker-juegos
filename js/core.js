@@ -266,7 +266,7 @@ const DEFAULT_GAMES = [
     name: 'Faraway',
     color: '#5EA2F5',
     color2: '#2563EB',
-    icon: 'portal',
+    icon: 'compass',
     scoringType: 'points',
     minPlayers: 2,
     maxPlayers: 6,
@@ -1746,13 +1746,13 @@ function gameIconSvg(iconName, cls = 'w-5 h-5') {
     // Wyrmspan: dragón alado estilizado con cuerno y ala
     dragon: `<path d="M12 10.2C9.6 6.8 6.4 4.8 2.6 4.8c.6 3.2 1.8 5.8 3.6 7.8-.8.6-1.2 1.4-1.2 2.4 1.6-.4 3-.1 4.1.9.7-.9 1.7-1.4 2.9-1.5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 10.2c2.4-3.4 5.6-5.4 9.4-5.4-.6 3.2-1.8 5.8-3.6 7.8.8.6 1.2 1.4 1.2 2.4-1.6-.4-3-.1-4.1.9-.7-.9-1.7-1.4-2.9-1.5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7.4 14 13l-2 6.6L10 13l2-5.6Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>`,
     // Terraforming Mars: planeta rojo con órbita y cráteres
-    planet: `<circle cx="11" cy="13.2" r="7.4" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85"/><path d="M5.2 16.2c2.4-1.2 5.4-1.2 8.2.2 1.1.5 2.2.7 3.3.5" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/><circle cx="8.6" cy="11.2" r="1.45" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="13.4" cy="14.2" r="1.05" fill="currentColor"/><path d="M15.2 7.2c.2-2.6 2.2-4.3 5-4.4-.2 2.7-1.9 4.5-5 4.4Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><path d="M13.8 8.6 15.2 7.2" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>`,
+    planet: `<circle cx="10.2" cy="13.8" r="6.4" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.9"/><path d="m14.8 9.2 5.4-5.4M15.4 3.8h4.8v4.8" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.2" cy="12.6" r="1.2" fill="currentColor"/><path d="M7.2 17.2c2-.9 4.2-.9 6.2 0" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>`,
     // Splendor Duel: diamante tallado + destello real
     gem: `<polygon points="6.2,4.5 17.8,4.5 21.5,9.8 12,20.8 2.5,9.8" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M2.5 9.8h19M12 20.8 8.4 9.8 12 4.5l3.6 5.3L12 20.8Z" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/><path d="M19.5 3.2v2.4M18.3 4.4h2.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`,
     // Lord of the Rings: Duel: El Anillo Único con luz estelar
-    ring: `<circle cx="12" cy="13.6" r="6.8" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.15"/><circle cx="12" cy="13.6" r="3.7" fill="none" stroke="currentColor" stroke-width="1.25" stroke-dasharray="2.1 1.9"/><path d="M12 2.4v3.4M10.3 4.1h3.4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>`,
+    ring: `<ellipse cx="12" cy="12" rx="9" ry="5.6" transform="rotate(-24 12 12)" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2.1"/><ellipse cx="12" cy="12" rx="5.5" ry="2.7" transform="rotate(-24 12 12)" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M18.4 3.6l.5 1.4 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5.5-1.4Z" fill="currentColor"/>`,
     // Lord of the Rings: Battle for Middle-earth: espadas cruzadas de batalla
-    sword: `<path d="M5 19 17.8 6.2M19 19 6.2 6.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15.2 4.4 19.6 4.4 19.6 8.8M8.8 4.4 4.4 4.4 4.4 8.8" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.2 14.5 9.5 18.8M18.8 14.5 14.5 18.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`,
+    sword: `<path d="M5.2 18.8 18.8 5.2M18.8 18.8 5.2 5.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M6.2 13.8 10.2 17.8M17.8 13.8 13.8 17.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4.8" cy="19.2" r="1.2" fill="currentColor"/><circle cx="19.2" cy="19.2" r="1.2" fill="currentColor"/>`,
     // Jaipur: camello mercader estilizado
     camel: `<path d="M4.2 18.5v-5.2c0-1.4.8-2.3 2-2.6l1.3-.4c.8-2 2.3-3.1 3.7-2.6 1 .3 1.4 1.3 1.8 1.3s1-.9 2-1.1c1.3-.3 2.4.6 2.9 2.1l1.2-.8c.8-.5 1.8 0 1.8.9 0 .9-.7 1.6-1.5 1.8l-1.2.3v6.3M8 15.2v3.3M15.2 15.2v3.3M7.8 15.2h7.6" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19.1" cy="10.2" r="0.7" fill="currentColor"/>`,
     // Sea Salt & Paper: barco de origami sobre ola
@@ -1760,7 +1760,7 @@ function gameIconSvg(iconName, cls = 'w-5 h-5') {
     // Last Bullet: mira táctica + bala central
     target: `<circle cx="12" cy="12" r="7.8" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.85"/><path d="M12 2.2v3.2M12 18.6v3.2M2.2 12h3.2M18.6 12h3.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10.2 15.6v-4.2c0-1.5.8-2.8 1.8-3.5 1 .7 1.8 2 1.8 3.5v4.2h-3.6Z" fill="currentColor"/>`,
     // Splendor Marvel: escudo/guantelete con las 6 Gemas del Infinito
-    gauntlet: `<path d="M12 2.6 4.4 6v5.8c0 4.8 3.2 8.1 7.6 9.6 4.4-1.5 7.6-4.8 7.6-9.6V6L12 2.6Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><polygon points="12,8.6 14.6,11.6 12,14.6 9.4,11.6" fill="currentColor"/><circle cx="8.2" cy="8.4" r="1.05" fill="currentColor"/><circle cx="15.8" cy="8.4" r="1.05" fill="currentColor"/><circle cx="8.8" cy="14.8" r="1.05" fill="currentColor"/><circle cx="15.2" cy="14.8" r="1.05" fill="currentColor"/><circle cx="12" cy="17.2" r="1.0" fill="currentColor"/>`,
+    gauntlet: `<circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.85"/><circle cx="12" cy="12" r="6.1" fill="none" stroke="currentColor" stroke-width="1.15" stroke-opacity="0.72"/><polygon points="12.00,8.00 13.03,10.68 15.90,10.83 13.66,12.64 14.41,15.42 12.00,13.85 9.59,15.42 10.34,12.64 8.10,10.83 10.97,10.68" fill="currentColor"/>`,
     // Azul Duel: azulejo portugués con estrella geométrica
     tile: `<rect x="3.2" y="3.2" width="17.6" height="17.6" rx="2.8" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8"/><path d="M12 5.2 13.9 10.1 18.8 12l-4.9 1.9L12 18.8l-1.9-4.9L5.2 12l4.9-1.9L12 5.2Z" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.15" fill="currentColor"/><circle cx="6.6" cy="6.6" r="0.9" fill="currentColor"/><circle cx="17.4" cy="6.6" r="0.9" fill="currentColor"/><circle cx="6.6" cy="17.4" r="0.9" fill="currentColor"/><circle cx="17.4" cy="17.4" r="0.9" fill="currentColor"/>`,
     // Unstable Unicorns: cabeza de unicornio con cuerno en espiral
@@ -1772,7 +1772,7 @@ function gameIconSvg(iconName, cls = 'w-5 h-5') {
     // Skull King: calavera pirata con parche y bandana
     skull: `<path d="M3.2 9.4C5.4 5.2 8.4 3.6 12 3.6s6.6 1.6 8.8 5.8c-2.8-1-5.8-1.4-8.8-1.4S6 8.4 3.2 9.4Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M6.6 9.1v3.5c0 2.4 1.2 4.2 2.9 5.1v2.5h5v-2.5c1.7-.9 2.9-2.7 2.9-5.1V9.1" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9.8" cy="12.8" r="1.25" fill="currentColor"/><rect x="13" y="11.6" width="2.6" height="2.4" rx="0.7" fill="currentColor"/><path d="M13 11.9 16.9 9.5M10.8 20.2v-2.1M13.2 20.2v-2.1M11.2 6h1.6" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>`,
     // Faraway: rosa de los vientos de explorador
-    compass: `<circle cx="12" cy="12" r="8.6" fill="currentColor" fill-opacity="0.13" stroke="currentColor" stroke-width="1.85"/><polygon points="15.8,8.2 13.8,13.8 8.2,15.8 10.2,10.2" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.15" fill="currentColor"/><path d="M12 4.5v1.3M12 18.2v1.3M4.5 12h1.3M18.2 12h1.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
+    compass: `<circle cx="12" cy="12" r="8.6" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.85"/><polygon points="15.8,8.2 13.6,13.6 8.2,15.8 10.4,10.4" fill="currentColor" fill-opacity="0.30" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><path d="M12 3.8v1.8M12 18.4v1.8M3.8 12h1.8M18.4 12h1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
     // Trío: tres cartas/círculos en tríada perfecta
     trio: `<circle cx="12" cy="7.3" r="3.4" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.85"/><circle cx="7.4" cy="15.7" r="3.4" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85"/><circle cx="16.6" cy="15.7" r="3.4" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85"/>`,
     // Virus!: microbio con púas y núcleo
@@ -2788,7 +2788,7 @@ function migrateBundledGameDefaults(gameList) {
       ext_demo_crazy:        { from: ['drama'],         to: 'ballot' },
       got_five:              { from: ['hand'],          to: 'gotfive' },
       claim:                 { from: ['shield'],        to: 'factions' },
-      faraway:               { from: ['compass'],       to: 'portal' },
+      faraway:               { from: ['portal'],        to: 'compass' },
       monopoly_deal:         { from: ['bank'],          to: 'deal' },
       trio:                  { from: ['trio'],          to: 'trio_cards' },
       sleeping_queens:       { from: ['crown'],         to: 'queen_moon' },
