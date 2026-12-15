@@ -2865,7 +2865,7 @@ html.dark .rating-tier-card.rt-50.is-hof-foil::after{background:linear-gradient(
 .hof-foil-ico{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--g-col,#D97706) 35%,rgba(254,240,138,0.5)),0 5px 14px -5px color-mix(in srgb,var(--g-col,#D97706) 65%,transparent)}
 .hof-unanimous-tag{padding:0.12rem 0.44rem;border-radius:6px;background:rgba(245,158,11,0.14);border:1px solid rgba(217,119,6,0.32);color:#92400E;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;line-height:1.15;flex-shrink:0}
 html.dark .hof-unanimous-tag{background:rgba(251,191,36,0.16);border-color:rgba(252,211,77,0.34);color:#FDE68A}
-.rg-subopts{margin-top:0.42rem;display:flex;flex-direction:column;gap:0.34rem;padding-left:0.15rem}
+.rg-subopts{margin-top:0.44rem;margin-left:calc(-4px - 0.58rem);margin-right:16px;padding-left:0;display:flex;flex-direction:column;gap:0.34rem}
 .rg-subopt-row{display:flex;align-items:flex-start;gap:0.46rem;padding:0.36rem 0.52rem;border-radius:10px;background-color:#F6F8FA;border:1px solid rgba(15,23,28,0.06)}
 html.dark .rg-subopt-row{background-color:rgba(255,255,255,0.038);border-color:rgba(255,255,255,0.07)}
 .rg-subopt-tag{min-width:19px;height:19px;margin-top:1px;padding:0 4px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;background-color:color-mix(in srgb,var(--gs-col,#227554) 14%,transparent);color:var(--gs-col,#227554);font-size:10px;font-weight:800;line-height:1;flex-shrink:0}
