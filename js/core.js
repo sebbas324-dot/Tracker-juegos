@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v2.6';
+const APP_VERSION = 'v2.7';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -176,7 +176,7 @@ const DEFAULT_GAMES = [
     name: 'Last Bullet',
     color: '#5C3317',
     color2: '#331A0B',
-    icon: 'target',
+    icon: 'revolver',
     scoringType: 'winner_only',
     minPlayers: 1,
     maxPlayers: 5,
@@ -236,7 +236,7 @@ const DEFAULT_GAMES = [
     name: 'Monopoly Deal',
     color: '#10B981',
     color2: '#047857',
-    icon: 'bank',
+    icon: 'deal',
     scoringType: 'winner_only',
     minPlayers: 2,
     maxPlayers: 5,
@@ -266,7 +266,7 @@ const DEFAULT_GAMES = [
     name: 'Faraway',
     color: '#5EA2F5',
     color2: '#2563EB',
-    icon: 'compass',
+    icon: 'portal',
     scoringType: 'points',
     minPlayers: 2,
     maxPlayers: 6,
@@ -280,7 +280,7 @@ const DEFAULT_GAMES = [
     name: 'Trío',
     color: '#06B6D4',
     color2: '#0E7490',
-    icon: 'trio',
+    icon: 'trio_cards',
     scoringType: 'winner_only',
     minPlayers: 3,
     maxPlayers: 6,
@@ -327,7 +327,7 @@ const DEFAULT_GAMES = [
     name: 'Got Five!',
     color: '#DB2777',
     color2: '#831843',
-    icon: 'hand',
+    icon: 'gotfive',
     scoringType: 'winner_only',
     minPlayers: 2,
     maxPlayers: 5,
@@ -353,7 +353,7 @@ const DEFAULT_GAMES = [
     name: 'Pandemic',
     color: '#0369A1',
     color2: '#0C4A6E',
-    icon: 'mask',
+    icon: 'biohazard',
     scoringType: 'coop',
     minPlayers: 2,
     maxPlayers: 4,
@@ -368,7 +368,7 @@ const DEFAULT_GAMES = [
     name: 'Sky Team',
     color: '#0284C7',
     color2: '#1E3A8A',
-    icon: 'plane',
+    icon: 'cockpit',
     scoringType: 'coop',
     minPlayers: 2,
     maxPlayers: 2,
@@ -383,7 +383,7 @@ const DEFAULT_GAMES = [
     name: 'Flip 7',
     color: '#9333EA',
     color2: '#581C87',
-    icon: 'cards',
+    icon: 'flip7',
     scoringType: 'points',
     minPlayers: 2,
     maxPlayers: 8,
@@ -400,7 +400,7 @@ const DEFAULT_GAMES = [
     name: 'Sleeping Queens',
     color: '#F472B6',
     color2: '#BE185D',
-    icon: 'crown',
+    icon: 'queen_moon',
     scoringType: 'points',
     minPlayers: 2,
     maxPlayers: 5,
@@ -460,7 +460,7 @@ const DEFAULT_GAMES = [
     shortCode: 'CLM',
     color: '#1D4ED8',
     color2: '#172554',
-    icon: 'shield',
+    icon: 'factions',
     scoringType: 'winner_only',
     weight: 'light',
     minPlayers: 2,
@@ -512,7 +512,7 @@ const DEFAULT_GAMES = [
     shortCode: 'UNF',
     color: '#7E22CE',
     color2: '#0891B2',
-    icon: 'cards',
+    icon: 'unoflip',
     scoringType: 'winner_only',
     weight: 'light',
     minPlayers: 2,
@@ -532,7 +532,7 @@ const DEFAULT_GAMES = [
     shortCode: 'DMC',
     color: '#EA580C',
     color2: '#9A3412',
-    icon: 'drama',
+    icon: 'ballot',
     scoringType: 'winner_only',
     weight: 'light',
     minPlayers: 3,
@@ -549,7 +549,7 @@ const DEFAULT_GAMES = [
     shortCode: 'MCH',
     color: '#B91C1C',
     color2: '#1E293B',
-    icon: 'coin',
+    icon: 'handcuffs',
     scoringType: 'winner_only',
     weight: 'light',
     minPlayers: 2,
@@ -993,6 +993,9 @@ const ICON_ITEMS_META = [
   { id: 'ghost',     cat: 'fantasy' },
   { id: 'flame',     cat: 'fantasy' },
   { id: 'phoenix',   cat: 'fantasy' },
+  { id: 'factions',  cat: 'fantasy' },
+  { id: 'queen_moon',cat: 'fantasy' },
+  { id: 'portal',    cat: 'fantasy' },
   // Naturaleza y Animales
   { id: 'hex',       cat: 'nature' },
   { id: 'tree',      cat: 'nature' },
@@ -1027,6 +1030,8 @@ const ICON_ITEMS_META = [
   { id: 'ship',      cat: 'strategy' },
   { id: 'anchor',    cat: 'strategy' },
   { id: 'train',     cat: 'strategy' },
+  { id: 'deal',      cat: 'strategy' },
+  { id: 'handcuffs', cat: 'strategy' },
   // Ciencia, Misterio y Exploración
   { id: 'planet',    cat: 'science' },
   { id: 'rocket',    cat: 'science' },
@@ -1043,6 +1048,8 @@ const ICON_ITEMS_META = [
   { id: 'key',       cat: 'science' },
   { id: 'hourglass', cat: 'science' },
   { id: 'plane',     cat: 'science' },
+  { id: 'biohazard', cat: 'science' },
+  { id: 'cockpit',   cat: 'science' },
   // Mesa, Cartas y Fiesta
   { id: 'dice',      cat: 'tabletop' },
   { id: 'meeple',    cat: 'tabletop' },
@@ -1056,6 +1063,12 @@ const ICON_ITEMS_META = [
   { id: 'sushi',     cat: 'tabletop' },
   { id: 'food',      cat: 'tabletop' },
   { id: 'chalice',   cat: 'tabletop' },
+  { id: 'revolver',  cat: 'tabletop' },
+  { id: 'flip7',     cat: 'tabletop' },
+  { id: 'unoflip',   cat: 'tabletop' },
+  { id: 'trio_cards',cat: 'tabletop' },
+  { id: 'gotfive',   cat: 'tabletop' },
+  { id: 'ballot',    cat: 'tabletop' },
 ];
 
 const ICON_CHOICES = ICON_ITEMS_META.map((x) => x.id);
@@ -1731,9 +1744,9 @@ function gameIconSvg(iconName, cls = 'w-5 h-5') {
     // Harmonies: hexágono con montaña, árbol y río
     hex: `<polygon points="12,2.2 20.6,7.1 20.6,16.9 12,21.8 3.4,16.9 3.4,7.1" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M5.5 15.8 9.2 10.5l2.6 3.5 2.4-3.1 4.3 4.9" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15.3" cy="8.2" r="1.35" fill="currentColor"/>`,
     // Wyrmspan: dragón alado estilizado con cuerno y ala
-    dragon: `<path d="M4.5 18.5c1.5-5.6 5.2-10.2 12.2-12.5-.8 3.1-1.3 5 2.3 5.9-2.8 1.8-4.7 3.8-4.8 7.6-3.2-.6-6.2-.5-9.7-1Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M9.5 13.5 5.2 9.2c2.8-.2 5 .7 6.8 2.2M14.2 7.5 13 4.2" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14.6" cy="9.6" r="1.05" fill="currentColor"/>`,
+    dragon: `<path d="M9.6 13.8 4.1 6.4c3.4-.3 6.2.8 8.3 3.1M5.6 15.6c-1.4-2.8-1.9-5.8-1.5-9.2 1.8 1.4 3.4 3.4 4.2 5.9" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.8 20.2c1.1-4.2 3.3-7.4 6.6-9.5l1.3-2.5 4.8 2.4c.8.4.8 1.5 0 2l-2.8 1.4 1.6 1.2-3.4.5c-.9 1.4-1.3 2.9-1.1 4.5H6.8Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.7 8.2 12.6 4.2M13.2 9.2 11.2 6.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="15.8" cy="10.4" r="0.95" fill="currentColor"/>`,
     // Terraforming Mars: planeta rojo con órbita y cráteres
-    planet: `<circle cx="12" cy="12" r="5.6" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85"/><ellipse cx="12" cy="12" rx="10.2" ry="3.6" transform="rotate(-24 12 12)" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="10.2" cy="10.5" r="1.05" fill="currentColor"/><circle cx="13.8" cy="13.6" r="0.8" fill="currentColor"/>`,
+    planet: `<circle cx="11" cy="13.2" r="7.4" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85"/><path d="M5.2 16.2c2.4-1.2 5.4-1.2 8.2.2 1.1.5 2.2.7 3.3.5" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/><circle cx="8.6" cy="11.2" r="1.45" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="13.4" cy="14.2" r="1.05" fill="currentColor"/><path d="M15.2 7.2c.2-2.6 2.2-4.3 5-4.4-.2 2.7-1.9 4.5-5 4.4Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><path d="M13.8 8.6 15.2 7.2" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>`,
     // Splendor Duel: diamante tallado + destello real
     gem: `<polygon points="6.2,4.5 17.8,4.5 21.5,9.8 12,20.8 2.5,9.8" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M2.5 9.8h19M12 20.8 8.4 9.8 12 4.5l3.6 5.3L12 20.8Z" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/><path d="M19.5 3.2v2.4M18.3 4.4h2.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`,
     // Lord of the Rings: Duel: El Anillo Único con luz estelar
@@ -1747,9 +1760,9 @@ function gameIconSvg(iconName, cls = 'w-5 h-5') {
     // Last Bullet: mira táctica + bala central
     target: `<circle cx="12" cy="12" r="7.8" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.85"/><path d="M12 2.2v3.2M12 18.6v3.2M2.2 12h3.2M18.6 12h3.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10.2 15.6v-4.2c0-1.5.8-2.8 1.8-3.5 1 .7 1.8 2 1.8 3.5v4.2h-3.6Z" fill="currentColor"/>`,
     // Splendor Marvel: escudo/guantelete con las 6 Gemas del Infinito
-    gauntlet: `<path d="M12 2.8 4.4 6.2v5.6c0 4.7 3.2 8 7.6 9.4 4.4-1.4 7.6-4.7 7.6-9.4V6.2L12 2.8Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><circle cx="12" cy="11.4" r="2" fill="currentColor"/><circle cx="8.6" cy="8.6" r="1.05" fill="currentColor"/><circle cx="15.4" cy="8.6" r="1.05" fill="currentColor"/><circle cx="8.8" cy="14.4" r="1.05" fill="currentColor"/><circle cx="15.2" cy="14.4" r="1.05" fill="currentColor"/><circle cx="12" cy="16.5" r="0.95" fill="currentColor"/>`,
+    gauntlet: `<path d="M7.6 17h8.8l-.8 3.6H8.4L7.6 17Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M6.6 17V9.4c0-1.2.9-2.2 2.1-2.2h6.8c1.2 0 2.1 1 2.1 2.2V17" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M17.6 10.8h1.3c1 0 1.7.8 1.7 1.8v1.2c0 1.4-1.1 2.4-2.5 2.4h-.5M9.2 7.2V5.6c0-.8.6-1.4 1.4-1.4h2.8c.8 0 1.4.6 1.4 1.4v1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.5" cy="9.5" r="0.82" fill="currentColor"/><circle cx="10.9" cy="9.5" r="0.82" fill="currentColor"/><circle cx="13.3" cy="9.5" r="0.82" fill="currentColor"/><circle cx="15.7" cy="9.5" r="0.82" fill="currentColor"/><circle cx="12.1" cy="13.4" r="1.45" fill="currentColor"/>`,
     // Azul Duel: azulejo portugués con estrella geométrica
-    tile: `<rect x="3.6" y="3.6" width="16.8" height="16.8" rx="2.8" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.85"/><path d="M12 6 13.7 10.3 18 12l-4.3 1.7L12 18l-1.7-4.3L6 12l4.3-1.7L12 6Z" fill="currentColor" fill-opacity="0.35" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>`,
+    tile: `<rect x="3.2" y="3.2" width="17.6" height="17.6" rx="2.8" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8"/><path d="M12 5.2 13.9 10.1 18.8 12l-4.9 1.9L12 18.8l-1.9-4.9L5.2 12l4.9-1.9L12 5.2Z" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.15" fill="currentColor"/><circle cx="6.6" cy="6.6" r="0.9" fill="currentColor"/><circle cx="17.4" cy="6.6" r="0.9" fill="currentColor"/><circle cx="6.6" cy="17.4" r="0.9" fill="currentColor"/><circle cx="17.4" cy="17.4" r="0.9" fill="currentColor"/>`,
     // Unstable Unicorns: cabeza de unicornio con cuerno en espiral
     unicorn: `<path d="M6.2 19.6c.4-3.4 1.3-6.2 3.2-8.4l1.1-1.3c1.6-.8 3.5-.6 5 .5l3.6 2.8c.8.6.7 1.8-.2 2.3l-2.6 1.3c-1.1.5-2.3.3-3.1-.5l-.7-.7c-.3 1.5-.3 2.8 0 4" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.6 9.8 18.2 3.4l-2.8 7.4" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.8 9.9 8.4 7.2l2.6 1.4M6.8 14.2c-1.2.4-2 1.4-2.2 2.6" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14.6" cy="12.3" r="0.95" fill="currentColor"/>`,
     // Ticket to Ride: Europa: locomotora clásica frontal
@@ -1757,7 +1770,7 @@ function gameIconSvg(iconName, cls = 'w-5 h-5') {
     // Monopoly Deal: banco / propiedad con columnas
     bank: `<path d="M3.2 9.4 12 3.8l8.8 5.6H3.2Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M5.4 9.8v7.4M9.8 9.8v7.4M14.2 9.8v7.4M18.6 9.8v7.4M3 20h18M4.2 17.4h15.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`,
     // Skull King: calavera pirata con parche y bandana
-    skull: `<path d="M5.2 11.4a6.8 6.8 0 1 1 13.6 0c0 2.5-1.3 4.5-3.1 5.5v2.8H8.3v-2.8C6.5 15.9 5.2 13.9 5.2 11.4Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><circle cx="9.4" cy="11.5" r="1.35" fill="currentColor"/><rect x="13.1" y="10.2" width="2.8" height="2.6" rx="0.8" fill="currentColor"/><path d="M13 10.4 17.8 7.5M10.5 19.7v-2.2M13.5 19.7v-2.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>`,
+    skull: `<path d="M3.2 9.4C5.4 5.2 8.4 3.6 12 3.6s6.6 1.6 8.8 5.8c-2.8-1-5.8-1.4-8.8-1.4S6 8.4 3.2 9.4Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M6.6 9.1v3.5c0 2.4 1.2 4.2 2.9 5.1v2.5h5v-2.5c1.7-.9 2.9-2.7 2.9-5.1V9.1" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9.8" cy="12.8" r="1.25" fill="currentColor"/><rect x="13" y="11.6" width="2.6" height="2.4" rx="0.7" fill="currentColor"/><path d="M13 11.9 16.9 9.5M10.8 20.2v-2.1M13.2 20.2v-2.1M11.2 6h1.6" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>`,
     // Faraway: rosa de los vientos de explorador
     compass: `<circle cx="12" cy="12" r="8.6" fill="currentColor" fill-opacity="0.13" stroke="currentColor" stroke-width="1.85"/><polygon points="15.8,8.2 13.8,13.8 8.2,15.8 10.2,10.2" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.15" fill="currentColor"/><path d="M12 4.5v1.3M12 18.2v1.3M4.5 12h1.3M18.2 12h1.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
     // Trío: tres cartas/círculos en tríada perfecta
@@ -1765,17 +1778,17 @@ function gameIconSvg(iconName, cls = 'w-5 h-5') {
     // Virus!: microbio con púas y núcleo
     virus: `<circle cx="12" cy="12" r="4.9" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.85"/><path d="M12 3.2v3.6M12 17.2v3.6M3.2 12h3.6M17.2 12h3.6M5.8 5.8l2.5 2.5M15.7 15.7l2.5 2.5M18.2 5.8l-2.5 2.5M8.3 15.7l-2.5 2.5" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><circle cx="10.4" cy="11.1" r="1.05" fill="currentColor"/><circle cx="13.8" cy="13.2" r="0.85" fill="currentColor"/>`,
     // Odín: yelmo vikingo con cuernos y protección nasal
-    helmet: `<path d="M6.2 13a5.8 5.8 0 0 1 11.6 0v5.2H6.2V13Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M6.2 12.2C3.6 11.6 2.6 9.1 3.6 6.2c1 1.9 2.1 2.5 3.6 2.5M17.8 12.2c2.6-.6 3.6-3.1 2.6-6-1 1.9-2.1 2.5-3.6 2.5" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7.2v11M6.2 14h11.6" stroke="currentColor" stroke-width="1.65"/>`,
+    helmet: `<path d="M6.6 13.4a5.4 5.4 0 0 1 10.8 0v4.4h-3.2v-2.4H9.8v2.4H6.6v-4.4Z" fill="currentColor" fill-opacity="0.17" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M6.8 11.4C4 10.8 2.5 8.5 3.1 4.9c1.1 1.7 2.4 2.5 4.4 2.6M17.2 11.4c2.8-.6 4.3-2.9 3.7-6.5-1.1 1.7-2.4 2.5-4.4 2.6" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8v11.6M6.4 13.4h11.2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>`,
     // Got Five!: ficha/carta con el número 5
-    hand: `<rect x="3.8" y="3.8" width="16.4" height="16.4" rx="4.2" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.85"/><path d="M14.8 8.4H9.8l-.4 3.3c.7-.4 1.5-.6 2.4-.6 2 0 3.2 1.1 3.2 2.7 0 1.8-1.4 3-3.4 3-1.4 0-2.5-.5-3-1.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
+    hand: `<path d="M7.6 17.8 4.4 7.6a1.5 1.5 0 0 1 1-1.9l3.6-1.1" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.4 17.8 19.6 7.6a1.5 1.5 0 0 0-1-1.9L15 4.6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><rect x="8.1" y="4.2" width="7.8" height="15.2" rx="1.8" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="11.8" r="1.2" fill="currentColor"/>`,
     // The Mind: conexión telepática con ondas concéntricas
-    mind: `<path d="M12 3.2a5.8 5.8 0 0 0-5.8 5.8c0 2.2 1.2 4 2.8 5v2.8a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V14c1.6-1 2.8-2.8 2.8-5A5.8 5.8 0 0 0 12 3.2Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85"/><path d="M9.6 21h4.8M9.5 9.6c.7-.8 1.5-1.2 2.5-1.2s1.8.4 2.5 1.2" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="12" cy="11.5" r="1.05" fill="currentColor"/>`,
+    mind: `<path d="M12 5.4c-2.5 0-4.3 1.5-4.3 3.7-1.4.6-2.1 2-1.8 3.5.3 1.4 1.3 2.3 2.5 2.6.4 1.7 1.8 2.8 3.6 2.8m0-12.6c2.5 0 4.3 1.5 4.3 3.7 1.4.6 2.1 2 1.8 3.5-.3 1.4-1.3 2.3-2.5 2.6-.4 1.7-1.8 2.8-3.6 2.8m0-12.6V18" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.3 10.3c.8-.5 1.5-.4 2 .2M14.7 10.3c-.8-.5-1.5-.4-2 .2M9.5 14c.8.5 1.5.5 2 0M14.5 14c-.8.5-1.5.5-2 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M3.2 9.6a4.8 4.8 0 0 0 0 4.8M20.8 9.6a4.8 4.8 0 0 1 0 4.8" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>`,
     // Flip 7: cartas en abanico con el 7 protagonista
     cards: `<rect x="4" y="4.8" width="11.4" height="15.2" rx="2.2" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85"/><path d="M15.4 6.8h2.6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9.2a2 2 0 0 1-2-2v-.8" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M7.6 9.8h4.2l-2.3 5.8" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"/>`,
     // Sleeping Queens: corona real con media luna
     crown: `<path d="M3.2 17.2 5.2 7.8l4.8 3.8 2-5.8 2 5.8 4.8-3.8 2 9.4H3.2Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M4.2 20.2h15.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="14.2" r="1.05" fill="currentColor"/>`,
     // Exploding Kittens: gato travieso con mecha encendida
-    cat: `<path d="M5.2 9.6V4.4l4 2.9h5.6l4-2.9v5.2c1.2 1.2 2 2.8 2 4.7 0 4-3.8 6.9-8.8 6.9s-8.8-2.9-8.8-6.9c0-1.9.8-3.5 2-4.7Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><circle cx="9.2" cy="13.2" r="1.15" fill="currentColor"/><circle cx="14.8" cy="13.2" r="1.15" fill="currentColor"/><path d="M10.8 16c.6.6 1.8.6 2.4 0M12 2.2v2.4M10.4 3.2l.8.8M13.6 3.2l-.8.8" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>`,
+    cat: `<path d="M5.2 11.5V6.6l3.5 2.5h4.6l3.5-2.5v4.9c1.1 1.1 1.7 2.5 1.7 4 0 3.3-3.3 5.7-7.5 5.7s-7.5-2.4-7.5-5.7c0-1.5.6-2.9 1.7-4Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="8.8" cy="14.4" r="1.1" fill="currentColor"/><circle cx="13.2" cy="14.4" r="1.1" fill="currentColor"/><path d="M9.8 17c.7.6 1.7.6 2.4 0M11 9.1c.4-2.5 2.2-4 5-3.9" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/><path d="M18.6 2.4l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7.7-1.9Z" fill="currentColor"/>`,
     // Sushi Go!: rollo maki con palillos
     sushi: `<ellipse cx="12" cy="9.6" rx="7.2" ry="3.8" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85"/><path d="M4.8 9.6v5.8c0 2.1 3.2 3.8 7.2 3.8s7.2-1.7 7.2-3.8V9.6" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.85"/><ellipse cx="12" cy="9.6" rx="2.9" ry="1.4" fill="currentColor"/><path d="M6 4.4 18.8 6.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
     // Extras para juegos personalizados
@@ -1783,7 +1796,7 @@ function gameIconSvg(iconName, cls = 'w-5 h-5') {
     meeple: `<circle cx="12" cy="5.5" r="2.4" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.85"/><path d="M6.2 10.6 12 9.1l5.8 1.5-2 4.4 2.4 5.4h-4.1l-2.1-3.4-2.1 3.4H5.8L8.2 15l-2-4.4Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/>`,
     // Pandemic: tapabocas / mascarilla médica
     mask: `<path d="M5.8 8.3c2.4-.9 10-.9 12.4 0 .6.2 1 .8 1 1.5v4.3c0 2.2-3 4.2-7.2 4.2s-7.2-2-7.2-4.2V9.8c0-.7.4-1.3 1-1.5Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M4.8 9.8H3.6c-.9 0-1.6.8-1.6 1.8v.8c0 1.1.7 1.9 1.7 1.9h1.1M19.2 9.8h1.2c.9 0 1.6.8 1.6 1.8v.8c0 1.1-.7 1.9-1.7 1.9h-1.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8.4 11.7h7.2M9.2 14.3h5.6" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>`,
-    biohazard: `<path d="M5.8 8.3c2.4-.9 10-.9 12.4 0 .6.2 1 .8 1 1.5v4.3c0 2.2-3 4.2-7.2 4.2s-7.2-2-7.2-4.2V9.8c0-.7.4-1.3 1-1.5Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M4.8 9.8H3.6c-.9 0-1.6.8-1.6 1.8v.8c0 1.1.7 1.9 1.7 1.9h1.1M19.2 9.8h1.2c.9 0 1.6.8 1.6 1.8v.8c0 1.1-.7 1.9-1.7 1.9h-1.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8.4 11.7h7.2M9.2 14.3h5.6" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>`,
+    biohazard: `<circle cx="12.00" cy="8.00" r="3.45" fill="currentColor" fill-opacity="0.14"/><circle cx="15.72" cy="14.45" r="3.45" fill="currentColor" fill-opacity="0.14"/><circle cx="8.28" cy="14.45" r="3.45" fill="currentColor" fill-opacity="0.14"/><path d="M14.10 4.89A3.75 3.75 0 1 1 9.90 4.89M17.37 17.82A3.75 3.75 0 1 1 19.46 14.19M4.54 14.19A3.75 3.75 0 1 1 6.63 17.82" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><circle cx="12.0" cy="12.3" r="2.2" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="12.0" cy="12.3" r="0.85" fill="currentColor"/>`,
     // Planeta Tierra con continentes definidos
     earth: `<circle cx="12" cy="12" r="8.8" fill="currentColor" fill-opacity="0.13" stroke="currentColor" stroke-width="1.85"/><path d="M6.4 6.2c1.1.3 2.5.4 3.1 1.4.4.8-.1 1.7-.9 2.3-.7.5-.7 1.4-.1 2 .9.9 1.6 1.6 1.4 3-.2 1.2-1 2.2-1.8 3.2" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.8 5.2c-.8.9-2.1 1.3-2.5 2.4-.3.9.4 1.6 1.2 2 .8.4 1.8.3 2.5 1 .7.7.6 2-.1 3-.7 1-1.9 1.7-2.7 2.8-.4.6-.5 1.3-.3 2" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>`,
     // Sky Team: avión comercial en vuelo
@@ -1811,7 +1824,7 @@ function gameIconSvg(iconName, cls = 'w-5 h-5') {
     bird: `<path d="M20.2 7.5c-2.2-.4-4.2.5-5.6 2.2-3.2-.6-6.8.8-9.6 4.3 2.4.4 4.2 1.2 5.4 2.6l-1.8 3.2 4.2-1.4c3.4-.6 5.8-3.4 6.2-7.2l1.8-1.4-0.6-2.3Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><circle cx="16.6" cy="9.8" r="0.95" fill="currentColor"/>`,
     owl: `<path d="M6.5 5.5 9.2 7.4h5.6l2.7-1.9.8 5.5c0 4.8-2.8 8.5-6.3 8.5s-6.3-3.7-6.3-8.5l.8-5.5Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9.6" cy="11.5" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="14.4" cy="11.5" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m11.2 14.2.8 1.2.8-1.2" fill="currentColor"/>`,
     fish: `<path d="M3.5 12c3.2-4.2 8.4-5.4 13.2-2.6L20.5 6.8v10.4l-3.8-2.6C11.9 17.4 6.7 16.2 3.5 12Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><circle cx="8.2" cy="11.2" r="1.15" fill="currentColor"/>`,
-    bee: `<ellipse cx="12" cy="13.2" rx="4.5" ry="5.8" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8"/><path d="M7.8 11.5h8.4M7.8 14.8h8.4M8.2 8.5C5.2 6.8 3.5 8.5 5.2 11M15.8 8.5c3-1.7 4.7 0 3 2.5M10.2 6.2 9 4.2M13.8 6.2 15 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>`,
+    bee: `<polygon points="12,2.4 20.3,7.2 20.3,16.8 12,21.6 3.7,16.8 3.7,7.2" fill="currentColor" fill-opacity="0.11" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="12" cy="13.2" rx="2.7" ry="4" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.65"/><path d="M9.6 12.1h4.8M9.7 14.4h4.6M9.4 10.8c-2.2-1.3-3.6.2-2.2 2.1M14.6 10.8c2.2-1.3 3.6.2 2.2 2.1M10.8 9 9.7 7M13.2 9l1.1-2" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>`,
     paw: `<ellipse cx="12" cy="15.2" rx="4.2" ry="3.4" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.75"/><circle cx="7.2" cy="10.4" r="1.65" fill="currentColor"/><circle cx="10.4" cy="7.8" r="1.65" fill="currentColor"/><circle cx="13.8" cy="7.8" r="1.65" fill="currentColor"/><circle cx="16.8" cy="10.4" r="1.65" fill="currentColor"/>`,
     chess: `<path d="M7 19.5h10M8.2 17h7.6l-1.2-6.5h-5.2L8.2 17ZM8.5 10.5V7h2v1.8h3V7h2v3.5" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
     gear: `<circle cx="12" cy="12" r="3.4" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.85"/><path d="M12 3.2v2.4M12 18.4v2.4M3.2 12h2.4M18.4 12h2.4M5.8 5.8l1.7 1.7M16.5 16.5l1.7 1.7M18.2 5.8l-1.7 1.7M7.5 16.5l-1.7 1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
@@ -1820,7 +1833,7 @@ function gameIconSvg(iconName, cls = 'w-5 h-5') {
     pyramid: `<polygon points="12,4.2 21,18.8 3,18.8" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M12 4.2 15.2 18.8M6.2 13.8h11.6" stroke="currentColor" stroke-width="1.5"/>`,
     temple: `<path d="M3.5 8.8 12 4l8.5 4.8H3.5Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M6.2 9v8.5M10 9v8.5M14 9v8.5M17.8 9v8.5M3.5 19.8h17M4.5 17.5h15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>`,
     anchor: `<circle cx="12" cy="6.2" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 8.4v11.8M8.5 11.5h7M5.2 14.5c0 3.6 3.1 5.8 6.8 5.8s6.8-2.2 6.8-5.8" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>`,
-    ship: `<path d="M12 3.8v10.4M12 4.5l6.5 7.5H12M12 6.2 6.5 12H12M4 15.2h16l-2.2 4.2H6.2L4 15.2Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+    ship: `<path d="M3.4 16.4h17.2l-2.2 3.8H5.6l-2.2-3.8Z" fill="currentColor" fill-opacity="0.20" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 3.2v13.2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><path d="M12 3.4 16.8 4.9 12 6.4Z" fill="currentColor"/><path d="M6.4 7.8c3.7-.7 7.5-.7 11.2 0-1.1 2.2-1.1 4.4 0 6.4-3.7-.6-7.5-.6-11.2 0 1.1-2 1.1-4.2 0-6.4Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10.4 9.6l3.2 2.8M13.6 9.6l-3.2 2.8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>`,
     coin: `<circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.85"/><circle cx="12" cy="12" r="5.2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 2"/><path d="M12 8.6v6.8M10.4 10.2h3.2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>`,
     chest: `<rect x="4" y="8.5" width="16" height="10.5" rx="2.2" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8"/><path d="M4 12.5h16M5.5 8.5V7a2.5 2.5 0 0 1 2.5-2.5h8A2.5 2.5 0 0 1 18.5 7v1.5" fill="none" stroke="currentColor" stroke-width="1.75"/><rect x="10.6" y="11" width="2.8" height="3.2" rx="0.8" fill="currentColor"/>`,
     rocket: `<path d="M14.5 4.2c3.2-.4 5.3 1.7 4.9 4.9-.5 3.6-3.2 6.8-6.8 8.4l-4.5-4.5c1.6-3.6 4.8-6.3 6.4-8.8Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="14.2" cy="9.8" r="1.4" fill="currentColor"/><path d="M7.8 13.4 4.8 14.5l2.5 2.5 1.1-3M5.2 19.2l2.4-2.4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>`,
@@ -1835,6 +1848,19 @@ function gameIconSvg(iconName, cls = 'w-5 h-5') {
     drama: `<path d="M5 5.2h14v7.2c0 4.2-3.1 7.2-7 7.2s-7-3-7-7.2V5.2Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9.4" cy="10.2" r="1.1" fill="currentColor"/><circle cx="14.6" cy="10.2" r="1.1" fill="currentColor"/><path d="M9.2 14c1.4 1.4 4.2 1.4 5.6 0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>`,
     food: `<path d="M12 3.8 20 18.8c-5 2.2-11 2.2-16 0L12 3.8Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="11.2" cy="12.2" r="1.25" fill="currentColor"/><circle cx="14.4" cy="15.4" r="1.15" fill="currentColor"/><circle cx="9.6" cy="16" r="1.05" fill="currentColor"/>`,
     chalice: `<path d="M6.8 4.2h10.4v4.5a5.2 5.2 0 0 1-10.4 0V4.2Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.85"/><path d="M12 13.9v5.6M8.2 19.5h7.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>`,
+    // --- Emblemas dedicados Ludoteca v2.7 ---
+    revolver: `<circle cx="12" cy="12" r="8.6" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.85"/><circle cx="12.00" cy="7.15" r="1.85" fill="currentColor"/><circle cx="16.20" cy="9.58" r="1.55" fill="none" stroke="currentColor" stroke-width="1.45"/><circle cx="16.20" cy="14.42" r="1.55" fill="none" stroke="currentColor" stroke-width="1.45"/><circle cx="12.00" cy="16.85" r="1.55" fill="none" stroke="currentColor" stroke-width="1.45"/><circle cx="7.80" cy="14.42" r="1.55" fill="none" stroke="currentColor" stroke-width="1.45"/><circle cx="7.80" cy="9.57" r="1.55" fill="none" stroke="currentColor" stroke-width="1.45"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>`,
+    flip7: `<rect x="4.6" y="4" width="12.8" height="16.4" rx="2.4" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85"/><path d="M8.4 8.6h5.4l-3.1 7.6M9.6 12.5h3.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.2 3.2l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6.6-1.7Z" fill="currentColor"/>`,
+    unoflip: `<rect x="3.4" y="3.8" width="10.4" height="13.8" rx="2" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.75"/><rect x="10.2" y="6.4" width="10.4" height="13.8" rx="2" fill="currentColor" fill-opacity="0.30" stroke="currentColor" stroke-width="1.75"/><path d="M13 11.8a2.8 2.8 0 0 1 4.6-.5M17.8 14.8a2.8 2.8 0 0 1-4.6.5" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/><path d="M17.6 9.6v2h-2M13.2 17v-2h2" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>`,
+    handcuffs: `<circle cx="7.2" cy="14.6" r="3.9" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85"/><circle cx="16.8" cy="14.6" r="3.9" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.85"/><path d="M9.4 11.4 10.6 9c.5-.9 2.3-.9 2.8 0l1.2 2.4M10.4 7.8h3.2" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.2" cy="14.6" r="1.2" fill="currentColor"/><circle cx="16.8" cy="14.6" r="1.2" fill="currentColor"/>`,
+    ballot: `<path d="M4.2 12.4h15.6v7.2a1.4 1.4 0 0 1-1.4 1.4H5.6a1.4 1.4 0 0 1-1.4-1.4v-7.2Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4.2 12.4 6.2 9.4h2.4M19.8 12.4l-2-3h-2.4M7.8 11h8.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.6 10.8V4h6.8v6.8" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="m10.3 7.3 1.2 1.2 2.4-2.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`,
+    gotfive: `<path d="M2.8 19.2h18.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="3.4" y="7.4" width="2.8" height="9.4" rx="0.9" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.45"/><rect x="7" y="7.4" width="2.8" height="9.4" rx="0.9" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.45"/><rect x="10.6" y="4.8" width="2.8" height="12" rx="0.9" fill="currentColor" fill-opacity="0.34" stroke="currentColor" stroke-width="1.6"/><rect x="14.2" y="7.4" width="2.8" height="9.4" rx="0.9" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.45"/><rect x="17.8" y="7.4" width="2.8" height="9.4" rx="0.9" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.45"/>`,
+    factions: `<path d="M7.6 6.8 8.8 3.6 12 5.5 15.2 3.6l1.2 3.2H7.6Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.4 5.4 10.6v4.2c0 3.6 2.8 6.1 6.6 7.2 3.8-1.1 6.6-3.6 6.6-7.2v-4.2L12 8.4Z" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 8.4v13.6c-3.8-1.1-6.6-3.6-6.6-7.2v-4.2L12 8.4Z" fill="currentColor" fill-opacity="0.24"/><path d="M12 8.4v13.6" stroke="currentColor" stroke-width="1.6"/>`,
+    portal: `<path d="M5.2 20V11a6.8 6.8 0 0 1 13.6 0v9" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><path d="M8.4 20v-8.8a3.6 3.6 0 0 1 7.2 0V20" fill="none" stroke="currentColor" stroke-width="1.65"/><path d="M3.2 20h17.6M9.6 17h4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12.6" r="1.65" fill="currentColor"/>`,
+    deal: `<path d="M6.4 7.2 4.6 7.8a1.4 1.4 0 0 0-.9 1.7l2.6 8.2M17.6 7.2l1.8.6a1.4 1.4 0 0 1 .9 1.7l-2.6 8.2" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/><rect x="6.5" y="4.2" width="11" height="15.6" rx="2" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.8"/><path d="M6.5 8.2h11" stroke="currentColor" stroke-width="1.55"/><path d="M9.4 16v-2.7L12 11.2l2.6 2.1V16H9.4Z" fill="currentColor" fill-opacity="0.30" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>`,
+    trio_cards: `<path d="M7.2 17.6 4 8.2a1.4 1.4 0 0 1 .9-1.8l2.5-.8M16.8 17.6 20 8.2a1.4 1.4 0 0 0-.9-1.8l-2.5-.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><rect x="7.4" y="4.2" width="9.2" height="15.6" rx="2" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8"/><path d="M10.1 9.2h3.9l-2.2 5.6" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>`,
+    queen_moon: `<path d="M17.2 15.8a6.8 6.8 0 0 1-7.4-9.8 7.2 7.2 0 1 0 9.4 9.2c-.6.3-1.3.5-2 .6Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 7.6 13.8 4l2.4 1.9L18 3.6l1.1 3.6-6.1.4Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/><circle cx="17.8" cy="11.2" r="1.15" fill="currentColor"/>`,
+    cockpit: `<circle cx="12" cy="12" r="8.6" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.85"/><path d="M3.6 12a8.4 8.4 0 0 0 16.8 0H3.6Z" fill="currentColor" fill-opacity="0.20"/><path d="M4.4 12h15.2" stroke="currentColor" stroke-width="1.4" stroke-opacity="0.65"/><path d="M7.2 12h3.1l1.7 1.8 1.7-1.8h3.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.4 8.2h3.2M10.4 15.8h3.2M12 3.6v1.6" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>`,
     dice: `<rect x="4" y="4" width="16" height="16" rx="3.6" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.85"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/>`,
   };
   return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${icons[iconName] || icons.dice}</svg>`;
@@ -2753,8 +2779,24 @@ function migrateBundledGameDefaults(gameList) {
 
   gameList.forEach((g) => {
     if (!g || !g.id) return;
-    if (g.id === 'pandemic' && (g.icon === 'biohazard' || g.icon === 'earth')) {
-      g.icon = 'mask';
+    const v27IconUpgrades = {
+      pandemic:              { from: ['mask', 'earth'], to: 'biohazard' },
+      last_bullet:           { from: ['target'],        to: 'revolver' },
+      flip_7:                { from: ['cards'],         to: 'flip7' },
+      ext_uno_flip:          { from: ['cards'],         to: 'unoflip' },
+      ext_monopoly_cheaters: { from: ['coin'],          to: 'handcuffs' },
+      ext_demo_crazy:        { from: ['drama'],         to: 'ballot' },
+      got_five:              { from: ['hand'],          to: 'gotfive' },
+      claim:                 { from: ['shield'],        to: 'factions' },
+      faraway:               { from: ['compass'],       to: 'portal' },
+      monopoly_deal:         { from: ['bank'],          to: 'deal' },
+      trio:                  { from: ['trio'],          to: 'trio_cards' },
+      sleeping_queens:       { from: ['crown'],         to: 'queen_moon' },
+      sky_team:              { from: ['plane'],         to: 'cockpit' },
+    };
+    const iconUpg = v27IconUpgrades[g.id];
+    if (iconUpg && iconUpg.from.includes(g.icon)) {
+      g.icon = iconUpg.to;
       changed = true;
     }
     if (!Array.isArray(g.tags) && DEFAULT_GAME_TAGS[g.id]) {

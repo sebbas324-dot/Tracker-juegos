@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v2.6
-const CACHE_NAME = 'ludoteca-static-v2-6';
+  return `// Ludoteca — Service Worker Offline v2.7
+const CACHE_NAME = 'ludoteca-static-v2-7';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1229,6 +1229,15 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v2.7',
+    date: 'Dic 2026',
+    headline: 'Emblemas vectoriales refinados para toda la colección (34 iconos únicos) y sub-opciones centradas',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: '23 iconos SVG rediseñados y 34 emblemas 100 % únicos', desc: 'Afinados en el mismo estilo duotono limpio: dragón heráldico en Wyrmspan, Marte con brote en Terraforming Mars, Guantelete del Infinito en Splendor Marvel, riesgo biológico en Pandemic, tambor de revólver en Last Bullet, horizonte de cabina en Sky Team, gato con mecha en Exploding Kittens, galeón pirata, casco vikingo, esposas, urna, atril de 5 fichas, portal, escudo partido y separación definitiva de Flip 7 y UNO Flip!.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Sub-opciones A/B/C/D centradas al píxel en Reglas', desc: 'Los recuadros de elecciones múltiples en Cómo se juega quedan centrados simétricamente (16 px a cada lado) manteniendo su jerarquía visual de subgrupo.' },
+    ],
+  },
   {
     version: 'v2.6',
     date: 'Dic 2026',
