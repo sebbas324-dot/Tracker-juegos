@@ -326,6 +326,47 @@ function canvasDrawSwissGrade(ctx, rightEdgeX, centerY, gradeId, { fontSize = 22
   ctx.restore();
 }
 
+function canvasDrawPlayerScoreBar(ctx, x, y, w, h, { barPct = 0, isNegative = false, playerColor = '#10B981', pal } = {}) {
+  const rad = Math.ceil(h / 2);
+  canvasRoundRect(ctx, x, y, w, h, rad);
+  ctx.fillStyle = pal ? pal.barTrack : 'rgba(15, 23, 28, 0.08)';
+  ctx.fill();
+
+  if (isNegative) {
+    // Barra segmentada en gris piedra neutro (cálido y desaturado: nunca se confunde con el gris pizarra #475569 de un jugador)
+    const dashW = h >= 8 ? 16 : 14;
+    const dashGap = h >= 8 ? 8 : 7;
+    const step = dashW + dashGap;
+    const clampedPct = Math.max(0.12, Math.min(0.85, Number(barPct) || 0.25));
+    const maxCount = Math.max(2, Math.floor((w + dashGap) / step));
+    const count = Math.max(2, Math.min(maxCount, Math.round((w * clampedPct + dashGap) / step)));
+    const segColor = (pal && pal.isLight) ? '#9C9A95' : '#8A8883';
+
+    ctx.save();
+    ctx.fillStyle = segColor;
+    for (let i = 0; i < count; i++) {
+      const sx = x + i * step;
+      if (sx + dashW > x + w) break;
+      const t = count > 1 ? (i / (count - 1)) : 0;
+      ctx.globalAlpha = 0.94 - t * 0.36;
+      canvasRoundRect(ctx, sx, y, dashW, h, rad);
+      ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
+
+  const pct = Number(barPct) || 0;
+  if (pct <= 0) return;
+
+  const minFill = h >= 8 ? 18 : 16;
+  const fillW = Math.min(w, Math.max(minFill, Math.round(w * Math.max(0.05, Math.min(1, pct)))));
+  canvasRoundRect(ctx, x, y, fillW, h, rad);
+  ctx.fillStyle = playerColor || '#10B981';
+  ctx.fill();
+}
+
+
 // =========================================================================
 // MOTOR DE NOTA DE PARTIDA (S+ · S · A · B · C · D · F) — 100% DE ESA MESA
 // =========================================================================
@@ -412,13 +453,14 @@ function computeMatchPerformanceGrades(match) {
       ? 'S+'
       : (marginPct >= 0.15 ? 'S' : 'A');
 
-    // Para barra visual proporcional en [0.08, 1.0]
-    const span = Math.max(1, Math.abs(best - worst));
+    // Escala real respecto al 0 (positivos contra el líder; negativos marcados con isNegative)
+    const maxAbsScore = Math.max(Math.abs(best), Math.abs(worst), 1);
 
     numericPlayers.forEach((item) => {
       const { p, k, score } = item;
       if (!k) return;
       const isLast = N >= 3 && score === worst && !p.winner;
+      const isNegative = !lowestWins && score < 0;
       let grade = 'B';
       let marginTxt = '';
       let barPct = 1;
@@ -430,7 +472,9 @@ function computeMatchPerformanceGrades(match) {
         } else if (winnersCount > 1) {
           marginTxt = 'Empate';
         }
-        barPct = 1;
+        barPct = isNegative
+          ? Math.max(0.12, Math.min(0.85, Math.abs(score) / maxAbsScore))
+          : 1;
       } else {
         const diffFromWin = Math.abs(best - score);
         marginTxt = lowestWins ? `+${diffFromWin}` : `−${diffFromWin}`;
@@ -447,7 +491,7 @@ function computeMatchPerformanceGrades(match) {
           ratio = 0.5;
         }
 
-        if (!lowestWins && score < 0) {
+        if (isNegative) {
           grade = 'F';
         } else if (isLast && ratio < 0.25) {
           grade = 'F';
@@ -465,14 +509,18 @@ function computeMatchPerformanceGrades(match) {
 
         if (lowestWins) {
           barPct = Math.max(0.14, Math.min(0.96, ratio));
+        } else if (isNegative) {
+          barPct = Math.max(0.12, Math.min(0.85, Math.abs(score) / maxAbsScore));
+        } else if (score === 0 && best > 0) {
+          barPct = 0;
+        } else if (best > 0) {
+          barPct = Math.max(0.06, Math.min(0.96, score / best));
         } else {
-          const minRef = Math.min(0, worst);
-          const denom = Math.max(1, best - minRef);
-          barPct = Math.max(0.08, Math.min(0.96, (score - minRef) / denom));
+          barPct = 0;
         }
       }
 
-      byKey[k] = { grade, marginTxt, barPct };
+      byKey[k] = { grade, marginTxt, barPct, isNegative };
     });
 
     let verdict = 'PARTIDA EN MESA';
@@ -819,16 +867,13 @@ function buildMatchCardCanvas(match, iconImg = null, theme = 'dark') {
       canvasDrawCrown(ctx, nameX + nameW + 10, curY + 21, 24, pal.crownColor);
     }
 
-    // Barra visual proporcional al rendimiento de esta partida
-    const barW = 330;
-    const barY = curY + 62;
-    canvasRoundRect(ctx, nameX, barY, barW, 9, 5);
-    ctx.fillStyle = pal.barTrack;
-    ctx.fill();
-    const fillW = Math.max(18, Math.round(barW * Math.max(0.06, Math.min(1, pPerf.barPct))));
-    canvasRoundRect(ctx, nameX, barY, fillW, 9, 5);
-    ctx.fillStyle = prof.color;
-    ctx.fill();
+    // Barra visual proporcional al rendimiento de esta partida (segmentada en gris neutro si está en negativo)
+    canvasDrawPlayerScoreBar(ctx, nameX, curY + 62, 330, 9, {
+      barPct: pPerf.barPct,
+      isNegative: Boolean(pPerf.isNegative),
+      playerColor: prof.color,
+      pal,
+    });
 
     // Zona derecha: [ Puntos ] [ Margen real ] [ Nota S+..F ]
     let rightCursor = W - 92;
@@ -1530,15 +1575,12 @@ function buildDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark') {
           canvasDrawCrown(ctx, nmX + ctx.measureText(pName).width + 9, py + 2, 20, pal.crownColor);
         }
 
-        const barW = 350;
-        const barY = py + 35;
-        canvasRoundRect(ctx, nmX, barY, barW, 5.5, 3);
-        ctx.fillStyle = pal.barTrack;
-        ctx.fill();
-        const fillW = Math.max(16, Math.round(barW * Math.max(0.06, Math.min(1, pPerf.barPct ?? 0.45))));
-        canvasRoundRect(ctx, nmX, barY, fillW, 5.5, 3);
-        ctx.fillStyle = prof.color;
-        ctx.fill();
+        canvasDrawPlayerScoreBar(ctx, nmX, py + 35, 350, 5.5, {
+          barPct: pPerf.barPct ?? 0.45,
+          isNegative: Boolean(pPerf.isNegative),
+          playerColor: prof.color,
+          pal,
+        });
 
         // Bloque derecho limpio: [ Puntos + margen discreto debajo ]   [ Calificación Estilo 3 ]
         const gradeRightX = x + w - 34;
