@@ -272,13 +272,16 @@ function canvasDrawMatchGradePill(ctx, x, y, gradeId, height = 38, isLight = fal
 }
 
 const SWISS_GRADE_STYLE = {
-  'S+': { lightText: '#E11D48', lightBarTop: '#E11D48', lightBarBot: '#F59E0B', darkText: '#FB7185', darkBarTop: '#FB7185', darkBarBot: '#FDE047' },
-  'S':  { lightText: '#B45309', lightBarTop: '#D97706', lightBarBot: '#F59E0B', darkText: '#FBBF24', darkBarTop: '#FBBF24', darkBarBot: '#F59E0B' },
-  'A':  { lightText: '#047857', lightBarTop: '#059669', lightBarBot: '#10B981', darkText: '#34D399', darkBarTop: '#34D399', darkBarBot: '#10B981' },
-  'B':  { lightText: '#1D4ED8', lightBarTop: '#2563EB', lightBarBot: '#3B82F6', darkText: '#60A5FA', darkBarTop: '#60A5FA', darkBarBot: '#3B82F6' },
-  'C':  { lightText: '#475569', lightBarTop: '#94A3B8', lightBarBot: '#64748B', darkText: '#CBD5E1', darkBarTop: '#94A3B8', darkBarBot: '#64748B' },
+  'S+': {
+    lightText: '#7C3AED', lightBarTop: '#7C3AED', lightBarBot: '#5B21B6', lightGlow: 'rgba(124, 58, 237, 0.24)',
+    darkText: '#C084FC',  darkBarTop: '#D8B4FE',  darkBarBot: '#9333EA',  darkGlow: 'rgba(168, 85, 247, 0.62)',
+  },
+  'S':  { lightText: '#B45309', lightBarTop: '#D97706', lightBarBot: '#B45309', darkText: '#FBBF24', darkBarTop: '#FBBF24', darkBarBot: '#D97706' },
+  'A':  { lightText: '#047857', lightBarTop: '#059669', lightBarBot: '#047857', darkText: '#34D399', darkBarTop: '#34D399', darkBarBot: '#10B981' },
+  'B':  { lightText: '#1D4ED8', lightBarTop: '#2563EB', lightBarBot: '#1D4ED8', darkText: '#60A5FA', darkBarTop: '#60A5FA', darkBarBot: '#3B82F6' },
+  'C':  { lightText: '#475569', lightBarTop: '#64748B', lightBarBot: '#475569', darkText: '#CBD5E1', darkBarTop: '#CBD5E1', darkBarBot: '#94A3B8' },
   'D':  { lightText: '#C2410C', lightBarTop: '#EA580C', lightBarBot: '#C2410C', darkText: '#FB923C', darkBarTop: '#FB923C', darkBarBot: '#EA580C' },
-  'F':  { lightText: '#BE123C', lightBarTop: '#E11D48', lightBarBot: '#BE123C', darkText: '#FDA4AF', darkBarTop: '#F43F5E', darkBarBot: '#E11D48' },
+  'F':  { lightText: '#DC2626', lightBarTop: '#DC2626', lightBarBot: '#B91C1C', darkText: '#FF4D5E', darkBarTop: '#FF4D5E', darkBarBot: '#E11D48' },
 };
 
 const MATCH_GRADE_NUM_VAL = { F: 1, D: 2, C: 3, B: 4, A: 5, S: 6, 'S+': 7 };
@@ -291,8 +294,14 @@ function canvasDrawSwissGrade(ctx, rightEdgeX, centerY, gradeId, { fontSize = 22
   const st = SWISS_GRADE_STYLE[rawId] || SWISS_GRADE_STYLE.C;
   const barX = rightEdgeX - barW;
   const barY = centerY - barH / 2;
+  const glowCol = isLight ? st.lightGlow : st.darkGlow;
 
   ctx.save();
+  if (glowCol) {
+    ctx.shadowColor = glowCol;
+    ctx.shadowBlur = isLight ? 7 : 12;
+  }
+
   const barGrad = ctx.createLinearGradient(barX, barY, barX, barY + barH);
   barGrad.addColorStop(0, isLight ? st.lightBarTop : st.darkBarTop);
   barGrad.addColorStop(1, isLight ? st.lightBarBot : st.darkBarBot);
@@ -300,18 +309,19 @@ function canvasDrawSwissGrade(ctx, rightEdgeX, centerY, gradeId, { fontSize = 22
   ctx.fillStyle = barGrad;
   ctx.fill();
 
-  // Eje vertical fijo para la letra base: S, A, B, C, D y F quedan alineadas al píxel aunque haya S⁺
-  const letterCx = barX - Math.round(fontSize * 0.84);
+  // Eje vertical fijo para la letra base con respiro limpio para el '+' en superíndice
+  const letterCx = barX - Math.round(fontSize * 0.98);
+  const textFill = isLight ? st.lightText : st.darkText;
   ctx.font = `800 ${fontSize}px "Space Grotesk", "Manrope", sans-serif`;
-  ctx.fillStyle = isLight ? st.lightText : st.darkText;
+  ctx.fillStyle = textFill;
   ctx.textAlign = 'center';
   ctx.fillText(baseChar, letterCx, centerY + Math.round(fontSize * 0.35));
 
   if (hasPlus) {
-    const plusSize = Math.max(10, Math.round(fontSize * 0.58));
+    const plusSize = Math.max(10, Math.round(fontSize * 0.56));
     ctx.font = `800 ${plusSize}px "Space Grotesk", "Manrope", sans-serif`;
     ctx.textAlign = 'left';
-    ctx.fillText('+', letterCx + Math.round(fontSize * 0.31), centerY - Math.round(fontSize * 0.10));
+    ctx.fillText('+', letterCx + Math.round(fontSize * 0.32), centerY - Math.round(fontSize * 0.11));
   }
   ctx.restore();
 }
@@ -1069,7 +1079,8 @@ function buildDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark') {
     }
   }
 
-  const hasHeroSub = Boolean(sessionData.subtitle);
+  const heroSubText = /^mesa:/i.test(String(sessionData.subtitle || '').trim()) ? '' : String(sessionData.subtitle || '').trim();
+  const hasHeroSub = Boolean(heroSubText);
   const heroY = 64;
   const heroH = hasHeroSub ? 214 : 196;
   const sectionHdrY = heroY + heroH + 34;
@@ -1187,7 +1198,7 @@ function buildDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark') {
   if (hasHeroSub) {
     ctx.font = '600 19px "Manrope", sans-serif';
     ctx.fillStyle = 'rgba(255, 255, 255, 0.66)';
-    ctx.fillText(canvasTruncateText(ctx, sessionData.subtitle, 496), 100, heroY + 134);
+    ctx.fillText(canvasTruncateText(ctx, heroSubText, 496), 100, heroY + 134);
   }
 
   // Strip limpio solo con los emblemas de color de los juegos del día
@@ -1735,7 +1746,7 @@ function buildDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark') {
         let nameRightLimit = gradeRightX - 42 - 10;
 
         if (hasSc) {
-          const scoreRightX = gradeRightX - 38 - 14;
+          const scoreRightX = gradeRightX - 42 - 14;
           const shortMargin = showMargins && pPerf.marginTxt ? String(pPerf.marginTxt).replace(/\s*pts$/i, '') : '';
           ctx.textAlign = 'right';
           if (shortMargin) {
@@ -1914,7 +1925,7 @@ function buildDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark') {
       });
 
       // Micro-contador de partidas evaluadas junto a la nota (ej. 5p)
-      const cntRightX = gradeRightX - 38 - 14;
+      const cntRightX = gradeRightX - 42 - 14;
       const cntTxt = `${pl.count}p`;
       ctx.textAlign = 'right';
       ctx.font = '600 13px "IBM Plex Mono", monospace';
@@ -2687,12 +2698,10 @@ async function openShareDayLogPngModal(sessionOpts = {}) {
     const matchedTbl = getActiveTableGroupMatch();
 
     let subtitle = '';
-    if (matchedTbl && matchedTbl.key !== '__all__') {
-      subtitle = `Mesa: ${matchedTbl.label}`;
-    } else if (fullData.kind === 'velada') {
+    if (fullData.kind === 'velada') {
       subtitle = typeof formatVeladaDateSpan === 'function'
         ? formatVeladaDateSpan(filteredMatches)
-        : (fullData.subtitle || '');
+        : '';
     }
 
     return {
