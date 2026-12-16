@@ -281,8 +281,14 @@ const SWISS_GRADE_STYLE = {
   'F':  { lightText: '#BE123C', lightBarTop: '#E11D48', lightBarBot: '#BE123C', darkText: '#FDA4AF', darkBarTop: '#F43F5E', darkBarBot: '#E11D48' },
 };
 
-function canvasDrawSwissGrade(ctx, rightEdgeX, centerY, gradeId, { fontSize = 22, barH = 22, barW = 3.5, gap = 8, isLight = false } = {}) {
-  const st = SWISS_GRADE_STYLE[gradeId] || SWISS_GRADE_STYLE.C;
+const MATCH_GRADE_NUM_VAL = { F: 1, D: 2, C: 3, B: 4, A: 5, S: 6, 'S+': 7 };
+const MATCH_NUM_TO_GRADE = ['', 'F', 'D', 'C', 'B', 'A', 'S', 'S+'];
+
+function canvasDrawSwissGrade(ctx, rightEdgeX, centerY, gradeId, { fontSize = 22, barH = 22, barW = 3.5, isLight = false } = {}) {
+  const rawId = String(gradeId || 'C');
+  const hasPlus = rawId.endsWith('+');
+  const baseChar = hasPlus ? rawId.slice(0, -1) : rawId;
+  const st = SWISS_GRADE_STYLE[rawId] || SWISS_GRADE_STYLE.C;
   const barX = rightEdgeX - barW;
   const barY = centerY - barH / 2;
 
@@ -294,13 +300,21 @@ function canvasDrawSwissGrade(ctx, rightEdgeX, centerY, gradeId, { fontSize = 22
   ctx.fillStyle = barGrad;
   ctx.fill();
 
+  // Eje vertical fijo para la letra base: S, A, B, C, D y F quedan alineadas al píxel aunque haya S⁺
+  const letterCx = barX - Math.round(fontSize * 0.84);
   ctx.font = `800 ${fontSize}px "Space Grotesk", "Manrope", sans-serif`;
   ctx.fillStyle = isLight ? st.lightText : st.darkText;
-  ctx.textAlign = 'right';
-  ctx.fillText(String(gradeId || 'C'), barX - gap, centerY + Math.round(fontSize * 0.35));
+  ctx.textAlign = 'center';
+  ctx.fillText(baseChar, letterCx, centerY + Math.round(fontSize * 0.35));
+
+  if (hasPlus) {
+    const plusSize = Math.max(10, Math.round(fontSize * 0.58));
+    ctx.font = `800 ${plusSize}px "Space Grotesk", "Manrope", sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.fillText('+', letterCx + Math.round(fontSize * 0.31), centerY - Math.round(fontSize * 0.10));
+  }
   ctx.restore();
 }
-
 
 // =========================================================================
 // MOTOR DE NOTA DE PARTIDA (S+ · S · A · B · C · D · F) — 100% DE ESA MESA
@@ -942,6 +956,33 @@ function buildDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark') {
   const maxDayWins = tallyList.length > 0 ? tallyList[0].wins : 0;
   const totalCompWins = tallyAll.reduce((s, t) => s + t.wins, 0);
 
+  // Calificación media del día por jugador (para la tarjeta gemela «Nota del día» en jornadas impares de 2 cols)
+  const gradeAgg = {};
+  matches.forEach((m) => {
+    const isCoop = getMatchScoringType(m) === 'coop';
+    const perf = computeMatchPerformanceGrades(m);
+    (m.players || []).forEach((p) => {
+      const k = normName(p.name);
+      if (!k) return;
+      const gId = perf.byKey[k]?.grade || (isCoop ? perf.teamGrade : 'C');
+      const val = MATCH_GRADE_NUM_VAL[gId] || 3;
+      if (!gradeAgg[k]) gradeAgg[k] = { key: k, name: p.name, sum: 0, count: 0, wins: 0 };
+      gradeAgg[k].sum += val;
+      gradeAgg[k].count += 1;
+      if (isCoop ? Boolean(m.meta?.coopWon) : Boolean(p.winner)) gradeAgg[k].wins += 1;
+    });
+  });
+  const dayGradesRanked = Object.values(gradeAgg)
+    .map((x) => {
+      const avg = x.count > 0 ? (x.sum / x.count) : 3;
+      const idxGrade = Math.max(1, Math.min(7, Math.round(avg)));
+      return { ...x, avg, grade: MATCH_NUM_TO_GRADE[idxGrade] || 'C' };
+    })
+    .sort((a, b) => (b.avg - a.avg) || (b.wins - a.wins) || (b.count - a.count) || a.name.localeCompare(b.name, 'es'))
+    .slice(0, 4);
+
+  const getDayGradesCardHeight = () => 86 + Math.max(1, dayGradesRanked.length) * 42 + 14;
+
   const matchHasScoredMargin = (m) => {
     if (getMatchScoringType(m) !== 'points') return false;
     const pls = m.players || [];
@@ -995,11 +1036,23 @@ function buildDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark') {
       const isLargeB = mB ? (getMatchScoringType(mB) !== 'coop' && (mB.players || []).length >= 5) : false;
 
       if (!mB || isLargeB) {
-        layoutRows.push({
-          type: 'centered',
-          items: [{ m: mA, idx: i, x: centeredCompactX, w: colW }],
-          h: getCompactColHeight(mA),
-        });
+        if (!mB && dayGradesRanked.length > 0) {
+          const hPair = Math.max(getCompactColHeight(mA), getDayGradesCardHeight());
+          layoutRows.push({
+            type: 'pair_summary',
+            items: [
+              { kind: 'match', m: mA, idx: i, x: 64, w: colW },
+              { kind: 'day_grades', x: 64 + colW + colGap, w: colW },
+            ],
+            h: hPair,
+          });
+        } else {
+          layoutRows.push({
+            type: 'centered',
+            items: [{ m: mA, idx: i, x: centeredCompactX, w: colW }],
+            h: getCompactColHeight(mA),
+          });
+        }
         i += 1;
       } else {
         const hPair = Math.max(getCompactColHeight(mA), getCompactColHeight(mB));
@@ -1722,11 +1775,174 @@ function buildDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark') {
     }
   };
 
+  // 5B) TARJETA GEMELA «NOTA DEL DÍA» (CIERRA LA CUADRÍCULA EN JORNADAS IMPARES DE 2 COLS)
+  const drawDayGradesSummaryCard = (x, y, w, h) => {
+    const accent1 = '#D97706';
+    const accent2 = '#10B981';
+
+    ctx.save();
+    if (pal.isLight) {
+      ctx.shadowColor = 'rgba(15, 23, 28, 0.055)';
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 6;
+    }
+    canvasRoundRect(ctx, x, y, w, h, 24);
+    ctx.fillStyle = pal.cardBg;
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    canvasRoundRect(ctx, x, y, w, h, 24);
+    ctx.clip();
+
+    const wash = ctx.createRadialGradient(x + 40, y + 26, 8, x + 40, y + 26, 250);
+    wash.addColorStop(0, pal.isLight ? 'rgba(217, 119, 6, 0.11)' : 'rgba(251, 191, 36, 0.16)');
+    wash.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = wash;
+    ctx.fillRect(x, y, w, h);
+
+    // Marca de agua geométrica de estrella de 4 puntas en la esquina inferior derecha
+    ctx.save();
+    ctx.globalAlpha = pal.isLight ? 0.05 : 0.065;
+    ctx.translate(x + w - 44, y + h - 28);
+    ctx.fillStyle = pal.isLight ? '#B45309' : '#FDE68A';
+    ctx.beginPath();
+    ctx.moveTo(0, -48);
+    ctx.quadraticCurveTo(8, -8, 48, 0);
+    ctx.quadraticCurveTo(8, 8, 0, 48);
+    ctx.quadraticCurveTo(-8, 8, -48, 0);
+    ctx.quadraticCurveTo(-8, -8, 0, -48);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    const railG = ctx.createLinearGradient(x, y, x, y + h);
+    railG.addColorStop(0, accent1);
+    railG.addColorStop(1, accent2);
+    ctx.fillStyle = railG;
+    ctx.fillRect(x, y, 6, h);
+    ctx.restore();
+
+    canvasRoundRect(ctx, x, y, w, h, 24);
+    ctx.strokeStyle = pal.isLight ? 'rgba(217, 119, 6, 0.24)' : 'rgba(251, 191, 36, 0.28)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Insignia izquierda con estrella editorial en oro sobre obsidiana
+    canvasRoundRect(ctx, x + 20, y + 16, 46, 46, 13);
+    const icoGrad = ctx.createLinearGradient(x + 20, y + 16, x + 66, y + 62);
+    icoGrad.addColorStop(0, '#132620');
+    icoGrad.addColorStop(1, '#0A1210');
+    ctx.fillStyle = icoGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(x + 43, y + 39);
+    ctx.fillStyle = '#FCD34D';
+    ctx.beginPath();
+    ctx.moveTo(0, -11.5);
+    ctx.quadraticCurveTo(2.4, -2.4, 11.5, 0);
+    ctx.quadraticCurveTo(2.4, 2.4, 0, 11.5);
+    ctx.quadraticCurveTo(-2.4, 2.4, -11.5, 0);
+    ctx.quadraticCurveTo(-2.4, -2.4, 0, -11.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Micro-píldora superior derecha alineada con el número de orden
+    canvasRoundRect(ctx, x + w - 58, y + 18, 40, 20, 6);
+    ctx.fillStyle = pal.isLight ? 'rgba(217, 119, 6, 0.13)' : 'rgba(251, 191, 36, 0.20)';
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.font = '800 11px "IBM Plex Mono", monospace';
+    ctx.fillStyle = pal.goldText;
+    ctx.fillText('MEDIA', x + w - 38, y + 32);
+    ctx.textAlign = 'left';
+
+    ctx.font = '800 22px "Space Grotesk", "Manrope", sans-serif';
+    ctx.fillStyle = pal.inkStrong;
+    ctx.fillText('Nota del día', x + 78, y + 38);
+
+    ctx.font = '600 14px "IBM Plex Mono", "Manrope", monospace';
+    ctx.fillStyle = pal.inkMuted;
+    ctx.fillText(`Rendimiento en ${matches.length}p`, x + 78, y + 60);
+
+    ctx.fillStyle = pal.cardStroke;
+    ctx.fillRect(x + 20, y + 74, w - 40, 1);
+
+    const rStep = 42;
+    const rowMidOff = Math.round(rStep / 2) - 1;
+    const bestAvg = dayGradesRanked.length > 0 ? dayGradesRanked[0].avg : 0;
+    let py = y + 86;
+
+    dayGradesRanked.forEach((pl, pIdx) => {
+      const prof = getPlayerProfile(pl.name);
+      const isTopPerf = bestAvg > 0 && Math.abs(pl.avg - bestAvg) < 0.001;
+      const cy = py + rowMidOff;
+
+      if (isTopPerf) {
+        canvasRoundRect(ctx, x + 15, py - 1, w - 30, rStep - 4, 11);
+        ctx.fillStyle = pal.winBoxBg;
+        ctx.fill();
+      }
+
+      ctx.textAlign = 'center';
+      ctx.font = isTopPerf ? '800 13px "IBM Plex Mono", monospace' : '700 12.5px "IBM Plex Mono", monospace';
+      ctx.fillStyle = isTopPerf ? pal.goldText : pal.inkDim;
+      ctx.fillText(`#${pIdx + 1}`, x + 31, cy + 4.5);
+      ctx.textAlign = 'left';
+
+      ctx.beginPath();
+      ctx.arc(x + 60, cy, 12.5, 0, Math.PI * 2);
+      ctx.fillStyle = prof.color;
+      ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.font = '800 10px "Space Grotesk", sans-serif';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(prof.initials, x + 60, cy + 3.5);
+      ctx.textAlign = 'left';
+
+      const gradeRightX = x + w - 22;
+      canvasDrawSwissGrade(ctx, gradeRightX, cy, pl.grade, {
+        fontSize: 18.5,
+        barH: 19,
+        barW: 3,
+        isLight: pal.isLight,
+      });
+
+      // Micro-contador de partidas evaluadas junto a la nota (ej. 5p)
+      const cntRightX = gradeRightX - 38 - 14;
+      const cntTxt = `${pl.count}p`;
+      ctx.textAlign = 'right';
+      ctx.font = '600 13px "IBM Plex Mono", monospace';
+      ctx.fillStyle = pal.inkDim;
+      ctx.fillText(cntTxt, cntRightX, cy + 4.5);
+      const cw = Math.ceil(ctx.measureText(cntTxt).width);
+      ctx.textAlign = 'left';
+
+      const nmX = x + 80;
+      const maxNmW = Math.max(76, cntRightX - cw - nmX - 12);
+      ctx.font = isTopPerf ? '800 19.5px "Space Grotesk", "Manrope", sans-serif' : '600 18.5px "Manrope", sans-serif';
+      ctx.fillStyle = isTopPerf ? pal.inkStrong : pal.inkBody;
+      ctx.fillText(canvasTruncateText(ctx, pl.name, maxNmW), nmX, cy + 6.5);
+
+      py += rStep;
+    });
+  };
+
   let curY = cardsStartY;
   layoutRows.forEach((row) => {
     if (row.type === 'single') {
       const it = row.items[0];
       drawFullCard(it.m, it.idx, it.x, curY, it.w, row.h);
+    } else if (row.type === 'pair_summary') {
+      row.items.forEach((it) => {
+        if (it.kind === 'day_grades') drawDayGradesSummaryCard(it.x, curY, it.w, row.h);
+        else drawCompactCard(it.m, it.idx, it.x, curY, it.w, row.h);
+      });
     } else {
       row.items.forEach((it) => drawCompactCard(it.m, it.idx, it.x, curY, it.w, row.h));
     }
@@ -2395,17 +2611,40 @@ async function openShareMatchPngModal(matchId) {
 
 async function openShareDayLogPngModal(sessionOpts = {}) {
   if (typeof buildSessionSummaryData !== 'function') return;
-  const data = buildSessionSummaryData(sessionOpts);
-  if (!data) {
+  const fullData = buildSessionSummaryData({ ...sessionOpts, tableKey: '' });
+  if (!fullData || !Array.isArray(fullData.matches) || fullData.matches.length === 0) {
     showToast('No hay partidas en esta jornada', 'neutral');
     return;
   }
+
   let theme = getDefaultShareTheme();
+  let pickerOpen = false;
+  let currentCanvas = null;
+
+  const allMatches = fullData.matches;
+  const tableGroups = Array.isArray(fullData.tableGroups) ? fullData.tableGroups : [];
+
+  const getMatchTableKey = (m) => {
+    if (typeof getSessionMatchTableInfo === 'function') {
+      return getSessionMatchTableInfo(m).key;
+    }
+    return [...new Set((m.players || []).map((p) => normName(p.name)).filter(Boolean))].sort().join('|');
+  };
+
+  // Inicializa selección (si venía filtrada por mesa desde Resumen, respeta esa mesa; si no, todas)
+  let selectedIds = new Set(
+    sessionOpts.tableKey && tableGroups.some((tg) => tg.key === sessionOpts.tableKey)
+      ? allMatches.filter((m) => getMatchTableKey(m) === sessionOpts.tableKey).map((m) => m.id)
+      : allMatches.map((m) => m.id)
+  );
+  if (selectedIds.size === 0) {
+    selectedIds = new Set(allMatches.map((m) => m.id));
+  }
 
   // Precarga iconos únicos de todos los juegos de ese día en alta nitidez (blanco + color de marca)
   const uniqueGames = [];
   const seenIconKey = new Set();
-  (data.matches || []).forEach((m) => {
+  allMatches.forEach((m) => {
     const g = getGameById(m.gameId);
     if (!seenIconKey.has(g.icon)) {
       seenIconKey.add(g.icon);
@@ -2424,19 +2663,148 @@ async function openShareDayLogPngModal(sessionOpts = {}) {
     colorMap[g.icon] = cImg;
   }));
 
-  const safeName = slugifyShareFilename(data.title, 'dia');
+  const safeName = slugifyShareFilename(fullData.title, 'dia');
   const filename = `ludoteca_recuento_${safeName}.png`;
 
+  const getActiveTableGroupMatch = () => {
+    if (tableGroups.length <= 1) return null;
+    if (selectedIds.size === allMatches.length) return { key: '__all__' };
+    for (const tg of tableGroups) {
+      const tgIds = allMatches.filter((m) => getMatchTableKey(m) === tg.key).map((m) => m.id);
+      if (tgIds.length === selectedIds.size && tgIds.every((id) => selectedIds.has(id))) {
+        return tg;
+      }
+    }
+    return null;
+  };
+
+  const buildFilteredDayData = () => {
+    const filteredMatches = allMatches.filter((m) => selectedIds.has(m.id));
+    const totalPlays = filteredMatches.length;
+    const totalMins = filteredMatches.reduce((s, m) => s + (Number(m.duration) || 0), 0);
+    const durLabel = formatSessionDuration(totalMins) || '—';
+    const uniqueGamesCount = new Set(filteredMatches.map((m) => m.gameId)).size;
+    const matchedTbl = getActiveTableGroupMatch();
+
+    let subtitle = '';
+    if (matchedTbl && matchedTbl.key !== '__all__') {
+      subtitle = `Mesa: ${matchedTbl.label}`;
+    } else if (fullData.kind === 'velada') {
+      subtitle = typeof formatVeladaDateSpan === 'function'
+        ? formatVeladaDateSpan(filteredMatches)
+        : (fullData.subtitle || '');
+    }
+
+    return {
+      ...fullData,
+      subtitle,
+      totalPlays,
+      totalMins,
+      durLabel,
+      uniqueGamesCount,
+      matches: filteredMatches,
+    };
+  };
+
   const renderDayLogShare = () => {
-    const canvas = buildDayLogCardCanvas(data, { white: whiteMap, color: colorMap }, theme);
-    const previewUrl = canvas.toDataURL('image/png');
+    const activeData = buildFilteredDayData();
+    currentCanvas = buildDayLogCardCanvas(activeData, { white: whiteMap, color: colorMap }, theme);
+    const previewUrl = currentCanvas.toDataURL('image/png');
+
+    const matchedTbl = getActiveTableGroupMatch();
+    const isFiltered = selectedIds.size < allMatches.length;
+
+    const tableChipsHtml = tableGroups.length > 1 ? `
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <button type="button" data-day-tbl="__all__"
+          class="btn-tap sess-table-chip shrink-0 ${matchedTbl?.key === '__all__' ? 'is-active' : ''}">
+          <span>Todo el día</span>
+          <span class="font-mono-num text-[9.5px] opacity-70">${allMatches.length}p</span>
+        </button>
+        ${tableGroups.map((tg) => `
+          <button type="button" data-day-tbl="${esc(tg.key)}"
+            class="btn-tap sess-table-chip shrink-0 ${matchedTbl?.key === tg.key ? 'is-active' : ''}">
+            <span class="truncate max-w-[140px]">${esc(tg.label)}</span>
+            <span class="font-mono-num text-[9.5px] opacity-70">${tg.count}p</span>
+          </button>
+        `).join('')}
+      </div>
+    ` : '';
+
+    const matchPickerHtml = allMatches.length >= 2 ? `
+      <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 overflow-hidden">
+        <button type="button" data-day-toggle-picker="1"
+          class="btn-tap w-full px-3 py-2 flex items-center justify-between gap-2 text-left">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[11.5px] font-extrabold text-ink dark:text-white">Partidas en el PNG</span>
+            <span class="px-1.5 py-0.5 rounded-md font-mono-num text-[10px] font-extrabold ${
+              isFiltered
+                ? 'bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300'
+                : 'bg-black/[0.05] dark:bg-white/10 text-inkMuted dark:text-white/65'
+            }">${selectedIds.size}/${allMatches.length}</span>
+          </div>
+          <span class="inline-flex items-center gap-1 text-[11px] font-bold text-inkMuted dark:text-white/60 shrink-0">
+            <span>${pickerOpen ? 'Ocultar' : 'Elegir'}</span>
+            <svg class="w-3.5 h-3.5 transition-transform" style="${pickerOpen ? 'transform:rotate(180deg);' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </span>
+        </button>
+
+        ${pickerOpen ? `
+          <div class="px-2.5 pb-2.5 pt-1 border-t border-black/[0.06] dark:border-white/10 space-y-2">
+            <div class="flex items-center justify-between gap-2 px-0.5">
+              <span class="text-[10px] font-semibold text-inkMuted dark:text-white/50">Marca solo las partidas que quieras mostrar</span>
+              ${isFiltered ? `
+                <button type="button" data-day-select-all="1"
+                  class="btn-tap text-[10.5px] font-extrabold text-emeraldBrand dark:text-emerald-300">
+                  Marcar todas
+                </button>
+              ` : ''}
+            </div>
+            <div class="space-y-1.5 max-h-[250px] overflow-y-auto pr-0.5">
+              ${allMatches.map((m, idx) => {
+                const g = getGameById(m.gameId);
+                const checked = selectedIds.has(m.id);
+                const isCoop = getMatchScoringType(m) === 'coop';
+                const pNames = (m.players || []).map((p) => p.name).join(' · ');
+                const resBit = isCoop
+                  ? (m.meta?.coopWon ? 'Superado' : 'Derrota')
+                  : (m.winnerLabel ? `Gana ${m.winnerLabel}` : '');
+                return `
+                  <button type="button" data-day-pick-id="${esc(m.id)}"
+                    class="btn-tap velada-pick-row ${checked ? 'is-checked' : ''}">
+                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                      <span class="font-mono-num text-[10px] font-bold text-inkMuted/65 dark:text-white/40 w-4 shrink-0">${String(idx + 1).padStart(2, '0')}</span>
+                      <span class="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0"
+                        style="background:${g.color || '#227554'};">
+                        ${gameIconSvg(g.icon, 'w-3.5 h-3.5')}
+                      </span>
+                      <div class="min-w-0 flex-1">
+                        <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(m.gameName)}</div>
+                        <div class="text-[10px] text-inkMuted dark:text-white/55 truncate">
+                          ${esc(pNames)}${resBit ? ` · ${esc(resBit)}` : ''}
+                        </div>
+                      </div>
+                    </div>
+                    <span class="velada-check-box" aria-hidden="true">
+                      ${checked ? `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+                    </span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    ` : '';
 
     openModal({
-      title: data.kind === 'velada' ? 'Recuento de Velada (PNG)' : 'Recuento del Día (PNG)',
-      subtitle: `${data.title} · ${data.totalPlays} ${data.totalPlays === 1 ? 'partida' : 'partidas'}`,
+      title: fullData.kind === 'velada' ? 'Recuento de Velada (PNG)' : 'Recuento del Día (PNG)',
+      subtitle: `${activeData.title} · ${activeData.totalPlays} ${activeData.totalPlays === 1 ? 'partida' : 'partidas'}`,
       bodyHtml: `
         <div class="space-y-3">
           ${renderShareThemeToggleHtml(theme)}
+          ${tableChipsHtml}
+          ${matchPickerHtml}
           <div class="share-png-frame ${theme === 'light' ? 'is-light' : ''}">
             <img src="${previewUrl}" alt="Recuento del día" class="w-full h-auto block" />
           </div>
@@ -2447,13 +2815,13 @@ async function openShareDayLogPngModal(sessionOpts = {}) {
         {
           label: 'Descargar PNG',
           keepOpen: true,
-          onClick: () => shareOrDownloadCanvasPng(canvas, filename, data.title, true),
+          onClick: () => currentCanvas && shareOrDownloadCanvasPng(currentCanvas, filename, activeData.title, true),
         },
         {
           label: 'Compartir',
           className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
           keepOpen: true,
-          onClick: () => shareOrDownloadCanvasPng(canvas, filename, `Ludoteca · ${data.title}`, false),
+          onClick: () => currentCanvas && shareOrDownloadCanvasPng(currentCanvas, filename, `Ludoteca · ${activeData.title}`, false),
         },
       ],
     });
@@ -2462,10 +2830,54 @@ async function openShareDayLogPngModal(sessionOpts = {}) {
     if (bodyEl) {
       bodyEl.onclick = (e) => {
         const tBtn = e.target.closest('[data-share-theme]');
-        if (!tBtn) return;
-        const nextTheme = tBtn.dataset.shareTheme === 'light' ? 'light' : 'dark';
-        if (nextTheme !== theme) {
-          theme = nextTheme;
+        if (tBtn) {
+          const nextTheme = tBtn.dataset.shareTheme === 'light' ? 'light' : 'dark';
+          if (nextTheme !== theme) {
+            theme = nextTheme;
+            renderDayLogShare();
+          }
+          return;
+        }
+
+        const tblBtn = e.target.closest('[data-day-tbl]');
+        if (tblBtn) {
+          const tKey = tblBtn.dataset.dayTbl;
+          if (tKey === '__all__') {
+            selectedIds = new Set(allMatches.map((m) => m.id));
+          } else {
+            const ids = allMatches.filter((m) => getMatchTableKey(m) === tKey).map((m) => m.id);
+            if (ids.length > 0) selectedIds = new Set(ids);
+          }
+          try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+          renderDayLogShare();
+          return;
+        }
+
+        if (e.target.closest('[data-day-toggle-picker]')) {
+          pickerOpen = !pickerOpen;
+          renderDayLogShare();
+          return;
+        }
+
+        if (e.target.closest('[data-day-select-all]')) {
+          selectedIds = new Set(allMatches.map((m) => m.id));
+          renderDayLogShare();
+          return;
+        }
+
+        const pickBtn = e.target.closest('[data-day-pick-id]');
+        if (pickBtn) {
+          const mid = pickBtn.dataset.dayPickId;
+          if (selectedIds.has(mid)) {
+            if (selectedIds.size <= 1) {
+              showToast('Deja al menos 1 partida seleccionada', 'neutral');
+              return;
+            }
+            selectedIds.delete(mid);
+          } else {
+            selectedIds.add(mid);
+          }
+          try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
           renderDayLogShare();
         }
       };
