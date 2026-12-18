@@ -13,6 +13,7 @@ const CALC_THEME_META = {
   sushigo:   { color: '#E11D48', color2: '#FB7185', icon: 'sushi'   },
   faraway:   { color: '#2563EB', color2: '#5EA2F5', icon: 'compass' },
   odin:      { color: '#4338CA', color2: '#6366F1', icon: 'helmet'  },
+  propolis:  { color: '#D97706', color2: '#92400E', icon: 'bee'     },
 };
 
 function tapHaptic(ms = 6) {
@@ -542,6 +543,7 @@ function hydrateCalculatorFromDraft(kind) {
     if (kind === 'wyrmspan') { wyrmspanState = st; return true; }
     if (kind === 'tfm') { tfmState = st; return true; }
     if (kind === 'ttr') { ttrState = st; return true; }
+    if (kind === 'propolis') { propolisState = st; return true; }
   }
 
   const bd = (kind === 'harmonies' && Array.isArray(draft.harmoniesBreakdown) && draft.harmoniesBreakdown.length > 0)
@@ -4116,6 +4118,827 @@ function renderTtrModal(restoreY = null) {
     } else if (act === 'reset-all') {
       ttrState = null;
       openTtrScorer();
+    }
+  };
+}
+
+// -------------------------------------------------------------------------
+// MARCADOR EN VIVO: PROPOLIS v1.0 (4 PESTAÑAS · RECURSOS, GREMIOS, CARTAS Y DESEMPATE OFICIAL)
+// -------------------------------------------------------------------------
+var propolisState = null;
+
+const PROPOLIS_TABS = [
+  { id: 'board',   label: 'Tablero' },
+  { id: 'guilds',  label: 'Gremios' },
+  { id: 'cards',   label: 'Cartas' },
+  { id: 'summary', label: 'Final' },
+];
+
+const PROPOLIS_RESOURCES = [
+  { key: 'yellow', label: 'Amarillo', short: 'Ama', color: '#CA8A04', bg: '#FEF08A', stroke: '#A16207' },
+  { key: 'orange', label: 'Naranja',  short: 'Nar', color: '#EA580C', bg: '#FED7AA', stroke: '#C2410C' },
+  { key: 'blue',   label: 'Azul',     short: 'Azu', color: '#0284C7', bg: '#BAE6FD', stroke: '#0369A1' },
+  { key: 'pink',   label: 'Rosa',     short: 'Ros', color: '#DB2777', bg: '#FBCFE8', stroke: '#BE185D' },
+  { key: 'purple', label: 'Morado',   short: 'Mor', color: '#7C3AED', bg: '#DDD6FE', stroke: '#6D28D9' },
+  { key: 'wild',   label: 'Comodín',  short: 'Com', color: '#D97706', bg: '#FDE68A', stroke: '#92400E', isWild: true },
+];
+
+const PROPOLIS_COLOR_RES = PROPOLIS_RESOURCES.filter((r) => !r.isWild);
+
+const PROPOLIS_GUILDS = [
+  { key: 'a',    letter: 'A', label: 'Gremio A', color: '#D97706', bg: 'rgba(217,119,6,0.14)' },
+  { key: 'b',    letter: 'B', label: 'Gremio B', color: '#2563EB', bg: 'rgba(37,99,235,0.14)' },
+  { key: 'c',    letter: 'C', label: 'Gremio C', color: '#059669', bg: 'rgba(5,150,105,0.14)' },
+  { key: 'd',    letter: 'D', label: 'Gremio D', color: '#7C3AED', bg: 'rgba(124,58,237,0.14)' },
+  { key: 'wild', letter: '★', label: 'Comodín (Palacio)', color: '#B45309', bg: 'rgba(245,158,11,0.18)', isWild: true },
+];
+
+const PROPOLIS_GUILD_SINGLES = [
+  { key: 'a', label: 'A', letters: ['a'], ptsEach: 1, color: '#D97706' },
+  { key: 'b', label: 'B', letters: ['b'], ptsEach: 1, color: '#2563EB' },
+  { key: 'c', label: 'C', letters: ['c'], ptsEach: 1, color: '#059669' },
+  { key: 'd', label: 'D', letters: ['d'], ptsEach: 1, color: '#7C3AED' },
+];
+
+const PROPOLIS_GUILD_PAIRS = [
+  { key: 'ab', label: 'A/B', letters: ['a', 'b'], ptsEach: 2 },
+  { key: 'ac', label: 'A/C', letters: ['a', 'c'], ptsEach: 2 },
+  { key: 'ad', label: 'A/D', letters: ['a', 'd'], ptsEach: 2 },
+  { key: 'bc', label: 'B/C', letters: ['b', 'c'], ptsEach: 2 },
+  { key: 'bd', label: 'B/D', letters: ['b', 'd'], ptsEach: 2 },
+  { key: 'cd', label: 'C/D', letters: ['c', 'd'], ptsEach: 2 },
+];
+
+function propolisResHexSvg(key, sizeCls = 'w-5 h-5') {
+  const r = PROPOLIS_RESOURCES.find((x) => x.key === key) || PROPOLIS_RESOURCES[0];
+  if (key === 'wild') {
+    const uid = 'prw_' + Math.floor(Math.random() * 1e6);
+    return `<svg class="${sizeCls} shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <defs>
+        <linearGradient id="${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#FACC15"/>
+          <stop offset="35%" stop-color="#FB7185"/>
+          <stop offset="70%" stop-color="#38BDF8"/>
+          <stop offset="100%" stop-color="#A855F7"/>
+        </linearGradient>
+      </defs>
+      <polygon points="12,2 20.5,7 20.5,17 12,22 3.5,17 3.5,7" fill="url(#${uid})" stroke="#92400E" stroke-width="1.3" stroke-linejoin="round"/>
+      <polygon points="12,6.5 16.5,12 12,17.5 7.5,12" fill="#FFFFFF" fill-opacity="0.82"/>
+    </svg>`;
+  }
+  const innerGlyph = {
+    yellow: `<circle cx="12" cy="12" r="3.2" fill="#FFFFFF" opacity="0.92"/><circle cx="12" cy="12" r="1.4" fill="${r.stroke}"/>`,
+    orange: `<circle cx="9.6" cy="10.8" r="2.1" fill="#FFFFFF" opacity="0.9"/><circle cx="14.4" cy="10.8" r="2.1" fill="#FFFFFF" opacity="0.9"/><circle cx="12" cy="14.6" r="2.1" fill="#FFFFFF" opacity="0.9"/>`,
+    blue:   `<path d="M12 7.2c-2.2 2.8-3.4 4.5-3.4 6.2a3.4 3.4 0 0 0 6.8 0c0-1.7-1.2-3.4-3.4-6.2Z" fill="#FFFFFF" opacity="0.92"/>`,
+    pink:   `<circle cx="12" cy="9.2" r="1.7" fill="#FFFFFF" opacity="0.9"/><circle cx="14.6" cy="11.4" r="1.7" fill="#FFFFFF" opacity="0.9"/><circle cx="13.6" cy="14.5" r="1.7" fill="#FFFFFF" opacity="0.9"/><circle cx="10.4" cy="14.5" r="1.7" fill="#FFFFFF" opacity="0.9"/><circle cx="9.4" cy="11.4" r="1.7" fill="#FFFFFF" opacity="0.9"/>`,
+    purple: `<path d="M12 7.2v9.6M9.6 9.8l2.4 2 2.4-2M9.6 13.4l2.4 2 2.4-2" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+  };
+  return `<svg class="${sizeCls} shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+    <polygon points="12,2 20.5,7 20.5,17 12,22 3.5,17 3.5,7" fill="${r.color}" stroke="${r.stroke}" stroke-width="1.2" stroke-linejoin="round"/>
+    ${innerGlyph[key] || ''}
+  </svg>`;
+}
+
+function propolisBannerBadgeHtml(gMeta, size = 'md') {
+  const boxCls = size === 'sm' ? 'w-6 h-6 text-[11px] rounded-md' : 'w-7 h-7 text-xs rounded-lg';
+  if (gMeta.isWild) {
+    return `<span class="${boxCls} inline-flex items-center justify-center font-display font-extrabold text-amber-300 shrink-0" style="background:linear-gradient(135deg,#132620,#0A1210); border:1px solid rgba(251,191,36,0.5);">★</span>`;
+  }
+  return `<span class="${boxCls} inline-flex items-center justify-center font-display font-extrabold text-white shrink-0" style="background:${gMeta.color};">${gMeta.letter}</span>`;
+}
+
+function makeEmptyPropolisPlayer(name) {
+  return {
+    name,
+    unused: { yellow: 0, orange: 0, blue: 0, pink: 0, purple: 0, wild: 0 },
+    perm:   { yellow: 0, orange: 0, blue: 0, pink: 0, purple: 0, wild: 0 },
+    guilds: { a: 0, b: 0, c: 0, d: 0, wild: 0 },
+    fixedCards: [],
+    fixedAdj: 0,
+    resCards: { yellow: 0, orange: 0, blue: 0, pink: 0, purple: 0 },
+    guildCards: { a: 0, b: 0, c: 0, d: 0, ab: 0, ac: 0, ad: 0, bc: 0, bd: 0, cd: 0, abcd: 0 },
+  };
+}
+
+function normalizePropolisPlayer(raw, fallbackName) {
+  const base = makeEmptyPropolisPlayer(fallbackName || raw?.name || 'Jugador');
+  if (!raw || typeof raw !== 'object') return base;
+  PROPOLIS_RESOURCES.forEach((r) => {
+    base.unused[r.key] = Math.max(0, Number(raw.unused?.[r.key]) || 0);
+    base.perm[r.key] = Math.max(0, Number(raw.perm?.[r.key]) || 0);
+  });
+  PROPOLIS_GUILDS.forEach((g) => {
+    base.guilds[g.key] = Math.max(0, Number(raw.guilds?.[g.key]) || 0);
+  });
+  base.fixedCards = Array.isArray(raw.fixedCards) ? raw.fixedCards.map((v) => Math.max(0, Number(v) || 0)).filter((v) => v > 0) : [];
+  base.fixedAdj = Number(raw.fixedAdj) || 0;
+  PROPOLIS_COLOR_RES.forEach((r) => {
+    base.resCards[r.key] = Math.max(0, Number(raw.resCards?.[r.key]) || 0);
+  });
+  Object.keys(base.guildCards).forEach((k) => {
+    base.guildCards[k] = Math.max(0, Number(raw.guildCards?.[k]) || 0);
+  });
+  return base;
+}
+
+// Máximo número de sets completos dados los contadores de letras y los comodines de Palacio
+function calcPropolisMaxGuildSets(counts, wilds) {
+  const w = Math.max(0, Number(wilds) || 0);
+  let k = 0;
+  while (k < 50) {
+    const next = k + 1;
+    let need = 0;
+    for (let i = 0; i < counts.length; i++) {
+      const c = Math.max(0, Number(counts[i]) || 0);
+      if (c < next) need += (next - c);
+    }
+    if (need <= w) k = next;
+    else break;
+  }
+  return k;
+}
+
+function calcPropolisPlayer(p) {
+  const u = p.unused || {};
+  const perm = p.perm || {};
+  const g = p.guilds || {};
+
+  const unusedTotal = PROPOLIS_RESOURCES.reduce((s, r) => s + (Number(u[r.key]) || 0), 0);
+  const unusedWild = Number(u.wild) || 0;
+  const unusedPts = Math.floor(unusedTotal / 5);
+
+  const wildTotalRes = (Number(perm.wild) || 0) + unusedWild;
+
+  const fixedSum = (p.fixedCards || []).reduce((a, b) => a + (Number(b) || 0), 0);
+  const fixedPts = Math.max(0, fixedSum + (Number(p.fixedAdj) || 0));
+
+  // Cartas de recursos: cada carta cuenta (perm color + sobr color + comodines totales) / 2 redondeado abajo
+  const resUnit = {};
+  const resPool = {};
+  let resPts = 0;
+  PROPOLIS_COLOR_RES.forEach((r) => {
+    const pool = (Number(perm[r.key]) || 0) + (Number(u[r.key]) || 0) + wildTotalRes;
+    const perCard = Math.floor(pool / 2);
+    const qty = Number(p.resCards?.[r.key]) || 0;
+    resPool[r.key] = pool;
+    resUnit[r.key] = perCard;
+    resPts += qty * perCard;
+  });
+
+  // Cartas de gremio: cada carta puntúa de forma independiente aprovechando comodines de Palacio
+  const gWild = Number(g.wild) || 0;
+  const guildSets = {};
+  const guildUnitPts = {};
+  let guildPts = 0;
+
+  PROPOLIS_GUILD_SINGLES.forEach((s) => {
+    const sets = (Number(g[s.letters[0]]) || 0) + gWild;
+    guildSets[s.key] = sets;
+    guildUnitPts[s.key] = sets * s.ptsEach;
+    guildPts += (Number(p.guildCards?.[s.key]) || 0) * guildUnitPts[s.key];
+  });
+
+  PROPOLIS_GUILD_PAIRS.forEach((pr) => {
+    const sets = calcPropolisMaxGuildSets([g[pr.letters[0]], g[pr.letters[1]]], gWild);
+    guildSets[pr.key] = sets;
+    guildUnitPts[pr.key] = sets * pr.ptsEach;
+    guildPts += (Number(p.guildCards?.[pr.key]) || 0) * guildUnitPts[pr.key];
+  });
+
+  const quadSets = calcPropolisMaxGuildSets([g.a, g.b, g.c, g.d], gWild);
+  guildSets.abcd = quadSets;
+  guildUnitPts.abcd = quadSets * 4;
+  guildPts += (Number(p.guildCards?.abcd) || 0) * guildUnitPts.abcd;
+
+  const structuresPts = fixedPts + resPts + guildPts;
+  const total = structuresPts + unusedPts;
+  // Desempate oficial: 1.º más recursos sobrantes totales, 2.º más comodines sobrantes
+  const tieKey = unusedTotal * 1000 + unusedWild;
+
+  return {
+    unusedTotal,
+    unusedWild,
+    unusedPts,
+    wildTotalRes,
+    fixedPts,
+    resPool,
+    resUnit,
+    resPts,
+    guildSets,
+    guildUnitPts,
+    guildPts,
+    structuresPts,
+    total,
+    tieKey,
+  };
+}
+
+function openPropolisScorer() {
+  if (!propolisState) hydrateCalculatorFromDraft('propolis');
+  const names = draft.players.map((p, i) => p.name.trim() || `Jugador ${i + 1}`);
+  if (!propolisState || !Array.isArray(propolisState.players) || propolisState.players.length !== names.length) {
+    propolisState = {
+      activeIdx: 0,
+      tabIdx: 0,
+      players: names.map((name) => makeEmptyPropolisPlayer(name)),
+    };
+  } else {
+    propolisState.tabIdx = Math.max(0, Math.min(PROPOLIS_TABS.length - 1, Number(propolisState.tabIdx) || 0));
+    propolisState.activeIdx = Math.max(0, Math.min(names.length - 1, Number(propolisState.activeIdx) || 0));
+    propolisState.players = propolisState.players.map((p, i) => normalizePropolisPlayer(p, names[i]));
+  }
+  renderPropolisModal(0);
+}
+
+function applyPropolisToDraft() {
+  draft.calcSnapshot = { kind: 'propolis', state: JSON.parse(JSON.stringify(propolisState)) };
+  const calcs = propolisState.players.map(calcPropolisPlayer);
+  draft.scoreBreakdown = propolisState.players.map((p, idx) => {
+    const c = calcs[idx];
+    return {
+      kind: 'propolis',
+      jugador: p.name,
+      total: c.total,
+      items: [
+        { l: 'Fijos', v: c.fixedPts },
+        { l: 'Recursos', v: c.resPts },
+        { l: 'Gremios', v: c.guildPts },
+        { l: 'Sobrantes', v: c.unusedPts },
+      ],
+      tieNote: `Desempate: ${c.unusedTotal} sobr. · ${c.unusedWild} com.`,
+    };
+  });
+
+  calcs.forEach((c, idx) => {
+    if (draft.players[idx]) draft.players[idx].score = String(c.total);
+  });
+
+  const maxScore = Math.max(...calcs.map((c) => c.total));
+  const tied = calcs.map((c, idx) => (c.total === maxScore ? idx : -1)).filter((i) => i >= 0);
+  if (tied.length > 1) {
+    const bestTk = Math.max(...tied.map((i) => calcs[i].tieKey));
+    const minTk = Math.min(...tied.map((i) => calcs[i].tieKey));
+    if (bestTk > minTk) {
+      draft.manualWinnerOverride = true;
+      draft.players.forEach((p, idx) => {
+        p.winner = tied.includes(idx) && calcs[idx].tieKey === bestTk;
+      });
+      showToast('Totales de Propolis pasados (desempate por sobrantes)', 'success');
+    } else {
+      draft.manualWinnerOverride = false;
+      syncAutoWinners();
+      showToast('Totales y desglose de Propolis pasados', 'success');
+    }
+  } else {
+    draft.manualWinnerOverride = false;
+    syncAutoWinners();
+    showToast('Totales y desglose de Propolis pasados', 'success');
+  }
+
+  saveDraftLocal();
+  renderLogTab();
+}
+
+function renderPropolisModal(restoreY = null) {
+  const tabIdx = Math.max(0, Math.min(PROPOLIS_TABS.length - 1, Number(propolisState.tabIdx) || 0));
+  propolisState.tabIdx = tabIdx;
+  const players = propolisState.players;
+  const pl = players[propolisState.activeIdx];
+  const allCalcs = players.map(calcPropolisPlayer);
+  const cur = allCalcs[propolisState.activeIdx];
+
+  const totals = allCalcs.map((c) => c.total);
+  const maxVal = totals.length > 0 ? Math.max(...totals) : 0;
+  const minVal = totals.length > 0 ? Math.min(...totals) : 0;
+  const soleLeader = totals.length > 1 && maxVal > minVal && totals.filter((v) => v === maxVal).length === 1;
+
+  const dockPlayersHtml = `
+    <div class="wiz-live-row">
+      <div class="wiz-live-scroll no-scrollbar flex-1">
+        ${players.map((p, i) => {
+          const isSel = tabIdx < 3 && i === propolisState.activeIdx;
+          const isLead = soleLeader && allCalcs[i].total === maxVal;
+          return `
+            <button type="button" data-pr="player" data-idx="${i}"
+              class="btn-tap wiz-live-chip ttr-p-chip ${isSel ? 'is-selected' : (isLead ? 'is-leader' : '')}">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${isSel ? '#FFFFFF' : getPlayerColor(p.name)};"></span>
+              <span class="wiz-live-name">${esc(p.name)}</span>
+              <strong class="font-mono-num wiz-live-val">${allCalcs[i].total}</strong>
+            </button>
+          `;
+        }).join('')}
+      </div>
+      <button type="button" data-pr="reset-all" class="btn-tap wiz-dark-ico shrink-0" title="Reiniciar Propolis" aria-label="Reiniciar">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+    </div>
+  `;
+
+  const tabDone = [
+    players.some((p) => PROPOLIS_RESOURCES.some((r) => (p.unused[r.key] || 0) > 0 || (p.perm[r.key] || 0) > 0)),
+    players.some((p) => PROPOLIS_GUILDS.some((g) => (p.guilds[g.key] || 0) > 0)),
+    players.some((p) => p.fixedCards.length > 0 || p.fixedAdj !== 0 || Object.values(p.resCards).some((v) => v > 0) || Object.values(p.guildCards).some((v) => v > 0)),
+    false,
+  ];
+
+  const dockHtml = `
+    <div class="calc-sticky-dock">
+      ${dockPlayersHtml}
+      <div class="wiz-tabs-bar" style="grid-template-columns: repeat(4, minmax(0, 1fr));" role="tablist">
+        ${PROPOLIS_TABS.map((t, idx) => `
+          <button type="button" data-pr="tab" data-idx="${idx}" role="tab" aria-selected="${idx === tabIdx ? 'true' : 'false'}"
+            class="btn-tap wiz-tab-btn ${idx === tabIdx ? 'is-active' : ''} ${tabDone[idx] ? 'is-done' : ''}">
+            <span>${t.label}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  let contentHtml = '';
+
+  if (tabIdx === 0) {
+    // Pestaña 1: Tablero — Recursos sobrantes (÷5 + desempate) y Recursos permanentes en cartas
+    contentHtml = `
+      <div class="space-y-3 anim-in">
+        <!-- Bloque 1: Recursos sobrantes en las 6 pistas del tablero -->
+        <div class="wiz-card" style="--p-col:${getPlayerColor(pl.name)};">
+          <div class="wiz-card-head">
+            <div class="min-w-0">
+              <div class="font-display text-xs font-extrabold text-ink dark:text-white truncate">Sobrantes en tablero · ${esc(pl.name)}</div>
+              <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5">6 pistas · cada 5 suman 1 pt · desempate oficial</div>
+            </div>
+            <span class="font-mono-num px-2 py-0.5 rounded-lg bg-amber-500/14 text-amber-800 dark:text-amber-300 text-[11px] font-extrabold tabular-nums shrink-0">
+              ${cur.unusedTotal} → +${cur.unusedPts}p
+            </span>
+          </div>
+          <div class="p-3 pt-2.5 grid grid-cols-2 gap-2">
+            ${PROPOLIS_RESOURCES.map((r) => {
+              const val = pl.unused[r.key] || 0;
+              return `
+                <div class="ttr-route-card ${val > 0 ? 'is-active' : ''}" style="${val > 0 ? `border-color:${r.color}55;` : ''}">
+                  <div class="flex items-center justify-between gap-1.5">
+                    <span class="flex items-center gap-1.5 min-w-0">
+                      ${propolisResHexSvg(r.key, 'w-5 h-5')}
+                      <span class="font-display text-xs font-extrabold text-ink dark:text-white truncate">${r.label}</span>
+                    </span>
+                    ${r.isWild ? `<span class="font-mono-num text-[9px] font-bold text-amber-700 dark:text-amber-300 shrink-0">2.º des.</span>` : ''}
+                  </div>
+                  <div class="wiz-stepper-v9 is-compact w-full justify-between mt-1">
+                    <button type="button" data-pr="res" data-group="unused" data-key="${r.key}" data-delta="-1" class="btn-tap wiz-v9-btn" aria-label="Restar ${r.label}">−</button>
+                    <span class="wiz-v9-val tabular-nums ${val > 0 ? 'is-set' : ''}">${val}</span>
+                    <button type="button" data-pr="res" data-group="unused" data-key="${r.key}" data-delta="1" class="btn-tap wiz-v9-btn" aria-label="Sumar ${r.label}">+</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Bloque 2: Recursos permanentes impresos en las cartas de estructura -->
+        <div class="wiz-card" style="--p-col:#D97706;">
+          <div class="wiz-card-head">
+            <div class="min-w-0">
+              <div class="font-display text-xs font-extrabold text-ink dark:text-white truncate">Recursos permanentes (cartas)</div>
+              <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5">Solo los colores que puntúes + comodines perm.</div>
+            </div>
+            ${cur.wildTotalRes > 0 ? `<span class="font-mono-num px-2 py-0.5 rounded-lg bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[10px] font-extrabold shrink-0">Com: ${cur.wildTotalRes}</span>` : ''}
+          </div>
+          <div class="p-3 pt-2.5 grid grid-cols-2 gap-2">
+            ${PROPOLIS_RESOURCES.map((r) => {
+              const val = pl.perm[r.key] || 0;
+              const effTot = r.isWild ? cur.wildTotalRes : (cur.resPool[r.key] || 0);
+              return `
+                <div class="ttr-route-card ${val > 0 ? 'is-active' : ''}" style="${val > 0 ? `border-color:${r.color}55;` : ''}">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="flex items-center gap-1.5 min-w-0">
+                      ${propolisResHexSvg(r.key, 'w-5 h-5')}
+                      <span class="font-display text-xs font-extrabold text-ink dark:text-white truncate">${r.label}</span>
+                    </span>
+                    ${!r.isWild && effTot > 0 ? `<span class="font-mono-num text-[9.5px] font-bold text-inkMuted dark:text-white/55 shrink-0">Σ${effTot}</span>` : ''}
+                  </div>
+                  <div class="wiz-stepper-v9 is-compact w-full justify-between mt-1">
+                    <button type="button" data-pr="res" data-group="perm" data-key="${r.key}" data-delta="-1" class="btn-tap wiz-v9-btn" aria-label="Restar perm ${r.label}">−</button>
+                    <span class="wiz-v9-val tabular-nums ${val > 0 ? 'is-set' : ''}">${val}</span>
+                    <button type="button" data-pr="res" data-group="perm" data-key="${r.key}" data-delta="1" class="btn-tap wiz-v9-btn" aria-label="Sumar perm ${r.label}">+</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  } else if (tabIdx === 1) {
+    // Pestaña 2: Gremios — Contadores A, B, C, D + Comodín Palacio + Vista previa de sets
+    const totalBanners = PROPOLIS_GUILDS.reduce((s, g) => s + (pl.guilds[g.key] || 0), 0);
+
+    contentHtml = `
+      <div class="space-y-3 anim-in">
+        <div class="wiz-card" style="--p-col:${getPlayerColor(pl.name)};">
+          <div class="wiz-card-head">
+            <div class="min-w-0">
+              <div class="font-display text-xs font-extrabold text-ink dark:text-white truncate">Estandartes de gremio · ${esc(pl.name)}</div>
+              <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5">Cuenta los símbolos A, B, C, D y el comodín del Palacio</div>
+            </div>
+            <span class="font-mono-num px-2 py-0.5 rounded-lg bg-amber-500/14 text-amber-800 dark:text-amber-300 text-[11px] font-extrabold tabular-nums shrink-0">${totalBanners} est.</span>
+          </div>
+          <div class="wiz-card-list">
+            ${PROPOLIS_GUILDS.map((gm) => {
+              const val = pl.guilds[gm.key] || 0;
+              const effSingle = gm.isWild ? null : (val + (pl.guilds.wild || 0));
+              return `
+                <div class="wiz-card-subrow">
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    ${propolisBannerBadgeHtml(gm)}
+                    <div class="min-w-0">
+                      <div class="text-xs font-extrabold text-ink dark:text-white leading-tight truncate">${gm.label}</div>
+                      <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5">
+                        ${gm.isWild
+                          ? 'Cuenta como cualquier letra en cada carta'
+                          : `1/${gm.letter} vale <strong class="text-ink dark:text-white">+${effSingle}p</strong>${pl.guilds.wild > 0 ? ` (incl. ★)` : ''}`}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="wiz-stepper-v9 is-compact shrink-0">
+                    <button type="button" data-pr="guild" data-key="${gm.key}" data-delta="-1" class="btn-tap wiz-v9-btn" aria-label="Restar ${gm.label}">−</button>
+                    <span class="wiz-v9-val tabular-nums ${val > 0 ? 'is-set' : ''}">${val}</span>
+                    <button type="button" data-pr="guild" data-key="${gm.key}" data-delta="1" class="btn-tap wiz-v9-btn" aria-label="Sumar ${gm.label}">+</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Vista previa en vivo de sets óptimos con comodín -->
+        <div class="wiz-card" style="--p-col:#D97706;">
+          <div class="wiz-card-head">
+            <span class="font-mono-num text-[10px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/55">Valor actual por cada carta de set</span>
+            <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">Auto ★</span>
+          </div>
+          <div class="p-3 pt-2.5 space-y-2">
+            <div class="grid grid-cols-3 gap-1.5">
+              ${PROPOLIS_GUILD_PAIRS.map((pr) => {
+                const sets = cur.guildSets[pr.key] || 0;
+                const pts = cur.guildUnitPts[pr.key] || 0;
+                return `
+                  <div class="p-2 rounded-xl border text-center ${pts > 0 ? 'bg-amber-500/10 border-amber-500/25' : 'bg-canvas dark:bg-surfaceDark border-black/[0.06] dark:border-white/8'}">
+                    <div class="font-mono-num text-[10.5px] font-extrabold text-ink dark:text-white">${pr.label}</div>
+                    <div class="font-mono-num text-[10px] mt-0.5 ${pts > 0 ? 'text-amber-800 dark:text-amber-300 font-bold' : 'text-inkMuted dark:text-white/45'}">${sets}s · +${pts}p</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <div class="px-3 py-2 rounded-xl border flex items-center justify-between ${cur.guildUnitPts.abcd > 0 ? 'bg-emeraldBrand/10 border-emeraldBrand/25' : 'bg-canvas dark:bg-surfaceDark border-black/[0.06] dark:border-white/8'}">
+              <span class="font-mono-num text-[11px] font-extrabold text-ink dark:text-white">Set completo A/B/C/D</span>
+              <span class="font-mono-num text-[11px] font-extrabold ${cur.guildUnitPts.abcd > 0 ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/45'}">${cur.guildSets.abcd} ${cur.guildSets.abcd === 1 ? 'set' : 'sets'} · +${cur.guildUnitPts.abcd}p</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  } else if (tabIdx === 2) {
+    // Pestaña 3: Cartas verdes de puntuación (Fijos + Recursos ÷2 + Gremios)
+    const fixedPresets = [1, 2, 3, 4, 5, 6];
+
+    contentHtml = `
+      <div class="space-y-3 anim-in">
+        <!-- A) Puntos fijos impresos en cartas y Palacio -->
+        <div class="wiz-card" style="--p-col:${getPlayerColor(pl.name)};">
+          <div class="p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-display text-xs font-extrabold text-ink dark:text-white truncate">Puntos fijos impresos · ${esc(pl.name)}</div>
+                <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5">Toca cada carta con número verde fijo (incl. Palacio)</div>
+              </div>
+              <span class="font-mono-num px-2 py-0.5 rounded-lg bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300 text-xs font-extrabold tabular-nums shrink-0">+${cur.fixedPts} pts</span>
+            </div>
+
+            <div class="grid grid-cols-6 gap-1.5">
+              ${fixedPresets.map((v) => `
+                <button type="button" data-pr="add-fixed" data-val="${v}"
+                  class="btn-tap h-8 rounded-lg bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 font-mono-num text-xs font-extrabold tabular-nums text-ink dark:text-white">
+                  +${v}
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
+              <div class="min-w-0 truncate text-inkMuted dark:text-white/60">
+                ${pl.fixedCards.length > 0
+                  ? `Cartas: <strong class="font-mono-num text-ink dark:text-white tabular-nums">${pl.fixedCards.join(' + ')}</strong>${pl.fixedAdj ? ` (${pl.fixedAdj > 0 ? '+' : ''}${pl.fixedAdj})` : ''}`
+                  : 'Sin cartas fijas sumadas aún'}
+              </div>
+              <div class="inline-flex items-center gap-1 shrink-0">
+                <button type="button" data-pr="fixed-adj" data-delta="-1" class="btn-tap px-2 h-7 rounded-lg bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 font-mono-num font-bold text-xs">−1</button>
+                <button type="button" data-pr="fixed-adj" data-delta="1" class="btn-tap px-2 h-7 rounded-lg bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 font-mono-num font-bold text-xs">+1</button>
+                ${pl.fixedCards.length > 0 ? `<button type="button" data-pr="undo-fixed" class="btn-tap px-2 h-7 rounded-lg text-coralBrand font-bold text-xs">Deshacer</button>` : ''}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- B) Cartas de puntuación por recursos (1 pt cada 2 recursos de ese color) -->
+        <div class="wiz-card" style="--p-col:#D97706;">
+          <div class="wiz-card-head">
+            <div class="min-w-0">
+              <div class="font-display text-xs font-extrabold text-ink dark:text-white">Cartas de recursos (1 / 2)</div>
+              <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5">Indica cuántas cartas verdes tienes de cada color</div>
+            </div>
+            <span class="font-mono-num px-2 py-0.5 rounded-lg bg-amber-500/14 text-amber-800 dark:text-amber-300 text-xs font-extrabold tabular-nums shrink-0">+${cur.resPts} pts</span>
+          </div>
+          <div class="p-3 pt-2.5 grid grid-cols-2 gap-2">
+            ${PROPOLIS_COLOR_RES.map((r) => {
+              const qty = pl.resCards[r.key] || 0;
+              const pool = cur.resPool[r.key] || 0;
+              const unit = cur.resUnit[r.key] || 0;
+              const subPts = qty * unit;
+              return `
+                <div class="ttr-route-card ${qty > 0 ? 'is-active' : ''}" style="${qty > 0 ? `border-color:${r.color}55;` : ''}">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="flex items-center gap-1.5 min-w-0">
+                      ${propolisResHexSvg(r.key, 'w-4 h-4')}
+                      <span class="font-display text-xs font-extrabold text-ink dark:text-white truncate">${r.label}</span>
+                    </span>
+                    <span class="font-mono-num text-[10px] font-extrabold shrink-0 ${subPts > 0 ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/50'}">
+                      ${qty > 0 ? `+${subPts}p` : `${pool}÷2=${unit}p`}
+                    </span>
+                  </div>
+                  <div class="wiz-stepper-v9 is-compact w-full justify-between mt-1">
+                    <button type="button" data-pr="res-card" data-key="${r.key}" data-delta="-1" class="btn-tap wiz-v9-btn" aria-label="Quitar carta ${r.label}">−</button>
+                    <span class="wiz-v9-val tabular-nums ${qty > 0 ? 'is-set' : ''}">${qty}</span>
+                    <button type="button" data-pr="res-card" data-key="${r.key}" data-delta="1" class="btn-tap wiz-v9-btn" aria-label="Añadir carta ${r.label}">+</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- C) Cartas de puntuación por gremios (1/L, 2/LL, 4/ABCD) -->
+        <div class="wiz-card" style="--p-col:#059669;">
+          <div class="wiz-card-head">
+            <div class="min-w-0">
+              <div class="font-display text-xs font-extrabold text-ink dark:text-white">Cartas de gremio</div>
+              <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5">1 pt/letra · 2 pts/pareja · 4 pts/set ABCD</div>
+            </div>
+            <span class="font-mono-num px-2 py-0.5 rounded-lg bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300 text-xs font-extrabold tabular-nums shrink-0">+${cur.guildPts} pts</span>
+          </div>
+
+          <div class="p-3 pt-2.5 space-y-2.5">
+            <!-- Individuales 1/A..D -->
+            <div>
+              <div class="font-mono-num text-[9.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/45 mb-1.5">Individuales (1 pt por estandarte)</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                ${PROPOLIS_GUILD_SINGLES.map((s) => {
+                  const qty = pl.guildCards[s.key] || 0;
+                  const unit = cur.guildUnitPts[s.key] || 0;
+                  const subPts = qty * unit;
+                  return `
+                    <div class="ttr-route-card ${qty > 0 ? 'is-active' : ''}">
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="font-mono-num text-xs font-extrabold text-ink dark:text-white">1 / ${s.label}</span>
+                        <span class="font-mono-num text-[10px] font-extrabold ${subPts > 0 ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/50'}">
+                          ${qty > 0 ? `+${subPts}p` : `${unit}p`}
+                        </span>
+                      </div>
+                      <div class="wiz-stepper-v9 is-compact w-full justify-between mt-1">
+                        <button type="button" data-pr="guild-card" data-key="${s.key}" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
+                        <span class="wiz-v9-val tabular-nums ${qty > 0 ? 'is-set' : ''}">${qty}</span>
+                        <button type="button" data-pr="guild-card" data-key="${s.key}" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Parejas 2/AB..CD -->
+            <div>
+              <div class="font-mono-num text-[9.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/45 mb-1.5">Parejas (2 pts por set)</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                ${PROPOLIS_GUILD_PAIRS.map((pr) => {
+                  const qty = pl.guildCards[pr.key] || 0;
+                  const unit = cur.guildUnitPts[pr.key] || 0;
+                  const sets = cur.guildSets[pr.key] || 0;
+                  const subPts = qty * unit;
+                  return `
+                    <div class="ttr-route-card ${qty > 0 ? 'is-active' : ''}">
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="font-mono-num text-xs font-extrabold text-ink dark:text-white">2 / ${pr.label}</span>
+                        <span class="font-mono-num text-[10px] font-extrabold ${subPts > 0 ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/50'}">
+                          ${qty > 0 ? `+${subPts}p` : `${sets}s·${unit}p`}
+                        </span>
+                      </div>
+                      <div class="wiz-stepper-v9 is-compact w-full justify-between mt-1">
+                        <button type="button" data-pr="guild-card" data-key="${pr.key}" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
+                        <span class="wiz-v9-val tabular-nums ${qty > 0 ? 'is-set' : ''}">${qty}</span>
+                        <button type="button" data-pr="guild-card" data-key="${pr.key}" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Set completo 4/ABCD -->
+            <div>
+              <div class="font-mono-num text-[9.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/45 mb-1.5">Set completo (4 pts por set)</div>
+              ${(() => {
+                const qty = pl.guildCards.abcd || 0;
+                const unit = cur.guildUnitPts.abcd || 0;
+                const sets = cur.guildSets.abcd || 0;
+                const subPts = qty * unit;
+                return `
+                  <div class="ttr-route-card is-wide ${qty > 0 ? 'is-active' : ''}">
+                    <div class="min-w-0 flex-1">
+                      <div class="font-mono-num text-xs font-extrabold text-ink dark:text-white">4 / A·B·C·D</div>
+                      <div class="font-mono-num text-[10.5px] mt-0.5 ${subPts > 0 ? 'text-emeraldBrand dark:text-emerald-300 font-bold' : 'text-inkMuted dark:text-white/55'}">
+                        ${sets} ${sets === 1 ? 'set' : 'sets'} (${unit}p c/u)${qty > 0 ? ` → +${subPts} pts` : ''}
+                      </div>
+                    </div>
+                    <div class="wiz-stepper-v9 is-compact shrink-0">
+                      <button type="button" data-pr="guild-card" data-key="abcd" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
+                      <span class="wiz-v9-val tabular-nums ${qty > 0 ? 'is-set' : ''}">${qty}</span>
+                      <button type="button" data-pr="guild-card" data-key="abcd" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+                    </div>
+                  </div>
+                `;
+              })()}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  } else {
+    // Pestaña 4: Final — Clasificación editorial con desglose y desempate automático
+    const maxScore = Math.max(1, ...allCalcs.map((c) => c.total));
+    const ranked = players.map((p, i) => ({
+      idx: i,
+      name: p.name,
+      calc: allCalcs[i],
+    })).sort((a, b) => (b.calc.total - a.calc.total) || (b.calc.tieKey - a.calc.tieKey) || a.name.localeCompare(b.name, 'es'));
+
+    const topTotal = ranked[0]?.calc.total || 0;
+    const topTie = ranked[0]?.calc.tieKey || 0;
+    const tiedTop = ranked.filter((r) => r.calc.total === topTotal && topTotal > 0);
+    const hasTieBreakApplied = tiedTop.length > 1 && tiedTop.some((r) => r.calc.tieKey < topTie);
+
+    contentHtml = `
+      <div class="space-y-3 anim-in">
+        <div class="wiz-board-card">
+          <div class="wiz-board-head">
+            <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.11em] text-inkMuted dark:text-white/55">Clasificación Final · Propolis</span>
+            <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">Puntos</span>
+          </div>
+          <div class="wiz-board-list">
+            ${ranked.map((row, pos) => {
+              const c = row.calc;
+              const isWin = c.total === topTotal && c.tieKey === topTie && topTotal > 0;
+              return `
+                <div class="wiz-board-row ${isWin ? 'is-leader' : ''}">
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <span class="wiz-board-rank">
+                      ${isWin
+                        ? `<span class="star-glyph text-[14px] text-amber-500 leading-none">★</span>`
+                        : `<span class="font-mono-num text-[11px] font-bold text-inkMuted/70 dark:text-white/45">#${pos + 1}</span>`}
+                    </span>
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getPlayerColor(row.name)};"></span>
+                    <div class="min-w-0 flex-1">
+                      <div class="font-display text-[14.5px] ${isWin ? 'font-extrabold text-ink dark:text-white' : 'font-bold text-ink/85 dark:text-white/85'} truncate leading-tight">${esc(row.name)}</div>
+                      <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50 mt-0.5 truncate">
+                        Fij:${c.fixedPts} · Rec:${c.resPts} · Gre:${c.guildPts} · Sob:${c.unusedPts} <span class="opacity-70">(${c.unusedTotal}s·${c.unusedWild}★)</span>
+                      </div>
+                      ${renderWizBreakdownBarHtml([
+                        { label: 'Fijos', val: c.fixedPts, color: '#D97706' },
+                        { label: 'Recursos', val: c.resPts, color: '#0284C7' },
+                        { label: 'Gremios', val: c.guildPts, color: '#059669' },
+                        { label: 'Sobrantes', val: c.unusedPts, color: '#7C3AED' },
+                      ], maxScore)}
+                    </div>
+                  </div>
+                  <span class="wiz-board-total tabular-nums ${isWin ? 'is-leader' : ''}">${c.total}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="wiz-board-legend font-mono-num">
+            <span><i style="background:#D97706;"></i>Fijos</span>
+            <span><i style="background:#0284C7;"></i>Recursos</span>
+            <span><i style="background:#059669;"></i>Gremios</span>
+            <span><i style="background:#7C3AED;"></i>Sobrantes</span>
+          </div>
+        </div>
+
+        <div class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 text-[11px] text-inkMuted dark:text-white/60 leading-relaxed">
+          <strong class="text-ink dark:text-white">${hasTieBreakApplied ? 'Desempate oficial aplicado:' : 'Desempate automático:'}</strong>
+          1.º más recursos sobrantes totales, 2.º más comodines sobrantes.
+        </div>
+      </div>
+    `;
+  }
+
+  const actions = [
+    {
+      label: tabIdx === 0 ? 'Cerrar' : `← ${PROPOLIS_TABS[tabIdx - 1].label}`,
+      keepOpen: tabIdx > 0,
+      onClick: () => {
+        if (tabIdx > 0) {
+          propolisState.tabIdx = tabIdx - 1;
+          tapHaptic(5);
+          renderPropolisModal(0);
+        }
+      },
+    },
+    tabIdx < PROPOLIS_TABS.length - 1
+      ? {
+          label: `Siguiente: ${PROPOLIS_TABS[tabIdx + 1].label} →`,
+          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white',
+          style: 'background:#D97706;',
+          keepOpen: true,
+          onClick: () => {
+            propolisState.tabIdx = tabIdx + 1;
+            tapHaptic(6);
+            renderPropolisModal(0);
+          },
+        }
+      : {
+          label: 'Pasar totales al registro',
+          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+          onClick: () => applyPropolisToDraft(),
+        },
+  ];
+
+  openCalcModal({
+    kind: 'propolis',
+    resetScroll: restoreY === 0,
+    syncActions: true,
+    title: 'Propolis',
+    subtitle: tabIdx === 3 ? 'Resumen final y desempate oficial' : `${PROPOLIS_TABS[tabIdx].label} · ${pl.name}`,
+    bodyHtml: `<div>${dockHtml}${contentHtml}</div>`,
+    actions,
+    onSwipeStep: (delta) => {
+      const nextT = Math.max(0, Math.min(PROPOLIS_TABS.length - 1, tabIdx + delta));
+      if (nextT !== tabIdx) {
+        propolisState.tabIdx = nextT;
+        tapHaptic(6);
+        renderPropolisModal(0);
+      }
+    },
+  });
+
+  document.getElementById('modal-body').onclick = (e) => {
+    const el = e.target.closest('[data-pr]');
+    if (!el) return;
+    tapHaptic(6);
+    const act = el.dataset.pr;
+    const p = propolisState.players[propolisState.activeIdx];
+    if (act === 'tab') {
+      propolisState.tabIdx = Number(el.dataset.idx) || 0;
+      renderPropolisModal(0);
+    } else if (act === 'player') {
+      propolisState.activeIdx = Number(el.dataset.idx) || 0;
+      if (propolisState.tabIdx === 3) propolisState.tabIdx = 0;
+      renderPropolisModal();
+    } else if (act === 'res') {
+      const grp = el.dataset.group === 'perm' ? 'perm' : 'unused';
+      const k = el.dataset.key;
+      const d = Number(el.dataset.delta) || 0;
+      p[grp][k] = Math.max(0, Math.min(99, (Number(p[grp][k]) || 0) + d));
+      renderPropolisModal();
+    } else if (act === 'guild') {
+      const k = el.dataset.key;
+      const d = Number(el.dataset.delta) || 0;
+      p.guilds[k] = Math.max(0, Math.min(40, (Number(p.guilds[k]) || 0) + d));
+      renderPropolisModal();
+    } else if (act === 'add-fixed') {
+      const v = Number(el.dataset.val) || 0;
+      if (v > 0) p.fixedCards.push(v);
+      renderPropolisModal();
+    } else if (act === 'undo-fixed') {
+      p.fixedCards.pop();
+      renderPropolisModal();
+    } else if (act === 'fixed-adj') {
+      const d = Number(el.dataset.delta) || 0;
+      const curSum = p.fixedCards.reduce((a, b) => a + b, 0);
+      if (curSum + (p.fixedAdj || 0) + d >= 0) {
+        p.fixedAdj = (p.fixedAdj || 0) + d;
+      }
+      renderPropolisModal();
+    } else if (act === 'res-card') {
+      const k = el.dataset.key;
+      const d = Number(el.dataset.delta) || 0;
+      p.resCards[k] = Math.max(0, Math.min(12, (Number(p.resCards[k]) || 0) + d));
+      renderPropolisModal();
+    } else if (act === 'guild-card') {
+      const k = el.dataset.key;
+      const d = Number(el.dataset.delta) || 0;
+      p.guildCards[k] = Math.max(0, Math.min(12, (Number(p.guildCards[k]) || 0) + d));
+      renderPropolisModal();
+    } else if (act === 'reset-all') {
+      propolisState = null;
+      openPropolisScorer();
     }
   };
 }

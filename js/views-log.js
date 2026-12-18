@@ -2,6 +2,57 @@
 // =========================================================================
 // 9. TAB 1: REGISTRAR PARTIDA (FLUJO ULTRARRÁPIDO SIN SCROLL)
 // =========================================================================
+
+// Auto-registro de la calculadora de Propolis sin depender de cambios en core.js / views-main.js
+function ensurePropolisQuickCalcRegistered() {
+  if (typeof games !== 'undefined' && Array.isArray(games)) {
+    const g = games.find((x) => x && x.id === 'propolis');
+    if (g && !g.quickCalc) g.quickCalc = 'propolis';
+  }
+  if (typeof DEFAULT_GAMES !== 'undefined' && Array.isArray(DEFAULT_GAMES)) {
+    const dg = DEFAULT_GAMES.find((x) => x && x.id === 'propolis');
+    if (dg && !dg.quickCalc) dg.quickCalc = 'propolis';
+  }
+  if (typeof resetAllCalculators === 'function' && !resetAllCalculators._propolisPatched) {
+    const _origReset = resetAllCalculators;
+    resetAllCalculators = function () {
+      _origReset();
+      if (typeof window !== 'undefined') window.propolisState = null;
+    };
+    resetAllCalculators._propolisPatched = true;
+  }
+}
+
+function launchPropolisScorerSafe() {
+  if (typeof openPropolisScorer === 'function') {
+    openPropolisScorer();
+    return;
+  }
+  if (typeof ensureScorersAndRun === 'function') {
+    ensureScorersAndRun('openPropolisScorer');
+    return;
+  }
+  const existing = Array.from(document.scripts || []).find((s) => /js\/scorers\.js/.test(s.src || ''));
+  if (existing) {
+    if (typeof openPropolisScorer === 'function') openPropolisScorer();
+    else showToast('Cargando calculadora de Propolis...', 'neutral');
+    return;
+  }
+  const refScript = Array.from(document.scripts || []).find((s) => /js\/views-log\.js/.test(s.src || ''));
+  const verMatch = refScript && refScript.src ? refScript.src.match(/\?[^#]+/) : null;
+  const verSuffix = verMatch ? verMatch[0] : '';
+  const sc = document.createElement('script');
+  sc.src = `js/scorers.js${verSuffix}`;
+  sc.onload = () => {
+    if (typeof openPropolisScorer === 'function') openPropolisScorer();
+    else showToast('Actualiza js/scorers.js para usar la calculadora de Propolis', 'neutral');
+  };
+  sc.onerror = () => showToast('No se pudo cargar js/scorers.js', 'danger');
+  document.head.appendChild(sc);
+}
+
+
+
 function syncAutoWinners() {
   const g = getGameById(draft.gameId);
   const effScoring = getEffectiveScoringType(g);
@@ -42,6 +93,7 @@ function getLogGameActivityMaps() {
 }
 
 function getLogOrderedGames(mode = 'recent', searchQuery = '', opts = {}) {
+  ensurePropolisQuickCalcRegistered();
   const { playCountsByGame, lastPlayedStamp } = getLogGameActivityMaps();
   const activeShelfProf = getActiveShelfProfile();
   const q = String(searchQuery || '').trim().toLowerCase();
@@ -301,6 +353,7 @@ function openQuickAddExternalGameModal(prefillName = '', onCreated = null) {
 }
 
 function openLogGamePickerModal() {
+  ensurePropolisQuickCalcRegistered();
   const ownedGames = typeof getOwnedGames === 'function' ? getOwnedGames() : games;
   const extGames = typeof getExternalGames === 'function' ? getExternalGames() : [];
   let pickerMode = 'recent';
@@ -684,6 +737,7 @@ function formatCompactTelemetryDate(iso) {
 }
 
 function renderLogTab() {
+  ensurePropolisQuickCalcRegistered();
   const container = document.getElementById('view-log');
   const prevCarouselEl = document.getElementById('log-game-carousel');
   const prevCarouselScrollLeft = prevCarouselEl ? prevCarouselEl.scrollLeft : 0;
@@ -1177,6 +1231,16 @@ function renderLogTab() {
 }
 
 function bindLogInputs() {
+  const propolisCalcBtn = document.querySelector('[data-action="open-quick-calc"][data-calc="propolis"]');
+  if (propolisCalcBtn && propolisCalcBtn.dataset.propolisBound !== '1') {
+    propolisCalcBtn.dataset.propolisBound = '1';
+    propolisCalcBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      launchPropolisScorerSafe();
+    });
+  }
   document.querySelectorAll('[data-player-name]').forEach((inp) => {
     inp.addEventListener('input', (e) => {
       const idx = Number(e.target.dataset.playerName);
