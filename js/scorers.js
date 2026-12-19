@@ -1,4 +1,4 @@
-// Ludoteca v9.1 — Módulo Lazy: 10 Calculadoras «Instrumento de Mesa» (Carcasa Oscura Unificada + Asistentes de 5 Pestañas)
+// Ludoteca v9.2 — Módulo Lazy: 11 Calculadoras «Instrumento de Mesa» (Carcasa Oscura Unificada + Asistentes de 5 Pestañas)
 
 // =========================================================================
 // UTILIDADES VISUALES, TEMA POR JUEGO Y CARCASA OSCURA UNIFICADA (v9.0)
@@ -14,6 +14,7 @@ const CALC_THEME_META = {
   faraway:   { color: '#2563EB', color2: '#5EA2F5', icon: 'compass' },
   odin:      { color: '#4338CA', color2: '#6366F1', icon: 'helmet'  },
   propolis:  { color: '#D97706', color2: '#92400E', icon: 'bee'     },
+  ssp:       { color: '#035388', color2: '#083354', icon: 'origami' },
 };
 
 function tapHaptic(ms = 6) {
@@ -544,6 +545,7 @@ function hydrateCalculatorFromDraft(kind) {
     if (kind === 'tfm') { tfmState = st; return true; }
     if (kind === 'ttr') { ttrState = st; return true; }
     if (kind === 'propolis') { propolisState = st; return true; }
+    if (kind === 'ssp') { sspState = st; return true; }
   }
 
   const bd = (kind === 'harmonies' && Array.isArray(draft.harmoniesBreakdown) && draft.harmoniesBreakdown.length > 0)
@@ -4314,7 +4316,6 @@ function renderTtrModal(restoreY = null) {
 // -------------------------------------------------------------------------
 // MARCADOR EN VIVO: PROPOLIS v1.0 (4 PESTAÑAS · RECURSOS, GREMIOS, CARTAS Y DESEMPATE OFICIAL)
 // -------------------------------------------------------------------------
-var propolisState = null;
 
 const PROPOLIS_TABS = [
   { id: 'board',   label: 'Tablero' },
@@ -5190,4 +5191,727 @@ function renderPropolisModal(restoreY = null) {
       }
     });
   }
+}
+
+// -------------------------------------------------------------------------
+// MARCADOR EN VIVO: SEA SALT & PAPER v1.0 (3 PESTAÑAS · RONDAS STOP / ÚLTIMA OPORTUNIDAD · ASISTENTE DE MANO · 4 SIRENAS)
+// -------------------------------------------------------------------------
+const SSP_TABS = [
+  { id: 'round',   label: 'Ronda' },
+  { id: 'hand',    label: 'Mano' },
+  { id: 'summary', label: 'Final' },
+];
+
+function getSspDefaultTarget(playerCount) {
+  if (playerCount <= 2) return 40;
+  if (playerCount === 3) return 35;
+  return 30;
+}
+
+function makeEmptySspHand() {
+  return {
+    duos: 0,
+    shells: 0,
+    octos: 0,
+    penguins: 0,
+    sailors: 0,
+    hasLighthouse: false,
+    boats: 0,
+    hasShoal: false,
+    fish: 0,
+    hasColony: false,
+    hasCaptain: false,
+    mermaidPts: 0,
+  };
+}
+
+function makeEmptySspPlayer(name) {
+  return {
+    name,
+    rounds: [],
+    pendingPts: 0,
+    pendingColor: 0,
+    hand: makeEmptySspHand(),
+  };
+}
+
+function normalizeSspPlayer(raw, fallbackName) {
+  const base = makeEmptySspPlayer(fallbackName || raw?.name || 'Jugador');
+  if (!raw || typeof raw !== 'object') return base;
+  base.rounds = Array.isArray(raw.rounds) ? raw.rounds.map((v) => Math.max(0, Number(v) || 0)) : [];
+  base.pendingPts = Math.max(0, Number(raw.pendingPts) || 0);
+  base.pendingColor = Math.max(0, Number(raw.pendingColor) || 0);
+  if (raw.hand && typeof raw.hand === 'object') {
+    const h = makeEmptySspHand();
+    h.duos = Math.max(0, Number(raw.hand.duos) || 0);
+    h.shells = Math.max(0, Math.min(6, Number(raw.hand.shells) || 0));
+    h.octos = Math.max(0, Math.min(5, Number(raw.hand.octos) || 0));
+    h.penguins = Math.max(0, Math.min(3, Number(raw.hand.penguins) || 0));
+    h.sailors = Math.max(0, Math.min(2, Number(raw.hand.sailors) || 0));
+    h.hasLighthouse = Boolean(raw.hand.hasLighthouse);
+    h.boats = Math.max(0, Math.min(12, Number(raw.hand.boats) || 0));
+    h.hasShoal = Boolean(raw.hand.hasShoal);
+    h.fish = Math.max(0, Math.min(12, Number(raw.hand.fish) || 0));
+    h.hasColony = Boolean(raw.hand.hasColony);
+    h.hasCaptain = Boolean(raw.hand.hasCaptain);
+    h.mermaidPts = Math.max(0, Math.min(40, Number(raw.hand.mermaidPts) || 0));
+    base.hand = h;
+  }
+  return base;
+}
+
+function calcSspHandScore(h) {
+  const hand = h || makeEmptySspHand();
+  const duosPts = Math.max(0, Number(hand.duos) || 0);
+  const shellsPts = [0, 0, 2, 4, 6, 8, 10][Math.max(0, Math.min(6, Number(hand.shells) || 0))];
+  const octosPts = [0, 0, 3, 6, 9, 12][Math.max(0, Math.min(5, Number(hand.octos) || 0))];
+  const pengCount = Math.max(0, Math.min(3, Number(hand.penguins) || 0));
+  const penguinsPts = [0, 1, 3, 5][pengCount];
+  const sailCount = Math.max(0, Math.min(2, Number(hand.sailors) || 0));
+  const sailorsPts = [0, 0, 5][sailCount];
+  const lighthousePts = hand.hasLighthouse ? Math.max(0, Number(hand.boats) || 0) : 0;
+  const shoalPts = hand.hasShoal ? Math.max(0, Number(hand.fish) || 0) : 0;
+  const colonyPts = hand.hasColony ? pengCount * 2 : 0;
+  const captainPts = hand.hasCaptain ? sailCount * 3 : 0;
+  const multsPts = lighthousePts + shoalPts + colonyPts + captainPts;
+  const mermaidPts = Math.max(0, Number(hand.mermaidPts) || 0);
+  const collectionsPts = shellsPts + octosPts + penguinsPts + sailorsPts;
+  return {
+    duosPts,
+    shellsPts,
+    octosPts,
+    penguinsPts,
+    sailorsPts,
+    collectionsPts,
+    lighthousePts,
+    shoalPts,
+    colonyPts,
+    captainPts,
+    multsPts,
+    mermaidPts,
+    total: duosPts + collectionsPts + multsPts + mermaidPts,
+  };
+}
+
+function calcSspPendingRoundPreview(state) {
+  const players = state.players || [];
+  const mode = state.roundMode === 'last_chance' ? 'last_chance' : 'stop';
+  const callerIdx = Math.max(0, Math.min(players.length - 1, Number(state.callerIdx) || 0));
+
+  if (mode === 'stop') {
+    return {
+      callerWon: null,
+      banked: players.map((p) => Math.max(0, Number(p.pendingPts) || 0)),
+      labels: players.map((p) => `+${Math.max(0, Number(p.pendingPts) || 0)}`),
+    };
+  }
+
+  const callerPts = Math.max(0, Number(players[callerIdx]?.pendingPts) || 0);
+  const callerWon = players.every((p, i) => i === callerIdx || callerPts >= (Math.max(0, Number(p.pendingPts) || 0)));
+
+  const banked = players.map((p, i) => {
+    const pts = Math.max(0, Number(p.pendingPts) || 0);
+    const col = Math.max(0, Number(p.pendingColor) || 0);
+    if (callerWon) return i === callerIdx ? (pts + col) : col;
+    return i === callerIdx ? col : pts;
+  });
+
+  const labels = players.map((p, i) => {
+    const pts = Math.max(0, Number(p.pendingPts) || 0);
+    const col = Math.max(0, Number(p.pendingColor) || 0);
+    if (callerWon) {
+      return i === callerIdx ? `✓ +${pts + col} (${pts}+${col})` : `Solo color +${col}`;
+    }
+    return i === callerIdx ? `Falló · color +${col}` : `Ronda +${pts}`;
+  });
+
+  return { callerWon, banked, labels };
+}
+
+function openSspScorer() {
+  if (!sspState) hydrateCalculatorFromDraft('ssp');
+  const names = draft.players.map((p, i) => p.name.trim() || `Jugador ${i + 1}`);
+  if (!sspState || !Array.isArray(sspState.players) || sspState.players.length !== names.length) {
+    sspState = {
+      tabIdx: 0,
+      activeIdx: 0,
+      target: getSspDefaultTarget(names.length),
+      roundMode: 'stop', // 'stop' | 'last_chance'
+      callerIdx: 0,
+      mermaidsWinnerIdx: -1,
+      players: names.map((name) => makeEmptySspPlayer(name)),
+    };
+  } else {
+    sspState.tabIdx = Math.max(0, Math.min(2, Number(sspState.tabIdx) || 0));
+    sspState.activeIdx = Math.max(0, Math.min(names.length - 1, Number(sspState.activeIdx) || 0));
+    sspState.callerIdx = Math.max(0, Math.min(names.length - 1, Number(sspState.callerIdx) || 0));
+    sspState.target = [30, 35, 40].includes(Number(sspState.target)) ? Number(sspState.target) : getSspDefaultTarget(names.length);
+    sspState.mermaidsWinnerIdx = sspState.mermaidsWinnerIdx !== undefined ? Number(sspState.mermaidsWinnerIdx) : -1;
+    sspState.players = sspState.players.map((p, i) => normalizeSspPlayer(p, names[i]));
+  }
+  renderSspModal(0);
+}
+
+function applySspToDraft() {
+  draft.calcSnapshot = { kind: 'ssp', state: JSON.parse(JSON.stringify(sspState)) };
+  const totals = sspState.players.map((p) => p.rounds.reduce((a, b) => a + b, 0));
+  const mIdx = Number(sspState.mermaidsWinnerIdx);
+  const hasMermaidsWin = mIdx >= 0 && mIdx < sspState.players.length;
+
+  draft.scoreBreakdown = sspState.players.map((p, idx) => ({
+    kind: 'ssp',
+    jugador: p.name,
+    total: totals[idx],
+    items: p.rounds.length > 0
+      ? p.rounds.slice(0, 6).map((v, rI) => ({ l: `R${rI + 1}`, v }))
+      : [{ l: 'Rondas', v: totals[idx] }],
+    tieNote: hasMermaidsWin && idx === mIdx ? 'Victoria directa · 4 Sirenas' : '',
+  }));
+
+  totals.forEach((tot, idx) => {
+    if (draft.players[idx]) draft.players[idx].score = String(tot);
+  });
+
+  if (hasMermaidsWin) {
+    draft.winMode = '4 Sirenas';
+    draft.manualWinnerOverride = true;
+    draft.players.forEach((p, idx) => { p.winner = idx === mIdx; });
+    showToast(`¡4 Sirenas! Victoria de ${sspState.players[mIdx].name} pasada al registro`, 'success');
+  } else {
+    const tgtLabel = `${sspState.target} puntos`;
+    const g = getGameById('oceanos_de_papel');
+    if (Array.isArray(g.winModes) && g.winModes.includes(tgtLabel)) {
+      draft.winMode = tgtLabel;
+    }
+    draft.manualWinnerOverride = false;
+    syncAutoWinners();
+    showToast('Totales y rondas de Sea Salt & Paper pasados', 'success');
+  }
+
+  saveDraftLocal();
+  renderLogTab();
+}
+
+function renderSspModal(restoreY = null) {
+  const tabIdx = Math.max(0, Math.min(2, Number(sspState.tabIdx) || 0));
+  sspState.tabIdx = tabIdx;
+  const players = sspState.players;
+  const pl = players[sspState.activeIdx];
+  const totals = players.map((p) => p.rounds.reduce((a, b) => a + b, 0));
+  const maxTotal = Math.max(0, ...totals);
+  const minTotal = totals.length > 0 ? Math.min(...totals) : 0;
+  const soleLeader = totals.length > 1 && maxTotal > minTotal && totals.filter((v) => v === maxTotal).length === 1;
+  const roundsPlayed = players[0]?.rounds.length || 0;
+  const target = sspState.target || getSspDefaultTarget(players.length);
+  const mIdx = Number(sspState.mermaidsWinnerIdx);
+  const hasMermaidsWin = mIdx >= 0 && mIdx < players.length;
+  const reachedTarget = maxTotal >= target;
+
+  const dockPlayersHtml = `
+    <div class="wiz-live-row">
+      <div class="wiz-live-scroll no-scrollbar flex-1">
+        ${players.map((p, i) => {
+          const isSel = tabIdx === 1 && i === sspState.activeIdx;
+          const isLead = (hasMermaidsWin && i === mIdx) || (!hasMermaidsWin && soleLeader && totals[i] === maxTotal);
+          return `
+            <button type="button" data-ssp="player" data-idx="${i}"
+              class="btn-tap wiz-live-chip ttr-p-chip ${isSel ? 'is-selected' : (isLead ? 'is-leader' : '')}">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${isSel ? '#FFFFFF' : getPlayerColor(p.name)};"></span>
+              <span class="wiz-live-name">${esc(p.name)}</span>
+              <strong class="font-mono-num wiz-live-val">${totals[i]}</strong>
+            </button>
+          `;
+        }).join('')}
+      </div>
+      <button type="button" data-ssp="reset-all" class="btn-tap wiz-dark-ico shrink-0" title="Reiniciar Sea Salt & Paper" aria-label="Reiniciar">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+    </div>
+  `;
+
+  const tabDone = [
+    roundsPlayed > 0 || hasMermaidsWin,
+    players.some((p) => calcSspHandScore(p.hand).total > 0),
+    false,
+  ];
+
+  const dockHtml = `
+    <div class="calc-sticky-dock">
+      ${dockPlayersHtml}
+      <div class="wiz-tabs-bar is-3" role="tablist">
+        ${SSP_TABS.map((t, idx) => `
+          <button type="button" data-ssp="tab" data-idx="${idx}" role="tab" aria-selected="${idx === tabIdx ? 'true' : 'false'}"
+            class="btn-tap wiz-tab-btn ${idx === tabIdx ? 'is-active' : ''} ${tabDone[idx] ? 'is-done' : ''}">
+            <span>${t.label}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  let contentHtml = '';
+
+  if (tabIdx === 0) {
+    const preview = calcSspPendingRoundPreview(sspState);
+    const isLastChance = sspState.roundMode === 'last_chance';
+
+    contentHtml = `
+      <div class="space-y-3 anim-in">
+        ${hasMermaidsWin ? `
+          <div class="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-between gap-2">
+            <div class="text-xs font-extrabold text-amber-800 dark:text-amber-200">
+              ★ ¡4 Sirenas! Victoria directa de ${esc(players[mIdx].name)}
+            </div>
+            <button type="button" data-ssp="clear-mermaids" class="btn-tap text-[11px] font-bold text-coralBrand shrink-0">Quitar</button>
+          </div>
+        ` : (reachedTarget ? `
+          <div class="p-2.5 rounded-xl bg-emeraldBrand/12 border border-emeraldBrand/25 text-emeraldBrand dark:text-emerald-300 text-xs font-bold text-center">
+            ¡Meta de ${target} pts alcanzada! Revisa Final o pasa los totales al registro.
+          </div>
+        ` : '')}
+
+        <!-- Meta + Tipo de cierre de ronda -->
+        <div class="wiz-card" style="--p-col:#035388;">
+          <div class="p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono-num text-[10.5px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/55">
+                Ronda ${roundsPlayed + 1} · Meta ${target} pts
+              </span>
+              <div class="inline-flex items-center gap-1">
+                ${[30, 35, 40].map((tv) => `
+                  <button type="button" data-ssp="set-target" data-val="${tv}"
+                    class="btn-tap px-2 h-6 rounded-md font-mono-num text-[10.5px] font-extrabold border ${target === tv ? 'text-white border-transparent' : 'bg-canvas dark:bg-surfaceDark text-inkMuted dark:text-white/65 border-black/[0.08] dark:border-white/10'}"
+                    style="${target === tv ? 'background:#035388;' : ''}">
+                    ${tv}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-ssp="set-mode" data-val="stop"
+                class="btn-tap py-2 px-2.5 rounded-xl text-xs font-extrabold border ${!isLastChance ? 'text-white border-transparent' : 'bg-canvas dark:bg-surfaceDark text-inkMuted dark:text-white/70 border-black/[0.08] dark:border-white/10'}"
+                style="${!isLastChance ? 'background:#035388;' : ''}">
+                STOP (todos puntúan)
+              </button>
+              <button type="button" data-ssp="set-mode" data-val="last_chance"
+                class="btn-tap py-2 px-2.5 rounded-xl text-xs font-extrabold border ${isLastChance ? 'bg-amber-600 text-white border-transparent' : 'bg-canvas dark:bg-surfaceDark text-inkMuted dark:text-white/70 border-black/[0.08] dark:border-white/10'}">
+                Última oportunidad
+              </button>
+            </div>
+
+            ${isLastChance ? `
+              <div class="pt-0.5 space-y-1.5">
+                <div class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/55">¿Quién anunció Última oportunidad?</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${players.map((p, i) => `
+                    <button type="button" data-ssp="set-caller" data-idx="${i}"
+                      class="btn-tap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold border ${sspState.callerIdx === i ? 'bg-amber-600 text-white border-transparent' : 'bg-canvas dark:bg-surfaceDark text-ink dark:text-white/80 border-black/[0.08] dark:border-white/10'}">
+                      ${renderPlayerAvatarHtml(p.name, 'w-4 h-4 text-[8px] ring-1 ring-white/25')}
+                      <span>${esc(p.name)}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+
+        <!-- Tarjeta por jugador para la ronda actual -->
+        <div class="space-y-2.5">
+          ${players.map((p, i) => {
+            const isCaller = isLastChance && sspState.callerIdx === i;
+            const pLabel = preview.labels[i];
+            return `
+              <div class="wiz-card" style="--p-col:${getPlayerColor(p.name)};">
+                <div class="p-3 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                      ${renderPlayerAvatarHtml(p.name, 'w-7 h-7 text-[10px] shrink-0')}
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                          <span class="font-display text-sm font-extrabold text-ink dark:text-white truncate">${esc(p.name)}</span>
+                          ${isCaller ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 font-mono-num text-[9.5px] font-extrabold shrink-0">Anuncia</span>` : ''}
+                        </div>
+                        <div class="font-mono-num text-[10.5px] text-inkMuted dark:text-white/55 truncate">
+                          Acum. ${totals[i]} → <strong class="text-emeraldBrand dark:text-emerald-300">${pLabel}</strong>
+                        </div>
+                      </div>
+                    </div>
+                    <button type="button" data-ssp="open-hand-for" data-idx="${i}"
+                      class="btn-tap px-2 py-1 rounded-lg bg-[#0284C7]/12 text-[#0284C7] dark:text-sky-300 font-mono-num text-[10px] font-extrabold shrink-0">
+                      Calcular mano
+                    </button>
+                  </div>
+
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/55">Puntos ronda</span>
+                    <div class="wiz-num-v9 shrink-0">
+                      <button type="button" data-ssp="bump-pts" data-idx="${i}" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
+                      <input type="number" inputmode="numeric" data-ssp-in="pts" data-idx="${i}" value="${p.pendingPts || ''}" placeholder="0"
+                        class="wiz-v9-input tabular-nums" />
+                      <button type="button" data-ssp="bump-pts" data-idx="${i}" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+                      <button type="button" data-ssp="bump-pts" data-idx="${i}" data-delta="5" class="btn-tap wiz-v9-quick" style="--q-col:#035388;">+5</button>
+                    </div>
+                  </div>
+
+                  ${isLastChance ? `
+                    <div class="flex items-center justify-between gap-2 pt-1 border-t border-black/[0.06] dark:border-white/8">
+                      <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/55">Bonus color (cartas del color mayor)</span>
+                      <div class="wiz-stepper-v9 is-compact shrink-0">
+                        <button type="button" data-ssp="bump-color" data-idx="${i}" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
+                        <span class="wiz-v9-val tabular-nums ${p.pendingColor > 0 ? 'is-set' : ''}">${p.pendingColor}</span>
+                        <button type="button" data-ssp="bump-color" data-idx="${i}" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="flex items-center gap-2">
+          ${roundsPlayed > 0 ? `
+            <button type="button" data-ssp="undo-round"
+              class="btn-tap px-3 py-2.5 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 text-xs font-extrabold text-coralBrand shrink-0">
+              Deshacer R${roundsPlayed}
+            </button>
+          ` : ''}
+          <button type="button" data-ssp="commit-round"
+            class="btn-tap flex-1 py-2.5 rounded-xl text-white text-xs font-extrabold shadow-xs" style="background:#035388;">
+            Registrar Ronda ${roundsPlayed + 1}
+          </button>
+        </div>
+
+        <!-- Botón directo 4 Sirenas -->
+        <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt/70 border border-black/[0.06] dark:border-white/10 space-y-2">
+          <div class="font-mono-num text-[10px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/55">Victoria especial · 4 Sirenas</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${players.map((p, i) => `
+              <button type="button" data-ssp="set-mermaids" data-idx="${i}"
+                class="btn-tap inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border ${mIdx === i ? 'bg-amber-500 text-white border-transparent' : 'bg-white dark:bg-surfaceDark text-ink dark:text-white/80 border-black/[0.08] dark:border-white/10'}">
+                ${renderPlayerAvatarHtml(p.name, 'w-4 h-4 text-[8px] ring-1 ring-white/25')}
+                <span>${esc(p.name)} (4 Sirenas)</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  } else if (tabIdx === 1) {
+    const h = pl.hand;
+    const hs = calcSspHandScore(h);
+
+    contentHtml = `
+      <div class="space-y-3 anim-in">
+        <!-- Dúos y Sirenas -->
+        <div class="wiz-card" style="--p-col:${getPlayerColor(pl.name)};">
+          <div class="wiz-card-head">
+            <div class="min-w-0">
+              <div class="font-display text-xs font-extrabold text-ink dark:text-white truncate">Asistente de mano · ${esc(pl.name)}</div>
+              <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5">Calcula la ronda y pásala con un toque</div>
+            </div>
+            <span class="font-mono-num px-2 py-0.5 rounded-lg bg-[#0284C7]/12 text-[#0284C7] dark:text-sky-300 text-xs font-extrabold tabular-nums shrink-0">+${hs.total} pts</span>
+          </div>
+          <div class="wiz-card-list">
+            <div class="wiz-card-subrow">
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-extrabold text-ink dark:text-white">Parejas Dúo (mesa + mano)</div>
+                <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55">Cangrejos, Barcos, Peces, Tiburón+Nadador · +1 pt c/u</div>
+              </div>
+              <div class="wiz-stepper-v9 is-compact shrink-0">
+                <button type="button" data-ssp="hand-step" data-key="duos" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
+                <span class="wiz-v9-val tabular-nums ${h.duos > 0 ? 'is-set' : ''}">${h.duos}</span>
+                <button type="button" data-ssp="hand-step" data-key="duos" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+              </div>
+            </div>
+
+            <div class="wiz-card-subrow">
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-extrabold text-ink dark:text-white">Puntos de Sirenas</div>
+                <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55">1.ª = color más numeroso · 2.ª = 2.º color · 3.ª = 3.º</div>
+              </div>
+              <div class="wiz-stepper-v9 is-compact shrink-0">
+                <button type="button" data-ssp="hand-step" data-key="mermaidPts" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
+                <span class="wiz-v9-val tabular-nums ${h.mermaidPts > 0 ? 'is-set' : ''}">${h.mermaidPts}</span>
+                <button type="button" data-ssp="hand-step" data-key="mermaidPts" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Colecciones (tablas oficiales exactas) -->
+        <div class="wiz-card" style="--p-col:#035388;">
+          <div class="wiz-card-head">
+            <div class="font-display text-xs font-extrabold text-ink dark:text-white">Colecciones</div>
+            <span class="font-mono-num px-2 py-0.5 rounded-lg bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300 text-xs font-extrabold tabular-nums">+${hs.collectionsPts} pts</span>
+          </div>
+          <div class="p-3 pt-2.5 grid grid-cols-2 gap-2">
+            ${[
+              { k: 'shells',   l: 'Conchas',   sub: '0·2·4·6·8·10', val: h.shells,   pts: hs.shellsPts },
+              { k: 'octos',    l: 'Pulpos',    sub: '0·3·6·9·12',   val: h.octos,    pts: hs.octosPts },
+              { k: 'penguins', l: 'Pingüinos', sub: '1·3·5',        val: h.penguins, pts: hs.penguinsPts },
+              { k: 'sailors',  l: 'Marineros', sub: '0·5',          val: h.sailors,  pts: hs.sailorsPts },
+            ].map((c) => `
+              <div class="ttr-route-card ${c.val > 0 ? 'is-active' : ''}">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-display text-xs font-extrabold text-ink dark:text-white">${c.l}</span>
+                  <span class="font-mono-num text-[10px] font-extrabold ${c.pts > 0 ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/50'}">+${c.pts}p</span>
+                </div>
+                <div class="font-mono-num text-[9.5px] text-inkMuted dark:text-white/45 mt-0.5">${c.sub}</div>
+                <div class="wiz-stepper-v9 is-compact w-full justify-between mt-1">
+                  <button type="button" data-ssp="hand-step" data-key="${c.k}" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
+                  <span class="wiz-v9-val tabular-nums ${c.val > 0 ? 'is-set' : ''}">${c.val}</span>
+                  <button type="button" data-ssp="hand-step" data-key="${c.k}" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Multiplicadores (Faro, Banco de peces, Colonia, Capitán) -->
+        <div class="wiz-card" style="--p-col:#D97706;">
+          <div class="wiz-card-head">
+            <div class="font-display text-xs font-extrabold text-ink dark:text-white">Multiplicadores</div>
+            <span class="font-mono-num px-2 py-0.5 rounded-lg bg-amber-500/14 text-amber-800 dark:text-amber-300 text-xs font-extrabold tabular-nums">+${hs.multsPts} pts</span>
+          </div>
+          <div class="wiz-card-list">
+            <div class="wiz-card-subrow">
+              <button type="button" data-ssp="hand-toggle" data-key="hasLighthouse"
+                class="btn-tap flex items-center gap-2 min-w-0 flex-1 text-left">
+                <span class="px-2 py-1 rounded-lg font-mono-num text-[10.5px] font-extrabold border ${h.hasLighthouse ? 'text-white border-transparent' : 'bg-canvas dark:bg-surfaceDark text-inkMuted dark:text-white/65 border-black/[0.08] dark:border-white/10'}"
+                  style="${h.hasLighthouse ? 'background:#035388;' : ''}">
+                  ${h.hasLighthouse ? '✓ Faro' : '+ Faro'}
+                </span>
+                <span class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 truncate">+1 por barco${h.hasLighthouse ? ` (+${hs.lighthousePts}p)` : ''}</span>
+              </button>
+              ${h.hasLighthouse ? `
+                <div class="wiz-stepper-v9 is-compact shrink-0">
+                  <button type="button" data-ssp="hand-step" data-key="boats" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
+                  <span class="wiz-v9-val tabular-nums ${h.boats > 0 ? 'is-set' : ''}">${h.boats}</span>
+                  <button type="button" data-ssp="hand-step" data-key="boats" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="wiz-card-subrow">
+              <button type="button" data-ssp="hand-toggle" data-key="hasShoal"
+                class="btn-tap flex items-center gap-2 min-w-0 flex-1 text-left">
+                <span class="px-2 py-1 rounded-lg font-mono-num text-[10.5px] font-extrabold border ${h.hasShoal ? 'text-white border-transparent' : 'bg-canvas dark:bg-surfaceDark text-inkMuted dark:text-white/65 border-black/[0.08] dark:border-white/10'}"
+                  style="${h.hasShoal ? 'background:#035388;' : ''}">
+                  ${h.hasShoal ? '✓ Banco' : '+ Banco'}
+                </span>
+                <span class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 truncate">+1 por pez${h.hasShoal ? ` (+${hs.shoalPts}p)` : ''}</span>
+              </button>
+              ${h.hasShoal ? `
+                <div class="wiz-stepper-v9 is-compact shrink-0">
+                  <button type="button" data-ssp="hand-step" data-key="fish" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
+                  <span class="wiz-v9-val tabular-nums ${h.fish > 0 ? 'is-set' : ''}">${h.fish}</span>
+                  <button type="button" data-ssp="hand-step" data-key="fish" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="p-3 pt-2.5 grid grid-cols-2 gap-1.5">
+              <button type="button" data-ssp="hand-toggle" data-key="hasColony"
+                class="btn-tap py-2 px-2.5 rounded-xl text-xs font-extrabold border text-left ${h.hasColony ? 'text-white border-transparent' : 'bg-canvas dark:bg-surfaceDark text-ink dark:text-white/80 border-black/[0.08] dark:border-white/10'}"
+                style="${h.hasColony ? 'background:#035388;' : ''}">
+                <div class="truncate">${h.hasColony ? '✓ Colonia' : '+ Colonia'}</div>
+                <div class="font-mono-num text-[10px] opacity-75">+2/pingüino (+${h.hasColony ? hs.colonyPts : h.penguins * 2}p)</div>
+              </button>
+              <button type="button" data-ssp="hand-toggle" data-key="hasCaptain"
+                class="btn-tap py-2 px-2.5 rounded-xl text-xs font-extrabold border text-left ${h.hasCaptain ? 'text-white border-transparent' : 'bg-canvas dark:bg-surfaceDark text-ink dark:text-white/80 border-black/[0.08] dark:border-white/10'}"
+                style="${h.hasCaptain ? 'background:#035388;' : ''}">
+                <div class="truncate">${h.hasCaptain ? '✓ Capitán' : '+ Capitán'}</div>
+                <div class="font-mono-num text-[10px] opacity-75">+3/marinero (+${h.hasCaptain ? hs.captainPts : h.sailors * 3}p)</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" data-ssp="clear-hand"
+            class="btn-tap px-3 py-2.5 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 text-xs font-bold text-inkMuted dark:text-white/70 shrink-0">
+            Limpiar
+          </button>
+          <button type="button" data-ssp="apply-hand"
+            class="btn-tap flex-1 py-2.5 rounded-xl text-white text-xs font-extrabold shadow-xs" style="background:#035388;">
+            Poner ${hs.total} pts en Ronda de ${esc(pl.name)}
+          </button>
+        </div>
+      </div>
+    `;
+  } else {
+    const maxScore = Math.max(1, target, ...totals);
+    const ranked = players.map((p, i) => ({
+      idx: i,
+      name: p.name,
+      total: totals[i],
+      rounds: p.rounds,
+      isMermaidWin: hasMermaidsWin && i === mIdx,
+    })).sort((a, b) => (b.isMermaidWin ? 1 : 0) - (a.isMermaidWin ? 1 : 0) || (b.total - a.total) || a.name.localeCompare(b.name, 'es'));
+
+    const topTotal = ranked[0]?.total || 0;
+
+    contentHtml = `
+      <div class="space-y-3 anim-in">
+        <div class="wiz-board-card">
+          <div class="wiz-board-head">
+            <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.11em] text-inkMuted dark:text-white/55">Clasificación · Meta ${target} pts</span>
+            <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">${roundsPlayed} ${roundsPlayed === 1 ? 'ronda' : 'rondas'}</span>
+          </div>
+          <div class="wiz-board-list">
+            ${ranked.map((row, pos) => {
+              const isWin = hasMermaidsWin ? row.isMermaidWin : (row.total === topTotal && topTotal > 0);
+              const pct = Math.min(100, Math.round((row.total / maxScore) * 100));
+              return `
+                <div class="wiz-board-row ${isWin ? 'is-leader' : ''}">
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <span class="wiz-board-rank">
+                      ${isWin
+                        ? `<span class="star-glyph text-[14px] text-amber-500 leading-none">★</span>`
+                        : `<span class="font-mono-num text-[11px] font-bold text-inkMuted/70 dark:text-white/45">#${pos + 1}</span>`}
+                    </span>
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getPlayerColor(row.name)};"></span>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="font-display text-[14.5px] ${isWin ? 'font-extrabold text-ink dark:text-white' : 'font-bold text-ink/85 dark:text-white/85'} truncate leading-tight">${esc(row.name)}</span>
+                        ${row.isMermaidWin ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 font-mono-num text-[9.5px] font-extrabold shrink-0">4 Sirenas</span>` : ''}
+                      </div>
+                      <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50 mt-0.5 truncate">
+                        ${row.rounds.length > 0 ? row.rounds.map((v, rI) => `R${rI + 1}:${v}`).join(' · ') : 'Sin rondas registradas'}
+                      </div>
+                      ${pct > 0 ? `
+                        <div class="wiz-seg-breakdown-track mt-1.5" aria-hidden="true">
+                          <span class="wiz-seg-breakdown-part" style="width:${pct}%; background:${getPlayerColor(row.name)};"></span>
+                        </div>
+                      ` : ''}
+                    </div>
+                  </div>
+                  <span class="wiz-board-total tabular-nums ${isWin ? 'is-leader' : ''}">${row.total}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  const actions = [
+    { label: 'Cerrar' },
+    {
+      label: 'Pasar totales al registro',
+      className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+      onClick: () => applySspToDraft(),
+    },
+  ];
+
+  openCalcModal({
+    kind: 'ssp',
+    resetScroll: restoreY === 0,
+    syncActions: true,
+    title: 'Sea Salt & Paper',
+    subtitle: tabIdx === 1 ? `Asistente de mano · ${pl.name}` : `Rondas · Meta ${target} pts`,
+    bodyHtml: `<div>${dockHtml}${contentHtml}</div>`,
+    actions,
+    onSwipeStep: (delta) => {
+      const nextT = Math.max(0, Math.min(2, tabIdx + delta));
+      if (nextT !== tabIdx) {
+        sspState.tabIdx = nextT;
+        tapHaptic(6);
+        renderSspModal(0);
+      }
+    },
+  });
+
+  const bodyEl = document.getElementById('modal-body');
+  bodyEl.onclick = (e) => {
+    const el = e.target.closest('[data-ssp]');
+    if (!el) return;
+    tapHaptic(6);
+    const act = el.dataset.ssp;
+    const p = sspState.players[sspState.activeIdx];
+
+    if (act === 'tab') {
+      sspState.tabIdx = Number(el.dataset.idx) || 0;
+      renderSspModal(0);
+    } else if (act === 'player') {
+      sspState.activeIdx = Number(el.dataset.idx) || 0;
+      if (sspState.tabIdx === 2) sspState.tabIdx = 1;
+      renderSspModal();
+    } else if (act === 'set-target') {
+      sspState.target = Number(el.dataset.val) || 40;
+      renderSspModal();
+    } else if (act === 'set-mode') {
+      sspState.roundMode = el.dataset.val === 'last_chance' ? 'last_chance' : 'stop';
+      renderSspModal();
+    } else if (act === 'set-caller') {
+      sspState.callerIdx = Number(el.dataset.idx) || 0;
+      renderSspModal();
+    } else if (act === 'open-hand-for') {
+      sspState.activeIdx = Number(el.dataset.idx) || 0;
+      sspState.tabIdx = 1;
+      renderSspModal(0);
+    } else if (act === 'bump-pts') {
+      const i = Number(el.dataset.idx);
+      const d = Number(el.dataset.delta) || 0;
+      sspState.players[i].pendingPts = Math.max(0, Math.min(99, (Number(sspState.players[i].pendingPts) || 0) + d));
+      renderSspModal();
+    } else if (act === 'bump-color') {
+      const i = Number(el.dataset.idx);
+      const d = Number(el.dataset.delta) || 0;
+      sspState.players[i].pendingColor = Math.max(0, Math.min(30, (Number(sspState.players[i].pendingColor) || 0) + d));
+      renderSspModal();
+    } else if (act === 'commit-round') {
+      const prev = calcSspPendingRoundPreview(sspState);
+      sspState.players.forEach((plObj, i) => {
+        plObj.rounds.push(prev.banked[i] || 0);
+        plObj.pendingPts = 0;
+        plObj.pendingColor = 0;
+        plObj.hand = makeEmptySspHand();
+      });
+      sspState.roundMode = 'stop';
+      renderSspModal(0);
+    } else if (act === 'undo-round') {
+      sspState.players.forEach((plObj) => { plObj.rounds.pop(); });
+      renderSspModal();
+    } else if (act === 'set-mermaids') {
+      const i = Number(el.dataset.idx);
+      sspState.mermaidsWinnerIdx = sspState.mermaidsWinnerIdx === i ? -1 : i;
+      renderSspModal();
+    } else if (act === 'clear-mermaids') {
+      sspState.mermaidsWinnerIdx = -1;
+      renderSspModal();
+    } else if (act === 'hand-step') {
+      const k = el.dataset.key;
+      const d = Number(el.dataset.delta) || 0;
+      const maxMap = { duos: 20, shells: 6, octos: 5, penguins: 3, sailors: 2, boats: 12, fish: 12, mermaidPts: 40 };
+      const cap = maxMap[k] || 40;
+      p.hand[k] = Math.max(0, Math.min(cap, (Number(p.hand[k]) || 0) + d));
+      renderSspModal();
+    } else if (act === 'hand-toggle') {
+      const k = el.dataset.key;
+      p.hand[k] = !p.hand[k];
+      renderSspModal();
+    } else if (act === 'clear-hand') {
+      p.hand = makeEmptySspHand();
+      renderSspModal();
+    } else if (act === 'apply-hand') {
+      p.pendingPts = calcSspHandScore(p.hand).total;
+      sspState.tabIdx = 0;
+      renderSspModal(0);
+    } else if (act === 'reset-all') {
+      sspState = null;
+      openSspScorer();
+    }
+  };
+
+  bodyEl.querySelectorAll('[data-ssp-in]').forEach((inp) => {
+    inp.addEventListener('input', (e) => {
+      const i = Number(e.target.dataset.idx);
+      sspState.players[i].pendingPts = Math.max(0, Math.min(99, Number(e.target.value) || 0));
+    });
+  });
 }

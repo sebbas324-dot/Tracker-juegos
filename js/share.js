@@ -381,7 +381,8 @@ function computeMatchPerformanceGrades(match) {
     const won = Boolean(match.meta?.coopWon);
     const pm = String(match.meta?.playMode || match.extraLabel || '').toLowerCase();
     const lvl = Number(match.meta?.level) || 0;
-    const isHard = won && (/rojo|negro|6 epidemias|difícil|experto/i.test(pm) || lvl >= 8);
+    const chap = Number(match.meta?.chapter) || 0;
+    const isHard = won && (/rojo|negro|6 epidemias|difícil|experto/i.test(pm) || lvl >= 8 || chap >= 7);
     const teamGrade = won ? (isHard ? 'S' : 'A') : 'F';
     players.forEach((p) => {
       const k = normName(p.name);
@@ -821,8 +822,12 @@ function buildMatchCardCanvas(match, iconImg = null, theme = 'dark') {
     ctx.fillText(canvasTruncateText(ctx, String(match.meta.winType), 260), W - 134, winBoxY + 74);
     ctx.textAlign = 'left';
   } else if (isCoop) {
-    const cgW = canvasMeasureMatchGradeWidth(ctx, perf.teamGrade, 46);
-    canvasDrawMatchGradePill(ctx, W - 134 - cgW, winBoxY + 39, perf.teamGrade, 46, pal.isLight);
+    canvasDrawSwissGrade(ctx, W - 134, winBoxY + 62, perf.teamGrade, {
+      fontSize: 32,
+      barH: 34,
+      barW: 4.5,
+      isLight: pal.isLight,
+    });
   }
 
   // Filas de jugadores (Corona a la derecha del nombre + barra proporcional + margen real + Nota S+..F)
@@ -875,46 +880,42 @@ function buildMatchCardCanvas(match, iconImg = null, theme = 'dark') {
       pal,
     });
 
-    // Zona derecha: [ Puntos ] [ Margen real ] [ Nota S+..F ]
-    let rightCursor = W - 92;
+    // Zona derecha unificada (Estilo 3): [ Puntos + margen discreto debajo ]   [ Nota S⁺..F | ]
+    const gradeRightX = W - 92;
+    canvasDrawSwissGrade(ctx, gradeRightX, curY + rowH / 2, pPerf.grade, {
+      fontSize: 29,
+      barH: 30,
+      barW: 4,
+      isLight: pal.isLight,
+    });
 
-    // 1) Nota de partida (S+, S, A, B, C, D, F)
-    const gradeW = canvasMeasureMatchGradeWidth(ctx, pPerf.grade, 42);
-    canvasDrawMatchGradePill(ctx, rightCursor - gradeW, curY + (rowH - 42) / 2, pPerf.grade, 42, pal.isLight);
-    rightCursor -= (gradeW + 16);
-
-    // 2) Margen real respecto al líder (o estado de mesa)
-    if (pPerf.marginTxt) {
-      ctx.save();
-      ctx.font = '700 19px "IBM Plex Mono", "Manrope", monospace';
-      const mW = Math.max(76, Math.ceil(ctx.measureText(pPerf.marginTxt).width) + 24);
-      canvasRoundRect(ctx, rightCursor - mW, curY + (rowH - 38) / 2, mW, 38, 11);
-      if (p.winner) {
-        ctx.fillStyle = pal.emeraldBg;
-        ctx.fill();
-        ctx.fillStyle = pal.emeraldText;
-      } else if (pPerf.grade === 'F') {
-        ctx.fillStyle = pal.roseBg;
-        ctx.fill();
-        ctx.fillStyle = pal.roseText;
-      } else {
-        ctx.fillStyle = pal.chipBg;
-        ctx.fill();
-        ctx.fillStyle = pal.chipText;
-      }
-      ctx.textAlign = 'center';
-      ctx.fillText(pPerf.marginTxt, rightCursor - mW / 2, curY + rowH / 2 + 7);
-      ctx.restore();
-      rightCursor -= (mW + 18);
-    }
-
-    // 3) Puntuación real de la partida
+    const scoreRightX = gradeRightX - 70;
     const hasScore = p.score !== null && p.score !== undefined && p.score !== '';
     if (hasScore) {
+      const shortMargin = pPerf.marginTxt ? String(pPerf.marginTxt).replace(/\s*pts$/i, '') : '';
       ctx.textAlign = 'right';
-      ctx.font = '800 32px "Space Grotesk", sans-serif';
-      ctx.fillStyle = p.winner ? pal.emeraldText : pal.inkStrong;
-      ctx.fillText(`${p.score} pts`, rightCursor, curY + rowH / 2 + 11);
+      if (shortMargin) {
+        ctx.font = p.winner ? '800 34px "Space Grotesk", sans-serif' : '700 31px "Space Grotesk", sans-serif';
+        ctx.fillStyle = p.winner ? pal.emeraldText : pal.inkStrong;
+        ctx.fillText(`${p.score}`, scoreRightX, curY + 46);
+
+        ctx.font = '600 16px "IBM Plex Mono", monospace';
+        ctx.fillStyle = p.winner ? pal.emeraldText : (pPerf.grade === 'F' ? pal.roseText : pal.inkDim);
+        ctx.save();
+        ctx.globalAlpha = p.winner ? 0.88 : 0.82;
+        ctx.fillText(shortMargin, scoreRightX, curY + 72);
+        ctx.restore();
+      } else {
+        ctx.font = p.winner ? '800 34px "Space Grotesk", sans-serif' : '700 31px "Space Grotesk", sans-serif';
+        ctx.fillStyle = p.winner ? pal.emeraldText : pal.inkStrong;
+        ctx.fillText(`${p.score} pts`, scoreRightX, curY + rowH / 2 + 11);
+      }
+      ctx.textAlign = 'left';
+    } else if (pPerf.marginTxt) {
+      ctx.textAlign = 'right';
+      ctx.font = '700 18px "IBM Plex Mono", monospace';
+      ctx.fillStyle = p.winner ? pal.emeraldText : (pPerf.grade === 'F' ? pal.roseText : pal.inkMuted);
+      ctx.fillText(canvasTruncateText(ctx, pPerf.marginTxt, 190), scoreRightX, curY + rowH / 2 + 6);
       ctx.textAlign = 'left';
     }
 

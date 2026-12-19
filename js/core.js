@@ -169,6 +169,7 @@ const DEFAULT_GAMES = [
     winModeLabel: 'Objetivo / Victoria',
     winModes: ['40 puntos', '35 puntos', '30 puntos', '4 Sirenas'],
     allowCustomWinMode: true,
+    quickCalc: 'ssp',
     tagline: 'Origami, combos y sirenas',
   },
   {
@@ -452,6 +453,7 @@ const DEFAULT_GAMES = [
     defaultDuration: 30,
     extraType: 'none',
     playModes: ['Multijugador', 'Solitario'],
+    quickCalc: 'propolis',
     tagline: 'Colmenas, polen y colocación',
   },
   {
@@ -505,6 +507,21 @@ const DEFAULT_GAMES = [
     winModes: ['Piratas', 'Amotinados'],
     allowCustomWinMode: true,
     tagline: 'Piratas, tesoros y traidores ocultos',
+  },
+  {
+    id: 'take_time',
+    name: 'Take Time',
+    shortCode: 'TT',
+    color: '#1E3A5F',
+    color2: '#0F1F38',
+    icon: 'clock',
+    scoringType: 'coop',
+    weight: 'light',
+    minPlayers: 2,
+    maxPlayers: 4,
+    defaultDuration: 30,
+    extraType: 'take_time',
+    tagline: 'Relojes cooperativos en silencio',
   },
   {
     id: 'ext_uno_flip',
@@ -817,6 +834,12 @@ const DEFAULT_RULES_NOTES = {
     '• Fase 2 (Duelo de Facciones): Juega 13 bazas con tu nueva mano de 13 cartas. El ganador de cada baza añade ambas cartas a su pila de puntuación (los Enanos van siempre a la pila del perdedor).',
     '• Fin y Desempate: Cuenta cuántas cartas tiene cada jugador en cada una de las 5 facciones. Gana quien consiga mayoría en al menos 3 de las 5 facciones. Desempate en una facción: quien posea la carta de mayor valor numérico de esa facción.',
   ].join('\n'),
+  take_time: [
+    '• Setup: Elige el siguiente Reloj de la campaña (40 pruebas en 10 capítulos de 4 relojes). Baraja las 24 cartas (1–12 Sol y 1–12 Luna) y reparte 12 en total entre el equipo (6 c/u a 2p, 4 a 3p, 3 a 4p).',
+    '• Debate previo: Leed las reglas especiales del Reloj y acordad vuestra estrategia ANTES de mirar las manos. En cuanto alguien mire sus cartas, queda prohibido hablar o hacer señas.',
+    '• Colocación en silencio: Por turnos (sin orden fijo), colocad vuestras 12 cartas alrededor de los 6 segmentos del reloj. La mayoría van boca abajo, respetando el límite de cartas boca arriba según el número de jugadores.',
+    '• Resolución y Victoria: Al colocar la 12.ª carta, revelad los segmentos en orden horario desde el inicio. Para superar el Reloj, la suma de cada segmento debe ser creciente, nunca pasar de 24 y cumplir todas las condiciones del Reloj.',
+  ].join('\n'),
 };
 
 // =========================================================================
@@ -871,6 +894,7 @@ const DEFAULT_GAME_TAGS = {
   claim:             ['tricks', 'sets', 'hand'],
   the_crew:          ['coop', 'tricks', 'hand'],
   traitors_on_board: ['deduction', 'takethat', 'hand'],
+  take_time:         ['coop', 'deduction', 'hand'],
   ext_uno_flip:      ['takethat', 'hand'],
   ext_demo_crazy:    ['takethat'],
   ext_monopoly_cheaters: ['takethat', 'push'],
@@ -1047,6 +1071,7 @@ const ICON_ITEMS_META = [
   { id: 'magnifier', cat: 'science' },
   { id: 'key',       cat: 'science' },
   { id: 'hourglass', cat: 'science' },
+  { id: 'clock',     cat: 'science' },
   { id: 'plane',     cat: 'science' },
   { id: 'biohazard', cat: 'science' },
   { id: 'cockpit',   cat: 'science' },
@@ -1274,6 +1299,8 @@ function createEmptyDraft(gameId = 'harmonies') {
     playMode: '',
     coopWon: true,
     coopLevel: 8,
+    takeTimeChapter: 1,
+    takeTimeClock: 1,
     // Jugadores
     players: [
       { name: '', score: '', winner: false, tag: '' },
@@ -1372,6 +1399,8 @@ let harmoniesState = null;
 let wyrmspanState = null;
 let tfmState = null;
 let ttrState = null;
+let propolisState = null;
+let sspState = null;
 
 function resetAllCalculators() {
   flip7State = null;
@@ -1383,6 +1412,8 @@ function resetAllCalculators() {
   wyrmspanState = null;
   tfmState = null;
   ttrState = null;
+  propolisState = null;
+  sspState = null;
 }
 
 
@@ -1648,6 +1679,7 @@ const GAME_SHORT_CODES_BY_ID = {
   sushi_go: 'SGO!',
   propolis: 'PRP',
   claim: 'CLM',
+  take_time: 'TT',
 };
 
 const GAME_SHORT_CODES_BY_NAME = {
@@ -1686,6 +1718,7 @@ const GAME_SHORT_CODES_BY_NAME = {
   'sushi go': 'SGO!',
   'propolis': 'PRP',
   'claim': 'CLM',
+  'take time': 'TT',
 };
 
 function normalizeShortCodeKey(str) {
@@ -1840,6 +1873,7 @@ function gameIconSvg(iconName, cls = 'w-5 h-5') {
     atom: `<circle cx="12" cy="12" r="1.8" fill="currentColor"/><ellipse cx="12" cy="12" rx="9.2" ry="3.6" transform="rotate(30 12 12)" fill="none" stroke="currentColor" stroke-width="1.65"/><ellipse cx="12" cy="12" rx="9.2" ry="3.6" transform="rotate(-30 12 12)" fill="none" stroke="currentColor" stroke-width="1.65"/><ellipse cx="12" cy="12" rx="9.2" ry="3.6" transform="rotate(90 12 12)" fill="none" stroke="currentColor" stroke-width="1.65"/>`,
     dna: `<path d="M7.5 4c0 4.5 9 4.5 9 8s-9 3.5-9 8M16.5 4c0 4.5-9 4.5-9 8s9 3.5 9 8" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><path d="M8.5 6.5h7M9 12h6M8.5 17.5h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`,
     hourglass: `<path d="M6.8 4.2h10.4M6.8 19.8h10.4M7.8 4.2c0 4.2 4.2 5.4 4.2 7.8s-4.2 3.6-4.2 7.8M16.2 4.2c0 4.2-4.2 5.4-4.2 7.8s4.2 3.6 4.2 7.8" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+    clock: `<circle cx="12" cy="12" r="8.8" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.85"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="currentColor" stroke-width="1.05" stroke-opacity="0.45" stroke-dasharray="1.8 2.4"/><path d="M12 7.2V12l3.4 2.1" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.25" fill="currentColor"/><path d="M12 3.4v1.5M12 19.1v1.5M3.4 12h1.5M19.1 12h1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`,
     magnifier: `<circle cx="10.6" cy="10.6" r="6.2" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.9"/><path d="m15.2 15.2 4.8 4.8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>`,
     map: `<polygon points="3.5,6.2 9,4.2 15,6.5 20.5,4.5 20.5,17.8 15,19.8 9,17.5 3.5,19.5" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 4.2v13.3M15 6.5v13.3" stroke="currentColor" stroke-width="1.5"/>`,
     globe: `<circle cx="12" cy="12" r="8.6" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.85"/><ellipse cx="12" cy="12" rx="4" ry="8.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.6 12h16.8" stroke="currentColor" stroke-width="1.5"/>`,

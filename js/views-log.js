@@ -2,57 +2,6 @@
 // =========================================================================
 // 9. TAB 1: REGISTRAR PARTIDA (FLUJO ULTRARRÁPIDO SIN SCROLL)
 // =========================================================================
-
-// Auto-registro de la calculadora de Propolis sin depender de cambios en core.js / views-main.js
-function ensurePropolisQuickCalcRegistered() {
-  if (typeof games !== 'undefined' && Array.isArray(games)) {
-    const g = games.find((x) => x && x.id === 'propolis');
-    if (g && !g.quickCalc) g.quickCalc = 'propolis';
-  }
-  if (typeof DEFAULT_GAMES !== 'undefined' && Array.isArray(DEFAULT_GAMES)) {
-    const dg = DEFAULT_GAMES.find((x) => x && x.id === 'propolis');
-    if (dg && !dg.quickCalc) dg.quickCalc = 'propolis';
-  }
-  if (typeof resetAllCalculators === 'function' && !resetAllCalculators._propolisPatched) {
-    const _origReset = resetAllCalculators;
-    resetAllCalculators = function () {
-      _origReset();
-      if (typeof window !== 'undefined') window.propolisState = null;
-    };
-    resetAllCalculators._propolisPatched = true;
-  }
-}
-
-function launchPropolisScorerSafe() {
-  if (typeof openPropolisScorer === 'function') {
-    openPropolisScorer();
-    return;
-  }
-  if (typeof ensureScorersAndRun === 'function') {
-    ensureScorersAndRun('openPropolisScorer');
-    return;
-  }
-  const existing = Array.from(document.scripts || []).find((s) => /js\/scorers\.js/.test(s.src || ''));
-  if (existing) {
-    if (typeof openPropolisScorer === 'function') openPropolisScorer();
-    else showToast('Cargando calculadora de Propolis...', 'neutral');
-    return;
-  }
-  const refScript = Array.from(document.scripts || []).find((s) => /js\/views-log\.js/.test(s.src || ''));
-  const verMatch = refScript && refScript.src ? refScript.src.match(/\?[^#]+/) : null;
-  const verSuffix = verMatch ? verMatch[0] : '';
-  const sc = document.createElement('script');
-  sc.src = `js/scorers.js${verSuffix}`;
-  sc.onload = () => {
-    if (typeof openPropolisScorer === 'function') openPropolisScorer();
-    else showToast('Actualiza js/scorers.js para usar la calculadora de Propolis', 'neutral');
-  };
-  sc.onerror = () => showToast('No se pudo cargar js/scorers.js', 'danger');
-  document.head.appendChild(sc);
-}
-
-
-
 function syncAutoWinners() {
   const g = getGameById(draft.gameId);
   const effScoring = getEffectiveScoringType(g);
@@ -93,7 +42,6 @@ function getLogGameActivityMaps() {
 }
 
 function getLogOrderedGames(mode = 'recent', searchQuery = '', opts = {}) {
-  ensurePropolisQuickCalcRegistered();
   const { playCountsByGame, lastPlayedStamp } = getLogGameActivityMaps();
   const activeShelfProf = getActiveShelfProfile();
   const q = String(searchQuery || '').trim().toLowerCase();
@@ -353,7 +301,6 @@ function openQuickAddExternalGameModal(prefillName = '', onCreated = null) {
 }
 
 function openLogGamePickerModal() {
-  ensurePropolisQuickCalcRegistered();
   const ownedGames = typeof getOwnedGames === 'function' ? getOwnedGames() : games;
   const extGames = typeof getExternalGames === 'function' ? getExternalGames() : [];
   let pickerMode = 'recent';
@@ -653,6 +600,43 @@ function renderGameExtrasHtml(game) {
         </div>
       </div>
     `);
+  } else if (game.extraType === 'take_time') {
+    rows.push(`
+      <div class="log-extra-row">
+        <span class="log-extra-label">Resultado</span>
+        <div class="log-extra-controls">
+          <div class="log-extra-pills">
+            <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="true"
+              class="btn-tap log-opt-pill ${draft.coopWon ? 'is-active' : ''}" style="--opt-col:#227554;">
+              ✓ Superado
+            </button>
+            <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="false"
+              class="btn-tap log-opt-pill ${!draft.coopWon ? 'is-active' : ''}" style="--opt-col:#D04E36;">
+              ✕ Derrota
+            </button>
+          </div>
+        </div>
+      </div>
+    `);
+    rows.push(`
+      <div class="log-extra-row">
+        <span class="log-extra-label">Capítulo y reloj</span>
+        <div class="log-extra-controls">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <div class="inline-flex items-center gap-1 bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg p-0.5 shrink-0">
+              <button type="button" data-action="step-taketime-chapter" data-delta="-1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">−</button>
+              <span class="font-mono-num px-1.5 text-[11px] font-bold">Cap.${draft.takeTimeChapter || 1}</span>
+              <button type="button" data-action="step-taketime-chapter" data-delta="1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">+</button>
+            </div>
+            <div class="inline-flex items-center gap-1 bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg p-0.5 shrink-0">
+              <button type="button" data-action="step-taketime-clock" data-delta="-1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">−</button>
+              <span class="font-mono-num px-1.5 text-[11px] font-bold">Reloj ${draft.takeTimeClock || 1}</span>
+              <button type="button" data-action="step-taketime-clock" data-delta="1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `);
   } else if (game.extraType === 'themind' || getEffectiveScoringType(game) === 'coop') {
     const pmHtml = renderPlayModeInlineHtml(game);
     if (pmHtml) rows.push(pmHtml);
@@ -737,7 +721,6 @@ function formatCompactTelemetryDate(iso) {
 }
 
 function renderLogTab() {
-  ensurePropolisQuickCalcRegistered();
   const container = document.getElementById('view-log');
   const prevCarouselEl = document.getElementById('log-game-carousel');
   const prevCarouselScrollLeft = prevCarouselEl ? prevCarouselEl.scrollLeft : 0;
@@ -1231,16 +1214,6 @@ function renderLogTab() {
 }
 
 function bindLogInputs() {
-  const propolisCalcBtn = document.querySelector('[data-action="open-quick-calc"][data-calc="propolis"]');
-  if (propolisCalcBtn && propolisCalcBtn.dataset.propolisBound !== '1') {
-    propolisCalcBtn.dataset.propolisBound = '1';
-    propolisCalcBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      launchPropolisScorerSafe();
-    });
-  }
   document.querySelectorAll('[data-player-name]').forEach((inp) => {
     inp.addEventListener('input', (e) => {
       const idx = Number(e.target.dataset.playerName);
@@ -1360,6 +1333,13 @@ function buildMatchExtra(game) {
     parts.push(`${draft.tfmMap} · Gen ${draft.tfmGenerations}`);
     meta.map = draft.tfmMap;
     meta.generations = draft.tfmGenerations;
+  } else if (game.extraType === 'take_time') {
+    const ch = Number(draft.takeTimeChapter) || 1;
+    const cl = Number(draft.takeTimeClock) || 1;
+    parts.push(`${draft.coopWon ? 'Superado' : 'Derrota'} · Cap. ${ch} · Reloj ${cl}`);
+    meta.coopWon = draft.coopWon;
+    meta.chapter = ch;
+    meta.clock = cl;
   } else if (game.extraType === 'themind') {
     parts.push(`${draft.coopWon ? 'Superado' : 'Derrota'} · Nivel ${draft.coopLevel}`);
     meta.coopWon = draft.coopWon;
@@ -1501,7 +1481,11 @@ async function saveDraftMatch() {
   const winners = cleanedPlayers.filter((p) => p.winner);
   let winnerLabel = '';
   if (effScoring === 'coop') {
-    if (game.extraType === 'themind') {
+    if (game.extraType === 'take_time') {
+      const ch = Number(draft.takeTimeChapter) || 1;
+      const cl = Number(draft.takeTimeClock) || 1;
+      winnerLabel = draft.coopWon ? `¡Superado! (Cap. ${ch} · R${cl})` : `Derrota (Cap. ${ch} · R${cl})`;
+    } else if (game.extraType === 'themind') {
       winnerLabel = draft.coopWon ? `¡Victoria! (Nv. ${draft.coopLevel})` : `Derrota en Nv. ${draft.coopLevel}`;
     } else {
       const pm = getEffectivePlayMode(game);

@@ -37,6 +37,8 @@ function startEditingMatch(matchId) {
   if (m.meta?.generations) draft.tfmGenerations = Number(m.meta.generations) || 10;
   if (m.meta?.coopWon !== undefined) draft.coopWon = Boolean(m.meta.coopWon);
   if (m.meta?.level) draft.coopLevel = Number(m.meta.level) || 8;
+  if (m.meta?.chapter) draft.takeTimeChapter = Number(m.meta.chapter) || 1;
+  if (m.meta?.clock) draft.takeTimeClock = Number(m.meta.clock) || 1;
 
   if (m.meta?.winType) {
     if (Array.isArray(g.winModes) && g.winModes.includes(m.meta.winType)) {
@@ -706,6 +708,18 @@ function bindGlobalEvents() {
       }
       case 'step-coop-level': {
         draft.coopLevel = Math.max(1, Math.min(12, (draft.coopLevel || 8) + Number(el.dataset.delta)));
+        saveDraftLocal();
+        renderLogTab();
+        break;
+      }
+      case 'step-taketime-chapter': {
+        draft.takeTimeChapter = Math.max(1, Math.min(10, (draft.takeTimeChapter || 1) + Number(el.dataset.delta)));
+        saveDraftLocal();
+        renderLogTab();
+        break;
+      }
+      case 'step-taketime-clock': {
+        draft.takeTimeClock = Math.max(1, Math.min(4, (draft.takeTimeClock || 1) + Number(el.dataset.delta)));
         saveDraftLocal();
         renderLogTab();
         break;
@@ -1417,6 +1431,16 @@ function bindGlobalEvents() {
           if (m.meta?.playMode) draft.playMode = m.meta.playMode;
           if (m.meta?.boardSide) draft.harmoniesSide = m.meta.boardSide;
           if (m.meta?.spirit !== undefined) draft.harmoniesSpirit = Boolean(m.meta.spirit);
+          if (m.meta?.chapter) {
+            let ch = Number(m.meta.chapter) || 1;
+            let cl = Number(m.meta.clock) || 1;
+            if (m.meta?.coopWon) {
+              if (cl < 4) cl += 1;
+              else if (ch < 10) { ch += 1; cl = 1; }
+            }
+            draft.takeTimeChapter = ch;
+            draft.takeTimeClock = cl;
+          }
           saveDraftLocal();
           switchTab('log', { resetScroll: true });
           showToast(`Revancha lista: ${g.name}`, 'success');
@@ -1480,6 +1504,8 @@ function openScorerByKind(calcKind) {
     else if (calcKind === 'skullking') openSkullKingScorer();
     else if (calcKind === 'faraway') openFarawayScorer();
     else if (calcKind === 'odin') openOdinScorer();
+    else if (calcKind === 'propolis') openPropolisScorer();
+    else if (calcKind === 'ssp') openSspScorer();
   };
   if (typeof window.openHarmoniesScorer === 'function') {
     dispatch();
