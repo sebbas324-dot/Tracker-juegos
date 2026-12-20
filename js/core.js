@@ -2190,10 +2190,53 @@ function setGameFavoriteFor(g, isFav, profileKey = null) {
   return true;
 }
 
+function ensureBundledGameCapabilities(g) {
+  if (!g || !g.id) return false;
+  const def = DEFAULT_GAMES.find((d) => d.id === g.id);
+  if (!def) return false;
+  let changed = false;
+  if (def.quickCalc && !g.quickCalc) {
+    g.quickCalc = def.quickCalc;
+    changed = true;
+  }
+  if (def.lowestWins && !g.lowestWins) {
+    g.lowestWins = true;
+    changed = true;
+  }
+  if (def.allowMultiWinner && !g.allowMultiWinner) {
+    g.allowMultiWinner = true;
+    changed = true;
+  }
+  if (def.extraType && def.extraType !== 'none' && (!g.extraType || g.extraType === 'none')) {
+    g.extraType = def.extraType;
+    changed = true;
+  }
+  if (Array.isArray(def.playModes) && (!Array.isArray(g.playModes) || g.playModes.length === 0)) {
+    g.playModes = [...def.playModes];
+    if (def.playModeLabel && !g.playModeLabel) g.playModeLabel = def.playModeLabel;
+    changed = true;
+  }
+  if (Array.isArray(def.winModes) && (!Array.isArray(g.winModes) || g.winModes.length === 0)) {
+    g.winModes = [...def.winModes];
+    if (def.winModeLabel && !g.winModeLabel) g.winModeLabel = def.winModeLabel;
+    if (def.allowCustomWinMode) g.allowCustomWinMode = true;
+    changed = true;
+  }
+  return changed;
+}
+
 // Fusión determinista y segura por perfil entre dos copias del mismo juego (local vs remoto)
 function mergeSingleGameRecords(localG, remoteG, preferLocalOnTie = false) {
-  if (!localG) return JSON.parse(JSON.stringify(remoteG));
-  if (!remoteG) return JSON.parse(JSON.stringify(localG));
+  if (!localG) {
+    const out = JSON.parse(JSON.stringify(remoteG));
+    ensureBundledGameCapabilities(out);
+    return out;
+  }
+  if (!remoteG) {
+    const out = JSON.parse(JSON.stringify(localG));
+    ensureBundledGameCapabilities(out);
+    return out;
+  }
 
   const loc = JSON.parse(JSON.stringify(localG));
   const rem = JSON.parse(JSON.stringify(remoteG));
@@ -2288,6 +2331,13 @@ function mergeSingleGameRecords(localG, remoteG, preferLocalOnTie = false) {
   merged.favoritesByPlayer = mergedFavs;
   merged.favoriteUpdatedAtByPlayer = mergedFavTs;
   merged.metaUpdatedAt = Math.max(locMetaTs, remMetaTs);
+  if (!merged.quickCalc && loc.quickCalc) {
+    merged.quickCalc = loc.quickCalc;
+    localWonAny = true;
+  }
+  if (ensureBundledGameCapabilities(merged) && !rem.quickCalc && merged.quickCalc) {
+    localWonAny = true;
+  }
   migrateGameRatingsToProfiles([merged]);
   return { game: merged, localWonAny };
 }
@@ -2837,9 +2887,7 @@ function migrateBundledGameDefaults(gameList) {
       g.tags = [...DEFAULT_GAME_TAGS[g.id]];
       changed = true;
     }
-    const defMulti = DEFAULT_GAMES.find((d) => d.id === g.id);
-    if (defMulti && defMulti.allowMultiWinner && !g.allowMultiWinner) {
-      g.allowMultiWinner = true;
+    if (ensureBundledGameCapabilities(g)) {
       changed = true;
     }
     if (!DEFAULT_RULES_NOTES[g.id]) return;
