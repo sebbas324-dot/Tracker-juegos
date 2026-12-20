@@ -43,10 +43,14 @@ function applyCalcModalTheme(kind) {
       badge.setAttribute('aria-hidden', 'true');
       headerBar.insertBefore(badge, titleWrap);
     }
-    badge.style.background = `${meta.color}18`;
-    badge.style.color = meta.color;
-    badge.style.boxShadow = `inset 0 0 0 1px ${meta.color}2E`;
-    badge.innerHTML = gameIconSvg(meta.icon, 'w-4 h-4');
+    if (badge.dataset.iconKey !== meta.icon || badge.dataset.colorKey !== meta.color) {
+      badge.dataset.iconKey = meta.icon;
+      badge.dataset.colorKey = meta.color;
+      badge.style.background = `${meta.color}18`;
+      badge.style.color = meta.color;
+      badge.style.boxShadow = `inset 0 0 0 1px ${meta.color}2E`;
+      badge.innerHTML = gameIconSvg(meta.icon, 'w-4 h-4');
+    }
   }
 }
 
@@ -158,9 +162,14 @@ function openCalcModal({ kind, title, subtitle, bodyHtml, actions, resetScroll =
         subEl.classList.toggle('hidden', !subtitle);
       }
     }
-    if (dockEl) dockEl.innerHTML = dockHtml;
+    if (dockEl && dockEl.innerHTML !== dockHtml) dockEl.innerHTML = dockHtml;
     if (paneEl) {
       paneEl.innerHTML = paneHtml;
+      if (!resetScroll) {
+        paneEl.querySelectorAll('.anim-in:not(.sk-bonus-tray):not(.sk-rgrid)').forEach((node) => {
+          node.classList.remove('anim-in');
+        });
+      }
       paneEl.scrollTop = prevScrollTop;
     }
     const newStrip = dockEl ? dockEl.querySelector('.scroll-strip-cards, .wiz-live-scroll') : null;
@@ -5194,7 +5203,7 @@ function renderPropolisModal(restoreY = null) {
 }
 
 // -------------------------------------------------------------------------
-// MARCADOR EN VIVO: SEA SALT & PAPER v3.0 (MARCADOR MÍNIMO DE RONDAS · STOP / ÚLTIMA OPORTUNIDAD / 4 SIRENAS · TABLA EDITABLE)
+// MARCADOR EN VIVO: SEA SALT & PAPER v3.1 (SIN PARPADEO · DOM EN SITIO · FLUJO RONDA → TABLA ESTILO SKULL KING)
 // -------------------------------------------------------------------------
 function getSspDefaultTarget(playerCount) {
   if (playerCount <= 2) return 40;
@@ -5293,28 +5302,98 @@ function openSspScorer() {
   renderSspModal(0);
 }
 
+function commitSspPendingRound() {
+  const prev = calcSspPendingRoundPreview(sspState);
+  const logObj = {
+    mode: sspState.roundMode === 'last_chance' ? 'last_chance' : 'stop',
+    callerIdx: sspState.callerIdx,
+    callerWon: prev.callerWon,
+    rawPts: [...prev.rawPts],
+    colors: [...prev.colors],
+    banked: [...prev.banked],
+  };
+  if (!Array.isArray(sspState.roundLog)) sspState.roundLog = [];
+
+  const roundsPlayed = sspState.players[0]?.rounds.length || 0;
+  if (sspState.editingRoundIdx >= 0 && sspState.editingRoundIdx < roundsPlayed) {
+    const eIdx = sspState.editingRoundIdx;
+    sspState.roundLog[eIdx] = logObj;
+    sspState.players.forEach((plObj, i) => {
+      plObj.rounds[eIdx] = prev.banked[i] || 0;
+      plObj.pendingPts = 0;
+      plObj.pendingColor = 0;
+    });
+    sspState.editingRoundIdx = -1;
+  } else {
+    sspState.roundLog.push(logObj);
+    sspState.players.forEach((plObj, i) => {
+      plObj.rounds.push(prev.banked[i] || 0);
+      plObj.pendingPts = 0;
+      plObj.pendingColor = 0;
+    });
+  }
+  sspState.roundMode = 'stop';
+  sspState.tabIdx = 1;
+}
+
+function syncSspRoundDom(bodyEl, { skipInputIdx = -1 } = {}) {
+  if (!bodyEl || !sspState) return;
+  const isLastChance = sspState.roundMode === 'last_chance';
+  const upd = calcSspPendingRoundPreview(sspState);
+
+  sspState.players.forEach((p, j) => {
+    const isCaller = isLastChance && sspState.callerIdx === j;
+    const vd = upd.verdicts[j];
+
+    if (j !== skipInputIdx) {
+      const inpEl = bodyEl.querySelector(`[data-ssp-in="pts"][data-idx="${j}"]`);
+      if (inpEl) inpEl.value = p.pendingPts ? String(p.pendingPts) : '';
+    }
+
+    const colEl = bodyEl.querySelector(`[data-ssp-color-val="${j}"]`);
+    if (colEl) {
+      colEl.textContent = String(p.pendingColor || 0);
+      colEl.classList.toggle('is-set', (Number(p.pendingColor) || 0) > 0);
+    }
+
+    const cardEl = bodyEl.querySelector(`[data-ssp-card="${j}"]`);
+    if (cardEl) {
+      const rail = isLastChance && isCaller
+        ? (upd.callerWon ? '#10B981' : '#E11D48')
+        : getPlayerColor(p.name);
+      cardEl.style.setProperty('--p-col', rail);
+    }
+
+    const callBtn = bodyEl.querySelector(`[data-ssp="set-caller"][data-idx="${j}"]`);
+    if (callBtn) {
+      callBtn.textContent = isCaller ? 'Cantó ✓' : 'Cantó';
+      callBtn.className = `btn-tap px-2 py-0.5 rounded-md font-mono-num text-[9.5px] font-extrabold border shrink-0 ${
+        isCaller
+          ? 'bg-amber-600 text-white border-transparent'
+          : 'bg-canvas dark:bg-surfaceDark text-inkMuted dark:text-white/60 border-black/[0.08] dark:border-white/12'
+      }`;
+    }
+
+    const vEl = bodyEl.querySelector(`[data-ssp-verdict="${j}"]`);
+    if (vEl && vd) {
+      vEl.textContent = vd.text;
+      vEl.className = `font-mono-num text-[10.5px] font-bold mt-0.5 truncate ${
+        vd.tone === 'pos'
+          ? 'text-emeraldBrand dark:text-emerald-300'
+          : (vd.tone === 'neg' ? 'text-coralBrand' : 'text-inkMuted dark:text-white/55')
+      }`;
+    }
+  });
+}
+
 function applySspToDraft() {
   const mIdx = Number(sspState.mermaidsWinnerIdx);
   const hasMermaidsWin = mIdx >= 0 && mIdx < sspState.players.length;
   const roundsPlayed = sspState.players[0]?.rounds.length || 0;
   const hasPendingPoints = sspState.roundMode !== 'mermaids' && sspState.players.some((p) => (Number(p.pendingPts) || 0) > 0);
 
-  // Si aún no se registró ninguna ronda pero ya se escribieron puntos en pantalla, los guardamos automáticamente
   if (roundsPlayed === 0 && hasPendingPoints && !hasMermaidsWin && sspState.editingRoundIdx < 0) {
-    const prev = calcSspPendingRoundPreview(sspState);
-    sspState.roundLog.push({
-      mode: sspState.roundMode === 'last_chance' ? 'last_chance' : 'stop',
-      callerIdx: sspState.callerIdx,
-      callerWon: prev.callerWon,
-      rawPts: [...prev.rawPts],
-      colors: [...prev.colors],
-      banked: [...prev.banked],
-    });
-    sspState.players.forEach((p, i) => {
-      p.rounds.push(prev.banked[i] || 0);
-      p.pendingPts = 0;
-      p.pendingColor = 0;
-    });
+    commitSspPendingRound();
   }
 
   draft.calcSnapshot = { kind: 'ssp', state: JSON.parse(JSON.stringify(sspState)) };
@@ -5369,6 +5448,7 @@ function renderSspModal(restoreY = null) {
   const isEditing = sspState.editingRoundIdx >= 0 && sspState.editingRoundIdx < roundsPlayed;
   const displayRoundNum = isEditing ? (sspState.editingRoundIdx + 1) : (roundsPlayed + 1);
   const soleLeader = roundsPlayed > 0 && totals.length > 1 && maxTotal > minTotal && totals.filter((v) => v === maxTotal).length === 1;
+  const mode = sspState.roundMode || 'stop';
 
   // Tira superior de progreso: todos los jugadores siempre visibles hacia la meta (30 / 35 / 40)
   const playerStrip = players.map((p, i) => {
@@ -5426,7 +5506,6 @@ function renderSspModal(restoreY = null) {
   let contentHtml = '';
 
   if (tabIdx === 0) {
-    const mode = sspState.roundMode || 'stop';
     const isLastChance = mode === 'last_chance';
     const isMermaidsMode = mode === 'mermaids';
     const preview = calcSspPendingRoundPreview(sspState);
@@ -5438,16 +5517,12 @@ function renderSspModal(restoreY = null) {
             <span class="text-xs font-extrabold text-amber-800 dark:text-amber-200">Editando Ronda ${displayRoundNum}</span>
             <button type="button" data-ssp="cancel-edit" class="btn-tap text-[11px] font-bold text-coralBrand shrink-0">Cancelar</button>
           </div>
-        ` : (hasMermaidsWin ? `
+        ` : (hasMermaidsWin && !isMermaidsMode ? `
           <div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-between gap-2">
-            <span class="text-xs font-extrabold text-amber-800 dark:text-amber-200">★ ¡4 Sirenas! Victoria instantánea de ${esc(players[mIdx].name)}</span>
+            <span class="text-xs font-extrabold text-amber-800 dark:text-amber-200">★ ¡4 Sirenas! Victoria de ${esc(players[mIdx].name)}</span>
             <button type="button" data-ssp="clear-mermaids" class="btn-tap text-[11px] font-bold text-coralBrand shrink-0">Quitar</button>
           </div>
-        ` : (reachedTarget ? `
-          <div class="p-2.5 rounded-xl bg-emeraldBrand/12 border border-emeraldBrand/25 text-emeraldBrand dark:text-emerald-300 text-xs font-bold text-center">
-            ¡Meta de ${target} pts alcanzada! Ya puedes pasar los totales al registro.
-          </div>
-        ` : ''))}
+        ` : '')}
 
         <!-- Control de cierre y meta (1 bloque compacto arriba) -->
         <div class="wiz-card" style="--p-col:#035388;">
@@ -5490,7 +5565,7 @@ function renderSspModal(restoreY = null) {
             <div class="p-3.5 space-y-2.5">
               <div>
                 <div class="font-display text-xs font-extrabold text-ink dark:text-white">¿Quién ha reunido las 4 Sirenas?</div>
-                <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5">Victoria inmediata · se marcará automáticamente al pasar al registro</div>
+                <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5">Victoria inmediata · pulsa el botón inferior para pasarla al registro</div>
               </div>
               <div class="space-y-2">
                 ${players.map((p, i) => {
@@ -5514,7 +5589,7 @@ function renderSspModal(restoreY = null) {
             </div>
           </div>
         ` : `
-          <!-- 1 fila compacta por jugador (todos visibles a la vez) -->
+          <!-- 1 fila compacta por jugador (todos visibles a la vez · actualización directa sin parpadeo) -->
           <div class="space-y-2">
             ${players.map((p, i) => {
               const isCaller = isLastChance && sspState.callerIdx === i;
@@ -5527,7 +5602,7 @@ function renderSspModal(restoreY = null) {
                 : getPlayerColor(p.name);
 
               return `
-                <div class="wiz-card" style="--p-col:${cardRail};">
+                <div class="wiz-card" data-ssp-card="${i}" style="--p-col:${cardRail};">
                   <div class="p-3 space-y-2">
                     <div class="flex items-center justify-between gap-2">
                       <div class="flex items-center gap-2.5 min-w-0 flex-1">
@@ -5566,7 +5641,7 @@ function renderSspModal(restoreY = null) {
                         <span class="font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/55">Bonus color (cartas del color mayor)</span>
                         <div class="wiz-stepper-v9 is-compact shrink-0">
                           <button type="button" data-ssp="bump-color" data-idx="${i}" data-delta="-1" class="btn-tap wiz-v9-btn" aria-label="Restar color">−</button>
-                          <span class="wiz-v9-val tabular-nums ${p.pendingColor > 0 ? 'is-set' : ''}">${p.pendingColor}</span>
+                          <span data-ssp-color-val="${i}" class="wiz-v9-val tabular-nums ${p.pendingColor > 0 ? 'is-set' : ''}">${p.pendingColor}</span>
                           <button type="button" data-ssp="bump-color" data-idx="${i}" data-delta="1" class="btn-tap wiz-v9-btn" aria-label="Sumar color">+</button>
                         </div>
                       </div>
@@ -5576,40 +5651,18 @@ function renderSspModal(restoreY = null) {
               `;
             }).join('')}
           </div>
-
-          <div class="flex items-center gap-2 pt-0.5">
-            ${isEditing ? `
-              <button type="button" data-ssp="cancel-edit"
-                class="btn-tap px-3 py-2.5 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 text-xs font-extrabold text-inkMuted dark:text-white/75 shrink-0">
-                Cancelar
-              </button>
-              <button type="button" data-ssp="commit-round"
-                class="btn-tap flex-1 py-2.5 rounded-xl bg-emeraldBrand text-white text-xs font-extrabold shadow-xs">
-                Guardar Ronda ${displayRoundNum} ✓
-              </button>
-            ` : `
-              ${roundsPlayed > 0 ? `
-                <button type="button" data-ssp="undo-round"
-                  class="btn-tap px-3 py-2.5 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 text-xs font-extrabold text-coralBrand shrink-0">
-                  Deshacer R${roundsPlayed}
-                </button>
-              ` : ''}
-              <button type="button" data-ssp="commit-round"
-                class="btn-tap flex-1 py-2.5 rounded-xl text-white text-xs font-extrabold shadow-xs" style="background:#035388;">
-                Registrar Ronda ${displayRoundNum} →
-              </button>
-            `}
-          </div>
         `}
       </div>
     `;
   } else {
-    // Pestaña 2: Tabla (Clasificación + Crónica editable ronda a ronda estilo Skull King)
+    // Pestaña 2: Tabla (Clasificación con delta de última ronda estilo Skull King + Historial editable)
     const maxScore = Math.max(1, target, ...totals);
+    const lastRoundIdx = roundsPlayed - 1;
     const ranked = players.map((p, i) => ({
       idx: i,
       name: p.name,
       total: totals[i],
+      lastDelta: lastRoundIdx >= 0 ? (Number(p.rounds[lastRoundIdx]) || 0) : null,
       rounds: p.rounds,
       isMermaidWin: hasMermaidsWin && i === mIdx,
     })).sort((a, b) => (b.isMermaidWin ? 1 : 0) - (a.isMermaidWin ? 1 : 0) || (b.total - a.total) || a.name.localeCompare(b.name, 'es'));
@@ -5618,15 +5671,28 @@ function renderSspModal(restoreY = null) {
 
     contentHtml = `
       <div class="space-y-3 anim-in">
+        ${hasMermaidsWin ? `
+          <div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-amber-800 dark:text-amber-200">★ ¡4 Sirenas! Victoria instantánea de ${esc(players[mIdx].name)}</span>
+            <button type="button" data-ssp="clear-mermaids" class="btn-tap text-[11px] font-bold text-coralBrand shrink-0">Quitar</button>
+          </div>
+        ` : (reachedTarget ? `
+          <div class="p-2.5 rounded-xl bg-emeraldBrand/12 border border-emeraldBrand/25 text-emeraldBrand dark:text-emerald-300 text-xs font-bold text-center">
+            ¡Meta de ${target} pts alcanzada! Listo para pasar los totales al registro.
+          </div>
+        ` : '')}
+
         <div class="wiz-board-card">
           <div class="wiz-board-head">
             <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.11em] text-inkMuted dark:text-white/55">Clasificación · Meta ${target} pts</span>
-            <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">${roundsPlayed} ${roundsPlayed === 1 ? 'ronda' : 'rondas'}</span>
+            <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">${roundsPlayed > 0 ? `R${roundsPlayed} · Total` : 'Total'}</span>
           </div>
           <div class="wiz-board-list">
             ${ranked.map((row, pos) => {
               const isWin = hasMermaidsWin ? row.isMermaidWin : (row.total === topTotal && topTotal > 0);
               const pct = Math.min(100, Math.round((row.total / maxScore) * 100));
+              const dCls = row.lastDelta === null ? 'is-flat' : (row.lastDelta > 0 ? 'is-pos' : 'is-flat');
+              const dTxt = row.lastDelta === null ? '—' : `+${row.lastDelta}`;
               return `
                 <div class="wiz-board-row ${isWin ? 'is-leader' : ''}">
                   <div class="flex items-center gap-2.5 min-w-0 flex-1">
@@ -5651,7 +5717,10 @@ function renderSspModal(restoreY = null) {
                       ` : ''}
                     </div>
                   </div>
-                  <span class="wiz-board-total tabular-nums ${isWin ? 'is-leader' : ''}">${row.total}</span>
+                  <div class="flex items-center gap-2.5 shrink-0">
+                    ${roundsPlayed > 0 ? `<span class="rating-delta-chip is-col ${dCls}">${dTxt}</span>` : ''}
+                    <span class="wiz-board-total tabular-nums ${isWin ? 'is-leader' : ''}">${row.total}</span>
+                  </div>
                 </div>
               `;
             }).join('')}
@@ -5695,14 +5764,115 @@ function renderSspModal(restoreY = null) {
     `;
   }
 
-  const actions = [
-    { label: 'Cerrar' },
-    {
-      label: 'Pasar totales al registro',
-      className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
-      onClick: () => applySspToDraft(),
-    },
-  ];
+  // Barra inferior contextual estilo Skull King (guía el flujo Ronda → Tabla → Ronda siguiente / Registro)
+  let actions = [];
+  if (tabIdx === 0) {
+    if (isEditing) {
+      actions = [
+        {
+          label: 'Cancelar',
+          keepOpen: true,
+          onClick: () => {
+            sspState.editingRoundIdx = -1;
+            sspState.roundMode = 'stop';
+            sspState.players.forEach((plObj) => { plObj.pendingPts = 0; plObj.pendingColor = 0; });
+            sspState.tabIdx = 1;
+            renderSspModal(0);
+          },
+        },
+        {
+          label: `Guardar R${displayRoundNum} →`,
+          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+          keepOpen: true,
+          onClick: () => {
+            commitSspPendingRound();
+            tapHaptic(8);
+            renderSspModal(0);
+          },
+        },
+      ];
+    } else if (mode === 'mermaids') {
+      actions = [
+        {
+          label: '← Volver',
+          keepOpen: true,
+          onClick: () => {
+            sspState.roundMode = 'stop';
+            renderSspModal();
+          },
+        },
+        {
+          label: hasMermaidsWin ? 'Pasar victoria al registro' : 'Elige ganador arriba',
+          disabled: !hasMermaidsWin,
+          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white disabled:opacity-30',
+          onClick: () => applySspToDraft(),
+        },
+      ];
+    } else {
+      actions = [
+        roundsPlayed > 0
+          ? {
+              label: 'Guardar',
+              className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/14 text-inkMuted dark:text-white/75',
+              onClick: () => applySspToDraft(),
+            }
+          : { label: 'Cerrar' },
+        {
+          label: 'Anotar y ver tabla →',
+          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white',
+          style: 'background:#035388;',
+          keepOpen: true,
+          onClick: () => {
+            commitSspPendingRound();
+            tapHaptic(8);
+            renderSspModal(0);
+          },
+        },
+      ];
+    }
+  } else {
+    if (reachedTarget || hasMermaidsWin) {
+      actions = [
+        {
+          label: `+ R${roundsPlayed + 1}`,
+          keepOpen: true,
+          onClick: () => {
+            sspState.tabIdx = 0;
+            sspState.roundMode = 'stop';
+            tapHaptic(6);
+            renderSspModal(0);
+          },
+        },
+        {
+          label: 'Pasar totales al registro',
+          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+          onClick: () => applySspToDraft(),
+        },
+      ];
+    } else {
+      actions = [
+        roundsPlayed > 0
+          ? {
+              label: 'Finalizar',
+              className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/14 text-inkMuted dark:text-white/75',
+              onClick: () => applySspToDraft(),
+            }
+          : { label: 'Cerrar' },
+        {
+          label: `Ronda ${roundsPlayed + 1} →`,
+          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white',
+          style: 'background:#035388;',
+          keepOpen: true,
+          onClick: () => {
+            sspState.tabIdx = 0;
+            sspState.roundMode = 'stop';
+            tapHaptic(7);
+            renderSspModal(0);
+          },
+        },
+      ];
+    }
+  }
 
   openCalcModal({
     kind: 'ssp',
@@ -5730,27 +5900,30 @@ function renderSspModal(restoreY = null) {
     const act = el.dataset.ssp;
 
     if (act === 'tab') {
-      sspState.tabIdx = Number(el.dataset.idx) || 0;
-      renderSspModal(0);
+      const nextT = Number(el.dataset.idx) || 0;
+      if (nextT !== sspState.tabIdx) {
+        sspState.tabIdx = nextT;
+        renderSspModal(0);
+      }
+    } else if (act === 'bump-pts') {
+      const i = Number(el.dataset.idx);
+      const d = Number(el.dataset.delta) || 0;
+      sspState.players[i].pendingPts = Math.max(0, Math.min(99, (Number(sspState.players[i].pendingPts) || 0) + d));
+      syncSspRoundDom(bodyEl);
+    } else if (act === 'bump-color') {
+      const i = Number(el.dataset.idx);
+      const d = Number(el.dataset.delta) || 0;
+      sspState.players[i].pendingColor = Math.max(0, Math.min(20, (Number(sspState.players[i].pendingColor) || 0) + d));
+      syncSspRoundDom(bodyEl);
+    } else if (act === 'set-caller') {
+      sspState.callerIdx = Number(el.dataset.idx) || 0;
+      syncSspRoundDom(bodyEl);
     } else if (act === 'set-target') {
       sspState.target = Number(el.dataset.val) || 40;
       renderSspModal();
     } else if (act === 'set-mode') {
       const val = el.dataset.val;
       sspState.roundMode = (val === 'last_chance' || val === 'mermaids') ? val : 'stop';
-      renderSspModal();
-    } else if (act === 'set-caller') {
-      sspState.callerIdx = Number(el.dataset.idx) || 0;
-      renderSspModal();
-    } else if (act === 'bump-pts') {
-      const i = Number(el.dataset.idx);
-      const d = Number(el.dataset.delta) || 0;
-      sspState.players[i].pendingPts = Math.max(0, Math.min(99, (Number(sspState.players[i].pendingPts) || 0) + d));
-      renderSspModal();
-    } else if (act === 'bump-color') {
-      const i = Number(el.dataset.idx);
-      const d = Number(el.dataset.delta) || 0;
-      sspState.players[i].pendingColor = Math.max(0, Math.min(20, (Number(sspState.players[i].pendingColor) || 0) + d));
       renderSspModal();
     } else if (act === 'set-mermaids') {
       const i = Number(el.dataset.idx);
@@ -5760,40 +5933,6 @@ function renderSspModal(restoreY = null) {
       sspState.mermaidsWinnerIdx = -1;
       if (sspState.roundMode === 'mermaids') sspState.roundMode = 'stop';
       renderSspModal();
-    } else if (act === 'commit-round') {
-      const prev = calcSspPendingRoundPreview(sspState);
-      const logObj = {
-        mode: sspState.roundMode === 'last_chance' ? 'last_chance' : 'stop',
-        callerIdx: sspState.callerIdx,
-        callerWon: prev.callerWon,
-        rawPts: [...prev.rawPts],
-        colors: [...prev.colors],
-        banked: [...prev.banked],
-      };
-      if (!Array.isArray(sspState.roundLog)) sspState.roundLog = [];
-
-      if (sspState.editingRoundIdx >= 0 && sspState.editingRoundIdx < (sspState.players[0]?.rounds.length || 0)) {
-        const eIdx = sspState.editingRoundIdx;
-        sspState.roundLog[eIdx] = logObj;
-        sspState.players.forEach((plObj, i) => {
-          plObj.rounds[eIdx] = prev.banked[i] || 0;
-          plObj.pendingPts = 0;
-          plObj.pendingColor = 0;
-        });
-        sspState.editingRoundIdx = -1;
-        sspState.roundMode = 'stop';
-        sspState.tabIdx = 1;
-        renderSspModal(0);
-      } else {
-        sspState.roundLog.push(logObj);
-        sspState.players.forEach((plObj, i) => {
-          plObj.rounds.push(prev.banked[i] || 0);
-          plObj.pendingPts = 0;
-          plObj.pendingColor = 0;
-        });
-        sspState.roundMode = 'stop';
-        renderSspModal(0);
-      }
     } else if (act === 'edit-round') {
       const rI = Number(el.dataset.ridx);
       if (rI >= 0 && rI < (sspState.players[0]?.rounds.length || 0)) {
@@ -5819,6 +5958,7 @@ function renderSspModal(restoreY = null) {
         plObj.pendingPts = 0;
         plObj.pendingColor = 0;
       });
+      sspState.tabIdx = 1;
       renderSspModal(0);
     } else if (act === 'undo-round') {
       sspState.players.forEach((plObj) => { plObj.rounds.pop(); });
@@ -5837,18 +5977,7 @@ function renderSspModal(restoreY = null) {
     inp.addEventListener('input', (e) => {
       const i = Number(e.target.dataset.idx);
       sspState.players[i].pendingPts = Math.max(0, Math.min(99, Number(e.target.value) || 0));
-      const upd = calcSspPendingRoundPreview(sspState);
-      sspState.players.forEach((_, j) => {
-        const vEl = bodyEl.querySelector(`[data-ssp-verdict="${j}"]`);
-        if (!vEl) return;
-        const vd = upd.verdicts[j];
-        vEl.textContent = vd.text;
-        vEl.className = `font-mono-num text-[10.5px] font-bold mt-0.5 truncate ${
-          vd.tone === 'pos'
-            ? 'text-emeraldBrand dark:text-emerald-300'
-            : (vd.tone === 'neg' ? 'text-coralBrand' : 'text-inkMuted dark:text-white/55')
-        }`;
-      });
+      syncSspRoundDom(bodyEl, { skipInputIdx: i });
     });
   });
 }
