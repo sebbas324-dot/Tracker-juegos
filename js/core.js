@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v2.7';
+const APP_VERSION = 'v2.8';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -2842,6 +2842,9 @@ function closeModal() {
   backdrop.style.backgroundColor = '';
   backdrop.classList.add('hidden');
   backdrop.classList.remove('flex');
+  if (typeof clearTableToolsTimers === 'function') {
+    clearTableToolsTimers();
+  }
   if (turnTimerIntervalId && !tableToolsState.turnRunning) {
     clearInterval(turnTimerIntervalId);
     turnTimerIntervalId = null;

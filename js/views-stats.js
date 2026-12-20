@@ -100,14 +100,24 @@ function openStatsPlayerFilterModal() {
     uiState.statsPlayerMode = 'vs';
     uiState.statsPlayerA = nameA;
     uiState.statsPlayerB = nameB;
+    uiState.vsHeroSlide = 0;
+    uiState.vsHeroDir = '';
     uiState.vsWaveFocusId = '';
+    uiState.vsRadarAxis = '';
+    uiState.trophyHallSlide = 0;
+    uiState.trophyHallDir = '';
+    uiState.badgesVsFilter = 'all';
+    uiState.vsMedalGroupKey = '';
     uiState.statsDonutSelectedIdx = -1;
     uiState.statsDonutExpanded = false;
     uiState.ptsCardGameIdx = 0;
+    uiState.ptsCardDir = '';
     uiState.ptsFocusPlayerKey = '';
     uiState.ptsSelectedMatchIdx = -1;
+    uiState.ptsAnchorMatchIdx = -1;
     uiState.singleEvoFocusPlayerKey = '';
     uiState.singleEvoSelectedMatchIdx = -1;
+    uiState.singleEvoAnchorMatchIdx = -1;
     uiState.heatmapDetailExpanded = false;
     closeModal();
     try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
@@ -238,7 +248,7 @@ function openStatsPlayerFilterModal() {
                   <div class="min-w-0 flex-1">
                     <div class="text-xs font-extrabold truncate">${esc(p.name)}</div>
                     <div class="text-[10px] mt-0.5 tabular-nums truncate ${isCurrent ? 'text-white/80' : 'text-inkMuted dark:text-white/55'}">
-                      ${isOpposite ? 'Intercambiar ⇄' : (sharedN > 0 ? `${sharedN} ${sharedN === 1 ? 'juntos' : 'juntos'}` : '0 juntos')}
+                      ${isOpposite ? 'Intercambiar ⇄' : (sharedN > 0 ? `${sharedN} ${sharedN === 1 ? 'vez juntos' : 'veces juntos'}` : '0 juntos')}
                     </div>
                   </div>
                 </button>
@@ -838,9 +848,9 @@ function buildShelfDustInnerHtml() {
               : item.days < 45
                 ? 'is-warm'
                 : 'is-hot';
-        const tempLabel = item.days === null
-          ? (avgLabel ? `<span class="star-glyph">★</span> ${avgLabel}${avgInfo.count > 1 ? ` (${avgInfo.count})` : ''}` : 'Sin estrenar')
-          : `${formatDustyLabel(item.days)}${item.days >= 45 ? ' · Olvidado' : item.days >= 14 ? ' · Pide mesa' : ''}`;
+        const tempLabelHtml = item.days === null
+          ? (avgLabel ? `<span class="star-glyph">★</span> ${esc(avgLabel)}${avgInfo.count > 1 ? ` (${avgInfo.count})` : ''}` : 'Sin estrenar')
+          : esc(`${formatDustyLabel(item.days)}${item.days >= 45 ? ' · Olvidado' : item.days >= 14 ? ' · Pide mesa' : ''}`);
         const maxDaysRef = Math.max(30, dustyData.played[0]?.days || 30);
         const dustPct = item.days === null ? 0 : Math.max(6, Math.min(100, Math.round((item.days / maxDaysRef) * 100)));
         const barCol = pillTone === 'is-hot' ? '#D04E36' : pillTone === 'is-warm' ? '#D97706' : pillTone === 'is-fresh' ? '#227554' : '#64748B';
@@ -858,7 +868,7 @@ function buildShelfDustInnerHtml() {
                   ${gFavAny ? `<span class="star-glyph text-[10px] text-goldBrand shrink-0">★</span>` : ''}
                 </div>
                 <div class="mt-0.5 flex items-center gap-1.5 flex-wrap tabular-nums">
-                  <span class="dust-pill ${pillTone}" ${raterDetails ? `title="Media del grupo: ${esc(raterDetails)}"` : ''}>${esc(tempLabel)}</span>
+                  <span class="dust-pill ${pillTone}" ${raterDetails ? `title="Media del grupo: ${esc(raterDetails)}"` : ''}>${tempLabelHtml}</span>
                   ${item.days !== null ? `<span class="text-[10px] font-semibold text-inkMuted dark:text-white/50">${item.plays}p</span>` : ''}
                 </div>
               </div>
@@ -5941,22 +5951,6 @@ function renderStatsTab() {
     ? computeScoredGamesBuckets(subset, pCtx, uiState.statsRecentPointsMode, 5)
     : [];
 
-  // Ritmo mensual (últimos 6 meses — limpio sin horas)
-  const now = new Date();
-  const months = [];
-  for (let i = 5; i >= 0; i--) {
-    const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
-    const label = dt.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '');
-    months.push({ key, label, count: 0 });
-  }
-  subset.forEach((m) => {
-    const k = String(m.date || '').slice(0, 7);
-    const found = months.find((x) => x.key === k);
-    if (found) found.count++;
-  });
-  const maxMonth = Math.max(1, ...months.map((x) => x.count));
-
   // Gráfica extra por juego (TFM corporaciones / Formas de victoria / Coop)
   let extraChartConfig = null;
   if (selectedGameObj && selectedGameObj.extraType === 'tfm') {
@@ -6088,6 +6082,7 @@ function renderStatsTab() {
           scope: 'single',
           focusPlayerKey: uiState.singleEvoFocusPlayerKey,
           selectedMatchIdx: uiState.singleEvoSelectedMatchIdx,
+          anchorMatchIdx: uiState.singleEvoAnchorMatchIdx,
           showVerTodo: false,
           animCls: '',
         })}

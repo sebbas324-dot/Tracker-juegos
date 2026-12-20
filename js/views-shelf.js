@@ -125,7 +125,7 @@ function renderShelfCardHtml(item, { isHome, activeProfile }) {
 
   return `
     <article class="card-pro shelf-card anim-in ${isPerfect50 ? 'is-hall-50' : ''}" data-shelf-card-id="${esc(g.id)}" style="--g-col:${g.color};">
-      <div class="shelf-card-rail" style="background: ${isPerfect50 ? 'linear-gradient(90deg, ${g.color} 0%, ${g.color} 40%, #F59E0B 78%, #FDE047 100%)' : `linear-gradient(90deg, ${g.color}, ${g.color2 || g.color})`};"></div>
+      <div class="shelf-card-rail" style="background: ${isPerfect50 ? `linear-gradient(90deg, ${g.color} 0%, ${g.color} 40%, #F59E0B 78%, #FDE047 100%)` : `linear-gradient(90deg, ${g.color}, ${g.color2 || g.color})`};"></div>
       <div class="shelf-card-body">
         <!-- Cabecera editorial limpia (título + píldoras arriba, subtítulo y telemetría anclados debajo) -->
         <div class="space-y-2">
@@ -337,17 +337,18 @@ function openShelfSortPickerModal() {
 
 function openShelfTagPickerModal() {
   const renderTagPicker = () => {
+    const ownedGames = typeof getOwnedGames === 'function' ? getOwnedGames() : games;
     const activeTags = Array.isArray(uiState.shelfTags) ? uiState.shelfTags : [];
     const activeSet = new Set(activeTags);
     const counts = {};
     GAME_TAG_CATALOG.forEach((t) => { counts[t.id] = 0; });
-    games.forEach((g) => {
+    ownedGames.forEach((g) => {
       getGameTags(g).forEach((tid) => {
         if (counts[tid] !== undefined) counts[tid] += 1;
       });
     });
 
-    const matchCount = games.filter((g) => {
+    const matchCount = ownedGames.filter((g) => {
       if (activeTags.length === 0) return true;
       const gt = getGameTags(g);
       return activeTags.every((tid) => gt.includes(tid));
@@ -560,9 +561,13 @@ function openGameHighscoresModal(gameId) {
             label: '+ Registrar partida',
             className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
             onClick: () => {
-              draft.gameId = g.id;
-              draft.duration = g.defaultDuration || 30;
-              saveDraftLocal();
+              if (typeof selectDraftGame === 'function') {
+                selectDraftGame(g.id, { cancelEdit: true });
+              } else {
+                draft.gameId = g.id;
+                draft.duration = g.defaultDuration || 30;
+                saveDraftLocal();
+              }
               switchTab('log', { resetScroll: true });
             },
           },
@@ -2129,9 +2134,13 @@ function openGameSheetModal(gameId, { initialTab = 'rules' } = {}) {
             onClick: () => {
               const lg = games.find((x) => x.id === gameId);
               if (lg) {
-                draft.gameId = lg.id;
-                draft.duration = lg.defaultDuration || 30;
-                saveDraftLocal();
+                if (typeof selectDraftGame === 'function') {
+                  selectDraftGame(lg.id, { cancelEdit: true });
+                } else {
+                  draft.gameId = lg.id;
+                  draft.duration = lg.defaultDuration || 30;
+                  saveDraftLocal();
+                }
                 switchTab('log', { resetScroll: true });
               }
             },
@@ -2232,9 +2241,13 @@ function openGameSheetModal(gameId, { initialTab = 'rules' } = {}) {
         closeModal();
         const lg = games.find((x) => x.id === gameId);
         if (lg) {
-          draft.gameId = lg.id;
-          draft.duration = lg.defaultDuration || 30;
-          saveDraftLocal();
+          if (typeof selectDraftGame === 'function') {
+            selectDraftGame(lg.id, { cancelEdit: true });
+          } else {
+            draft.gameId = lg.id;
+            draft.duration = lg.defaultDuration || 30;
+            saveDraftLocal();
+          }
           switchTab('log', { resetScroll: true });
         }
       } else if (act === 'promote-external') {

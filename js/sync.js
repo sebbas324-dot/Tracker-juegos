@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v2.7
-const CACHE_NAME = 'ludoteca-static-v2-7';
+  return `// Ludoteca — Service Worker Offline v2.8
+const CACHE_NAME = 'ludoteca-static-v2-8';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1119,6 +1119,7 @@ function openAppsScriptV2Modal() {
 }
 
 async function syncFromSheets({ silent = false } = {}) {
+  if (syncState.isLoading || (silent && syncState.isSaving)) return false;
   const url = syncState.apiUrl || getSavedSheetsUrl();
   const pin = syncState.pin || getSavedPin();
   if (!url) {
@@ -1133,7 +1134,8 @@ async function syncFromSheets({ silent = false } = {}) {
     syncState.mode = 'connecting';
     renderSyncBadge();
   }
-  if (uiState.activeTab === 'history') renderHistoryTab();
+  const isTypingInHistory = uiState.activeTab === 'history' && ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
+  if (uiState.activeTab === 'history' && !silent && !isTypingInHistory) renderHistoryTab();
 
   const computeStateFingerprint = () => {
     try {
@@ -1229,6 +1231,15 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v2.8',
+    date: 'Dic 2026',
+    headline: 'Guía editorial de Take Time (35 juegos), blindaje de sincronización y pulido integral',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Guía de mesa completa para Take Time', desc: 'Añadida ficha estructurada en Reglas con tabla de reparto, debate previo, condiciones de resolución horaria y dudas frecuentes.' },
+      { tag: 'Estabilidad', cls: 'is-fix', title: 'Sincronización protegida y correcciones en todas las vistas', desc: 'Bloqueo contra subidas duplicadas en Sheets, sin robo de foco en Historial, migración automática al importar copias JSON, caché Elo y drag fluido en iOS, tarjeta 5.0 con color propio, Rango de Mesa coherente con juegos externos y cierre limpio de animaciones en Utilidades.' },
+    ],
+  },
   {
     version: 'v2.7',
     date: 'Dic 2026',
@@ -2661,6 +2672,9 @@ function openSyncSettingsModal(opts = {}) {
             const parsed = JSON.parse(reader.result);
             if (Array.isArray(parsed.games) && parsed.games.length) {
               games = parsed.games;
+              if (typeof migrateGameRatingsToProfiles === 'function') migrateGameRatingsToProfiles(games);
+              if (typeof migrateGamePaletteColors === 'function') migrateGamePaletteColors(games);
+              if (typeof migrateBundledGameDefaults === 'function') migrateBundledGameDefaults(games);
               saveGamesLocal();
             }
             if (Array.isArray(parsed.deletedGameIds)) {

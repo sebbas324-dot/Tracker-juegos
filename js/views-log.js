@@ -81,23 +81,40 @@ function getLogOrderedGames(mode = 'recent', searchQuery = '', opts = {}) {
   return { list, playCountsByGame, lastPlayedStamp, activeShelfProf };
 }
 
-function selectLogGameAndClose(gameId) {
+function selectDraftGame(gameId, { cancelEdit = false } = {}) {
   const g = getGameById(gameId);
-  if (draft.gameId !== g.id) {
+  if (!g) return null;
+
+  if (cancelEdit && draft.editingMatchId) {
+    const keepPlayers = Array.isArray(draft.players) && draft.players.length > 0
+      ? draft.players.map((p) => ({ name: p.name || '', score: '', winner: false, tag: '' }))
+      : null;
     resetAllCalculators();
-    draft.calcSnapshot = null;
-    draft.scoreBreakdown = null;
-    draft.harmoniesBreakdown = null;
+    draft = createEmptyDraft(g.id);
+    if (keepPlayers) draft.players = keepPlayers;
+  } else {
+    if (draft.gameId !== g.id) {
+      resetAllCalculators();
+      draft.calcSnapshot = null;
+      draft.scoreBreakdown = null;
+      draft.harmoniesBreakdown = null;
+    }
+    draft.gameId = g.id;
+    draft.duration = g.defaultDuration || 30;
+    draft.winMode = '';
+    draft.customWinMode = '';
+    draft.playMode = '';
+    draft.manualWinnerOverride = false;
   }
-  draft.gameId = g.id;
-  draft.duration = g.defaultDuration || 30;
-  draft.winMode = '';
-  draft.customWinMode = '';
-  draft.playMode = '';
-  draft.manualWinnerOverride = false;
+
   uiState.logGameSearch = '';
   uiState.logSearchOpen = false;
   saveDraftLocal();
+  return g;
+}
+
+function selectLogGameAndClose(gameId) {
+  selectDraftGame(gameId, { cancelEdit: false });
   closeModal();
   try { if (navigator.vibrate) navigator.vibrate(7); } catch (e) {}
   renderLogTab();
@@ -921,7 +938,7 @@ function renderLogTab() {
     </div>
   ` : '';
 
-  const railSig = `${effectiveStripMode}|${favCount}|${logPoolGames.length}|${Boolean(activeVelada)}|${includeExtNow ? 1 : 0}|${Boolean(draft.editingMatchId)}|${visibleGames.map((g) => g.id).join(',')}`;
+  const railSig = `${effectiveStripMode}|${favCount}|${logPoolGames.length}|${Boolean(activeVelada)}|${includeExtNow ? 1 : 0}|${Boolean(draft.editingMatchId)}|${visibleGames.map((g) => `${g.id}:${playCountsByGame[g.id] || 0}`).join(',')}`;
   const existingRailWrap = document.getElementById('log-rail-slot');
   const existingBodySlot = document.getElementById('log-dynamic-body-slot');
   const canPatchInPlace = Boolean(existingRailWrap && existingBodySlot && existingRailWrap.dataset.railSig === railSig);
@@ -1276,20 +1293,28 @@ function bindLogInputs() {
   const durEl = document.getElementById('draft-duration-input');
   if (durEl) {
     durEl.addEventListener('input', (e) => {
-      const val = Math.max(1, Math.min(600, Number(e.target.value) || 0));
-      if (val > 0) {
-        draft.duration = val;
-        saveDraftLocal();
-        const pillDur = document.getElementById('log-pill-dur-text');
-        if (pillDur) pillDur.textContent = `${val}m`;
-        document.querySelectorAll('[data-action="set-duration"]').forEach((b) => {
-          const isMatch = Number(b.dataset.val) === val;
-          b.className = `btn-tap h-8 rounded-lg font-mono-num text-[11px] font-semibold ${
-            isMatch
-              ? 'bg-pine dark:bg-emeraldBrand text-white'
-              : 'bg-white dark:bg-surfaceDark border border-black/[0.08] dark:border-white/10 text-inkMuted dark:text-white/70'
-          }`;
-        });
+      const raw = String(e.target.value || '').trim();
+      if (!raw) return;
+      const parsed = Number(raw);
+      if (!Number.isFinite(parsed) || parsed < 1) return;
+      const val = Math.min(600, Math.round(parsed));
+      draft.duration = val;
+      saveDraftLocal();
+      const pillDur = document.getElementById('log-pill-dur-text');
+      if (pillDur) pillDur.textContent = `${val}m`;
+      document.querySelectorAll('[data-action="set-duration"]').forEach((b) => {
+        const isMatch = Number(b.dataset.val) === val;
+        b.className = `btn-tap h-8 rounded-lg font-mono-num text-[11px] font-semibold ${
+          isMatch
+            ? 'bg-pine dark:bg-emeraldBrand text-white'
+            : 'bg-white dark:bg-surfaceDark border border-black/[0.08] dark:border-white/10 text-inkMuted dark:text-white/70'
+        }`;
+      });
+    });
+    durEl.addEventListener('blur', (e) => {
+      const parsed = Number(e.target.value);
+      if (!Number.isFinite(parsed) || parsed < 1) {
+        e.target.value = String(draft.duration || 30);
       }
     });
   }
@@ -1618,6 +1643,12 @@ async function saveDraftMatch() {
       const keepNames = draft.players.map((p) => p.name);
       const keepGameId = draft.gameId;
       resetAllCalculators();
+      if (!isEditing && (matchTimer.running || getTimerElapsedMs() > 0)) {
+        matchTimer = { running: false, startedAtMs: null, elapsedMs: 0, gameId: '' };
+        uiState.timerOpen = false;
+        if (typeof saveTimerLocal === 'function') saveTimerLocal();
+        if (typeof ensureTimerTick === 'function') ensureTimerTick();
+      }
       draft = createEmptyDraft(keepGameId);
       draft.players = keepNames.map((n) => ({ name: n, score: '', winner: false, tag: '' }));
       saveDraftLocal();

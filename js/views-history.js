@@ -2,6 +2,33 @@
 // =========================================================================
 // 11. TAB 2: HISTORIAL CON FILTROS Y TARJETAS EXPANDIBLES
 // =========================================================================
+let _historyRatingsCacheSig = '';
+let _historyRatingsCacheVal = null;
+let _historySearchDebounceTimer = null;
+
+function computeHistoryRatingsSig(list) {
+  const arr = Array.isArray(list) ? list : [];
+  let parts = [String(arr.length)];
+  for (let i = 0; i < arr.length; i++) {
+    const m = arr[i];
+    const pls = Array.isArray(m.players)
+      ? m.players.map((p) => `${p.name || ''}:${p.score ?? ''}:${p.winner ? 1 : 0}`).join(',')
+      : '';
+    parts.push(`${m.id || ''}|${m.date || ''}|${m.createdAtMs || 0}|${m.gameId || ''}|${m.scoringType || ''}|${pls}`);
+  }
+  return parts.join(';');
+}
+
+function getHistoryRatingsCached() {
+  const sig = computeHistoryRatingsSig(matchHistory);
+  if (_historyRatingsCacheVal && _historyRatingsCacheSig === sig) {
+    return _historyRatingsCacheVal;
+  }
+  _historyRatingsCacheSig = sig;
+  _historyRatingsCacheVal = computeRatingSystem(matchHistory, { includeTimeline: false, maxHistory: 0 });
+  return _historyRatingsCacheVal;
+}
+
 function getHistoryProfileCandidates(globalRatings) {
   const map = new Map();
   getAllPlayersWithCounts().forEach((p) => {
@@ -668,8 +695,8 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
   `;
 }
 
-function buildHistoryDynamicHtml() {
-  const globalRatings = computeRatingSystem(matchHistory, { includeTimeline: false, maxHistory: 0 });
+function buildHistoryDynamicHtml(precomputedRatings = null) {
+  const globalRatings = precomputedRatings || getHistoryRatingsCached();
   const rawProfKey = normName(uiState.historyProfileKey);
   const isAllMode = !rawProfKey || rawProfKey === SHELF_HOME_KEY;
   const activePlayerKey = isAllMode ? null : rawProfKey;
@@ -696,7 +723,41 @@ function buildHistoryDynamicHtml() {
   });
 
   const limit = Math.max(30, Number(uiState.historyLimit) || 30);
-  const visibleSlice = filtered.slice(0, limit);
+  let visibleSlice = filtered.slice(0, limit);
+  if (isGroupedMode && visibleSlice.length > 0 && visibleSlice.length < filtered.length) {
+    const includedIds = new Set(visibleSlice.map((m) => m.id));
+    const touchedVeladaIds = new Set();
+    visibleSlice.forEach((m) => {
+      if (m.meta?.veladaId) touchedVeladaIds.add(String(m.meta.veladaId));
+    });
+    const lastVisible = visibleSlice[visibleSlice.length - 1];
+    const lastDayIso = !lastVisible?.meta?.veladaId
+      ? normalizeDateToISO(lastVisible.date, lastVisible.createdAtMs)
+      : '';
+
+    let extraDayDone = !lastDayIso;
+    for (let i = limit; i < filtered.length; i++) {
+      const m = filtered[i];
+      const vId = m.meta?.veladaId ? String(m.meta.veladaId) : '';
+      if (vId && touchedVeladaIds.has(vId)) {
+        if (!includedIds.has(m.id)) {
+          includedIds.add(m.id);
+          visibleSlice.push(m);
+        }
+        continue;
+      }
+      if (!extraDayDone) {
+        if (!vId && normalizeDateToISO(m.date, m.createdAtMs) === lastDayIso) {
+          if (!includedIds.has(m.id)) {
+            includedIds.add(m.id);
+            visibleSlice.push(m);
+          }
+        } else {
+          extraDayDone = true;
+        }
+      }
+    }
+  }
   const remaining = Math.max(0, filtered.length - visibleSlice.length);
 
   const visibleGroups = buildHistoryTimelineGroups(visibleSlice);
@@ -1242,7 +1303,7 @@ function renderHistoryTab() {
     : '';
 
   const historyRatings = matchHistory.length > 0
-    ? computeRatingSystem(matchHistory, { includeTimeline: false, includeByMatch: false, maxHistory: 0 })
+    ? getHistoryRatingsCached()
     : null;
   const histProfiles = matchHistory.length > 0 ? getHistoryProfileCandidates(historyRatings) : [];
   const activeHistKey = normName(uiState.historyProfileKey);
@@ -1330,7 +1391,7 @@ function renderHistoryTab() {
     ${topToolbarHtml}
     ${playerAndGameBarHtml}
     <div id="history-dynamic-region" class="space-y-4">
-      ${buildHistoryDynamicHtml()}
+      ${buildHistoryDynamicHtml(historyRatings)}
     </div>
   `;
 
@@ -1341,7 +1402,14 @@ function renderHistoryTab() {
     searchEl.addEventListener('input', (e) => {
       uiState.historySearch = e.target.value;
       uiState.historyLimit = 30;
-      updateHistoryDynamicRegion();
+      clearTimeout(_historySearchDebounceTimer);
+      if (!e.target.value) {
+        updateHistoryDynamicRegion();
+      } else {
+        _historySearchDebounceTimer = setTimeout(() => {
+          updateHistoryDynamicRegion();
+        }, 120);
+      }
     });
   }
 }
@@ -2578,12 +2646,16 @@ function openSessionReorderModal(opts = {}) {
             const movedId = sec.ids.splice(currentIdx, 1)[0];
             sec.ids.splice(swapTargetIdx, 0, movedId);
 
-            const targetNode = siblings[swapTargetIdx];
             const prevTop = rowEl.getBoundingClientRect().top;
+            // Mueve los nodos hermanos alrededor de rowEl sin reparentar el nodo arrastrado (evita pointercancel en iOS Safari)
             if (swapTargetIdx < currentIdx) {
-              listEl.insertBefore(rowEl, targetNode);
+              for (let k = currentIdx - 1; k >= swapTargetIdx; k--) {
+                listEl.insertBefore(siblings[k], rowEl.nextSibling);
+              }
             } else {
-              listEl.insertBefore(rowEl, targetNode.nextSibling);
+              for (let k = currentIdx + 1; k <= swapTargetIdx; k++) {
+                listEl.insertBefore(siblings[k], rowEl);
+              }
             }
             const nextTop = rowEl.getBoundingClientRect().top;
             anchorY += (nextTop - prevTop);

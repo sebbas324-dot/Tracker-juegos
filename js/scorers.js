@@ -9,7 +9,7 @@ const CALC_THEME_META = {
   skullking: { color: '#334155', color2: '#D97706', icon: 'skull'   },
   harmonies: { color: '#1F6E43', color2: '#10B981', icon: 'hex'     },
   ttr:       { color: '#C27803', color2: '#F59E0B', icon: 'train'   },
-  flip7:     { color: '#7C3AED', color2: '#A855F7', icon: 'cards'   },
+  flip7:     { color: '#7C3AED', color2: '#A855F7', icon: 'flip7'   },
   sushigo:   { color: '#E11D48', color2: '#FB7185', icon: 'sushi'   },
   faraway:   { color: '#2563EB', color2: '#5EA2F5', icon: 'compass' },
   odin:      { color: '#4338CA', color2: '#6366F1', icon: 'helmet'  },

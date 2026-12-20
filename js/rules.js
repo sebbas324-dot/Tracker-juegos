@@ -1,4 +1,4 @@
-// Ludoteca v2.6 — Módulo Lazy: Guías de Mesa Editoriales (34 juegos, sub-opciones A/B/C/D y tablas)
+// Ludoteca v2.8 — Módulo Lazy: Guías de Mesa Editoriales (35 juegos, sub-opciones A/B/C/D y tablas)
 window.GAME_RULES_LIBRARY = {
   "skull_king": {
     "edition": "Edición clásica · 1–13",
@@ -3166,5 +3166,91 @@ window.GAME_RULES_LIBRARY = {
     "end": "Cuando todas las propiedades han sido compradas y todos vuelven a pasar por la Salida (o bancarrota). Gana quien tenga más riqueza total (dinero + propiedades).",
     "tiebreak": "Mayor cantidad de dinero en efectivo.",
     "scoringTab": "Trampas"
+  },
+  "take_time": {
+    "edition": "Campaña cooperativa · 40 relojes",
+    "quick": [
+      {
+        "k": "Campaña",
+        "v": "10 cap. · 40 relojes"
+      },
+      {
+        "k": "Mazo",
+        "v": "24 cartas (Sol/Luna)"
+      },
+      {
+        "k": "En mesa",
+        "v": "12 cartas por reloj"
+      },
+      {
+        "k": "Regla de oro",
+        "v": "Silencio al mirar"
+      }
+    ],
+    "setup": [
+      "**Elegir Reloj:** coloca el siguiente **Reloj** de la campaña en el centro (4 relojes por capítulo, dificultad progresiva).",
+      "**Reparto:** baraja las **24 cartas** (1–12 Sol y 1–12 Luna) y reparte **12 en total** entre el equipo **boca abajo** (sin mirarlas todavía)."
+    ],
+    "turn": [
+      "**Debate previo (con cartas boca abajo):** leed las reglas y condiciones especiales del Reloj y acordad vuestra estrategia **antes** de mirar las manos.",
+      "**Silencio absoluto:** en cuanto alguien mire sus cartas queda prohibido hablar, señalar o hacer gestos hasta terminar el Reloj.",
+      "**Colocar las 12 cartas:** sin orden de turno fijo, id colocando vuestras cartas en los **6 segmentos** del reloj. La mayoría se colocan **boca abajo**, respetando el límite de cartas boca arriba permitido según el número de jugadores y las restricciones del Reloj.",
+      "**Resolución horaria:** al colocar la 12.ª carta, revelad los 6 segmentos en sentido horario desde el inicio y comprobad que se cumplen todas las condiciones."
+    ],
+    "scoringTitle": "Condiciones para Superar un Reloj",
+    "scoring": [
+      {
+        "k": "Orden creciente",
+        "v": "Seg. 1 ≤ … ≤ 6",
+        "note": "La suma de cada segmento debe ser igual o mayor que la del anterior en orden horario"
+      },
+      {
+        "k": "Tope máximo",
+        "v": "≤ 24 por seg.",
+        "note": "Ningún segmento del reloj puede superar los 24 puntos en total"
+      },
+      {
+        "k": "Reglas del Reloj",
+        "v": "Todas activas",
+        "note": "Deben cumplirse los símbolos, palos Sol/Luna o restricciones propias del escenario"
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Podemos hablar si olvidamos una regla del Reloj a mitad de la ronda?",
+        "a": "Solo para aclarar una **regla impresa** del Reloj de forma neutra, nunca para insinuar valores, palos o dónde debería jugar otro compañero."
+      },
+      {
+        "q": "¿Qué ocurre si dos segmentos consecutivos suman exactamente lo mismo?",
+        "a": "Salvo que el Reloj indique lo contrario con orden estricto, una suma igual o superior mantiene la progresión válida mientras no pase de **24**."
+      }
+    ],
+    "end": "Al revelar el 6.º segmento: si todos los tramos respetan la progresión, no pasan de **24** y cumplen las reglas del Reloj, avanzáis al siguiente Reloj; si falla cualquiera, repetís el intento.",
+    "tiebreak": "Cooperativo puro: el equipo supera o repite el Reloj junto.",
+    "setupTable": {
+      "headers": [
+        "Jugadores",
+        "Cartas por mano",
+        "Total colocadas"
+      ],
+      "rows": [
+        [
+          "2p",
+          "6 cartas",
+          "12 cartas (6 segmentos)"
+        ],
+        [
+          "3p",
+          "4 cartas",
+          "12 cartas (6 segmentos)"
+        ],
+        [
+          "4p",
+          "3 cartas",
+          "12 cartas (6 segmentos)"
+        ]
+      ]
+    },
+    "scoringTab": "Relojes"
   }
 };

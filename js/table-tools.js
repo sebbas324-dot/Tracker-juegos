@@ -22,6 +22,9 @@ const tableToolsV6State = {
   lastScorePulse: null, // { idx, delta, ts }
   animTimers: [],
   animRafs: [],
+  fingerPadCleanup: null,
+  pickExternalOverride: null, // null = heredar de velada | true | false
+  pickExternalVeladaId: '',
 };
 
 function ttPlayerInitials(name) {
@@ -37,7 +40,23 @@ function ttPlayerInitials(name) {
   return String(parts[0] || 'J').slice(0, 2).toUpperCase();
 }
 
+function isPickerExternalEnabled() {
+  const velId = (typeof activeVelada !== 'undefined' && activeVelada && activeVelada.id) ? String(activeVelada.id) : '';
+  if (velId !== tableToolsV6State.pickExternalVeladaId) {
+    tableToolsV6State.pickExternalVeladaId = velId;
+    tableToolsV6State.pickExternalOverride = null;
+  }
+  if (tableToolsV6State.pickExternalOverride !== null) {
+    return Boolean(tableToolsV6State.pickExternalOverride);
+  }
+  return Boolean(tableToolsState.pickIncludeExternal || (typeof isFriendGamesIncludedNow === 'function' && isFriendGamesIncludedNow()));
+}
+
 function clearTableToolsTimers() {
+  if (typeof tableToolsV6State.fingerPadCleanup === 'function') {
+    try { tableToolsV6State.fingerPadCleanup(); } catch (e) {}
+    tableToolsV6State.fingerPadCleanup = null;
+  }
   if (Array.isArray(tableToolsV6State.animTimers)) {
     tableToolsV6State.animTimers.forEach((id) => clearTimeout(id));
   }
@@ -129,7 +148,7 @@ function getPickerCandidates() {
     }
   });
 
-  const includeExt = Boolean(tableToolsState.pickIncludeExternal || (typeof isFriendGamesIncludedNow === 'function' && isFriendGamesIncludedNow()));
+  const includeExt = isPickerExternalEnabled();
   const poolGames = includeExt ? games : (typeof getOwnedGames === 'function' ? getOwnedGames() : games);
   const baseWithoutTags = poolGames.filter((g) => {
     if (tableToolsState.pickPlayers > 0) {
@@ -1029,10 +1048,12 @@ function bindFingerPadEvents() {
   const stopCountdown = () => {
     if (countdownRaf) {
       cancelAnimationFrame(countdownRaf);
+      tableToolsV6State.animRafs = tableToolsV6State.animRafs.filter((x) => x !== countdownRaf);
       countdownRaf = null;
     }
     if (progCircle) progCircle.style.strokeDashoffset = String(CIRC);
   };
+  tableToolsV6State.fingerPadCleanup = stopCountdown;
 
   const resetPad = () => {
     stopCountdown();
@@ -1102,6 +1123,12 @@ function bindFingerPadEvents() {
     let lastPulseBucket = 0;
 
     const tick = (now) => {
+      tableToolsV6State.animRafs = tableToolsV6State.animRafs.filter((x) => x !== countdownRaf);
+      const bd = document.getElementById('modal-backdrop');
+      if (!pad.isConnected || !bd || bd.classList.contains('hidden')) {
+        countdownRaf = null;
+        return;
+      }
       const elapsed = now - countdownStart;
       const frac = Math.min(1, elapsed / HOLD_MS);
       if (progCircle) {
@@ -1113,12 +1140,15 @@ function bindFingerPadEvents() {
         ttHaptic(5);
       }
       if (frac >= 1) {
+        countdownRaf = null;
         lockSelection();
       } else {
         countdownRaf = requestAnimationFrame(tick);
+        tableToolsV6State.animRafs.push(countdownRaf);
       }
     };
     countdownRaf = requestAnimationFrame(tick);
+    tableToolsV6State.animRafs.push(countdownRaf);
   };
 
   const getRelPos = (touch) => {
@@ -1538,7 +1568,7 @@ function renderPickerSubViewHtml() {
           </button>
           ${typeof getExternalGames === 'function' && getExternalGames().length > 0 ? `
             <button type="button" data-tt-toggle="pickIncludeExternal"
-              class="btn-tap tt-chip ${(tableToolsState.pickIncludeExternal || (typeof isFriendGamesIncludedNow === 'function' && isFriendGamesIncludedNow())) ? 'is-active' : ''}">
+              class="btn-tap tt-chip ${isPickerExternalEnabled() ? 'is-active' : ''}">
               + De amigos (${getExternalGames().length})
             </button>
           ` : ''}
@@ -1934,13 +1964,18 @@ function openTableToolsModal(initialTab = null) {
         clearTableToolsTimers();
         const gid = actEl.dataset.gameId;
         if (gid) {
-          const g = getGameById(gid);
-          draft.gameId = g.id;
-          draft.duration = g.defaultDuration || 30;
-          saveDraftLocal();
+          const g = typeof selectDraftGame === 'function'
+            ? selectDraftGame(gid, { cancelEdit: true })
+            : (() => {
+                const gm = getGameById(gid);
+                draft.gameId = gm.id;
+                draft.duration = gm.defaultDuration || 30;
+                saveDraftLocal();
+                return gm;
+              })();
           closeModal();
           switchTab('log', { resetScroll: true });
-          showToast(`Listo para registrar ${g.name}`, 'success');
+          if (g) showToast(`Listo para registrar ${g.name}`, 'success');
         }
         return;
       }
@@ -2028,6 +2063,14 @@ function openTableToolsModal(initialTab = null) {
       if (act === 'score-apply-draft') {
         clearTableToolsTimers();
         const scores = loadFreeScores();
+        if (draft.editingMatchId) {
+          resetAllCalculators();
+          draft = createEmptyDraft(draft.gameId);
+        } else {
+          draft.calcSnapshot = null;
+          draft.scoreBreakdown = null;
+          draft.harmoniesBreakdown = null;
+        }
         draft.players = scores.map((p) => ({ name: p.name, score: String(p.score), winner: false, tag: '' }));
         draft.manualWinnerOverride = false;
         syncAutoWinners();
@@ -2072,7 +2115,13 @@ function openTableToolsModal(initialTab = null) {
     if (togEl) {
       clearTableToolsTimers();
       const key = togEl.dataset.ttToggle;
-      tableToolsState[key] = !tableToolsState[key];
+      if (key === 'pickIncludeExternal') {
+        const nextVal = !isPickerExternalEnabled();
+        tableToolsV6State.pickExternalOverride = nextVal;
+        tableToolsState.pickIncludeExternal = nextVal;
+      } else {
+        tableToolsState[key] = !tableToolsState[key];
+      }
       refreshTableToolsModalBody();
       return;
     }

@@ -516,22 +516,7 @@ function bindGlobalEvents() {
 
     switch (action) {
       case 'select-game': {
-        const g = getGameById(el.dataset.gameId);
-        if (draft.gameId !== g.id) {
-          resetAllCalculators();
-          draft.calcSnapshot = null;
-          draft.scoreBreakdown = null;
-          draft.harmoniesBreakdown = null;
-        }
-        draft.gameId = g.id;
-        draft.duration = g.defaultDuration || 30;
-        draft.winMode = '';
-        draft.customWinMode = '';
-        draft.playMode = '';
-        draft.manualWinnerOverride = false;
-        uiState.logGameSearch = '';
-        uiState.logSearchOpen = false;
-        saveDraftLocal();
+        selectDraftGame(el.dataset.gameId, { cancelEdit: false });
         renderLogTab();
         requestAnimationFrame(() => {
           const strip = document.getElementById('log-game-carousel');
@@ -549,22 +534,7 @@ function bindGlobalEvents() {
         break;
       }
       case 'quick-log-game': {
-        const g = getGameById(el.dataset.gameId);
-        if (draft.gameId !== g.id) {
-          resetAllCalculators();
-          draft.calcSnapshot = null;
-          draft.scoreBreakdown = null;
-          draft.harmoniesBreakdown = null;
-        }
-        draft.gameId = g.id;
-        draft.duration = g.defaultDuration || 30;
-        draft.winMode = '';
-        draft.customWinMode = '';
-        draft.playMode = '';
-        draft.manualWinnerOverride = false;
-        uiState.logGameSearch = '';
-        uiState.logSearchOpen = false;
-        saveDraftLocal();
+        selectDraftGame(el.dataset.gameId, { cancelEdit: true });
         switchTab('log', { resetScroll: true });
         setTimeout(() => {
           const activePill = document.querySelector('[data-active-game-pill="true"]');
@@ -604,10 +574,7 @@ function bindGlobalEvents() {
         break;
       }
       case 'open-quick-calc-for': {
-        const g = getGameById(el.dataset.gameId);
-        draft.gameId = g.id;
-        draft.duration = g.defaultDuration || 20;
-        saveDraftLocal();
+        selectDraftGame(el.dataset.gameId, { cancelEdit: true });
         switchTab('log', { resetScroll: true });
         openScorerByKind(el.dataset.calc);
         break;
@@ -1628,9 +1595,13 @@ function openGameFilterPickerModal(scope = 'stats') {
       else if (typeof renderHistoryTab === 'function') renderHistoryTab();
     } else {
       uiState.statsFilterGame = val || 'all';
+      uiState.trophyHallSlide = 0;
+      uiState.badgesVsFilter = 'all';
       uiState.vsMedalGroupKey = '';
       uiState.vsWaveFocusId = '';
-        uiState.vsRadarAxis = '';
+      uiState.vsRadarAxis = '';
+      uiState.ratingChartSelectedIdx = -1;
+      uiState.masteryChartSelectedIdx = -1;
       uiState.ptsCardGameIdx = 0;
       uiState.ptsCardDir = '';
       uiState.ptsFocusPlayerKey = '';
@@ -1763,40 +1734,6 @@ function openGameFilterPickerModal(scope = 'stats') {
   }
 }
 
-function applyTintVarsToProfileChips(rootEl, actionName) {
-  if (!rootEl) return;
-  rootEl.querySelectorAll(`.profile-chip[data-action="${actionName}"]`).forEach((btn) => {
-    const key = normName(btn.dataset.key || btn.dataset.name || '');
-    if (!key || key === SHELF_HOME_KEY) return;
-    btn.classList.add('is-tinted');
-    btn.style.setProperty('--chip-col', getPlayerColor(key));
-    btn.style.setProperty('--chip-col-dark', getPlayerColorOnDark(key));
-  });
-}
-
-let _polishingShelfV6 = false;
-function polishShelfChipsV6() {
-  if (_polishingShelfV6) return;
-  const view = document.getElementById('view-shelf');
-  if (!view) return;
-  _polishingShelfV6 = true;
-  try {
-    applyTintVarsToProfileChips(view, 'set-shelf-profile');
-  } finally {
-    _polishingShelfV6 = false;
-  }
-}
-
-function attachV6ViewPolishers() {
-  if (typeof MutationObserver === 'undefined') return;
-  const shelfEl = document.getElementById('view-shelf');
-  if (shelfEl && shelfEl.dataset.v6Observed !== '1') {
-    shelfEl.dataset.v6Observed = '1';
-    const obsS = new MutationObserver(() => polishShelfChipsV6());
-    obsS.observe(shelfEl, { childList: true, subtree: true });
-  }
-}
-
 // =========================================================================
 // 16. ARRANQUE
 // =========================================================================
@@ -1812,7 +1749,6 @@ window.bootLudotecaApp = function bootLudotecaApp() {
     registerOfflineServiceWorker();
     loadLocalData();
     bindGlobalEvents();
-    attachV6ViewPolishers();
     renderSyncBadge();
     updateNavBadge();
     ensureTimerTick();
