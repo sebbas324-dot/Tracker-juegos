@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v2.10
-const CACHE_NAME = 'ludoteca-static-v2-10';
+  return `// Ludoteca — Service Worker Offline v2.11
+const CACHE_NAME = 'ludoteca-static-v2-11';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1231,6 +1231,15 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v2.11',
+    date: 'Dic 2026',
+    headline: 'Exportación PNG editorial del desglose completo, remontadas en violeta exclusivo y etiqueta LC',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Tarjeta PNG de Desglose Completo (1080px)', desc: 'Botón de descarga en todos los desgloses (rondas y categorías) con vista previa Claro/Oscuro y selector Ronda/Acum., generando una sola imagen íntegra con portada, curva de evolución y tabla completa sin cortes.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Remontada en violeta exclusivo y Sea Salt & Paper con LC', desc: 'La remontada épica ilumina únicamente la celda y ronda clave del protagonista en morado claro (sin solaparse con el líder en ámbar), la etiqueta de Sea Salt & Paper pasa a LC sin desbordes y la leyenda se adapta dinámicamente al modo Acumulado.' },
+    ],
+  },
   {
     version: 'v2.10',
     date: 'Dic 2026',

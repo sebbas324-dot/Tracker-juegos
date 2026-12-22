@@ -3110,3 +3110,970 @@ function openRecapPngModal() {
 
   renderRecapModal();
 }
+// =========================================================================
+// 5. TARJETA EDITORIAL DE DESGLOSE COMPLETO (PNG 1080px — RONDAS Y CATEGORÍAS)
+// =========================================================================
+function canvasTraceMonotoneCurve(ctx, pts) {
+  if (!pts || pts.length === 0) return;
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  if (pts.length === 1) return;
+  if (pts.length === 2) {
+    ctx.lineTo(pts[1][0], pts[1][1]);
+    return;
+  }
+  const n = pts.length;
+  const dx = [];
+  const m = [];
+  for (let i = 0; i < n - 1; i++) {
+    const dxi = Math.max(0.001, pts[i + 1][0] - pts[i][0]);
+    dx.push(dxi);
+    m.push((pts[i + 1][1] - pts[i][1]) / dxi);
+  }
+  const t = new Array(n).fill(0);
+  t[0] = m[0];
+  t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+  }
+  for (let i = 0; i < n - 1; i++) {
+    if (Math.abs(m[i]) < 1e-6) { t[i] = 0; t[i + 1] = 0; }
+    else {
+      const a = t[i] / m[i];
+      const b = t[i + 1] / m[i];
+      const s = a * a + b * b;
+      if (s > 9) {
+        const k = 3 / Math.sqrt(s);
+        t[i] = k * a * m[i];
+        t[i + 1] = k * b * m[i];
+      }
+    }
+  }
+  for (let i = 0; i < n - 1; i++) {
+    const c1x = pts[i][0] + dx[i] / 3;
+    const c1y = pts[i][1] + (t[i] * dx[i]) / 3;
+    const c2x = pts[i + 1][0] - dx[i] / 3;
+    const c2y = pts[i + 1][1] - (t[i + 1] * dx[i]) / 3;
+    ctx.bezierCurveTo(c1x, c1y, c2x, c2y, pts[i + 1][0], pts[i + 1][1]);
+  }
+}
+
+function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, theme = 'dark' } = {}) {
+  const g = getGameById(match.gameId);
+  const pal = getShareThemePalette(theme);
+  const isLight = pal.isLight;
+  const bdKind = getMatchBreakdownKind(match);
+  const isRounds = bdKind === 'rounds';
+  const isCum = isRounds && viewMode === 'cum';
+
+  const roundModel = isRounds ? extractRoundBreakdownModel(match) : null;
+  const catModel = !isRounds ? extractCategoryBreakdownModel(match, g, match.meta?.breakdown) : null;
+  const players = roundModel ? roundModel.players : (catModel ? catModel.players : []);
+  const rows = roundModel ? roundModel.rows : (catModel ? catModel.rows : []);
+  if (players.length === 0) return null;
+
+  const story = roundModel ? roundModel.story : null;
+  const isVioletStory = Boolean(story && story.tone === 'violet');
+  const turnIdx = story && typeof story.turningRoundIdx === 'number' ? story.turningRoundIdx : -1;
+  const turnHeroIdx = story && typeof story.heroPlayerIdx === 'number' ? story.heroPlayerIdx : -1;
+  const hasSpark = Boolean(roundModel && rows.length >= 2);
+  const hasTags = Boolean(roundModel && rows.some((r) => Boolean(r.tag)));
+  const nPl = players.length;
+
+  // Distribución inteligente de tarjetas de marcador en la portada
+  const scoreCols = nPl <= 4 ? nPl : Math.ceil(nPl / 2);
+  const scoreRows = nPl <= 4 ? 1 : 2;
+  const scoreCardH = scoreRows === 1 ? 124 : 104;
+  const scoreGap = 14;
+  const scoreBlockH = scoreRows * scoreCardH + (scoreRows - 1) * scoreGap;
+
+  const W = 1080;
+  const padX = 64;
+  const cardW = W - padX * 2; // 952
+
+  // Cálculo preciso de alturas para que NADA se corte nunca
+  const heroTop = 66;
+  let heroInnerY = 34 + 36 + 22 + 86; // rail+topmeta+gap+titleblock = 178
+  if (story) heroInnerY += 18 + 48; // pill historia = +66
+  heroInnerY += 22 + scoreBlockH;
+  const sparkH = 166;
+  if (hasSpark) heroInnerY += 22 + sparkH;
+  const heroH = heroInnerY + 28;
+
+  const tableTop = heroTop + heroH + 22;
+  const theadH = 56;
+  const rowH = isRounds
+    ? (rows.length >= 8 ? 58 : (rows.length >= 6 ? 64 : 70))
+    : (rows.length >= 8 ? 52 : 58);
+  const tfootH = 64;
+  const tableH = rows.length > 0 ? (theadH + rows.length * rowH + tfootH) : 112;
+
+  const activeLegend = isRounds
+    ? (isCum
+        ? `★ líder acumulado · subtexto = puntos de ronda${turnIdx >= 0 ? ' · ⚡ = remontada' : ''}`
+        : `${roundModel.legend || ''}${turnIdx >= 0 ? `${roundModel.legend ? ' · ' : ''}⚡ = remontada` : ''}`)
+    : (catModel?.tieNotes?.length
+        ? catModel.tieNotes.map((p) => `${p.name}: ${p.tieNote}`).join(' · ')
+        : '');
+
+  const legendY = tableTop + tableH + 34;
+  const contentBottom = activeLegend ? (legendY + 14) : (tableTop + tableH);
+  const H = contentBottom + 118;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // 1. Fondo arquitectónico y marco exterior
+  drawCanvasBackground(ctx, W, H, pal, g.color || '#227554', isVioletStory ? '#A855F7' : (g.color2 || '#D97706'));
+  if (isVioletStory) {
+    const vGlow = ctx.createRadialGradient(W * 0.86, 220, 15, W * 0.86, 220, 480);
+    vGlow.addColorStop(0, isLight ? 'rgba(168, 85, 247, 0.10)' : 'rgba(168, 85, 247, 0.22)');
+    vGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = vGlow;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // 2. PORTADA EDITORIAL (HERO CARD)
+  ctx.save();
+  ctx.shadowColor = pal.shadowColor;
+  ctx.shadowBlur = isLight ? 24 : 32;
+  ctx.shadowOffsetY = 10;
+  canvasRoundRect(ctx, padX, heroTop, cardW, heroH, 32);
+  const heroGrad = ctx.createLinearGradient(padX, heroTop, padX + cardW, heroTop + heroH);
+  heroGrad.addColorStop(0, pal.heroTop);
+  heroGrad.addColorStop(1, pal.heroBot);
+  ctx.fillStyle = heroGrad;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  canvasRoundRect(ctx, padX, heroTop, cardW, heroH, 32);
+  ctx.clip();
+
+  // Riel superior degradado 9px
+  const railGrad = ctx.createLinearGradient(padX, heroTop, padX + cardW, heroTop);
+  railGrad.addColorStop(0, g.color || '#227554');
+  railGrad.addColorStop(0.62, g.color2 || g.color || '#10B981');
+  railGrad.addColorStop(1, isVioletStory ? '#C084FC' : '#FBBF24');
+  ctx.fillStyle = railGrad;
+  ctx.fillRect(padX, heroTop, cardW, 9);
+
+  // Halo cromático interior
+  const innerGlow = ctx.createRadialGradient(padX + 120, heroTop + 60, 10, padX + 120, heroTop + 60, 420);
+  innerGlow.addColorStop(0, (g.color || '#227554') + (isLight ? '18' : '34'));
+  innerGlow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = innerGlow;
+  ctx.fillRect(padX, heroTop, cardW, heroH);
+
+  // Marca de agua del icono del juego
+  if (iconImg) {
+    ctx.save();
+    ctx.globalAlpha = isLight ? 0.055 : 0.075;
+    ctx.translate(padX + cardW - 96, heroTop + 132);
+    ctx.rotate(-10 * Math.PI / 180);
+    ctx.drawImage(iconImg, -120, -120, 240, 240);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  canvasRoundRect(ctx, padX, heroTop, cardW, heroH, 32);
+  ctx.strokeStyle = pal.heroStroke;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // 2A. Fila superior: píldora de tipo + fecha/extra
+  const innerPad = 34;
+  const ix = padX + innerPad;
+  const iw = cardW - innerPad * 2; // 884
+  let curY = heroTop + 34;
+
+  const modePillTxt = isRounds
+    ? (isCum ? 'DESGLOSE · ACUMULADO' : 'DESGLOSE · RONDAS')
+    : 'DESGLOSE · CATEGORÍAS';
+  ctx.save();
+  ctx.font = '800 16px "IBM Plex Mono", monospace';
+  const mpW = Math.ceil(ctx.measureText(modePillTxt).width) + 28;
+  canvasRoundRect(ctx, ix, curY, mpW, 34, 10);
+  ctx.fillStyle = isLight ? 'rgba(15, 23, 28, 0.06)' : 'rgba(255, 255, 255, 0.085)';
+  ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.10)' : 'rgba(255, 255, 255, 0.13)';
+  ctx.fill();
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.fillStyle = pal.inkBody;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(modePillTxt, ix + 14, curY + 17.5);
+  ctx.restore();
+
+  const metaRight = `${formatDisplayDate(match.date, match.createdAtMs)}${match.extraLabel ? ` · ${match.extraLabel}` : ''}`;
+  ctx.save();
+  ctx.font = '600 18px "IBM Plex Mono", "Manrope", monospace';
+  ctx.fillStyle = pal.inkMuted;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(canvasTruncateText(ctx, metaRight, iw - mpW - 24), ix + iw, curY + 17.5);
+  ctx.restore();
+
+  // 2B. Icono + Título del juego + subtítulo técnico
+  curY += 34 + 22;
+  let titleX = ix;
+  if (iconImg) {
+    canvasRoundRect(ctx, ix, curY, 84, 84, 22);
+    ctx.fillStyle = (g.color || '#227554') + (isLight ? '1A' : '32');
+    ctx.fill();
+    ctx.strokeStyle = (g.color || '#227554') + (isLight ? '40' : '62');
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.drawImage(iconImg, ix + 15, curY + 15, 54, 54);
+    titleX = ix + 104;
+  }
+
+  ctx.save();
+  ctx.font = '800 42px "Space Grotesk", "Manrope", sans-serif';
+  ctx.fillStyle = pal.inkStrong;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(canvasTruncateText(ctx, match.gameName || g.name, ix + iw - titleX), titleX, curY + 42);
+
+  const subLine = isRounds ? roundModel.roundCountLabel : catModel.eyebrow;
+  ctx.font = '700 18px "IBM Plex Mono", monospace';
+  ctx.fillStyle = pal.inkMuted;
+  ctx.fillText(canvasTruncateText(ctx, subLine.toUpperCase(), ix + iw - titleX), titleX, curY + 72);
+  ctx.restore();
+
+  curY += 86;
+
+  // 2C. Sello editorial de historia (Remontada épica en violeta / 4 Sirenas en oro / De principio a fin en esmeralda)
+  if (story) {
+    curY += 18;
+    const pillH = 48;
+    canvasRoundRect(ctx, ix, curY, iw, pillH, 14);
+    let pBg, pStroke, pTitleCol, pDetCol;
+    if (story.tone === 'violet') {
+      pBg = isLight ? 'rgba(147, 51, 234, 0.11)' : 'rgba(168, 85, 247, 0.22)';
+      pStroke = isLight ? 'rgba(147, 51, 234, 0.34)' : 'rgba(192, 132, 252, 0.44)';
+      pTitleCol = isLight ? '#6B21A8' : '#F3E8FF';
+      pDetCol = isLight ? '#7E22CE' : '#DDD6FE';
+    } else if (story.tone === 'emerald') {
+      pBg = isLight ? 'rgba(16, 185, 129, 0.11)' : 'rgba(16, 185, 129, 0.20)';
+      pStroke = isLight ? 'rgba(16, 185, 129, 0.34)' : 'rgba(52, 211, 153, 0.38)';
+      pTitleCol = isLight ? '#047857' : '#D1FAE5';
+      pDetCol = isLight ? '#059669' : '#A7F3D0';
+    } else {
+      pBg = isLight ? 'rgba(245, 158, 11, 0.13)' : 'rgba(245, 158, 11, 0.20)';
+      pStroke = isLight ? 'rgba(217, 119, 6, 0.36)' : 'rgba(251, 191, 36, 0.42)';
+      pTitleCol = isLight ? '#92400E' : '#FEF3C7';
+      pDetCol = isLight ? '#B45309' : '#FDE68A';
+    }
+    ctx.fillStyle = pBg;
+    ctx.fill();
+    ctx.strokeStyle = pStroke;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    const cyPill = curY + pillH / 2 + 0.5;
+    let px = ix + 20;
+    ctx.font = '800 20px "Space Grotesk", "Manrope", sans-serif';
+    ctx.fillStyle = pTitleCol;
+    const headTxt = `${story.icon} ${story.title}`;
+    ctx.fillText(headTxt, px, cyPill);
+    px += ctx.measureText(headTxt).width + 12;
+
+    if (story.detail) {
+      ctx.font = '700 17px "IBM Plex Mono", monospace';
+      ctx.fillStyle = pDetCol;
+      ctx.fillText(`·  ${canvasTruncateText(ctx, story.detail, ix + iw - px - 22)}`, px, cyPill);
+    }
+    ctx.restore();
+    curY += pillH;
+  }
+
+  // 2D. Tarjetas de marcador en portada
+  curY += 22;
+  const scoreCardW = (iw - (scoreCols - 1) * scoreGap) / scoreCols;
+  players.forEach((p, idx) => {
+    const r = Math.floor(idx / scoreCols);
+    const c = idx % scoreCols;
+    const cxCard = ix + c * (scoreCardW + scoreGap);
+    const cyCard = curY + r * (scoreCardH + scoreGap);
+    const pCol = isLight ? p.color : (typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(p.name) : p.color);
+
+    ctx.save();
+    canvasRoundRect(ctx, cxCard, cyCard, scoreCardW, scoreCardH, 18);
+    ctx.fillStyle = p.isWinner ? pal.winBoxBg : pal.cardBgAlt;
+    ctx.fill();
+    ctx.clip();
+
+    // Riel superior del color del jugador
+    ctx.fillStyle = pCol;
+    ctx.fillRect(cxCard, cyCard, scoreCardW, 5);
+    ctx.restore();
+
+    canvasRoundRect(ctx, cxCard, cyCard, scoreCardW, scoreCardH, 18);
+    ctx.strokeStyle = p.isWinner ? pal.winBoxStroke : pal.cardStroke;
+    ctx.lineWidth = p.isWinner ? 1.8 : 1.2;
+    ctx.stroke();
+
+    // Punto + Nombre + Corona si ganador
+    const padC = 18;
+    const topLineY = cyCard + 28;
+    ctx.beginPath();
+    ctx.arc(cxCard + padC + 5, topLineY, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = pCol;
+    ctx.fill();
+
+    const crownSpace = p.isWinner ? 30 : 0;
+    ctx.save();
+    ctx.font = `${p.isWinner ? '800' : '700'} ${nPl >= 4 ? 19 : 21}px "Space Grotesk", "Manrope", sans-serif`;
+    ctx.fillStyle = p.isWinner ? pal.inkStrong : pal.inkBody;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(canvasTruncateText(ctx, p.name, scoreCardW - padC * 2 - 20 - crownSpace), cxCard + padC + 18, topLineY);
+    ctx.restore();
+
+    if (p.isWinner) {
+      canvasDrawCrown(ctx, cxCard + scoreCardW - padC - 11, topLineY, 18, pal.crownColor);
+    }
+
+    // Puntuación total
+    const scoreY = cyCard + (scoreRows === 1 ? 78 : 66);
+    ctx.save();
+    ctx.font = `800 ${scoreRows === 1 ? 42 : 34}px "Space Grotesk", "IBM Plex Mono", sans-serif`;
+    ctx.fillStyle = p.isWinner ? pal.goldText : pal.inkStrong;
+    ctx.textBaseline = 'alphabetic';
+    const totStr = String(p.total);
+    ctx.fillText(totStr, cxCard + padC, scoreY);
+    const totW = ctx.measureText(totStr).width;
+
+    ctx.font = '600 17px "IBM Plex Mono", monospace';
+    ctx.fillStyle = pal.inkDim;
+    ctx.fillText('pts', cxCard + padC + totW + 7, scoreY - 2);
+
+    if (p.subStat) {
+      ctx.font = '600 15px "IBM Plex Mono", monospace';
+      ctx.fillStyle = pal.inkMuted;
+      ctx.fillText(canvasTruncateText(ctx, p.subStat, scoreCardW - padC * 2), cxCard + padC, cyCard + scoreCardH - 16);
+    }
+    ctx.restore();
+  });
+
+  curY += scoreBlockH;
+
+  // 2E. Curva de evolución de alta precisión (Canvas nativo)
+  if (hasSpark) {
+    curY += 22;
+    const spX = ix;
+    const spY = curY;
+    const spW = iw;
+    const spH = sparkH;
+
+    canvasRoundRect(ctx, spX, spY, spW, spH, 18);
+    ctx.fillStyle = isLight ? 'rgba(15, 23, 28, 0.032)' : 'rgba(0, 0, 0, 0.28)';
+    ctx.fill();
+    ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.075)' : 'rgba(255, 255, 255, 0.08)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    const R = rows.length;
+    const gL = spX + 26;
+    const gR = spX + spW - 26;
+    const gT = spY + 24;
+    const gB = spY + spH - 34;
+    const gW = gR - gL;
+    const gH = gB - gT;
+
+    const series = players.map((p, pIdx) => {
+      const vals = [0];
+      for (let r = 0; r < R; r++) vals.push(Number(rows[r].cells[pIdx]?.cum) || 0);
+      return {
+        p,
+        vals,
+        color: isLight ? p.color : (typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(p.name) : p.color),
+        isWinner: Boolean(p.isWinner),
+      };
+    });
+
+    const allVals = [0];
+    series.forEach((s) => s.vals.forEach((v) => allVals.push(v)));
+    const targetLine = roundModel.targetLine;
+    if (targetLine && targetLine > 0 && Math.max(...allVals) >= targetLine * 0.7) allVals.push(targetLine);
+    let minV = Math.min(...allVals);
+    let maxV = Math.max(...allVals);
+    if (minV === maxV) { minV -= 5; maxV += 5; }
+    const span = maxV - minV;
+    const lo = minV - span * 0.1;
+    const hi = maxV + span * 0.12;
+
+    const xAt = (step) => gL + (step / R) * gW;
+    const yAt = (v) => gT + (1 - (v - lo) / (hi - lo)) * gH;
+
+    // Líneas guía horizontales sutiles
+    ctx.save();
+    ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.06)' : 'rgba(255, 255, 255, 0.06)';
+    ctx.lineWidth = 1;
+    [0.25, 0.5, 0.75].forEach((f) => {
+      const gy = gT + gH * f;
+      ctx.beginPath();
+      ctx.moveTo(gL, gy);
+      ctx.lineTo(gR, gy);
+      ctx.stroke();
+    });
+
+    // Línea de 0 si hay negativos
+    if (minV < 0) {
+      const zy = yAt(0);
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.22)' : 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(gL, zy);
+      ctx.lineTo(gR, zy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Línea de meta si aplica
+    if (targetLine && targetLine > 0 && targetLine >= lo && targetLine <= hi) {
+      const ty = yAt(targetLine);
+      ctx.setLineDash([5, 6]);
+      ctx.strokeStyle = isLight ? 'rgba(217, 119, 6, 0.36)' : 'rgba(251, 191, 36, 0.32)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(gL, ty);
+      ctx.lineTo(gR, ty);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = '700 12px "IBM Plex Mono", monospace';
+      ctx.fillStyle = isLight ? 'rgba(180, 83, 9, 0.75)' : 'rgba(252, 211, 77, 0.65)';
+      ctx.textAlign = 'right';
+      ctx.fillText(`META ${targetLine}`, gR, ty - 6);
+      ctx.textAlign = 'left';
+    }
+
+    // Línea vertical violeta de ronda de remontada
+    const turnStep = turnIdx >= 0 && turnIdx < R ? turnIdx + 1 : -1;
+    const turnX = turnStep > 0 ? xAt(turnStep) : 0;
+    const turnY = turnStep > 0 && series[0] ? yAt(series[0].vals[turnStep]) : 0;
+    if (turnStep > 0) {
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = isLight ? 'rgba(147, 51, 234, 0.45)' : 'rgba(192, 132, 252, 0.55)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(turnX, gT - 4);
+      ctx.lineTo(turnX, gB + 4);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Área suave bajo la curva del ganador
+    const winSeries = series.find((s) => s.isWinner) || series[0];
+    if (winSeries) {
+      const winPts = winSeries.vals.map((v, st) => [xAt(st), yAt(v)]);
+      ctx.save();
+      ctx.beginPath();
+      canvasTraceMonotoneCurve(ctx, winPts);
+      ctx.lineTo(winPts[winPts.length - 1][0], gB);
+      ctx.lineTo(winPts[0][0], gB);
+      ctx.closePath();
+      const areaGrad = ctx.createLinearGradient(0, gT, 0, gB);
+      areaGrad.addColorStop(0, winSeries.color + (isLight ? '26' : '30'));
+      areaGrad.addColorStop(1, winSeries.color + '00');
+      ctx.fillStyle = areaGrad;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Trazado de curvas (ganador encima)
+    const drawOrder = [...series].sort((a, b) => (a.isWinner ? 1 : 0) - (b.isWinner ? 1 : 0));
+    drawOrder.forEach((s) => {
+      const pts = s.vals.map((v, st) => [xAt(st), yAt(v)]);
+      if (s.isWinner) {
+        ctx.save();
+        ctx.beginPath();
+        canvasTraceMonotoneCurve(ctx, pts);
+        ctx.strokeStyle = s.color;
+        ctx.globalAlpha = isLight ? 0.18 : 0.25;
+        ctx.lineWidth = 9;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.beginPath();
+      canvasTraceMonotoneCurve(ctx, pts);
+      ctx.strokeStyle = s.color;
+      ctx.globalAlpha = s.isWinner ? 1 : 0.72;
+      ctx.lineWidth = s.isWinner ? 3.8 : 2.6;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.restore();
+
+      const last = pts[pts.length - 1];
+      ctx.beginPath();
+      ctx.arc(last[0], last[1], s.isWinner ? 5.8 : 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = s.color;
+      ctx.fill();
+      ctx.strokeStyle = isLight ? '#FFFFFF' : '#0B100F';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    });
+
+    // Nodo destacado en violeta en la ronda de remontada
+    if (turnStep > 0) {
+      ctx.beginPath();
+      ctx.arc(turnX, turnY, 11, 0, Math.PI * 2);
+      ctx.fillStyle = isLight ? 'rgba(147, 51, 234, 0.20)' : 'rgba(192, 132, 252, 0.28)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(turnX, turnY, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = isLight ? '#9333EA' : '#C084FC';
+      ctx.fill();
+      ctx.strokeStyle = isLight ? '#FFFFFF' : '#0B100F';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Etiquetas eje X
+    const axisY = spY + spH - 12;
+    ctx.font = '700 14px "IBM Plex Mono", monospace';
+    ctx.fillStyle = pal.inkDim;
+    ctx.textAlign = 'left';
+    ctx.fillText('0', gL, axisY);
+    ctx.textAlign = 'center';
+    ctx.fillText(rows[0].label, xAt(1), axisY);
+    if (R >= 4) {
+      const midStep = Math.round(R / 2);
+      if (Math.abs(midStep - turnStep) >= 2 && midStep > 1 && midStep < R) {
+        ctx.fillText(rows[midStep - 1].label, xAt(midStep), axisY);
+      }
+    }
+    if (turnStep > 1 && turnStep < R) {
+      ctx.fillStyle = isLight ? '#7E22CE' : '#C084FC';
+      ctx.fillText(`⚡${rows[turnIdx].label}`, turnX, axisY);
+    }
+    ctx.fillStyle = turnStep === R ? (isLight ? '#7E22CE' : '#C084FC') : pal.inkDim;
+    ctx.textAlign = 'right';
+    ctx.fillText(`${turnStep === R ? '⚡' : ''}${rows[R - 1].label}`, gR, axisY);
+    ctx.restore();
+  }
+
+  // 3. TABLA COMPARATIVA EDITORIAL COMPLETA
+  ctx.save();
+  ctx.shadowColor = pal.shadowColor;
+  ctx.shadowBlur = isLight ? 20 : 28;
+  ctx.shadowOffsetY = 8;
+  canvasRoundRect(ctx, padX, tableTop, cardW, tableH, 28);
+  ctx.fillStyle = pal.cardBg;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  canvasRoundRect(ctx, padX, tableTop, cardW, tableH, 28);
+  ctx.clip();
+
+  if (rows.length > 0) {
+    const leftColW = !isRounds ? 248 : (hasTags ? 176 : 126);
+    const plColW = (cardW - leftColW) / nPl;
+    const sepLine = isLight ? 'rgba(15, 23, 28, 0.07)' : 'rgba(255, 255, 255, 0.075)';
+    const headBg = isLight ? '#F4F7F9' : 'rgba(255, 255, 255, 0.045)';
+
+    // Cabecera de tabla
+    ctx.fillStyle = headBg;
+    ctx.fillRect(padX, tableTop, cardW, theadH);
+
+    ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.09)' : 'rgba(255, 255, 255, 0.10)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(padX, tableTop + theadH);
+    ctx.lineTo(padX + cardW, tableTop + theadH);
+    ctx.stroke();
+
+    ctx.font = '800 15px "IBM Plex Mono", monospace';
+    ctx.fillStyle = pal.inkDim;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillText(isRounds ? 'RONDA' : 'CATEGORÍA', padX + 26, tableTop + theadH / 2);
+
+    players.forEach((p, idx) => {
+      const colX = padX + leftColW + idx * plColW;
+      const colCx = colX + plColW / 2;
+      const pCol = isLight ? p.color : (typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(p.name) : p.color);
+      const fontSz = nPl >= 6 ? 16 : (nPl >= 5 ? 18 : 20);
+      ctx.font = `800 ${fontSz}px "Space Grotesk", "Manrope", sans-serif`;
+      const dispName = canvasTruncateText(ctx, p.name, plColW - 34);
+      const nw = ctx.measureText(dispName).width;
+      const totalW = 14 + nw;
+      const startX = colCx - totalW / 2;
+
+      ctx.beginPath();
+      ctx.arc(startX + 4.5, tableTop + theadH / 2, 5, 0, Math.PI * 2);
+      ctx.fillStyle = pCol;
+      ctx.fill();
+
+      ctx.fillStyle = p.isWinner ? pal.inkStrong : pal.inkBody;
+      ctx.textAlign = 'left';
+      ctx.fillText(dispName, startX + 15, tableTop + theadH / 2);
+    });
+
+    // Filas de datos
+    const valFontSz = nPl >= 6 ? 20 : (rowH <= 58 ? 22 : 24);
+    const subFontSz = nPl >= 6 ? 13 : 14.5;
+
+    rows.forEach((row, rIdx) => {
+      const ry = tableTop + theadH + rIdx * rowH;
+      const rMidY = ry + rowH / 2;
+      const isTurning = isRounds && turnIdx === rIdx;
+      const isSumRow = Boolean(row.isSummaryRow);
+
+      // Fondo especial fila Pudines (Sushi Go!)
+      if (isSumRow) {
+        ctx.fillStyle = isLight ? 'rgba(245, 158, 11, 0.055)' : 'rgba(251, 191, 36, 0.055)';
+        ctx.fillRect(padX, ry, cardW, rowH);
+      }
+
+      // Columna izquierda de ronda/categoría
+      if (isTurning) {
+        ctx.fillStyle = isLight ? '#FAF5FF' : '#1E152C';
+        ctx.fillRect(padX, ry, leftColW, rowH);
+        ctx.fillStyle = isLight ? '#9333EA' : '#C084FC';
+        ctx.fillRect(padX, ry, 6, rowH);
+      }
+
+      ctx.save();
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      if (isRounds) {
+        ctx.font = '800 19px "IBM Plex Mono", monospace';
+        ctx.fillStyle = pal.inkStrong;
+        let lx = padX + 24;
+        ctx.fillText(row.label, lx, rMidY);
+        lx += ctx.measureText(row.label).width + 8;
+
+        if (isTurning) {
+          ctx.font = '800 17px "Manrope", sans-serif';
+          ctx.fillStyle = isLight ? '#9333EA' : '#C084FC';
+          ctx.fillText('⚡', lx, rMidY);
+          lx += 20;
+        }
+
+        if (row.tag) {
+          ctx.font = '800 13px "IBM Plex Mono", monospace';
+          const tw = Math.ceil(ctx.measureText(row.tag).width) + 16;
+          const th = 24;
+          canvasRoundRect(ctx, lx, rMidY - th / 2, tw, th, 7);
+          if (row.tagTone === 'emerald') {
+            ctx.fillStyle = pal.emeraldBg;
+            ctx.fill();
+            ctx.fillStyle = pal.emeraldText;
+          } else if (row.tagTone === 'coral') {
+            ctx.fillStyle = pal.roseBg;
+            ctx.fill();
+            ctx.fillStyle = pal.roseText;
+          } else {
+            ctx.fillStyle = pal.chipBg;
+            ctx.fill();
+            ctx.fillStyle = pal.inkMuted;
+          }
+          ctx.fillText(row.tag, lx + 8, rMidY + 0.5);
+        }
+      } else {
+        ctx.font = '700 19px "Manrope", sans-serif';
+        ctx.fillStyle = pal.inkBody;
+        ctx.fillText(canvasTruncateText(ctx, row.label, leftColW - 36), padX + 26, rMidY);
+      }
+      ctx.restore();
+
+      // Celdas de cada jugador
+      if (isRounds) {
+        row.cells.forEach((c, cIdx) => {
+          const cellX = padX + leftColW + cIdx * plColW;
+          const cellCx = cellX + plColW / 2;
+          const isComebackCell = isTurning && cIdx === turnHeroIdx;
+
+          // Relleno de celda (violeta exclusivo para protagonista de remontada; ámbar suave para líder en Acum.)
+          if (isComebackCell) {
+            ctx.fillStyle = isLight ? 'rgba(168, 85, 247, 0.135)' : 'rgba(192, 132, 252, 0.19)';
+            ctx.fillRect(cellX, ry, plColW, rowH);
+            ctx.strokeStyle = isLight ? 'rgba(147, 51, 234, 0.28)' : 'rgba(192, 132, 252, 0.38)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(cellX + 1, ry + 1, plColW - 2, rowH - 2);
+          } else if (isCum && c.isCumLeader) {
+            ctx.fillStyle = isLight ? 'rgba(245, 158, 11, 0.085)' : 'rgba(251, 191, 36, 0.10)';
+            ctx.fillRect(cellX, ry, plColW, rowH);
+          } else if (!isCum && c.tone === 'pos-soft') {
+            ctx.fillStyle = isLight ? 'rgba(16, 185, 129, 0.065)' : 'rgba(16, 185, 129, 0.095)';
+            ctx.fillRect(cellX, ry, plColW, rowH);
+          } else if (!isCum && c.tone === 'neg-soft') {
+            ctx.fillStyle = isLight ? 'rgba(225, 29, 72, 0.06)' : 'rgba(244, 63, 94, 0.095)';
+            ctx.fillRect(cellX, ry, plColW, rowH);
+          }
+
+          const hasSub = isCum ? (c.delta !== null) : Boolean(c.subText || c.subBonus);
+          const mainY = hasSub ? (rMidY - 9) : rMidY;
+          const subY = rMidY + 14;
+
+          const mainText = isCum ? (c.cum !== null ? String(c.cum) : '—') : c.deltaText;
+          let mainCol = pal.inkStrong;
+          if (isComebackCell) {
+            mainCol = isLight ? '#6B21A8' : '#E9D5FF';
+          } else if (isCum) {
+            mainCol = c.isCumLeader ? (isLight ? '#0F172A' : '#FEF3C7') : pal.inkStrong;
+          } else if (c.tone === 'pos-soft' || c.tone === 'pos-txt') {
+            mainCol = pal.emeraldText;
+          } else if (c.tone === 'neg-soft' || c.tone === 'neg-txt') {
+            mainCol = pal.roseText;
+          } else if (c.tone === 'muted') {
+            mainCol = pal.inkDim;
+          }
+
+          ctx.save();
+          ctx.font = `800 ${valFontSz}px "IBM Plex Mono", monospace`;
+          ctx.fillStyle = mainCol;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(mainText, cellCx, mainY);
+          const mainW = ctx.measureText(mainText).width;
+
+          // Sello anclado fuera del eje (cero corrimiento de números)
+          if (isCum && c.isCumLeader) {
+            ctx.font = '800 15px "Manrope", sans-serif';
+            ctx.fillStyle = isComebackCell ? (isLight ? '#9333EA' : '#C084FC') : pal.crownColor;
+            ctx.textAlign = 'left';
+            ctx.fillText('★', cellCx + mainW / 2 + 5, mainY - 1);
+          } else if (!isCum && (c.badge === 'caller-win' || c.badge === 'caller-loss')) {
+            const bx = cellCx + mainW / 2 + 15;
+            const by = mainY;
+            const isWinB = c.badge === 'caller-win';
+            ctx.beginPath();
+            ctx.arc(bx, by, 10, 0, Math.PI * 2);
+            ctx.fillStyle = isWinB ? pal.emeraldBg : pal.roseBg;
+            ctx.fill();
+            ctx.font = '900 12px "Manrope", sans-serif';
+            ctx.fillStyle = isWinB ? pal.emeraldText : pal.roseText;
+            ctx.textAlign = 'center';
+            ctx.fillText(isWinB ? '✓' : '✕', bx, by + 0.5);
+          }
+
+          // Subtexto
+          if (hasSub) {
+            ctx.font = `700 ${subFontSz}px "IBM Plex Mono", monospace`;
+            if (isCum) {
+              const sCol = (c.tone === 'pos-soft' || c.tone === 'pos-txt') ? pal.emeraldText
+                : ((c.tone === 'neg-soft' || c.tone === 'neg-txt') ? pal.roseText : pal.inkMuted);
+              ctx.fillStyle = sCol;
+              ctx.textAlign = 'center';
+              ctx.fillText(c.deltaText, cellCx, subY);
+            } else if (c.subBonus) {
+              const basePart = `${c.subText} `;
+              const wBase = ctx.measureText(basePart).width;
+              const wBon = ctx.measureText(c.subBonus).width;
+              const sx = cellCx - (wBase + wBon) / 2;
+              ctx.textAlign = 'left';
+              ctx.fillStyle = pal.inkMuted;
+              ctx.fillText(basePart, sx, subY);
+              ctx.fillStyle = pal.goldText;
+              ctx.fillText(c.subBonus, sx + wBase, subY);
+            } else {
+              ctx.fillStyle = pal.inkMuted;
+              ctx.textAlign = 'center';
+              ctx.fillText(c.subText, cellCx, subY);
+            }
+          }
+          ctx.restore();
+        });
+      } else {
+        row.vals.forEach((v, cIdx) => {
+          const cellX = padX + leftColW + cIdx * plColW;
+          const cellCx = cellX + plColW / 2;
+          const isBest = row.hasSpread && v === row.maxV && row.maxV > 0;
+          if (isBest) {
+            ctx.fillStyle = isLight ? 'rgba(16, 185, 129, 0.055)' : 'rgba(16, 185, 129, 0.08)';
+            ctx.fillRect(cellX, ry, plColW, rowH);
+          }
+          ctx.save();
+          ctx.font = `800 ${valFontSz}px "IBM Plex Mono", monospace`;
+          ctx.fillStyle = v < 0 ? pal.roseText : (isBest ? pal.emeraldText : (v === 0 ? pal.inkDim : pal.inkStrong));
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(v < 0 ? `−${Math.abs(v)}` : String(v), cellCx, rMidY);
+          ctx.restore();
+        });
+      }
+
+      // Separador inferior de fila (o punteado en Pudines)
+      if (rIdx < rows.length - 1) {
+        const nextSum = Boolean(rows[rIdx + 1]?.isSummaryRow);
+        ctx.save();
+        ctx.strokeStyle = nextSum ? (isLight ? 'rgba(217, 119, 6, 0.35)' : 'rgba(251, 191, 36, 0.32)') : sepLine;
+        ctx.lineWidth = nextSum ? 2 : 1.2;
+        if (nextSum) ctx.setLineDash([7, 6]);
+        ctx.beginPath();
+        ctx.moveTo(padX, ry + rowH);
+        ctx.lineTo(padX + cardW, ry + rowH);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+
+    // Separador vertical columna fija
+    ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.08)' : 'rgba(255, 255, 255, 0.085)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(padX + leftColW, tableTop);
+    ctx.lineTo(padX + leftColW, tableTop + tableH);
+    ctx.stroke();
+
+    // Pie de totales
+    const footY = tableTop + theadH + rows.length * rowH;
+    ctx.fillStyle = headBg;
+    ctx.fillRect(padX, footY, cardW, tfootH);
+
+    ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.10)' : 'rgba(255, 255, 255, 0.11)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(padX, footY);
+    ctx.lineTo(padX + cardW, footY);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 16px "IBM Plex Mono", monospace';
+    ctx.fillStyle = pal.inkMuted;
+    ctx.textAlign = 'left';
+    ctx.fillText('TOTAL', padX + 26, footY + tfootH / 2);
+
+    players.forEach((p, idx) => {
+      const colCx = padX + leftColW + idx * plColW + plColW / 2;
+      ctx.font = `800 ${nPl >= 6 ? 22 : 26}px "IBM Plex Mono", monospace`;
+      ctx.fillStyle = p.isWinner ? pal.emeraldText : pal.inkStrong;
+      ctx.textAlign = 'center';
+      ctx.fillText(String(p.total), colCx, footY + tfootH / 2);
+    });
+    ctx.restore();
+  } else {
+    ctx.font = '600 20px "Manrope", sans-serif';
+    ctx.fillStyle = pal.inkMuted;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Partida finalizada sin rondas puntuadas.', padX + cardW / 2, tableTop + tableH / 2);
+  }
+  ctx.restore();
+
+  // Borde exterior tabla
+  canvasRoundRect(ctx, padX, tableTop, cardW, tableH, 28);
+  ctx.strokeStyle = pal.cardStroke;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // 4. Leyenda limpia + pie de marca Ludoteca
+  if (activeLegend) {
+    ctx.save();
+    ctx.font = '600 15px "IBM Plex Mono", monospace';
+    ctx.fillStyle = pal.inkDim;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(canvasTruncateText(ctx, activeLegend, cardW), W / 2, legendY);
+    ctx.restore();
+  }
+
+  drawCenteredBrandFooter(ctx, W, H, pal, contentBottom);
+  return canvas;
+}
+
+async function openShareBreakdownPngModal(matchId, initialViewMode = 'round') {
+  const m = matchHistory.find((x) => x.id === matchId);
+  if (!m) return;
+  const g = getGameById(m.gameId);
+  const isRounds = getMatchBreakdownKind(m) === 'rounds';
+  let theme = getDefaultShareTheme();
+  let viewMode = initialViewMode === 'cum' ? 'cum' : 'round';
+
+  const [iconDark, iconLight] = await Promise.all([
+    loadGameIconImage(g.icon, '#FFFFFF', 280),
+    loadGameIconImage(g.icon, g.color || '#12241E', 280),
+  ]);
+
+  const safeName = slugifyShareFilename(m.gameName, 'desglose');
+
+  const renderPreview = () => {
+    const canvas = buildBreakdownCardCanvas(m, {
+      viewMode,
+      iconImg: theme === 'light' ? iconLight : iconDark,
+      theme,
+    });
+    if (!canvas) {
+      showToast('No se pudo generar el desglose PNG', 'danger');
+      return;
+    }
+    const previewUrl = canvas.toDataURL('image/png');
+    const modeSuffix = isRounds ? (viewMode === 'cum' ? '_acumulado' : '_rondas') : '_categorias';
+    const filename = `ludoteca_${safeName}_desglose${modeSuffix}_${m.date || todayISO()}.png`;
+
+    const modeSwitchHtml = isRounds ? `
+      <div class="rbd-png-mode-switch" role="tablist" aria-label="Vista del desglose PNG">
+        <button type="button" role="tab" aria-selected="${viewMode === 'round'}" data-bd-png-mode="round"
+          class="btn-tap rbd-png-mode-btn ${viewMode === 'round' ? 'is-active' : ''}">Ronda</button>
+        <button type="button" role="tab" aria-selected="${viewMode === 'cum'}" data-bd-png-mode="cum"
+          class="btn-tap rbd-png-mode-btn ${viewMode === 'cum' ? 'is-active' : ''}">Acum.</button>
+      </div>
+    ` : '';
+
+    const bodyHtml = `
+      <div class="space-y-3">
+        <div class="${isRounds ? 'rbd-png-controls' : ''}">
+          ${renderShareThemeToggleHtml(theme)}
+          ${modeSwitchHtml}
+        </div>
+        <div class="share-png-frame ${theme === 'light' ? 'is-light' : ''}">
+          <img src="${previewUrl}" alt="Desglose de ${esc(m.gameName)}" class="w-full h-auto block" />
+        </div>
+        <p class="text-[11px] text-center text-inkMuted dark:text-white/55">Alta resolución (1080px) · portada, curva y tabla completa en una sola imagen.</p>
+      </div>
+    `;
+
+    openModal({
+      title: `Desglose PNG · ${m.gameName}`,
+      subtitle: `${formatDisplayDate(m.date, m.createdAtMs)}${m.extraLabel ? ` · ${m.extraLabel}` : ''}`,
+      bodyHtml,
+      actions: [
+        {
+          label: 'Descargar PNG',
+          keepOpen: true,
+          onClick: () => shareOrDownloadCanvasPng(canvas, filename, `Desglose · ${m.gameName}`, true),
+        },
+        {
+          label: 'Compartir',
+          className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+          keepOpen: true,
+          onClick: () => shareOrDownloadCanvasPng(canvas, filename, `Desglose de ${m.gameName}`, false),
+        },
+      ],
+    });
+
+    const bodyEl = document.getElementById('modal-body');
+    if (bodyEl) {
+      bodyEl.onclick = (e) => {
+        const tBtn = e.target.closest('[data-share-theme]');
+        if (tBtn) {
+          const nextTheme = tBtn.dataset.shareTheme === 'light' ? 'light' : 'dark';
+          if (nextTheme !== theme) {
+            theme = nextTheme;
+            renderPreview();
+          }
+          return;
+        }
+        const mBtn = e.target.closest('[data-bd-png-mode]');
+        if (mBtn) {
+          const nextMode = mBtn.dataset.bdPngMode === 'cum' ? 'cum' : 'round';
+          if (nextMode !== viewMode) {
+            viewMode = nextMode;
+            renderPreview();
+          }
+        }
+      };
+    }
+  };
+
+  renderPreview();
+}

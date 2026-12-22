@@ -2507,7 +2507,15 @@ function calcSushiSnapshotTotals(st) {
 
 function detectRoundMatchStory(kind, players, rows, lowerWins, banner) {
   if (banner) {
-    return { type: 'special', tone: 'gold', icon: '★', title: banner.title || 'Victoria directa', detail: banner.detail || banner.text, turningRoundIdx: -1 };
+    return {
+      type: 'special',
+      tone: 'gold',
+      icon: '★',
+      title: banner.title || 'Victoria directa',
+      detail: banner.detail || banner.text,
+      turningRoundIdx: -1,
+      heroPlayerIdx: 0,
+    };
   }
   if (!Array.isArray(players) || players.length < 2 || !Array.isArray(rows) || rows.length < 2) return null;
   const winner = players[0];
@@ -2555,12 +2563,10 @@ function detectRoundMatchStory(kind, players, rows, lowerWins, banner) {
   const wasTrailingBeforeLast = R >= 2 && deficits[R - 2] > 0;
   const lastLabel = rows[R - 1].label;
 
-  // Encuentra la ronda clave (punto de giro decisivo)
   let turningRoundIdx = -1;
   if (wasTrailingBeforeLast) {
     turningRoundIdx = R - 1;
   } else if (maxDeficit > 0 && maxDeficitRoundIdx >= 0) {
-    // Ronda donde el ganador toma el liderato definitivo tras tocar fondo, o mayor recorte
     let overtakeIdx = -1;
     for (let r = maxDeficitRoundIdx + 1; r < R; r++) {
       if (deficits[r] <= 0 && deficits[r - 1] > 0) overtakeIdx = r;
@@ -2597,11 +2603,12 @@ function detectRoundMatchStory(kind, players, rows, lowerWins, banner) {
     }
     return {
       type: 'comeback',
-      tone: 'gold',
+      tone: 'violet',
       icon: '⚡',
       title: 'Remontada épica',
       detail,
       turningRoundIdx,
+      heroPlayerIdx: 0,
     };
   }
 
@@ -2611,11 +2618,12 @@ function detectRoundMatchStory(kind, players, rows, lowerWins, banner) {
       : `decidida por ${finalMargin} ${finalMargin === 1 ? 'pt' : 'pts'}`;
     return {
       type: 'clutch',
-      tone: 'amber',
+      tone: 'violet',
       icon: '⚡',
       title: 'En el último suspiro',
       detail,
       turningRoundIdx: wasTrailingBeforeLast ? R - 1 : -1,
+      heroPlayerIdx: 0,
     };
   }
 
@@ -2627,6 +2635,7 @@ function detectRoundMatchStory(kind, players, rows, lowerWins, banner) {
       title: 'De principio a fin',
       detail: `líder desde ${rows[0].label}`,
       turningRoundIdx: -1,
+      heroPlayerIdx: -1,
     };
   }
 
@@ -2645,7 +2654,6 @@ function buildMiniEvolutionSvgHtml(players, rows, lowerWins, turningRoundIdx = -
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
 
-  // Traza desde 0 hasta R (N+1 puntos)
   const series = players.map((p, pIdx) => {
     const vals = [0];
     for (let r = 0; r < R; r++) vals.push(Number(rows[r].cells[pIdx]?.cum) || 0);
@@ -2671,13 +2679,8 @@ function buildMiniEvolutionSvgHtml(players, rows, lowerWins, turningRoundIdx = -
   const hi = maxV + span * 0.1;
 
   const xAt = (step) => padL + (step / R) * plotW;
-  const yAt = (v) => {
-    const norm = (v - lo) / (hi - lo);
-    // En Odín también arriba = más puntos (mantiene lectura intuitiva de gráfica, con menor abajo)
-    return padT + (1 - norm) * plotH;
-  };
+  const yAt = (v) => padT + (1 - (v - lo) / (hi - lo)) * plotH;
 
-  // Spline monótono suave (sin sobrepasos)
   const buildSmoothPath = (pts) => {
     if (pts.length === 0) return '';
     if (pts.length === 1) return `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
@@ -2720,7 +2723,6 @@ function buildMiniEvolutionSvgHtml(players, rows, lowerWins, turningRoundIdx = -
     return d;
   };
 
-  // Dibuja primero no-ganadores, luego ganador arriba
   const drawOrder = [...series].sort((a, b) => (a.isWinner ? 1 : 0) - (b.isWinner ? 1 : 0));
   const showZeroLine = minV < 0;
   const zeroY = yAt(0);
@@ -2736,8 +2738,8 @@ function buildMiniEvolutionSvgHtml(players, rows, lowerWins, turningRoundIdx = -
     <div class="rbd-spark-wrap">
       <svg class="rbd-spark-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
         ${showZeroLine ? `<line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${W - padR}" y2="${zeroY.toFixed(1)}" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="3 3"/>` : ''}
-        ${showTargetLine ? `<line x1="${padL}" y1="${targetY.toFixed(1)}" x2="${W - padR}" y2="${targetY.toFixed(1)}" stroke="rgba(251,191,36,0.24)" stroke-width="1" stroke-dasharray="2.5 3.5"/>` : ''}
-        ${turnStep > 0 ? `<line x1="${turnX.toFixed(1)}" y1="${padT - 2}" x2="${turnX.toFixed(1)}" y2="${H - padB + 2}" stroke="rgba(251,191,36,0.42)" stroke-width="1" stroke-dasharray="2.5 2.5"/>` : ''}
+        ${showTargetLine ? `<line x1="${padL}" y1="${targetY.toFixed(1)}" x2="${W - padR}" y2="${targetY.toFixed(1)}" stroke="rgba(251,191,36,0.22)" stroke-width="1" stroke-dasharray="2.5 3.5"/>` : ''}
+        ${turnStep > 0 ? `<line x1="${turnX.toFixed(1)}" y1="${padT - 2}" x2="${turnX.toFixed(1)}" y2="${H - padB + 2}" stroke="rgba(192,132,252,0.52)" stroke-width="1.15" stroke-dasharray="2.5 2.5"/>` : ''}
         ${drawOrder.map((s) => {
           const pts = s.vals.map((v, step) => [xAt(step), yAt(v)]);
           const pathD = buildSmoothPath(pts);
@@ -2749,8 +2751,8 @@ function buildMiniEvolutionSvgHtml(players, rows, lowerWins, turningRoundIdx = -
           `;
         }).join('')}
         ${turnStep > 0 ? `
-          <circle cx="${turnX.toFixed(1)}" cy="${turnWinY.toFixed(1)}" r="5.2" fill="rgba(251,191,36,0.22)"/>
-          <circle cx="${turnX.toFixed(1)}" cy="${turnWinY.toFixed(1)}" r="2.6" fill="#FBBF24" stroke="#0D1412" stroke-width="1"/>
+          <circle cx="${turnX.toFixed(1)}" cy="${turnWinY.toFixed(1)}" r="5.6" fill="rgba(192,132,252,0.26)"/>
+          <circle cx="${turnX.toFixed(1)}" cy="${turnWinY.toFixed(1)}" r="2.7" fill="#C084FC" stroke="#0D1412" stroke-width="1"/>
         ` : ''}
         <text x="${padL}" y="${H - 4}" class="rbd-spark-lbl" text-anchor="start">0</text>
         <text x="${xAt(1).toFixed(1)}" y="${H - 4}" class="rbd-spark-lbl" text-anchor="middle">${esc(rows[0].label)}</text>
@@ -2820,7 +2822,7 @@ function extractRoundBreakdownModel(m) {
       const bestRd = (Array.isArray(p.rounds) && p.rounds.length > 0) ? Math.max(...p.rounds.map((v) => Number(v) || 0)) : 0;
       const subStat = (hasMermaids && idx === mIdx)
         ? '4 Sirenas'
-        : (lcCalls > 0 ? `${lcWins}/${lcCalls} Ú.O.` : (roundsCount > 0 ? `Máx. +${bestRd}` : '0 rondas'));
+        : (lcCalls > 0 ? `${lcWins}/${lcCalls} LC` : (roundsCount > 0 ? `Máx. +${bestRd}` : '0 rondas'));
       return {
         origIdx: idx,
         name: p.name || `Jugador ${idx + 1}`,
@@ -2847,7 +2849,6 @@ function extractRoundBreakdownModel(m) {
         const raw = isLc && Array.isArray(lg.rawPts) ? Number(lg.rawPts[i] ?? 0) : null;
         const isCaller = isLc && i === callerIdx;
 
-        // Formato limpio pedido por el usuario: arriba lo que suma, abajo solo (mano base) en rondas de Última Oportunidad
         let subText = isLc && raw !== null ? `(${raw})` : '';
         let badge = '';
         let tone = 'neutral';
@@ -2891,7 +2892,7 @@ function extractRoundBreakdownModel(m) {
 
       rawRows.push({
         label: `R${r + 1}`,
-        tag: isLc ? 'Ú.O.' : 'STOP',
+        tag: isLc ? 'LC' : 'STOP',
         tagTone: isLc ? (callerWon ? 'emerald' : 'coral') : 'neutral',
         isSummaryRow: false,
         cells,
@@ -2899,7 +2900,7 @@ function extractRoundBreakdownModel(m) {
     }
 
     roundCountLabel = `${roundsCount} ${roundsCount === 1 ? 'ronda' : 'rondas'}${st.target ? ` · Meta ${st.target}` : ''}`;
-    legend = 'En Ú.O.: (n) = puntos de mano sin bonus · ✓/✕ = cantó';
+    legend = 'En LC: (n) = mano sin bonus · ✓/✕ = cantó';
   } else if (kind === 'skullking' && useSnapshot) {
     const pls = st.players;
     const playedIdxs = [];
@@ -3260,12 +3261,91 @@ function extractRoundBreakdownModel(m) {
   };
 }
 
+function extractCategoryBreakdownModel(m, g, breakdown) {
+  if (!Array.isArray(breakdown) || breakdown.length === 0) return null;
+  const matchPlayers = Array.isArray(m.players) ? m.players : [];
+  const lowerWins = Boolean(g?.lowestWins);
+  const rawTotals = breakdown.map((b) => Number(b.total) || 0);
+  const bestTot = lowerWins ? Math.min(...rawTotals) : Math.max(...rawTotals);
+
+  const normalized = breakdown.map((b, idx) => {
+    const hasItems = Array.isArray(b.items) && b.items.length > 0;
+    const cells = hasItems
+      ? b.items.map((it) => ({ l: String(it.l || ''), v: Number(it.v) || 0 }))
+      : [
+          { l: 'Árboles', v: Number(b.arboles) || 0 },
+          { l: 'Montañas', v: Number(b.montanas) || 0 },
+          { l: 'Campos', v: Number(b.campos) || 0 },
+          { l: 'Edificios', v: Number(b.edificios) || 0 },
+          { l: 'Agua', v: Number(b.agua) || 0 },
+          { l: 'Animales', v: Number(b.animales) || 0 },
+          ...(b.espiritu ? [{ l: 'Espíritu', v: Number(b.espiritu) || 0 }] : []),
+        ];
+    const mp = matchPlayers.find((p) => normName(p.name) === normName(b.jugador)) || matchPlayers[idx];
+    const isWinner = mp && typeof mp.winner === 'boolean' ? mp.winner : (Number(b.total) === bestTot);
+    const subStat = b.tieNote
+      ? String(b.tieNote).replace(/^Desempate:\s*/i, '').slice(0, 22)
+      : (!hasItems && b.cubos ? `${b.cubos} cubos` : '');
+    return {
+      origIdx: idx,
+      name: b.jugador || `Jugador ${idx + 1}`,
+      color: getPlayerColor(b.jugador || `Jugador ${idx + 1}`),
+      total: Number(b.total) || 0,
+      isWinner,
+      subStat,
+      tieNote: b.tieNote || (!hasItems && b.cubos ? `Cubos: ${b.cubos}` : ''),
+      cells,
+    };
+  });
+
+  const players = [...normalized].sort((a, b) => {
+    if (a.isWinner !== b.isWinner) return a.isWinner ? -1 : 1;
+    if (a.total !== b.total) return lowerWins ? (a.total - b.total) : (b.total - a.total);
+    return a.origIdx - b.origIdx;
+  });
+
+  const catLabels = [];
+  players.forEach((p) => {
+    p.cells.forEach((c) => {
+      if (c.l && !catLabels.includes(c.l)) catLabels.push(c.l);
+    });
+  });
+
+  const rows = catLabels.map((lbl) => {
+    const vals = players.map((p) => {
+      const found = p.cells.find((c) => c.l === lbl);
+      return found ? found.v : 0;
+    });
+    const maxV = Math.max(...vals);
+    const minV = Math.min(...vals);
+    const hasSpread = players.length > 1 && maxV > minV;
+    return {
+      label: lbl,
+      vals,
+      maxV,
+      hasSpread,
+    };
+  });
+
+  const tieNotes = players.filter((p) => p.tieNote);
+
+  return {
+    gameColor: g?.color || '#227554',
+    gameColor2: g?.color2 || g?.color || '#10B981',
+    eyebrow: `${catLabels.length} ${catLabels.length === 1 ? 'categoría' : 'categorías'} · ${players.length} ${players.length === 1 ? 'jugador' : 'jugadores'}`,
+    players,
+    rows,
+    tieNotes,
+  };
+}
+
 function renderBreakdownDarkHeroHtml({ gameColor, gameColor2, eyebrow, toggleHtml = '', story = null, players = [], sparkSvgHtml = '' }) {
   const nPlayers = players.length;
   const isScroll = nPlayers >= 5;
   const cols = nPlayers === 4 ? 2 : Math.min(3, Math.max(1, nPlayers));
+  const isVioletHero = story && story.tone === 'violet';
   return `
-    <div class="rbd-hero" style="--g-col:${esc(gameColor || '#227554')}; --g-col2:${esc(gameColor2 || gameColor || '#10B981')};">
+    <div class="rbd-hero ${isVioletHero ? 'is-violet-story' : ''}" style="--g-col:${esc(gameColor || '#227554')}; --g-col2:${esc(gameColor2 || gameColor || '#10B981')};">
       <div class="rbd-hero-rail" aria-hidden="true"></div>
       <div class="rbd-hero-bar">
         <span class="rbd-hero-eye font-mono-num truncate">${esc(eyebrow)}</span>
@@ -3308,6 +3388,7 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
   const isCompact = model.rows.length >= 7;
   const isWideTable = nPlayers >= 5 || (nPlayers === 4 && hasTags);
   const turnIdx = model.story ? model.story.turningRoundIdx : -1;
+  const turnHeroIdx = (model.story && typeof model.story.heroPlayerIdx === 'number') ? model.story.heroPlayerIdx : -1;
 
   const toggleHtml = model.rows.length > 0 ? `
     <div class="rbd-hero-seg" role="tablist" aria-label="Modo de puntuación">
@@ -3335,6 +3416,10 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
     players: model.players,
     sparkSvgHtml,
   });
+
+  const activeLegend = isCum
+    ? `★ líder acumulado · subtexto = puntos de ronda${turnIdx >= 0 ? ' · ⚡ = remontada' : ''}`
+    : (model.legend ? `${model.legend}${turnIdx >= 0 ? ' · ⚡ = remontada' : ''}` : (turnIdx >= 0 ? '⚡ = ronda de remontada' : ''));
 
   return `
     <div class="rbd-wrap space-y-2.5">
@@ -3365,21 +3450,22 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
                       <th scope="row" class="rbd-sticky rbd-rcol">
                         <div class="rbd-rcol-inner">
                           <span class="rbd-rnum font-mono-num">${esc(row.label)}</span>
-                          ${isTurning ? `<span class="rbd-turn-zap" title="Ronda decisiva">⚡</span>` : ''}
+                          ${isTurning ? `<span class="rbd-turn-zap" title="Ronda de remontada">⚡</span>` : ''}
                           ${row.tag ? `<span class="rbd-rtag is-${row.tagTone} font-mono-num">${esc(row.tag)}</span>` : ''}
                         </div>
                       </th>
-                      ${row.cells.map((c) => {
+                      ${row.cells.map((c, cIdx) => {
+                        const isComebackCell = isTurning && cIdx === turnHeroIdx;
                         if (isCum) {
                           const mainVal = c.cum !== null ? String(c.cum) : '—';
                           const subDelta = c.delta !== null ? c.deltaText : '';
                           const subToneCls = (c.tone === 'pos-soft' || c.tone === 'pos-txt') ? 'is-pos'
                             : ((c.tone === 'neg-soft' || c.tone === 'neg-txt') ? 'is-neg' : '');
                           return `
-                            <td class="rbd-cell ${c.isCumLeader ? 'is-cum-lead' : ''}">
+                            <td class="rbd-cell ${isComebackCell ? 'is-comeback-cell' : (c.isCumLeader ? 'is-cum-lead' : '')}">
                               <div class="rbd-cell-inner">
                                 <span class="rbd-val font-mono-num tabular-nums">
-                                  <span class="rbd-val-core">${mainVal}${c.isCumLeader ? `<span class="rbd-lead-star" aria-hidden="true">★</span>` : ''}</span>
+                                  <span class="rbd-val-core">${mainVal}${c.isCumLeader ? `<span class="rbd-lead-star ${isComebackCell ? 'is-violet' : ''}" aria-hidden="true">★</span>` : ''}</span>
                                 </span>
                                 ${subDelta ? `<span class="rbd-sub font-mono-num tabular-nums ${subToneCls}">${esc(subDelta)}</span>` : ''}
                               </div>
@@ -3391,7 +3477,7 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
                           : (c.badge === 'caller-loss' ? `<span class="rbd-cbadge is-loss" title="Cantó y falló">✕</span>` : '');
                         const hasSub = Boolean(c.subText || c.subBonus);
                         return `
-                          <td class="rbd-cell is-${c.tone}">
+                          <td class="rbd-cell is-${c.tone} ${isComebackCell ? 'is-comeback-cell' : ''}">
                             <div class="rbd-cell-inner">
                               <span class="rbd-val font-mono-num tabular-nums">
                                 <span class="rbd-val-core">${esc(c.deltaText)}${badgeHtml}</span>
@@ -3426,9 +3512,9 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
         </div>
       `}
 
-      ${(model.legend || isWideTable) ? `
+      ${(activeLegend || isWideTable) ? `
         <div class="rbd-foot-meta font-mono-num">
-          ${model.legend ? `<span>${esc(model.legend)}</span>` : ''}
+          ${activeLegend ? `<span>${esc(activeLegend)}</span>` : ''}
           ${isWideTable ? `<span class="rbd-swipe-hint">← desliza la tabla →</span>` : ''}
         </div>
       ` : ''}
@@ -3437,67 +3523,19 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
 }
 
 function renderCategoryBreakdownModalBody(m, g, breakdown) {
-  const matchPlayers = Array.isArray(m.players) ? m.players : [];
-  const lowerWins = Boolean(g.lowestWins);
-  const rawTotals = breakdown.map((b) => Number(b.total) || 0);
-  const bestTot = lowerWins ? Math.min(...rawTotals) : Math.max(...rawTotals);
-
-  const normalized = breakdown.map((b, idx) => {
-    const hasItems = Array.isArray(b.items) && b.items.length > 0;
-    const cells = hasItems
-      ? b.items.map((it) => ({ l: String(it.l || ''), v: Number(it.v) || 0 }))
-      : [
-          { l: 'Árboles', v: Number(b.arboles) || 0 },
-          { l: 'Montañas', v: Number(b.montanas) || 0 },
-          { l: 'Campos', v: Number(b.campos) || 0 },
-          { l: 'Edificios', v: Number(b.edificios) || 0 },
-          { l: 'Agua', v: Number(b.agua) || 0 },
-          { l: 'Animales', v: Number(b.animales) || 0 },
-          ...(b.espiritu ? [{ l: 'Espíritu', v: Number(b.espiritu) || 0 }] : []),
-        ];
-    const mp = matchPlayers.find((p) => normName(p.name) === normName(b.jugador)) || matchPlayers[idx];
-    const isWinner = mp && typeof mp.winner === 'boolean' ? mp.winner : (Number(b.total) === bestTot);
-    const subStat = b.tieNote
-      ? String(b.tieNote).replace(/^Desempate:\s*/i, '').slice(0, 22)
-      : (!hasItems && b.cubos ? `${b.cubos} cubos` : '');
-    return {
-      origIdx: idx,
-      name: b.jugador || `Jugador ${idx + 1}`,
-      color: getPlayerColor(b.jugador || `Jugador ${idx + 1}`),
-      total: Number(b.total) || 0,
-      isWinner,
-      subStat,
-      tieNote: b.tieNote || (!hasItems && b.cubos ? `Cubos: ${b.cubos}` : ''),
-      cells,
-    };
-  });
-
-  const sorted = [...normalized].sort((a, b) => {
-    if (a.isWinner !== b.isWinner) return a.isWinner ? -1 : 1;
-    if (a.total !== b.total) return lowerWins ? (a.total - b.total) : (b.total - a.total);
-    return a.origIdx - b.origIdx;
-  });
-
-  // Unifica etiquetas de categorías respetando el orden original
-  const catLabels = [];
-  sorted.forEach((p) => {
-    p.cells.forEach((c) => {
-      if (c.l && !catLabels.includes(c.l)) catLabels.push(c.l);
-    });
-  });
-
-  const nPlayers = sorted.length;
+  const catModel = extractCategoryBreakdownModel(m, g, breakdown);
+  if (!catModel) return '';
+  const { players, rows, tieNotes, eyebrow, gameColor, gameColor2 } = catModel;
+  const nPlayers = players.length;
   const isWide = nPlayers >= 4;
-  const isCompact = catLabels.length >= 7;
+  const isCompact = rows.length >= 7;
 
   const heroHtml = renderBreakdownDarkHeroHtml({
-    gameColor: g.color,
-    gameColor2: g.color2,
-    eyebrow: `${catLabels.length} ${catLabels.length === 1 ? 'categoría' : 'categorías'} · ${nPlayers} ${nPlayers === 1 ? 'jugador' : 'jugadores'}`,
-    players: sorted,
+    gameColor,
+    gameColor2,
+    eyebrow,
+    players,
   });
-
-  const tieNotes = sorted.filter((p) => p.tieNote);
 
   return `
     <div class="rbd-wrap space-y-2.5">
@@ -3509,7 +3547,7 @@ function renderCategoryBreakdownModalBody(m, g, breakdown) {
             <thead>
               <tr>
                 <th class="rbd-sticky rbd-th-round rbd-th-cat">Categoría</th>
-                ${sorted.map((p) => `
+                ${players.map((p) => `
                   <th class="rbd-th-player ${p.isWinner ? 'is-winner' : ''}">
                     <span class="rbd-th-pl-inner">
                       <span class="rbd-dot" style="background:${p.color};"></span>
@@ -3520,36 +3558,27 @@ function renderCategoryBreakdownModalBody(m, g, breakdown) {
               </tr>
             </thead>
             <tbody>
-              ${catLabels.map((lbl) => {
-                const vals = sorted.map((p) => {
-                  const found = p.cells.find((c) => c.l === lbl);
-                  return found ? found.v : 0;
-                });
-                const maxV = Math.max(...vals);
-                const minV = Math.min(...vals);
-                const hasSpread = nPlayers > 1 && maxV > minV;
-                return `
-                  <tr>
-                    <th scope="row" class="rbd-sticky rbd-rcol rbd-cat-lbl">${esc(lbl)}</th>
-                    ${vals.map((v) => {
-                      const isBest = hasSpread && v === maxV && maxV > 0;
-                      const toneCls = v < 0 ? 'is-neg-txt' : (isBest ? 'is-pos-txt' : (v === 0 ? 'is-muted' : 'is-neutral'));
-                      return `
-                        <td class="rbd-cell ${toneCls}">
-                          <div class="rbd-cell-inner">
-                            <span class="rbd-val font-mono-num tabular-nums">${v < 0 ? `−${Math.abs(v)}` : v}</span>
-                          </div>
-                        </td>
-                      `;
-                    }).join('')}
-                  </tr>
-                `;
-              }).join('')}
+              ${rows.map((row) => `
+                <tr>
+                  <th scope="row" class="rbd-sticky rbd-rcol rbd-cat-lbl">${esc(row.label)}</th>
+                  ${row.vals.map((v) => {
+                    const isBest = row.hasSpread && v === row.maxV && row.maxV > 0;
+                    const toneCls = v < 0 ? 'is-neg-txt' : (isBest ? 'is-pos-txt' : (v === 0 ? 'is-muted' : 'is-neutral'));
+                    return `
+                      <td class="rbd-cell ${toneCls}">
+                        <div class="rbd-cell-inner">
+                          <span class="rbd-val font-mono-num tabular-nums">${v < 0 ? `−${Math.abs(v)}` : v}</span>
+                        </div>
+                      </td>
+                    `;
+                  }).join('')}
+                </tr>
+              `).join('')}
             </tbody>
             <tfoot>
               <tr>
                 <th scope="row" class="rbd-sticky rbd-tf-label font-mono-num">TOTAL</th>
-                ${sorted.map((p) => `
+                ${players.map((p) => `
                   <td class="rbd-tf-val font-mono-num tabular-nums ${p.isWinner ? 'is-winner' : ''}">${p.total}</td>
                 `).join('')}
               </tr>
@@ -3567,7 +3596,9 @@ function renderCategoryBreakdownModalBody(m, g, breakdown) {
   `;
 }
 
-function openHarmoniesBreakdownModal(matchId) {
+const RBD_DOWNLOAD_BTN_HTML = `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+
+function openHarmoniesBreakdownModal(matchId, initialViewMode = 'round') {
   const m = matchHistory.find((x) => x.id === matchId);
   if (!m) return;
   const g = getGameById(m.gameId);
@@ -3577,12 +3608,28 @@ function openHarmoniesBreakdownModal(matchId) {
   if (kind === 'rounds') {
     const model = extractRoundBreakdownModel(m);
     if (model) {
-      let viewMode = 'round';
+      let viewMode = initialViewMode === 'cum' ? 'cum' : 'round';
       openModal({
         title: `Desglose · ${m.gameName}`,
         subtitle: `${formatDisplayDate(m.date, m.createdAtMs)}${m.extraLabel ? ` · ${m.extraLabel}` : ''}`,
         bodyHtml: renderRoundBreakdownModalBody(model, viewMode),
-        actions: [{ label: 'Cerrar' }],
+        actions: [
+          {
+            label: 'Descargar PNG',
+            html: RBD_DOWNLOAD_BTN_HTML,
+            ariaLabel: 'Descargar imagen del desglose',
+            title: 'Descargar / compartir PNG completo',
+            className: 'btn-tap rbd-dl-btn',
+            keepOpen: true,
+            onClick: () => {
+              rbdHaptic(8);
+              const capturedMode = viewMode;
+              pushCurrentModalToStack(() => openHarmoniesBreakdownModal(matchId, capturedMode));
+              ensureShareAndRun('openShareBreakdownPngModal', matchId, capturedMode);
+            },
+          },
+          { label: 'Cerrar' },
+        ],
       });
 
       const bodyEl = document.getElementById('modal-body');
@@ -3616,6 +3663,21 @@ function openHarmoniesBreakdownModal(matchId) {
     title: `Desglose · ${m.gameName}`,
     subtitle: `${formatDisplayDate(m.date, m.createdAtMs)}${m.extraLabel ? ` · ${m.extraLabel}` : ''}`,
     bodyHtml: renderCategoryBreakdownModalBody(m, g, breakdown),
-    actions: [{ label: 'Cerrar' }],
+    actions: [
+      {
+        label: 'Descargar PNG',
+        html: RBD_DOWNLOAD_BTN_HTML,
+        ariaLabel: 'Descargar imagen del desglose',
+        title: 'Descargar / compartir PNG completo',
+        className: 'btn-tap rbd-dl-btn',
+        keepOpen: true,
+        onClick: () => {
+          rbdHaptic(8);
+          pushCurrentModalToStack(() => openHarmoniesBreakdownModal(matchId));
+          ensureShareAndRun('openShareBreakdownPngModal', matchId, 'round');
+        },
+      },
+      { label: 'Cerrar' },
+    ],
   });
 }

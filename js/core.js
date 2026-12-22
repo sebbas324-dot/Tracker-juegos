@@ -5,7 +5,7 @@
 // Para privacidad en GitHub Pages público, deja esto tal cual y pega tu URL /exec
 // + PIN secreto desde el botón superior de la app en tu móvil.
 const GOOGLE_SHEETS_API_URL = "PEGA_AQUI_TU_URL_EXEC";
-const APP_VERSION = 'v2.10';
+const APP_VERSION = 'v2.11';
 
 // =========================================================================
 // 2. CLAVES DE ALMACENAMIENTO LOCAL
@@ -2801,7 +2801,10 @@ function openModal({ title, subtitle = '', bodyHtml, actions = [], onRestore = n
     actions.forEach((act) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.textContent = act.label;
+      if (act.html) btn.innerHTML = act.html;
+      else btn.textContent = act.label;
+      if (act.ariaLabel) btn.setAttribute('aria-label', act.ariaLabel);
+      if (act.title) btn.title = act.title;
       btn.className = act.className || 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/15 text-ink dark:text-white';
       btn.addEventListener('click', () => {
         if (!act.keepOpen) closeModal();
