@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v2.8
-const CACHE_NAME = 'ludoteca-static-v2-8';
+  return `// Ludoteca — Service Worker Offline v2.10
+const CACHE_NAME = 'ludoteca-static-v2-10';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1231,6 +1231,16 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v2.10',
+    date: 'Dic 2026',
+    headline: 'Desglose Editorial Tope de Gama: portada oscura, curva de evolución, remontadas épicas y tabla comparativa',
+    items: [
+      { tag: 'Nuevo', cls: 'is-new', title: 'Portada oscura + curva SVG + detector de remontadas épicas', desc: 'Los desgloses de Sea Salt & Paper, Skull King, Flip 7, Odín y Sushi Go! estrenan portada oscura editorial con mini gráfica de evolución, sello automático de Remontada épica / En el último suspiro / De principio a fin y marca ⚡ en la ronda clave.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Sea Salt & Paper limpio (X), Skull King compacto y categorías comparativas', desc: 'En Sea Salt & Paper la mano base en Última Oportunidad aparece en paréntesis (10) con los números alineados al eje sin corrimientos; Skull King adopta densidad compacta limpia sin bloques pastel y los juegos de categorías (Harmonies, Wyrmspan, Marte…) estrenan tabla comparativa.' },
+      { tag: 'Estabilidad', cls: 'is-fix', title: 'Conmutador Ronda | Acum. operativo al instante y desglose retroactivo', desc: 'Corregido el cambio a modo Acumulado sin depender del módulo de calculadoras y activado el desglose retroactivo para todas las partidas ya guardadas.' },
+    ],
+  },
   {
     version: 'v2.8',
     date: 'Dic 2026',

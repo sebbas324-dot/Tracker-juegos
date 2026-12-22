@@ -2389,6 +2389,13 @@ const ROUND_BREAKDOWN_GAME_MAP = {
   sushi_go: 'sushigo',
 };
 
+function rbdHaptic(ms = 6) {
+  try {
+    if (typeof tapHaptic === 'function') tapHaptic(ms);
+    else if (navigator.vibrate) navigator.vibrate(ms);
+  } catch (e) {}
+}
+
 function getMatchBreakdownKind(m) {
   if (!m || !m.meta) return null;
   const snapKind = m.meta.calcSnapshot?.kind;
@@ -2498,8 +2505,265 @@ function calcSushiSnapshotTotals(st) {
   return res;
 }
 
+function detectRoundMatchStory(kind, players, rows, lowerWins, banner) {
+  if (banner) {
+    return { type: 'special', tone: 'gold', icon: '★', title: banner.title || 'Victoria directa', detail: banner.detail || banner.text, turningRoundIdx: -1 };
+  }
+  if (!Array.isArray(players) || players.length < 2 || !Array.isArray(rows) || rows.length < 2) return null;
+  const winner = players[0];
+  if (!winner || !winner.isWinner) return null;
+  const winnersCount = players.filter((p) => p.isWinner).length;
+  if (winnersCount !== 1) return null;
+
+  const R = rows.length;
+  const deficits = [];
+  const ranks = [];
+  let maxDeficit = 0;
+  let maxDeficitRoundIdx = -1;
+  let maxDeficitRank = 1;
+  let ledEveryRound = true;
+  let leadChanges = 0;
+  let prevLeadIdx = -1;
+
+  for (let r = 0; r < R; r++) {
+    const cums = rows[r].cells.map((c) => Number(c.cum) || 0);
+    const wCum = cums[0];
+    const others = cums.slice(1);
+    const bestOther = lowerWins ? Math.min(...others) : Math.max(...others);
+    const deficit = lowerWins ? (wCum - bestOther) : (bestOther - wCum);
+    const rank = others.filter((v) => (lowerWins ? v < wCum : v > wCum)).length + 1;
+
+    deficits.push(deficit);
+    ranks.push(rank);
+
+    if (r < R - 1 && (deficit > maxDeficit || (deficit === maxDeficit && deficit > 0 && (rank > maxDeficitRank || r > maxDeficitRoundIdx)))) {
+      maxDeficit = deficit;
+      maxDeficitRoundIdx = r;
+      maxDeficitRank = rank;
+    }
+    if (deficit > 0) ledEveryRound = false;
+
+    const bestAll = lowerWins ? Math.min(...cums) : Math.max(...cums);
+    const leaders = cums.map((v, i) => (v === bestAll ? i : -1)).filter((i) => i >= 0);
+    if (leaders.length === 1) {
+      if (prevLeadIdx >= 0 && leaders[0] !== prevLeadIdx) leadChanges += 1;
+      prevLeadIdx = leaders[0];
+    }
+  }
+
+  const finalMargin = Math.abs((players[0].total || 0) - (players[1].total || 0));
+  const wasTrailingBeforeLast = R >= 2 && deficits[R - 2] > 0;
+  const lastLabel = rows[R - 1].label;
+
+  // Encuentra la ronda clave (punto de giro decisivo)
+  let turningRoundIdx = -1;
+  if (wasTrailingBeforeLast) {
+    turningRoundIdx = R - 1;
+  } else if (maxDeficit > 0 && maxDeficitRoundIdx >= 0) {
+    // Ronda donde el ganador toma el liderato definitivo tras tocar fondo, o mayor recorte
+    let overtakeIdx = -1;
+    for (let r = maxDeficitRoundIdx + 1; r < R; r++) {
+      if (deficits[r] <= 0 && deficits[r - 1] > 0) overtakeIdx = r;
+    }
+    if (overtakeIdx >= 0) {
+      turningRoundIdx = overtakeIdx;
+    } else {
+      let bestSwing = -Infinity;
+      for (let r = maxDeficitRoundIdx + 1; r < R; r++) {
+        const sw = deficits[r - 1] - deficits[r];
+        if (sw > bestSwing) { bestSwing = sw; turningRoundIdx = r; }
+      }
+    }
+  }
+
+  const comebackMin = { ssp: 10, skullking: 50, flip7: 40, odin: 4, sushigo: 8 }[kind] ?? 12;
+  const clutchMarginMax = { ssp: 2, skullking: 10, flip7: 10, odin: 1, sushigo: 2 }[kind] ?? 3;
+  const lastRoundComebackMin = { ssp: 6, skullking: 30, flip7: 25, odin: 3, sushigo: 5 }[kind] ?? 8;
+
+  if (maxDeficit >= comebackMin || (wasTrailingBeforeLast && maxDeficit >= lastRoundComebackMin)) {
+    const holeLabel = rows[maxDeficitRoundIdx]?.label || 'R1';
+    const gapTxt = lowerWins ? `${maxDeficit} pts atrás` : `−${maxDeficit} pts`;
+    let detail = '';
+    if (wasTrailingBeforeLast && maxDeficitRank >= 3 && maxDeficitRoundIdx === R - 2) {
+      detail = `de ${maxDeficitRank}.º (${gapTxt}) en ${lastLabel}`;
+    } else if (wasTrailingBeforeLast && maxDeficitRoundIdx === R - 2) {
+      detail = `de ${gapTxt} en ${lastLabel}`;
+    } else if (wasTrailingBeforeLast) {
+      detail = `de ${gapTxt} en ${holeLabel} · volcada en ${lastLabel}`;
+    } else if (maxDeficitRank >= 3) {
+      detail = `de ${maxDeficitRank}.º (${gapTxt}) en ${holeLabel}`;
+    } else {
+      detail = `de ${gapTxt} en ${holeLabel}`;
+    }
+    return {
+      type: 'comeback',
+      tone: 'gold',
+      icon: '⚡',
+      title: 'Remontada épica',
+      detail,
+      turningRoundIdx,
+    };
+  }
+
+  if (wasTrailingBeforeLast || (finalMargin > 0 && finalMargin <= clutchMarginMax && leadChanges >= 1)) {
+    const detail = wasTrailingBeforeLast
+      ? `adelanta en ${lastLabel} por ${finalMargin} ${finalMargin === 1 ? 'pt' : 'pts'}`
+      : `decidida por ${finalMargin} ${finalMargin === 1 ? 'pt' : 'pts'}`;
+    return {
+      type: 'clutch',
+      tone: 'amber',
+      icon: '⚡',
+      title: 'En el último suspiro',
+      detail,
+      turningRoundIdx: wasTrailingBeforeLast ? R - 1 : -1,
+    };
+  }
+
+  if (ledEveryRound && R >= 3 && finalMargin > 0) {
+    return {
+      type: 'wire',
+      tone: 'emerald',
+      icon: '✦',
+      title: 'De principio a fin',
+      detail: `líder desde ${rows[0].label}`,
+      turningRoundIdx: -1,
+    };
+  }
+
+  return null;
+}
+
+function buildMiniEvolutionSvgHtml(players, rows, lowerWins, turningRoundIdx = -1, targetLine = null) {
+  if (!Array.isArray(players) || players.length === 0 || !Array.isArray(rows) || rows.length < 2) return '';
+  const R = rows.length;
+  const W = 320;
+  const H = 68;
+  const padL = 10;
+  const padR = 12;
+  const padT = 10;
+  const padB = 18;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  // Traza desde 0 hasta R (N+1 puntos)
+  const series = players.map((p, pIdx) => {
+    const vals = [0];
+    for (let r = 0; r < R; r++) vals.push(Number(rows[r].cells[pIdx]?.cum) || 0);
+    return {
+      p,
+      pIdx,
+      vals,
+      color: typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(p.name) : p.color,
+      isWinner: Boolean(p.isWinner),
+    };
+  });
+
+  const allVals = [0];
+  series.forEach((s) => s.vals.forEach((v) => allVals.push(v)));
+  if (targetLine && targetLine > 0 && Math.max(...allVals) >= targetLine * 0.7) {
+    allVals.push(targetLine);
+  }
+  let minV = Math.min(...allVals);
+  let maxV = Math.max(...allVals);
+  if (minV === maxV) { minV -= 5; maxV += 5; }
+  const span = maxV - minV;
+  const lo = minV - span * 0.08;
+  const hi = maxV + span * 0.1;
+
+  const xAt = (step) => padL + (step / R) * plotW;
+  const yAt = (v) => {
+    const norm = (v - lo) / (hi - lo);
+    // En Odín también arriba = más puntos (mantiene lectura intuitiva de gráfica, con menor abajo)
+    return padT + (1 - norm) * plotH;
+  };
+
+  // Spline monótono suave (sin sobrepasos)
+  const buildSmoothPath = (pts) => {
+    if (pts.length === 0) return '';
+    if (pts.length === 1) return `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    if (pts.length === 2) return `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)} L${pts[1][0].toFixed(1)},${pts[1][1].toFixed(1)}`;
+    const n = pts.length;
+    const dx = [];
+    const m = [];
+    for (let i = 0; i < n - 1; i++) {
+      const dxi = Math.max(0.001, pts[i + 1][0] - pts[i][0]);
+      dx.push(dxi);
+      m.push((pts[i + 1][1] - pts[i][1]) / dxi);
+    }
+    const t = new Array(n).fill(0);
+    t[0] = m[0];
+    t[n - 1] = m[n - 2];
+    for (let i = 1; i < n - 1; i++) {
+      t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+    }
+    for (let i = 0; i < n - 1; i++) {
+      if (Math.abs(m[i]) < 1e-6) { t[i] = 0; t[i + 1] = 0; }
+      else {
+        const a = t[i] / m[i];
+        const b = t[i + 1] / m[i];
+        const s = a * a + b * b;
+        if (s > 9) {
+          const k = 3 / Math.sqrt(s);
+          t[i] = k * a * m[i];
+          t[i + 1] = k * b * m[i];
+        }
+      }
+    }
+    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < n - 1; i++) {
+      const c1x = pts[i][0] + dx[i] / 3;
+      const c1y = pts[i][1] + (t[i] * dx[i]) / 3;
+      const c2x = pts[i + 1][0] - dx[i] / 3;
+      const c2y = pts[i + 1][1] - (t[i + 1] * dx[i]) / 3;
+      d += ` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${pts[i + 1][0].toFixed(1)},${pts[i + 1][1].toFixed(1)}`;
+    }
+    return d;
+  };
+
+  // Dibuja primero no-ganadores, luego ganador arriba
+  const drawOrder = [...series].sort((a, b) => (a.isWinner ? 1 : 0) - (b.isWinner ? 1 : 0));
+  const showZeroLine = minV < 0;
+  const zeroY = yAt(0);
+  const showTargetLine = targetLine && targetLine > 0 && targetLine >= lo && targetLine <= hi;
+  const targetY = showTargetLine ? yAt(targetLine) : 0;
+
+  const turnStep = turningRoundIdx >= 0 && turningRoundIdx < R ? turningRoundIdx + 1 : -1;
+  const turnX = turnStep > 0 ? xAt(turnStep) : 0;
+  const turnWinY = turnStep > 0 && series[0] ? yAt(series[0].vals[turnStep]) : 0;
+  const showTurnTickLabel = turnStep > 0 && turnStep < R && turnX > padL + 28 && turnX < W - padR - 28;
+
+  return `
+    <div class="rbd-spark-wrap">
+      <svg class="rbd-spark-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+        ${showZeroLine ? `<line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${W - padR}" y2="${zeroY.toFixed(1)}" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="3 3"/>` : ''}
+        ${showTargetLine ? `<line x1="${padL}" y1="${targetY.toFixed(1)}" x2="${W - padR}" y2="${targetY.toFixed(1)}" stroke="rgba(251,191,36,0.24)" stroke-width="1" stroke-dasharray="2.5 3.5"/>` : ''}
+        ${turnStep > 0 ? `<line x1="${turnX.toFixed(1)}" y1="${padT - 2}" x2="${turnX.toFixed(1)}" y2="${H - padB + 2}" stroke="rgba(251,191,36,0.42)" stroke-width="1" stroke-dasharray="2.5 2.5"/>` : ''}
+        ${drawOrder.map((s) => {
+          const pts = s.vals.map((v, step) => [xAt(step), yAt(v)]);
+          const pathD = buildSmoothPath(pts);
+          const last = pts[pts.length - 1];
+          return `
+            ${s.isWinner ? `<path d="${pathD}" fill="none" stroke="${s.color}" stroke-opacity="0.22" stroke-width="5" stroke-linecap="round"/>` : ''}
+            <path d="${pathD}" fill="none" stroke="${s.color}" stroke-opacity="${s.isWinner ? '0.98' : '0.68'}" stroke-width="${s.isWinner ? '2.15' : '1.45'}" stroke-linecap="round"/>
+            <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="${s.isWinner ? '3' : '2.1'}" fill="${s.color}" stroke="#0D1412" stroke-width="1"/>
+          `;
+        }).join('')}
+        ${turnStep > 0 ? `
+          <circle cx="${turnX.toFixed(1)}" cy="${turnWinY.toFixed(1)}" r="5.2" fill="rgba(251,191,36,0.22)"/>
+          <circle cx="${turnX.toFixed(1)}" cy="${turnWinY.toFixed(1)}" r="2.6" fill="#FBBF24" stroke="#0D1412" stroke-width="1"/>
+        ` : ''}
+        <text x="${padL}" y="${H - 4}" class="rbd-spark-lbl" text-anchor="start">0</text>
+        <text x="${xAt(1).toFixed(1)}" y="${H - 4}" class="rbd-spark-lbl" text-anchor="middle">${esc(rows[0].label)}</text>
+        ${showTurnTickLabel ? `<text x="${turnX.toFixed(1)}" y="${H - 4}" class="rbd-spark-lbl is-turn" text-anchor="middle">⚡${esc(rows[turningRoundIdx].label)}</text>` : ''}
+        <text x="${(W - padR).toFixed(1)}" y="${H - 4}" class="rbd-spark-lbl" text-anchor="end">${esc(rows[R - 1].label)}</text>
+      </svg>
+    </div>
+  `;
+}
+
 function extractRoundBreakdownModel(m) {
   if (!m || !m.meta) return null;
+  const g = getGameById(m.gameId);
   const snap = m.meta.calcSnapshot;
   const snapKind = snap?.kind;
   const st = snap?.state;
@@ -2522,10 +2786,11 @@ function extractRoundBreakdownModel(m) {
   };
 
   let rawPlayers = [];
-  let rawRows = []; // each cell indexed by origIdx before sorting
+  let rawRows = [];
   let banner = null;
   let legend = '';
   let roundCountLabel = '';
+  let targetLine = null;
 
   const useSnapshot = snapKind === kind && st && Array.isArray(st.players) && st.players.length > 0;
 
@@ -2537,9 +2802,10 @@ function extractRoundBreakdownModel(m) {
     const roundsCount = Math.max(roundLog.length, ...pls.map((p) => (Array.isArray(p.rounds) ? p.rounds.length : 0)), 0);
     const totals = pls.map((p) => (Array.isArray(p.rounds) ? p.rounds.reduce((a, b) => a + (Number(b) || 0), 0) : 0));
     const maxTot = Math.max(0, ...totals);
+    targetLine = Number(st.target) || null;
 
     if (hasMermaids) {
-      banner = { tone: 'amber', text: `Victoria directa · 4 Sirenas (${pls[mIdx].name})` };
+      banner = { title: 'Victoria directa', detail: `4 Sirenas · ${pls[mIdx].name}` };
     }
 
     rawPlayers = pls.map((p, idx) => {
@@ -2579,10 +2845,10 @@ function extractRoundBreakdownModel(m) {
         const delta = bankedArr[i];
         cum[i] += delta;
         const raw = isLc && Array.isArray(lg.rawPts) ? Number(lg.rawPts[i] ?? 0) : null;
-        const col = isLc && Array.isArray(lg.colors) ? Number(lg.colors[i] ?? 0) : null;
         const isCaller = isLc && i === callerIdx;
 
-        let subText = '';
+        // Formato limpio pedido por el usuario: arriba lo que suma, abajo solo (mano base) en rondas de Última Oportunidad
+        let subText = isLc && raw !== null ? `(${raw})` : '';
         let badge = '';
         let tone = 'neutral';
 
@@ -2590,25 +2856,21 @@ function extractRoundBreakdownModel(m) {
           if (callerWon) {
             if (isCaller) {
               badge = 'caller-win';
-              subText = raw !== null && col !== null ? `${raw} + ${col}c` : '';
-              tone = 'pos';
+              tone = 'pos-soft';
             } else {
-              subText = raw !== null ? `mano ${raw}` : '';
               tone = 'muted';
             }
           } else {
             if (isCaller) {
               badge = 'caller-loss';
-              subText = raw !== null ? `mano ${raw}` : '';
-              tone = 'neg';
+              tone = 'neg-soft';
             } else {
-              subText = raw !== null ? 'mano' : '';
-              tone = (raw !== null && callerRaw !== null && raw > callerRaw) ? 'pos' : 'neutral';
+              tone = (raw !== null && callerRaw !== null && raw > callerRaw) ? 'pos-txt' : 'neutral';
             }
           }
         } else {
           if (delta === 0) tone = 'muted';
-          else if (delta === maxBanked && maxBanked > 0) tone = 'best';
+          else if (delta === maxBanked && maxBanked > 0) tone = 'lead-txt';
         }
 
         return {
@@ -2616,6 +2878,7 @@ function extractRoundBreakdownModel(m) {
           cum: cum[i],
           deltaText: fmtSignedRoundPts(delta),
           subText,
+          subBonus: '',
           badge,
           tone,
           isRoundLeader: delta === maxBanked && maxBanked > 0,
@@ -2636,7 +2899,7 @@ function extractRoundBreakdownModel(m) {
     }
 
     roundCountLabel = `${roundsCount} ${roundsCount === 1 ? 'ronda' : 'rondas'}${st.target ? ` · Meta ${st.target}` : ''}`;
-    legend = 'Ú.O. = Última Oportunidad · ✓/✕ señala quién cantó · subtexto = mano real (+ bonus color)';
+    legend = 'En Ú.O.: (n) = puntos de mano sin bonus · ✓/✕ = cantó';
   } else if (kind === 'skullking' && useSnapshot) {
     const pls = st.players;
     const playedIdxs = [];
@@ -2663,6 +2926,7 @@ function extractRoundBreakdownModel(m) {
             cum: cum[i],
             deltaText: '—',
             subText: '',
+            subBonus: '',
             badge: '',
             tone: 'muted',
             isRoundLeader: false,
@@ -2676,9 +2940,10 @@ function extractRoundBreakdownModel(m) {
           delta: ev.pts,
           cum: cum[i],
           deltaText: fmtSignedRoundPts(ev.pts),
-          subText: `${ev.won}/${ev.bid}${ev.bonus > 0 ? ` +${ev.bonus}` : ''}`,
+          subText: `${ev.won}/${ev.bid}`,
+          subBonus: ev.bonus > 0 ? `+${ev.bonus}` : '',
           badge: '',
-          tone: ev.exact ? 'pos' : 'neg',
+          tone: ev.exact ? (ev.bonus > 0 ? 'pos-soft' : 'pos-txt') : 'neg-txt',
           isRoundLeader: ev.pts === maxPtsR && ev.pts > 0,
           isCumLeader: false,
         };
@@ -2707,11 +2972,12 @@ function extractRoundBreakdownModel(m) {
     }));
 
     roundCountLabel = `${playedIdxs.length} ${playedIdxs.length === 1 ? 'ronda' : 'rondas'} · Gana el mayor`;
-    legend = 'Subtexto: bazas ganadas / apuesta (+ bonus de captura si acertó)';
+    legend = 'Subtexto = bazas/apuesta · bonus en ámbar';
   } else if (kind === 'flip7' && useSnapshot) {
     const pls = st.players;
     const roundsCount = Math.max(0, ...pls.map((p) => (Array.isArray(p.rounds) ? p.rounds.length : 0)));
     if (roundsCount === 0) return null;
+    targetLine = 200;
 
     const cum = pls.map(() => 0);
     for (let r = 0; r < roundsCount; r++) {
@@ -2722,7 +2988,7 @@ function extractRoundBreakdownModel(m) {
       const cells = pls.map((_, i) => {
         const v = vals[i];
         if (v === null) {
-          return { delta: null, cum: cum[i], deltaText: '—', subText: '', badge: '', tone: 'muted', isRoundLeader: false, isCumLeader: false };
+          return { delta: null, cum: cum[i], deltaText: '—', subText: '', subBonus: '', badge: '', tone: 'muted', isRoundLeader: false, isCumLeader: false };
         }
         cum[i] += v;
         const isBust = v === 0;
@@ -2731,8 +2997,9 @@ function extractRoundBreakdownModel(m) {
           cum: cum[i],
           deltaText: isBust ? '0' : `+${v}`,
           subText: isBust ? 'bust' : '',
+          subBonus: '',
           badge: '',
-          tone: isBust ? 'neg' : (v === maxR && maxR > 0 ? 'best' : 'neutral'),
+          tone: isBust ? 'neg-txt' : (v === maxR && maxR > 0 ? 'lead-txt' : 'neutral'),
           isRoundLeader: v === maxR && maxR > 0,
           isCumLeader: false,
         };
@@ -2764,11 +3031,12 @@ function extractRoundBreakdownModel(m) {
     });
 
     roundCountLabel = `${roundsCount} ${roundsCount === 1 ? 'ronda' : 'rondas'} · Meta 200`;
-    legend = '0 · bust indica ronda perdida al repetir número';
+    legend = '0 · bust = ronda perdida al repetir número';
   } else if (kind === 'odin' && useSnapshot) {
     const pls = st.players;
     const roundsCount = Math.max(0, ...pls.map((p) => (Array.isArray(p.rounds) ? p.rounds.length : 0)));
     if (roundsCount === 0) return null;
+    targetLine = 15;
 
     const cum = pls.map(() => 0);
     for (let r = 0; r < roundsCount; r++) {
@@ -2779,7 +3047,7 @@ function extractRoundBreakdownModel(m) {
       const cells = pls.map((_, i) => {
         const v = vals[i];
         if (v === null) {
-          return { delta: null, cum: cum[i], deltaText: '—', subText: '', badge: '', tone: 'muted', isRoundLeader: false, isCumLeader: false };
+          return { delta: null, cum: cum[i], deltaText: '—', subText: '', subBonus: '', badge: '', tone: 'muted', isRoundLeader: false, isCumLeader: false };
         }
         cum[i] += v;
         const isZero = v === 0;
@@ -2788,8 +3056,9 @@ function extractRoundBreakdownModel(m) {
           cum: cum[i],
           deltaText: isZero ? '0' : `+${v}`,
           subText: isZero ? 'vacía' : '',
+          subBonus: '',
           badge: '',
-          tone: isZero ? 'pos' : (v === maxPen && maxPen >= 4 ? 'neg' : 'neutral'),
+          tone: isZero ? 'pos-txt' : (v === maxPen && maxPen >= 4 ? 'neg-txt' : 'neutral'),
           isRoundLeader: isZero,
           isCumLeader: false,
         };
@@ -2821,7 +3090,7 @@ function extractRoundBreakdownModel(m) {
     });
 
     roundCountLabel = `${roundsCount} ${roundsCount === 1 ? 'ronda' : 'rondas'} · Gana el menor`;
-    legend = 'Gana la puntuación más baja · 0 · vacía indica que vació su mano';
+    legend = 'Gana la puntuación más baja · 0 · vacía = sin cartas';
   } else if (kind === 'sushigo' && useSnapshot) {
     const pls = st.players;
     const calc = calcSushiSnapshotTotals(st);
@@ -2839,8 +3108,9 @@ function extractRoundBreakdownModel(m) {
           cum: cum[i],
           deltaText: v > 0 ? `+${v}` : '0',
           subText: mk > 0 ? `+${mk} maki` : '',
+          subBonus: '',
           badge: '',
-          tone: v === maxR && maxR > 0 ? 'best' : (v === 0 ? 'muted' : 'neutral'),
+          tone: v === maxR && maxR > 0 ? 'lead-txt' : (v === 0 ? 'muted' : 'neutral'),
           isRoundLeader: v === maxR && maxR > 0,
           isCumLeader: false,
         };
@@ -2857,7 +3127,6 @@ function extractRoundBreakdownModel(m) {
       });
     }
 
-    // Fila final de Pudines
     const pudCells = pls.map((p, i) => {
       const pv = calc[i].puddingPts;
       const cnt = Number(p.puddings) || 0;
@@ -2867,8 +3136,9 @@ function extractRoundBreakdownModel(m) {
         cum: cum[i],
         deltaText: fmtSignedRoundPts(pv),
         subText: `${cnt} pud.`,
+        subBonus: '',
         badge: '',
-        tone: pv > 0 ? 'pos' : (pv < 0 ? 'neg' : 'muted'),
+        tone: pv > 0 ? 'pos-txt' : (pv < 0 ? 'neg-txt' : 'muted'),
         isRoundLeader: pv > 0,
         isCumLeader: false,
       };
@@ -2895,9 +3165,8 @@ function extractRoundBreakdownModel(m) {
     }));
 
     roundCountLabel = '3 rondas + Pudines';
-    legend = 'Subtexto en rondas = pts de maki · fila Pud. = ajuste final por pudines';
+    legend = 'Subtexto = pts de maki · fila Pud. = ajuste final';
   } else if (bd && bd.length > 0) {
-    // Fallback para partidas antiguas sin calcSnapshot (usa meta.breakdown)
     const maxItems = Math.max(0, ...bd.map((b) => (Array.isArray(b.items) ? b.items.length : 0)));
     if (maxItems === 0) return null;
     const totals = bd.map((b) => Number(b.total) || 0);
@@ -2924,21 +3193,22 @@ function extractRoundBreakdownModel(m) {
       const cells = bd.map((_, i) => {
         const v = vals[i];
         if (v === null) {
-          return { delta: null, cum: cum[i], deltaText: '—', subText: '', badge: '', tone: 'muted', isRoundLeader: false, isCumLeader: false };
+          return { delta: null, cum: cum[i], deltaText: '—', subText: '', subBonus: '', badge: '', tone: 'muted', isRoundLeader: false, isCumLeader: false };
         }
         cum[i] += v;
         let tone = 'neutral';
-        if (isPud) tone = v > 0 ? 'pos' : (v < 0 ? 'neg' : 'muted');
-        else if (lowerWins) tone = v === 0 ? 'pos' : 'neutral';
-        else if (v < 0) tone = 'neg';
+        if (isPud) tone = v > 0 ? 'pos-txt' : (v < 0 ? 'neg-txt' : 'muted');
+        else if (lowerWins) tone = v === 0 ? 'pos-txt' : 'neutral';
+        else if (v < 0) tone = 'neg-txt';
         else if (v === 0) tone = 'muted';
-        else if (v === bestR && bestR > 0) tone = 'best';
+        else if (v === bestR && bestR > 0) tone = 'lead-txt';
 
         return {
           delta: v,
           cum: cum[i],
           deltaText: fmtSignedRoundPts(v),
           subText: '',
+          subBonus: '',
           badge: '',
           tone,
           isRoundLeader: lowerWins ? v === 0 : (v === bestR && bestR > 0),
@@ -2962,7 +3232,6 @@ function extractRoundBreakdownModel(m) {
     return null;
   }
 
-  // Ordenar jugadores: ganadores primero, luego por total (asc en Odín, desc en el resto), luego orden original
   const sortedPlayers = [...rawPlayers].sort((a, b) => {
     if (a.isWinner !== b.isWinner) return a.isWinner ? -1 : 1;
     if (a.total !== b.total) return lowerWins ? (a.total - b.total) : (b.total - a.total);
@@ -2975,69 +3244,106 @@ function extractRoundBreakdownModel(m) {
     cells: orderMap.map((origIdx) => row.cells[origIdx]),
   }));
 
+  const story = detectRoundMatchStory(kind, sortedPlayers, alignedRows, lowerWins, banner);
+
   return {
     kind,
+    gameColor: g.color || '#227554',
+    gameColor2: g.color2 || g.color || '#10B981',
     lowerWins,
-    banner,
+    story,
     legend,
     roundCountLabel,
+    targetLine,
     players: sortedPlayers,
     rows: alignedRows,
   };
 }
 
+function renderBreakdownDarkHeroHtml({ gameColor, gameColor2, eyebrow, toggleHtml = '', story = null, players = [], sparkSvgHtml = '' }) {
+  const nPlayers = players.length;
+  const isScroll = nPlayers >= 5;
+  const cols = nPlayers === 4 ? 2 : Math.min(3, Math.max(1, nPlayers));
+  return `
+    <div class="rbd-hero" style="--g-col:${esc(gameColor || '#227554')}; --g-col2:${esc(gameColor2 || gameColor || '#10B981')};">
+      <div class="rbd-hero-rail" aria-hidden="true"></div>
+      <div class="rbd-hero-bar">
+        <span class="rbd-hero-eye font-mono-num truncate">${esc(eyebrow)}</span>
+        ${toggleHtml}
+      </div>
+      ${story ? `
+        <div class="rbd-story-pill is-${esc(story.tone || 'gold')}">
+          <span class="rbd-story-ico" aria-hidden="true">${esc(story.icon)}</span>
+          <span class="rbd-story-title">${esc(story.title)}</span>
+          ${story.detail ? `<span class="rbd-story-sep" aria-hidden="true">·</span><span class="rbd-story-det truncate">${esc(story.detail)}</span>` : ''}
+        </div>
+      ` : ''}
+      <div class="rbd-hero-scores ${isScroll ? 'is-scroll' : ''} ${nPlayers === 4 ? 'is-grid4' : ''}" style="--rbd-cols:${cols};">
+        ${players.map((p) => {
+          const litColor = typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(p.name) : p.color;
+          return `
+            <div class="rbd-hcell ${p.isWinner ? 'is-winner' : ''}" style="--p-col:${litColor};">
+              <div class="rbd-hcell-top">
+                <span class="rbd-hdot" style="background:${litColor};"></span>
+                <span class="rbd-hname">${esc(p.name)}</span>
+                ${p.isWinner ? `<span class="star-glyph text-[10px] text-amber-300 leading-none shrink-0" aria-label="Ganador">★</span>` : ''}
+              </div>
+              <div class="rbd-hscore tabular-nums">
+                <span>${p.total}</span><span class="rbd-hunit">pts</span>
+              </div>
+              ${p.subStat ? `<div class="rbd-hstat font-mono-num truncate">${esc(p.subStat)}</div>` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+      ${sparkSvgHtml}
+    </div>
+  `;
+}
+
 function renderRoundBreakdownModalBody(model, viewMode = 'round') {
   const isCum = viewMode === 'cum';
   const nPlayers = model.players.length;
-  const isScrollStrip = nPlayers >= 5;
   const hasTags = model.rows.some((r) => Boolean(r.tag));
+  const isCompact = model.rows.length >= 7;
   const isWideTable = nPlayers >= 5 || (nPlayers === 4 && hasTags);
-  const stripCols = nPlayers === 4 ? 2 : Math.min(3, Math.max(2, nPlayers));
+  const turnIdx = model.story ? model.story.turningRoundIdx : -1;
+
+  const toggleHtml = model.rows.length > 0 ? `
+    <div class="rbd-hero-seg" role="tablist" aria-label="Modo de puntuación">
+      <button type="button" role="tab" aria-selected="${!isCum}" data-rbd-mode="round"
+        class="btn-tap rbd-hero-seg-btn ${!isCum ? 'is-active' : ''}">Ronda</button>
+      <button type="button" role="tab" aria-selected="${isCum}" data-rbd-mode="cum"
+        class="btn-tap rbd-hero-seg-btn ${isCum ? 'is-active' : ''}">Acum.</button>
+    </div>
+  ` : '';
+
+  const sparkSvgHtml = buildMiniEvolutionSvgHtml(
+    model.players,
+    model.rows,
+    model.lowerWins,
+    turnIdx,
+    model.targetLine
+  );
+
+  const heroHtml = renderBreakdownDarkHeroHtml({
+    gameColor: model.gameColor,
+    gameColor2: model.gameColor2,
+    eyebrow: model.roundCountLabel,
+    toggleHtml,
+    story: model.story,
+    players: model.players,
+    sparkSvgHtml,
+  });
 
   return `
-    <div class="rbd-wrap space-y-3">
-      ${model.banner ? `
-        <div class="rbd-banner is-${model.banner.tone}">
-          <span class="star-glyph text-[13px] leading-none shrink-0">★</span>
-          <span class="truncate">${esc(model.banner.text)}</span>
-        </div>
-      ` : ''}
-
-      <!-- Barra superior: conteo de rondas + conmutador Ronda / Acum. -->
-      <div class="flex items-center justify-between gap-2">
-        <span class="font-mono-num text-[10.5px] font-bold uppercase tracking-[0.07em] text-inkMuted dark:text-white/55 truncate">
-          ${esc(model.roundCountLabel)}
-        </span>
-        ${model.rows.length > 0 ? `
-          <div class="rbd-seg" role="tablist" aria-label="Modo de puntuación">
-            <button type="button" role="tab" aria-selected="${!isCum}" data-rbd-mode="round"
-              class="btn-tap rbd-seg-btn ${!isCum ? 'is-active' : ''}">Ronda</button>
-            <button type="button" role="tab" aria-selected="${isCum}" data-rbd-mode="cum"
-              class="btn-tap rbd-seg-btn ${isCum ? 'is-active' : ''}">Acum.</button>
-          </div>
-        ` : ''}
-      </div>
-
-      <!-- Cabecera comparativa compacta (mismo orden que las columnas) -->
-      <div class="rbd-summary ${isScrollStrip ? 'is-scroll' : ''}" style="--rbd-cols:${stripCols};">
-        ${model.players.map((p) => `
-          <div class="rbd-pcard ${p.isWinner ? 'is-winner' : ''}" style="--p-col:${p.color};">
-            <div class="rbd-pcard-top">
-              ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px] shrink-0')}
-              <span class="rbd-pname">${esc(p.name)}</span>
-              ${p.isWinner ? `<span class="star-glyph text-[11px] text-amber-500 leading-none shrink-0" aria-label="Ganador">★</span>` : ''}
-            </div>
-            <div class="rbd-pscore tabular-nums">${p.total}<span class="rbd-punit">pts</span></div>
-            ${p.subStat ? `<div class="rbd-pstat font-mono-num truncate">${esc(p.subStat)}</div>` : ''}
-          </div>
-        `).join('')}
-      </div>
+    <div class="rbd-wrap space-y-2.5">
+      ${heroHtml}
 
       ${model.rows.length > 0 ? `
-        <!-- Matriz comparativa ronda a ronda -->
         <div class="rbd-table-card">
           <div class="rbd-table-scroll">
-            <table class="rbd-table ${isWideTable ? 'is-wide' : ''} ${hasTags ? 'has-tags' : ''}">
+            <table class="rbd-table ${isWideTable ? 'is-wide' : ''} ${hasTags ? 'has-tags' : ''} ${isCompact ? 'is-compact' : ''}">
               <thead>
                 <tr>
                   <th class="rbd-sticky rbd-th-round">Ronda</th>
@@ -3052,44 +3358,56 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
                 </tr>
               </thead>
               <tbody>
-                ${model.rows.map((row) => `
-                  <tr class="${row.isSummaryRow ? 'is-summary-row' : ''}">
-                    <th scope="row" class="rbd-sticky rbd-rcol">
-                      <div class="rbd-rcol-inner">
-                        <span class="rbd-rnum font-mono-num">${esc(row.label)}</span>
-                        ${row.tag ? `<span class="rbd-rtag is-${row.tagTone} font-mono-num">${esc(row.tag)}</span>` : ''}
-                      </div>
-                    </th>
-                    ${row.cells.map((c) => {
-                      if (isCum) {
-                        const mainVal = c.cum !== null ? String(c.cum) : '—';
-                        const subDelta = c.delta !== null ? c.deltaText : '';
-                        const subToneCls = c.tone === 'pos' ? 'is-pos' : (c.tone === 'neg' ? 'is-neg' : '');
+                ${model.rows.map((row, rIdx) => {
+                  const isTurning = turnIdx === rIdx;
+                  return `
+                    <tr class="${row.isSummaryRow ? 'is-summary-row' : ''} ${isTurning ? 'is-turning-row' : ''}">
+                      <th scope="row" class="rbd-sticky rbd-rcol">
+                        <div class="rbd-rcol-inner">
+                          <span class="rbd-rnum font-mono-num">${esc(row.label)}</span>
+                          ${isTurning ? `<span class="rbd-turn-zap" title="Ronda decisiva">⚡</span>` : ''}
+                          ${row.tag ? `<span class="rbd-rtag is-${row.tagTone} font-mono-num">${esc(row.tag)}</span>` : ''}
+                        </div>
+                      </th>
+                      ${row.cells.map((c) => {
+                        if (isCum) {
+                          const mainVal = c.cum !== null ? String(c.cum) : '—';
+                          const subDelta = c.delta !== null ? c.deltaText : '';
+                          const subToneCls = (c.tone === 'pos-soft' || c.tone === 'pos-txt') ? 'is-pos'
+                            : ((c.tone === 'neg-soft' || c.tone === 'neg-txt') ? 'is-neg' : '');
+                          return `
+                            <td class="rbd-cell ${c.isCumLeader ? 'is-cum-lead' : ''}">
+                              <div class="rbd-cell-inner">
+                                <span class="rbd-val font-mono-num tabular-nums">
+                                  <span class="rbd-val-core">${mainVal}${c.isCumLeader ? `<span class="rbd-lead-star" aria-hidden="true">★</span>` : ''}</span>
+                                </span>
+                                ${subDelta ? `<span class="rbd-sub font-mono-num tabular-nums ${subToneCls}">${esc(subDelta)}</span>` : ''}
+                              </div>
+                            </td>
+                          `;
+                        }
+                        const badgeHtml = c.badge === 'caller-win'
+                          ? `<span class="rbd-cbadge is-win" title="Cantó y ganó">✓</span>`
+                          : (c.badge === 'caller-loss' ? `<span class="rbd-cbadge is-loss" title="Cantó y falló">✕</span>` : '');
+                        const hasSub = Boolean(c.subText || c.subBonus);
                         return `
-                          <td class="rbd-cell ${c.isCumLeader ? 'is-cum-lead' : ''}">
+                          <td class="rbd-cell is-${c.tone}">
                             <div class="rbd-cell-inner">
                               <span class="rbd-val font-mono-num tabular-nums">
-                                ${mainVal}${c.isCumLeader ? `<span class="rbd-lead-star" aria-hidden="true">★</span>` : ''}
+                                <span class="rbd-val-core">${esc(c.deltaText)}${badgeHtml}</span>
                               </span>
-                              ${subDelta ? `<span class="rbd-sub font-mono-num tabular-nums ${subToneCls}">${esc(subDelta)}</span>` : ''}
+                              ${hasSub ? `
+                                <span class="rbd-sub font-mono-num tabular-nums">
+                                  ${esc(c.subText)}${c.subBonus ? ` <span class="rbd-bon">${esc(c.subBonus)}</span>` : ''}
+                                </span>
+                              ` : ''}
                             </div>
                           </td>
                         `;
-                      }
-                      const badgeHtml = c.badge === 'caller-win'
-                        ? `<span class="rbd-cbadge is-win" title="Cantó y ganó">✓</span>`
-                        : (c.badge === 'caller-loss' ? `<span class="rbd-cbadge is-loss" title="Cantó y falló">✕</span>` : '');
-                      return `
-                        <td class="rbd-cell is-${c.tone}">
-                          <div class="rbd-cell-inner">
-                            <span class="rbd-val font-mono-num tabular-nums">${esc(c.deltaText)}${badgeHtml}</span>
-                            ${c.subText ? `<span class="rbd-sub font-mono-num tabular-nums">${esc(c.subText)}</span>` : ''}
-                          </div>
-                        </td>
-                      `;
-                    }).join('')}
-                  </tr>
-                `).join('')}
+                      }).join('')}
+                    </tr>
+                  `;
+                }).join('')}
               </tbody>
               <tfoot>
                 <tr>
@@ -3108,8 +3426,142 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
         </div>
       `}
 
-      ${model.legend ? `
-        <p class="rbd-legend font-mono-num">${esc(model.legend)}</p>
+      ${(model.legend || isWideTable) ? `
+        <div class="rbd-foot-meta font-mono-num">
+          ${model.legend ? `<span>${esc(model.legend)}</span>` : ''}
+          ${isWideTable ? `<span class="rbd-swipe-hint">← desliza la tabla →</span>` : ''}
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function renderCategoryBreakdownModalBody(m, g, breakdown) {
+  const matchPlayers = Array.isArray(m.players) ? m.players : [];
+  const lowerWins = Boolean(g.lowestWins);
+  const rawTotals = breakdown.map((b) => Number(b.total) || 0);
+  const bestTot = lowerWins ? Math.min(...rawTotals) : Math.max(...rawTotals);
+
+  const normalized = breakdown.map((b, idx) => {
+    const hasItems = Array.isArray(b.items) && b.items.length > 0;
+    const cells = hasItems
+      ? b.items.map((it) => ({ l: String(it.l || ''), v: Number(it.v) || 0 }))
+      : [
+          { l: 'Árboles', v: Number(b.arboles) || 0 },
+          { l: 'Montañas', v: Number(b.montanas) || 0 },
+          { l: 'Campos', v: Number(b.campos) || 0 },
+          { l: 'Edificios', v: Number(b.edificios) || 0 },
+          { l: 'Agua', v: Number(b.agua) || 0 },
+          { l: 'Animales', v: Number(b.animales) || 0 },
+          ...(b.espiritu ? [{ l: 'Espíritu', v: Number(b.espiritu) || 0 }] : []),
+        ];
+    const mp = matchPlayers.find((p) => normName(p.name) === normName(b.jugador)) || matchPlayers[idx];
+    const isWinner = mp && typeof mp.winner === 'boolean' ? mp.winner : (Number(b.total) === bestTot);
+    const subStat = b.tieNote
+      ? String(b.tieNote).replace(/^Desempate:\s*/i, '').slice(0, 22)
+      : (!hasItems && b.cubos ? `${b.cubos} cubos` : '');
+    return {
+      origIdx: idx,
+      name: b.jugador || `Jugador ${idx + 1}`,
+      color: getPlayerColor(b.jugador || `Jugador ${idx + 1}`),
+      total: Number(b.total) || 0,
+      isWinner,
+      subStat,
+      tieNote: b.tieNote || (!hasItems && b.cubos ? `Cubos: ${b.cubos}` : ''),
+      cells,
+    };
+  });
+
+  const sorted = [...normalized].sort((a, b) => {
+    if (a.isWinner !== b.isWinner) return a.isWinner ? -1 : 1;
+    if (a.total !== b.total) return lowerWins ? (a.total - b.total) : (b.total - a.total);
+    return a.origIdx - b.origIdx;
+  });
+
+  // Unifica etiquetas de categorías respetando el orden original
+  const catLabels = [];
+  sorted.forEach((p) => {
+    p.cells.forEach((c) => {
+      if (c.l && !catLabels.includes(c.l)) catLabels.push(c.l);
+    });
+  });
+
+  const nPlayers = sorted.length;
+  const isWide = nPlayers >= 4;
+  const isCompact = catLabels.length >= 7;
+
+  const heroHtml = renderBreakdownDarkHeroHtml({
+    gameColor: g.color,
+    gameColor2: g.color2,
+    eyebrow: `${catLabels.length} ${catLabels.length === 1 ? 'categoría' : 'categorías'} · ${nPlayers} ${nPlayers === 1 ? 'jugador' : 'jugadores'}`,
+    players: sorted,
+  });
+
+  const tieNotes = sorted.filter((p) => p.tieNote);
+
+  return `
+    <div class="rbd-wrap space-y-2.5">
+      ${heroHtml}
+
+      <div class="rbd-table-card">
+        <div class="rbd-table-scroll">
+          <table class="rbd-table is-cat-table ${isWide ? 'is-wide' : ''} ${isCompact ? 'is-compact' : ''}">
+            <thead>
+              <tr>
+                <th class="rbd-sticky rbd-th-round rbd-th-cat">Categoría</th>
+                ${sorted.map((p) => `
+                  <th class="rbd-th-player ${p.isWinner ? 'is-winner' : ''}">
+                    <span class="rbd-th-pl-inner">
+                      <span class="rbd-dot" style="background:${p.color};"></span>
+                      <span class="truncate">${esc(p.name)}</span>
+                    </span>
+                  </th>
+                `).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${catLabels.map((lbl) => {
+                const vals = sorted.map((p) => {
+                  const found = p.cells.find((c) => c.l === lbl);
+                  return found ? found.v : 0;
+                });
+                const maxV = Math.max(...vals);
+                const minV = Math.min(...vals);
+                const hasSpread = nPlayers > 1 && maxV > minV;
+                return `
+                  <tr>
+                    <th scope="row" class="rbd-sticky rbd-rcol rbd-cat-lbl">${esc(lbl)}</th>
+                    ${vals.map((v) => {
+                      const isBest = hasSpread && v === maxV && maxV > 0;
+                      const toneCls = v < 0 ? 'is-neg-txt' : (isBest ? 'is-pos-txt' : (v === 0 ? 'is-muted' : 'is-neutral'));
+                      return `
+                        <td class="rbd-cell ${toneCls}">
+                          <div class="rbd-cell-inner">
+                            <span class="rbd-val font-mono-num tabular-nums">${v < 0 ? `−${Math.abs(v)}` : v}</span>
+                          </div>
+                        </td>
+                      `;
+                    }).join('')}
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row" class="rbd-sticky rbd-tf-label font-mono-num">TOTAL</th>
+                ${sorted.map((p) => `
+                  <td class="rbd-tf-val font-mono-num tabular-nums ${p.isWinner ? 'is-winner' : ''}">${p.total}</td>
+                `).join('')}
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      ${tieNotes.length > 0 ? `
+        <div class="rbd-cat-notes font-mono-num">
+          ${tieNotes.map((p) => `<span><strong>${esc(p.name)}:</strong> ${esc(p.tieNote)}</span>`).join(' · ')}
+        </div>
       ` : ''}
     </div>
   `;
@@ -3140,16 +3592,16 @@ function openHarmoniesBreakdownModal(matchId) {
           if (!modeBtn) return;
           const nextMode = modeBtn.dataset.rbdMode === 'cum' ? 'cum' : 'round';
           if (nextMode === viewMode) return;
-          tapHaptic(6);
+          rbdHaptic(6);
           const prevY = bodyEl.scrollTop;
           const prevScrollX = bodyEl.querySelector('.rbd-table-scroll')?.scrollLeft || 0;
-          const prevStripX = bodyEl.querySelector('.rbd-summary')?.scrollLeft || 0;
+          const prevStripX = bodyEl.querySelector('.rbd-hero-scores')?.scrollLeft || 0;
           viewMode = nextMode;
           bodyEl.innerHTML = renderRoundBreakdownModalBody(model, viewMode);
           bodyEl.scrollTop = prevY;
           const scEl = bodyEl.querySelector('.rbd-table-scroll');
           if (scEl) scEl.scrollLeft = prevScrollX;
-          const stEl = bodyEl.querySelector('.rbd-summary');
+          const stEl = bodyEl.querySelector('.rbd-hero-scores');
           if (stEl) stEl.scrollLeft = prevStripX;
         };
       }
@@ -3160,51 +3612,10 @@ function openHarmoniesBreakdownModal(matchId) {
   const breakdown = m?.meta?.breakdown;
   if (!Array.isArray(breakdown) || breakdown.length === 0) return;
 
-  const bodyHtml = `
-    <div class="space-y-3">
-      ${breakdown.map((b) => {
-        const hasGenericItems = Array.isArray(b.items) && b.items.length > 0;
-        const cells = hasGenericItems
-          ? b.items
-          : [
-              { l: 'Árboles', v: b.arboles ?? 0 },
-              { l: 'Montañas', v: b.montanas ?? 0 },
-              { l: 'Campos', v: b.campos ?? 0 },
-              { l: 'Edificios', v: b.edificios ?? 0 },
-              { l: 'Agua', v: b.agua ?? 0 },
-              { l: 'Animales', v: b.animales ?? 0 },
-            ];
-        return `
-          <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="flex items-center gap-2 min-w-0">
-                ${renderPlayerAvatarHtml(b.jugador, 'w-6 h-6 text-[10px]')}
-                <span class="font-display text-sm font-extrabold text-ink dark:text-white truncate">${esc(b.jugador)}</span>
-              </span>
-              <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold tabular-nums" style="background:${g.color}1C; color:${g.color};">${b.total} pts</span>
-            </div>
-            <div class="grid grid-cols-3 gap-1.5 text-[11px] tabular-nums">
-              ${cells.map((it) => `<div class="px-2 py-1 rounded-lg bg-canvas dark:bg-surfaceDark">${esc(it.l)}: <strong>${it.v}</strong></div>`).join('')}
-            </div>
-            ${b.tieNote ? `<div class="text-[11px] text-inkMuted dark:text-white/60 pt-0.5">${esc(b.tieNote)}</div>` : ''}
-            ${!hasGenericItems && (b.espiritu || b.cubos) ? `
-              <div class="text-[11px] text-inkMuted dark:text-white/60 flex items-center gap-3 pt-0.5 tabular-nums">
-                ${b.espiritu ? `<span>Espíritu: <strong class="text-ink dark:text-white">${b.espiritu}</strong></span>` : ''}
-                ${b.cubos ? `<span>Cubos: <strong class="text-ink dark:text-white">${b.cubos}</strong></span>` : ''}
-              </div>
-            ` : ''}
-          </div>
-        `;
-      }).join('')}
-    </div>
-  `;
-
   openModal({
     title: `Desglose · ${m.gameName}`,
     subtitle: `${formatDisplayDate(m.date, m.createdAtMs)}${m.extraLabel ? ` · ${m.extraLabel}` : ''}`,
-    bodyHtml,
+    bodyHtml: renderCategoryBreakdownModalBody(m, g, breakdown),
     actions: [{ label: 'Cerrar' }],
   });
 }
-
-
