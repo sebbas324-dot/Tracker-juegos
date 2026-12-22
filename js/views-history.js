@@ -536,7 +536,7 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
   const isCoop = matchScoringType === 'coop';
   const isWinnerOnly = matchScoringType === 'winner_only';
   const players = Array.isArray(m.players) ? m.players : [];
-  const hasBreakdown = Array.isArray(m.meta?.breakdown) && m.meta.breakdown.length > 0;
+  const hasBreakdown = hasMatchBreakdown(m);
   const outerCls = nestedInGroup
     ? `hist-match-nested ${isExpanded ? 'is-expanded' : ''}`
     : `card-pro hist-match-card ${isExpanded ? 'is-expanded' : ''}`;
@@ -646,7 +646,7 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
               <div class="pt-2">
                 <button type="button" data-action="view-harmonies-breakdown" data-id="${esc(m.id)}"
                   class="btn-tap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold" style="background:${g.color}16; color:${g.color};">
-                  Ver desglose por categorías →
+                  ${getMatchBreakdownButtonLabel(m)}
                 </button>
               </div>
             ` : ''}
@@ -918,10 +918,10 @@ function buildHistoryDynamicHtml(precomputedRatings = null) {
                   `;
                 }).join('')}
               </div>
-              ${Array.isArray(m.meta?.breakdown) && m.meta.breakdown.length > 0 ? `
+              ${hasMatchBreakdown(m) ? `
                 <button type="button" data-action="view-harmonies-breakdown" data-id="${esc(m.id)}"
                   class="btn-tap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold" style="background:${g.color}18; color:${g.color};">
-                  Ver desglose por categorías →
+                  ${getMatchBreakdownButtonLabel(m)}
                 </button>
               ` : ''}
               ${m.notes ? `<p class="text-[11px] text-inkMuted dark:text-white/60 italic bg-canvas/60 dark:bg-surfaceDarkAlt/60 rounded-xl px-2.5 py-1.5 border-l-2 border-emeraldBrand/45">${esc(m.notes)}</p>` : ''}

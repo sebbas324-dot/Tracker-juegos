@@ -2380,11 +2380,785 @@ function openMatchRecapModalById(matchId) {
   openPostMatchRecapModal(m, null, { isFreshSave: false });
 }
 
+const ROUND_BREAKDOWN_KINDS = new Set(['ssp', 'skullking', 'flip7', 'odin', 'sushigo']);
+const ROUND_BREAKDOWN_GAME_MAP = {
+  oceanos_de_papel: 'ssp',
+  skull_king: 'skullking',
+  flip_7: 'flip7',
+  odin: 'odin',
+  sushi_go: 'sushigo',
+};
+
+function getMatchBreakdownKind(m) {
+  if (!m || !m.meta) return null;
+  const snapKind = m.meta.calcSnapshot?.kind;
+  const snapState = m.meta.calcSnapshot?.state;
+  if (ROUND_BREAKDOWN_KINDS.has(snapKind) && snapState && Array.isArray(snapState.players) && snapState.players.length > 0) {
+    if (snapKind === 'skullking') {
+      const hasAny = snapState.players.some((p) => Array.isArray(p.rounds) && p.rounds.some((rd) => rd?.active));
+      if (hasAny) return 'rounds';
+    } else if (snapKind === 'ssp') {
+      const hasRounds = snapState.players.some((p) => Array.isArray(p.rounds) && p.rounds.length > 0);
+      const hasMermaids = Number.isInteger(Number(snapState.mermaidsWinnerIdx)) && Number(snapState.mermaidsWinnerIdx) >= 0;
+      if (hasRounds || hasMermaids) return 'rounds';
+    } else if (snapKind === 'sushigo') {
+      return 'rounds';
+    } else {
+      const hasRounds = snapState.players.some((p) => Array.isArray(p.rounds) && p.rounds.length > 0);
+      if (hasRounds) return 'rounds';
+    }
+  }
+  const bd = m.meta.breakdown;
+  if (Array.isArray(bd) && bd.length > 0) {
+    const bdKind = bd[0]?.kind || ROUND_BREAKDOWN_GAME_MAP[m.gameId] || null;
+    if (ROUND_BREAKDOWN_KINDS.has(bdKind)) return 'rounds';
+    return 'categories';
+  }
+  return null;
+}
+
+function hasMatchBreakdown(m) {
+  return Boolean(getMatchBreakdownKind(m));
+}
+
+function getMatchBreakdownButtonLabel(m) {
+  return getMatchBreakdownKind(m) === 'rounds'
+    ? 'Ver desglose por rondas →'
+    : 'Ver desglose por categorías →';
+}
+
+function fmtSignedRoundPts(v, { showPlus = true } = {}) {
+  const n = Number(v) || 0;
+  if (n > 0) return showPlus ? `+${n}` : String(n);
+  if (n < 0) return `−${Math.abs(n)}`;
+  return '0';
+}
+
+function calcSkullKingSnapshotRound(rNum, rd) {
+  if (!rd || !rd.active) return null;
+  const bid = Math.max(0, Number(rd.bid) || 0);
+  const won = Math.max(0, Number(rd.won) || 0);
+  const bonus = (rd.extraBonus !== undefined || rd.skPirates || rd.mermaidSk)
+    ? Math.max(0, (Number(rd.skPirates) || 0) * 30 + (rd.mermaidSk ? 50 : 0) + (Number(rd.extraBonus) || 0))
+    : Math.max(0, Number(rd.bonus) || 0);
+  const exact = bid === won;
+  const pts = bid === 0
+    ? (won === 0 ? 10 * rNum : -10 * rNum)
+    : (exact ? (20 * bid + bonus) : (-10 * Math.abs(bid - won)));
+  return { bid, won, bonus: exact && won > 0 ? bonus : 0, exact, pts };
+}
+
+function calcSushiSnapshotTotals(st) {
+  const gyozaTable = [0, 1, 3, 6, 10, 15];
+  const players = Array.isArray(st?.players) ? st.players : [];
+  const nPlayers = players.length;
+  const res = players.map(() => ({ rounds: [0, 0, 0], makiPts: [0, 0, 0], puddingPts: 0, total: 0 }));
+  for (let r = 0; r < 3; r++) {
+    const makis = players.map((p) => Number(p.rounds?.[r]?.maki) || 0);
+    players.forEach((p, idx) => {
+      const d = p.rounds?.[r] || {};
+      const pts =
+        Math.floor((Number(d.tempura) || 0) / 2) * 5 +
+        Math.floor((Number(d.sashimi) || 0) / 3) * 10 +
+        gyozaTable[Math.min(5, Math.max(0, Number(d.gyoza) || 0))] +
+        (Number(d.n1) || 0) * 1 + (Number(d.n2) || 0) * 2 + (Number(d.n3) || 0) * 3 +
+        (Number(d.w1) || 0) * 3 + (Number(d.w2) || 0) * 6 + (Number(d.w3) || 0) * 9;
+      res[idx].rounds[r] = pts;
+    });
+    const maxMaki = Math.max(0, ...makis);
+    if (maxMaki > 0) {
+      const firsts = makis.map((v, i) => (v === maxMaki ? i : -1)).filter((i) => i >= 0);
+      const firstPts = Math.floor(6 / firsts.length);
+      firsts.forEach((i) => { res[i].rounds[r] += firstPts; res[i].makiPts[r] += firstPts; });
+      if (firsts.length === 1) {
+        const rem = makis.filter((v) => v < maxMaki);
+        const secondMaki = rem.length ? Math.max(...rem) : 0;
+        if (secondMaki > 0) {
+          const seconds = makis.map((v, i) => (v === secondMaki ? i : -1)).filter((i) => i >= 0);
+          const secondPts = Math.floor(3 / seconds.length);
+          seconds.forEach((i) => { res[i].rounds[r] += secondPts; res[i].makiPts[r] += secondPts; });
+        }
+      }
+    }
+  }
+  const puds = players.map((p) => Number(p.puddings) || 0);
+  const maxP = Math.max(0, ...puds);
+  const minP = puds.length ? Math.min(...puds) : 0;
+  if (maxP > 0 && maxP !== minP) {
+    const winners = puds.map((v, i) => (v === maxP ? i : -1)).filter((i) => i >= 0);
+    const wPts = Math.floor(6 / winners.length);
+    winners.forEach((i) => { res[i].puddingPts += wPts; });
+    if (nPlayers >= 3) {
+      const losers = puds.map((v, i) => (v === minP ? i : -1)).filter((i) => i >= 0);
+      const lPts = -Math.floor(6 / losers.length);
+      losers.forEach((i) => { res[i].puddingPts += lPts; });
+    }
+  }
+  res.forEach((pp) => { pp.total = pp.rounds[0] + pp.rounds[1] + pp.rounds[2] + pp.puddingPts; });
+  return res;
+}
+
+function extractRoundBreakdownModel(m) {
+  if (!m || !m.meta) return null;
+  const snap = m.meta.calcSnapshot;
+  const snapKind = snap?.kind;
+  const st = snap?.state;
+  const bd = Array.isArray(m.meta.breakdown) ? m.meta.breakdown : null;
+  const kind = ROUND_BREAKDOWN_KINDS.has(snapKind) && st && Array.isArray(st.players) && st.players.length > 0
+    ? snapKind
+    : (bd && ROUND_BREAKDOWN_KINDS.has(bd[0]?.kind || ROUND_BREAKDOWN_GAME_MAP[m.gameId])
+        ? (bd[0]?.kind || ROUND_BREAKDOWN_GAME_MAP[m.gameId])
+        : null);
+  if (!kind) return null;
+
+  const lowerWins = kind === 'odin';
+  const matchPlayers = Array.isArray(m.players) ? m.players : [];
+  const resolveIsWinner = (name, idx, fallbackWin) => {
+    const k = normName(name);
+    const found = matchPlayers.find((p) => normName(p.name) === k);
+    if (found && typeof found.winner === 'boolean') return found.winner;
+    if (matchPlayers[idx] && typeof matchPlayers[idx].winner === 'boolean') return matchPlayers[idx].winner;
+    return Boolean(fallbackWin);
+  };
+
+  let rawPlayers = [];
+  let rawRows = []; // each cell indexed by origIdx before sorting
+  let banner = null;
+  let legend = '';
+  let roundCountLabel = '';
+
+  const useSnapshot = snapKind === kind && st && Array.isArray(st.players) && st.players.length > 0;
+
+  if (kind === 'ssp' && useSnapshot) {
+    const pls = st.players;
+    const roundLog = Array.isArray(st.roundLog) ? st.roundLog : [];
+    const mIdx = Number(st.mermaidsWinnerIdx);
+    const hasMermaids = Number.isInteger(mIdx) && mIdx >= 0 && mIdx < pls.length;
+    const roundsCount = Math.max(roundLog.length, ...pls.map((p) => (Array.isArray(p.rounds) ? p.rounds.length : 0)), 0);
+    const totals = pls.map((p) => (Array.isArray(p.rounds) ? p.rounds.reduce((a, b) => a + (Number(b) || 0), 0) : 0));
+    const maxTot = Math.max(0, ...totals);
+
+    if (hasMermaids) {
+      banner = { tone: 'amber', text: `Victoria directa · 4 Sirenas (${pls[mIdx].name})` };
+    }
+
+    rawPlayers = pls.map((p, idx) => {
+      let lcCalls = 0;
+      let lcWins = 0;
+      roundLog.forEach((lg) => {
+        if (lg?.mode === 'last_chance' && Number(lg.callerIdx) === idx) {
+          lcCalls += 1;
+          if (lg.callerWon) lcWins += 1;
+        }
+      });
+      const bestRd = (Array.isArray(p.rounds) && p.rounds.length > 0) ? Math.max(...p.rounds.map((v) => Number(v) || 0)) : 0;
+      const subStat = (hasMermaids && idx === mIdx)
+        ? '4 Sirenas'
+        : (lcCalls > 0 ? `${lcWins}/${lcCalls} Ú.O.` : (roundsCount > 0 ? `Máx. +${bestRd}` : '0 rondas'));
+      return {
+        origIdx: idx,
+        name: p.name || `Jugador ${idx + 1}`,
+        color: getPlayerColor(p.name || `Jugador ${idx + 1}`),
+        total: totals[idx],
+        isWinner: resolveIsWinner(p.name, idx, hasMermaids ? idx === mIdx : (totals[idx] === maxTot && maxTot > 0)),
+        subStat,
+      };
+    });
+
+    const cum = pls.map(() => 0);
+    for (let r = 0; r < roundsCount; r++) {
+      const lg = roundLog[r] || null;
+      const isLc = lg?.mode === 'last_chance';
+      const callerIdx = isLc ? Number(lg.callerIdx) : -1;
+      const callerWon = isLc ? Boolean(lg.callerWon) : null;
+      const bankedArr = pls.map((p, i) => Number(lg?.banked?.[i] ?? p.rounds?.[r] ?? 0));
+      const maxBanked = Math.max(0, ...bankedArr);
+      const callerRaw = isLc && Array.isArray(lg.rawPts) ? Number(lg.rawPts[callerIdx] ?? 0) : null;
+
+      const cells = pls.map((_, i) => {
+        const delta = bankedArr[i];
+        cum[i] += delta;
+        const raw = isLc && Array.isArray(lg.rawPts) ? Number(lg.rawPts[i] ?? 0) : null;
+        const col = isLc && Array.isArray(lg.colors) ? Number(lg.colors[i] ?? 0) : null;
+        const isCaller = isLc && i === callerIdx;
+
+        let subText = '';
+        let badge = '';
+        let tone = 'neutral';
+
+        if (isLc) {
+          if (callerWon) {
+            if (isCaller) {
+              badge = 'caller-win';
+              subText = raw !== null && col !== null ? `${raw} + ${col}c` : '';
+              tone = 'pos';
+            } else {
+              subText = raw !== null ? `mano ${raw}` : '';
+              tone = 'muted';
+            }
+          } else {
+            if (isCaller) {
+              badge = 'caller-loss';
+              subText = raw !== null ? `mano ${raw}` : '';
+              tone = 'neg';
+            } else {
+              subText = raw !== null ? 'mano' : '';
+              tone = (raw !== null && callerRaw !== null && raw > callerRaw) ? 'pos' : 'neutral';
+            }
+          }
+        } else {
+          if (delta === 0) tone = 'muted';
+          else if (delta === maxBanked && maxBanked > 0) tone = 'best';
+        }
+
+        return {
+          delta,
+          cum: cum[i],
+          deltaText: fmtSignedRoundPts(delta),
+          subText,
+          badge,
+          tone,
+          isRoundLeader: delta === maxBanked && maxBanked > 0,
+          isCumLeader: false,
+        };
+      });
+
+      const maxCumR = Math.max(...cum);
+      cells.forEach((c) => { c.isCumLeader = c.cum === maxCumR && maxCumR > 0; });
+
+      rawRows.push({
+        label: `R${r + 1}`,
+        tag: isLc ? 'Ú.O.' : 'STOP',
+        tagTone: isLc ? (callerWon ? 'emerald' : 'coral') : 'neutral',
+        isSummaryRow: false,
+        cells,
+      });
+    }
+
+    roundCountLabel = `${roundsCount} ${roundsCount === 1 ? 'ronda' : 'rondas'}${st.target ? ` · Meta ${st.target}` : ''}`;
+    legend = 'Ú.O. = Última Oportunidad · ✓/✕ señala quién cantó · subtexto = mano real (+ bonus color)';
+  } else if (kind === 'skullking' && useSnapshot) {
+    const pls = st.players;
+    const playedIdxs = [];
+    for (let r = 0; r < 10; r++) {
+      if (pls.some((p) => p.rounds?.[r]?.active)) playedIdxs.push(r);
+    }
+    if (playedIdxs.length === 0) return null;
+
+    const exactCounts = pls.map(() => 0);
+    const playedCounts = pls.map(() => 0);
+    const cum = pls.map(() => 0);
+
+    playedIdxs.forEach((r) => {
+      const rNum = r + 1;
+      const evaluated = pls.map((p) => calcSkullKingSnapshotRound(rNum, p.rounds?.[r]));
+      const activePts = evaluated.filter((x) => x !== null).map((x) => x.pts);
+      const maxPtsR = activePts.length ? Math.max(...activePts) : 0;
+
+      const cells = pls.map((_, i) => {
+        const ev = evaluated[i];
+        if (!ev) {
+          return {
+            delta: null,
+            cum: cum[i],
+            deltaText: '—',
+            subText: '',
+            badge: '',
+            tone: 'muted',
+            isRoundLeader: false,
+            isCumLeader: false,
+          };
+        }
+        playedCounts[i] += 1;
+        if (ev.exact) exactCounts[i] += 1;
+        cum[i] += ev.pts;
+        return {
+          delta: ev.pts,
+          cum: cum[i],
+          deltaText: fmtSignedRoundPts(ev.pts),
+          subText: `${ev.won}/${ev.bid}${ev.bonus > 0 ? ` +${ev.bonus}` : ''}`,
+          badge: '',
+          tone: ev.exact ? 'pos' : 'neg',
+          isRoundLeader: ev.pts === maxPtsR && ev.pts > 0,
+          isCumLeader: false,
+        };
+      });
+
+      const maxCumR = Math.max(...cum);
+      cells.forEach((c) => { c.isCumLeader = c.cum === maxCumR; });
+
+      rawRows.push({
+        label: `R${rNum}`,
+        tag: '',
+        tagTone: 'neutral',
+        isSummaryRow: false,
+        cells,
+      });
+    });
+
+    const maxTot = Math.max(...cum);
+    rawPlayers = pls.map((p, idx) => ({
+      origIdx: idx,
+      name: p.name || `Jugador ${idx + 1}`,
+      color: getPlayerColor(p.name || `Jugador ${idx + 1}`),
+      total: cum[idx],
+      isWinner: resolveIsWinner(p.name, idx, cum[idx] === maxTot),
+      subStat: `${exactCounts[idx]}/${playedCounts[idx]} ex.`,
+    }));
+
+    roundCountLabel = `${playedIdxs.length} ${playedIdxs.length === 1 ? 'ronda' : 'rondas'} · Gana el mayor`;
+    legend = 'Subtexto: bazas ganadas / apuesta (+ bonus de captura si acertó)';
+  } else if (kind === 'flip7' && useSnapshot) {
+    const pls = st.players;
+    const roundsCount = Math.max(0, ...pls.map((p) => (Array.isArray(p.rounds) ? p.rounds.length : 0)));
+    if (roundsCount === 0) return null;
+
+    const cum = pls.map(() => 0);
+    for (let r = 0; r < roundsCount; r++) {
+      const vals = pls.map((p) => (Array.isArray(p.rounds) && r < p.rounds.length ? (Number(p.rounds[r]) || 0) : null));
+      const numVals = vals.filter((v) => v !== null);
+      const maxR = numVals.length ? Math.max(...numVals) : 0;
+
+      const cells = pls.map((_, i) => {
+        const v = vals[i];
+        if (v === null) {
+          return { delta: null, cum: cum[i], deltaText: '—', subText: '', badge: '', tone: 'muted', isRoundLeader: false, isCumLeader: false };
+        }
+        cum[i] += v;
+        const isBust = v === 0;
+        return {
+          delta: v,
+          cum: cum[i],
+          deltaText: isBust ? '0' : `+${v}`,
+          subText: isBust ? 'bust' : '',
+          badge: '',
+          tone: isBust ? 'neg' : (v === maxR && maxR > 0 ? 'best' : 'neutral'),
+          isRoundLeader: v === maxR && maxR > 0,
+          isCumLeader: false,
+        };
+      });
+
+      const maxCumR = Math.max(...cum);
+      cells.forEach((c) => { c.isCumLeader = c.cum === maxCumR && maxCumR > 0; });
+
+      rawRows.push({
+        label: `R${r + 1}`,
+        tag: '',
+        tagTone: 'neutral',
+        isSummaryRow: false,
+        cells,
+      });
+    }
+
+    const maxTot = Math.max(...cum);
+    rawPlayers = pls.map((p, idx) => {
+      const busts = (Array.isArray(p.rounds) ? p.rounds : []).filter((v) => Number(v) === 0).length;
+      return {
+        origIdx: idx,
+        name: p.name || `Jugador ${idx + 1}`,
+        color: getPlayerColor(p.name || `Jugador ${idx + 1}`),
+        total: cum[idx],
+        isWinner: resolveIsWinner(p.name, idx, cum[idx] === maxTot && maxTot > 0),
+        subStat: busts > 0 ? `${busts} ${busts === 1 ? 'bust' : 'busts'}` : 'Sin busts',
+      };
+    });
+
+    roundCountLabel = `${roundsCount} ${roundsCount === 1 ? 'ronda' : 'rondas'} · Meta 200`;
+    legend = '0 · bust indica ronda perdida al repetir número';
+  } else if (kind === 'odin' && useSnapshot) {
+    const pls = st.players;
+    const roundsCount = Math.max(0, ...pls.map((p) => (Array.isArray(p.rounds) ? p.rounds.length : 0)));
+    if (roundsCount === 0) return null;
+
+    const cum = pls.map(() => 0);
+    for (let r = 0; r < roundsCount; r++) {
+      const vals = pls.map((p) => (Array.isArray(p.rounds) && r < p.rounds.length ? (Number(p.rounds[r]) || 0) : null));
+      const numVals = vals.filter((v) => v !== null);
+      const maxPen = numVals.length ? Math.max(...numVals) : 0;
+
+      const cells = pls.map((_, i) => {
+        const v = vals[i];
+        if (v === null) {
+          return { delta: null, cum: cum[i], deltaText: '—', subText: '', badge: '', tone: 'muted', isRoundLeader: false, isCumLeader: false };
+        }
+        cum[i] += v;
+        const isZero = v === 0;
+        return {
+          delta: v,
+          cum: cum[i],
+          deltaText: isZero ? '0' : `+${v}`,
+          subText: isZero ? 'vacía' : '',
+          badge: '',
+          tone: isZero ? 'pos' : (v === maxPen && maxPen >= 4 ? 'neg' : 'neutral'),
+          isRoundLeader: isZero,
+          isCumLeader: false,
+        };
+      });
+
+      const minCumR = Math.min(...cum);
+      cells.forEach((c) => { c.isCumLeader = c.cum === minCumR; });
+
+      rawRows.push({
+        label: `R${r + 1}`,
+        tag: '',
+        tagTone: 'neutral',
+        isSummaryRow: false,
+        cells,
+      });
+    }
+
+    const minTot = Math.min(...cum);
+    rawPlayers = pls.map((p, idx) => {
+      const zeros = (Array.isArray(p.rounds) ? p.rounds : []).filter((v) => Number(v) === 0).length;
+      return {
+        origIdx: idx,
+        name: p.name || `Jugador ${idx + 1}`,
+        color: getPlayerColor(p.name || `Jugador ${idx + 1}`),
+        total: cum[idx],
+        isWinner: resolveIsWinner(p.name, idx, cum[idx] === minTot),
+        subStat: zeros > 0 ? `${zeros}× vacía` : `${roundsCount} rondas`,
+      };
+    });
+
+    roundCountLabel = `${roundsCount} ${roundsCount === 1 ? 'ronda' : 'rondas'} · Gana el menor`;
+    legend = 'Gana la puntuación más baja · 0 · vacía indica que vació su mano';
+  } else if (kind === 'sushigo' && useSnapshot) {
+    const pls = st.players;
+    const calc = calcSushiSnapshotTotals(st);
+    const cum = pls.map(() => 0);
+
+    for (let r = 0; r < 3; r++) {
+      const vals = calc.map((c) => c.rounds[r]);
+      const maxR = Math.max(0, ...vals);
+      const cells = pls.map((_, i) => {
+        const v = vals[i];
+        const mk = calc[i].makiPts[r];
+        cum[i] += v;
+        return {
+          delta: v,
+          cum: cum[i],
+          deltaText: v > 0 ? `+${v}` : '0',
+          subText: mk > 0 ? `+${mk} maki` : '',
+          badge: '',
+          tone: v === maxR && maxR > 0 ? 'best' : (v === 0 ? 'muted' : 'neutral'),
+          isRoundLeader: v === maxR && maxR > 0,
+          isCumLeader: false,
+        };
+      });
+      const maxCumR = Math.max(...cum);
+      cells.forEach((c) => { c.isCumLeader = c.cum === maxCumR && maxCumR > 0; });
+
+      rawRows.push({
+        label: `R${r + 1}`,
+        tag: '',
+        tagTone: 'neutral',
+        isSummaryRow: false,
+        cells,
+      });
+    }
+
+    // Fila final de Pudines
+    const pudCells = pls.map((p, i) => {
+      const pv = calc[i].puddingPts;
+      const cnt = Number(p.puddings) || 0;
+      cum[i] += pv;
+      return {
+        delta: pv,
+        cum: cum[i],
+        deltaText: fmtSignedRoundPts(pv),
+        subText: `${cnt} pud.`,
+        badge: '',
+        tone: pv > 0 ? 'pos' : (pv < 0 ? 'neg' : 'muted'),
+        isRoundLeader: pv > 0,
+        isCumLeader: false,
+      };
+    });
+    const maxCumEnd = Math.max(...cum);
+    pudCells.forEach((c) => { c.isCumLeader = c.cum === maxCumEnd && maxCumEnd > 0; });
+
+    rawRows.push({
+      label: 'Pud.',
+      tag: '',
+      tagTone: 'amber',
+      isSummaryRow: true,
+      cells: pudCells,
+    });
+
+    const maxTot = Math.max(...cum);
+    rawPlayers = pls.map((p, idx) => ({
+      origIdx: idx,
+      name: p.name || `Jugador ${idx + 1}`,
+      color: getPlayerColor(p.name || `Jugador ${idx + 1}`),
+      total: cum[idx],
+      isWinner: resolveIsWinner(p.name, idx, cum[idx] === maxTot && maxTot > 0),
+      subStat: `${Number(p.puddings) || 0} pud.`,
+    }));
+
+    roundCountLabel = '3 rondas + Pudines';
+    legend = 'Subtexto en rondas = pts de maki · fila Pud. = ajuste final por pudines';
+  } else if (bd && bd.length > 0) {
+    // Fallback para partidas antiguas sin calcSnapshot (usa meta.breakdown)
+    const maxItems = Math.max(0, ...bd.map((b) => (Array.isArray(b.items) ? b.items.length : 0)));
+    if (maxItems === 0) return null;
+    const totals = bd.map((b) => Number(b.total) || 0);
+    const bestTot = lowerWins ? Math.min(...totals) : Math.max(...totals);
+
+    rawPlayers = bd.map((b, idx) => ({
+      origIdx: idx,
+      name: b.jugador || `Jugador ${idx + 1}`,
+      color: getPlayerColor(b.jugador || `Jugador ${idx + 1}`),
+      total: totals[idx],
+      isWinner: resolveIsWinner(b.jugador, idx, totals[idx] === bestTot),
+      subStat: b.tieNote ? String(b.tieNote).slice(0, 18) : `${maxItems} rondas`,
+    }));
+
+    const cum = bd.map(() => 0);
+    for (let r = 0; r < maxItems; r++) {
+      const rowLabel = bd.find((b) => b.items?.[r]?.l)?.items[r].l || `R${r + 1}`;
+      const isPud = /pud/i.test(rowLabel);
+      const shortLabel = isPud ? 'Pud.' : rowLabel.replace(/^Ronda\s*/i, 'R');
+      const vals = bd.map((b) => (b.items?.[r] !== undefined ? (Number(b.items[r].v) || 0) : null));
+      const numVals = vals.filter((v) => v !== null);
+      const bestR = numVals.length ? (lowerWins ? Math.min(...numVals) : Math.max(...numVals)) : 0;
+
+      const cells = bd.map((_, i) => {
+        const v = vals[i];
+        if (v === null) {
+          return { delta: null, cum: cum[i], deltaText: '—', subText: '', badge: '', tone: 'muted', isRoundLeader: false, isCumLeader: false };
+        }
+        cum[i] += v;
+        let tone = 'neutral';
+        if (isPud) tone = v > 0 ? 'pos' : (v < 0 ? 'neg' : 'muted');
+        else if (lowerWins) tone = v === 0 ? 'pos' : 'neutral';
+        else if (v < 0) tone = 'neg';
+        else if (v === 0) tone = 'muted';
+        else if (v === bestR && bestR > 0) tone = 'best';
+
+        return {
+          delta: v,
+          cum: cum[i],
+          deltaText: fmtSignedRoundPts(v),
+          subText: '',
+          badge: '',
+          tone,
+          isRoundLeader: lowerWins ? v === 0 : (v === bestR && bestR > 0),
+          isCumLeader: false,
+        };
+      });
+
+      const leadCum = lowerWins ? Math.min(...cum) : Math.max(...cum);
+      cells.forEach((c) => { c.isCumLeader = c.cum === leadCum; });
+
+      rawRows.push({
+        label: shortLabel,
+        tag: '',
+        tagTone: 'neutral',
+        isSummaryRow: isPud,
+        cells,
+      });
+    }
+    roundCountLabel = `${maxItems} ${maxItems === 1 ? 'ronda' : 'rondas'}`;
+  } else {
+    return null;
+  }
+
+  // Ordenar jugadores: ganadores primero, luego por total (asc en Odín, desc en el resto), luego orden original
+  const sortedPlayers = [...rawPlayers].sort((a, b) => {
+    if (a.isWinner !== b.isWinner) return a.isWinner ? -1 : 1;
+    if (a.total !== b.total) return lowerWins ? (a.total - b.total) : (b.total - a.total);
+    return a.origIdx - b.origIdx;
+  });
+  const orderMap = sortedPlayers.map((p) => p.origIdx);
+
+  const alignedRows = rawRows.map((row) => ({
+    ...row,
+    cells: orderMap.map((origIdx) => row.cells[origIdx]),
+  }));
+
+  return {
+    kind,
+    lowerWins,
+    banner,
+    legend,
+    roundCountLabel,
+    players: sortedPlayers,
+    rows: alignedRows,
+  };
+}
+
+function renderRoundBreakdownModalBody(model, viewMode = 'round') {
+  const isCum = viewMode === 'cum';
+  const nPlayers = model.players.length;
+  const isScrollStrip = nPlayers >= 5;
+  const hasTags = model.rows.some((r) => Boolean(r.tag));
+  const isWideTable = nPlayers >= 5 || (nPlayers === 4 && hasTags);
+  const stripCols = nPlayers === 4 ? 2 : Math.min(3, Math.max(2, nPlayers));
+
+  return `
+    <div class="rbd-wrap space-y-3">
+      ${model.banner ? `
+        <div class="rbd-banner is-${model.banner.tone}">
+          <span class="star-glyph text-[13px] leading-none shrink-0">★</span>
+          <span class="truncate">${esc(model.banner.text)}</span>
+        </div>
+      ` : ''}
+
+      <!-- Barra superior: conteo de rondas + conmutador Ronda / Acum. -->
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-mono-num text-[10.5px] font-bold uppercase tracking-[0.07em] text-inkMuted dark:text-white/55 truncate">
+          ${esc(model.roundCountLabel)}
+        </span>
+        ${model.rows.length > 0 ? `
+          <div class="rbd-seg" role="tablist" aria-label="Modo de puntuación">
+            <button type="button" role="tab" aria-selected="${!isCum}" data-rbd-mode="round"
+              class="btn-tap rbd-seg-btn ${!isCum ? 'is-active' : ''}">Ronda</button>
+            <button type="button" role="tab" aria-selected="${isCum}" data-rbd-mode="cum"
+              class="btn-tap rbd-seg-btn ${isCum ? 'is-active' : ''}">Acum.</button>
+          </div>
+        ` : ''}
+      </div>
+
+      <!-- Cabecera comparativa compacta (mismo orden que las columnas) -->
+      <div class="rbd-summary ${isScrollStrip ? 'is-scroll' : ''}" style="--rbd-cols:${stripCols};">
+        ${model.players.map((p) => `
+          <div class="rbd-pcard ${p.isWinner ? 'is-winner' : ''}" style="--p-col:${p.color};">
+            <div class="rbd-pcard-top">
+              ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[9px] shrink-0')}
+              <span class="rbd-pname">${esc(p.name)}</span>
+              ${p.isWinner ? `<span class="star-glyph text-[11px] text-amber-500 leading-none shrink-0" aria-label="Ganador">★</span>` : ''}
+            </div>
+            <div class="rbd-pscore tabular-nums">${p.total}<span class="rbd-punit">pts</span></div>
+            ${p.subStat ? `<div class="rbd-pstat font-mono-num truncate">${esc(p.subStat)}</div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+
+      ${model.rows.length > 0 ? `
+        <!-- Matriz comparativa ronda a ronda -->
+        <div class="rbd-table-card">
+          <div class="rbd-table-scroll">
+            <table class="rbd-table ${isWideTable ? 'is-wide' : ''} ${hasTags ? 'has-tags' : ''}">
+              <thead>
+                <tr>
+                  <th class="rbd-sticky rbd-th-round">Ronda</th>
+                  ${model.players.map((p) => `
+                    <th class="rbd-th-player ${p.isWinner ? 'is-winner' : ''}">
+                      <span class="rbd-th-pl-inner">
+                        <span class="rbd-dot" style="background:${p.color};"></span>
+                        <span class="truncate">${esc(p.name)}</span>
+                      </span>
+                    </th>
+                  `).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${model.rows.map((row) => `
+                  <tr class="${row.isSummaryRow ? 'is-summary-row' : ''}">
+                    <th scope="row" class="rbd-sticky rbd-rcol">
+                      <div class="rbd-rcol-inner">
+                        <span class="rbd-rnum font-mono-num">${esc(row.label)}</span>
+                        ${row.tag ? `<span class="rbd-rtag is-${row.tagTone} font-mono-num">${esc(row.tag)}</span>` : ''}
+                      </div>
+                    </th>
+                    ${row.cells.map((c) => {
+                      if (isCum) {
+                        const mainVal = c.cum !== null ? String(c.cum) : '—';
+                        const subDelta = c.delta !== null ? c.deltaText : '';
+                        const subToneCls = c.tone === 'pos' ? 'is-pos' : (c.tone === 'neg' ? 'is-neg' : '');
+                        return `
+                          <td class="rbd-cell ${c.isCumLeader ? 'is-cum-lead' : ''}">
+                            <div class="rbd-cell-inner">
+                              <span class="rbd-val font-mono-num tabular-nums">
+                                ${mainVal}${c.isCumLeader ? `<span class="rbd-lead-star" aria-hidden="true">★</span>` : ''}
+                              </span>
+                              ${subDelta ? `<span class="rbd-sub font-mono-num tabular-nums ${subToneCls}">${esc(subDelta)}</span>` : ''}
+                            </div>
+                          </td>
+                        `;
+                      }
+                      const badgeHtml = c.badge === 'caller-win'
+                        ? `<span class="rbd-cbadge is-win" title="Cantó y ganó">✓</span>`
+                        : (c.badge === 'caller-loss' ? `<span class="rbd-cbadge is-loss" title="Cantó y falló">✕</span>` : '');
+                      return `
+                        <td class="rbd-cell is-${c.tone}">
+                          <div class="rbd-cell-inner">
+                            <span class="rbd-val font-mono-num tabular-nums">${esc(c.deltaText)}${badgeHtml}</span>
+                            ${c.subText ? `<span class="rbd-sub font-mono-num tabular-nums">${esc(c.subText)}</span>` : ''}
+                          </div>
+                        </td>
+                      `;
+                    }).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" class="rbd-sticky rbd-tf-label font-mono-num">TOTAL</th>
+                  ${model.players.map((p) => `
+                    <td class="rbd-tf-val font-mono-num tabular-nums ${p.isWinner ? 'is-winner' : ''}">${p.total}</td>
+                  `).join('')}
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      ` : `
+        <div class="p-4 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 text-center text-xs text-inkMuted dark:text-white/60">
+          Partida finalizada sin rondas puntuadas.
+        </div>
+      `}
+
+      ${model.legend ? `
+        <p class="rbd-legend font-mono-num">${esc(model.legend)}</p>
+      ` : ''}
+    </div>
+  `;
+}
+
 function openHarmoniesBreakdownModal(matchId) {
   const m = matchHistory.find((x) => x.id === matchId);
+  if (!m) return;
+  const g = getGameById(m.gameId);
+  const kind = getMatchBreakdownKind(m);
+  if (!kind) return;
+
+  if (kind === 'rounds') {
+    const model = extractRoundBreakdownModel(m);
+    if (model) {
+      let viewMode = 'round';
+      openModal({
+        title: `Desglose · ${m.gameName}`,
+        subtitle: `${formatDisplayDate(m.date, m.createdAtMs)}${m.extraLabel ? ` · ${m.extraLabel}` : ''}`,
+        bodyHtml: renderRoundBreakdownModalBody(model, viewMode),
+        actions: [{ label: 'Cerrar' }],
+      });
+
+      const bodyEl = document.getElementById('modal-body');
+      if (bodyEl) {
+        bodyEl.onclick = (e) => {
+          const modeBtn = e.target.closest('[data-rbd-mode]');
+          if (!modeBtn) return;
+          const nextMode = modeBtn.dataset.rbdMode === 'cum' ? 'cum' : 'round';
+          if (nextMode === viewMode) return;
+          tapHaptic(6);
+          const prevY = bodyEl.scrollTop;
+          const prevScrollX = bodyEl.querySelector('.rbd-table-scroll')?.scrollLeft || 0;
+          const prevStripX = bodyEl.querySelector('.rbd-summary')?.scrollLeft || 0;
+          viewMode = nextMode;
+          bodyEl.innerHTML = renderRoundBreakdownModalBody(model, viewMode);
+          bodyEl.scrollTop = prevY;
+          const scEl = bodyEl.querySelector('.rbd-table-scroll');
+          if (scEl) scEl.scrollLeft = prevScrollX;
+          const stEl = bodyEl.querySelector('.rbd-summary');
+          if (stEl) stEl.scrollLeft = prevStripX;
+        };
+      }
+      return;
+    }
+  }
+
   const breakdown = m?.meta?.breakdown;
   if (!Array.isArray(breakdown) || breakdown.length === 0) return;
-  const g = getGameById(m.gameId);
 
   const bodyHtml = `
     <div class="space-y-3">

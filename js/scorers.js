@@ -803,6 +803,19 @@ function renderFlip7Modal(restoreY = null) {
         className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
         onClick: () => {
           draft.calcSnapshot = { kind: 'flip7', state: JSON.parse(JSON.stringify(flip7State)) };
+          draft.scoreBreakdown = flip7State.players.map((p) => {
+            const tot = p.rounds.reduce((a, b) => a + (Number(b) || 0), 0);
+            const busts = p.rounds.filter((v) => Number(v) === 0).length;
+            return {
+              kind: 'flip7',
+              jugador: p.name,
+              total: tot,
+              items: p.rounds.length > 0
+                ? p.rounds.map((v, rI) => ({ l: `R${rI + 1}`, v: Number(v) || 0 }))
+                : [{ l: 'Rondas', v: tot }],
+              tieNote: busts > 0 ? `${busts} ${busts === 1 ? 'bust' : 'busts'}` : 'Sin busts',
+            };
+          });
           flip7State.players.forEach((p, idx) => {
             if (draft.players[idx]) draft.players[idx].score = String(p.rounds.reduce((a, b) => a + b, 0));
           });
@@ -1218,6 +1231,30 @@ function computeDenseRanks(values) {
 function applySkullKingToDraft() {
   draft.calcSnapshot = { kind: 'skullking', state: JSON.parse(JSON.stringify(skullKingState)) };
   const fin = calcSkullKingTotals(9);
+  const playedIdxs = [];
+  for (let rI = 0; rI < 10; rI++) {
+    if (skullKingState.players.some((pl) => pl.rounds?.[rI]?.active)) playedIdxs.push(rI);
+  }
+  draft.scoreBreakdown = skullKingState.players.map((p, idx) => {
+    let exacts = 0;
+    let played = 0;
+    const items = playedIdxs.map((rI) => {
+      const rd = p.rounds?.[rI];
+      const pts = calcSkullKingRoundPoints(rI + 1, rd);
+      if (rd?.active) {
+        played += 1;
+        if ((Number(rd.bid) || 0) === (Number(rd.won) || 0)) exacts += 1;
+      }
+      return { l: `R${rI + 1}`, v: pts };
+    });
+    return {
+      kind: 'skullking',
+      jugador: p.name,
+      total: fin[idx] || 0,
+      items: items.length > 0 ? items : [{ l: 'Rondas', v: fin[idx] || 0 }],
+      tieNote: played > 0 ? `${exacts}/${played} exactas` : '',
+    };
+  });
   fin.forEach((tot, idx) => {
     if (draft.players[idx]) draft.players[idx].score = String(tot);
   });
@@ -2136,6 +2173,19 @@ function renderOdinModal(restoreY = null) {
         className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
         onClick: () => {
           draft.calcSnapshot = { kind: 'odin', state: JSON.parse(JSON.stringify(odinState)) };
+          draft.scoreBreakdown = odinState.players.map((p) => {
+            const tot = p.rounds.reduce((a, b) => a + (Number(b) || 0), 0);
+            const zeros = p.rounds.filter((v) => Number(v) === 0).length;
+            return {
+              kind: 'odin',
+              jugador: p.name,
+              total: tot,
+              items: p.rounds.length > 0
+                ? p.rounds.map((v, rI) => ({ l: `R${rI + 1}`, v: Number(v) || 0 }))
+                : [{ l: 'Rondas', v: tot }],
+              tieNote: zeros > 0 ? `${zeros}× mano vacía` : '',
+            };
+          });
           odinState.players.forEach((p, idx) => {
             if (draft.players[idx]) draft.players[idx].score = String(p.rounds.reduce((a, b) => a + b, 0));
           });
@@ -5404,7 +5454,7 @@ function applySspToDraft() {
     jugador: p.name,
     total: totals[idx],
     items: p.rounds.length > 0
-      ? p.rounds.slice(0, 6).map((v, rI) => ({ l: `R${rI + 1}`, v }))
+      ? p.rounds.map((v, rI) => ({ l: `R${rI + 1}`, v }))
       : [{ l: 'Rondas', v: totals[idx] }],
     tieNote: hasMermaidsWin && idx === mIdx ? 'Victoria directa · 4 Sirenas' : '',
   }));

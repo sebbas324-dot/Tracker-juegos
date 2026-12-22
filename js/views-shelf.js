@@ -443,9 +443,24 @@ function openShelfTagPickerModal() {
 // 13B. SALÓN DE MARCAS POR JUEGO (RECOPILACIÓN HISTÓRICA FILTRADA POR SYNC) — v1.2
 // =========================================================================
 function extractMatchPlayerBreakdown(match, playerName) {
+  const targetK = normName(playerName);
+  if (typeof extractRoundBreakdownModel === 'function' && getMatchBreakdownKind(match) === 'rounds') {
+    const model = extractRoundBreakdownModel(match);
+    if (model && model.rows.length > 0) {
+      const pIdx = model.players.findIndex((p) => normName(p.name) === targetK);
+      if (pIdx >= 0) {
+        const pl = model.players[pIdx];
+        const cells = model.rows
+          .map((row) => ({ l: row.label, v: row.cells[pIdx]?.deltaText ?? '—' }))
+          .filter((c) => c.v !== '—');
+        if (cells.length > 0) {
+          return { cells, tieNote: pl.subStat || '', cubos: 0 };
+        }
+      }
+    }
+  }
   const bd = match?.meta?.breakdown;
   if (!Array.isArray(bd) || bd.length === 0) return null;
-  const targetK = normName(playerName);
   const entry = bd.find((b) => normName(b.jugador) === targetK);
   if (!entry) return null;
   const hasItems = Array.isArray(entry.items) && entry.items.length > 0;
