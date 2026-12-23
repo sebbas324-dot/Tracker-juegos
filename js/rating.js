@@ -3862,85 +3862,219 @@ function resolveStatsPlayerContext() {
 
 
 function badgeMedalSvg(tier = 'gold', symbol = 'trophy', uid = '0', sizeCls = 'w-12 h-12') {
-  const tiers = {
+  const palettes = {
     gold: {
-      bg1: '#35260C', bg2: '#17120A',
-      rim1: '#FDE68A', rim2: '#D97706', rim3: '#78350F',
-      inner: 'rgba(253,230,138,0.34)', icon: '#FDE68A', iconSoft: 'rgba(251,191,36,0.24)',
+      hi: '#FFF7CC', bright: '#FCD34D', mid: '#F59E0B', deep: '#B45309', dark: '#6B2F06',
+      t1: '#FEF08A', t2: '#D97706', rim: '#FDE68A', glint: '#FFFFFF', isLocked: false,
     },
     platinum: {
-      bg1: '#232C37', bg2: '#10151B',
-      rim1: '#F8FAFC', rim2: '#94A3B8', rim3: '#475569',
-      inner: 'rgba(226,232,240,0.30)', icon: '#E2E8F0', iconSoft: 'rgba(203,213,225,0.22)',
+      hi: '#FFFFFF', bright: '#E2E8F0', mid: '#94A3B8', deep: '#475569', dark: '#1E293B',
+      t1: '#F8FAFC', t2: '#94A3B8', rim: '#F1F5F9', glint: '#FFFFFF', isLocked: false,
     },
     bronze: {
-      bg1: '#301E13', bg2: '#170F0A',
-      rim1: '#FDBA74', rim2: '#C2410C', rim3: '#7C2D12',
-      inner: 'rgba(253,186,116,0.28)', icon: '#FDBA74', iconSoft: 'rgba(234,88,12,0.22)',
+      hi: '#FFEDD5', bright: '#FDBA74', mid: '#EA580C', deep: '#9A3412', dark: '#431407',
+      t1: '#FED7AA', t2: '#C2410C', rim: '#FDBA74', glint: '#FFF7ED', isLocked: false,
     },
     emerald: {
-      bg1: '#0D2A20', bg2: '#081712',
-      rim1: '#6EE7B7', rim2: '#10B981', rim3: '#065F46',
-      inner: 'rgba(110,231,183,0.32)', icon: '#6EE7B7', iconSoft: 'rgba(16,185,129,0.24)',
+      hi: '#D1FAE5', bright: '#34D399', mid: '#059669', deep: '#065F46', dark: '#022C22',
+      t1: '#A7F3D0', t2: '#047857', rim: '#6EE7B7', glint: '#ECFDF5', isLocked: false,
     },
     ruby: {
-      bg1: '#33111C', bg2: '#18090E',
-      rim1: '#FDA4AF', rim2: '#E11D48', rim3: '#881337',
-      inner: 'rgba(253,164,175,0.30)', icon: '#FDA4AF', iconSoft: 'rgba(244,63,94,0.24)',
+      hi: '#FFE4E6', bright: '#FB7185', mid: '#E11D48', deep: '#9F1239', dark: '#4C0519',
+      t1: '#FECDD3', t2: '#BE123C', rim: '#FDA4AF', glint: '#FFF1F2', isLocked: false,
     },
     sapphire: {
-      bg1: '#10223D', bg2: '#091220',
-      rim1: '#93C5FD', rim2: '#2563EB', rim3: '#1E3A8A',
-      inner: 'rgba(147,197,253,0.32)', icon: '#93C5FD', iconSoft: 'rgba(59,130,246,0.24)',
+      hi: '#DBEAFE', bright: '#60A5FA', mid: '#2563EB', deep: '#1D4ED8', dark: '#172554',
+      t1: '#BFDBFE', t2: '#1E40AF', rim: '#93C5FD', glint: '#EFF6FF', isLocked: false,
     },
     amethyst: {
-      bg1: '#24143D', bg2: '#110A1E',
-      rim1: '#DDD6FE', rim2: '#9333EA', rim3: '#581C87',
-      inner: 'rgba(216,180,254,0.34)', icon: '#E9D5FF', iconSoft: 'rgba(168,85,247,0.26)',
+      hi: '#F3E8FF', bright: '#C084FC', mid: '#9333EA', deep: '#6B21A8', dark: '#2E1065',
+      t1: '#E9D5FF', t2: '#7E22CE', rim: '#DDD6FE', glint: '#FAF5FF', isLocked: false,
     },
     locked: {
-      bg1: '#1E2424', bg2: '#131717',
-      rim1: '#64748B', rim2: '#475569', rim3: '#334155',
-      inner: 'rgba(148,163,184,0.18)', icon: '#94A3B8', iconSoft: 'rgba(148,163,184,0.12)',
+      hi: '#475569', bright: '#334155', mid: '#1E293B', deep: '#151D26', dark: '#0B1016',
+      t1: '#334155', t2: '#1E293B', rim: '#64748B', glint: '#94A3B8', isLocked: true,
     },
   };
-  const t = tiers[tier] || tiers.gold;
+  const p = palettes[tier] || palettes.gold;
 
-  const glyphs = {
-    crown: `<path d="M17.5 34.5 19.2 24.5l4.8 4.1L28 21l4 7.6 4.8-4.1 1.7 10H17.5Z" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.85" stroke-linejoin="round"/><path d="M18.8 37.8h18.4" stroke="${t.icon}" stroke-width="2" stroke-linecap="round"/>`,
-    trophy: `<path d="M21 21h14v6.5a7 7 0 0 1-14 0V21Z" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.85" stroke-linejoin="round"/><path d="M21 23h-3.2a2.6 2.6 0 0 0 0 5.2H21M35 23h3.2a2.6 2.6 0 0 1 0 5.2H35" stroke="${t.icon}" stroke-width="1.8" stroke-linecap="round"/><path d="M28 34.5v3.7M23 38.2h10" stroke="${t.icon}" stroke-width="2" stroke-linecap="round"/>`,
-    star: `<polygon points="28,18.8 30.8,24.9 37.4,25.7 32.5,30.2 33.8,36.8 28,33.5 22.2,36.8 23.5,30.2 18.6,25.7 25.2,24.9" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.85" stroke-linejoin="round"/>`,
-    flame: `<path d="M28.6 18.6c1.4 3.4 6 5.4 6 10.8a6.8 6.8 0 1 1-13.6 0c0-2.7 1.3-5.1 3.1-6.8.2 1.7 1.1 2.8 2.2 3.1-.5-2.7.8-5.4 2.3-7.1Z" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.85" stroke-linejoin="round"/>`,
-    target: `<circle cx="28" cy="28" r="8.6" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.8"/><circle cx="28" cy="28" r="4.8" fill="none" stroke="${t.icon}" stroke-width="1.75"/><circle cx="28" cy="28" r="1.8" fill="${t.icon}"/>`,
-    gem: `<polygon points="21.5,21.5 34.5,21.5 38.5,27 28,37.8 17.5,27" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.85" stroke-linejoin="round"/><path d="M17.5 27h21M24.5 21.5 23 27l5 10.8M31.5 21.5 33 27l-5 10.8" stroke="${t.icon}" stroke-opacity="0.65" stroke-width="1.2" stroke-linejoin="round"/>`,
-    dice: `<rect x="19.5" y="19.5" width="17" height="17" rx="3.8" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.85"/><circle cx="24" cy="24" r="1.35" fill="${t.icon}"/><circle cx="32" cy="24" r="1.35" fill="${t.icon}"/><circle cx="28" cy="28" r="1.35" fill="${t.icon}"/><circle cx="24" cy="32" r="1.35" fill="${t.icon}"/><circle cx="32" cy="32" r="1.35" fill="${t.icon}"/>`,
-    compass: `<circle cx="28" cy="28" r="8.8" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.8"/><polygon points="28,21.5 30.8,28 28,34.5 25.2,28" fill="${t.icon}"/>`,
-    team: `<circle cx="24.2" cy="24.8" r="2.7" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.7"/><circle cx="31.8" cy="24.8" r="2.7" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.7"/><path d="M19 35.2c0-2.9 2.3-4.7 5.2-4.7s5.2 1.8 5.2 4.7M26.6 35.2c0-2.9 2.3-4.7 5.2-4.7s5.2 1.8 5.2 4.7" stroke="${t.icon}" stroke-width="1.85" stroke-linecap="round"/>`,
-    bolt: `<path d="M29.4 17.8 20.6 29.2h6.4l-1.1 9L35.4 26.8H29l.4-9Z" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.85" stroke-linejoin="round"/>`,
-    shield: `<path d="M28 18.2 19.6 21.6v6.2c0 5.3 3.5 8.9 8.4 10.4 4.9-1.5 8.4-5.1 8.4-10.4v-6.2L28 18.2Z" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.85" stroke-linejoin="round"/><path d="m24.6 28.2 2.3 2.3 4.8-5" stroke="${t.icon}" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"/>`,
-    moon: `<path d="M33.2 31.8A7.8 7.8 0 0 1 24.2 20.5a8.2 8.2 0 1 0 10.8 10.8c-.6.2-1.2.4-1.8.5Z" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.85" stroke-linejoin="round"/><circle cx="34.2" cy="21.5" r="1.2" fill="${t.icon}"/>`,
-    spark: `<path d="M28 17.8 30.2 25.8 38.2 28 30.2 30.2 28 38.2 25.8 30.2 17.8 28 25.8 25.8 28 17.8Z" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.8" stroke-linejoin="round"/>`,
+  const cutBySymbol = {
+    crown:   'octa',       // #1 Ranking / Campeón (Talla Octogonal Asscher)
+    trophy:  'brilliant',  // Récord / Legendaria (Talla Diamante Brillante)
+    spark:   'brilliant',  // 4 Sirenas (Talla Brillante)
+    target:  'emerald',    // Estratega (Talla Esmeralda Escalonada)
+    team:    'emerald',    // Mente Colectiva (Talla Esmeralda)
+    flame:   'teardrop',   // Racha / Control (Talla Lágrima / Pera)
+    bolt:    'marquise',   // Remontada / Último Suspiro (Talla Marquesa)
+    compass: 'marquise',   // Explorador (Talla Marquesa)
+    star:    'cushion',    // Regularidad / Espíritu (Talla Cojín)
+    dice:    'cushion',    // Habitual de Mesa (Talla Cojín)
+    gem:     'shield',     // Coronas (Talla Escudo)
+    shield:  'shield',     // Sangre Fría / Pirata Infalible (Talla Escudo)
+    moon:    'hex',        // Velada / Noche Perfecta (Talla Hexagonal)
   };
+  const cut = cutBySymbol[symbol] || 'brilliant';
+  const gid = `gt_${uid}`;
+  const sid = `gs_${uid}`;
+  const edgeOpacity = p.isLocked ? '0.28' : '0.42';
+  const rimOpacity = p.isLocked ? '0.45' : '0.88';
+
+  const starGlint = (x, y) => p.isLocked ? '' : `
+    <path d="M${x} ${y - 4.2} L${x + 1.1} ${y - 1.1} L${x + 4.2} ${y} L${x + 1.1} ${y + 1.1} L${x} ${y + 4.2} L${x - 1.1} ${y + 1.1} L${x - 4.2} ${y} L${x - 1.1} ${y - 1.1} Z"
+      fill="${p.glint}" fill-opacity="0.92"/>
+  `;
+
+  let body = '';
+  let outline = '';
+
+  if (cut === 'octa') {
+    // Talla Octogonal Asscher (8 facetas trapezoidales + mesa octogonal luminosa)
+    outline = '19,7 37,7 49,19 49,37 37,49 19,49 7,37 7,19';
+    body = `
+      <polygon points="19,7 37,7 34,15 22,15" fill="${p.hi}"/>
+      <polygon points="37,7 49,19 41,22 34,15" fill="${p.bright}"/>
+      <polygon points="49,19 49,37 41,34 41,22" fill="${p.mid}"/>
+      <polygon points="49,37 37,49 34,41 41,34" fill="${p.deep}"/>
+      <polygon points="37,49 19,49 22,41 34,41" fill="${p.dark}"/>
+      <polygon points="19,49 7,37 15,34 22,41" fill="${p.deep}"/>
+      <polygon points="7,37 7,19 15,22 15,34" fill="${p.mid}"/>
+      <polygon points="7,19 19,7 22,15 15,22" fill="${p.hi}"/>
+      <polygon points="22,15 34,15 41,22 41,34 34,41 22,41 15,34 15,22" fill="url(#${gid})"/>
+      <polygon points="22,15 34,15 37,18 18,37 15,34 15,22" fill="url(#${sid})"/>
+      <polygon points="22,15 34,15 41,22 41,34 34,41 22,41 15,34 15,22" fill="none" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.95"/>
+      ${starGlint(21.5, 15.5)}
+    `;
+  } else if (cut === 'brilliant') {
+    // Talla Diamante Brillante Clásica (corona biselada + pabellón en punta)
+    outline = '13,11 43,11 52,22 28,49 4,22';
+    body = `
+      <polygon points="13,11 19,22 4,22" fill="${p.hi}"/>
+      <polygon points="13,11 43,11 37,22 19,22" fill="url(#${gid})"/>
+      <polygon points="43,11 52,22 37,22" fill="${p.bright}"/>
+      <polygon points="4,22 19,22 28,49" fill="${p.mid}"/>
+      <polygon points="19,22 37,22 28,49" fill="${p.deep}"/>
+      <polygon points="37,22 52,22 28,49" fill="${p.dark}"/>
+      <polygon points="13,11 32,11 24,22 19,22" fill="url(#${sid})"/>
+      <polyline points="4,22 52,22" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.9"/>
+      <polyline points="13,11 19,22 28,49 37,22 43,11" fill="none" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.85"/>
+      ${starGlint(15.5, 12.5)}
+    `;
+  } else if (cut === 'emerald') {
+    // Talla Esmeralda Escalonada (rectángulo vertical biselado con doble escalón)
+    outline = '18,6 38,6 45,13 45,43 38,50 18,50 11,43 11,13';
+    body = `
+      <polygon points="18,6 38,6 34.5,14 21.5,14" fill="${p.hi}"/>
+      <polygon points="38,6 45,13 38,17.5 34.5,14" fill="${p.bright}"/>
+      <polygon points="45,13 45,43 38,38.5 38,17.5" fill="${p.mid}"/>
+      <polygon points="45,43 38,50 34.5,42 38,38.5" fill="${p.dark}"/>
+      <polygon points="38,50 18,50 21.5,42 34.5,42" fill="${p.dark}"/>
+      <polygon points="18,50 11,43 18,38.5 21.5,42" fill="${p.deep}"/>
+      <polygon points="11,43 11,13 18,17.5 18,38.5" fill="${p.bright}"/>
+      <polygon points="11,13 18,6 21.5,14 18,17.5" fill="${p.hi}"/>
+      <polygon points="21.5,14 34.5,14 38,17.5 38,38.5 34.5,42 21.5,42 18,38.5 18,17.5" fill="url(#${gid})"/>
+      <polygon points="21.5,14 34.5,14 36,15.5 18,35 18,17.5" fill="url(#${sid})"/>
+      <polygon points="20,10.2 36,10.2 41.3,15.5 41.3,40.5 36,45.8 20,45.8 14.7,40.5 14.7,15.5" fill="none" stroke="${p.rim}" stroke-opacity="0.28" stroke-width="0.75"/>
+      <polygon points="21.5,14 34.5,14 38,17.5 38,38.5 34.5,42 21.5,42 18,38.5 18,17.5" fill="none" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.95"/>
+      ${starGlint(20.5, 14.5)}
+    `;
+  } else if (cut === 'teardrop') {
+    // Talla Lágrima / Pera (punta llama arriba, base facetada)
+    outline = '28,5 41,20 45,33 39,45 28,51 17,45 11,33 15,20';
+    body = `
+      <polygon points="28,5 41,20 35.5,25 28,15" fill="${p.bright}"/>
+      <polygon points="41,20 45,33 36.5,34.5 35.5,25" fill="${p.mid}"/>
+      <polygon points="45,33 39,45 28,41.5 36.5,34.5" fill="${p.deep}"/>
+      <polygon points="39,45 28,51 28,41.5" fill="${p.dark}"/>
+      <polygon points="28,51 17,45 28,41.5" fill="${p.deep}"/>
+      <polygon points="17,45 11,33 19.5,34.5 28,41.5" fill="${p.mid}"/>
+      <polygon points="11,33 15,20 20.5,25 19.5,34.5" fill="${p.bright}"/>
+      <polygon points="15,20 28,5 28,15 20.5,25" fill="${p.hi}"/>
+      <polygon points="28,15 35.5,25 36.5,34.5 28,41.5 19.5,34.5 20.5,25" fill="url(#${gid})"/>
+      <polygon points="28,15 32.5,21 20,34 19.5,34.5 20.5,25" fill="url(#${sid})"/>
+      <polygon points="28,15 35.5,25 36.5,34.5 28,41.5 19.5,34.5 20.5,25" fill="none" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.9"/>
+      ${starGlint(25.5, 16.5)}
+    `;
+  } else if (cut === 'marquise') {
+    // Talla Marquesa Navette (rombo vertical afilado con facetas en flecha)
+    outline = '28,4 41,16 45,28 41,40 28,52 15,40 11,28 15,16';
+    body = `
+      <polygon points="28,4 41,16 28,14" fill="${p.bright}"/>
+      <polygon points="41,16 45,28 36,28 28,14" fill="${p.mid}"/>
+      <polygon points="45,28 41,40 36,28" fill="${p.deep}"/>
+      <polygon points="41,40 28,52 28,42 36,28" fill="${p.dark}"/>
+      <polygon points="28,52 15,40 28,42" fill="${p.deep}"/>
+      <polygon points="15,40 11,28 20,28 28,42" fill="${p.mid}"/>
+      <polygon points="11,28 15,16 20,28" fill="${p.bright}"/>
+      <polygon points="15,16 28,4 28,14 20,28" fill="${p.hi}"/>
+      <polygon points="28,14 36,28 28,42 20,28" fill="url(#${gid})"/>
+      <polygon points="28,14 32,21 24,35 20,28" fill="url(#${sid})"/>
+      <polygon points="28,14 36,28 28,42 20,28" fill="none" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.95"/>
+      ${starGlint(27.5, 14.5)}
+    `;
+  } else if (cut === 'cushion') {
+    // Talla Cojín (cuadrado almohadillado con estrella romboidal girada 45°)
+    outline = '15,8 41,8 48,15 48,41 41,48 15,48 8,41 8,15';
+    body = `
+      <polygon points="15,8 41,8 28,14" fill="${p.hi}"/>
+      <polygon points="41,8 48,15 42,28 28,14" fill="${p.bright}"/>
+      <polygon points="48,15 48,41 42,28" fill="${p.mid}"/>
+      <polygon points="48,41 41,48 28,42 42,28" fill="${p.deep}"/>
+      <polygon points="41,48 15,48 28,42" fill="${p.dark}"/>
+      <polygon points="15,48 8,41 14,28 28,42" fill="${p.deep}"/>
+      <polygon points="8,41 8,15 14,28" fill="${p.mid}"/>
+      <polygon points="8,15 15,8 28,14 14,28" fill="${p.hi}"/>
+      <polygon points="28,14 42,28 28,42 14,28" fill="url(#${gid})"/>
+      <polygon points="28,14 35,21 21,35 14,28" fill="url(#${sid})"/>
+      <polygon points="28,14 42,28 28,42 14,28" fill="none" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.95"/>
+      ${starGlint(22.5, 19.5)}
+    `;
+  } else if (cut === 'shield') {
+    // Talla Escudo Heráldico (cristal de 6 vértices simétrico)
+    outline = '9,11 28,5 47,11 44,33 28,51 12,33';
+    body = `
+      <polygon points="9,11 28,5 28,14 18,17" fill="${p.hi}"/>
+      <polygon points="28,5 47,11 38,17 28,14" fill="${p.bright}"/>
+      <polygon points="47,11 44,33 36,30 38,17" fill="${p.mid}"/>
+      <polygon points="44,33 28,51 28,41 36,30" fill="${p.dark}"/>
+      <polygon points="28,51 12,33 20,30 28,41" fill="${p.deep}"/>
+      <polygon points="12,33 9,11 18,17 20,30" fill="${p.bright}"/>
+      <polygon points="18,17 28,14 38,17 36,30 28,41 20,30" fill="url(#${gid})"/>
+      <polygon points="18,17 28,14 33,15.5 20,30" fill="url(#${sid})"/>
+      <polygon points="18,17 28,14 38,17 36,30 28,41 20,30" fill="none" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.95"/>
+      ${starGlint(19, 17)}
+    `;
+  } else {
+    // Talla Hexagonal Estrella (6 facetas radiales)
+    outline = '28,5 47,16 47,40 28,51 9,40 9,16';
+    body = `
+      <polygon points="28,5 47,16 39,20.5 28,14" fill="${p.bright}"/>
+      <polygon points="47,16 47,40 39,35.5 39,20.5" fill="${p.mid}"/>
+      <polygon points="47,40 28,51 28,42 39,35.5" fill="${p.dark}"/>
+      <polygon points="28,51 9,40 17,35.5 28,42" fill="${p.deep}"/>
+      <polygon points="9,40 9,16 17,20.5 17,35.5" fill="${p.mid}"/>
+      <polygon points="9,16 28,5 28,14 17,20.5" fill="${p.hi}"/>
+      <polygon points="28,14 39,20.5 39,35.5 28,42 17,35.5 17,20.5" fill="url(#${gid})"/>
+      <polygon points="28,14 34,17.5 17,35.5 17,20.5" fill="url(#${sid})"/>
+      <polygon points="28,14 39,20.5 39,35.5 28,42 17,35.5 17,20.5" fill="none" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.95"/>
+      ${starGlint(23, 17)}
+    `;
+  }
 
   return `
-    <svg class="${sizeCls} shrink-0 seal-hex-svg" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+    <svg class="${sizeCls} shrink-0 gem-cut-svg" viewBox="0 0 56 56" fill="none" aria-hidden="true">
       <defs>
-        <linearGradient id="hbg_${uid}" x1="10" y1="6" x2="46" y2="50" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="${t.bg1}"/>
-          <stop offset="100%" stop-color="${t.bg2}"/>
+        <linearGradient id="${gid}" x1="12" y1="10" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="${p.t1}"/>
+          <stop offset="52%" stop-color="${p.mid}"/>
+          <stop offset="100%" stop-color="${p.t2}"/>
         </linearGradient>
-        <linearGradient id="hrim_${uid}" x1="12" y1="5" x2="44" y2="51" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="${t.rim1}"/>
-          <stop offset="52%" stop-color="${t.rim2}"/>
-          <stop offset="100%" stop-color="${t.rim3}"/>
+        <linearGradient id="${sid}" x1="12" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="${p.isLocked ? '0.08' : '0.46'}"/>
+          <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
         </linearGradient>
       </defs>
-      <path d="M25.2 4.6a5.6 5.6 0 0 1 5.6 0l16.2 9.4a5.6 5.6 0 0 1 2.8 4.85v18.3a5.6 5.6 0 0 1-2.8 4.85l-16.2 9.4a5.6 5.6 0 0 1-5.6 0L9 42a5.6 5.6 0 0 1-2.8-4.85v-18.3A5.6 5.6 0 0 1 9 14l16.2-9.4Z"
-        fill="url(#hbg_${uid})" stroke="url(#hrim_${uid})" stroke-width="2.15"/>
-      <path d="M26 8.3a4 4 0 0 1 4 0l13.4 7.75a4 4 0 0 1 2 3.46v15.98a4 4 0 0 1-2 3.46L30 46.7a4 4 0 0 1-4 0L12.6 38.95a4 4 0 0 1-2-3.46V19.51a4 4 0 0 1 2-3.46L26 8.3Z"
-        stroke="${t.inner}" stroke-width="1"/>
-      <path d="M13 15.8 26.6 8a2.8 2.8 0 0 1 2.8 0L43 15.8" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.35" stroke-linecap="round"/>
-      ${glyphs[symbol] || glyphs.trophy}
+      ${body}
+      <polygon points="${outline}" fill="none" stroke="${p.rim}" stroke-opacity="${rimOpacity}" stroke-width="1.35" stroke-linejoin="round"/>
     </svg>
   `;
 }
@@ -3957,6 +4091,18 @@ function computeAllBadges(sourceMatches = matchHistory, playerCtx = null) {
   return memoizedCompute(`badges:${dataVersion}:${getMatchesMemoKey(sourceMatches)}:${ctxKey}`, () => _computeAllBadgesCore(sourceMatches, playerCtx));
 }
 
+const GEM_SHOWCASE_META = {
+  'gold:crown':     { label: 'Dominio',     cut: 'Octogonal', order: 1 },
+  'gold:trophy':    { label: 'Récord',      cut: 'Brillante', order: 2 },
+  'platinum:star':  { label: 'Regularidad', cut: 'Cojín',     order: 3 },
+  'emerald:target': { label: 'Estratega',   cut: 'Esmeralda', order: 4 },
+  'ruby:flame':     { label: 'Racha',       cut: 'Lágrima',   order: 5 },
+  'amethyst:bolt':  { label: 'Remontada',   cut: 'Marquesa',  order: 6 },
+  'sapphire:gem':   { label: 'Coronas',     cut: 'Escudo',    order: 7 },
+  'amethyst:star':  { label: 'Espíritu',    cut: 'Cojín',     order: 8 },
+  'emerald:team':   { label: 'Equipo',      cut: 'Esmeralda', order: 9 },
+};
+
 function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
   const globalBadges = [];
   const gameSections = [];
@@ -3969,7 +4115,6 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
 
   const isAllowed = (name) => !allowedKeys || allowedKeys.has(normName(name));
 
-  // Helper para determinar si p ganó la partida competitiva (o ganó el duelo directo A vs B en modo 'together')
   const didPlayerWinInContext = (m, p) => {
     if (getMatchScoringType(m) === 'coop') return false;
     if (isDirectDuel) {
@@ -3983,14 +4128,19 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
     return Boolean(p.winner);
   };
 
-  // 1) Estadísticas globales por jugador
+  // 1) Estadísticas globales por jugador (eficiencia, rachas y picos — sin monopolio por volumen)
   const gPlayers = {};
   const chronologicalAll = [...sourceMatches].sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
 
   let bestSingleScore = null;
+  let bestComebackPeak = null;
 
   chronologicalAll.forEach((m) => {
     const isCoopMatch = getMatchScoringType(m) === 'coop';
+    const matchGameObj = getGameById(m.gameId);
+    const shortGame = getCompactGameName(matchGameObj);
+    const dispDate = formatDisplayDate(m.date, m.createdAtMs);
+
     (m.players || []).forEach((p) => {
       const name = (p.name || '').trim();
       if (!name || !isAllowed(name)) return;
@@ -4000,24 +4150,17 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
           plays: 0,
           compPlays: 0,
           wins: 0,
-          totalPoints: 0,
-          scoredPlays: 0,
-          gamesPlayed: new Set(),
-          gamesWon: new Set(),
           curStreak: 0,
           maxStreak: 0,
         };
       }
       const st = gPlayers[name];
       st.plays += 1;
-      st.gamesPlayed.add(m.gameId);
 
       if (!isCoopMatch) {
         st.compPlays += 1;
-        const wonHere = didPlayerWinInContext(m, p);
-        if (wonHere) {
+        if (didPlayerWinInContext(m, p)) {
           st.wins += 1;
-          st.gamesWon.add(m.gameId);
           st.curStreak += 1;
           if (st.curStreak > st.maxStreak) st.maxStreak = st.curStreak;
         } else {
@@ -4025,23 +4168,54 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
         }
       }
 
-      const matchGameObj = getGameById(m.gameId);
       if (p.score !== null && p.score !== undefined && !isNaN(p.score) && !matchGameObj.lowestWins) {
         const sc = Number(p.score);
-        st.totalPoints += sc;
-        st.scoredPlays += 1;
-
         if (!bestSingleScore || sc > bestSingleScore.score) {
           bestSingleScore = {
             score: sc,
             holders: [name],
-            detail: `${getCompactGameNameById(m.gameId, m.gameName)} · ${formatDisplayDate(m.date, m.createdAtMs)}`,
+            subtitle: `${shortGame} · ${dispDate}`,
           };
         } else if (sc === bestSingleScore.score && !bestSingleScore.holders.includes(name)) {
           bestSingleScore.holders.push(name);
         }
       }
     });
+
+    // Mayor remontada épica detectada en desglose de rondas
+    const snap = m.meta?.calcSnapshot;
+    if (typeof extractRoundBreakdownModel === 'function' && snap?.kind && snap?.state && ROUND_BREAKDOWN_KINDS.has(snap.kind)) {
+      const model = extractRoundBreakdownModel(m);
+      const winPl = model?.players?.[0];
+      if (model?.story?.type === 'comeback' && winPl?.isWinner && isAllowed(winPl.name)) {
+        const baseMin = { ssp: 10, skullking: 50, flip7: 40, odin: 4, sushigo: 8 }[snap.kind] ?? 12;
+        // Calcular déficit máximo real del ganador antes de la remontada
+        let maxGap = 0;
+        const R = model.rows.length;
+        for (let r = 0; r < R - 1; r++) {
+          const cums = model.rows[r].cells.map((c) => Number(c.cum) || 0);
+          if (cums.length < 2) continue;
+          const wC = cums[0];
+          const others = cums.slice(1);
+          const bestO = model.lowerWins ? Math.min(...others) : Math.max(...others);
+          const def = model.lowerWins ? (wC - bestO) : (bestO - wC);
+          if (def > maxGap) maxGap = def;
+        }
+        if (maxGap > 0) {
+          const normRatio = maxGap / Math.max(1, baseMin);
+          const cand = {
+            gap: maxGap,
+            ratio: normRatio,
+            lowerWins: Boolean(model.lowerWins),
+            holder: winPl.name,
+            subtitle: `${shortGame} · ${dispDate}`,
+          };
+          if (!bestComebackPeak || cand.ratio > bestComebackPeak.ratio || (Math.abs(cand.ratio - bestComebackPeak.ratio) < 0.001 && cand.gap >= bestComebackPeak.gap)) {
+            bestComebackPeak = cand;
+          }
+        }
+      }
+    }
   });
 
   const playerStatsList = Object.values(gPlayers);
@@ -4059,69 +4233,84 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
     };
   };
 
-  // GLOBAL 1: Más victorias (o duelos ganados en Cara a Cara)
-  const mostWins = topHolders(playerStatsList, (p) => p.wins, 1);
-  if (mostWins) {
-    globalBadges.push({
-      id: 'g_most_wins',
-      title: isDirectDuel ? 'Rey del Duelo' : 'Rey de la Mesa',
-      subtitle: isDirectDuel ? 'Más enfrentamientos ganados' : 'Más partidas ganadas',
-      tier: 'gold',
-      symbol: 'crown',
-      holders: mostWins.holders,
-      metric: `${mostWins.value} ${mostWins.value === 1 ? 'victoria' : 'victorias'}`,
-      detail: isDirectDuel ? 'Dominio directo entre ambos' : 'Líder histórico en este filtro',
-    });
+  // GLOBAL 1: En vista general -> #1 del Ranking (Elo calibrado); en Duelo VS directo -> Rey del Duelo
+  if (isDirectDuel) {
+    const mostWins = topHolders(playerStatsList, (p) => p.wins, 1);
+    if (mostWins) {
+      globalBadges.push({
+        id: 'g_most_wins',
+        title: 'Rey del Duelo',
+        subtitle: 'Más enfrentamientos ganados',
+        tier: 'gold',
+        symbol: 'crown',
+        holders: mostWins.holders,
+        metric: `${mostWins.value} ${mostWins.value === 1 ? 'victoria' : 'victorias'}`,
+        detail: 'Dominio directo',
+      });
+    }
+  } else {
+    const ratingSys = computeRatingSystem(sourceMatches, { includeTimeline: false, includeByMatch: false, maxHistory: 0 });
+    const rawPool = (ratingSys.calibratedPlayers && ratingSys.calibratedPlayers.length > 0)
+      ? ratingSys.calibratedPlayers
+      : (ratingSys.players || []);
+    const ratedPool = rawPool.filter((p) => isAllowed(p.name) && p.ratedPlays > 0);
+    if (ratedPool.length > 0) {
+      const topPts = ratedPool[0].points;
+      const topRankHolders = ratedPool.filter((p) => p.points === topPts).map((p) => p.name);
+      globalBadges.push({
+        id: 'g_elo_king',
+        title: '#1 del Ranking',
+        subtitle: ratingSys.hasCalibrated ? 'Nota más alta (mín. 3p)' : 'Mejor nota actual en mesa',
+        tier: 'gold',
+        symbol: 'crown',
+        holders: topRankHolders,
+        metric: `${formatRatingNote(topPts)} / 10`,
+        detail: `${topPts} Elo`,
+      });
+    }
   }
 
-  // GLOBAL 2: Puntuación más alta en una sola partida
+  // GLOBAL 2: Puntuación más alta en una sola partida (pico puro)
   if (bestSingleScore) {
     globalBadges.push({
       id: 'g_high_score',
       title: 'Puntuación Legendaria',
-      subtitle: 'Récord en una sola partida',
+      subtitle: bestSingleScore.subtitle,
       tier: 'gold',
       symbol: 'trophy',
       holders: bestSingleScore.holders,
       metric: `${bestSingleScore.score} pts`,
-      detail: bestSingleScore.detail,
+      detail: bestSingleScore.subtitle,
     });
   }
 
-  // GLOBAL 3: Más puntos acumulados en total
-  const mostTotalPts = topHolders(playerStatsList.filter((p) => p.scoredPlays > 0), (p) => p.totalPoints, 1);
-  if (mostTotalPts) {
-    globalBadges.push({
-      id: 'g_total_pts',
-      title: 'Acumulador Supremo',
-      subtitle: 'Más puntos totales conseguidos',
-      tier: 'platinum',
-      symbol: 'gem',
-      holders: mostTotalPts.holders,
-      metric: `${mostTotalPts.value.toLocaleString('es-ES')} pts`,
-      detail: 'Suma de todas las partidas con puntos',
-    });
-  }
-
-  // GLOBAL 4: Mejor porcentaje de victorias (solo partidas competitivas)
+  // GLOBAL 3: Estratega Implacable (mayor % de victorias — umbral adaptativo justo)
   const compPool = playerStatsList.filter((p) => p.compPlays > 0);
-  const eligibleWinRate = compPool.filter((p) => p.compPlays >= 2);
-  const winRatePool = eligibleWinRate.length > 0 ? eligibleWinRate : compPool;
+  let minWrPlays = 1;
+  let winRatePool = compPool;
+  for (const thresh of [5, 3, 2]) {
+    const elig = compPool.filter((p) => p.compPlays >= thresh);
+    if (elig.length >= 2 || (elig.length === 1 && compPool.length === 1)) {
+      winRatePool = elig;
+      minWrPlays = thresh;
+      break;
+    }
+  }
   const bestWinRate = topHolders(winRatePool, (p) => Math.round((p.wins / p.compPlays) * 100), 1);
   if (bestWinRate) {
     globalBadges.push({
       id: 'g_win_rate',
-      title: 'Estratega Implacable',
-      subtitle: isDirectDuel ? 'Mayor % en el duelo' : 'Mayor porcentaje de victorias',
+      title: isDirectDuel ? 'Estratega del Duelo' : 'Estratega Implacable',
+      subtitle: isDirectDuel ? 'Mayor efectividad cara a cara' : (minWrPlays > 1 ? `Mejor % de victorias (mín. ${minWrPlays}p)` : 'Mayor % de victorias'),
       tier: 'emerald',
       symbol: 'target',
       holders: bestWinRate.holders,
-      metric: `${bestWinRate.value}% éxito`,
-      detail: eligibleWinRate.length > 0 ? 'Con mínimo 2 partidas' : 'Mejor efectividad actual',
+      metric: `${bestWinRate.value}%`,
+      detail: minWrPlays > 1 ? `Mín. ${minWrPlays} partidas` : 'Efectividad',
     });
   }
 
-  // GLOBAL 5: Mayor racha de victorias seguidas
+  // GLOBAL 4: Mayor racha de victorias seguidas
   const bestStreak = topHolders(playerStatsList, (p) => p.maxStreak, 2);
   if (bestStreak) {
     globalBadges.push({
@@ -4132,43 +4321,25 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
       symbol: 'flame',
       holders: bestStreak.holders,
       metric: `${bestStreak.value} seguidas`,
-      detail: 'Racha récord cronológica',
+      detail: 'Racha récord',
     });
   }
 
-  // GLOBAL 6: Más partidas jugadas (se omite en duelo 'together' porque ambos jugaron las mismas)
-  if (!isDirectDuel) {
-    const mostPlayed = topHolders(playerStatsList, (p) => p.plays, 1);
-    if (mostPlayed) {
-      globalBadges.push({
-        id: 'g_most_plays',
-        title: 'Alma de la Ludoteca',
-        subtitle: 'Más partidas jugadas',
-        tier: 'sapphire',
-        symbol: 'dice',
-        holders: mostPlayed.holders,
-        metric: `${mostPlayed.value} ${mostPlayed.value === 1 ? 'partida' : 'partidas'}`,
-        detail: 'Siempre listo para abrir caja',
-      });
-    }
-  }
-
-  // GLOBAL 7: Más juegos distintos ganados
-  const mostVariety = topHolders(playerStatsList, (p) => p.gamesWon.size, 2);
-  if (mostVariety) {
+  // GLOBAL 5: Mayor Remontada (pico épico de desglose — cualquiera puede ganarla en una tarde)
+  if (bestComebackPeak) {
     globalBadges.push({
-      id: 'g_variety',
-      title: 'Conquistador Versátil',
-      subtitle: 'Más juegos distintos ganados',
+      id: 'g_best_comeback',
+      title: 'Mayor Remontada',
+      subtitle: bestComebackPeak.subtitle,
       tier: 'amethyst',
-      symbol: 'compass',
-      holders: mostVariety.holders,
-      metric: `${mostVariety.value} juegos`,
-      detail: 'Domina distintos tableros',
+      symbol: 'bolt',
+      holders: [bestComebackPeak.holder],
+      metric: bestComebackPeak.lowerWins ? `${bestComebackPeak.gap} pts` : `−${bestComebackPeak.gap} pts`,
+      detail: bestComebackPeak.subtitle,
     });
   }
 
-  // 2) Insignias POR JUEGO
+  // 2) Gemas POR JUEGO (Eficiencia, Picos y Especiales — sin volumen ni empates vacíos)
   const byGameMap = {};
   sourceMatches.forEach((m) => {
     if (!byGameMap[m.gameId]) byGameMap[m.gameId] = [];
@@ -4179,6 +4350,7 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
 
   sortedGameIds.forEach((gid) => {
     const g = getGameById(gid);
+    const shortG = getCompactGameName(g);
     const matches = byGameMap[gid];
     const badges = [];
 
@@ -4208,13 +4380,14 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
       const teamHolders = maxLevelHolders.length ? maxLevelHolders : (allCoopNames.size ? Array.from(allCoopNames) : ['Equipo']);
       badges.push({
         id: `${gid}_coop`,
-        title: hasLevels ? 'Mente Colectiva' : `Superviviente Coop · ${getCompactGameName(g)}`,
-        subtitle: hasLevels ? 'Nivel máximo alcanzado en equipo' : 'Balance en cooperativo y solitario',
+        title: hasLevels ? 'Mente Colectiva' : `Superviviente · ${shortG}`,
+        shortTitle: hasLevels ? 'Mente Colectiva' : 'Balance Coop',
+        subtitle: hasLevels ? 'Nivel máximo en equipo' : `${coopWins} de ${coopMatches.length} superadas`,
         tier: 'emerald',
         symbol: hasLevels ? 'team' : 'target',
         holders: teamHolders,
-        metric: hasLevels ? `Nivel ${maxLevel}` : `${coopRate}% éxito`,
-        detail: `${coopWins} ${coopWins === 1 ? 'victoria' : 'victorias'} en ${coopMatches.length} ${coopMatches.length === 1 ? 'intento' : 'intentos'}`,
+        metric: hasLevels ? `Nivel ${maxLevel}` : `${coopRate}%`,
+        detail: `${coopWins}/${coopMatches.length} superadas`,
         isTeamBadge: true,
       });
     }
@@ -4259,30 +4432,67 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
 
       const gpList = Object.values(gp);
 
-      const gMostWins = topHolders(gpList, (x) => x.wins, 1);
-      if (gMostWins) {
-        badges.push({
-          id: `${gid}_wins`,
-          title: g.scoringType === 'winner_only' ? (g.extraType === 'last_bullet' ? 'Pistolero PvP' : 'Último Superviviente') : `Campeón de ${getCompactGameName(g)}`,
-          subtitle: isDirectDuel ? 'Más duelos ganados' : (g.extraType === 'last_bullet' ? 'Más partidas PvP ganadas' : 'Más partidas ganadas'),
-          tier: 'gold',
-          symbol: 'crown',
-          holders: gMostWins.holders,
-          metric: `${gMostWins.value} ${gMostWins.value === 1 ? 'victoria' : 'victorias'}`,
-          detail: `De ${compMatches.length} ${compMatches.length === 1 ? 'partida registrada' : 'partidas registradas'}`,
-        });
+      // Campeón del juego: en Duelo VS por victorias directas; en General por % de victorias (mín. 2p, sin empates triples vacíos)
+      const champFullTitle = g.scoringType === 'winner_only'
+        ? (g.extraType === 'last_bullet' ? 'Pistolero PvP' : `Campeón de ${shortG}`)
+        : `Campeón de ${shortG}`;
+      const champShortTitle = g.extraType === 'last_bullet' ? 'Pistolero PvP' : 'Campeón';
+
+      if (isDirectDuel) {
+        const gMostWins = topHolders(gpList, (x) => x.wins, 1);
+        if (gMostWins && (gMostWins.holders.length === 1 || gMostWins.value >= 2)) {
+          badges.push({
+            id: `${gid}_wins`,
+            title: champFullTitle,
+            shortTitle: champShortTitle,
+            subtitle: `${gMostWins.value} de ${compMatches.length} ${compMatches.length === 1 ? 'duelo' : 'duelos'}`,
+            tier: 'gold',
+            symbol: 'crown',
+            holders: gMostWins.holders,
+            metric: `${gMostWins.value}V`,
+            detail: `${gMostWins.value}/${compMatches.length} duelos`,
+          });
+        }
+      } else {
+        const eligibleChamp = gpList.filter((x) => x.plays >= 2 && x.wins >= 1);
+        if (eligibleChamp.length > 0) {
+          const scored = eligibleChamp.map((x) => ({
+            ...x,
+            rate: x.wins / x.plays,
+            ratePct: Math.round((x.wins / x.plays) * 100),
+          }));
+          scored.sort((a, b) => (b.rate - a.rate) || (b.wins - a.wins));
+          const best = scored[0];
+          const topChamps = scored.filter((x) => Math.abs(x.rate - best.rate) < 0.0001 && x.wins === best.wins);
+          if ((best.wins >= 2 || best.rate >= 0.5) && topChamps.length <= 2) {
+            badges.push({
+              id: `${gid}_wins`,
+              title: champFullTitle,
+              shortTitle: champShortTitle,
+              subtitle: topChamps.length === 1
+                ? `${best.wins} de ${best.plays} partidas`
+                : `Empate · ${best.wins}/${best.plays} partidas`,
+              tier: 'gold',
+              symbol: 'crown',
+              holders: topChamps.map((x) => x.name),
+              metric: `${best.ratePct}%`,
+              detail: `${best.wins}/${best.plays} partidas`,
+            });
+          }
+        }
       }
 
       if (g.scoringType === 'points' && gameRecord) {
         badges.push({
           id: `${gid}_record`,
-          title: `Récord de ${getCompactGameName(g)}`,
-          subtitle: g.lowestWins ? 'Menor puntuación en una partida' : 'Más puntos en una partida',
+          title: `Récord de ${shortG}`,
+          shortTitle: 'Récord',
+          subtitle: `Logrado el ${gameRecord.date}`,
           tier: 'gold',
           symbol: 'trophy',
           holders: gameRecord.holders,
           metric: `${gameRecord.score} pts`,
-          detail: `Logrado el ${gameRecord.date}`,
+          detail: gameRecord.date,
         });
       }
 
@@ -4299,13 +4509,14 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
         if (bestAvg) {
           badges.push({
             id: `${gid}_avg`,
-            title: 'Regularidad de Oro',
-            subtitle: 'Mejor media de puntos',
+            title: `Regularidad · ${shortG}`,
+            shortTitle: 'Regularidad',
+            subtitle: 'Mejor media (mín. 2p)',
             tier: 'platinum',
             symbol: 'star',
             holders: bestAvg.holders,
             metric: `${bestAvg.value} pts/p`,
-            detail: 'Mínimo 2 partidas puntuadas',
+            detail: 'Mín. 2 partidas',
           });
         }
       }
@@ -4317,12 +4528,13 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
           badges.push({
             id: `${gid}_crowns`,
             title: 'Señor de las Coronas',
-            subtitle: 'Más victorias por 10 coronas',
+            shortTitle: 'Señor de las Coronas',
+            subtitle: 'Victorias por 10 coronas',
             tier: 'sapphire',
             symbol: 'gem',
             holders: topCrown.holders,
-            metric: `${topCrown.value} ${topCrown.value === 1 ? 'vez' : 'veces'}`,
-            detail: 'Especialista en coronas',
+            metric: `${topCrown.value}×`,
+            detail: '10 coronas',
           });
         }
       }
@@ -4331,29 +4543,14 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
         badges.push({
           id: `${gid}_spirit`,
           title: 'Guardián del Espíritu',
-          subtitle: 'Récord con Espíritu activo',
+          shortTitle: 'Guardián del Espíritu',
+          subtitle: 'Récord con Espíritu',
           tier: 'amethyst',
           symbol: 'star',
           holders: bestSpiritScore.holders,
           metric: `${bestSpiritScore.score} pts`,
-          detail: 'Máxima puntuación con carta de Espíritu',
+          detail: 'Con Espíritu',
         });
-      }
-
-      if (g.scoringType === 'winner_only' && !isDirectDuel) {
-        const gMostPlays = topHolders(gpList, (x) => x.plays, 2);
-        if (gMostPlays) {
-          badges.push({
-            id: `${gid}_vet`,
-            title: `Veterano de ${getCompactGameName(g)}`,
-            subtitle: 'Más partidas jugadas',
-            tier: 'sapphire',
-            symbol: 'dice',
-            holders: gMostPlays.holders,
-            metric: `${gMostPlays.value} partidas`,
-            detail: 'Asiduo a la mesa',
-          });
-        }
       }
     }
 
@@ -4362,20 +4559,7 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
     }
   });
 
-  // 3) Medallero consolidado por jugador
-  const BADGE_SHOWCASE_META = {
-    'gold:crown':       { label: 'Campeón',     order: 1 },
-    'gold:trophy':      { label: 'Récord',      order: 2 },
-    'platinum:star':    { label: 'Regularidad', order: 3 },
-    'platinum:gem':     { label: 'Acumulador',  order: 4 },
-    'emerald:target':   { label: 'Estratega',   order: 5 },
-    'ruby:flame':       { label: 'Racha',       order: 6 },
-    'sapphire:dice':    { label: 'Veterano',    order: 7 },
-    'sapphire:gem':     { label: 'Coronas',     order: 8 },
-    'amethyst:compass': { label: 'Versátil',    order: 9 },
-    'amethyst:star':    { label: 'Espíritu',    order: 10 },
-    'emerald:team':     { label: 'Equipo',      order: 11 },
-  };
+  // 3) Joyero consolidado por jugador
   const makeMedalRow = (nm) => ({ name: nm, total: 0, gold: 0, other: 0, globalCount: 0, gameCount: 0, byGame: {}, byType: {}, showcase: [] });
 
   const medalCounts = {};
@@ -4387,7 +4571,7 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
     list.forEach((b) => {
       if (b.isTeamBadge) return;
       const typeKey = `${b.tier || 'gold'}:${b.symbol || 'trophy'}`;
-      const meta = BADGE_SHOWCASE_META[typeKey] || { label: 'Insignia', order: 99 };
+      const meta = GEM_SHOWCASE_META[typeKey] || { label: 'Gema', cut: 'Brillante', order: 99 };
       (b.holders || []).forEach((name) => {
         if (!medalCounts[name]) medalCounts[name] = makeMedalRow(name);
         const row = medalCounts[name];
@@ -4410,6 +4594,7 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
             tier: b.tier || 'gold',
             symbol: b.symbol || 'trophy',
             label: meta.label,
+            cut: meta.cut,
             order: meta.order,
             count: 0,
             titles: [],
@@ -4494,17 +4679,19 @@ function renderBadgeCardHtml(badge, uid) {
   `;
 }
 
-function renderBadgeHairlineRowHtml(badge, uid) {
+function renderBadgeHairlineRowHtml(badge, uid, { compactGameTitle = false } = {}) {
   const tm = getBadgeTierMeta(badge.tier);
   const holdersArr = Array.isArray(badge.holders) ? badge.holders.filter(Boolean) : [];
   const holderNamesText = formatHolderNames(badge.holders);
+  const displayTitle = (compactGameTitle && badge.shortTitle) ? badge.shortTitle : badge.title;
+  const displaySub = badge.subtitle || badge.detail || '';
   const holderEl = holdersArr.length > 0
     ? `<button type="button" data-action="toast-vs-duel" data-msg="${esc(`${badge.title}: ${holderNamesText}`)}"
         class="btn-tap inline-flex items-center gap-1.5 shrink-0" title="${esc(holderNamesText)}" aria-label="${esc(holderNamesText)}">
         <span class="avatar-stack is-badge">
           ${holdersArr.slice(0, 3).map((nm) => renderPlayerAvatarHtml(nm, 'w-5 h-5 text-[8.5px] ring-1 ring-white dark:ring-[#121817]')).join('')}
         </span>
-        <span class="text-[11px] font-extrabold text-ink dark:text-white truncate max-w-[82px]">${esc(holdersArr.length === 1 ? holdersArr[0] : `${holdersArr.length} emp.`)}</span>
+        <span class="text-[11px] font-extrabold text-ink dark:text-white truncate max-w-[78px]">${esc(holdersArr.length === 1 ? holdersArr[0] : `${holdersArr.length} emp.`)}</span>
       </button>`
     : `<span class="text-[11px] font-bold text-inkMuted dark:text-white/60 shrink-0">${esc(holderNamesText)}</span>`;
 
@@ -4512,10 +4699,8 @@ function renderBadgeHairlineRowHtml(badge, uid) {
     <div class="trophy-hl-row">
       ${badgeMedalSvg(badge.tier, badge.symbol, uid, 'w-9 h-9')}
       <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-1.5 min-w-0">
-          <span class="font-display text-[12.5px] font-extrabold text-ink dark:text-white truncate leading-tight">${esc(badge.title)}</span>
-        </div>
-        <div class="text-[10.5px] text-inkMuted dark:text-white/52 truncate mt-0.5 leading-tight">${esc(badge.subtitle)}${badge.detail && badge.detail !== badge.subtitle ? ` · ${esc(badge.detail)}` : ''}</div>
+        <div class="font-display text-[12.5px] font-extrabold text-ink dark:text-white truncate leading-tight">${esc(displayTitle)}</div>
+        ${displaySub ? `<div class="text-[10.5px] text-inkMuted dark:text-white/54 truncate mt-0.5 leading-tight">${esc(displaySub)}</div>` : ''}
       </div>
       <div class="flex flex-col items-end gap-1 shrink-0">
         <span class="trophy-metric-pill ${tm.pill} font-mono-num">${esc(badge.metric)}</span>
@@ -4939,7 +5124,7 @@ function _computeCareerMilestonesCore(sourceMatches = matchHistory, playerCtx = 
         title: 'Pirata Infalible',
         requirement: '7+ exactas en Skull King o gana con bonus +50',
         tier: 'sapphire',
-        symbol: 'target',
+        symbol: 'shield',
         unlocked: feats.pirateExact.count > 0,
         count: feats.pirateExact.count,
         detail: feats.pirateExact.bestDetail,

@@ -1346,7 +1346,7 @@ let latestTrophyHallCtx = null;
 function buildVitrinaGridHtml(row, uidPrefix) {
   const items = Array.isArray(row?.showcase) ? row.showcase : [];
   if (items.length === 0) {
-    return `<div class="py-5 text-center text-xs text-white/55 relative z-10">Aún no tiene insignias en esta vitrina.</div>`;
+    return `<div class="py-5 text-center text-xs text-white/55 relative z-10">Aún no tiene gemas en este estuche.</div>`;
   }
   const colsCls = items.length <= 2 ? 'grid-cols-2' : (items.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-4');
   return `
@@ -1388,7 +1388,7 @@ function openVitrinaTypeDetailModal(playerName, typeKey) {
         <div class="flex items-center gap-3 relative z-10">
           ${badgeMedalSvg(item.tier, item.symbol, `vtmod_${Date.now().toString(36)}`, 'w-14 h-14')}
           <div class="min-w-0 flex-1">
-            <div class="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.11em] text-white/55">Insignia en vitrina</div>
+            <div class="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.11em] text-white/55">Gema · Talla ${esc(item.cut || 'Brillante')}</div>
             <div class="font-display text-lg font-extrabold text-white leading-tight truncate">${esc(item.label)}</div>
             <div class="flex items-center gap-1.5 mt-1">
               ${renderPlayerAvatarHtml(row.name, 'w-4 h-4 text-[8px] ring-1 ring-white/25')}
@@ -1426,18 +1426,16 @@ function openVitrinaTypeDetailModal(playerName, typeKey) {
 }
 
 function rebuildBadgesMedalTable(globalBadges, gameSections, pCtx) {
-  const BADGE_SHOWCASE_META = {
-    'gold:crown':       { label: 'Campeón',     order: 1 },
-    'gold:trophy':      { label: 'Récord',      order: 2 },
-    'platinum:star':    { label: 'Regularidad', order: 3 },
-    'platinum:gem':     { label: 'Acumulador',  order: 4 },
-    'emerald:target':   { label: 'Estratega',   order: 5 },
-    'ruby:flame':       { label: 'Racha',       order: 6 },
-    'sapphire:dice':    { label: 'Veterano',    order: 7 },
-    'sapphire:gem':     { label: 'Coronas',     order: 8 },
-    'amethyst:compass': { label: 'Versátil',    order: 9 },
-    'amethyst:star':    { label: 'Espíritu',    order: 10 },
-    'emerald:team':     { label: 'Equipo',      order: 11 },
+  const BADGE_SHOWCASE_META = (typeof GEM_SHOWCASE_META !== 'undefined') ? GEM_SHOWCASE_META : {
+    'gold:crown':     { label: 'Dominio',     cut: 'Octogonal', order: 1 },
+    'gold:trophy':    { label: 'Récord',      cut: 'Brillante', order: 2 },
+    'platinum:star':  { label: 'Regularidad', cut: 'Cojín',     order: 3 },
+    'emerald:target': { label: 'Estratega',   cut: 'Esmeralda', order: 4 },
+    'ruby:flame':     { label: 'Racha',       cut: 'Lágrima',   order: 5 },
+    'amethyst:bolt':  { label: 'Remontada',   cut: 'Marquesa',  order: 6 },
+    'sapphire:gem':   { label: 'Coronas',     cut: 'Escudo',    order: 7 },
+    'amethyst:star':  { label: 'Espíritu',    cut: 'Cojín',     order: 8 },
+    'emerald:team':   { label: 'Equipo',      cut: 'Esmeralda', order: 9 },
   };
   const makeRow = (nm) => ({
     name: nm, total: 0, gold: 0, other: 0,
@@ -1469,7 +1467,7 @@ function rebuildBadgesMedalTable(globalBadges, gameSections, pCtx) {
       if (!r.byType[typeKey]) {
         r.byType[typeKey] = {
           key: typeKey, tier: b.tier || 'gold', symbol: b.symbol || 'trophy',
-          label: meta.label, order: meta.order, count: 0, titles: [], entries: [],
+          label: meta.label, cut: meta.cut || 'Brillante', order: meta.order, count: 0, titles: [], entries: [],
         };
       }
       r.byType[typeKey].count += 1;
@@ -1604,7 +1602,7 @@ function getTrophyHallDeck(badgesData, pCtx, gameObj = null) {
   }
   const showcasePlayers = mRows.slice(0, 8);
   return [
-    { kind: 'medallero', label: 'Medallero', shortLabel: 'Medallero', color: '#FBBF24' },
+    { kind: 'medallero', label: 'Joyero', shortLabel: 'Joyero', color: '#FBBF24' },
     ...showcasePlayers.map((row, idx) => ({
       kind: 'vitrina',
       row,
@@ -1628,13 +1626,13 @@ function buildTrophyHallCardHtml(badgesData, pCtx, uidSeed = 'th', gameObj = nul
   const focusPlayerKey = activeFilter === 'A' ? pCtx.keyA : (activeFilter === 'B' ? pCtx.keyB : '');
 
   const medalTitle = isVs
-    ? (isGoldFilter ? 'Duelo de Oros' : 'Duelo de Medallas')
+    ? (isGoldFilter ? 'Duelo de Oros' : 'Duelo de Gemas')
     : pCtx.mode === 'single'
       ? `Vitrina Personal · ${pCtx.playerA}`
-      : (gameObj ? `Medallero · ${getCompactGameName(gameObj)}` : 'Medallero General');
+      : (gameObj ? `Estuche · ${getCompactGameName(gameObj)}` : 'Joyero General');
   const medalSubLabel = isVs
     ? (isGoldFilter ? 'Solo Oro · Cara a Cara' : (isPlayerFilter ? `Filtro · ${focusPlayerName}` : 'Duelo Cara a Cara'))
-    : 'Sala de Trofeos';
+    : 'Estuche de Gemas';
 
   const animCls = uiState.trophyHallDir === 'right'
     ? 'hero-slide-right'
@@ -1658,21 +1656,21 @@ function buildTrophyHallCardHtml(badgesData, pCtx, uidSeed = 'th', gameObj = nul
             </span>
             <div class="min-w-0">
               <div class="inline-flex items-center gap-1 text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-amber-300/90">
-                <span>${gameObj ? esc(getCompactGameName(gameObj)) : 'Vitrina de Trofeos'}</span>
+                <span>${gameObj ? esc(getCompactGameName(gameObj)) : 'Estuche de Gemas'}</span>
               </div>
               <h3 class="font-display text-base font-extrabold leading-tight truncate">${esc(solo.name)}</h3>
-              <div class="text-[10.5px] font-semibold text-white/70 tabular-nums">${solo.total} ${solo.total === 1 ? 'medalla' : 'medallas'} · ${solo.gold} oro</div>
+              <div class="text-[10.5px] font-semibold text-white/70 tabular-nums">${solo.total} ${solo.total === 1 ? 'gema' : 'gemas'} · ${solo.gold} oro</div>
             </div>
           </div>
           <span class="px-2.5 py-1 rounded-full bg-white/12 border border-white/18 text-[10.5px] font-extrabold tabular-nums shrink-0">
-            ${solo.showcase.length} ${solo.showcase.length === 1 ? 'tipo' : 'tipos'}
+            ${solo.showcase.length} ${solo.showcase.length === 1 ? 'corte' : 'cortes'}
           </span>
         </div>
 
         ${buildVitrinaGridHtml(solo, `${uidSeed}_solo`)}
 
         <div class="mt-3 pt-2 border-t border-white/10 text-[10px] text-white/55 text-center relative z-10">
-          Toca cualquier blasón para abrir el detalle completo
+          Toca cualquier gema para ver dónde la conseguiste
         </div>
       </div>
     `;
@@ -2169,22 +2167,22 @@ function buildTrophyHallCardHtml(badgesData, pCtx, uidSeed = 'th', gameObj = nul
           </span>
           <div class="min-w-0">
             <div class="inline-flex items-center gap-1.5 text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-amber-300/90">
-              <span>${isGoldFilter ? 'Vitrina · Solo Oro' : 'Vitrina de Trofeos'}</span>
+              <span>${isGoldFilter ? 'Estuche · Solo Oro' : 'Estuche de Gemas'}</span>
               <span class="px-1.5 py-0.5 rounded-md bg-white/12 text-white/85 text-[9px] tabular-nums leading-none">#${pos}</span>
             </div>
             <h3 class="font-display text-base sm:text-lg font-extrabold leading-tight truncate mt-0.5">${esc(row.name)}</h3>
-            <div class="text-[10.5px] font-semibold text-white/70 tabular-nums">${row.total} ${isGoldFilter ? (row.total === 1 ? 'oro' : 'oros') : (row.total === 1 ? 'medalla' : 'medallas')}${!isGoldFilter ? ` · ${row.gold} oro` : ''}</div>
+            <div class="text-[10.5px] font-semibold text-white/70 tabular-nums">${row.total} ${isGoldFilter ? (row.total === 1 ? 'oro' : 'oros') : (row.total === 1 ? 'gema' : 'gemas')}${!isGoldFilter ? ` · ${row.gold} oro` : ''}</div>
           </div>
         </div>
         <span class="px-2.5 py-1 rounded-full bg-white/12 border border-white/18 text-[10.5px] font-extrabold tabular-nums shrink-0 whitespace-nowrap">
-          ${row.showcase.length} ${row.showcase.length === 1 ? 'tipo' : 'tipos'}
+          ${row.showcase.length} ${row.showcase.length === 1 ? 'corte' : 'cortes'}
         </span>
       </div>
 
       ${buildVitrinaGridHtml(row, `${uidSeed}_p${pos}`)}
 
       <div class="mt-2.5 text-[10px] text-white/50 text-center relative z-10">
-        Toca cualquier blasón para abrir el detalle completo
+        Toca cualquier gema para ver dónde la conseguiste
       </div>
 
       ${pagerHtml}
@@ -4514,7 +4512,7 @@ function renderStatsTab() {
             ? 'text-amber-700 dark:text-amber-300'
             : 'text-inkMuted dark:text-white/55 hover:text-ink dark:hover:text-white'
         }">
-        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M12 2.4 20 7v10l-8 4.6L4 17V7l8-4.6Z"/><path d="m12 7.8 1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4L12 7.8Z"/></svg>
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linejoin="round"><path d="M6.5 4h11L21 9.5 12 20.5 3 9.5 6.5 4Z"/><path d="M3 9.5h18M9.5 4 8.5 9.5 12 20.5M14.5 4l1 5.5-3.5 11" stroke-opacity="0.7" stroke-width="1.4"/></svg>
         <span>Insignias</span>
         <span class="stats-subtab-count tabular-nums ${uiState.statsSubTab === 'badges' ? 'is-active' : ''}">${badgesData.totalBadgesCount}</span>
       </button>
@@ -6078,7 +6076,7 @@ function renderStatsTab() {
           }">${sec.playCount}p${sec.playCount === 1 ? ' · inicial' : ''}</span>
         </div>
         <div class="trophy-sheet-rows">
-          ${sec.badges.map((b) => renderBadgeHairlineRowHtml(b, nextUid())).join('')}
+          ${sec.badges.map((b) => renderBadgeHairlineRowHtml(b, nextUid(), { compactGameTitle: true })).join('')}
         </div>
       </div>
     `).join('');
