@@ -3526,7 +3526,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, i
     ctx.fillStyle = pCol;
     ctx.fill();
 
-    const crownSpace = p.isWinner ? 44 : 0;
+    const crownSpace = p.isWinner ? 34 : 0;
     ctx.save();
     ctx.font = `${p.isWinner ? '800' : '700'} ${nPl >= 4 ? 19 : 21}px "Space Grotesk", "Manrope", sans-serif`;
     ctx.fillStyle = p.isWinner ? pal.inkStrong : pal.inkBody;
@@ -3535,24 +3535,13 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, i
     ctx.restore();
 
     if (p.isWinner) {
-      const pillW = 34;
-      const pillH = 26;
-      const pillX = cxCard + scoreCardW - padC - pillW;
-      const pillY = topLineY - pillH / 2;
-      canvasRoundRect(ctx, pillX, pillY, pillW, pillH, 8);
-      ctx.fillStyle = isLight ? 'rgba(245, 158, 11, 0.17)' : 'rgba(251, 191, 36, 0.18)';
-      ctx.fill();
-      ctx.strokeStyle = isLight ? 'rgba(217, 119, 6, 0.34)' : 'rgba(251, 191, 36, 0.36)';
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
-
-      const cSz = 17;
+      const cSz = 22;
       canvasDrawCrown(
         ctx,
-        pillX + pillW / 2 - cSz / 2,
-        pillY + pillH / 2 - cSz * (12.5 / 24),
+        cxCard + scoreCardW - padC - cSz,
+        topLineY - cSz * (12.5 / 24),
         cSz,
-        isLight ? '#B45309' : '#FCD34D'
+        isLight ? '#D97706' : '#FBBF24'
       );
     }
 
@@ -3666,23 +3655,11 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, i
       ctx.setLineDash([]);
 
       const metaLbl = `META ${targetLine}`;
-      ctx.font = '800 12px "IBM Plex Mono", monospace';
-      const mlW = Math.ceil(ctx.measureText(metaLbl).width) + 14;
-      const mlH = 20;
-      const placeBelow = ty - mlH - 4 < spY + 6;
-      const mlY = placeBelow ? (ty + 5) : (ty - mlH - 4);
-      canvasRoundRect(ctx, gL, mlY, mlW, mlH, 6);
-      ctx.fillStyle = isLight ? 'rgba(254, 243, 199, 0.92)' : 'rgba(245, 158, 11, 0.18)';
-      ctx.fill();
-      ctx.strokeStyle = isLight ? 'rgba(217, 119, 6, 0.28)' : 'rgba(251, 191, 36, 0.30)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      ctx.fillStyle = isLight ? '#92400E' : '#FDE68A';
+      ctx.font = '700 12px "IBM Plex Mono", monospace';
+      ctx.fillStyle = isLight ? 'rgba(180, 83, 9, 0.78)' : 'rgba(252, 211, 77, 0.68)';
       ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(metaLbl, gL + 7, mlY + mlH / 2 + 0.5);
-      ctx.textBaseline = 'alphabetic';
+      const placeBelow = ty - 16 < spY + 6;
+      ctx.fillText(metaLbl, gL, placeBelow ? (ty + 15) : (ty - 7));
     }
 
     // Línea vertical violeta de ronda de remontada
