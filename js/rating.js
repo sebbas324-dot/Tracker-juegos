@@ -4217,9 +4217,14 @@ const GEM_CUT_LABELS = {
   shield: 'Escudo',
   hex: 'Hexagonal',
   trillion: 'Trillón',
-  star8: 'Estrella',
+  star8: 'Estrella 8p',
   baguette: 'Baguette',
   pentagon: 'Prisma',
+  sunburst: 'Rosa Solar',
+  imperial: 'Imperial',
+  prism_emerald: 'Esmeralda Estelar',
+  flame_star: 'Llama Radial',
+  nova_marquise: 'Estrella Marquesa',
 };
 
 function badgeMedalSvg(tier = 'gold', symbol = 'trophy', uid = '0', sizeCls = 'w-12 h-12', opts = {}) {
@@ -4245,13 +4250,22 @@ function badgeMedalSvg(tier = 'gold', symbol = 'trophy', uid = '0', sizeCls = 'w
     moon:     'hex',        // Espíritu de Velada (Hexagonal)
     trillion: 'trillion',   // En el Último Suspiro (Trillón)
     baguette: 'baguette',   // De Principio a Fin (Baguette)
-    octa:     'octa',
-    hex:      'hex',
-    star8:    'star8',
-    pentagon: 'pentagon',
+    octa:          'octa',
+    hex:           'hex',
+    star8:         'star8',
+    pentagon:      'pentagon',
+    sunburst:      'sunburst',
+    imperial:      'imperial',
+    prism_emerald: 'prism_emerald',
+    flame_star:    'flame_star',
+    nova_marquise: 'nova_marquise',
   };
   const cut = (opts && opts.cut && GEM_CUT_LABELS[opts.cut]) ? opts.cut : (cutBySymbol[symbol] || 'brilliant');
-  const mountLevel = (opts && typeof opts.mountLevel === 'number' && !p.isLocked) ? opts.mountLevel : 0;
+  const rawMount = opts ? opts.mountLevel : 0;
+  const isRelicMount = rawMount === 'relic' || rawMount === 'relic-locked';
+  const mountLevel = isRelicMount
+    ? (p.isLocked ? 'relic-locked' : 'relic')
+    : ((typeof rawMount === 'number' && !p.isLocked) ? rawMount : 0);
 
   const gid = `gt_${uid}`;
   const sid = `gs_${uid}`;
@@ -4444,6 +4458,118 @@ function badgeMedalSvg(tier = 'gold', symbol = 'trophy', uid = '0', sizeCls = 'w
       <polygon points="28,15.4 40.93,24.8 35.99,40 20.01,40 15.07,24.8" fill="none" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.95"/>
       ${starGlint(25, 16.5)}
     `;
+  } else if (cut === 'sunburst') {
+    // Reliquia: Rosa Solar de 8 puntas reales (16 facetas radiales + corona octogonal central)
+    const sbPts = [
+      [28,5],[34.28,12.85],[44.26,11.74],[43.15,21.72],
+      [51,28],[43.15,34.28],[44.26,44.26],[34.28,43.15],
+      [28,51],[21.72,43.15],[11.74,44.26],[12.85,34.28],
+      [5,28],[12.85,21.72],[11.74,11.74],[21.72,12.85],
+    ];
+    outline = sbPts.map((pt) => `${pt[0]},${pt[1]}`).join(' ');
+    const sbCols = [
+      p.hi, p.bright, p.hi, p.mid, p.bright, p.deep, p.mid, p.dark,
+      p.deep, p.dark, p.deep, p.mid, p.bright, p.mid, p.hi, p.bright,
+    ];
+    const sbFacets = sbPts.map((pt, i) => {
+      const nxt = sbPts[(i + 1) % 16];
+      return `<polygon points="${pt[0]},${pt[1]} ${nxt[0]},${nxt[1]} 28,28" fill="${sbCols[i]}"/>`;
+    }).join('');
+    body = `
+      ${sbFacets}
+      <polygon points="24,18.5 32,18.5 37.5,24 37.5,32 32,37.5 24,37.5 18.5,32 18.5,24" fill="url(#${gid})"/>
+      <polygon points="24,18.5 32,18.5 34.5,21 21,34.5 18.5,32 18.5,24" fill="url(#${sid})"/>
+      <polygon points="24,18.5 32,18.5 37.5,24 37.5,32 32,37.5 24,37.5 18.5,32 18.5,24" fill="none" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.9"/>
+      ${starGlint(23.5, 19.5, 3.8)}
+    `;
+  } else if (cut === 'imperial') {
+    // Reliquia: Diamante Imperial Multi-faceta (12 facetas en estrella + pabellón de 4 aristas)
+    outline = '14,10 42,10 51,22 28,50 5,22';
+    body = `
+      <polygon points="5,22 14,10 17,22" fill="${p.hi}"/>
+      <polygon points="14,10 20,15 17,22" fill="${p.bright}"/>
+      <polygon points="14,10 42,10 36,15 20,15" fill="${p.hi}"/>
+      <polygon points="20,15 28,22 17,22" fill="${p.t1}"/>
+      <polygon points="20,15 36,15 28,22" fill="url(#${gid})"/>
+      <polygon points="36,15 39,22 28,22" fill="${p.bright}"/>
+      <polygon points="42,10 39,22 36,15" fill="${p.mid}"/>
+      <polygon points="42,10 51,22 39,22" fill="${p.bright}"/>
+      <polygon points="5,22 17,22 28,50" fill="${p.mid}"/>
+      <polygon points="17,22 28,22 28,50" fill="${p.bright}"/>
+      <polygon points="28,22 39,22 28,50" fill="${p.deep}"/>
+      <polygon points="39,22 51,22 28,50" fill="${p.dark}"/>
+      <polygon points="14,10 34,10 28,22 17,22" fill="url(#${sid})"/>
+      <polyline points="5,22 51,22" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.9"/>
+      <polyline points="14,10 20,15 28,22 36,15 42,10" fill="none" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.8"/>
+      <polyline points="17,22 28,50 39,22" fill="none" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.8"/>
+      <line x1="28" y1="22" x2="28" y2="50" stroke="${p.rim}" stroke-opacity="0.34" stroke-width="0.75"/>
+      ${starGlint(20, 14.5, 3.9)}
+    `;
+  } else if (cut === 'prism_emerald') {
+    // Reliquia: Esmeralda Estelar (bisel escalonado + corazón radial de 8 facetas)
+    outline = '18,6 38,6 45,13 45,43 38,50 18,50 11,43 11,13';
+    body = `
+      <polygon points="18,6 38,6 35,14 21,14" fill="${p.hi}"/>
+      <polygon points="38,6 45,13 38,17.5 35,14" fill="${p.bright}"/>
+      <polygon points="45,13 45,43 38,38.5 38,17.5" fill="${p.mid}"/>
+      <polygon points="45,43 38,50 35,42 38,38.5" fill="${p.dark}"/>
+      <polygon points="38,50 18,50 21,42 35,42" fill="${p.dark}"/>
+      <polygon points="18,50 11,43 18,38.5 21,42" fill="${p.deep}"/>
+      <polygon points="11,43 11,13 18,17.5 18,38.5" fill="${p.bright}"/>
+      <polygon points="11,13 18,6 21,14 18,17.5" fill="${p.hi}"/>
+      <polygon points="21,14 35,14 28,28" fill="${p.t1}"/>
+      <polygon points="35,14 38,17.5 28,28" fill="${p.bright}"/>
+      <polygon points="38,17.5 38,38.5 28,28" fill="${p.mid}"/>
+      <polygon points="38,38.5 35,42 28,28" fill="${p.deep}"/>
+      <polygon points="35,42 21,42 28,28" fill="${p.dark}"/>
+      <polygon points="21,42 18,38.5 28,28" fill="${p.deep}"/>
+      <polygon points="18,38.5 18,17.5 28,28" fill="${p.bright}"/>
+      <polygon points="18,17.5 21,14 28,28" fill="${p.hi}"/>
+      <polygon points="21,14 35,14 38,17.5 38,38.5 35,42 21,42 18,38.5 18,17.5" fill="url(#${sid})"/>
+      <polygon points="21,14 35,14 38,17.5 38,38.5 35,42 21,42 18,38.5 18,17.5" fill="none" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.95"/>
+      <line x1="21" y1="14" x2="35" y2="42" stroke="${p.rim}" stroke-opacity="0.28" stroke-width="0.7"/>
+      <line x1="35" y1="14" x2="21" y2="42" stroke="${p.rim}" stroke-opacity="0.28" stroke-width="0.7"/>
+      ${starGlint(28, 22, 3.8)}
+    `;
+  } else if (cut === 'flame_star') {
+    // Reliquia: Llama Radial (gota/pera facetada con núcleo estelar de 16 aristas)
+    outline = '28,4.5 41.5,19.5 46,33 39.5,45.5 28,51.5 16.5,45.5 10,33 14.5,19.5';
+    body = `
+      <polygon points="28,4.5 41.5,19.5 35.5,24.5 28,15.5" fill="${p.bright}"/>
+      <polygon points="41.5,19.5 46,33 37,33.5 35.5,24.5" fill="${p.mid}"/>
+      <polygon points="46,33 39.5,45.5 33,40.5 37,33.5" fill="${p.deep}"/>
+      <polygon points="39.5,45.5 28,51.5 28,43 33,40.5" fill="${p.dark}"/>
+      <polygon points="28,51.5 16.5,45.5 23,40.5 28,43" fill="${p.deep}"/>
+      <polygon points="16.5,45.5 10,33 19,33.5 23,40.5" fill="${p.mid}"/>
+      <polygon points="10,33 14.5,19.5 20.5,24.5 19,33.5" fill="${p.bright}"/>
+      <polygon points="14.5,19.5 28,4.5 28,15.5 20.5,24.5" fill="${p.hi}"/>
+      <polygon points="28,15.5 35.5,24.5 28,31" fill="${p.t1}"/>
+      <polygon points="35.5,24.5 37,33.5 28,31" fill="${p.bright}"/>
+      <polygon points="37,33.5 33,40.5 28,31" fill="${p.mid}"/>
+      <polygon points="33,40.5 28,43 28,31" fill="${p.deep}"/>
+      <polygon points="28,43 23,40.5 28,31" fill="${p.dark}"/>
+      <polygon points="23,40.5 19,33.5 28,31" fill="${p.mid}"/>
+      <polygon points="19,33.5 20.5,24.5 28,31" fill="${p.bright}"/>
+      <polygon points="20.5,24.5 28,15.5 28,31" fill="${p.hi}"/>
+      <polygon points="28,15.5 35.5,24.5 37,33.5 33,40.5 28,43 23,40.5 19,33.5 20.5,24.5" fill="none" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.9"/>
+      ${starGlint(28, 26, 3.8)}
+    `;
+  } else if (cut === 'nova_marquise') {
+    // Reliquia: Estrella Marquesa (estrella astral de 4 puntas afiladas con 8 facetas radiales)
+    const nmPts = [[28,4],[35.5,19],[49,28],[35.5,37],[28,52],[20.5,37],[7,28],[20.5,19]];
+    outline = nmPts.map((pt) => `${pt[0]},${pt[1]}`).join(' ');
+    const nmCols = [p.hi, p.mid, p.bright, p.dark, p.deep, p.mid, p.bright, p.hi];
+    const nmFacets = nmPts.map((pt, i) => {
+      const nxt = nmPts[(i + 1) % 8];
+      return `<polygon points="${pt[0]},${pt[1]} ${nxt[0]},${nxt[1]} 28,28" fill="${nmCols[i]}"/>`;
+    }).join('');
+    body = `
+      ${nmFacets}
+      <polygon points="28,14 33,23 41,28 33,33 28,42 23,33 15,28 23,23" fill="url(#${sid})"/>
+      <line x1="28" y1="4" x2="28" y2="52" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.85"/>
+      <line x1="7" y1="28" x2="49" y2="28" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.85"/>
+      ${starGlint(28, 22, 3.8)}
+    `;
   } else {
     // Talla Hexagonal Estrella (6 facetas radiales)
     outline = '28,5 47,16 47,40 28,51 9,40 9,16';
@@ -4465,7 +4591,30 @@ function badgeMedalSvg(tier = 'gold', symbol = 'trophy', uid = '0', sizeCls = 'w
   let mountBack = '';
   let mountFront = '';
   let gemScale = 1;
-  if (mountLevel === 2) {
+  if (mountLevel === 'relic') {
+    gemScale = 0.77;
+    mountBack = `
+      <circle cx="28" cy="28" r="24.8" fill="none" stroke="${p.rim}" stroke-opacity="0.88" stroke-width="1.85"/>
+      <circle cx="28" cy="28" r="22.0" fill="none" stroke="${p.bright}" stroke-opacity="0.34" stroke-width="0.85"/>
+    `;
+    mountFront = `
+      <rect x="26.2" y="1.4" width="3.6" height="3.6" rx="0.8" transform="rotate(45 28 3.2)" fill="${p.hi}"/>
+      <rect x="51" y="26.2" width="3.6" height="3.6" rx="0.8" transform="rotate(45 52.8 28)" fill="${p.rim}"/>
+      <rect x="26.2" y="51" width="3.6" height="3.6" rx="0.8" transform="rotate(45 28 52.8)" fill="${p.mid}"/>
+      <rect x="1.4" y="26.2" width="3.6" height="3.6" rx="0.8" transform="rotate(45 3.2 28)" fill="${p.bright}"/>
+    `;
+  } else if (mountLevel === 'relic-locked') {
+    gemScale = 0.77;
+    mountBack = `
+      <circle cx="28" cy="28" r="24.5" fill="none" stroke="#64748B" stroke-opacity="0.36" stroke-width="1.35" stroke-dasharray="2.5 2.5"/>
+    `;
+    mountFront = `
+      <circle cx="28" cy="3.5" r="1.25" fill="#64748B" fill-opacity="0.45"/>
+      <circle cx="52.5" cy="28" r="1.25" fill="#64748B" fill-opacity="0.45"/>
+      <circle cx="28" cy="52.5" r="1.25" fill="#64748B" fill-opacity="0.45"/>
+      <circle cx="3.5" cy="28" r="1.25" fill="#64748B" fill-opacity="0.45"/>
+    `;
+  } else if (mountLevel === 2) {
     gemScale = 0.80;
     mountBack = `<circle cx="28" cy="28" r="24.5" fill="none" stroke="#EA580C" stroke-opacity="0.72" stroke-width="1.65"/>`;
     mountFront = `
@@ -4558,15 +4707,20 @@ function computeAllBadges(sourceMatches = matchHistory, playerCtx = null) {
 }
 
 const GEM_SHOWCASE_META = {
-  'gold:crown':     { label: 'Dominio',     cut: 'Octogonal', order: 1 },
-  'gold:trophy':    { label: 'Récord',      cut: 'Brillante', order: 2 },
-  'platinum:star':  { label: 'Regularidad', cut: 'Cojín',     order: 3 },
-  'emerald:target': { label: 'Estratega',   cut: 'Esmeralda', order: 4 },
-  'ruby:flame':     { label: 'Racha',       cut: 'Lágrima',   order: 5 },
-  'amethyst:bolt':  { label: 'Remontada',   cut: 'Marquesa',  order: 6 },
-  'sapphire:gem':   { label: 'Coronas',     cut: 'Escudo',    order: 7 },
-  'amethyst:star':  { label: 'Espíritu',    cut: 'Cojín',     order: 8 },
-  'emerald:team':   { label: 'Equipo',      cut: 'Esmeralda', order: 9 },
+  // Las 6 Reliquias (engastadas)
+  'gold:sunburst':          { label: 'Trono',       cut: 'Rosa Solar',        isRelic: true, order: 1 },
+  'aqua:imperial':          { label: 'Cénit',       cut: 'Imperial',          isRelic: true, order: 2 },
+  'emerald:prism_emerald':  { label: 'Mente',       cut: 'Esmeralda Estelar', isRelic: true, order: 3 },
+  'ruby:flame_star':        { label: 'Ímpetu',      cut: 'Llama Radial',      isRelic: true, order: 4 },
+  'amethyst:nova_marquise': { label: 'Caos',        cut: 'Estrella Marquesa', isRelic: true, order: 5 },
+  'opal:star8':             { label: 'Dominio',     cut: 'Estrella 8p',       isRelic: true, order: 6 },
+  // Gemas por juego (sueltas, teñidas por mineral del juego)
+  'gold:crown':             { label: 'Campeón',     cut: 'Octogonal',         order: 10 },
+  'gold:trophy':            { label: 'Récord',      cut: 'Brillante',         order: 11 },
+  'platinum:star':          { label: 'Regularidad', cut: 'Cojín',             order: 12 },
+  'sapphire:gem':           { label: 'Coronas',     cut: 'Escudo',            order: 13 },
+  'amethyst:star':          { label: 'Espíritu',    cut: 'Cojín',             order: 14 },
+  'emerald:team':           { label: 'Equipo',      cut: 'Esmeralda',         order: 15 },
 };
 
 function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
@@ -4655,7 +4809,6 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
       const winPl = model?.players?.[0];
       if (model?.story?.type === 'comeback' && winPl?.isWinner && isAllowed(winPl.name)) {
         const baseMin = { ssp: 10, skullking: 50, flip7: 40, odin: 4, sushigo: 8 }[snap.kind] ?? 12;
-        // Calcular déficit máximo real del ganador antes de la remontada
         let maxGap = 0;
         const R = model.rows.length;
         for (let r = 0; r < R - 1; r++) {
@@ -4699,113 +4852,7 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
     };
   };
 
-  // GLOBAL 1: En vista general -> #1 del Ranking (Elo calibrado); en Duelo VS directo -> Rey del Duelo
-  if (isDirectDuel) {
-    const mostWins = topHolders(playerStatsList, (p) => p.wins, 1);
-    if (mostWins) {
-      globalBadges.push({
-        id: 'g_most_wins',
-        title: 'Rey del Duelo',
-        subtitle: 'Más enfrentamientos ganados',
-        tier: 'gold',
-        symbol: 'crown',
-        holders: mostWins.holders,
-        metric: `${mostWins.value} ${mostWins.value === 1 ? 'victoria' : 'victorias'}`,
-        detail: 'Dominio directo',
-      });
-    }
-  } else {
-    const ratingSys = computeRatingSystem(sourceMatches, { includeTimeline: false, includeByMatch: false, maxHistory: 0 });
-    const rawPool = (ratingSys.calibratedPlayers && ratingSys.calibratedPlayers.length > 0)
-      ? ratingSys.calibratedPlayers
-      : (ratingSys.players || []);
-    const ratedPool = rawPool.filter((p) => isAllowed(p.name) && p.ratedPlays > 0);
-    if (ratedPool.length > 0) {
-      const topPts = ratedPool[0].points;
-      const topRankHolders = ratedPool.filter((p) => p.points === topPts).map((p) => p.name);
-      globalBadges.push({
-        id: 'g_elo_king',
-        title: '#1 del Ranking',
-        subtitle: ratingSys.hasCalibrated ? 'Nota más alta (mín. 3p)' : 'Mejor nota actual en mesa',
-        tier: 'gold',
-        symbol: 'crown',
-        holders: topRankHolders,
-        metric: `${formatRatingNote(topPts)} / 10`,
-        detail: `${topPts} Elo`,
-      });
-    }
-  }
-
-  // GLOBAL 2: Puntuación más alta en una sola partida (pico puro)
-  if (bestSingleScore) {
-    globalBadges.push({
-      id: 'g_high_score',
-      title: 'Puntuación Legendaria',
-      subtitle: bestSingleScore.subtitle,
-      tier: 'gold',
-      symbol: 'trophy',
-      holders: bestSingleScore.holders,
-      metric: `${bestSingleScore.score} pts`,
-      detail: bestSingleScore.subtitle,
-    });
-  }
-
-  // GLOBAL 3: Estratega Implacable (mayor % de victorias — umbral adaptativo justo)
-  const compPool = playerStatsList.filter((p) => p.compPlays > 0);
-  let minWrPlays = 1;
-  let winRatePool = compPool;
-  for (const thresh of [5, 3, 2]) {
-    const elig = compPool.filter((p) => p.compPlays >= thresh);
-    if (elig.length >= 2 || (elig.length === 1 && compPool.length === 1)) {
-      winRatePool = elig;
-      minWrPlays = thresh;
-      break;
-    }
-  }
-  const bestWinRate = topHolders(winRatePool, (p) => Math.round((p.wins / p.compPlays) * 100), 1);
-  if (bestWinRate) {
-    globalBadges.push({
-      id: 'g_win_rate',
-      title: isDirectDuel ? 'Estratega del Duelo' : 'Estratega Implacable',
-      subtitle: isDirectDuel ? 'Mayor efectividad cara a cara' : (minWrPlays > 1 ? `Mejor % de victorias (mín. ${minWrPlays}p)` : 'Mayor % de victorias'),
-      tier: 'emerald',
-      symbol: 'target',
-      holders: bestWinRate.holders,
-      metric: `${bestWinRate.value}%`,
-      detail: minWrPlays > 1 ? `Mín. ${minWrPlays} partidas` : 'Efectividad',
-    });
-  }
-
-  // GLOBAL 4: Mayor racha de victorias seguidas
-  const bestStreak = topHolders(playerStatsList, (p) => p.maxStreak, 2);
-  if (bestStreak) {
-    globalBadges.push({
-      id: 'g_streak',
-      title: 'Racha Imparable',
-      subtitle: 'Victorias consecutivas',
-      tier: 'ruby',
-      symbol: 'flame',
-      holders: bestStreak.holders,
-      metric: `${bestStreak.value} seguidas`,
-      detail: 'Racha récord',
-    });
-  }
-
-  // GLOBAL 5: Mayor Remontada (pico épico de desglose — cualquiera puede ganarla en una tarde)
-  if (bestComebackPeak) {
-    globalBadges.push({
-      id: 'g_best_comeback',
-      title: 'Mayor Remontada',
-      subtitle: bestComebackPeak.subtitle,
-      tier: 'amethyst',
-      symbol: 'bolt',
-      holders: [bestComebackPeak.holder],
-      metric: bestComebackPeak.lowerWins ? `${bestComebackPeak.gap} pts` : `−${bestComebackPeak.gap} pts`,
-      detail: bestComebackPeak.subtitle,
-    });
-  }
-
-  // 2) Gemas POR JUEGO (Eficiencia, Picos y Especiales — sin volumen ni empates vacíos)
+  // 2) Gemas POR JUEGO (calculadas antes de la 6.ª Reliquia para conocer el Dominio por tableros)
   const byGameMap = {};
   sourceMatches.forEach((m) => {
     if (!byGameMap[m.gameId]) byGameMap[m.gameId] = [];
@@ -4813,6 +4860,7 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
   });
 
   const sortedGameIds = Object.keys(byGameMap).sort((a, b) => byGameMap[b].length - byGameMap[a].length);
+  const champGamesByPlayer = {};
 
   sortedGameIds.forEach((gid) => {
     const g = getGameById(gid);
@@ -4899,15 +4947,16 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
 
       const gpList = Object.values(gp);
 
-      // Campeón del juego: en Duelo VS por victorias directas; en General por % de victorias (mín. 2p, sin empates triples vacíos)
       const champFullTitle = g.scoringType === 'winner_only'
         ? (g.extraType === 'last_bullet' ? 'Pistolero PvP' : `Campeón de ${shortG}`)
         : `Campeón de ${shortG}`;
       const champShortTitle = g.extraType === 'last_bullet' ? 'Pistolero PvP' : 'Campeón';
 
+      let champHoldersHere = [];
       if (isDirectDuel) {
         const gMostWins = topHolders(gpList, (x) => x.wins, 1);
         if (gMostWins && (gMostWins.holders.length === 1 || gMostWins.value >= 2)) {
+          champHoldersHere = gMostWins.holders;
           badges.push({
             id: `${gid}_wins`,
             title: champFullTitle,
@@ -4932,6 +4981,7 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
           const best = scored[0];
           const topChamps = scored.filter((x) => Math.abs(x.rate - best.rate) < 0.0001 && x.wins === best.wins);
           if ((best.wins >= 2 || best.rate >= 0.5) && topChamps.length <= 2) {
+            champHoldersHere = topChamps.map((x) => x.name);
             badges.push({
               id: `${gid}_wins`,
               title: champFullTitle,
@@ -4941,13 +4991,18 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
                 : `Empate · ${best.wins}/${best.plays} partidas`,
               tier: 'gold',
               symbol: 'crown',
-              holders: topChamps.map((x) => x.name),
+              holders: champHoldersHere,
               metric: `${best.ratePct}%`,
               detail: `${best.wins}/${best.plays} partidas`,
             });
           }
         }
       }
+
+      champHoldersHere.forEach((nm) => {
+        if (!champGamesByPlayer[nm]) champGamesByPlayer[nm] = [];
+        champGamesByPlayer[nm].push(shortG);
+      });
 
       if (g.scoringType === 'points' && gameRecord) {
         badges.push({
@@ -5032,8 +5087,162 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
     }
   });
 
-  // 3) Joyero consolidado por jugador
-  const makeMedalRow = (nm) => ({ name: nm, total: 0, gold: 0, other: 0, globalCount: 0, gameCount: 0, byGame: {}, byType: {}, showcase: [] });
+  // 3) LAS 6 RELIQUIAS (siempre presentes los 6 huecos; si alguna está libre sale oscura «Sin dueño»)
+  // RELIQUIA 1 · GEMA DEL TRONO (Oro Imperial · Rosa Solar)
+  if (isDirectDuel) {
+    const mostWins = topHolders(playerStatsList, (p) => p.wins, 1);
+    globalBadges.push({
+      id: 'g_most_wins',
+      isRelic: true,
+      relicTag: 'Trono',
+      relicFull: 'Gema del Trono',
+      title: 'Rey del Duelo',
+      subtitle: mostWins ? 'Más enfrentamientos ganados' : 'Líder en duelos directos',
+      tier: 'gold',
+      symbol: 'sunburst',
+      cut: 'sunburst',
+      mineral: 'gold',
+      holders: mostWins ? mostWins.holders : [],
+      metric: mostWins ? `${mostWins.value} ${mostWins.value === 1 ? 'victoria' : 'victorias'}` : '',
+      detail: 'Dominio directo',
+      unclaimed: !mostWins,
+    });
+  } else {
+    const ratingSys = computeRatingSystem(sourceMatches, { includeTimeline: false, includeByMatch: false, maxHistory: 0 });
+    const rawPool = (ratingSys.calibratedPlayers && ratingSys.calibratedPlayers.length > 0)
+      ? ratingSys.calibratedPlayers
+      : (ratingSys.players || []);
+    const ratedPool = rawPool.filter((p) => isAllowed(p.name) && p.ratedPlays > 0);
+    const hasTop = ratedPool.length > 0;
+    const topPts = hasTop ? ratedPool[0].points : 0;
+    const topRankHolders = hasTop ? ratedPool.filter((p) => p.points === topPts).map((p) => p.name) : [];
+    globalBadges.push({
+      id: 'g_elo_king',
+      isRelic: true,
+      relicTag: 'Trono',
+      relicFull: 'Gema del Trono',
+      title: '#1 del Ranking',
+      subtitle: hasTop ? (ratingSys.hasCalibrated ? 'Nota más alta (mín. 3p)' : 'Mejor nota actual en mesa') : 'Nota Elo más alta en mesa',
+      tier: 'gold',
+      symbol: 'sunburst',
+      cut: 'sunburst',
+      mineral: 'gold',
+      holders: topRankHolders,
+      metric: hasTop ? `${formatRatingNote(topPts)} / 10` : '',
+      detail: hasTop ? `${topPts} Elo` : '',
+      unclaimed: !hasTop,
+    });
+  }
+
+  // RELIQUIA 2 · GEMA DEL CÉNIT (Aguamarina Cristalina · Diamante Imperial — distinta del oro!)
+  globalBadges.push({
+    id: 'g_high_score',
+    isRelic: true,
+    relicTag: 'Cénit',
+    relicFull: 'Gema del Cénit',
+    title: 'Puntuación Legendaria',
+    subtitle: bestSingleScore ? bestSingleScore.subtitle : 'Récord en una sola partida',
+    tier: 'aqua',
+    symbol: 'imperial',
+    cut: 'imperial',
+    mineral: 'aqua',
+    holders: bestSingleScore ? bestSingleScore.holders : [],
+    metric: bestSingleScore ? `${bestSingleScore.score} pts` : '',
+    detail: bestSingleScore ? bestSingleScore.subtitle : '',
+    unclaimed: !bestSingleScore,
+  });
+
+  // RELIQUIA 3 · GEMA DE LA MENTE (Esmeralda Real · Esmeralda Estelar)
+  const compPool = playerStatsList.filter((p) => p.compPlays > 0);
+  let minWrPlays = 1;
+  let winRatePool = compPool;
+  for (const thresh of [5, 3, 2]) {
+    const elig = compPool.filter((p) => p.compPlays >= thresh);
+    if (elig.length >= 2 || (elig.length === 1 && compPool.length === 1)) {
+      winRatePool = elig;
+      minWrPlays = thresh;
+      break;
+    }
+  }
+  const bestWinRate = topHolders(winRatePool, (p) => Math.round((p.wins / p.compPlays) * 100), 1);
+  globalBadges.push({
+    id: 'g_win_rate',
+    isRelic: true,
+    relicTag: 'Mente',
+    relicFull: 'Gema de la Mente',
+    title: isDirectDuel ? 'Estratega del Duelo' : 'Estratega Implacable',
+    subtitle: isDirectDuel ? 'Mayor efectividad cara a cara' : (minWrPlays > 1 ? `Mejor % de victorias (mín. ${minWrPlays}p)` : 'Mejor % de victorias'),
+    tier: 'emerald',
+    symbol: 'prism_emerald',
+    cut: 'prism_emerald',
+    mineral: 'emerald',
+    holders: bestWinRate ? bestWinRate.holders : [],
+    metric: bestWinRate ? `${bestWinRate.value}%` : '',
+    detail: minWrPlays > 1 ? `Mín. ${minWrPlays} partidas` : 'Efectividad',
+    unclaimed: !bestWinRate,
+  });
+
+  // RELIQUIA 4 · GEMA DEL ÍMPETU (Rubí Carmesí · Llama Radial)
+  const bestStreak = topHolders(playerStatsList, (p) => p.maxStreak, 2);
+  globalBadges.push({
+    id: 'g_streak',
+    isRelic: true,
+    relicTag: 'Ímpetu',
+    relicFull: 'Gema del Ímpetu',
+    title: 'Racha Imparable',
+    subtitle: bestStreak ? 'Victorias consecutivas' : '2+ victorias seguidas',
+    tier: 'ruby',
+    symbol: 'flame_star',
+    cut: 'flame_star',
+    mineral: 'ruby',
+    holders: bestStreak ? bestStreak.holders : [],
+    metric: bestStreak ? `${bestStreak.value} seguidas` : '',
+    detail: 'Racha récord',
+    unclaimed: !bestStreak,
+  });
+
+  // RELIQUIA 5 · GEMA DEL CAOS (Amatista Cósmica · Estrella Marquesa)
+  globalBadges.push({
+    id: 'g_best_comeback',
+    isRelic: true,
+    relicTag: 'Caos',
+    relicFull: 'Gema del Caos',
+    title: 'Mayor Remontada',
+    subtitle: bestComebackPeak ? bestComebackPeak.subtitle : 'Remontada épica en desglose',
+    tier: 'amethyst',
+    symbol: 'nova_marquise',
+    cut: 'nova_marquise',
+    mineral: 'amethyst',
+    holders: bestComebackPeak ? [bestComebackPeak.holder] : [],
+    metric: bestComebackPeak ? (bestComebackPeak.lowerWins ? `${bestComebackPeak.gap} pts` : `−${bestComebackPeak.gap} pts`) : '',
+    detail: bestComebackPeak ? bestComebackPeak.subtitle : '',
+    unclaimed: !bestComebackPeak,
+  });
+
+  // RELIQUIA 6 · GEMA DEL DOMINIO (Ópalo Estelar · Estrella 8 puntas — Campeón en más juegos distintos)
+  const champCountList = Object.entries(champGamesByPlayer).map(([name, games]) => ({ name, count: games.length, games }));
+  const topDomain = topHolders(champCountList, (x) => x.count, 2);
+  globalBadges.push({
+    id: 'g_domain',
+    isRelic: true,
+    relicTag: 'Dominio',
+    relicFull: 'Gema del Dominio',
+    title: 'Polímata',
+    subtitle: topDomain
+      ? `Campeón en ${topDomain.value} juegos distintos`
+      : 'Campeón en 2+ juegos distintos',
+    tier: 'opal',
+    symbol: 'star8',
+    cut: 'star8',
+    mineral: 'opal',
+    holders: topDomain ? topDomain.holders : [],
+    metric: topDomain ? `${topDomain.value} juegos` : '',
+    detail: 'Dominio multi-juego',
+    unclaimed: !topDomain,
+  });
+
+  // 4) Joyero consolidado por jugador (solo gemas con dueño)
+  const makeMedalRow = (nm) => ({ name: nm, total: 0, gold: 0, relics: 0, other: 0, globalCount: 0, gameCount: 0, byGame: {}, byType: {}, showcase: [] });
 
   const medalCounts = {};
   if (playerCtx?.mode === 'vs') {
@@ -5042,13 +5251,14 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
   }
   const countBadgeList = (list, sourceGame = null) => {
     list.forEach((b) => {
-      if (b.isTeamBadge) return;
+      if (!b || b.isTeamBadge || b.unclaimed) return;
       const typeKey = `${b.tier || 'gold'}:${b.symbol || 'trophy'}`;
       const meta = GEM_SHOWCASE_META[typeKey] || { label: 'Gema', cut: 'Brillante', order: 99 };
       (b.holders || []).forEach((name) => {
         if (!medalCounts[name]) medalCounts[name] = makeMedalRow(name);
         const row = medalCounts[name];
         row.total += 1;
+        if (b.isRelic) row.relics += 1;
         if (b.tier === 'gold') row.gold += 1;
         else row.other += 1;
         if (sourceGame) {
@@ -5066,8 +5276,11 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
             key: typeKey,
             tier: b.tier || 'gold',
             symbol: b.symbol || 'trophy',
+            cut: b.cut || '',
+            mineral: b.mineral || '',
+            isRelic: Boolean(b.isRelic || meta.isRelic),
             label: meta.label,
-            cut: meta.cut,
+            cutLabel: meta.cut || 'Brillante',
             order: meta.order,
             count: 0,
             titles: [],
@@ -5082,12 +5295,13 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
           metric: b.metric || '',
           detail: b.detail || '',
           gameId: sourceGame?.id || '',
-          gameName: sourceGame ? getCompactGameName(sourceGame) : 'Global',
+          gameName: sourceGame ? getCompactGameName(sourceGame) : 'Reliquia',
           gameIcon: sourceGame?.icon || 'crown',
           gameColor: sourceGame?.color || '#D97706',
           gemPalette: b.gemPalette || null,
           mineralName: b.mineralName || '',
           cut: b.cut || '',
+          isRelic: Boolean(b.isRelic),
         });
       });
     });
@@ -5097,11 +5311,12 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
 
   const medalTable = Object.values(medalCounts)
     .map((row) => {
-      row.showcase = Object.values(row.byType).sort((a, b) => (b.count - a.count) || (a.order - b.order));
+      row.showcase = Object.values(row.byType).sort((a, b) => ((b.isRelic ? 1 : 0) - (a.isRelic ? 1 : 0)) || (b.count - a.count) || (a.order - b.order));
       return row;
     })
-    .sort((a, b) => (b.total - a.total) || (b.gold - a.gold));
-  const totalBadgesCount = globalBadges.length + gameSections.reduce((acc, s) => acc + s.badges.length, 0);
+    .sort((a, b) => (b.total - a.total) || (b.relics - a.relics) || (b.gold - a.gold));
+  const claimedGlobalCount = globalBadges.filter((b) => !b.unclaimed).length;
+  const totalBadgesCount = claimedGlobalCount + gameSections.reduce((acc, s) => acc + s.badges.length, 0);
 
   return { globalBadges, gameSections, medalTable, totalBadgesCount };
 }
@@ -5167,13 +5382,30 @@ function renderBadgeCardHtml(badge, uid) {
 }
 
 function renderBadgeHairlineRowHtml(badge, uid, { compactGameTitle = false } = {}) {
-  const tm = getBadgeTierMeta(badge.tier);
+  const isUnclaimed = Boolean(badge.unclaimed);
+  const isRelic = Boolean(badge.isRelic);
+  const tm = getBadgeTierMeta(isUnclaimed ? 'platinum' : badge.tier);
   const holdersArr = Array.isArray(badge.holders) ? badge.holders.filter(Boolean) : [];
   const holderNamesText = formatHolderNames(badge.holders);
   const displayTitle = (compactGameTitle && badge.shortTitle) ? badge.shortTitle : badge.title;
   const displaySub = badge.subtitle || badge.detail || '';
+
+  const gemOpts = {
+    gemPalette: isUnclaimed ? null : (badge.gemPalette || null),
+    cut: badge.cut || '',
+    mineral: isUnclaimed ? 'locked' : (badge.mineral || badge.tier),
+    mountLevel: isRelic ? (isUnclaimed ? 'relic-locked' : 'relic') : 0,
+  };
+  const gemSvg = badgeMedalSvg(
+    isUnclaimed ? 'locked' : badge.tier,
+    badge.symbol,
+    uid,
+    isRelic ? 'w-10 h-10' : 'w-9 h-9',
+    gemOpts
+  );
+
   const holderEl = holdersArr.length > 0
-    ? `<button type="button" data-action="toast-vs-duel" data-msg="${esc(`${badge.title}: ${holderNamesText}`)}"
+    ? `<button type="button" data-action="toast-vs-duel" data-msg="${esc(`${badge.relicFull ? `${badge.relicFull} (${badge.title})` : badge.title}: ${holderNamesText}`)}"
         class="btn-tap inline-flex items-center gap-1.5 shrink-0" title="${esc(holderNamesText)}" aria-label="${esc(holderNamesText)}">
         <span class="avatar-stack is-badge">
           ${holdersArr.slice(0, 3).map((nm) => renderPlayerAvatarHtml(nm, 'w-5 h-5 text-[8.5px] ring-1 ring-white dark:ring-[#121817]')).join('')}
@@ -5182,17 +5414,26 @@ function renderBadgeHairlineRowHtml(badge, uid, { compactGameTitle = false } = {
       </button>`
     : `<span class="text-[11px] font-bold text-inkMuted dark:text-white/60 shrink-0">${esc(holderNamesText)}</span>`;
 
+  const rightColHtml = isUnclaimed
+    ? `<div class="shrink-0 flex items-center"><span class="feat-lock-chip font-mono-num">Sin dueño</span></div>`
+    : `<div class="flex flex-col items-end gap-1 shrink-0">
+        <span class="trophy-metric-pill ${tm.pill} font-mono-num">${esc(badge.metric)}</span>
+        ${holderEl}
+      </div>`;
+
+  const eyebrowHtml = isRelic && badge.relicFull
+    ? `<div class="relic-row-eye font-mono-num ${isUnclaimed ? 'is-unclaimed' : ''}" ${!isUnclaimed ? `style="color:${tm.col};"` : ''}>${esc(badge.relicFull)}</div>`
+    : '';
+
   return `
-    <div class="trophy-hl-row">
-      ${badgeMedalSvg(badge.tier, badge.symbol, uid, 'w-9 h-9', { gemPalette: badge.gemPalette, cut: badge.cut })}
+    <div class="trophy-hl-row ${isRelic ? 'is-relic-row' : ''} ${isUnclaimed ? 'is-unclaimed' : ''}">
+      ${gemSvg}
       <div class="min-w-0 flex-1">
+        ${eyebrowHtml}
         <div class="font-display text-[12.5px] font-extrabold text-ink dark:text-white truncate leading-tight">${esc(displayTitle)}</div>
         ${displaySub ? `<div class="text-[10.5px] text-inkMuted dark:text-white/54 truncate mt-0.5 leading-tight">${esc(displaySub)}</div>` : ''}
       </div>
-      <div class="flex flex-col items-end gap-1 shrink-0">
-        <span class="trophy-metric-pill ${tm.pill} font-mono-num">${esc(badge.metric)}</span>
-        ${holderEl}
-      </div>
+      ${rightColHtml}
     </div>
   `;
 }
