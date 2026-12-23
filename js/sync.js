@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v2.11
-const CACHE_NAME = 'ludoteca-static-v2-11';
+  return `// Ludoteca — Service Worker Offline v2.12
+const CACHE_NAME = 'ludoteca-static-v2-12';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1231,6 +1231,14 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 }
 
 const PATCH_NOTES_HISTORY = [
+  {
+    version: 'v2.12',
+    date: 'Dic 2026',
+    headline: 'Pulido editorial del desglose: alineación al píxel, simbología vectorial y PNG limpio',
+    items: [
+      { tag: 'Visual', cls: 'is-visual', title: 'Cero emojis de sistema en desglose y PNG', desc: 'Eliminado el rayo de la columna de rondas para mantener todos los LC alineados en vertical, retirado el borde interior de la celda morada de remontada, sustituida la leyenda por un punto morado plano y reemplazado el rayo de la portada por un icono vectorial monocromo.' },
+    ],
+  },
   {
     version: 'v2.11',
     date: 'Dic 2026',

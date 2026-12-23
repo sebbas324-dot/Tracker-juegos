@@ -2756,8 +2756,8 @@ function buildMiniEvolutionSvgHtml(players, rows, lowerWins, turningRoundIdx = -
         ` : ''}
         <text x="${padL}" y="${H - 4}" class="rbd-spark-lbl" text-anchor="start">0</text>
         <text x="${xAt(1).toFixed(1)}" y="${H - 4}" class="rbd-spark-lbl" text-anchor="middle">${esc(rows[0].label)}</text>
-        ${showTurnTickLabel ? `<text x="${turnX.toFixed(1)}" y="${H - 4}" class="rbd-spark-lbl is-turn" text-anchor="middle">⚡${esc(rows[turningRoundIdx].label)}</text>` : ''}
-        <text x="${(W - padR).toFixed(1)}" y="${H - 4}" class="rbd-spark-lbl" text-anchor="end">${esc(rows[R - 1].label)}</text>
+        ${showTurnTickLabel ? `<text x="${turnX.toFixed(1)}" y="${H - 4}" class="rbd-spark-lbl is-turn" text-anchor="middle">${esc(rows[turningRoundIdx].label)}</text>` : ''}
+        <text x="${(W - padR).toFixed(1)}" y="${H - 4}" class="rbd-spark-lbl ${turnStep === R ? 'is-turn' : ''}" text-anchor="end">${esc(rows[R - 1].label)}</text>
       </svg>
     </div>
   `;
@@ -3353,7 +3353,11 @@ function renderBreakdownDarkHeroHtml({ gameColor, gameColor2, eyebrow, toggleHtm
       </div>
       ${story ? `
         <div class="rbd-story-pill is-${esc(story.tone || 'gold')}">
-          <span class="rbd-story-ico" aria-hidden="true">${esc(story.icon)}</span>
+          <span class="rbd-story-ico" aria-hidden="true">${
+            story.icon === '⚡'
+              ? `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4.5 13.2h6.3L9.8 22l9.7-11.8h-6.4L13 2Z"/></svg>`
+              : esc(story.icon)
+          }</span>
           <span class="rbd-story-title">${esc(story.title)}</span>
           ${story.detail ? `<span class="rbd-story-sep" aria-hidden="true">·</span><span class="rbd-story-det truncate">${esc(story.detail)}</span>` : ''}
         </div>
@@ -3417,9 +3421,13 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
     sparkSvgHtml,
   });
 
-  const activeLegend = isCum
-    ? `★ líder acumulado · subtexto = puntos de ronda${turnIdx >= 0 ? ' · ⚡ = remontada' : ''}`
-    : (model.legend ? `${model.legend}${turnIdx >= 0 ? ' · ⚡ = remontada' : ''}` : (turnIdx >= 0 ? '⚡ = ronda de remontada' : ''));
+  const baseLegendText = isCum
+    ? '★ líder acumulado · subtexto = puntos de ronda'
+    : (model.legend || '');
+  const hasComebackLegend = turnIdx >= 0;
+  const legendHtml = (baseLegendText || hasComebackLegend)
+    ? `<span class="rbd-leg-line">${baseLegendText ? esc(baseLegendText) : ''}${baseLegendText && hasComebackLegend ? ' · ' : ''}${hasComebackLegend ? `<span class="rbd-leg-item"><span class="rbd-leg-dot" aria-hidden="true"></span>= remontada</span>` : ''}</span>`
+    : '';
 
   return `
     <div class="rbd-wrap space-y-2.5">
@@ -3450,7 +3458,6 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
                       <th scope="row" class="rbd-sticky rbd-rcol">
                         <div class="rbd-rcol-inner">
                           <span class="rbd-rnum font-mono-num">${esc(row.label)}</span>
-                          ${isTurning ? `<span class="rbd-turn-zap" title="Ronda de remontada">⚡</span>` : ''}
                           ${row.tag ? `<span class="rbd-rtag is-${row.tagTone} font-mono-num">${esc(row.tag)}</span>` : ''}
                         </div>
                       </th>
@@ -3512,9 +3519,9 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
         </div>
       `}
 
-      ${(activeLegend || isWideTable) ? `
+      ${(legendHtml || isWideTable) ? `
         <div class="rbd-foot-meta font-mono-num">
-          ${activeLegend ? `<span>${esc(activeLegend)}</span>` : ''}
+          ${legendHtml}
           ${isWideTable ? `<span class="rbd-swipe-hint">← desliza la tabla →</span>` : ''}
         </div>
       ` : ''}

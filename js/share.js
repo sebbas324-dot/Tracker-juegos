@@ -3157,6 +3157,25 @@ function canvasTraceMonotoneCurve(ctx, pts) {
   }
 }
 
+function canvasDrawVectorBolt(ctx, cx, cy, size = 18, color = '#7E22CE') {
+  ctx.save();
+  ctx.translate(cx, cy);
+  const s = size / 24;
+  ctx.scale(s, s);
+  ctx.translate(-12, -12);
+  ctx.beginPath();
+  ctx.moveTo(13, 2);
+  ctx.lineTo(4.5, 13.2);
+  ctx.lineTo(10.8, 13.2);
+  ctx.lineTo(9.8, 22);
+  ctx.lineTo(19.5, 10.2);
+  ctx.lineTo(13.1, 10.2);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+}
+
 function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, theme = 'dark' } = {}) {
   const g = getGameById(match.gameId);
   const pal = getShareThemePalette(theme);
@@ -3207,16 +3226,16 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
   const tfootH = 64;
   const tableH = rows.length > 0 ? (theadH + rows.length * rowH + tfootH) : 112;
 
-  const activeLegend = isRounds
-    ? (isCum
-        ? `★ líder acumulado · subtexto = puntos de ronda${turnIdx >= 0 ? ' · ⚡ = remontada' : ''}`
-        : `${roundModel.legend || ''}${turnIdx >= 0 ? `${roundModel.legend ? ' · ' : ''}⚡ = remontada` : ''}`)
+  const baseLegend = isRounds
+    ? (isCum ? '★ líder acumulado · subtexto = puntos de ronda' : (roundModel.legend || ''))
     : (catModel?.tieNotes?.length
         ? catModel.tieNotes.map((p) => `${p.name}: ${p.tieNote}`).join(' · ')
         : '');
+  const hasComebackLegend = isRounds && turnIdx >= 0;
+  const hasAnyLegend = Boolean(baseLegend || hasComebackLegend);
 
   const legendY = tableTop + tableH + 34;
-  const contentBottom = activeLegend ? (legendY + 14) : (tableTop + tableH);
+  const contentBottom = hasAnyLegend ? (legendY + 14) : (tableTop + tableH);
   const H = contentBottom + 118;
 
   const canvas = document.createElement('canvas');
@@ -3374,11 +3393,19 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
     ctx.textBaseline = 'middle';
     const cyPill = curY + pillH / 2 + 0.5;
     let px = ix + 20;
+    if (story.icon === '⚡') {
+      canvasDrawVectorBolt(ctx, px + 8, cyPill - 0.5, 19, pTitleCol);
+      px += 24;
+    } else if (story.icon) {
+      ctx.font = '800 18px "Manrope", sans-serif';
+      ctx.fillStyle = pTitleCol;
+      ctx.fillText(story.icon, px, cyPill);
+      px += ctx.measureText(story.icon).width + 8;
+    }
     ctx.font = '800 20px "Space Grotesk", "Manrope", sans-serif';
     ctx.fillStyle = pTitleCol;
-    const headTxt = `${story.icon} ${story.title}`;
-    ctx.fillText(headTxt, px, cyPill);
-    px += ctx.measureText(headTxt).width + 12;
+    ctx.fillText(story.title, px, cyPill);
+    px += ctx.measureText(story.title).width + 12;
 
     if (story.detail) {
       ctx.font = '700 17px "IBM Plex Mono", monospace';
@@ -3650,11 +3677,11 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
     }
     if (turnStep > 1 && turnStep < R) {
       ctx.fillStyle = isLight ? '#7E22CE' : '#C084FC';
-      ctx.fillText(`⚡${rows[turnIdx].label}`, turnX, axisY);
+      ctx.fillText(rows[turnIdx].label, turnX, axisY);
     }
     ctx.fillStyle = turnStep === R ? (isLight ? '#7E22CE' : '#C084FC') : pal.inkDim;
     ctx.textAlign = 'right';
-    ctx.fillText(`${turnStep === R ? '⚡' : ''}${rows[R - 1].label}`, gR, axisY);
+    ctx.fillText(rows[R - 1].label, gR, axisY);
     ctx.restore();
   }
 
@@ -3673,7 +3700,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
   ctx.clip();
 
   if (rows.length > 0) {
-    const leftColW = !isRounds ? 248 : (hasTags ? 176 : 126);
+    const leftColW = !isRounds ? 248 : (hasTags ? 154 : 118);
     const plColW = (cardW - leftColW) / nPl;
     const sepLine = isLight ? 'rgba(15, 23, 28, 0.07)' : 'rgba(255, 255, 255, 0.075)';
     const headBg = isLight ? '#F4F7F9' : 'rgba(255, 255, 255, 0.045)';
@@ -3750,13 +3777,6 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
         ctx.fillText(row.label, lx, rMidY);
         lx += ctx.measureText(row.label).width + 8;
 
-        if (isTurning) {
-          ctx.font = '800 17px "Manrope", sans-serif';
-          ctx.fillStyle = isLight ? '#9333EA' : '#C084FC';
-          ctx.fillText('⚡', lx, rMidY);
-          lx += 20;
-        }
-
         if (row.tag) {
           ctx.font = '800 13px "IBM Plex Mono", monospace';
           const tw = Math.ceil(ctx.measureText(row.tag).width) + 16;
@@ -3793,11 +3813,8 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
 
           // Relleno de celda (violeta exclusivo para protagonista de remontada; ámbar suave para líder en Acum.)
           if (isComebackCell) {
-            ctx.fillStyle = isLight ? 'rgba(168, 85, 247, 0.135)' : 'rgba(192, 132, 252, 0.19)';
+            ctx.fillStyle = isLight ? 'rgba(168, 85, 247, 0.14)' : 'rgba(192, 132, 252, 0.19)';
             ctx.fillRect(cellX, ry, plColW, rowH);
-            ctx.strokeStyle = isLight ? 'rgba(147, 51, 234, 0.28)' : 'rgba(192, 132, 252, 0.38)';
-            ctx.lineWidth = 1.5;
-            ctx.strokeRect(cellX + 1, ry + 1, plColW - 2, rowH - 2);
           } else if (isCum && c.isCumLeader) {
             ctx.fillStyle = isLight ? 'rgba(245, 158, 11, 0.085)' : 'rgba(251, 191, 36, 0.10)';
             ctx.fillRect(cellX, ry, plColW, rowH);
@@ -3966,14 +3983,41 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // 4. Leyenda limpia + pie de marca Ludoteca
-  if (activeLegend) {
+  // 4. Leyenda limpia con punto morado vectorial + pie de marca Ludoteca
+  if (hasAnyLegend) {
     ctx.save();
     ctx.font = '600 15px "IBM Plex Mono", monospace';
     ctx.fillStyle = pal.inkDim;
-    ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(canvasTruncateText(ctx, activeLegend, cardW), W / 2, legendY);
+    if (hasComebackLegend) {
+      const prefixTxt = baseLegend ? `${baseLegend}  ·  ` : '';
+      const suffixTxt = '= remontada';
+      const dotR = 5.2;
+      const dotGap = 9;
+      const maxPrefixW = Math.max(0, cardW - (dotR * 2 + dotGap + ctx.measureText(suffixTxt).width));
+      const cleanPrefix = prefixTxt ? canvasTruncateText(ctx, prefixTxt, maxPrefixW) : '';
+      const wPre = cleanPrefix ? ctx.measureText(cleanPrefix).width : 0;
+      const wSuf = ctx.measureText(suffixTxt).width;
+      const totalW = wPre + dotR * 2 + dotGap + wSuf;
+      let lx = (W - totalW) / 2;
+
+      ctx.textAlign = 'left';
+      if (cleanPrefix) {
+        ctx.fillText(cleanPrefix, lx, legendY);
+        lx += wPre;
+      }
+      ctx.beginPath();
+      ctx.arc(lx + dotR, legendY - 0.5, dotR, 0, Math.PI * 2);
+      ctx.fillStyle = isLight ? '#9333EA' : '#C084FC';
+      ctx.fill();
+      lx += dotR * 2 + dotGap;
+
+      ctx.fillStyle = pal.inkDim;
+      ctx.fillText(suffixTxt, lx, legendY);
+    } else {
+      ctx.textAlign = 'center';
+      ctx.fillText(canvasTruncateText(ctx, baseLegend, cardW), W / 2, legendY);
+    }
     ctx.restore();
   }
 
