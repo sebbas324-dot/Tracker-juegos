@@ -2649,12 +2649,7 @@ function detectRoundMatchStory(kind, players, rows, lowerWins, banner) {
 
   const buildCounterDetail = (prevMc, winRoundIdx) => {
     const winLbl = rows[winRoundIdx]?.label || lastLabel;
-    const winDelta = rows[winRoundIdx]?.cells?.[0]?.delta ?? null;
-    const showDeltas = !lowerWins && Number(prevMc.delta) > 0 && Number(winDelta) > 0;
-    const full = showDeltas
-      ? `${prevMc.playerName} ${prevMc.label} (+${prevMc.delta}) → ${winner.name} ${winLbl} (+${winDelta})`
-      : `${prevMc.playerName} ${prevMc.label} → ${winner.name} ${winLbl}`;
-    return full.length <= 40 ? full : `${prevMc.playerName} ${prevMc.label} → ${winner.name} ${winLbl}`;
+    return `${prevMc.playerName} ${prevMc.label} → ${winner.name} ${winLbl}`;
   };
 
   if (maxDeficit >= comebackMin || (wasTrailingBeforeLast && maxDeficit >= lastRoundComebackMin)) {
@@ -2743,23 +2738,10 @@ function detectRoundMatchStory(kind, players, rows, lowerWins, banner) {
     };
   }
 
-  if (minorComebacks.length > 0) {
-    return {
-      type: 'minor_only',
-      tone: 'none',
-      icon: '',
-      title: '',
-      detail: '',
-      turningRoundIdx: -1,
-      heroPlayerIdx: -1,
-      minorComebacks,
-    };
-  }
-
   return null;
 }
 
-function buildMiniEvolutionSvgHtml(players, rows, lowerWins, turningRoundIdx = -1, targetLine = null, minorComebacks = []) {
+function buildMiniEvolutionSvgHtml(players, rows, lowerWins, turningRoundIdx = -1, targetLine = null) {
   if (!Array.isArray(players) || players.length === 0 || !Array.isArray(rows) || rows.length < 2) return '';
   const R = rows.length;
   const W = 320;
@@ -2865,16 +2847,6 @@ function buildMiniEvolutionSvgHtml(players, rows, lowerWins, turningRoundIdx = -
             ${s.isWinner ? `<path d="${pathD}" fill="none" stroke="${s.color}" stroke-opacity="0.22" stroke-width="5" stroke-linecap="round"/>` : ''}
             <path d="${pathD}" fill="none" stroke="${s.color}" stroke-opacity="${s.isWinner ? '0.98' : '0.68'}" stroke-width="${s.isWinner ? '2.15' : '1.45'}" stroke-linecap="round"/>
             <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="${s.isWinner ? '3' : '2.1'}" fill="${s.color}" stroke="#0D1412" stroke-width="1"/>
-          `;
-        }).join('')}
-        ${(Array.isArray(minorComebacks) ? minorComebacks : []).map((mc) => {
-          const mStep = mc.roundIdx + 1;
-          if (mStep <= 0 || mStep > R || !series[mc.playerIdx]) return '';
-          const mx = xAt(mStep);
-          const my = yAt(series[mc.playerIdx].vals[mStep]);
-          return `
-            <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4" fill="rgba(192,132,252,0.20)"/>
-            <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="2" fill="#C084FC" fill-opacity="0.82" stroke="#0D1412" stroke-width="0.9"/>
           `;
         }).join('')}
         ${turnStep > 0 ? `
@@ -3521,8 +3493,6 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
   const isWideTable = nPlayers >= 5 || (nPlayers === 4 && hasTags);
   const turnIdx = model.story ? model.story.turningRoundIdx : -1;
   const turnHeroIdx = (model.story && typeof model.story.heroPlayerIdx === 'number') ? model.story.heroPlayerIdx : -1;
-  const minorComebacks = Array.isArray(model.story?.minorComebacks) ? model.story.minorComebacks : [];
-  const minorComebackSet = new Set(minorComebacks.map((mc) => `${mc.roundIdx}:${mc.playerIdx}`));
 
   const toggleHtml = model.rows.length > 0 ? `
     <div class="rbd-hero-seg" role="tablist" aria-label="Modo de puntuación">
@@ -3538,8 +3508,7 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
     model.rows,
     model.lowerWins,
     turnIdx,
-    model.targetLine,
-    minorComebacks
+    model.targetLine
   );
 
   const heroHtml = renderBreakdownDarkHeroHtml({
@@ -3555,7 +3524,7 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
   const baseLegendText = isCum
     ? '★ líder acumulado · subtexto = puntos de ronda'
     : (model.legend || '');
-  const hasComebackLegend = turnIdx >= 0 || minorComebacks.length > 0;
+  const hasComebackLegend = turnIdx >= 0;
   const legendHtml = (baseLegendText || hasComebackLegend)
     ? `<span class="rbd-leg-line">${baseLegendText ? esc(baseLegendText) : ''}${baseLegendText && hasComebackLegend ? ' · ' : ''}${hasComebackLegend ? `<span class="rbd-leg-item"><span class="rbd-leg-dot" aria-hidden="true"></span>= remontada</span>` : ''}</span>`
     : '';
@@ -3594,14 +3563,13 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
                       </th>
                       ${row.cells.map((c, cIdx) => {
                         const isComebackCell = isTurning && cIdx === turnHeroIdx;
-                        const isMinorComeback = !isComebackCell && minorComebackSet.has(`${rIdx}:${cIdx}`);
                         if (isCum) {
                           const mainVal = c.cum !== null ? String(c.cum) : '—';
                           const subDelta = c.delta !== null ? c.deltaText : '';
                           const subToneCls = (c.tone === 'pos-soft' || c.tone === 'pos-txt') ? 'is-pos'
                             : ((c.tone === 'neg-soft' || c.tone === 'neg-txt') ? 'is-neg' : '');
                           return `
-                            <td class="rbd-cell ${isComebackCell ? 'is-comeback-cell' : (isMinorComeback ? 'is-comeback-minor' : (c.isCumLeader ? 'is-cum-lead' : ''))}">
+                            <td class="rbd-cell ${isComebackCell ? 'is-comeback-cell' : (c.isCumLeader ? 'is-cum-lead' : '')}">
                               <div class="rbd-cell-inner">
                                 <span class="rbd-val font-mono-num tabular-nums">
                                   <span class="rbd-val-core">${mainVal}${c.isCumLeader ? `<span class="rbd-lead-star ${isComebackCell ? 'is-violet' : ''}" aria-hidden="true">★</span>` : ''}</span>
@@ -3616,7 +3584,7 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
                           : (c.badge === 'caller-loss' ? `<span class="rbd-cbadge is-loss" title="Cantó y falló">✕</span>` : '');
                         const hasSub = Boolean(c.subText || c.subBonus);
                         return `
-                          <td class="rbd-cell is-${c.tone} ${isComebackCell ? 'is-comeback-cell' : (isMinorComeback ? 'is-comeback-minor' : '')}">
+                          <td class="rbd-cell is-${c.tone} ${isComebackCell ? 'is-comeback-cell' : ''}">
                             <div class="rbd-cell-inner">
                               <span class="rbd-val font-mono-num tabular-nums">
                                 <span class="rbd-val-core">${esc(c.deltaText)}${badgeHtml}</span>

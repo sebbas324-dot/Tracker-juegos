@@ -3191,12 +3191,9 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, i
   if (players.length === 0) return null;
 
   const story = roundModel ? roundModel.story : null;
-  const showStoryPill = Boolean(story && story.title);
-  const isVioletStory = Boolean(showStoryPill && story.tone === 'violet');
+  const isVioletStory = Boolean(story && story.tone === 'violet');
   const turnIdx = story && typeof story.turningRoundIdx === 'number' ? story.turningRoundIdx : -1;
   const turnHeroIdx = story && typeof story.heroPlayerIdx === 'number' ? story.heroPlayerIdx : -1;
-  const minorComebacks = Array.isArray(story?.minorComebacks) ? story.minorComebacks : [];
-  const minorComebackSet = new Set(minorComebacks.map((mc) => `${mc.roundIdx}:${mc.playerIdx}`));
   const hasSpark = Boolean(roundModel && rows.length >= 2);
   const hasTags = Boolean(roundModel && rows.some((r) => Boolean(r.tag)));
   const nPl = players.length;
@@ -3215,7 +3212,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, i
   // Cálculo preciso de alturas para que nada se corte y el pie respire simétrico
   const heroTop = 66;
   let heroInnerY = 34 + 36 + 22 + 86; // rail+topmeta+gap+titleblock = 178
-  if (showStoryPill) heroInnerY += 18 + 48;   // píldora historia = +66
+  if (story) heroInnerY += 18 + 48;   // píldora historia = +66
   heroInnerY += 22 + scoreBlockH;
   const sparkH = 172;
   if (hasSpark) heroInnerY += 22 + sparkH;
@@ -3234,7 +3231,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, i
     : (catModel?.tieNotes?.length
         ? catModel.tieNotes.map((p) => `${p.name}: ${p.tieNote}`).join(' · ')
         : '');
-  const hasComebackLegend = isRounds && (turnIdx >= 0 || minorComebacks.length > 0);
+  const hasComebackLegend = isRounds && turnIdx >= 0;
   const hasAnyLegend = Boolean(baseLegend || hasComebackLegend);
 
   const legendY = tableTop + tableH + 34;
@@ -3427,7 +3424,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, i
   curY += 86;
 
   // 2C. Sello editorial de historia (Remontada épica en violeta / 4 Sirenas en oro / De principio a fin en esmeralda)
-  if (showStoryPill) {
+  if (story) {
     curY += 18;
     const pillH = 48;
     canvasRoundRect(ctx, ix, curY, iw, pillH, 14);
@@ -3733,27 +3730,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, i
       ctx.stroke();
     });
 
-    // Nodos discretos en violeta para remontadas sin victoria
-    minorComebacks.forEach((mc) => {
-      const mStep = mc.roundIdx + 1;
-      if (mStep <= 0 || mStep > R || !series[mc.playerIdx]) return;
-      const mx = xAt(mStep);
-      const my = yAt(series[mc.playerIdx].vals[mStep]);
-      ctx.beginPath();
-      ctx.arc(mx, my, 7.5, 0, Math.PI * 2);
-      ctx.fillStyle = isLight ? 'rgba(147, 51, 234, 0.16)' : 'rgba(192, 132, 252, 0.22)';
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.arc(mx, my, 4.0, 0, Math.PI * 2);
-      ctx.fillStyle = isLight ? 'rgba(147, 51, 234, 0.85)' : 'rgba(192, 132, 252, 0.88)';
-      ctx.fill();
-      ctx.strokeStyle = isLight ? '#F2F6F9' : '#0B100F';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-    });
-
-    // Nodo destacado en violeta en la ronda de remontada ganadora
+    // Nodo destacado en violeta en la ronda de remontada
     if (turnStep > 0) {
       ctx.beginPath();
       ctx.arc(turnX, turnY, 11, 0, Math.PI * 2);
@@ -3908,13 +3885,9 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, i
           const cellX = padX + leftColW + cIdx * plColW;
           const cellCx = cellX + plColW / 2;
           const isComebackCell = isTurning && cIdx === turnHeroIdx;
-          const isMinorComeback = !isComebackCell && minorComebackSet.has(`${rIdx}:${cIdx}`);
 
           if (isComebackCell) {
-            ctx.fillStyle = isLight ? 'rgba(168, 85, 247, 0.16)' : 'rgba(192, 132, 252, 0.21)';
-            ctx.fillRect(cellX, ry, plColW, rowH);
-          } else if (isMinorComeback) {
-            ctx.fillStyle = isLight ? 'rgba(168, 85, 247, 0.075)' : 'rgba(192, 132, 252, 0.098)';
+            ctx.fillStyle = isLight ? 'rgba(168, 85, 247, 0.14)' : 'rgba(192, 132, 252, 0.19)';
             ctx.fillRect(cellX, ry, plColW, rowH);
           } else if (isCum && c.isCumLeader) {
             ctx.fillStyle = isLight ? 'rgba(245, 158, 11, 0.085)' : 'rgba(251, 191, 36, 0.10)';
