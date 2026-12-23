@@ -2990,10 +2990,12 @@ html.dark .rbd-cell.is-muted .rbd-val{color:rgba(255,255,255,0.42)}
 .rbd-cell.is-cum-lead .rbd-val{color:#0F172A}
 html.dark .rbd-cell.is-cum-lead{background-color:rgba(251,191,36,0.085)}
 html.dark .rbd-cell.is-cum-lead .rbd-val{color:#FEF3C7}
-.rbd-cell.is-comeback-cell{background-color:rgba(168,85,247,0.13)!important}
+.rbd-cell.is-comeback-cell{background-color:rgba(168,85,247,0.155)!important}
 .rbd-cell.is-comeback-cell .rbd-val{color:#6B21A8}
-html.dark .rbd-cell.is-comeback-cell{background-color:rgba(192,132,252,0.17)!important}
+html.dark .rbd-cell.is-comeback-cell{background-color:rgba(192,132,252,0.20)!important}
 html.dark .rbd-cell.is-comeback-cell .rbd-val{color:#E9D5FF}
+.rbd-cell.is-comeback-minor{background-color:rgba(168,85,247,0.072)!important}
+html.dark .rbd-cell.is-comeback-minor{background-color:rgba(192,132,252,0.092)!important}
 .rbd-lead-star{position:absolute;left:calc(100% + 3px);top:50%;transform:translateY(-54%);font-size:8.5px;color:#D97706;line-height:1}
 html.dark .rbd-lead-star{color:#FBBF24}
 .rbd-lead-star.is-violet{color:#9333EA}
