@@ -3176,7 +3176,7 @@ function canvasDrawVectorBolt(ctx, cx, cy, size = 18, color = '#7E22CE') {
   ctx.restore();
 }
 
-function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, theme = 'dark' } = {}) {
+function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, iconWhiteImg = null, theme = 'dark' } = {}) {
   const g = getGameById(match.gameId);
   const pal = getShareThemePalette(theme);
   const isLight = pal.isLight;
@@ -3201,7 +3201,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
   // Distribución inteligente de tarjetas de marcador en la portada
   const scoreCols = nPl <= 4 ? nPl : Math.ceil(nPl / 2);
   const scoreRows = nPl <= 4 ? 1 : 2;
-  const scoreCardH = scoreRows === 1 ? 124 : 104;
+  const scoreCardH = scoreRows === 1 ? 126 : 106;
   const scoreGap = 14;
   const scoreBlockH = scoreRows * scoreCardH + (scoreRows - 1) * scoreGap;
 
@@ -3209,12 +3209,12 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
   const padX = 64;
   const cardW = W - padX * 2; // 952
 
-  // Cálculo preciso de alturas para que NADA se corte nunca
+  // Cálculo preciso de alturas para que nada se corte y el pie respire simétrico
   const heroTop = 66;
   let heroInnerY = 34 + 36 + 22 + 86; // rail+topmeta+gap+titleblock = 178
-  if (story) heroInnerY += 18 + 48; // pill historia = +66
+  if (story) heroInnerY += 18 + 48;   // píldora historia = +66
   heroInnerY += 22 + scoreBlockH;
-  const sparkH = 166;
+  const sparkH = 172;
   if (hasSpark) heroInnerY += 22 + sparkH;
   const heroH = heroInnerY + 28;
 
@@ -3235,36 +3235,79 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
   const hasAnyLegend = Boolean(baseLegend || hasComebackLegend);
 
   const legendY = tableTop + tableH + 34;
-  const contentBottom = hasAnyLegend ? (legendY + 14) : (tableTop + tableH);
-  const H = contentBottom + 118;
+  const contentBottom = hasAnyLegend ? (legendY + 20) : (tableTop + tableH + 10);
+  const H = contentBottom + 112;
 
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  // 1. Fondo arquitectónico y marco exterior
-  drawCanvasBackground(ctx, W, H, pal, g.color || '#227554', isVioletStory ? '#A855F7' : (g.color2 || '#D97706'));
+  // 1. Fondo arquitectónico (en Claro: papel piedra suave para que las tarjetas blancas ganen relieve real)
+  if (isLight) {
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#E6ECEF');
+    bg.addColorStop(0.52, '#EDF1F4');
+    bg.addColorStop(1, '#E2E8EC');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const g1 = ctx.createRadialGradient(W * 0.14, 130, 20, W * 0.14, 130, 620);
+    g1.addColorStop(0, (g.color || '#227554') + '2A');
+    g1.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, W, H);
+
+    const g2 = ctx.createRadialGradient(W * 0.88, H * 0.86, 20, W * 0.88, H * 0.86, 520);
+    g2.addColorStop(0, isVioletStory ? 'rgba(147, 51, 234, 0.10)' : 'rgba(217, 119, 6, 0.10)');
+    g2.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, 0, W, H);
+
+    canvasRoundRect(ctx, 36, 36, W - 72, H - 72, 42);
+    ctx.strokeStyle = 'rgba(15, 23, 28, 0.11)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  } else {
+    drawCanvasBackground(ctx, W, H, pal, g.color || '#227554', isVioletStory ? '#A855F7' : (g.color2 || '#D97706'));
+  }
+
   if (isVioletStory) {
-    const vGlow = ctx.createRadialGradient(W * 0.86, 220, 15, W * 0.86, 220, 480);
-    vGlow.addColorStop(0, isLight ? 'rgba(168, 85, 247, 0.10)' : 'rgba(168, 85, 247, 0.22)');
+    const vGlow = ctx.createRadialGradient(W * 0.86, 210, 15, W * 0.86, 210, 460);
+    vGlow.addColorStop(0, isLight ? 'rgba(147, 51, 234, 0.11)' : 'rgba(168, 85, 247, 0.22)');
     vGlow.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = vGlow;
     ctx.fillRect(0, 0, W, H);
   }
 
+  // Helper de tarjeta elevada con sombra suave de doble capa
+  const fillElevatedCard = (x, y, w, h, r, fillStyle) => {
+    ctx.save();
+    ctx.shadowColor = isLight ? 'rgba(15, 23, 28, 0.10)' : 'rgba(0, 0, 0, 0.42)';
+    ctx.shadowBlur = isLight ? 28 : 34;
+    ctx.shadowOffsetY = isLight ? 12 : 12;
+    canvasRoundRect(ctx, x, y, w, h, r);
+    ctx.fillStyle = fillStyle;
+    ctx.fill();
+    ctx.restore();
+
+    if (isLight) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 28, 0.05)';
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetY = 2;
+      canvasRoundRect(ctx, x, y, w, h, r);
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+      ctx.restore();
+    }
+  };
+
   // 2. PORTADA EDITORIAL (HERO CARD)
-  ctx.save();
-  ctx.shadowColor = pal.shadowColor;
-  ctx.shadowBlur = isLight ? 24 : 32;
-  ctx.shadowOffsetY = 10;
-  canvasRoundRect(ctx, padX, heroTop, cardW, heroH, 32);
   const heroGrad = ctx.createLinearGradient(padX, heroTop, padX + cardW, heroTop + heroH);
-  heroGrad.addColorStop(0, pal.heroTop);
-  heroGrad.addColorStop(1, pal.heroBot);
-  ctx.fillStyle = heroGrad;
-  ctx.fill();
-  ctx.restore();
+  heroGrad.addColorStop(0, isLight ? '#FFFFFF' : pal.heroTop);
+  heroGrad.addColorStop(1, isLight ? '#FAFBFD' : pal.heroBot);
+  fillElevatedCard(padX, heroTop, cardW, heroH, 32, heroGrad);
 
   ctx.save();
   canvasRoundRect(ctx, padX, heroTop, cardW, heroH, 32);
@@ -3278,26 +3321,27 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
   ctx.fillStyle = railGrad;
   ctx.fillRect(padX, heroTop, cardW, 9);
 
-  // Halo cromático interior
-  const innerGlow = ctx.createRadialGradient(padX + 120, heroTop + 60, 10, padX + 120, heroTop + 60, 420);
-  innerGlow.addColorStop(0, (g.color || '#227554') + (isLight ? '18' : '34'));
+  // Halo cromático interior en cabecera
+  const innerGlow = ctx.createRadialGradient(padX + 120, heroTop + 70, 10, padX + 120, heroTop + 70, 420);
+  innerGlow.addColorStop(0, (g.color || '#227554') + (isLight ? '15' : '34'));
   innerGlow.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = innerGlow;
   ctx.fillRect(padX, heroTop, cardW, heroH);
 
-  // Marca de agua del icono del juego
-  if (iconImg) {
+  // Marca de agua del icono del juego: situada arriba a la derecha, sin invadir la píldora de historia
+  const wmImg = iconImg || iconWhiteImg;
+  if (wmImg) {
     ctx.save();
-    ctx.globalAlpha = isLight ? 0.055 : 0.075;
-    ctx.translate(padX + cardW - 96, heroTop + 132);
-    ctx.rotate(-10 * Math.PI / 180);
-    ctx.drawImage(iconImg, -120, -120, 240, 240);
+    ctx.globalAlpha = isLight ? 0.052 : 0.072;
+    ctx.translate(padX + cardW - 88, heroTop + 98);
+    ctx.rotate(-9 * Math.PI / 180);
+    ctx.drawImage(wmImg, -92, -92, 184, 184);
     ctx.restore();
   }
   ctx.restore();
 
   canvasRoundRect(ctx, padX, heroTop, cardW, heroH, 32);
-  ctx.strokeStyle = pal.heroStroke;
+  ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.105)' : pal.heroStroke;
   ctx.lineWidth = 1.6;
   ctx.stroke();
 
@@ -3314,7 +3358,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
   ctx.font = '800 16px "IBM Plex Mono", monospace';
   const mpW = Math.ceil(ctx.measureText(modePillTxt).width) + 28;
   canvasRoundRect(ctx, ix, curY, mpW, 34, 10);
-  ctx.fillStyle = isLight ? 'rgba(15, 23, 28, 0.06)' : 'rgba(255, 255, 255, 0.085)';
+  ctx.fillStyle = isLight ? '#EEF2F5' : 'rgba(255, 255, 255, 0.085)';
   ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.10)' : 'rgba(255, 255, 255, 0.13)';
   ctx.fill();
   ctx.lineWidth = 1.2;
@@ -3333,17 +3377,35 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
   ctx.fillText(canvasTruncateText(ctx, metaRight, iw - mpW - 24), ix + iw, curY + 17.5);
   ctx.restore();
 
-  // 2B. Icono + Título del juego + subtítulo técnico
+  // 2B. Icono ancla sólido en color del juego + Título + subtítulo técnico
   curY += 34 + 22;
   let titleX = ix;
-  if (iconImg) {
+  const badgeIcon = iconWhiteImg || iconImg;
+  if (badgeIcon) {
+    ctx.save();
+    if (isLight) {
+      ctx.shadowColor = (g.color || '#227554') + '4D';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 6;
+      canvasRoundRect(ctx, ix, curY, 84, 84, 22);
+      const icoGrad = ctx.createLinearGradient(ix, curY, ix + 84, curY + 84);
+      icoGrad.addColorStop(0, g.color || '#227554');
+      icoGrad.addColorStop(1, g.color2 || g.color || '#12241E');
+      ctx.fillStyle = icoGrad;
+      ctx.fill();
+    } else {
+      canvasRoundRect(ctx, ix, curY, 84, 84, 22);
+      ctx.fillStyle = (g.color || '#227554') + '38';
+      ctx.fill();
+    }
+    ctx.restore();
+
     canvasRoundRect(ctx, ix, curY, 84, 84, 22);
-    ctx.fillStyle = (g.color || '#227554') + (isLight ? '1A' : '32');
-    ctx.fill();
-    ctx.strokeStyle = (g.color || '#227554') + (isLight ? '40' : '62');
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = isLight ? 'rgba(255, 255, 255, 0.35)' : ((g.color || '#227554') + '70');
+    ctx.lineWidth = isLight ? 1.4 : 1.8;
     ctx.stroke();
-    ctx.drawImage(iconImg, ix + 15, curY + 15, 54, 54);
+
+    ctx.drawImage(badgeIcon, ix + 15, curY + 15, 54, 54);
     titleX = ix + 104;
   }
 
@@ -3368,17 +3430,17 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
     canvasRoundRect(ctx, ix, curY, iw, pillH, 14);
     let pBg, pStroke, pTitleCol, pDetCol;
     if (story.tone === 'violet') {
-      pBg = isLight ? 'rgba(147, 51, 234, 0.11)' : 'rgba(168, 85, 247, 0.22)';
-      pStroke = isLight ? 'rgba(147, 51, 234, 0.34)' : 'rgba(192, 132, 252, 0.44)';
+      pBg = isLight ? '#F5EEFF' : 'rgba(168, 85, 247, 0.22)';
+      pStroke = isLight ? 'rgba(147, 51, 234, 0.32)' : 'rgba(192, 132, 252, 0.44)';
       pTitleCol = isLight ? '#6B21A8' : '#F3E8FF';
       pDetCol = isLight ? '#7E22CE' : '#DDD6FE';
     } else if (story.tone === 'emerald') {
-      pBg = isLight ? 'rgba(16, 185, 129, 0.11)' : 'rgba(16, 185, 129, 0.20)';
+      pBg = isLight ? '#ECFDF5' : 'rgba(16, 185, 129, 0.20)';
       pStroke = isLight ? 'rgba(16, 185, 129, 0.34)' : 'rgba(52, 211, 153, 0.38)';
       pTitleCol = isLight ? '#047857' : '#D1FAE5';
       pDetCol = isLight ? '#059669' : '#A7F3D0';
     } else {
-      pBg = isLight ? 'rgba(245, 158, 11, 0.13)' : 'rgba(245, 158, 11, 0.20)';
+      pBg = isLight ? '#FFFBEB' : 'rgba(245, 158, 11, 0.20)';
       pStroke = isLight ? 'rgba(217, 119, 6, 0.36)' : 'rgba(251, 191, 36, 0.42)';
       pTitleCol = isLight ? '#92400E' : '#FEF3C7';
       pDetCol = isLight ? '#B45309' : '#FDE68A';
@@ -3416,7 +3478,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
     curY += pillH;
   }
 
-  // 2D. Tarjetas de marcador en portada
+  // 2D. Tarjetas de marcador con jerarquía diferenciada y medallón de corona calibrado
   curY += 22;
   const scoreCardW = (iw - (scoreCols - 1) * scoreGap) / scoreCols;
   players.forEach((p, idx) => {
@@ -3428,7 +3490,19 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
 
     ctx.save();
     canvasRoundRect(ctx, cxCard, cyCard, scoreCardW, scoreCardH, 18);
-    ctx.fillStyle = p.isWinner ? pal.winBoxBg : pal.cardBgAlt;
+    if (p.isWinner) {
+      const wGrad = ctx.createLinearGradient(cxCard, cyCard, cxCard + scoreCardW, cyCard + scoreCardH);
+      if (isLight) {
+        wGrad.addColorStop(0, '#FFFDF5');
+        wGrad.addColorStop(1, '#FEF5DC');
+      } else {
+        wGrad.addColorStop(0, 'rgba(251, 191, 36, 0.13)');
+        wGrad.addColorStop(1, 'rgba(255, 255, 255, 0.045)');
+      }
+      ctx.fillStyle = wGrad;
+    } else {
+      ctx.fillStyle = isLight ? '#F3F6F9' : 'rgba(255, 255, 255, 0.042)';
+    }
     ctx.fill();
     ctx.clip();
 
@@ -3438,19 +3512,21 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
     ctx.restore();
 
     canvasRoundRect(ctx, cxCard, cyCard, scoreCardW, scoreCardH, 18);
-    ctx.strokeStyle = p.isWinner ? pal.winBoxStroke : pal.cardStroke;
+    ctx.strokeStyle = p.isWinner
+      ? (isLight ? 'rgba(217, 119, 6, 0.40)' : 'rgba(251, 191, 36, 0.42)')
+      : (isLight ? 'rgba(15, 23, 28, 0.09)' : 'rgba(255, 255, 255, 0.095)');
     ctx.lineWidth = p.isWinner ? 1.8 : 1.2;
     ctx.stroke();
 
-    // Punto + Nombre + Corona si ganador
+    // Punto + Nombre + Medallón de corona bien anclado si ganador
     const padC = 18;
-    const topLineY = cyCard + 28;
+    const topLineY = cyCard + 30;
     ctx.beginPath();
     ctx.arc(cxCard + padC + 5, topLineY, 5.5, 0, Math.PI * 2);
     ctx.fillStyle = pCol;
     ctx.fill();
 
-    const crownSpace = p.isWinner ? 30 : 0;
+    const crownSpace = p.isWinner ? 44 : 0;
     ctx.save();
     ctx.font = `${p.isWinner ? '800' : '700'} ${nPl >= 4 ? 19 : 21}px "Space Grotesk", "Manrope", sans-serif`;
     ctx.fillStyle = p.isWinner ? pal.inkStrong : pal.inkBody;
@@ -3459,11 +3535,29 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
     ctx.restore();
 
     if (p.isWinner) {
-      canvasDrawCrown(ctx, cxCard + scoreCardW - padC - 11, topLineY, 18, pal.crownColor);
+      const pillW = 34;
+      const pillH = 26;
+      const pillX = cxCard + scoreCardW - padC - pillW;
+      const pillY = topLineY - pillH / 2;
+      canvasRoundRect(ctx, pillX, pillY, pillW, pillH, 8);
+      ctx.fillStyle = isLight ? 'rgba(245, 158, 11, 0.17)' : 'rgba(251, 191, 36, 0.18)';
+      ctx.fill();
+      ctx.strokeStyle = isLight ? 'rgba(217, 119, 6, 0.34)' : 'rgba(251, 191, 36, 0.36)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      const cSz = 17;
+      canvasDrawCrown(
+        ctx,
+        pillX + pillW / 2 - cSz / 2,
+        pillY + pillH / 2 - cSz * (12.5 / 24),
+        cSz,
+        isLight ? '#B45309' : '#FCD34D'
+      );
     }
 
     // Puntuación total
-    const scoreY = cyCard + (scoreRows === 1 ? 78 : 66);
+    const scoreY = cyCard + (scoreRows === 1 ? 80 : 68);
     ctx.save();
     ctx.font = `800 ${scoreRows === 1 ? 42 : 34}px "Space Grotesk", "IBM Plex Mono", sans-serif`;
     ctx.fillStyle = p.isWinner ? pal.goldText : pal.inkStrong;
@@ -3486,7 +3580,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
 
   curY += scoreBlockH;
 
-  // 2E. Curva de evolución de alta precisión (Canvas nativo)
+  // 2E. Curva de evolución tipo instrumento técnico (con META a la izquierda sin solapamientos)
   if (hasSpark) {
     curY += 22;
     const spX = ix;
@@ -3495,16 +3589,16 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
     const spH = sparkH;
 
     canvasRoundRect(ctx, spX, spY, spW, spH, 18);
-    ctx.fillStyle = isLight ? 'rgba(15, 23, 28, 0.032)' : 'rgba(0, 0, 0, 0.28)';
+    ctx.fillStyle = isLight ? '#F2F6F9' : 'rgba(0, 0, 0, 0.32)';
     ctx.fill();
-    ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.075)' : 'rgba(255, 255, 255, 0.08)';
+    ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.09)' : 'rgba(255, 255, 255, 0.085)';
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
     const R = rows.length;
     const gL = spX + 26;
     const gR = spX + spW - 26;
-    const gT = spY + 24;
+    const gT = spY + 26;
     const gB = spY + spH - 34;
     const gW = gR - gL;
     const gH = gB - gT;
@@ -3529,14 +3623,14 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
     if (minV === maxV) { minV -= 5; maxV += 5; }
     const span = maxV - minV;
     const lo = minV - span * 0.1;
-    const hi = maxV + span * 0.12;
+    const hi = maxV + span * 0.13;
 
     const xAt = (step) => gL + (step / R) * gW;
     const yAt = (v) => gT + (1 - (v - lo) / (hi - lo)) * gH;
 
     // Líneas guía horizontales sutiles
     ctx.save();
-    ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.06)' : 'rgba(255, 255, 255, 0.06)';
+    ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.068)' : 'rgba(255, 255, 255, 0.065)';
     ctx.lineWidth = 1;
     [0.25, 0.5, 0.75].forEach((f) => {
       const gy = gT + gH * f;
@@ -3559,22 +3653,36 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
       ctx.setLineDash([]);
     }
 
-    // Línea de meta si aplica
+    // Línea de meta con etiqueta a la IZQUIERDA (zona libre, cero choques con los nodos finales)
     if (targetLine && targetLine > 0 && targetLine >= lo && targetLine <= hi) {
       const ty = yAt(targetLine);
       ctx.setLineDash([5, 6]);
-      ctx.strokeStyle = isLight ? 'rgba(217, 119, 6, 0.36)' : 'rgba(251, 191, 36, 0.32)';
+      ctx.strokeStyle = isLight ? 'rgba(217, 119, 6, 0.42)' : 'rgba(251, 191, 36, 0.34)';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(gL, ty);
       ctx.lineTo(gR, ty);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.font = '700 12px "IBM Plex Mono", monospace';
-      ctx.fillStyle = isLight ? 'rgba(180, 83, 9, 0.75)' : 'rgba(252, 211, 77, 0.65)';
-      ctx.textAlign = 'right';
-      ctx.fillText(`META ${targetLine}`, gR, ty - 6);
+
+      const metaLbl = `META ${targetLine}`;
+      ctx.font = '800 12px "IBM Plex Mono", monospace';
+      const mlW = Math.ceil(ctx.measureText(metaLbl).width) + 14;
+      const mlH = 20;
+      const placeBelow = ty - mlH - 4 < spY + 6;
+      const mlY = placeBelow ? (ty + 5) : (ty - mlH - 4);
+      canvasRoundRect(ctx, gL, mlY, mlW, mlH, 6);
+      ctx.fillStyle = isLight ? 'rgba(254, 243, 199, 0.92)' : 'rgba(245, 158, 11, 0.18)';
+      ctx.fill();
+      ctx.strokeStyle = isLight ? 'rgba(217, 119, 6, 0.28)' : 'rgba(251, 191, 36, 0.30)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = isLight ? '#92400E' : '#FDE68A';
       ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(metaLbl, gL + 7, mlY + mlH / 2 + 0.5);
+      ctx.textBaseline = 'alphabetic';
     }
 
     // Línea vertical violeta de ronda de remontada
@@ -3583,7 +3691,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
     const turnY = turnStep > 0 && series[0] ? yAt(series[0].vals[turnStep]) : 0;
     if (turnStep > 0) {
       ctx.setLineDash([5, 5]);
-      ctx.strokeStyle = isLight ? 'rgba(147, 51, 234, 0.45)' : 'rgba(192, 132, 252, 0.55)';
+      ctx.strokeStyle = isLight ? 'rgba(147, 51, 234, 0.48)' : 'rgba(192, 132, 252, 0.55)';
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(turnX, gT - 4);
@@ -3603,7 +3711,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
       ctx.lineTo(winPts[0][0], gB);
       ctx.closePath();
       const areaGrad = ctx.createLinearGradient(0, gT, 0, gB);
-      areaGrad.addColorStop(0, winSeries.color + (isLight ? '26' : '30'));
+      areaGrad.addColorStop(0, winSeries.color + (isLight ? '32' : '34'));
       areaGrad.addColorStop(1, winSeries.color + '00');
       ctx.fillStyle = areaGrad;
       ctx.fill();
@@ -3619,7 +3727,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
         ctx.beginPath();
         canvasTraceMonotoneCurve(ctx, pts);
         ctx.strokeStyle = s.color;
-        ctx.globalAlpha = isLight ? 0.18 : 0.25;
+        ctx.globalAlpha = isLight ? 0.20 : 0.26;
         ctx.lineWidth = 9;
         ctx.lineCap = 'round';
         ctx.stroke();
@@ -3629,7 +3737,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
       ctx.beginPath();
       canvasTraceMonotoneCurve(ctx, pts);
       ctx.strokeStyle = s.color;
-      ctx.globalAlpha = s.isWinner ? 1 : 0.72;
+      ctx.globalAlpha = s.isWinner ? 1 : 0.74;
       ctx.lineWidth = s.isWinner ? 3.8 : 2.6;
       ctx.lineCap = 'round';
       ctx.stroke();
@@ -3640,7 +3748,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
       ctx.arc(last[0], last[1], s.isWinner ? 5.8 : 4.2, 0, Math.PI * 2);
       ctx.fillStyle = s.color;
       ctx.fill();
-      ctx.strokeStyle = isLight ? '#FFFFFF' : '#0B100F';
+      ctx.strokeStyle = isLight ? '#F2F6F9' : '#0B100F';
       ctx.lineWidth = 2;
       ctx.stroke();
     });
@@ -3656,7 +3764,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
       ctx.arc(turnX, turnY, 5.5, 0, Math.PI * 2);
       ctx.fillStyle = isLight ? '#9333EA' : '#C084FC';
       ctx.fill();
-      ctx.strokeStyle = isLight ? '#FFFFFF' : '#0B100F';
+      ctx.strokeStyle = isLight ? '#F2F6F9' : '#0B100F';
       ctx.lineWidth = 2;
       ctx.stroke();
     }
@@ -3686,14 +3794,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
   }
 
   // 3. TABLA COMPARATIVA EDITORIAL COMPLETA
-  ctx.save();
-  ctx.shadowColor = pal.shadowColor;
-  ctx.shadowBlur = isLight ? 20 : 28;
-  ctx.shadowOffsetY = 8;
-  canvasRoundRect(ctx, padX, tableTop, cardW, tableH, 28);
-  ctx.fillStyle = pal.cardBg;
-  ctx.fill();
-  ctx.restore();
+  fillElevatedCard(padX, tableTop, cardW, tableH, 28, pal.cardBg);
 
   ctx.save();
   canvasRoundRect(ctx, padX, tableTop, cardW, tableH, 28);
@@ -3703,13 +3804,13 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
     const leftColW = !isRounds ? 248 : (hasTags ? 154 : 118);
     const plColW = (cardW - leftColW) / nPl;
     const sepLine = isLight ? 'rgba(15, 23, 28, 0.07)' : 'rgba(255, 255, 255, 0.075)';
-    const headBg = isLight ? '#F4F7F9' : 'rgba(255, 255, 255, 0.045)';
+    const headBg = isLight ? '#F3F6F9' : 'rgba(255, 255, 255, 0.045)';
 
     // Cabecera de tabla
     ctx.fillStyle = headBg;
     ctx.fillRect(padX, tableTop, cardW, theadH);
 
-    ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.09)' : 'rgba(255, 255, 255, 0.10)';
+    ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.095)' : 'rgba(255, 255, 255, 0.10)';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(padX, tableTop + theadH);
@@ -3753,13 +3854,11 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
       const isTurning = isRounds && turnIdx === rIdx;
       const isSumRow = Boolean(row.isSummaryRow);
 
-      // Fondo especial fila Pudines (Sushi Go!)
       if (isSumRow) {
         ctx.fillStyle = isLight ? 'rgba(245, 158, 11, 0.055)' : 'rgba(251, 191, 36, 0.055)';
         ctx.fillRect(padX, ry, cardW, rowH);
       }
 
-      // Columna izquierda de ronda/categoría
       if (isTurning) {
         ctx.fillStyle = isLight ? '#FAF5FF' : '#1E152C';
         ctx.fillRect(padX, ry, leftColW, rowH);
@@ -3804,14 +3903,12 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
       }
       ctx.restore();
 
-      // Celdas de cada jugador
       if (isRounds) {
         row.cells.forEach((c, cIdx) => {
           const cellX = padX + leftColW + cIdx * plColW;
           const cellCx = cellX + plColW / 2;
           const isComebackCell = isTurning && cIdx === turnHeroIdx;
 
-          // Relleno de celda (violeta exclusivo para protagonista de remontada; ámbar suave para líder en Acum.)
           if (isComebackCell) {
             ctx.fillStyle = isLight ? 'rgba(168, 85, 247, 0.14)' : 'rgba(192, 132, 252, 0.19)';
             ctx.fillRect(cellX, ry, plColW, rowH);
@@ -3852,7 +3949,6 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
           ctx.fillText(mainText, cellCx, mainY);
           const mainW = ctx.measureText(mainText).width;
 
-          // Sello anclado fuera del eje (cero corrimiento de números)
           if (isCum && c.isCumLeader) {
             ctx.font = '800 15px "Manrope", sans-serif';
             ctx.fillStyle = isComebackCell ? (isLight ? '#9333EA' : '#C084FC') : pal.crownColor;
@@ -3872,7 +3968,6 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
             ctx.fillText(isWinB ? '✓' : '✕', bx, by + 0.5);
           }
 
-          // Subtexto
           if (hasSub) {
             ctx.font = `700 ${subFontSz}px "IBM Plex Mono", monospace`;
             if (isCum) {
@@ -3918,7 +4013,6 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
         });
       }
 
-      // Separador inferior de fila (o punteado en Pudines)
       if (rIdx < rows.length - 1) {
         const nextSum = Boolean(rows[rIdx + 1]?.isSummaryRow);
         ctx.save();
@@ -3933,20 +4027,18 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
       }
     });
 
-    // Separador vertical columna fija
-    ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.08)' : 'rgba(255, 255, 255, 0.085)';
+    ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.085)' : 'rgba(255, 255, 255, 0.085)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(padX + leftColW, tableTop);
     ctx.lineTo(padX + leftColW, tableTop + tableH);
     ctx.stroke();
 
-    // Pie de totales
     const footY = tableTop + theadH + rows.length * rowH;
     ctx.fillStyle = headBg;
     ctx.fillRect(padX, footY, cardW, tfootH);
 
-    ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.10)' : 'rgba(255, 255, 255, 0.11)';
+    ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.105)' : 'rgba(255, 255, 255, 0.11)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(padX, footY);
@@ -3979,11 +4071,11 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, t
 
   // Borde exterior tabla
   canvasRoundRect(ctx, padX, tableTop, cardW, tableH, 28);
-  ctx.strokeStyle = pal.cardStroke;
+  ctx.strokeStyle = isLight ? 'rgba(15, 23, 28, 0.105)' : pal.cardStroke;
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // 4. Leyenda limpia con punto morado vectorial + pie de marca Ludoteca
+  // 4. Leyenda limpia con punto morado vectorial + pie de marca Ludoteca centrado
   if (hasAnyLegend) {
     ctx.save();
     ctx.font = '600 15px "IBM Plex Mono", monospace';
@@ -4033,7 +4125,7 @@ async function openShareBreakdownPngModal(matchId, initialViewMode = 'round') {
   let theme = getDefaultShareTheme();
   let viewMode = initialViewMode === 'cum' ? 'cum' : 'round';
 
-  const [iconDark, iconLight] = await Promise.all([
+  const [iconWhite, iconTinted] = await Promise.all([
     loadGameIconImage(g.icon, '#FFFFFF', 280),
     loadGameIconImage(g.icon, g.color || '#12241E', 280),
   ]);
@@ -4043,7 +4135,8 @@ async function openShareBreakdownPngModal(matchId, initialViewMode = 'round') {
   const renderPreview = () => {
     const canvas = buildBreakdownCardCanvas(m, {
       viewMode,
-      iconImg: theme === 'light' ? iconLight : iconDark,
+      iconImg: theme === 'light' ? iconTinted : iconWhite,
+      iconWhiteImg: iconWhite,
       theme,
     });
     if (!canvas) {
@@ -4064,7 +4157,7 @@ async function openShareBreakdownPngModal(matchId, initialViewMode = 'round') {
     ` : '';
 
     const bodyHtml = `
-      <div class="space-y-3">
+      <div class="space-y-2.5">
         <div class="${isRounds ? 'rbd-png-controls' : ''}">
           ${renderShareThemeToggleHtml(theme)}
           ${modeSwitchHtml}
@@ -4072,7 +4165,7 @@ async function openShareBreakdownPngModal(matchId, initialViewMode = 'round') {
         <div class="share-png-frame ${theme === 'light' ? 'is-light' : ''}">
           <img src="${previewUrl}" alt="Desglose de ${esc(m.gameName)}" class="w-full h-auto block" />
         </div>
-        <p class="text-[11px] text-center text-inkMuted dark:text-white/55">Alta resolución (1080px) · portada, curva y tabla completa en una sola imagen.</p>
+        <p class="text-[11px] text-center text-inkMuted dark:text-white/55">Alta resolución (1080px) · desglose completo en una sola imagen.</p>
       </div>
     `;
 
