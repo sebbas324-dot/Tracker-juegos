@@ -3100,6 +3100,35 @@ html.dark .trophy-metric-pill.is-ruby{background-color:rgba(251,113,133,0.16);co
 html.dark .trophy-metric-pill.is-sapphire{background-color:rgba(96,165,250,0.16);color:#93C5FD}
 .trophy-metric-pill.is-amethyst{background-color:rgba(124,58,237,0.12);color:#6D28D9}
 html.dark .trophy-metric-pill.is-amethyst{background-color:rgba(192,132,252,0.18);color:#E9D5FF}
+.trophy-metric-pill.is-aqua{background-color:rgba(8,145,178,0.12);color:#0E7490}
+html.dark .trophy-metric-pill.is-aqua{background-color:rgba(34,211,238,0.16);color:#A5F3FC}
+.trophy-metric-pill.is-jade{background-color:rgba(15,118,110,0.12);color:#0F766E}
+html.dark .trophy-metric-pill.is-jade{background-color:rgba(45,212,191,0.16);color:#99F6E4}
+.trophy-metric-pill.is-peridot{background-color:rgba(101,163,13,0.13);color:#3F6212}
+html.dark .trophy-metric-pill.is-peridot{background-color:rgba(163,230,53,0.16);color:#D9F99D}
+.trophy-metric-pill.is-coral{background-color:rgba(244,63,94,0.12);color:#BE123C}
+html.dark .trophy-metric-pill.is-coral{background-color:rgba(253,164,175,0.16);color:#FECDD3}
+.trophy-metric-pill.is-topaz{background-color:rgba(217,119,6,0.13);color:#92400E}
+html.dark .trophy-metric-pill.is-topaz{background-color:rgba(251,191,36,0.16);color:#FDE68A}
+.trophy-metric-pill.is-opal{background-color:rgba(99,102,241,0.12);color:#4338CA}
+html.dark .trophy-metric-pill.is-opal{background-color:rgba(129,140,248,0.18);color:#C7D2FE}
+.trophy-metric-pill.is-indigo{background-color:rgba(55,48,163,0.12);color:#312E81}
+html.dark .trophy-metric-pill.is-indigo{background-color:rgba(129,140,248,0.18);color:#E0E7FF}
+.trophy-metric-pill.is-obsidian{background-color:rgba(15,23,42,0.11);color:#1E293B;box-shadow:inset 0 0 0 1px rgba(217,119,6,0.28)}
+html.dark .trophy-metric-pill.is-obsidian{background-color:rgba(251,191,36,0.14);color:#FEF08A;box-shadow:inset 0 0 0 1px rgba(251,191,36,0.24)}
+
+/* Cajón plegable discreto para juegos de 1 partida (1p · inicial) */
+.trophy-initial-drawer{border-radius:18px;background-color:rgba(15,23,28,0.028);border:1px dashed rgba(15,23,28,0.14);overflow:hidden}
+html.dark .trophy-initial-drawer{background-color:rgba(255,255,255,0.025);border-color:rgba(255,255,255,0.12)}
+.trophy-initial-sum{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:0.6rem;padding:0.72rem 0.85rem;cursor:pointer;user-select:none}
+.trophy-initial-sum::-webkit-details-marker{display:none}
+.trophy-init-dots{display:inline-flex;align-items:center}
+.trophy-init-dots > span + span{margin-left:-4px}
+.trophy-init-chev{transition:transform 180ms cubic-bezier(0.22,1,0.36,1)}
+.trophy-initial-drawer[open] .trophy-init-chev{transform:rotate(180deg)}
+.trophy-initial-drawer[open] .trophy-initial-sum{border-bottom:1px solid rgba(15,23,28,0.07)}
+html.dark .trophy-initial-drawer[open] .trophy-initial-sum{border-bottom-color:rgba(255,255,255,0.07)}
+.trophy-initial-body{padding:0.7rem}
 
 /* Hitos de Carrera y Hazañas Especiales */
 .ms-hero-v3{position:relative;overflow:hidden;border-radius:20px;padding:0.95rem 1rem 0.88rem;background:radial-gradient(ellipse 80% 70% at 0% 0%,color-mix(in srgb,var(--g-col,#10B981) 24%,transparent) 0%,transparent 68%),linear-gradient(155deg,#141C1A 0%,#0B100F 100%);border:1px solid rgba(255,255,255,0.10);box-shadow:0 12px 26px -16px rgba(0,0,0,0.68)}
