@@ -3035,3 +3035,91 @@ html.dark .rbd-png-mode-switch{background-color:rgba(255,255,255,0.065);border-c
 html.dark .rbd-png-mode-btn{color:rgba(255,255,255,0.58)}
 .rbd-png-mode-btn.is-active{background-color:#FFFFFF;color:#121716;box-shadow:0 1px 4px rgba(15,23,28,0.12)}
 html.dark .rbd-png-mode-btn.is-active{background-color:#1F2E29;color:#FFFFFF;box-shadow:0 1px 5px rgba(0,0,0,0.35)}
+.sess-match-row.has-bd{padding:0;gap:0;overflow:hidden;align-items:stretch}
+.sess-match-main{display:flex;align-items:center;gap:0.55rem;flex:1;min-width:0;padding:0.58rem 0.68rem}
+.sess-match-row:not(.has-bd){padding:0}
+.sess-bd-btn{display:inline-flex;align-items:center;justify-content:center;gap:0.28rem;padding:0 0.62rem;border-left:1px solid rgba(15,23,28,0.075);background-color:color-mix(in srgb,var(--g-col,#227554) 10%,transparent);color:var(--g-col,#227554);font-family:var(--font-display)!important;font-size:10.5px;font-weight:800;white-space:nowrap}
+html.dark .sess-bd-btn{border-left-color:rgba(255,255,255,0.085);background-color:color-mix(in srgb,var(--g-col,#34D399) 18%,transparent);color:color-mix(in srgb,var(--g-col,#34D399) 55%,#FFFFFF)}
+/* === Sala de Trofeos & Hitos 3.0 (v3.0) === */
+.seal-hex-svg{filter:drop-shadow(0 4px 10px rgba(0,0,0,0.22))}
+.trophy-mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:15px;background-color:rgba(15,23,28,0.055);border:1px solid rgba(15,23,28,0.065)}
+html.dark .trophy-mode-switch{background-color:rgba(255,255,255,0.055);border-color:rgba(255,255,255,0.08)}
+.trophy-mode-btn{display:inline-flex;align-items:center;justify-content:center;gap:0.4rem;padding:0.5rem 0.65rem;border-radius:11px;font-family:var(--font-display)!important;font-size:12px;font-weight:800;color:#5B6470;transition:background-color 150ms ease,color 150ms ease,box-shadow 150ms ease}
+html.dark .trophy-mode-btn{color:rgba(255,255,255,0.58)}
+.trophy-mode-btn.is-active{background-color:#FFFFFF;color:#121716;box-shadow:0 2px 8px -3px rgba(15,23,28,0.16)}
+html.dark .trophy-mode-btn.is-active{background-color:#182420;color:#FFFFFF;box-shadow:0 2px 10px -3px rgba(0,0,0,0.45)}
+.trophy-mode-cnt{padding:0.12rem 0.42rem;border-radius:6px;font-size:10px;font-weight:700;background-color:rgba(15,23,28,0.06);color:#5B6470}
+html.dark .trophy-mode-cnt{background-color:rgba(255,255,255,0.08);color:rgba(255,255,255,0.62)}
+.trophy-mode-btn.is-active .trophy-mode-cnt{background-color:rgba(217,119,6,0.14);color:#B45309}
+html.dark .trophy-mode-btn.is-active .trophy-mode-cnt{background-color:rgba(251,191,36,0.18);color:#FDE68A}
+
+/* Vitrina oscura 3.0: casillas arquitectónicas sobrias, cero bordes arcoíris */
+.vitrina-tile-v3{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.32rem;padding:0.72rem 0.4rem 0.58rem;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,0.05) 0%,rgba(255,255,255,0.02) 100%);border:1px solid rgba(255,255,255,0.085);text-align:center;transition:transform 140ms cubic-bezier(0.22,1,0.36,1),border-color 150ms ease,background-color 150ms ease}
+.vitrina-tile-v3:active{transform:scale(0.95);border-color:rgba(255,255,255,0.18)}
+.vitrina-seal-stage{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.vitrina-seal-stage::before{content:"";position:absolute;inset:-6px;border-radius:999px;background:radial-gradient(circle,var(--vt-aura,rgba(251,191,36,0.20)) 0%,transparent 70%);pointer-events:none}
+.vitrina-tile-v3.vt-gold{--vt-aura:rgba(251,191,36,0.22);--vt-txt:#FDE68A}
+.vitrina-tile-v3.vt-platinum{--vt-aura:rgba(203,213,225,0.18);--vt-txt:#E2E8F0}
+.vitrina-tile-v3.vt-emerald{--vt-aura:rgba(52,211,153,0.20);--vt-txt:#6EE7B7}
+.vitrina-tile-v3.vt-ruby{--vt-aura:rgba(251,113,133,0.20);--vt-txt:#FDA4AF}
+.vitrina-tile-v3.vt-sapphire{--vt-aura:rgba(96,165,250,0.20);--vt-txt:#93C5FD}
+.vitrina-tile-v3.vt-amethyst{--vt-aura:rgba(192,132,252,0.22);--vt-txt:#E9D5FF}
+.vitrina-cnt-v3{position:absolute;top:6px;right:6px;padding:0.12rem 0.36rem;border-radius:6px;background-color:rgba(255,255,255,0.085);border:1px solid rgba(255,255,255,0.10);color:var(--vt-txt,#FFFFFF);font-size:9.5px;font-weight:800;line-height:1.1}
+.vitrina-lbl-v3{font-family:var(--font-display)!important;font-size:11px;font-weight:700;color:rgba(255,255,255,0.88);line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Modal de detalle de vitrina */
+.vtr-modal-hero{position:relative;overflow:hidden;border-radius:18px;padding:0.9rem 1rem;background:radial-gradient(ellipse 75% 75% at 0% 0%,color-mix(in srgb,var(--t-col,#D97706) 24%,transparent) 0%,transparent 70%),linear-gradient(155deg,#141C1A 0%,#0B100F 100%);border:1px solid rgba(255,255,255,0.10)}
+.vtr-detail-row{display:flex;align-items:center;gap:0.65rem;padding:0.62rem 0.78rem;border-bottom:1px solid rgba(15,23,28,0.06)}
+.vtr-detail-row:last-child{border-bottom-width:0}
+html.dark .vtr-detail-row{border-bottom-color:rgba(255,255,255,0.065)}
+
+/* Placas editoriales y hojas hairline de Trofeos 3.0 */
+.trophy-sec-hdr{display:flex;align-items:center;gap:0.55rem}
+.trophy-plaque-v3{border-radius:18px;padding:0.78rem 0.85rem;background-color:#FFFFFF;border:1px solid rgba(15,23,28,0.08);box-shadow:0 2px 10px -6px rgba(15,23,28,0.10)}
+html.dark .trophy-plaque-v3{background-color:#131A19;border-color:rgba(255,255,255,0.085);box-shadow:none}
+.trophy-sheet-card,.trophy-game-sheet{border-radius:18px;background-color:#FFFFFF;border:1px solid rgba(15,23,28,0.08);overflow:hidden;box-shadow:0 2px 10px -6px rgba(15,23,28,0.09)}
+html.dark .trophy-sheet-card,html.dark .trophy-game-sheet{background-color:#131A19;border-color:rgba(255,255,255,0.085);box-shadow:none}
+.trophy-game-sheet-hdr{display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.56rem 0.82rem;background-color:#F7F9FA;border-bottom:1px solid rgba(15,23,28,0.065)}
+html.dark .trophy-game-sheet-hdr{background-color:rgba(255,255,255,0.032);border-bottom-color:rgba(255,255,255,0.07)}
+.trophy-hl-row{display:flex;align-items:center;gap:0.65rem;padding:0.64rem 0.82rem;border-bottom:1px solid rgba(15,23,28,0.055)}
+.trophy-hl-row:last-child{border-bottom-width:0}
+html.dark .trophy-hl-row{border-bottom-color:rgba(255,255,255,0.06)}
+.trophy-metric-pill{padding:0.16rem 0.46rem;border-radius:7px;font-size:10px;font-weight:800;line-height:1.15;white-space:nowrap}
+.trophy-metric-pill.is-gold{background-color:rgba(245,158,11,0.13);color:#B45309}
+html.dark .trophy-metric-pill.is-gold{background-color:rgba(251,191,36,0.16);color:#FDE68A}
+.trophy-metric-pill.is-platinum{background-color:rgba(100,116,139,0.12);color:#334155}
+html.dark .trophy-metric-pill.is-platinum{background-color:rgba(148,163,184,0.16);color:#E2E8F0}
+.trophy-metric-pill.is-bronze{background-color:rgba(194,65,12,0.12);color:#9A3412}
+html.dark .trophy-metric-pill.is-bronze{background-color:rgba(251,146,60,0.16);color:#FDBA74}
+.trophy-metric-pill.is-emerald{background-color:rgba(16,185,129,0.13);color:#047857}
+html.dark .trophy-metric-pill.is-emerald{background-color:rgba(52,211,153,0.16);color:#6EE7B7}
+.trophy-metric-pill.is-ruby{background-color:rgba(225,29,72,0.11);color:#BE123C}
+html.dark .trophy-metric-pill.is-ruby{background-color:rgba(251,113,133,0.16);color:#FDA4AF}
+.trophy-metric-pill.is-sapphire{background-color:rgba(37,99,235,0.11);color:#1D4ED8}
+html.dark .trophy-metric-pill.is-sapphire{background-color:rgba(96,165,250,0.16);color:#93C5FD}
+.trophy-metric-pill.is-amethyst{background-color:rgba(124,58,237,0.12);color:#6D28D9}
+html.dark .trophy-metric-pill.is-amethyst{background-color:rgba(192,132,252,0.18);color:#E9D5FF}
+
+/* Hitos de Carrera y Hazañas Especiales */
+.ms-hero-v3{position:relative;overflow:hidden;border-radius:20px;padding:0.95rem 1rem 0.88rem;background:radial-gradient(ellipse 80% 70% at 0% 0%,color-mix(in srgb,var(--g-col,#10B981) 24%,transparent) 0%,transparent 68%),linear-gradient(155deg,#141C1A 0%,#0B100F 100%);border:1px solid rgba(255,255,255,0.10);box-shadow:0 12px 26px -16px rgba(0,0,0,0.68)}
+.ms-hero-bar{height:5px;border-radius:999px;background-color:rgba(255,255,255,0.10);overflow:hidden}
+.ms-hero-bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#10B981 0%,#FBBF24 100%)}
+.ms-card-v3{border-radius:16px;padding:0.74rem 0.82rem;background-color:#FFFFFF;border:1px solid rgba(15,23,28,0.08);box-shadow:0 2px 10px -6px rgba(15,23,28,0.08)}
+html.dark .ms-card-v3{background-color:#131A19;border-color:rgba(255,255,255,0.085);box-shadow:none}
+.ms-card-v3.is-locked{opacity:0.72}
+.ms-bar-track{height:5px;border-radius:999px;background-color:rgba(15,23,28,0.075);overflow:hidden}
+html.dark .ms-bar-track{background-color:rgba(255,255,255,0.09)}
+.ms-bar-fill{height:100%;border-radius:999px;background-color:var(--ms-col,#94A3B8);transition:width 240ms ease}
+.ms-bar-fill.is-max{background:linear-gradient(90deg,#D97706 0%,#FBBF24 100%)}
+.feat-row-v3{display:flex;align-items:center;gap:0.68rem;padding:0.68rem 0.82rem;border-bottom:1px solid rgba(15,23,28,0.055);transition:background-color 120ms ease}
+.feat-row-v3:last-child{border-bottom-width:0}
+html.dark .feat-row-v3{border-bottom-color:rgba(255,255,255,0.06)}
+.feat-row-v3.is-locked{opacity:0.56}
+.feat-row-v3.is-clickable:active{background-color:rgba(15,23,28,0.035)}
+html.dark .feat-row-v3.is-clickable:active{background-color:rgba(255,255,255,0.04)}
+.feat-open-chip{padding:0.2rem 0.5rem;border-radius:7px;background-color:rgba(15,23,28,0.055);color:#334155;font-size:10px;font-weight:800}
+html.dark .feat-open-chip{background-color:rgba(255,255,255,0.085);color:rgba(255,255,255,0.80)}
+.feat-check-ico{width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background-color:rgba(16,185,129,0.14);color:#047857;font-size:11px;font-weight:900}
+html.dark .feat-check-ico{background-color:rgba(52,211,153,0.18);color:#6EE7B7}
+.feat-lock-chip{padding:0.16rem 0.44rem;border-radius:6px;background-color:rgba(15,23,28,0.05);color:#7C8794;font-size:9.5px;font-weight:700}
+html.dark .feat-lock-chip{background-color:rgba(255,255,255,0.06);color:rgba(255,255,255,0.42)}
