@@ -3861,74 +3861,412 @@ function resolveStatsPlayerContext() {
 }
 
 
-function badgeMedalSvg(tier = 'gold', symbol = 'trophy', uid = '0', sizeCls = 'w-12 h-12') {
-  const palettes = {
-    gold: {
-      hi: '#FFF7CC', bright: '#FCD34D', mid: '#F59E0B', deep: '#B45309', dark: '#6B2F06',
-      t1: '#FEF08A', t2: '#D97706', rim: '#FDE68A', glint: '#FFFFFF', isLocked: false,
-    },
-    platinum: {
-      hi: '#FFFFFF', bright: '#E2E8F0', mid: '#94A3B8', deep: '#475569', dark: '#1E293B',
-      t1: '#F8FAFC', t2: '#94A3B8', rim: '#F1F5F9', glint: '#FFFFFF', isLocked: false,
-    },
-    bronze: {
-      hi: '#FFEDD5', bright: '#FDBA74', mid: '#EA580C', deep: '#9A3412', dark: '#431407',
-      t1: '#FED7AA', t2: '#C2410C', rim: '#FDBA74', glint: '#FFF7ED', isLocked: false,
-    },
-    emerald: {
-      hi: '#D1FAE5', bright: '#34D399', mid: '#059669', deep: '#065F46', dark: '#022C22',
-      t1: '#A7F3D0', t2: '#047857', rim: '#6EE7B7', glint: '#ECFDF5', isLocked: false,
-    },
-    ruby: {
-      hi: '#FFE4E6', bright: '#FB7185', mid: '#E11D48', deep: '#9F1239', dark: '#4C0519',
-      t1: '#FECDD3', t2: '#BE123C', rim: '#FDA4AF', glint: '#FFF1F2', isLocked: false,
-    },
-    sapphire: {
-      hi: '#DBEAFE', bright: '#60A5FA', mid: '#2563EB', deep: '#1D4ED8', dark: '#172554',
-      t1: '#BFDBFE', t2: '#1E40AF', rim: '#93C5FD', glint: '#EFF6FF', isLocked: false,
-    },
-    amethyst: {
-      hi: '#F3E8FF', bright: '#C084FC', mid: '#9333EA', deep: '#6B21A8', dark: '#2E1065',
-      t1: '#E9D5FF', t2: '#7E22CE', rim: '#DDD6FE', glint: '#FAF5FF', isLocked: false,
-    },
-    locked: {
-      hi: '#475569', bright: '#334155', mid: '#1E293B', deep: '#151D26', dark: '#0B1016',
-      t1: '#334155', t2: '#1E293B', rim: '#64748B', glint: '#94A3B8', isLocked: true,
-    },
+// =========================================================================
+// MOTOR DE GEMAS TALLADAS 3.0 — 12 TALLAS, MINERALES BICOLOR Y ENGASTES
+// =========================================================================
+const MINERAL_GEM_PALETTES = {
+  gold: {
+    name: 'Oro Imperial',
+    hi: '#FFF7CC', bright: '#FCD34D', mid: '#F59E0B', deep: '#B45309', dark: '#6B2F06',
+    t1: '#FEF08A', t2: '#D97706', rim: '#FDE68A', glint: '#FFFFFF', isLocked: false,
+  },
+  platinum: {
+    name: 'Platino',
+    hi: '#FFFFFF', bright: '#E2E8F0', mid: '#94A3B8', deep: '#475569', dark: '#1E293B',
+    t1: '#F8FAFC', t2: '#64748B', rim: '#F1F5F9', glint: '#FFFFFF', isLocked: false,
+  },
+  bronze: {
+    name: 'Bronce',
+    hi: '#FFEDD5', bright: '#FDBA74', mid: '#EA580C', deep: '#9A3412', dark: '#431407',
+    t1: '#FED7AA', t2: '#C2410C', rim: '#FDBA74', glint: '#FFF7ED', isLocked: false,
+  },
+  emerald: {
+    name: 'Esmeralda Real',
+    hi: '#D1FAE5', bright: '#34D399', mid: '#059669', deep: '#065F46', dark: '#022C22',
+    t1: '#A7F3D0', t2: '#047857', rim: '#6EE7B7', glint: '#ECFDF5', isLocked: false,
+  },
+  ruby: {
+    name: 'Rubí Carmesí',
+    hi: '#FFE4E6', bright: '#FB7185', mid: '#E11D48', deep: '#9F1239', dark: '#4C0519',
+    t1: '#FECDD3', t2: '#BE123C', rim: '#FDA4AF', glint: '#FFF1F2', isLocked: false,
+  },
+  sapphire: {
+    name: 'Zafiro Real',
+    hi: '#DBEAFE', bright: '#60A5FA', mid: '#2563EB', deep: '#1D4ED8', dark: '#172554',
+    t1: '#BFDBFE', t2: '#1E40AF', rim: '#93C5FD', glint: '#EFF6FF', isLocked: false,
+  },
+  amethyst: {
+    name: 'Amatista',
+    hi: '#F3E8FF', bright: '#C084FC', mid: '#9333EA', deep: '#6B21A8', dark: '#2E1065',
+    t1: '#E9D5FF', t2: '#7E22CE', rim: '#DDD6FE', glint: '#FAF5FF', isLocked: false,
+  },
+  aqua: {
+    name: 'Aguamarina',
+    hi: '#ECFEFF', bright: '#67E8F9', mid: '#0EA5B7', deep: '#0E7490', dark: '#083344',
+    t1: '#A5F3FC', t2: '#0284C7', rim: '#CCFBF1', glint: '#FFFFFF', isLocked: false,
+  },
+  aqua_gold: {
+    name: 'Aguamarina Dorada',
+    hi: '#FEFCE8', bright: '#5EEAD4', mid: '#0D9488', deep: '#0E7490', dark: '#083344',
+    t1: '#99F6E4', t2: '#0369A1', rim: '#FDE68A', glint: '#FEF08A', isLocked: false,
+  },
+  jade: {
+    name: 'Jade Marino',
+    hi: '#CCFBF1', bright: '#2DD4BF', mid: '#0F766E', deep: '#115E59', dark: '#042F2E',
+    t1: '#99F6E4', t2: '#0D9488', rim: '#6EE7B7', glint: '#F0FDFA', isLocked: false,
+  },
+  peridot: {
+    name: 'Peridoto',
+    hi: '#F7FEE7', bright: '#BEF264', mid: '#65A30D', deep: '#3F6212', dark: '#1A2E05',
+    t1: '#D9F99D', t2: '#4D7C0F', rim: '#ECFCCB', glint: '#FFFFFF', isLocked: false,
+  },
+  coral: {
+    name: 'Coral Imperial',
+    hi: '#FFF1F2', bright: '#FDA4AF', mid: '#F43F5E', deep: '#C2410C', dark: '#7C2D12',
+    t1: '#FED7AA', t2: '#E11D48', rim: '#FECDD3', glint: '#FFFBEB', isLocked: false,
+  },
+  tourmaline: {
+    name: 'Turmalina Rosa',
+    hi: '#FDF2F8', bright: '#F9A8D4', mid: '#DB2777', deep: '#9D174D', dark: '#500724',
+    t1: '#FBCFE8', t2: '#BE185D', rim: '#FDE68A', glint: '#FFFFFF', isLocked: false,
+  },
+  citrine: {
+    name: 'Citrino Solar',
+    hi: '#FEFCE8', bright: '#FDE047', mid: '#EAB308', deep: '#A16207', dark: '#713F12',
+    t1: '#FEF08A', t2: '#CA8A04', rim: '#FEF9C3', glint: '#FFFFFF', isLocked: false,
+  },
+  topaz: {
+    name: 'Topacio Ámbar',
+    hi: '#FFEDD5', bright: '#FBBF24', mid: '#D97706', deep: '#92400E', dark: '#451A03',
+    t1: '#FDE68A', t2: '#B45309', rim: '#FED7AA', glint: '#FFFBEB', isLocked: false,
+  },
+  opal: {
+    name: 'Ópalo Celeste',
+    hi: '#F5F3FF', bright: '#93C5FD', mid: '#6366F1', deep: '#4338CA', dark: '#1E1B4B',
+    t1: '#BFDBFE', t2: '#7C3AED', rim: '#DDD6FE', glint: '#FFFFFF', isLocked: false,
+  },
+  indigo: {
+    name: 'Lapislázuli',
+    hi: '#FEF3C7', bright: '#6366F1', mid: '#312E81', deep: '#1E1B4B', dark: '#0B0D21',
+    t1: '#818CF8', t2: '#1E3A8A', rim: '#FCD34D', glint: '#FFFBEB', isLocked: false,
+  },
+  obsidian_gold: {
+    name: 'Obsidiana Dorada',
+    hi: '#FEF08A', bright: '#475569', mid: '#1E293B', deep: '#0F172A', dark: '#05080F',
+    t1: '#334155', t2: '#0B1120', rim: '#FBBF24', glint: '#FFF7CC', isLocked: false,
+  },
+  locked: {
+    name: 'Cuarzo Oscuro',
+    hi: '#475569', bright: '#334155', mid: '#1E293B', deep: '#151D26', dark: '#0B1016',
+    t1: '#334155', t2: '#1E293B', rim: '#64748B', glint: '#94A3B8', isLocked: true,
+  },
+};
+
+// Minerales bicolor curados por juego (diferencian la familia azul y evitan tonos apagados)
+const GAME_GEM_PALETTES = {
+  // Familia azul / cian separada en 11 minerales distintos
+  oceanos_de_papel: {
+    name: 'Aguamarina',
+    hi: '#E0F9FF', bright: '#5EEAD4', mid: '#0EA5B7', deep: '#0E7490', dark: '#083344',
+    t1: '#99F6E4', t2: '#0284C7', rim: '#CCFBF1', glint: '#FFFFFF',
+  },
+  splendor_duel: {
+    name: 'Zafiro Dorado',
+    hi: '#EFF6FF', bright: '#60A5FA', mid: '#1D4ED8', deep: '#1E3A8A', dark: '#0F1D47',
+    t1: '#93C5FD', t2: '#1E40AF', rim: '#FDE68A', glint: '#FEF08A',
+  },
+  pandemic: {
+    name: 'Petróleo Bio',
+    hi: '#CCFBF1', bright: '#2DD4BF', mid: '#0B7285', deep: '#0C4A6E', dark: '#06283D',
+    t1: '#5EEAD4', t2: '#0369A1', rim: '#6EE7B7', glint: '#A7F3D0',
+  },
+  sky_team: {
+    name: 'Topacio Celeste',
+    hi: '#F0F9FF', bright: '#7DD3FC', mid: '#38BDF8', deep: '#0284C7', dark: '#0C4A6E',
+    t1: '#BAE6FD', t2: '#0369A1', rim: '#E0F2FE', glint: '#FFFFFF',
+  },
+  azul_duel: {
+    name: 'Cobalto Marfil',
+    hi: '#FEFCE8', bright: '#60A5FA', mid: '#1E40AF', deep: '#172554', dark: '#0B1437',
+    t1: '#93C5FD', t2: '#1E3A8A', rim: '#FEF3C7', glint: '#FFFBEB',
+  },
+  faraway: {
+    name: 'Ópalo Celeste',
+    hi: '#F5F3FF', bright: '#93C5FD', mid: '#6366F1', deep: '#4338CA', dark: '#1E1B4B',
+    t1: '#BFDBFE', t2: '#7C3AED', rim: '#DDD6FE', glint: '#FFFFFF',
+  },
+  trio: {
+    name: 'Turquesa Viva',
+    hi: '#ECFEFF', bright: '#67E8F9', mid: '#06B6D4', deep: '#0E7490', dark: '#164E63',
+    t1: '#A5F3FC', t2: '#0891B2', rim: '#CFFAFE', glint: '#FFFFFF',
+  },
+  the_mind: {
+    name: 'Jade Mente',
+    hi: '#CCFBF1', bright: '#2DD4BF', mid: '#0F766E', deep: '#115E59', dark: '#042F2E',
+    t1: '#99F6E4', t2: '#0D9488', rim: '#6EE7B7', glint: '#F0FDFA',
+  },
+  claim: {
+    name: 'Zafiro Púrpura',
+    hi: '#EFF6FF', bright: '#60A5FA', mid: '#2563EB', deep: '#312E81', dark: '#1E1B4B',
+    t1: '#93C5FD', t2: '#4338CA', rim: '#F5D0FE', glint: '#FFFFFF',
+  },
+  the_crew: {
+    name: 'Lapislázuli Estelar',
+    hi: '#FEF3C7', bright: '#4F46E5', mid: '#1E3A8A', deep: '#0F172A', dark: '#060B19',
+    t1: '#6366F1', t2: '#172554', rim: '#FCD34D', glint: '#FFFBEB',
+  },
+  take_time: {
+    name: 'Acero Bronce',
+    hi: '#FEF3C7', bright: '#64748B', mid: '#1E3A5F', deep: '#0F1F38', dark: '#071120',
+    t1: '#94A3B8', t2: '#1E293B', rim: '#FDBA74', glint: '#FFEDD5',
+  },
+  // Oscuros y tierras revalorizados con brillo metálico
+  skull_king: {
+    name: 'Obsidiana Pirata',
+    hi: '#FEF08A', bright: '#475569', mid: '#1E293B', deep: '#0F172A', dark: '#05080F',
+    t1: '#334155', t2: '#0B1120', rim: '#FBBF24', glint: '#FFF7CC',
+  },
+  last_bullet: {
+    name: 'Cobre Ahumado',
+    hi: '#FFEDD5', bright: '#FB923C', mid: '#9A3412', deep: '#5C240E', dark: '#2E1005',
+    t1: '#FDBA74', t2: '#7C2D12', rim: '#FED7AA', glint: '#FFF7ED',
+  },
+  lotr_duel: {
+    name: 'Oro Antiguo',
+    hi: '#FEF9C3', bright: '#EAB308', mid: '#A16207', deep: '#713F12', dark: '#422006',
+    t1: '#FDE047', t2: '#854D0E', rim: '#FDE68A', glint: '#FFFBEB',
+  },
+  lotr_battle: {
+    name: 'Oliva Élfica',
+    hi: '#ECFCCB', bright: '#A3E635', mid: '#4D7C0F', deep: '#365314', dark: '#1A2E05',
+    t1: '#BEF264', t2: '#3F6212', rim: '#FEF08A', glint: '#F7FEE7',
+  },
+  // Rojos, rosas y magentas
+  wyrmspan: {
+    name: 'Granate Dragón',
+    hi: '#FFE4E6', bright: '#F43F5E', mid: '#9D174D', deep: '#500724', dark: '#2B0314',
+    t1: '#FB7185', t2: '#831843', rim: '#FDA4AF', glint: '#FFF1F2',
+  },
+  splendor_marvel: {
+    name: 'Rubí Infinito',
+    hi: '#FEE2E2', bright: '#F87171', mid: '#DC2626', deep: '#991B1B', dark: '#450A0A',
+    t1: '#FCA5A5', t2: '#B91C1C', rim: '#FDE68A', glint: '#FEF08A',
+  },
+  traitors_on_board: {
+    name: 'Carmesí Plata',
+    hi: '#F1F5F9', bright: '#EF4444', mid: '#991B1B', deep: '#5B0B0B', dark: '#2A0404',
+    t1: '#F87171', t2: '#7F1D1D', rim: '#CBD5E1', glint: '#FEE2E2',
+  },
+  sushi_go: {
+    name: 'Coral Salmón',
+    hi: '#FFF1F2', bright: '#FDA4AF', mid: '#FB7185', deep: '#E11D48', dark: '#881337',
+    t1: '#FECDD3', t2: '#F43F5E', rim: '#FFE4E6', glint: '#FFFFFF',
+  },
+  got_five: {
+    name: 'Turmalina Fucsia',
+    hi: '#FCE7F3', bright: '#F472B6', mid: '#DB2777', deep: '#9D174D', dark: '#500724',
+    t1: '#F9A8D4', t2: '#BE185D', rim: '#FBCFE8', glint: '#FDF2F8',
+  },
+  sleeping_queens: {
+    name: 'Cuarzo Rosa',
+    hi: '#FFF1F2', bright: '#F9A8D4', mid: '#F472B6', deep: '#BE185D', dark: '#831843',
+    t1: '#FBCFE8', t2: '#EC4899', rim: '#FDE68A', glint: '#FFFFFF',
+  },
+  unstable_unicorns: {
+    name: 'Fucsia Prisma',
+    hi: '#FDF4FF', bright: '#F0ABFC', mid: '#D946EF', deep: '#86198F', dark: '#4A044E',
+    t1: '#F5D0FE', t2: '#C026D3', rim: '#FAE8FF', glint: '#FFFFFF',
+  },
+  // Naranjas, ámbares y amarillos
+  terraforming_mars: {
+    name: 'Ámbar Marciano',
+    hi: '#FFEDD5', bright: '#FB923C', mid: '#C2410C', deep: '#7C2D12', dark: '#431407',
+    t1: '#FDBA74', t2: '#9A3412', rim: '#FED7AA', glint: '#FEF08A',
+  },
+  propolis: {
+    name: 'Miel Dorada',
+    hi: '#FEF3C7', bright: '#FBBF24', mid: '#D97706', deep: '#92400E', dark: '#451A03',
+    t1: '#FDE68A', t2: '#B45309', rim: '#FEF08A', glint: '#FFFBEB',
+  },
+  ttr_europa: {
+    name: 'Topacio Ocre',
+    hi: '#FEF3C7', bright: '#F59E0B', mid: '#B45309', deep: '#78350F', dark: '#451A03',
+    t1: '#FCD34D', t2: '#92400E', rim: '#FDE68A', glint: '#FEF9C3',
+  },
+  jaipur: {
+    name: 'Citrino Solar',
+    hi: '#FEFCE8', bright: '#FDE047', mid: '#EAB308', deep: '#A16207', dark: '#713F12',
+    t1: '#FEF08A', t2: '#CA8A04', rim: '#FEF9C3', glint: '#FFFFFF',
+  },
+  exploding_kittens: {
+    name: 'Fuego Naranja',
+    hi: '#FFEDD5', bright: '#FDBA74', mid: '#F97316', deep: '#C2410C', dark: '#7C2D12',
+    t1: '#FED7AA', t2: '#EA580C', rim: '#FEF08A', glint: '#FFFFFF',
+  },
+  // Verdes y violetas
+  harmonies: {
+    name: 'Esmeralda Bosque',
+    hi: '#D1FAE5', bright: '#34D399', mid: '#059669', deep: '#065F46', dark: '#022C22',
+    t1: '#6EE7B7', t2: '#047857', rim: '#A7F3D0', glint: '#ECFDF5',
+  },
+  monopoly_deal: {
+    name: 'Jade Menta',
+    hi: '#ECFDF5', bright: '#6EE7B7', mid: '#10B981', deep: '#047857', dark: '#064E3B',
+    t1: '#A7F3D0', t2: '#059669', rim: '#D1FAE5', glint: '#FFFFFF',
+  },
+  virus: {
+    name: 'Peridoto',
+    hi: '#F7FEE7', bright: '#BEF264', mid: '#65A30D', deep: '#3F6212', dark: '#1A2E05',
+    t1: '#D9F99D', t2: '#4D7C0F', rim: '#ECFCCB', glint: '#FFFFFF',
+  },
+  odin: {
+    name: 'Tanzanita',
+    hi: '#EEF2FF', bright: '#818CF8', mid: '#4338CA', deep: '#312E81', dark: '#1E1B4B',
+    t1: '#A5B4FC', t2: '#3730A3', rim: '#C7D2FE', glint: '#E0E7FF',
+  },
+  flip_7: {
+    name: 'Amatista Viva',
+    hi: '#F3E8FF', bright: '#C084FC', mid: '#9333EA', deep: '#6B21A8', dark: '#3B0764',
+    t1: '#D8B4FE', t2: '#7E22CE', rim: '#E9D5FF', glint: '#FAF5FF',
+  },
+  // Juegos externos / extras
+  ext_uno_flip: {
+    name: 'Prisma Dual',
+    hi: '#CFFAFE', bright: '#C084FC', mid: '#7E22CE', deep: '#0891B2', dark: '#164E63',
+    t1: '#D8B4FE', t2: '#0E7490', rim: '#67E8F9', glint: '#F3E8FF',
+  },
+  ext_demo_crazy: {
+    name: 'Mandarina',
+    hi: '#FFEDD5', bright: '#FB923C', mid: '#EA580C', deep: '#9A3412', dark: '#431407',
+    t1: '#FDBA74', t2: '#C2410C', rim: '#FED7AA', glint: '#FFFFFF',
+  },
+  ext_monopoly_cheaters: {
+    name: 'Rubí Pizarra',
+    hi: '#FEE2E2', bright: '#F87171', mid: '#B91C1C', deep: '#334155', dark: '#0F172A',
+    t1: '#FCA5A5', t2: '#475569', rim: '#F1F5F9', glint: '#FEE2E2',
+  },
+};
+
+function _hexToHslObj(hex) {
+  const clean = String(hex || '#10B981').replace('#', '').trim();
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean.padEnd(6, '0').slice(0, 6);
+  const r = parseInt(full.slice(0, 2), 16) / 255;
+  const g = parseInt(full.slice(2, 4), 16) / 255;
+  const b = parseInt(full.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0; let s = 0;
+  const l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (max === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+}
+
+function _hslToHex(h, s, l) {
+  const hh = ((h % 360) + 360) % 360;
+  const ss = Math.max(0, Math.min(100, s)) / 100;
+  const ll = Math.max(0, Math.min(100, l)) / 100;
+  const a = ss * Math.min(ll, 1 - ll);
+  const f = (n) => {
+    const k = (n + hh / 30) % 12;
+    const col = ll - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+    return Math.round(255 * col).toString(16).padStart(2, '0');
   };
-  const p = palettes[tier] || palettes.gold;
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+
+function deriveGemPaletteFromHex(hex1, hex2 = '') {
+  const { h, s, l } = _hexToHslObj(hex1 || '#10B981');
+  const hsl2 = hex2 ? _hexToHslObj(hex2) : { h: (h + 18) % 360, s, l: Math.max(18, l - 14) };
+  const sat = Math.max(48, Math.min(88, s));
+  const midL = Math.max(36, Math.min(54, l));
+  return {
+    name: 'Mineral propio',
+    hi: _hslToHex(h, Math.min(95, sat + 10), 91),
+    bright: _hslToHex(h, Math.min(92, sat + 6), Math.min(72, midL + 18)),
+    mid: _hslToHex(h, sat, midL),
+    deep: _hslToHex(hsl2.h, Math.min(90, sat + 4), Math.max(24, midL - 16)),
+    dark: _hslToHex(hsl2.h, Math.min(85, sat), Math.max(12, midL - 30)),
+    t1: _hslToHex(h, Math.min(92, sat + 8), Math.min(80, midL + 24)),
+    t2: _hslToHex(hsl2.h, Math.min(90, sat + 4), Math.max(28, midL - 12)),
+    rim: _hslToHex((h + 12) % 360, Math.min(90, sat), 84),
+    glint: '#FFFFFF',
+    isLocked: false,
+  };
+}
+
+function resolveGameGemPalette(gameObj) {
+  if (!gameObj) return MINERAL_GEM_PALETTES.gold;
+  const curated = GAME_GEM_PALETTES[gameObj.id];
+  if (curated) return { ...curated, isLocked: false };
+  return deriveGemPaletteFromHex(gameObj.color, gameObj.color2);
+}
+
+const GEM_CUT_LABELS = {
+  octa: 'Octogonal',
+  brilliant: 'Brillante',
+  emerald: 'Esmeralda',
+  teardrop: 'Lágrima',
+  marquise: 'Marquesa',
+  cushion: 'Cojín',
+  shield: 'Escudo',
+  hex: 'Hexagonal',
+  trillion: 'Trillón',
+  star8: 'Estrella',
+  baguette: 'Baguette',
+  pentagon: 'Prisma',
+};
+
+function badgeMedalSvg(tier = 'gold', symbol = 'trophy', uid = '0', sizeCls = 'w-12 h-12', opts = {}) {
+  const customPal = opts && opts.gemPalette ? opts.gemPalette : null;
+  const mineralKey = opts && opts.mineral ? opts.mineral : tier;
+  const p = (tier === 'locked')
+    ? MINERAL_GEM_PALETTES.locked
+    : (customPal || MINERAL_GEM_PALETTES[mineralKey] || MINERAL_GEM_PALETTES[tier] || MINERAL_GEM_PALETTES.gold);
 
   const cutBySymbol = {
-    crown:   'octa',       // #1 Ranking / Campeón (Talla Octogonal Asscher)
-    trophy:  'brilliant',  // Récord / Legendaria (Talla Diamante Brillante)
-    spark:   'brilliant',  // 4 Sirenas (Talla Brillante)
-    target:  'emerald',    // Estratega (Talla Esmeralda Escalonada)
-    team:    'emerald',    // Mente Colectiva (Talla Esmeralda)
-    flame:   'teardrop',   // Racha / Control (Talla Lágrima / Pera)
-    bolt:    'marquise',   // Remontada / Último Suspiro (Talla Marquesa)
-    compass: 'marquise',   // Explorador (Talla Marquesa)
-    star:    'cushion',    // Regularidad / Espíritu (Talla Cojín)
-    dice:    'cushion',    // Habitual de Mesa (Talla Cojín)
-    gem:     'shield',     // Coronas (Talla Escudo)
-    shield:  'shield',     // Sangre Fría / Pirata Infalible (Talla Escudo)
-    moon:    'hex',        // Velada / Noche Perfecta (Talla Hexagonal)
+    crown:    'octa',       // #1 Ranking / Campeón / Palmarés Dorado (Octogonal Asscher)
+    trophy:   'brilliant',  // Récord / Legendaria / Conquistador (Diamante Brillante)
+    target:   'emerald',    // Estratega / Balance Coop (Esmeralda Escalonada)
+    team:     'emerald',    // Mente Colectiva (Esmeralda)
+    flame:    'teardrop',   // Racha / Control Absoluto (Lágrima / Pera)
+    bolt:     'marquise',   // Remontada (Marquesa Navette)
+    star:     'cushion',    // Regularidad / Espíritu (Cojín)
+    dice:     'pentagon',   // Habitual de Mesa (Prisma Pentagonal)
+    compass:  'star8',      // Explorador de Colección (Estrella 8 puntas)
+    spark:    'star8',      // Canto de las 4 Sirenas (Estrella 8 puntas)
+    gem:      'shield',     // Señor de las Coronas (Escudo Heráldico)
+    shield:   'shield',     // Sangre Fría (LC) (Escudo Heráldico)
+    moon:     'hex',        // Espíritu de Velada (Hexagonal)
+    trillion: 'trillion',   // En el Último Suspiro (Trillón)
+    baguette: 'baguette',   // De Principio a Fin (Baguette)
+    octa:     'octa',
+    hex:      'hex',
+    star8:    'star8',
+    pentagon: 'pentagon',
   };
-  const cut = cutBySymbol[symbol] || 'brilliant';
+  const cut = (opts && opts.cut && GEM_CUT_LABELS[opts.cut]) ? opts.cut : (cutBySymbol[symbol] || 'brilliant');
+  const mountLevel = (opts && typeof opts.mountLevel === 'number' && !p.isLocked) ? opts.mountLevel : 0;
+
   const gid = `gt_${uid}`;
   const sid = `gs_${uid}`;
-  const edgeOpacity = p.isLocked ? '0.28' : '0.42';
-  const rimOpacity = p.isLocked ? '0.45' : '0.88';
+  const edgeOpacity = p.isLocked ? '0.28' : '0.44';
+  const rimOpacity = p.isLocked ? '0.45' : '0.90';
 
-  const starGlint = (x, y) => p.isLocked ? '' : `
-    <path d="M${x} ${y - 4.2} L${x + 1.1} ${y - 1.1} L${x + 4.2} ${y} L${x + 1.1} ${y + 1.1} L${x} ${y + 4.2} L${x - 1.1} ${y + 1.1} L${x - 4.2} ${y} L${x - 1.1} ${y - 1.1} Z"
-      fill="${p.glint}" fill-opacity="0.92"/>
+  const starGlint = (x, y, sz = 4.1) => p.isLocked ? '' : `
+    <path d="M${x} ${y - sz} L${x + sz * 0.27} ${y - sz * 0.27} L${x + sz} ${y} L${x + sz * 0.27} ${y + sz * 0.27} L${x} ${y + sz} L${x - sz * 0.27} ${y + sz * 0.27} L${x - sz} ${y} L${x - sz * 0.27} ${y - sz * 0.27} Z"
+      fill="${p.glint}" fill-opacity="0.93"/>
   `;
 
   let body = '';
   let outline = '';
 
   if (cut === 'octa') {
-    // Talla Octogonal Asscher (8 facetas trapezoidales + mesa octogonal luminosa)
     outline = '19,7 37,7 49,19 49,37 37,49 19,49 7,37 7,19';
     body = `
       <polygon points="19,7 37,7 34,15 22,15" fill="${p.hi}"/>
@@ -3945,7 +4283,6 @@ function badgeMedalSvg(tier = 'gold', symbol = 'trophy', uid = '0', sizeCls = 'w
       ${starGlint(21.5, 15.5)}
     `;
   } else if (cut === 'brilliant') {
-    // Talla Diamante Brillante Clásica (corona biselada + pabellón en punta)
     outline = '13,11 43,11 52,22 28,49 4,22';
     body = `
       <polygon points="13,11 19,22 4,22" fill="${p.hi}"/>
@@ -3960,7 +4297,6 @@ function badgeMedalSvg(tier = 'gold', symbol = 'trophy', uid = '0', sizeCls = 'w
       ${starGlint(15.5, 12.5)}
     `;
   } else if (cut === 'emerald') {
-    // Talla Esmeralda Escalonada (rectángulo vertical biselado con doble escalón)
     outline = '18,6 38,6 45,13 45,43 38,50 18,50 11,43 11,13';
     body = `
       <polygon points="18,6 38,6 34.5,14 21.5,14" fill="${p.hi}"/>
@@ -3978,7 +4314,6 @@ function badgeMedalSvg(tier = 'gold', symbol = 'trophy', uid = '0', sizeCls = 'w
       ${starGlint(20.5, 14.5)}
     `;
   } else if (cut === 'teardrop') {
-    // Talla Lágrima / Pera (punta llama arriba, base facetada)
     outline = '28,5 41,20 45,33 39,45 28,51 17,45 11,33 15,20';
     body = `
       <polygon points="28,5 41,20 35.5,25 28,15" fill="${p.bright}"/>
@@ -3995,7 +4330,6 @@ function badgeMedalSvg(tier = 'gold', symbol = 'trophy', uid = '0', sizeCls = 'w
       ${starGlint(25.5, 16.5)}
     `;
   } else if (cut === 'marquise') {
-    // Talla Marquesa Navette (rombo vertical afilado con facetas en flecha)
     outline = '28,4 41,16 45,28 41,40 28,52 15,40 11,28 15,16';
     body = `
       <polygon points="28,4 41,16 28,14" fill="${p.bright}"/>
@@ -4012,7 +4346,6 @@ function badgeMedalSvg(tier = 'gold', symbol = 'trophy', uid = '0', sizeCls = 'w
       ${starGlint(27.5, 14.5)}
     `;
   } else if (cut === 'cushion') {
-    // Talla Cojín (cuadrado almohadillado con estrella romboidal girada 45°)
     outline = '15,8 41,8 48,15 48,41 41,48 15,48 8,41 8,15';
     body = `
       <polygon points="15,8 41,8 28,14" fill="${p.hi}"/>
@@ -4029,7 +4362,6 @@ function badgeMedalSvg(tier = 'gold', symbol = 'trophy', uid = '0', sizeCls = 'w
       ${starGlint(22.5, 19.5)}
     `;
   } else if (cut === 'shield') {
-    // Talla Escudo Heráldico (cristal de 6 vértices simétrico)
     outline = '9,11 28,5 47,11 44,33 28,51 12,33';
     body = `
       <polygon points="9,11 28,5 28,14 18,17" fill="${p.hi}"/>
@@ -4042,6 +4374,75 @@ function badgeMedalSvg(tier = 'gold', symbol = 'trophy', uid = '0', sizeCls = 'w
       <polygon points="18,17 28,14 33,15.5 20,30" fill="url(#${sid})"/>
       <polygon points="18,17 28,14 38,17 36,30 28,41 20,30" fill="none" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.95"/>
       ${starGlint(19, 17)}
+    `;
+  } else if (cut === 'trillion') {
+    // Talla Trillón (triángulo equilátero biselado con mesa interior)
+    outline = '23,7 33,7 50,40 45,47 11,47 6,40';
+    body = `
+      <polygon points="23,7 33,7 30.5,17 25.5,17" fill="${p.hi}"/>
+      <polygon points="33,7 50,40 40,36.5 30.5,17" fill="${p.bright}"/>
+      <polygon points="50,40 45,47 38,39.5 40,36.5" fill="${p.mid}"/>
+      <polygon points="45,47 11,47 18,39.5 38,39.5" fill="${p.dark}"/>
+      <polygon points="11,47 6,40 16,36.5 18,39.5" fill="${p.deep}"/>
+      <polygon points="6,40 23,7 25.5,17 16,36.5" fill="${p.bright}"/>
+      <polygon points="25.5,17 30.5,17 40,36.5 38,39.5 18,39.5 16,36.5" fill="url(#${gid})"/>
+      <polygon points="25.5,17 30.5,17 33,22 17,38 16,36.5" fill="url(#${sid})"/>
+      <polygon points="25.5,17 30.5,17 40,36.5 38,39.5 18,39.5 16,36.5" fill="none" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.95"/>
+      ${starGlint(25, 16)}
+    `;
+  } else if (cut === 'star8') {
+    // Talla Estrella 8 puntas (rosa de los vientos facetada, 16 triángulos al centro)
+    const stPts = [
+      [28,4.5],[32.67,16.73],[44.62,11.38],[39.27,23.33],
+      [51.5,28],[39.27,32.67],[44.62,44.62],[32.67,39.27],
+      [28,51.5],[23.33,39.27],[11.38,44.62],[16.73,32.67],
+      [4.5,28],[16.73,23.33],[11.38,11.38],[23.33,16.73],
+    ];
+    outline = stPts.map((pt) => `${pt[0]},${pt[1]}`).join(' ');
+    const stCols = [
+      p.hi, p.mid, p.bright, p.mid, p.bright, p.deep, p.mid, p.dark,
+      p.deep, p.dark, p.deep, p.mid, p.bright, p.mid, p.hi, p.bright,
+    ];
+    const facets = stPts.map((pt, i) => {
+      const nxt = stPts[(i + 1) % 16];
+      return `<polygon points="${pt[0]},${pt[1]} ${nxt[0]},${nxt[1]} 28,28" fill="${stCols[i]}"/>`;
+    }).join('');
+    body = `
+      ${facets}
+      <circle cx="28" cy="28" r="7.5" fill="url(#${sid})"/>
+      <polygon points="28,15.5 36.8,19.2 40.5,28 36.8,36.8 28,40.5 19.2,36.8 15.5,28 19.2,19.2" fill="none" stroke="${p.rim}" stroke-opacity="0.30" stroke-width="0.7"/>
+      ${starGlint(28, 22, 3.6)}
+    `;
+  } else if (cut === 'baguette') {
+    // Talla Baguette (barra horizontal biselada de doble escalón)
+    outline = '11,16 45,16 52,23 52,33 45,40 11,40 4,33 4,23';
+    body = `
+      <polygon points="11,16 45,16 41,22 15,22" fill="${p.hi}"/>
+      <polygon points="45,16 52,23 44,25 41,22" fill="${p.bright}"/>
+      <polygon points="52,23 52,33 44,31 44,25" fill="${p.mid}"/>
+      <polygon points="52,33 45,40 41,34 44,31" fill="${p.dark}"/>
+      <polygon points="45,40 11,40 15,34 41,34" fill="${p.dark}"/>
+      <polygon points="11,40 4,33 12,31 15,34" fill="${p.deep}"/>
+      <polygon points="4,33 4,23 12,25 12,31" fill="${p.bright}"/>
+      <polygon points="4,23 11,16 15,22 12,25" fill="${p.hi}"/>
+      <polygon points="15,22 41,22 44,25 44,31 41,34 15,34 12,31 12,25" fill="url(#${gid})"/>
+      <polygon points="15,22 41,22 36,22 22,34 15,34 12,31 12,25" fill="url(#${sid})"/>
+      <polygon points="15,22 41,22 44,25 44,31 41,34 15,34 12,31 12,25" fill="none" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.95"/>
+      ${starGlint(16.5, 22.5, 3.6)}
+    `;
+  } else if (cut === 'pentagon') {
+    // Talla Prisma Pentagonal (5 caras equilibradas)
+    outline = '28,6.2 49.68,21.95 41.4,47.45 14.6,47.45 6.32,21.95';
+    body = `
+      <polygon points="28,6.2 49.68,21.95 40.93,24.8 28,15.4" fill="${p.bright}"/>
+      <polygon points="49.68,21.95 41.4,47.45 35.99,40 40.93,24.8" fill="${p.mid}"/>
+      <polygon points="41.4,47.45 14.6,47.45 20.01,40 35.99,40" fill="${p.dark}"/>
+      <polygon points="14.6,47.45 6.32,21.95 15.07,24.8 20.01,40" fill="${p.deep}"/>
+      <polygon points="6.32,21.95 28,6.2 28,15.4 15.07,24.8" fill="${p.hi}"/>
+      <polygon points="28,15.4 40.93,24.8 35.99,40 20.01,40 15.07,24.8" fill="url(#${gid})"/>
+      <polygon points="28,15.4 36,21.2 20,40 15.07,24.8" fill="url(#${sid})"/>
+      <polygon points="28,15.4 40.93,24.8 35.99,40 20.01,40 15.07,24.8" fill="none" stroke="${p.rim}" stroke-opacity="${edgeOpacity}" stroke-width="0.95"/>
+      ${starGlint(25, 16.5)}
     `;
   } else {
     // Talla Hexagonal Estrella (6 facetas radiales)
@@ -4060,6 +4461,59 @@ function badgeMedalSvg(tier = 'gold', symbol = 'trophy', uid = '0', sizeCls = 'w
     `;
   }
 
+  // Engaste metálico progresivo para Hitos de Carrera (I: pura, II: bronce, III: plata, IV: oro, V: prismática)
+  let mountBack = '';
+  let mountFront = '';
+  let gemScale = 1;
+  if (mountLevel === 2) {
+    gemScale = 0.80;
+    mountBack = `<circle cx="28" cy="28" r="24.5" fill="none" stroke="#EA580C" stroke-opacity="0.72" stroke-width="1.65"/>`;
+    mountFront = `
+      <circle cx="28" cy="3.5" r="1.5" fill="#FDBA74"/>
+      <circle cx="52.5" cy="28" r="1.5" fill="#EA580C"/>
+      <circle cx="28" cy="52.5" r="1.5" fill="#9A3412"/>
+      <circle cx="3.5" cy="28" r="1.5" fill="#FDBA74"/>
+    `;
+  } else if (mountLevel === 3) {
+    gemScale = 0.78;
+    mountBack = `
+      <circle cx="28" cy="28" r="24.8" fill="none" stroke="#CBD5E1" stroke-opacity="0.88" stroke-width="1.85"/>
+      <circle cx="28" cy="28" r="22.1" fill="none" stroke="#94A3B8" stroke-opacity="0.38" stroke-width="0.85"/>
+    `;
+    mountFront = `
+      <rect x="26.2" y="1.4" width="3.6" height="3.6" rx="0.8" transform="rotate(45 28 3.2)" fill="#F8FAFC"/>
+      <rect x="51" y="26.2" width="3.6" height="3.6" rx="0.8" transform="rotate(45 52.8 28)" fill="#CBD5E1"/>
+      <rect x="26.2" y="51" width="3.6" height="3.6" rx="0.8" transform="rotate(45 28 52.8)" fill="#94A3B8"/>
+      <rect x="1.4" y="26.2" width="3.6" height="3.6" rx="0.8" transform="rotate(45 3.2 28)" fill="#E2E8F0"/>
+    `;
+  } else if (mountLevel === 4) {
+    gemScale = 0.76;
+    mountBack = `
+      <circle cx="28" cy="28" r="24.8" fill="none" stroke="#F59E0B" stroke-opacity="0.95" stroke-width="2.05"/>
+      <circle cx="28" cy="28" r="21.9" fill="none" stroke="#FDE68A" stroke-opacity="0.52" stroke-width="0.9"/>
+    `;
+    mountFront = `
+      <rect x="25.8" y="1" width="4.4" height="4.4" rx="0.8" transform="rotate(45 28 3.2)" fill="#FEF08A"/>
+      <circle cx="52.8" cy="28" r="2" fill="#FBBF24"/>
+      <circle cx="28" cy="52.8" r="2" fill="#D97706"/>
+      <circle cx="3.2" cy="28" r="2" fill="#FCD34D"/>
+    `;
+  } else if (mountLevel >= 5) {
+    gemScale = 0.75;
+    mountBack = `
+      <circle cx="28" cy="28" r="25.2" fill="none" stroke="url(#mt_${uid})" stroke-width="2.4"/>
+      <circle cx="28" cy="28" r="21.8" fill="none" stroke="#FDE68A" stroke-opacity="0.65" stroke-width="1"/>
+    `;
+    mountFront = `
+      ${starGlint(28, 3.0, 3.8)}
+      ${starGlint(53.0, 28, 3.0)}
+      ${starGlint(28, 53.0, 3.0)}
+      ${starGlint(3.0, 28, 3.0)}
+    `;
+  }
+
+  const gemTransform = gemScale < 1 ? ` transform="translate(28 28) scale(${gemScale}) translate(-28 -28)"` : '';
+
   return `
     <svg class="${sizeCls} shrink-0 gem-cut-svg" viewBox="0 0 56 56" fill="none" aria-hidden="true">
       <defs>
@@ -4072,9 +4526,21 @@ function badgeMedalSvg(tier = 'gold', symbol = 'trophy', uid = '0', sizeCls = 'w
           <stop offset="0%" stop-color="#FFFFFF" stop-opacity="${p.isLocked ? '0.08' : '0.46'}"/>
           <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
         </linearGradient>
+        ${mountLevel >= 5 ? `
+          <linearGradient id="mt_${uid}" x1="4" y1="4" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FEF08A"/>
+            <stop offset="35%" stop-color="#34D399"/>
+            <stop offset="68%" stop-color="#C084FC"/>
+            <stop offset="100%" stop-color="#F59E0B"/>
+          </linearGradient>
+        ` : ''}
       </defs>
-      ${body}
-      <polygon points="${outline}" fill="none" stroke="${p.rim}" stroke-opacity="${rimOpacity}" stroke-width="1.35" stroke-linejoin="round"/>
+      ${mountBack}
+      <g${gemTransform}>
+        ${body}
+        <polygon points="${outline}" fill="none" stroke="${p.rim}" stroke-opacity="${rimOpacity}" stroke-width="1.35" stroke-linejoin="round"/>
+      </g>
+      ${mountFront}
     </svg>
   `;
 }
@@ -4351,6 +4817,7 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
   sortedGameIds.forEach((gid) => {
     const g = getGameById(gid);
     const shortG = getCompactGameName(g);
+    const gameGemPal = resolveGameGemPalette(g);
     const matches = byGameMap[gid];
     const badges = [];
 
@@ -4555,7 +5022,13 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
     }
 
     if (badges.length > 0) {
-      gameSections.push({ game: g, playCount: matches.length, badges });
+      const cutBySym = { crown: 'octa', trophy: 'brilliant', star: 'cushion', target: 'emerald', team: 'emerald', gem: 'shield' };
+      badges.forEach((b) => {
+        b.gemPalette = gameGemPal;
+        b.mineralName = gameGemPal.name || 'Mineral propio';
+        if (!b.cut) b.cut = cutBySym[b.symbol] || 'brilliant';
+      });
+      gameSections.push({ game: g, playCount: matches.length, badges, gemPalette: gameGemPal });
     }
   });
 
@@ -4612,6 +5085,9 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
           gameName: sourceGame ? getCompactGameName(sourceGame) : 'Global',
           gameIcon: sourceGame?.icon || 'crown',
           gameColor: sourceGame?.color || '#D97706',
+          gemPalette: b.gemPalette || null,
+          mineralName: b.mineralName || '',
+          cut: b.cut || '',
         });
       });
     });
@@ -4632,13 +5108,24 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
 
 function getBadgeTierMeta(tier = 'gold') {
   const map = {
-    gold:     { cls: 'tp-gold',     pill: 'is-gold',     col: '#D97706' },
-    platinum: { cls: 'tp-platinum', pill: 'is-platinum', col: '#64748B' },
-    bronze:   { cls: 'tp-bronze',   pill: 'is-bronze',   col: '#C2410C' },
-    emerald:  { cls: 'tp-emerald',  pill: 'is-emerald',  col: '#059669' },
-    ruby:     { cls: 'tp-ruby',     pill: 'is-ruby',     col: '#E11D48' },
-    sapphire: { cls: 'tp-sapphire', pill: 'is-sapphire', col: '#2563EB' },
-    amethyst: { cls: 'tp-amethyst', pill: 'is-amethyst', col: '#7C3AED' },
+    gold:          { cls: 'tp-gold',     pill: 'is-gold',     col: '#D97706' },
+    platinum:      { cls: 'tp-platinum', pill: 'is-platinum', col: '#64748B' },
+    bronze:        { cls: 'tp-bronze',   pill: 'is-bronze',   col: '#C2410C' },
+    emerald:       { cls: 'tp-emerald',  pill: 'is-emerald',  col: '#059669' },
+    ruby:          { cls: 'tp-ruby',     pill: 'is-ruby',     col: '#E11D48' },
+    sapphire:      { cls: 'tp-sapphire', pill: 'is-sapphire', col: '#2563EB' },
+    amethyst:      { cls: 'tp-amethyst', pill: 'is-amethyst', col: '#7C3AED' },
+    aqua:          { cls: 'tp-aqua',     pill: 'is-aqua',     col: '#0891B2' },
+    aqua_gold:     { cls: 'tp-gold',     pill: 'is-gold',     col: '#0D9488' },
+    jade:          { cls: 'tp-jade',     pill: 'is-jade',     col: '#0F766E' },
+    peridot:       { cls: 'tp-peridot',  pill: 'is-peridot',  col: '#65A30D' },
+    coral:         { cls: 'tp-coral',    pill: 'is-coral',    col: '#E11D48' },
+    tourmaline:    { cls: 'tp-coral',    pill: 'is-coral',    col: '#DB2777' },
+    citrine:       { cls: 'tp-gold',     pill: 'is-gold',     col: '#CA8A04' },
+    topaz:         { cls: 'tp-topaz',    pill: 'is-topaz',    col: '#D97706' },
+    opal:          { cls: 'tp-opal',     pill: 'is-opal',     col: '#6366F1' },
+    indigo:        { cls: 'tp-indigo',   pill: 'is-indigo',   col: '#3730A3' },
+    obsidian_gold: { cls: 'tp-obsidian', pill: 'is-obsidian', col: '#334155' },
   };
   return map[tier] || map.gold;
 }
@@ -4660,7 +5147,7 @@ function renderBadgeCardHtml(badge, uid) {
   return `
     <article class="trophy-plaque-v3 ${tm.cls} anim-in">
       <div class="flex items-center gap-3 min-w-0">
-        ${badgeMedalSvg(badge.tier, badge.symbol, uid, 'w-11 h-11')}
+        ${badgeMedalSvg(badge.tier, badge.symbol, uid, 'w-11 h-11', { gemPalette: badge.gemPalette, cut: badge.cut })}
         <div class="flex-1 min-w-0">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
@@ -4691,13 +5178,13 @@ function renderBadgeHairlineRowHtml(badge, uid, { compactGameTitle = false } = {
         <span class="avatar-stack is-badge">
           ${holdersArr.slice(0, 3).map((nm) => renderPlayerAvatarHtml(nm, 'w-5 h-5 text-[8.5px] ring-1 ring-white dark:ring-[#121817]')).join('')}
         </span>
-        <span class="text-[11px] font-extrabold text-ink dark:text-white truncate max-w-[78px]">${esc(holdersArr.length === 1 ? holdersArr[0] : `${holdersArr.length} emp.`)}</span>
+        <span class="text-[11px] font-extrabold text-ink dark:text-white truncate max-w-[78px]">${esc(holdersArr.length === 1 ? holdersArr[0] : (badge.isTeamBadge ? 'Equipo' : `${holdersArr.length} emp.`))}</span>
       </button>`
     : `<span class="text-[11px] font-bold text-inkMuted dark:text-white/60 shrink-0">${esc(holderNamesText)}</span>`;
 
   return `
     <div class="trophy-hl-row">
-      ${badgeMedalSvg(badge.tier, badge.symbol, uid, 'w-9 h-9')}
+      ${badgeMedalSvg(badge.tier, badge.symbol, uid, 'w-9 h-9', { gemPalette: badge.gemPalette, cut: badge.cut })}
       <div class="min-w-0 flex-1">
         <div class="font-display text-[12.5px] font-extrabold text-ink dark:text-white truncate leading-tight">${esc(displayTitle)}</div>
         ${displaySub ? `<div class="text-[10.5px] text-inkMuted dark:text-white/54 truncate mt-0.5 leading-tight">${esc(displaySub)}</div>` : ''}
@@ -5007,9 +5494,9 @@ function _computeCareerMilestonesCore(sourceMatches = matchHistory, playerCtx = 
     }
 
     const ROMANS = ['', 'I', 'II', 'III', 'IV', 'V'];
-    const LEVEL_TIERS = ['locked', 'bronze', 'platinum', 'gold', 'emerald', 'amethyst'];
+    const MOUNT_PILL_TIERS = ['locked', 'platinum', 'bronze', 'platinum', 'gold', 'amethyst'];
 
-    const makeProgressive = ({ id, title, desc, symbol, value, unit, steps }) => {
+    const makeProgressive = ({ id, title, desc, symbol, cut, mineral, accentCol, value, unit, steps }) => {
       let level = 0;
       steps.forEach((s) => { if (value >= s) level += 1; });
       const isMax = level >= steps.length;
@@ -5019,18 +5506,25 @@ function _computeCareerMilestonesCore(sourceMatches = matchHistory, playerCtx = 
         ? 100
         : Math.max(0, Math.min(100, Math.round(((value - prevFloor) / Math.max(1, nextTarget - prevFloor)) * 100)));
       const totalPct = Math.max(0, Math.min(100, Math.round((value / Math.max(1, nextTarget)) * 100)));
+      const gemPal = MINERAL_GEM_PALETTES[mineral] || MINERAL_GEM_PALETTES.gold;
       return {
         id,
         title,
         desc,
         symbol,
+        cut,
+        mineral,
+        mineralName: gemPal.name || '',
+        accentCol: accentCol || gemPal.mid,
         value,
         unit,
         steps,
         level,
         maxLevel: steps.length,
         roman: ROMANS[level] || '',
-        tier: LEVEL_TIERS[level] || 'amethyst',
+        tier: level > 0 ? mineral : 'locked',
+        pillTier: MOUNT_PILL_TIERS[Math.min(5, level)] || 'amethyst',
+        mountLevel: isMax ? 5 : level,
         unlocked: level > 0,
         isMax,
         nextTarget,
@@ -5039,44 +5533,53 @@ function _computeCareerMilestonesCore(sourceMatches = matchHistory, playerCtx = 
       };
     };
 
+    // 7 Hitos: 7 tallas distintas + 7 minerales fijos (el nivel se refleja en el engaste metálico I→V)
     const progressive = [
       makeProgressive({
         id: 'm_plays', title: 'Habitual de Mesa', desc: 'Partidas registradas en total',
-        symbol: 'dice', value: plays, unit: 'partidas', steps: [10, 25, 50, 100, 200],
+        symbol: 'dice', cut: 'pentagon', mineral: 'aqua', accentCol: '#0EA5B7',
+        value: plays, unit: 'partidas', steps: [10, 25, 50, 100, 200],
       }),
       makeProgressive({
         id: 'm_games', title: 'Explorador de Colección', desc: 'Juegos distintos puestos en mesa',
-        symbol: 'compass', value: gamesPlayed.size, unit: 'juegos', steps: [5, 10, 15, 25, 35],
+        symbol: 'compass', cut: 'star8', mineral: 'opal', accentCol: '#6366F1',
+        value: gamesPlayed.size, unit: 'juegos', steps: [5, 10, 15, 25, 35],
       }),
       makeProgressive({
         id: 'm_wins', title: 'Palmarés Dorado', desc: 'Victorias competitivas acumuladas',
-        symbol: 'crown', value: compWins, unit: 'victorias', steps: [5, 15, 30, 60, 100],
+        symbol: 'crown', cut: 'octa', mineral: 'gold', accentCol: '#D97706',
+        value: compWins, unit: 'victorias', steps: [5, 15, 30, 60, 100],
       }),
       makeProgressive({
         id: 'm_streak', title: 'Racha Imbatible', desc: 'Victorias competitivas seguidas',
-        symbol: 'flame', value: maxStreak, unit: 'seguidas', steps: [3, 5, 8, 12],
+        symbol: 'flame', cut: 'teardrop', mineral: 'ruby', accentCol: '#E11D48',
+        value: maxStreak, unit: 'seguidas', steps: [3, 5, 8, 12],
       }),
       makeProgressive({
         id: 'm_veladas', title: 'Espíritu de Velada', desc: 'Veladas organizadas o jugadas',
-        symbol: 'moon', value: veladas.size, unit: 'veladas', steps: [2, 5, 10, 20],
+        symbol: 'moon', cut: 'hex', mineral: 'indigo', accentCol: '#4338CA',
+        value: veladas.size, unit: 'veladas', steps: [2, 5, 10, 20],
       }),
       makeProgressive({
         id: 'm_games_won', title: 'Conquistador', desc: 'Juegos distintos con al menos 1 victoria',
-        symbol: 'trophy', value: gamesWon.size, unit: 'juegos', steps: [3, 8, 15, 25],
+        symbol: 'trophy', cut: 'brilliant', mineral: 'topaz', accentCol: '#B45309',
+        value: gamesWon.size, unit: 'juegos', steps: [3, 8, 15, 25],
       }),
       makeProgressive({
         id: 'm_coop', title: 'Mente Colectiva', desc: 'Partidas cooperativas superadas',
-        symbol: 'team', value: coopWins, unit: 'victorias', steps: [2, 5, 10, 20],
+        symbol: 'team', cut: 'emerald', mineral: 'emerald', accentCol: '#059669',
+        value: coopWins, unit: 'victorias', steps: [2, 5, 10, 20],
       }),
     ];
 
+    // 8 Hazañas: 8 tallas únicas + 8 minerales únicos (sin repetir silueta ni color, incluso bloqueadas)
     const specialFeats = [
       {
         id: 'f_comeback',
         title: 'Rey de la Remontada',
         requirement: 'Gana una partida tras una remontada épica',
         tier: 'amethyst',
-        symbol: 'bolt',
+        symbol: 'bolt', cut: 'marquise', mineral: 'amethyst',
         unlocked: feats.comeback.count > 0,
         count: feats.comeback.count,
         detail: feats.comeback.bestDetail,
@@ -5087,8 +5590,8 @@ function _computeCareerMilestonesCore(sourceMatches = matchHistory, playerCtx = 
         id: 'f_clutch',
         title: 'En el Último Suspiro',
         requirement: 'Gana en la ronda final o por margen mínimo',
-        tier: 'ruby',
-        symbol: 'bolt',
+        tier: 'coral',
+        symbol: 'trillion', cut: 'trillion', mineral: 'coral',
         unlocked: feats.clutch.count > 0,
         count: feats.clutch.count,
         detail: feats.clutch.bestDetail,
@@ -5099,8 +5602,8 @@ function _computeCareerMilestonesCore(sourceMatches = matchHistory, playerCtx = 
         id: 'f_lc',
         title: 'Sangre Fría (LC)',
         requirement: 'Acierta 2+ Last Chance sin fallar en Sea Salt & Paper',
-        tier: 'emerald',
-        symbol: 'shield',
+        tier: 'jade',
+        symbol: 'shield', cut: 'shield', mineral: 'jade',
         unlocked: feats.lcColdBlood.count > 0,
         count: feats.lcColdBlood.count,
         detail: feats.lcColdBlood.bestDetail,
@@ -5112,7 +5615,7 @@ function _computeCareerMilestonesCore(sourceMatches = matchHistory, playerCtx = 
         title: 'Canto de las 4 Sirenas',
         requirement: 'Consigue victoria instantánea por 4 Sirenas',
         tier: 'gold',
-        symbol: 'spark',
+        symbol: 'star8', cut: 'star8', mineral: 'aqua_gold',
         unlocked: feats.fourMermaids.count > 0,
         count: feats.fourMermaids.count,
         detail: feats.fourMermaids.bestDetail,
@@ -5123,8 +5626,8 @@ function _computeCareerMilestonesCore(sourceMatches = matchHistory, playerCtx = 
         id: 'f_pirate',
         title: 'Pirata Infalible',
         requirement: '7+ exactas en Skull King o gana con bonus +50',
-        tier: 'sapphire',
-        symbol: 'shield',
+        tier: 'obsidian_gold',
+        symbol: 'hex', cut: 'hex', mineral: 'obsidian_gold',
         unlocked: feats.pirateExact.count > 0,
         count: feats.pirateExact.count,
         detail: feats.pirateExact.bestDetail,
@@ -5136,7 +5639,7 @@ function _computeCareerMilestonesCore(sourceMatches = matchHistory, playerCtx = 
         title: 'Control Absoluto',
         requirement: 'Gana Flip 7 sin ningún bust o 3× mano vacía en Odín',
         tier: 'ruby',
-        symbol: 'flame',
+        symbol: 'flame', cut: 'teardrop', mineral: 'ruby',
         unlocked: feats.noBustOdin.count > 0,
         count: feats.noBustOdin.count,
         detail: feats.noBustOdin.bestDetail,
@@ -5147,8 +5650,8 @@ function _computeCareerMilestonesCore(sourceMatches = matchHistory, playerCtx = 
         id: 'f_night',
         title: 'Noche Perfecta',
         requirement: '3+ victorias o pleno 100 % en una velada',
-        tier: 'gold',
-        symbol: 'moon',
+        tier: 'indigo',
+        symbol: 'octa', cut: 'octa', mineral: 'indigo',
         unlocked: feats.perfectNight.count > 0,
         count: feats.perfectNight.count,
         detail: feats.perfectNight.bestDetail,
@@ -5159,8 +5662,8 @@ function _computeCareerMilestonesCore(sourceMatches = matchHistory, playerCtx = 
         id: 'f_wire',
         title: 'De Principio a Fin',
         requirement: 'Lidera desde R1 hasta el final sin soltar el #1',
-        tier: 'emerald',
-        symbol: 'star',
+        tier: 'peridot',
+        symbol: 'baguette', cut: 'baguette', mineral: 'peridot',
         unlocked: feats.wireToWire.count > 0,
         count: feats.wireToWire.count,
         detail: feats.wireToWire.bestDetail,

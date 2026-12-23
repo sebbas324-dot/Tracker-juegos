@@ -1400,19 +1400,21 @@ function openVitrinaTypeDetailModal(playerName, typeKey) {
       </div>
 
       <div class="trophy-sheet-card">
-        ${entries.map((en) => `
-          <div class="vtr-detail-row">
-            <span class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-              style="background:${en.gameColor}16; color:${en.gameColor}; box-shadow: inset 0 0 0 1px ${en.gameColor}28;">
-              ${gameIconSvg(en.gameIcon || 'crown', 'w-4 h-4')}
-            </span>
-            <div class="min-w-0 flex-1">
-              <div class="font-display text-[12.5px] font-extrabold text-ink dark:text-white truncate leading-tight">${esc(en.title)}</div>
-              <div class="text-[10.5px] text-inkMuted dark:text-white/52 truncate mt-0.5">${esc(en.subtitle || en.detail || en.gameName)}</div>
+        ${entries.map((en, idx) => {
+          const subTxt = en.mineralName
+            ? `${en.mineralName} · ${en.subtitle || en.detail || en.gameName}`
+            : (en.subtitle || en.detail || en.gameName);
+          return `
+            <div class="vtr-detail-row">
+              ${badgeMedalSvg(item.tier, item.symbol, `vtrow_${Date.now().toString(36)}_${idx}`, 'w-9 h-9', { gemPalette: en.gemPalette || null, cut: en.cut || '' })}
+              <div class="min-w-0 flex-1">
+                <div class="font-display text-[12.5px] font-extrabold text-ink dark:text-white truncate leading-tight">${esc(en.title)}</div>
+                <div class="text-[10.5px] text-inkMuted dark:text-white/54 truncate mt-0.5">${esc(subTxt)}</div>
+              </div>
+              ${en.metric ? `<span class="trophy-metric-pill ${tm.pill} font-mono-num shrink-0">${esc(en.metric)}</span>` : ''}
             </div>
-            ${en.metric ? `<span class="trophy-metric-pill ${tm.pill} font-mono-num shrink-0">${esc(en.metric)}</span>` : ''}
-          </div>
-        `).join('')}
+          `;
+        }).join('')}
       </div>
     </div>
   `;
@@ -1481,6 +1483,9 @@ function rebuildBadgesMedalTable(globalBadges, gameSections, pCtx) {
         gameName: gameObj ? getCompactGameName(gameObj) : 'Global',
         gameIcon: gameObj?.icon || 'crown',
         gameColor: gameObj?.color || '#D97706',
+        gemPalette: b.gemPalette || null,
+        mineralName: b.mineralName || '',
+        cut: b.cut || '',
       });
     });
   };
@@ -5790,7 +5795,7 @@ function renderStatsTab() {
           : `class="feat-row-v3 ${f.unlocked ? 'is-unlocked' : 'is-locked'}"`;
         return `
           <${tag} ${attrs}>
-            ${badgeMedalSvg(f.unlocked ? f.tier : 'locked', f.symbol, uid, 'w-10 h-10')}
+            ${badgeMedalSvg(f.unlocked ? f.tier : 'locked', f.symbol, uid, 'w-10 h-10', { cut: f.cut, mineral: f.mineral })}
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="font-display text-[12.5px] font-extrabold text-ink dark:text-white truncate leading-tight">${esc(f.title)}</span>
@@ -5813,22 +5818,23 @@ function renderStatsTab() {
       };
 
       const renderProgressiveCard = (m, uid) => {
-        const tm = getBadgeTierMeta(m.unlocked ? m.tier : 'platinum');
+        const pillTm = getBadgeTierMeta(m.unlocked ? (m.pillTier || 'platinum') : 'platinum');
+        const barCol = m.accentCol || getBadgeTierMeta(m.mineral || m.tier).col;
         return `
           <div class="ms-card-v3 ${m.unlocked ? 'is-unlocked' : 'is-locked'}">
             <div class="flex items-center gap-3 min-w-0">
-              ${badgeMedalSvg(m.tier, m.symbol, uid, 'w-11 h-11')}
+              ${badgeMedalSvg(m.unlocked ? (m.mineral || m.tier) : 'locked', m.symbol, uid, 'w-11 h-11', { cut: m.cut, mineral: m.mineral, mountLevel: m.mountLevel || m.level })}
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-1.5">
                   <span class="font-display text-[12.5px] font-extrabold text-ink dark:text-white truncate leading-tight">${esc(m.title)}</span>
                   ${m.unlocked
-                    ? `<span class="trophy-metric-pill ${tm.pill} font-mono-num shrink-0">${m.isMax ? `★ ${m.roman}` : `Niv. ${m.roman}`}</span>`
+                    ? `<span class="trophy-metric-pill ${pillTm.pill} font-mono-num shrink-0">${m.isMax ? `★ ${m.roman}` : `Niv. ${m.roman}`}</span>`
                     : `<span class="feat-lock-chip font-mono-num shrink-0">0/${m.steps[0]}</span>`}
                 </div>
                 <div class="text-[10.5px] text-inkMuted dark:text-white/52 truncate mt-0.5">${esc(m.desc)}</div>
                 <div class="mt-2 flex items-center gap-2">
                   <div class="ms-bar-track flex-1">
-                    <div class="ms-bar-fill ${m.isMax ? 'is-max' : ''}" style="width:${m.pct}%; ${m.unlocked ? `--ms-col:${tm.col};` : ''}"></div>
+                    <div class="ms-bar-fill ${m.isMax ? 'is-max' : ''}" style="width:${m.pct}%; ${m.unlocked ? `--ms-col:${barCol};` : ''}"></div>
                   </div>
                   <span class="font-mono-num text-[9.5px] font-bold text-inkMuted dark:text-white/55 shrink-0 tabular-nums">${esc(m.progressLabel)}</span>
                 </div>
@@ -5880,7 +5886,7 @@ function renderStatsTab() {
                 const leadB = mB.value > mA.value;
                 return `
                   <div class="trophy-hl-row">
-                    ${badgeMedalSvg(mA.level >= mB.level ? mA.tier : mB.tier, mA.symbol, nextUid(), 'w-9 h-9')}
+                    ${badgeMedalSvg((mA.level > 0 || mB.level > 0) ? (mA.mineral || mA.tier) : 'locked', mA.symbol, nextUid(), 'w-9 h-9', { cut: mA.cut, mineral: mA.mineral, mountLevel: Math.max(mA.mountLevel || mA.level, mB.mountLevel || mB.level) })}
                     <div class="min-w-0 flex-1">
                       <div class="font-display text-[12px] font-extrabold text-ink dark:text-white truncate">${esc(mA.title)}</div>
                       <div class="text-[10px] text-inkMuted dark:text-white/50 truncate">${esc(mA.desc)}</div>
@@ -5907,7 +5913,7 @@ function renderStatsTab() {
                 const anyOn = fA.unlocked || fB.unlocked;
                 return `
                   <div class="trophy-hl-row ${anyOn ? '' : 'opacity-60'}">
-                    ${badgeMedalSvg(anyOn ? fA.tier : 'locked', fA.symbol, nextUid(), 'w-9 h-9')}
+                    ${badgeMedalSvg(anyOn ? fA.tier : 'locked', fA.symbol, nextUid(), 'w-9 h-9', { cut: fA.cut, mineral: fA.mineral })}
                     <div class="min-w-0 flex-1">
                       <div class="font-display text-[12px] font-extrabold text-ink dark:text-white truncate">${esc(fA.title)}</div>
                       <div class="text-[10px] text-inkMuted dark:text-white/50 truncate">${esc(fA.requirement)}</div>
@@ -6059,7 +6065,7 @@ function renderStatsTab() {
       .map((sec) => ({ ...sec, badges: (sec.badges || []).filter(matchesBadgeFilter) }))
       .filter((sec) => sec.badges.length > 0);
 
-    const gamesBlocksHtml = visibleGameSections.map((sec) => `
+    const renderGameSheetHtml = (sec) => `
       <div class="trophy-game-sheet anim-in">
         <div class="trophy-game-sheet-hdr" style="--g-col:${sec.game.color};">
           <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -6079,7 +6085,30 @@ function renderStatsTab() {
           ${sec.badges.map((b) => renderBadgeHairlineRowHtml(b, nextUid(), { compactGameTitle: true })).join('')}
         </div>
       </div>
-    `).join('');
+    `;
+
+    const establishedSections = visibleGameSections.filter((sec) => sec.playCount >= 2);
+    const initialSections = visibleGameSections.filter((sec) => sec.playCount <= 1);
+    const collapseInitial = !selectedGameObj && establishedSections.length > 0 && initialSections.length > 0;
+
+    const gamesBlocksHtml = collapseInitial
+      ? `${establishedSections.map(renderGameSheetHtml).join('')}
+         <details class="trophy-initial-drawer">
+           <summary class="trophy-initial-sum btn-tap">
+             <div class="flex items-center gap-2 min-w-0 flex-1">
+               <span class="trophy-init-dots" aria-hidden="true">
+                 ${initialSections.slice(0, 4).map((sec) => `<span class="w-2.5 h-2.5 rounded-full ring-1 ring-white dark:ring-[#131A19]" style="background:${sec.gemPalette?.mid || sec.game.color};"></span>`).join('')}
+               </span>
+               <span class="font-display text-xs font-extrabold text-ink dark:text-white truncate">Primeras partidas (1p)</span>
+               <span class="font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-black/[0.05] dark:bg-white/[0.08] text-inkMuted dark:text-white/60 shrink-0">${initialSections.length}</span>
+             </div>
+             <svg class="trophy-init-chev w-4 h-4 text-inkMuted dark:text-white/50 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+           </summary>
+           <div class="trophy-initial-body space-y-2.5">
+             ${initialSections.map(renderGameSheetHtml).join('')}
+           </div>
+         </details>`
+      : visibleGameSections.map(renderGameSheetHtml).join('');
 
     const emptyFilteredHtml = filteredGlobal.length === 0 && visibleGameSections.length === 0 ? `
       <div class="card-pro rounded-[22px] p-6 text-center text-xs text-inkMuted dark:text-white/55">
