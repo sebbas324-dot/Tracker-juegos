@@ -3176,3 +3176,8 @@ html.dark .relic-row-eye:not(.is-unclaimed){filter:brightness(1.38)}
 .relic-row-eye.is-unclaimed{color:#7C8794;opacity:0.78}
 html.dark .relic-row-eye.is-unclaimed{color:rgba(255,255,255,0.42)}
 .trophy-hl-row.is-unclaimed{opacity:0.58}
+
+.trophy-hl-row.is-clickable:active{background-color:rgba(15,23,28,0.032)}
+html.dark .trophy-hl-row.is-clickable:active{background-color:rgba(255,255,255,0.04)}
+.relic-challenger-box{border-radius:14px;padding:0.65rem 0.78rem;background-color:rgba(15,23,28,0.032);border:1px dashed rgba(15,23,28,0.11)}
+html.dark .relic-challenger-box{background-color:rgba(255,255,255,0.03);border-color:rgba(255,255,255,0.09)}
