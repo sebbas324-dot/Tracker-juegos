@@ -1427,6 +1427,241 @@ function openVitrinaTypeDetailModal(playerName, typeKey) {
   });
 }
 
+let latestRelicsById = {};
+let latestMilestonesById = {};
+
+function openRelicDetailModal(relicId) {
+  const b = latestRelicsById[relicId];
+  if (!b) return;
+  const isUnclaimed = Boolean(b.unclaimed);
+  const tm = getBadgeTierMeta(isUnclaimed ? 'platinum' : b.tier);
+  const cutLabel = (typeof GEM_CUT_LABELS !== 'undefined' && GEM_CUT_LABELS[b.cut]) ? GEM_CUT_LABELS[b.cut] : 'Radial';
+  const mineralName = (typeof MINERAL_GEM_PALETTES !== 'undefined' && MINERAL_GEM_PALETTES[b.mineral]?.name)
+    ? MINERAL_GEM_PALETTES[b.mineral].name
+    : '';
+  const holdersArr = Array.isArray(b.holders) ? b.holders.filter(Boolean) : [];
+  const ev = b.evidence || {};
+
+  let evidenceHtml = '';
+  if (isUnclaimed || ev.kind === 'empty') {
+    evidenceHtml = `
+      <div class="p-4 rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] border border-dashed border-black/[0.10] dark:border-white/12 text-xs text-inkMuted dark:text-white/60 leading-relaxed">
+        ${esc(ev.summary || 'Esta reliquia aún no tiene dueño en este filtro.')}
+      </div>
+    `;
+  } else if (ev.kind === 'games' && Array.isArray(ev.items) && ev.items.length > 0) {
+    evidenceHtml = `
+      <div class="space-y-2">
+        ${ev.summary ? `<p class="text-[11.5px] font-medium text-inkMuted dark:text-white/65 px-0.5 leading-snug">${esc(ev.summary)}</p>` : ''}
+        <div class="trophy-sheet-card">
+          ${ev.items.map((it) => `
+            <div class="vtr-detail-row">
+              <span class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                style="background:${it.gameColor}18; color:${it.gameColor}; box-shadow: inset 0 0 0 1px ${it.gameColor}2C;">
+                ${gameIconSvg(it.gameIcon || 'dice', 'w-4 h-4')}
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="font-display text-[12.5px] font-extrabold text-ink dark:text-white truncate leading-tight">${esc(it.gameName)}</div>
+                ${it.sub ? `<div class="text-[10.5px] text-inkMuted dark:text-white/54 truncate mt-0.5">${esc(it.sub)}</div>` : ''}
+              </div>
+              ${it.metric ? `<span class="trophy-metric-pill ${tm.pill} font-mono-num shrink-0">${esc(it.metric)}</span>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else if (ev.kind === 'chain' && Array.isArray(ev.items) && ev.items.length > 0) {
+    evidenceHtml = `
+      <div class="space-y-2">
+        ${ev.summary ? `<p class="text-[11.5px] font-medium text-inkMuted dark:text-white/65 px-0.5 leading-snug">${esc(ev.summary)}</p>` : ''}
+        <div class="trophy-sheet-card">
+          ${ev.items.map((it, idx) => `
+            <div class="vtr-detail-row">
+              <span class="font-mono-num text-[10px] font-extrabold text-inkMuted/65 dark:text-white/40 w-4 text-center shrink-0">${idx + 1}</span>
+              <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                style="background:${it.gameColor}18; color:${it.gameColor}; box-shadow: inset 0 0 0 1px ${it.gameColor}2C;">
+                ${gameIconSvg(it.gameIcon || 'dice', 'w-3.5 h-3.5')}
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="font-display text-[12px] font-extrabold text-ink dark:text-white truncate leading-tight">${esc(it.gameName)}</div>
+                <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50 truncate mt-0.5">${esc(it.date)}</div>
+              </div>
+              <span class="font-mono-num text-[10px] font-extrabold text-emeraldBrand dark:text-emerald-300 shrink-0">✓</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  } else if (ev.kind === 'match') {
+    evidenceHtml = `
+      <div class="space-y-2">
+        ${ev.summary ? `<p class="text-[11.5px] font-medium text-inkMuted dark:text-white/65 px-0.5 leading-snug">${esc(ev.summary)}</p>` : ''}
+        <div class="trophy-sheet-card">
+          <div class="vtr-detail-row">
+            <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+              style="background:${ev.gameColor}18; color:${ev.gameColor}; box-shadow: inset 0 0 0 1px ${ev.gameColor}2C;">
+              ${gameIconSvg(ev.gameIcon || 'dice', 'w-4 h-4')}
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="font-display text-[12.5px] font-extrabold text-ink dark:text-white truncate leading-tight">${esc(ev.gameName)}</div>
+              <div class="font-mono-num text-[10.5px] text-inkMuted dark:text-white/54 truncate mt-0.5">${esc(ev.date)}</div>
+            </div>
+            ${ev.highlight ? `<span class="trophy-metric-pill ${tm.pill} font-mono-num shrink-0">${esc(ev.highlight)}</span>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  } else if (ev.summary) {
+    evidenceHtml = `<p class="text-xs text-inkMuted dark:text-white/65 leading-relaxed">${esc(ev.summary)}</p>`;
+  }
+
+  // Contendiente discreto ("Al acecho") — secundario, sin robar protagonismo al dueño
+  const ch = b.challenger;
+  const challengerHtml = (!isUnclaimed && ch) ? `
+    <div class="relic-challenger-box">
+      <div class="font-mono-num text-[9px] font-extrabold uppercase tracking-[0.11em] text-inkMuted/75 dark:text-white/42 mb-1.5">Al acecho</div>
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          ${renderPlayerAvatarHtml(ch.name, 'w-6 h-6 text-[9px] opacity-90 shrink-0')}
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-ink/85 dark:text-white/85 truncate leading-tight">${esc(ch.name)}</div>
+            ${ch.sub ? `<div class="text-[10px] text-inkMuted dark:text-white/48 truncate">${esc(ch.sub)}</div>` : ''}
+          </div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="font-mono-num text-[11px] font-extrabold text-ink/80 dark:text-white/80 tabular-nums">${esc(ch.metric)}</div>
+          ${ch.gap ? `<div class="font-mono-num text-[9.5px] font-semibold text-inkMuted dark:text-white/45">${esc(ch.gap)}</div>` : ''}
+        </div>
+      </div>
+    </div>
+  ` : '';
+
+  const bodyHtml = `
+    <div class="space-y-3">
+      <div class="vtr-modal-hero" style="--t-col:${isUnclaimed ? '#64748B' : tm.col};">
+        <div class="flex items-center gap-3 relative z-10">
+          ${badgeMedalSvg(isUnclaimed ? 'locked' : b.tier, b.symbol, `relmod_${Date.now().toString(36)}`, 'w-14 h-14', {
+            cut: b.cut || '',
+            mineral: isUnclaimed ? 'locked' : (b.mineral || b.tier),
+            mountLevel: isUnclaimed ? 'relic-locked' : 'relic',
+          })}
+          <div class="min-w-0 flex-1">
+            <div class="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.11em] text-white/55">${esc(b.relicFull || 'Reliquia')} · ${esc(cutLabel)}</div>
+            <div class="font-display text-lg font-extrabold text-white leading-tight truncate">${esc(b.title)}</div>
+            <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+              ${isUnclaimed
+                ? `<span class="font-mono-num text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/10 text-white/60">Sin dueño todavía</span>`
+                : `${holdersArr.slice(0, 3).map((nm) => renderPlayerAvatarHtml(nm, 'w-4 h-4 text-[8px] ring-1 ring-white/25')).join('')}
+                   <span class="text-xs font-bold text-white/85 truncate">${esc(formatHolderNames(holdersArr))}</span>
+                   ${b.metric ? `<span class="font-mono-num text-[10.5px] font-extrabold px-1.5 py-0.5 rounded-md bg-white/14 text-white">${esc(b.metric)}</span>` : ''}`}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      ${evidenceHtml}
+      ${challengerHtml}
+    </div>
+  `;
+
+  const actions = [];
+  if (!isUnclaimed && ev.matchId && typeof openMatchBreakdownModal === 'function') {
+    const targetMatch = (matchHistory || []).find((x) => x.id === ev.matchId);
+    const hasBd = targetMatch && typeof getMatchBreakdownKind === 'function' && getMatchBreakdownKind(targetMatch);
+    if (hasBd) {
+      actions.push({
+        label: 'Ver desglose',
+        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+        onClick: () => openMatchBreakdownModal(ev.matchId),
+      });
+    }
+  }
+  actions.push({ label: 'Cerrar' });
+
+  openModal({
+    title: b.relicFull || b.title,
+    subtitle: mineralName ? `${mineralName} · Talla ${cutLabel}` : `Talla ${cutLabel}`,
+    bodyHtml,
+    actions,
+  });
+}
+
+function openMilestoneDetailModal(msId) {
+  const m = latestMilestonesById[msId];
+  if (!m) return;
+  const ROMANS = ['', 'I', 'II', 'III', 'IV', 'V'];
+  const MOUNT_NAMES = ['', 'Piedra pura', 'Aro Bronce', 'Aro Plata', 'Bisel Oro', 'Aro Prismático'];
+  const cutLabel = (typeof GEM_CUT_LABELS !== 'undefined' && GEM_CUT_LABELS[m.cut]) ? GEM_CUT_LABELS[m.cut] : 'Gema';
+  const barCol = m.accentCol || getBadgeTierMeta(m.mineral || m.tier).col;
+
+  const bodyHtml = `
+    <div class="space-y-3">
+      <div class="vtr-modal-hero" style="--t-col:${barCol};">
+        <div class="flex items-center gap-3 relative z-10">
+          ${badgeMedalSvg(m.unlocked ? (m.mineral || m.tier) : 'locked', m.symbol, `msmod_${Date.now().toString(36)}`, 'w-14 h-14', {
+            cut: m.cut,
+            mineral: m.mineral,
+            mountLevel: m.mountLevel || m.level,
+          })}
+          <div class="min-w-0 flex-1">
+            <div class="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.11em] text-white/55">${esc(m.mineralName || 'Hito')} · Talla ${esc(cutLabel)}</div>
+            <div class="font-display text-lg font-extrabold text-white leading-tight truncate">${esc(m.title)}</div>
+            <div class="font-mono-num text-[11px] font-bold text-white/75 mt-0.5">${esc(m.progressLabel)}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="trophy-sheet-card">
+        ${(m.steps || []).map((stepVal, idx) => {
+          const lvl = idx + 1;
+          const reached = m.value >= stepVal;
+          const isCurrentNext = !reached && lvl === m.level + 1;
+          return `
+            <div class="vtr-detail-row ${reached ? '' : 'opacity-65'}">
+              <span class="font-mono-num text-[11px] font-extrabold w-8 shrink-0 ${reached ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/45'}">
+                Niv. ${ROMANS[lvl] || lvl}
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-extrabold text-ink dark:text-white truncate">${stepVal} ${esc(m.unit)}</div>
+                <div class="text-[10px] text-inkMuted dark:text-white/50 truncate">${esc(MOUNT_NAMES[Math.min(5, lvl)] || '')}</div>
+              </div>
+              <span class="font-mono-num text-[10.5px] font-extrabold shrink-0 ${
+                reached
+                  ? 'px-2 py-0.5 rounded-md bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300'
+                  : (isCurrentNext ? 'px-2 py-0.5 rounded-md bg-black/[0.06] dark:bg-white/10 text-ink dark:text-white' : 'text-inkMuted/50 dark:text-white/35')
+              }">${reached ? '✓' : (isCurrentNext ? `Faltan ${stepVal - m.value}` : '—')}</span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+
+  openModal({
+    title: m.title,
+    subtitle: m.desc,
+    bodyHtml,
+    actions: [{ label: 'Cerrar' }],
+  });
+}
+
+if (typeof document !== 'undefined' && !window.__ludotecaRelicClickBound) {
+  window.__ludotecaRelicClickBound = true;
+  document.addEventListener('click', (e) => {
+    const relEl = e.target.closest('[data-relic-id]');
+    if (relEl) {
+      e.preventDefault();
+      openRelicDetailModal(relEl.dataset.relicId);
+      return;
+    }
+    const msEl = e.target.closest('[data-milestone-id]');
+    if (msEl) {
+      e.preventDefault();
+      openMilestoneDetailModal(msEl.dataset.milestoneId);
+    }
+  });
+}
+
 function rebuildBadgesMedalTable(globalBadges, gameSections, pCtx) {
   const BADGE_SHOWCASE_META = (typeof GEM_SHOWCASE_META !== 'undefined') ? GEM_SHOWCASE_META : {
     'gold:crown':     { label: 'Dominio',     cut: 'Octogonal', order: 1 },
@@ -5821,10 +6056,11 @@ function renderStatsTab() {
       };
 
       const renderProgressiveCard = (m, uid) => {
+        latestMilestonesById[m.id] = m;
         const pillTm = getBadgeTierMeta(m.unlocked ? (m.pillTier || 'platinum') : 'platinum');
         const barCol = m.accentCol || getBadgeTierMeta(m.mineral || m.tier).col;
         return `
-          <div class="ms-card-v3 ${m.unlocked ? 'is-unlocked' : 'is-locked'}">
+          <button type="button" data-milestone-id="${esc(m.id)}" class="ms-card-v3 btn-tap w-full text-left ${m.unlocked ? 'is-unlocked' : 'is-locked'}">
             <div class="flex items-center gap-3 min-w-0">
               ${badgeMedalSvg(m.unlocked ? (m.mineral || m.tier) : 'locked', m.symbol, uid, 'w-11 h-11', { cut: m.cut, mineral: m.mineral, mountLevel: m.mountLevel || m.level })}
               <div class="min-w-0 flex-1">
@@ -5843,7 +6079,7 @@ function renderStatsTab() {
                 </div>
               </div>
             </div>
-          </div>
+          </button>
         `;
       };
 
@@ -6048,6 +6284,8 @@ function renderStatsTab() {
       : '';
 
     const allRelics = selectedGameObj ? [] : (badgesData.globalBadges || []);
+    latestRelicsById = {};
+    allRelics.forEach((r) => { if (r && r.id) latestRelicsById[r.id] = r; });
     const filteredGlobal = allRelics.filter(matchesBadgeFilter);
     const claimedRelicsCount = allRelics.filter((b) => !b.unclaimed).length;
     const showReliquaryTray = !selectedGameObj && allRelics.length > 0 && bFilter === 'all';
@@ -6076,7 +6314,7 @@ function renderStatsTab() {
                   ${holdersArr.slice(0, 2).map((nm) => renderPlayerAvatarHtml(nm, 'w-[18px] h-[18px] text-[8px] ring-1 ring-[#0D1412]')).join('')}
                 </span>`;
             return `
-              <button type="button" data-action="toast-vs-duel" data-msg="${esc(tip)}"
+              <button type="button" data-relic-id="${esc(b.id)}"
                 class="reliquary-slot btn-tap ${isOff ? 'is-unclaimed' : ''}"
                 style="--rq-col:${isOff ? '#64748B' : tm.col};"
                 title="${esc(tip)}" aria-label="${esc(tip)}">
