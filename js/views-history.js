@@ -2205,26 +2205,42 @@ function openSessionSummaryModal(opts = {}) {
             const g = getGameById(m.gameId);
             const isCoop = getMatchScoringType(m) === 'coop';
             const hasSc = m.topScore !== null && m.topScore !== undefined && m.topScore !== '';
+            const hasBd = typeof hasMatchBreakdown === 'function' && hasMatchBreakdown(m);
+            const bdLabel = hasBd && typeof getMatchBreakdownButtonLabel === 'function'
+              ? getMatchBreakdownButtonLabel(m).replace(/\s*→$/, '')
+              : 'Ver desglose';
             return `
-              <button type="button" data-sess-match="${esc(m.id)}"
-                class="btn-tap sess-match-row w-full text-left">
-                <span class="font-mono-num text-[10px] font-bold text-inkMuted/65 dark:text-white/40 w-4 shrink-0">${idx + 1}.</span>
-                <span class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-                  style="background:${g.color}18; color:${g.color}; box-shadow: inset 0 0 0 1px ${g.color}28;">
-                  ${gameIconSvg(g.icon, 'w-4 h-4')}
-                </span>
-                <span class="min-w-0 flex-1">
-                  <span class="block font-display text-xs font-extrabold text-ink dark:text-white truncate">${esc(m.gameName)}</span>
-                  <span class="block text-[10.5px] text-inkMuted dark:text-white/55 truncate">
-                    ${isCoop ? (m.meta?.coopWon ? '✓ Superado' : '✕ Derrota') : `★ ${esc(m.winnerLabel || '—')}`}
-                    ${m.duration ? ` · ${m.duration}m` : ''}
+              <div class="sess-match-row ${hasBd ? 'has-bd' : ''}">
+                <button type="button" data-sess-match="${esc(m.id)}"
+                  class="btn-tap sess-match-main text-left">
+                  <span class="font-mono-num text-[10px] font-bold text-inkMuted/65 dark:text-white/40 w-4 shrink-0">${idx + 1}.</span>
+                  <span class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                    style="background:${g.color}18; color:${g.color}; box-shadow: inset 0 0 0 1px ${g.color}28;">
+                    ${gameIconSvg(g.icon, 'w-4 h-4')}
                   </span>
-                </span>
-                <span class="flex items-center gap-1.5 shrink-0">
-                  ${hasSc ? `<span class="font-mono-num text-xs font-extrabold text-emeraldBrand dark:text-emerald-400 tabular-nums">${m.topScore}p</span>` : ''}
-                  <svg class="w-3.5 h-3.5 text-inkMuted/50 dark:text-white/35" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m9 18 6-6-6-6"/></svg>
-                </span>
-              </button>
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-display text-xs font-extrabold text-ink dark:text-white truncate">${esc(m.gameName)}</span>
+                    <span class="block text-[10.5px] text-inkMuted dark:text-white/55 truncate">
+                      ${isCoop ? (m.meta?.coopWon ? '✓ Superado' : '✕ Derrota') : `★ ${esc(m.winnerLabel || '—')}`}
+                      ${m.duration ? ` · ${m.duration}m` : ''}
+                    </span>
+                  </span>
+                  <span class="flex items-center gap-1.5 shrink-0">
+                    ${hasSc ? `<span class="font-mono-num text-xs font-extrabold text-emeraldBrand dark:text-emerald-400 tabular-nums">${m.topScore}p</span>` : ''}
+                    <svg class="w-3.5 h-3.5 text-inkMuted/50 dark:text-white/35" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m9 18 6-6-6-6"/></svg>
+                  </span>
+                </button>
+                ${hasBd ? `
+                  <button type="button" data-sess-breakdown="${esc(m.id)}"
+                    class="btn-tap sess-bd-btn shrink-0" style="--g-col:${g.color};"
+                    title="${esc(bdLabel)}" aria-label="${esc(bdLabel)}">
+                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18M9 10v10"/>
+                    </svg>
+                    <span>Desglose</span>
+                  </button>
+                ` : ''}
+              </div>
             `;
           }).join('')}
         </div>
@@ -2331,6 +2347,16 @@ function openSessionSummaryModal(opts = {}) {
             dateIso: curOpts.dateIso,
             name: curOpts.name,
           });
+          return;
+        }
+        const bdBtn = e.target.closest('[data-sess-breakdown]');
+        if (bdBtn) {
+          const mid = bdBtn.dataset.sessBreakdown;
+          if (mid && typeof openHarmoniesBreakdownModal === 'function') {
+            try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+            pushCurrentModalToStack(() => openSessionSummaryModal(curOpts));
+            openHarmoniesBreakdownModal(mid);
+          }
           return;
         }
         const mBtn = e.target.closest('[data-sess-match]');

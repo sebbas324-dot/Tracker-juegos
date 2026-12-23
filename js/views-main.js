@@ -991,6 +991,29 @@ function bindGlobalEvents() {
         ensureStatsAndRun('renderStatsTab');
         break;
       }
+      case 'set-badges-view-mode': {
+        const nextMode = el.dataset.val === 'milestones' ? 'milestones' : 'titles';
+        if (uiState.badgesViewMode !== nextMode) {
+          uiState.badgesViewMode = nextMode;
+          ensureStatsAndRun('renderStatsTab');
+        }
+        break;
+      }
+      case 'open-vitrina-type': {
+        ensureStatsAndRun('openVitrinaTypeDetailModal', el.dataset.player || '', el.dataset.typeKey || '');
+        break;
+      }
+      case 'open-feat-match': {
+        const mid = el.dataset.id;
+        if (!mid) break;
+        const mObj = (matchHistory || []).find((x) => x.id === mid);
+        if (mObj && typeof hasMatchBreakdown === 'function' && hasMatchBreakdown(mObj)) {
+          openHarmoniesBreakdownModal(mid);
+        } else if (typeof openMatchRecapModalById === 'function') {
+          openMatchRecapModalById(mid);
+        }
+        break;
+      }
       case 'step-ranking-hero': {
         ensureStatsAndRun('stepRankingHeroSlide', Number(el.dataset.delta) || 1);
         break;

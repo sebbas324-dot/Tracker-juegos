@@ -1346,26 +1346,83 @@ let latestTrophyHallCtx = null;
 function buildVitrinaGridHtml(row, uidPrefix) {
   const items = Array.isArray(row?.showcase) ? row.showcase : [];
   if (items.length === 0) {
-    return `<div class="py-5 text-center text-xs text-white/60 relative z-10">Aún no tiene insignias en esta vitrina.</div>`;
+    return `<div class="py-5 text-center text-xs text-white/55 relative z-10">Aún no tiene insignias en esta vitrina.</div>`;
   }
+  const colsCls = items.length <= 2 ? 'grid-cols-2' : (items.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-4');
   return `
-    <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 relative z-10">
+    <div class="grid ${colsCls} gap-2 relative z-10">
       ${items.map((it, idx) => {
         const tierCls = `vt-${it.tier || 'gold'}`;
-        const sampleTitles = it.titles.slice(0, 4).join(', ');
-        const extraMore = it.titles.length > 4 ? ` (+${it.titles.length - 4} más)` : '';
-        const toastMsg = `${row.name} · ${it.label} (×${it.count}): ${sampleTitles}${extraMore}`;
         return `
-          <button type="button" data-action="toast-vs-duel" data-msg="${esc(toastMsg)}"
-            class="vitrina-tile ${tierCls} btn-tap" title="${esc(toastMsg)}">
-            <span class="vitrina-count-pill">×${it.count}</span>
-            ${badgeMedalSvg(it.tier, it.symbol, `${uidPrefix}_${idx}`, 'w-11 h-11')}
-            <span class="vitrina-label">${esc(it.label)}</span>
+          <button type="button" data-action="open-vitrina-type" data-player="${esc(row.name)}" data-type-key="${esc(it.key)}"
+            class="vitrina-tile-v3 ${tierCls} btn-tap" title="Ver detalle de ${esc(it.label)}">
+            <span class="vitrina-cnt-v3 font-mono-num">×${it.count}</span>
+            <span class="vitrina-seal-stage">
+              ${badgeMedalSvg(it.tier, it.symbol, `${uidPrefix}_${idx}`, 'w-11 h-11')}
+            </span>
+            <span class="vitrina-lbl-v3">${esc(it.label)}</span>
           </button>
         `;
       }).join('')}
     </div>
   `;
+}
+
+function openVitrinaTypeDetailModal(playerName, typeKey) {
+  if (!latestTrophyHallCtx || !latestTrophyHallCtx.badgesData) return;
+  const mRows = latestTrophyHallCtx.badgesData.medalTable || [];
+  const row = mRows.find((r) => normName(r.name) === normName(playerName));
+  const item = row?.showcase?.find((it) => it.key === typeKey);
+  if (!row || !item) return;
+
+  const entries = Array.isArray(item.entries) && item.entries.length > 0
+    ? item.entries
+    : (item.titles || []).map((t) => ({ title: t, subtitle: '', metric: '', detail: '', gameName: '', gameIcon: 'crown', gameColor: '#D97706' }));
+
+  const tm = getBadgeTierMeta(item.tier);
+  const pCol = getPlayerColor(row.name);
+
+  const bodyHtml = `
+    <div class="space-y-3">
+      <div class="vtr-modal-hero" style="--p-col:${pCol}; --t-col:${tm.col};">
+        <div class="flex items-center gap-3 relative z-10">
+          ${badgeMedalSvg(item.tier, item.symbol, `vtmod_${Date.now().toString(36)}`, 'w-14 h-14')}
+          <div class="min-w-0 flex-1">
+            <div class="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.11em] text-white/55">Insignia en vitrina</div>
+            <div class="font-display text-lg font-extrabold text-white leading-tight truncate">${esc(item.label)}</div>
+            <div class="flex items-center gap-1.5 mt-1">
+              ${renderPlayerAvatarHtml(row.name, 'w-4 h-4 text-[8px] ring-1 ring-white/25')}
+              <span class="text-xs font-bold text-white/80 truncate">${esc(row.name)}</span>
+              <span class="font-mono-num text-[10.5px] font-extrabold px-1.5 py-0.5 rounded-md bg-white/12 text-white">×${item.count}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="trophy-sheet-card">
+        ${entries.map((en) => `
+          <div class="vtr-detail-row">
+            <span class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+              style="background:${en.gameColor}16; color:${en.gameColor}; box-shadow: inset 0 0 0 1px ${en.gameColor}28;">
+              ${gameIconSvg(en.gameIcon || 'crown', 'w-4 h-4')}
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="font-display text-[12.5px] font-extrabold text-ink dark:text-white truncate leading-tight">${esc(en.title)}</div>
+              <div class="text-[10.5px] text-inkMuted dark:text-white/52 truncate mt-0.5">${esc(en.subtitle || en.detail || en.gameName)}</div>
+            </div>
+            ${en.metric ? `<span class="trophy-metric-pill ${tm.pill} font-mono-num shrink-0">${esc(en.metric)}</span>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  openModal({
+    title: `${item.label} · ${row.name}`,
+    subtitle: `${item.count} ${item.count === 1 ? 'título conseguido' : 'títulos conseguidos'} en este filtro`,
+    bodyHtml,
+    actions: [{ label: 'Cerrar' }],
+  });
 }
 
 function rebuildBadgesMedalTable(globalBadges, gameSections, pCtx) {
@@ -1412,11 +1469,21 @@ function rebuildBadgesMedalTable(globalBadges, gameSections, pCtx) {
       if (!r.byType[typeKey]) {
         r.byType[typeKey] = {
           key: typeKey, tier: b.tier || 'gold', symbol: b.symbol || 'trophy',
-          label: meta.label, order: meta.order, count: 0, titles: [],
+          label: meta.label, order: meta.order, count: 0, titles: [], entries: [],
         };
       }
       r.byType[typeKey].count += 1;
       if (b.title) r.byType[typeKey].titles.push(b.title);
+      r.byType[typeKey].entries.push({
+        title: b.title || '',
+        subtitle: b.subtitle || '',
+        metric: b.metric || '',
+        detail: b.detail || '',
+        gameId: gameObj?.id || '',
+        gameName: gameObj ? getCompactGameName(gameObj) : 'Global',
+        gameIcon: gameObj?.icon || 'crown',
+        gameColor: gameObj?.color || '#D97706',
+      });
     });
   };
 
@@ -1605,7 +1672,7 @@ function buildTrophyHallCardHtml(badgesData, pCtx, uidSeed = 'th', gameObj = nul
         ${buildVitrinaGridHtml(solo, `${uidSeed}_solo`)}
 
         <div class="mt-3 pt-2 border-t border-white/10 text-[10px] text-white/55 text-center relative z-10">
-          Toca cualquier insignia para ver en qué juegos la has conseguido
+          Toca cualquier blasón para abrir el detalle completo
         </div>
       </div>
     `;
@@ -2117,7 +2184,7 @@ function buildTrophyHallCardHtml(badgesData, pCtx, uidSeed = 'th', gameObj = nul
       ${buildVitrinaGridHtml(row, `${uidSeed}_p${pos}`)}
 
       <div class="mt-2.5 text-[10px] text-white/50 text-center relative z-10">
-        Toca una insignia para ver en qué juegos la consiguió
+        Toca cualquier blasón para abrir el detalle completo
       </div>
 
       ${pagerHtml}
@@ -4447,7 +4514,7 @@ function renderStatsTab() {
             ? 'text-amber-700 dark:text-amber-300'
             : 'text-inkMuted dark:text-white/55 hover:text-ink dark:hover:text-white'
         }">
-        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M12 2.4 20 7v10l-8 4.6L4 17V7l8-4.6Z"/><path d="m12 7.8 1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4L12 7.8Z"/></svg>
         <span>Insignias</span>
         <span class="stats-subtab-count tabular-nums ${uiState.statsSubTab === 'badges' ? 'is-active' : ''}">${badgesData.totalBadgesCount}</span>
       </button>
@@ -5683,13 +5750,250 @@ function renderStatsTab() {
     return;
   }
 
-  // ==================== SUB-VISTA: INSIGNIAS Y MEDALLERO (FILTRO REACTIVO ARRIBA) ====================
+  // ==================== SUB-VISTA: INSIGNIAS 3.0 (TÍTULOS EN JUEGO | HITOS PERMANENTES) ====================
   if (uiState.statsSubTab === 'badges') {
     let uidCounter = 1;
-    const nextUid = () => `b${uidCounter++}`;
+    const nextUid = () => `b3_${uidCounter++}`;
 
     const scopedBadges = selectedGameObj ? buildScopedBadgesForGame(badgesData, selectedGameObj, pCtx) : badgesData;
+    const milestonesRes = computeCareerMilestones(pCtx.scopedMatches, pCtx);
+    const activeViewMode = uiState.badgesViewMode === 'milestones' ? 'milestones' : 'titles';
 
+    const milestonesUnlockedCount = milestonesRes.mode === 'vs'
+      ? (milestonesRes.dataA.totalUnlocked + milestonesRes.dataB.totalUnlocked)
+      : milestonesRes.data.totalUnlocked;
+    const milestonesTotalCount = milestonesRes.mode === 'vs'
+      ? (milestonesRes.dataA.totalItems * 2)
+      : milestonesRes.data.totalItems;
+
+    const modeSwitchHtml = `
+      <div class="trophy-mode-switch" role="tablist" aria-label="Vista de Insignias">
+        <button type="button" role="tab" aria-selected="${activeViewMode === 'titles'}" data-action="set-badges-view-mode" data-val="titles"
+          class="btn-tap trophy-mode-btn ${activeViewMode === 'titles' ? 'is-active' : ''}">
+          <span>Títulos en juego</span>
+          <span class="trophy-mode-cnt font-mono-num">${scopedBadges.totalBadgesCount}</span>
+        </button>
+        <button type="button" role="tab" aria-selected="${activeViewMode === 'milestones'}" data-action="set-badges-view-mode" data-val="milestones"
+          class="btn-tap trophy-mode-btn ${activeViewMode === 'milestones' ? 'is-active' : ''}">
+          <span>Hitos y Hazañas</span>
+          <span class="trophy-mode-cnt font-mono-num">${milestonesRes.mode === 'vs' ? `${milestonesRes.dataA.totalUnlocked}–${milestonesRes.dataB.totalUnlocked}` : `${milestonesUnlockedCount}/${milestonesTotalCount}`}</span>
+        </button>
+      </div>
+    `;
+
+    // ==================== MODO B: HITOS DE CARRERA Y HAZAÑAS ESPECIALES ====================
+    if (activeViewMode === 'milestones') {
+      const renderFeatRow = (f, uid) => {
+        const tm = getBadgeTierMeta(f.tier);
+        const canOpen = Boolean(f.unlocked && f.matchId);
+        const tag = canOpen ? 'button' : 'div';
+        const attrs = canOpen
+          ? `type="button" data-action="open-feat-match" data-id="${esc(f.matchId)}" class="btn-tap feat-row-v3 is-unlocked is-clickable w-full text-left"`
+          : `class="feat-row-v3 ${f.unlocked ? 'is-unlocked' : 'is-locked'}"`;
+        return `
+          <${tag} ${attrs}>
+            ${badgeMedalSvg(f.unlocked ? f.tier : 'locked', f.symbol, uid, 'w-10 h-10')}
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="font-display text-[12.5px] font-extrabold text-ink dark:text-white truncate leading-tight">${esc(f.title)}</span>
+                ${f.unlocked && f.count > 1 ? `<span class="trophy-metric-pill ${tm.pill} font-mono-num shrink-0">×${f.count}</span>` : ''}
+              </div>
+              <div class="text-[10.5px] ${f.unlocked ? 'text-inkMuted dark:text-white/62 font-semibold' : 'text-inkMuted/75 dark:text-white/42'} truncate mt-0.5 leading-tight">
+                ${f.unlocked ? esc(f.detail || f.requirement) : esc(f.requirement)}
+              </div>
+              ${f.unlocked && f.sub ? `<div class="font-mono-num text-[9.5px] text-inkMuted/75 dark:text-white/45 truncate mt-0.5">${esc(f.sub)}</div>` : ''}
+            </div>
+            <div class="shrink-0 flex items-center gap-1">
+              ${f.unlocked
+                ? (canOpen
+                    ? `<span class="feat-open-chip font-mono-num">Ver →</span>`
+                    : `<span class="feat-check-ico" aria-label="Desbloqueado">✓</span>`)
+                : `<span class="feat-lock-chip font-mono-num">Bloq.</span>`}
+            </div>
+          </${tag}>
+        `;
+      };
+
+      const renderProgressiveCard = (m, uid) => {
+        const tm = getBadgeTierMeta(m.unlocked ? m.tier : 'platinum');
+        return `
+          <div class="ms-card-v3 ${m.unlocked ? 'is-unlocked' : 'is-locked'}">
+            <div class="flex items-center gap-3 min-w-0">
+              ${badgeMedalSvg(m.tier, m.symbol, uid, 'w-11 h-11')}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="font-display text-[12.5px] font-extrabold text-ink dark:text-white truncate leading-tight">${esc(m.title)}</span>
+                  ${m.unlocked
+                    ? `<span class="trophy-metric-pill ${tm.pill} font-mono-num shrink-0">${m.isMax ? `★ ${m.roman}` : `Niv. ${m.roman}`}</span>`
+                    : `<span class="feat-lock-chip font-mono-num shrink-0">0/${m.steps[0]}</span>`}
+                </div>
+                <div class="text-[10.5px] text-inkMuted dark:text-white/52 truncate mt-0.5">${esc(m.desc)}</div>
+                <div class="mt-2 flex items-center gap-2">
+                  <div class="ms-bar-track flex-1">
+                    <div class="ms-bar-fill ${m.isMax ? 'is-max' : ''}" style="width:${m.pct}%; ${m.unlocked ? `--ms-col:${tm.col};` : ''}"></div>
+                  </div>
+                  <span class="font-mono-num text-[9.5px] font-bold text-inkMuted dark:text-white/55 shrink-0 tabular-nums">${esc(m.progressLabel)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      let milestonesBodyHtml = '';
+
+      if (milestonesRes.mode === 'vs') {
+        const dA = milestonesRes.dataA;
+        const dB = milestonesRes.dataB;
+        const colA = getPlayerColorOnDark(milestonesRes.playerA);
+        const colB = getPlayerColorOnDark(milestonesRes.playerB);
+
+        milestonesBodyHtml = `
+          <div class="ms-hero-v3">
+            <div class="rbd-hero-rail" aria-hidden="true"></div>
+            <div class="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.11em] text-white/55 mb-2.5">Carrera Permanente · Duelo</div>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${[
+                { nm: milestonesRes.playerA, d: dA, col: colA, win: dA.totalLevels > dB.totalLevels },
+                { nm: milestonesRes.playerB, d: dB, col: colB, win: dB.totalLevels > dA.totalLevels },
+              ].map((s) => `
+                <div class="rbd-hcell ${s.win ? 'is-winner' : ''}">
+                  <div class="rbd-hcell-top">
+                    <span class="rbd-hdot" style="background:${s.col};"></span>
+                    <span class="rbd-hname">${esc(s.nm)}</span>
+                    ${s.win ? `<span class="star-glyph text-[10px] text-amber-300 leading-none shrink-0">★</span>` : ''}
+                  </div>
+                  <div class="rbd-hscore tabular-nums"><span>${s.d.totalUnlocked}</span><span class="rbd-hunit">/ ${s.d.totalItems}</span></div>
+                  <div class="rbd-hstat font-mono-num">${s.d.totalLevels} niveles · ${s.d.unlockedFeats} hazañas</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="trophy-sec-hdr px-0.5">
+              <span class="font-display text-[11.5px] font-extrabold uppercase tracking-[0.1em] text-ink dark:text-white">Progreso de carrera</span>
+              <span class="trophy-section-line"></span>
+            </div>
+            <div class="trophy-sheet-card">
+              ${dA.progressive.map((mA, idx) => {
+                const mB = dB.progressive[idx];
+                const leadA = mA.value > mB.value;
+                const leadB = mB.value > mA.value;
+                return `
+                  <div class="trophy-hl-row">
+                    ${badgeMedalSvg(mA.level >= mB.level ? mA.tier : mB.tier, mA.symbol, nextUid(), 'w-9 h-9')}
+                    <div class="min-w-0 flex-1">
+                      <div class="font-display text-[12px] font-extrabold text-ink dark:text-white truncate">${esc(mA.title)}</div>
+                      <div class="text-[10px] text-inkMuted dark:text-white/50 truncate">${esc(mA.desc)}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0 font-mono-num text-[11px] font-extrabold tabular-nums">
+                      <span class="px-2 py-0.5 rounded-md ${leadA ? 'bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300' : 'bg-black/[0.05] dark:bg-white/[0.07] text-inkMuted dark:text-white/65'}">${mA.value}${mA.roman ? `·${mA.roman}` : ''}</span>
+                      <span class="text-[9.5px] text-inkMuted/45">vs</span>
+                      <span class="px-2 py-0.5 rounded-md ${leadB ? 'bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300' : 'bg-black/[0.05] dark:bg-white/[0.07] text-inkMuted dark:text-white/65'}">${mB.value}${mB.roman ? `·${mB.roman}` : ''}</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="trophy-sec-hdr px-0.5">
+              <span class="font-display text-[11.5px] font-extrabold uppercase tracking-[0.1em] text-ink dark:text-white">Hazañas especiales</span>
+              <span class="trophy-section-line"></span>
+            </div>
+            <div class="trophy-sheet-card">
+              ${dA.specialFeats.map((fA, idx) => {
+                const fB = dB.specialFeats[idx];
+                const anyOn = fA.unlocked || fB.unlocked;
+                return `
+                  <div class="trophy-hl-row ${anyOn ? '' : 'opacity-60'}">
+                    ${badgeMedalSvg(anyOn ? fA.tier : 'locked', fA.symbol, nextUid(), 'w-9 h-9')}
+                    <div class="min-w-0 flex-1">
+                      <div class="font-display text-[12px] font-extrabold text-ink dark:text-white truncate">${esc(fA.title)}</div>
+                      <div class="text-[10px] text-inkMuted dark:text-white/50 truncate">${esc(fA.requirement)}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0 font-mono-num text-[10.5px] font-extrabold">
+                      <span class="px-2 py-0.5 rounded-md ${fA.unlocked ? 'bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300' : 'bg-black/[0.04] dark:bg-white/[0.05] text-inkMuted/50'}">${fA.unlocked ? `✓${fA.count > 1 ? `×${fA.count}` : ''}` : '—'}</span>
+                      <span class="px-2 py-0.5 rounded-md ${fB.unlocked ? 'bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300' : 'bg-black/[0.04] dark:bg-white/[0.05] text-inkMuted/50'}">${fB.unlocked ? `✓${fB.count > 1 ? `×${fB.count}` : ''}` : '—'}</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        const d = milestonesRes.data;
+        const isSingle = milestonesRes.mode === 'single';
+        const pCol = isSingle ? getPlayerColor(milestonesRes.subjectName) : '#10B981';
+        const sortedFeats = [...d.specialFeats].sort((a, b) => (b.unlocked ? 1 : 0) - (a.unlocked ? 1 : 0));
+
+        milestonesBodyHtml = `
+          <div class="ms-hero-v3" style="--g-col:${pCol};">
+            <div class="rbd-hero-rail" aria-hidden="true"></div>
+            <div class="flex items-center justify-between gap-3 relative z-10">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${isSingle
+                  ? renderPlayerAvatarHtml(milestonesRes.subjectName, 'w-10 h-10 text-xs ring-2 ring-white/20 shrink-0')
+                  : `<span class="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-amber-300 shrink-0">${gameIconSvg('crown', 'w-5 h-5')}</span>`}
+                <div class="min-w-0">
+                  <div class="font-mono-num text-[9.5px] font-bold uppercase tracking-[0.11em] text-amber-300/90">
+                    ${isSingle ? 'Carrera Permanente' : 'Hitos de la Ludoteca'}
+                  </div>
+                  <h3 class="font-display text-base font-extrabold text-white truncate leading-tight">${esc(milestonesRes.subjectName)}</h3>
+                  <div class="font-mono-num text-[10.5px] text-white/62 mt-0.5 tabular-nums">
+                    ${d.totalUnlocked}/${d.totalItems} logrados · ${d.unlockedFeats} ${d.unlockedFeats === 1 ? 'hazaña' : 'hazañas'}
+                  </div>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="font-display text-2xl font-extrabold text-amber-300 leading-none tabular-nums">${d.completionPct}%</div>
+                <div class="font-mono-num text-[9.5px] font-bold text-white/50 mt-0.5">Niv. ${d.totalLevels}/${d.maxLevels}</div>
+              </div>
+            </div>
+            <div class="mt-3.5 ms-hero-bar">
+              <div class="ms-hero-bar-fill" style="width:${d.completionPct}%;"></div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="trophy-sec-hdr px-0.5">
+              <span class="font-display text-[11.5px] font-extrabold uppercase tracking-[0.1em] text-ink dark:text-white">Hitos de carrera</span>
+              <span class="trophy-section-line"></span>
+              <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/55 shrink-0">${d.unlockedProg}/${d.progressive.length}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 stagger-list">
+              ${d.progressive.map((m) => renderProgressiveCard(m, nextUid())).join('')}
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-0.5">
+            <div class="trophy-sec-hdr px-0.5">
+              <span class="font-display text-[11.5px] font-extrabold uppercase tracking-[0.1em] text-ink dark:text-white">Hazañas especiales</span>
+              <span class="trophy-section-line"></span>
+              <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/55 shrink-0">${d.unlockedFeats}/${d.specialFeats.length}</span>
+            </div>
+            <div class="trophy-sheet-card stagger-list">
+              ${sortedFeats.map((f) => renderFeatRow(f, nextUid())).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        ${topControlsHtml}
+        <div class="space-y-3.5 ${subTabAnimCls}">
+          ${modeSwitchHtml}
+          ${milestonesBodyHtml}
+        </div>
+      `;
+      requestAnimationFrame(syncSegmentedControls);
+      return;
+    }
+
+    // ==================== MODO A: TÍTULOS EN JUEGO (CORONAS ACTIVAS) ====================
     const isVsBadges = pCtx.mode === 'vs';
     const bFilter = isVsBadges ? (uiState.badgesVsFilter || 'all') : 'all';
     const matchesBadgeFilter = (b) => {
@@ -5738,17 +6042,17 @@ function renderStatsTab() {
 
     const filteredGlobal = selectedGameObj ? [] : badgesData.globalBadges.filter(matchesBadgeFilter);
     const globalBlockHtml = filteredGlobal.length > 0 ? `
-      <div class="space-y-2.5">
-        <div class="flex items-center gap-2.5 px-0.5">
-          <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 text-[#142620] flex items-center justify-center shrink-0 shadow-xs">
+      <div class="space-y-2">
+        <div class="trophy-sec-hdr px-0.5">
+          <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 text-[#142620] flex items-center justify-center shrink-0">
             ${gameIconSvg('crown', 'w-3.5 h-3.5')}
           </span>
-          <h3 class="font-display text-xs font-extrabold uppercase tracking-[0.12em] text-ink dark:text-white shrink-0">${isVsBadges ? 'Global del Duelo' : 'Global'}</h3>
+          <h3 class="font-display text-[11.5px] font-extrabold uppercase tracking-[0.11em] text-ink dark:text-white shrink-0">${isVsBadges ? 'Global del Duelo' : 'Títulos Globales'}</h3>
           <span class="trophy-section-line"></span>
-          <span class="px-2 py-0.5 rounded-full bg-amber-500/12 text-amber-800 dark:text-amber-300 text-[10.5px] font-extrabold tabular-nums shrink-0">${filteredGlobal.length}</span>
+          <span class="font-mono-num px-2 py-0.5 rounded-md bg-amber-500/12 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold tabular-nums shrink-0">${filteredGlobal.length}</span>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 stagger-list">
-          ${filteredGlobal.map((b) => renderBadgeCardHtml(b, nextUid())).join('')}
+        <div class="trophy-sheet-card stagger-list">
+          ${filteredGlobal.map((b) => renderBadgeHairlineRowHtml(b, nextUid())).join('')}
         </div>
       </div>
     ` : '';
@@ -5758,31 +6062,37 @@ function renderStatsTab() {
       .filter((sec) => sec.badges.length > 0);
 
     const gamesBlocksHtml = visibleGameSections.map((sec) => `
-      <div class="space-y-2.5 pt-1">
-        <div class="flex items-center gap-2.5 px-0.5">
-          <div class="w-7 h-7 rounded-xl text-white flex items-center justify-center shrink-0 shadow-xs"
-            style="background: linear-gradient(135deg, ${sec.game.color}, ${sec.game.color2 || sec.game.color});">
-            ${gameIconSvg(sec.game.icon, 'w-4 h-4')}
+      <div class="trophy-game-sheet anim-in">
+        <div class="trophy-game-sheet-hdr" style="--g-col:${sec.game.color};">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0"
+              style="background:${sec.game.color}18; color:${sec.game.color}; box-shadow: inset 0 0 0 1px ${sec.game.color}28;">
+              ${gameIconSvg(sec.game.icon, 'w-3.5 h-3.5')}
+            </span>
+            <h3 class="font-display text-xs font-extrabold text-ink dark:text-white truncate">${esc(getCompactGameName(sec.game))}</h3>
           </div>
-          <h3 class="font-display text-xs font-extrabold uppercase tracking-[0.1em] text-ink dark:text-white truncate">${esc(getCompactGameName(sec.game))}</h3>
-          <span class="trophy-section-line"></span>
-          <span class="px-2 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-[10.5px] font-bold text-inkMuted dark:text-white/60 shrink-0 tabular-nums">${sec.playCount}p</span>
+          <span class="font-mono-num text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 tabular-nums ${
+            sec.playCount <= 1
+              ? 'bg-black/[0.045] dark:bg-white/[0.06] text-inkMuted dark:text-white/48'
+              : 'bg-emeraldBrand/10 text-emeraldBrand dark:text-emerald-300'
+          }">${sec.playCount}p${sec.playCount === 1 ? ' · inicial' : ''}</span>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 stagger-list">
-          ${sec.badges.map((b) => renderBadgeCardHtml(b, nextUid())).join('')}
+        <div class="trophy-sheet-rows">
+          ${sec.badges.map((b) => renderBadgeHairlineRowHtml(b, nextUid())).join('')}
         </div>
       </div>
     `).join('');
 
     const emptyFilteredHtml = filteredGlobal.length === 0 && visibleGameSections.length === 0 ? `
       <div class="card-pro rounded-[22px] p-6 text-center text-xs text-inkMuted dark:text-white/55">
-        No hay insignias en este filtro todavía.
+        No hay títulos en este filtro todavía.
       </div>
     ` : '';
 
     container.innerHTML = `
       ${topControlsHtml}
-      <div class="space-y-4 ${subTabAnimCls}">
+      <div class="space-y-3.5 ${subTabAnimCls}">
+        ${modeSwitchHtml}
         ${vsFilterBarHtml}
         ${medalTableHtml}
         ${globalBlockHtml}

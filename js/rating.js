@@ -3864,58 +3864,82 @@ function resolveStatsPlayerContext() {
 function badgeMedalSvg(tier = 'gold', symbol = 'trophy', uid = '0', sizeCls = 'w-12 h-12') {
   const tiers = {
     gold: {
-      c1: '#FEF08A', c2: '#F59E0B', c3: '#B45309',
-      ring: '#FFFBEB', ribbon1: '#B91C1C', ribbon2: '#7F1D1D', icon: '#78350F',
+      bg1: '#35260C', bg2: '#17120A',
+      rim1: '#FDE68A', rim2: '#D97706', rim3: '#78350F',
+      inner: 'rgba(253,230,138,0.34)', icon: '#FDE68A', iconSoft: 'rgba(251,191,36,0.24)',
     },
     platinum: {
-      c1: '#F8FAFC', c2: '#CBD5E1', c3: '#64748B',
-      ring: '#FFFFFF', ribbon1: '#1D4ED8', ribbon2: '#1E3A8A', icon: '#334155',
+      bg1: '#232C37', bg2: '#10151B',
+      rim1: '#F8FAFC', rim2: '#94A3B8', rim3: '#475569',
+      inner: 'rgba(226,232,240,0.30)', icon: '#E2E8F0', iconSoft: 'rgba(203,213,225,0.22)',
+    },
+    bronze: {
+      bg1: '#301E13', bg2: '#170F0A',
+      rim1: '#FDBA74', rim2: '#C2410C', rim3: '#7C2D12',
+      inner: 'rgba(253,186,116,0.28)', icon: '#FDBA74', iconSoft: 'rgba(234,88,12,0.22)',
     },
     emerald: {
-      c1: '#A7F3D0', c2: '#10B981', c3: '#065F46',
-      ring: '#ECFDF5', ribbon1: '#142620', ribbon2: '#0B1813', icon: '#064E3B',
+      bg1: '#0D2A20', bg2: '#081712',
+      rim1: '#6EE7B7', rim2: '#10B981', rim3: '#065F46',
+      inner: 'rgba(110,231,183,0.32)', icon: '#6EE7B7', iconSoft: 'rgba(16,185,129,0.24)',
     },
     ruby: {
-      c1: '#FECDD3', c2: '#E11D48', c3: '#881337',
-      ring: '#FFF1F2', ribbon1: '#D97706', ribbon2: '#92400E', icon: '#FFF1F2',
+      bg1: '#33111C', bg2: '#18090E',
+      rim1: '#FDA4AF', rim2: '#E11D48', rim3: '#881337',
+      inner: 'rgba(253,164,175,0.30)', icon: '#FDA4AF', iconSoft: 'rgba(244,63,94,0.24)',
     },
     sapphire: {
-      c1: '#BFDBFE', c2: '#2563EB', c3: '#1E3A8A',
-      ring: '#EFF6FF', ribbon1: '#0F172A', ribbon2: '#020617', icon: '#EFF6FF',
+      bg1: '#10223D', bg2: '#091220',
+      rim1: '#93C5FD', rim2: '#2563EB', rim3: '#1E3A8A',
+      inner: 'rgba(147,197,253,0.32)', icon: '#93C5FD', iconSoft: 'rgba(59,130,246,0.24)',
     },
     amethyst: {
-      c1: '#E9D5FF', c2: '#7C3AED', c3: '#4C1D95',
-      ring: '#F5F3FF', ribbon1: '#D97706', ribbon2: '#92400E', icon: '#F5F3FF',
+      bg1: '#24143D', bg2: '#110A1E',
+      rim1: '#DDD6FE', rim2: '#9333EA', rim3: '#581C87',
+      inner: 'rgba(216,180,254,0.34)', icon: '#E9D5FF', iconSoft: 'rgba(168,85,247,0.26)',
+    },
+    locked: {
+      bg1: '#1E2424', bg2: '#131717',
+      rim1: '#64748B', rim2: '#475569', rim3: '#334155',
+      inner: 'rgba(148,163,184,0.18)', icon: '#94A3B8', iconSoft: 'rgba(148,163,184,0.12)',
     },
   };
   const t = tiers[tier] || tiers.gold;
 
   const glyphs = {
-    crown: `<path d="M16 33.5 18 24.5 22.2 28 26 21.5 29.8 28 34 24.5 36 33.5H16Z" fill="${t.icon}"/><rect x="17" y="35" width="18" height="2.4" rx="1.2" fill="${t.icon}"/>`,
-    trophy: `<path d="M19 22h14v5.5a7 7 0 0 1-14 0V22Z" fill="${t.icon}"/><path d="M19 23.5h-2.8a2.5 2.5 0 0 0 0 5H19M33 23.5h2.8a2.5 2.5 0 0 1 0 5H33" stroke="${t.icon}" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M26 34.5v3.5M21.5 38h9" stroke="${t.icon}" stroke-width="2.3" stroke-linecap="round"/>`,
-    star: `<polygon points="26,20.5 28.9,26.3 35.3,27.2 30.6,31.7 31.7,38 26,35 20.3,38 21.4,31.7 16.7,27.2 23.1,26.3" fill="${t.icon}"/>`,
-    flame: `<path d="M26.5 20c1.2 3.2 5.2 5.2 5.2 10.2a6.2 6.2 0 1 1-12.4 0c0-2.6 1.2-4.8 2.8-6.4.2 1.6 1 2.6 2 2.9-.5-2.6.8-5.1 2.4-6.7Z" fill="${t.icon}"/>`,
-    target: `<circle cx="26" cy="29.5" r="7.2" fill="none" stroke="${t.icon}" stroke-width="2.1"/><circle cx="26" cy="29.5" r="3.9" fill="none" stroke="${t.icon}" stroke-width="2"/><circle cx="26" cy="29.5" r="1.6" fill="${t.icon}"/>`,
-    gem: `<polygon points="20.5,23 31.5,23 35,28 26,37.5 17,28" fill="${t.icon}"/>`,
-    dice: `<rect x="19" y="22.5" width="14" height="14" rx="3" fill="${t.icon}"/><circle cx="23" cy="26.5" r="1.2" fill="${t.ring}"/><circle cx="29" cy="26.5" r="1.2" fill="${t.ring}"/><circle cx="26" cy="29.5" r="1.2" fill="${t.ring}"/><circle cx="23" cy="32.5" r="1.2" fill="${t.ring}"/><circle cx="29" cy="32.5" r="1.2" fill="${t.ring}"/>`,
-    compass: `<circle cx="26" cy="29.5" r="7.5" fill="none" stroke="${t.icon}" stroke-width="2.1"/><polygon points="26,24 28.4,29.5 26,35 23.6,29.5" fill="${t.icon}"/>`,
-    team: `<circle cx="22.5" cy="26.5" r="2.6" fill="${t.icon}"/><circle cx="29.5" cy="26.5" r="2.6" fill="${t.icon}"/><path d="M17.5 35.5c0-2.7 2.2-4.5 5-4.5s5 1.8 5 4.5M24.5 35.5c0-2.7 2.2-4.5 5-4.5s5 1.8 5 4.5" stroke="${t.icon}" stroke-width="2.2" stroke-linecap="round" fill="none"/>`,
+    crown: `<path d="M17.5 34.5 19.2 24.5l4.8 4.1L28 21l4 7.6 4.8-4.1 1.7 10H17.5Z" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.85" stroke-linejoin="round"/><path d="M18.8 37.8h18.4" stroke="${t.icon}" stroke-width="2" stroke-linecap="round"/>`,
+    trophy: `<path d="M21 21h14v6.5a7 7 0 0 1-14 0V21Z" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.85" stroke-linejoin="round"/><path d="M21 23h-3.2a2.6 2.6 0 0 0 0 5.2H21M35 23h3.2a2.6 2.6 0 0 1 0 5.2H35" stroke="${t.icon}" stroke-width="1.8" stroke-linecap="round"/><path d="M28 34.5v3.7M23 38.2h10" stroke="${t.icon}" stroke-width="2" stroke-linecap="round"/>`,
+    star: `<polygon points="28,18.8 30.8,24.9 37.4,25.7 32.5,30.2 33.8,36.8 28,33.5 22.2,36.8 23.5,30.2 18.6,25.7 25.2,24.9" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.85" stroke-linejoin="round"/>`,
+    flame: `<path d="M28.6 18.6c1.4 3.4 6 5.4 6 10.8a6.8 6.8 0 1 1-13.6 0c0-2.7 1.3-5.1 3.1-6.8.2 1.7 1.1 2.8 2.2 3.1-.5-2.7.8-5.4 2.3-7.1Z" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.85" stroke-linejoin="round"/>`,
+    target: `<circle cx="28" cy="28" r="8.6" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.8"/><circle cx="28" cy="28" r="4.8" fill="none" stroke="${t.icon}" stroke-width="1.75"/><circle cx="28" cy="28" r="1.8" fill="${t.icon}"/>`,
+    gem: `<polygon points="21.5,21.5 34.5,21.5 38.5,27 28,37.8 17.5,27" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.85" stroke-linejoin="round"/><path d="M17.5 27h21M24.5 21.5 23 27l5 10.8M31.5 21.5 33 27l-5 10.8" stroke="${t.icon}" stroke-opacity="0.65" stroke-width="1.2" stroke-linejoin="round"/>`,
+    dice: `<rect x="19.5" y="19.5" width="17" height="17" rx="3.8" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.85"/><circle cx="24" cy="24" r="1.35" fill="${t.icon}"/><circle cx="32" cy="24" r="1.35" fill="${t.icon}"/><circle cx="28" cy="28" r="1.35" fill="${t.icon}"/><circle cx="24" cy="32" r="1.35" fill="${t.icon}"/><circle cx="32" cy="32" r="1.35" fill="${t.icon}"/>`,
+    compass: `<circle cx="28" cy="28" r="8.8" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.8"/><polygon points="28,21.5 30.8,28 28,34.5 25.2,28" fill="${t.icon}"/>`,
+    team: `<circle cx="24.2" cy="24.8" r="2.7" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.7"/><circle cx="31.8" cy="24.8" r="2.7" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.7"/><path d="M19 35.2c0-2.9 2.3-4.7 5.2-4.7s5.2 1.8 5.2 4.7M26.6 35.2c0-2.9 2.3-4.7 5.2-4.7s5.2 1.8 5.2 4.7" stroke="${t.icon}" stroke-width="1.85" stroke-linecap="round"/>`,
+    bolt: `<path d="M29.4 17.8 20.6 29.2h6.4l-1.1 9L35.4 26.8H29l.4-9Z" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.85" stroke-linejoin="round"/>`,
+    shield: `<path d="M28 18.2 19.6 21.6v6.2c0 5.3 3.5 8.9 8.4 10.4 4.9-1.5 8.4-5.1 8.4-10.4v-6.2L28 18.2Z" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.85" stroke-linejoin="round"/><path d="m24.6 28.2 2.3 2.3 4.8-5" stroke="${t.icon}" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"/>`,
+    moon: `<path d="M33.2 31.8A7.8 7.8 0 0 1 24.2 20.5a8.2 8.2 0 1 0 10.8 10.8c-.6.2-1.2.4-1.8.5Z" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.85" stroke-linejoin="round"/><circle cx="34.2" cy="21.5" r="1.2" fill="${t.icon}"/>`,
+    spark: `<path d="M28 17.8 30.2 25.8 38.2 28 30.2 30.2 28 38.2 25.8 30.2 17.8 28 25.8 25.8 28 17.8Z" fill="${t.iconSoft}" stroke="${t.icon}" stroke-width="1.8" stroke-linejoin="round"/>`,
   };
 
   return `
-    <svg class="${sizeCls} shrink-0 drop-shadow-sm" viewBox="0 0 52 52" fill="none" aria-hidden="true">
+    <svg class="${sizeCls} shrink-0 seal-hex-svg" viewBox="0 0 56 56" fill="none" aria-hidden="true">
       <defs>
-        <linearGradient id="mgrad_${uid}" x1="10" y1="12" x2="42" y2="46" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="${t.c1}"/>
-          <stop offset="52%" stop-color="${t.c2}"/>
-          <stop offset="100%" stop-color="${t.c3}"/>
+        <linearGradient id="hbg_${uid}" x1="10" y1="6" x2="46" y2="50" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="${t.bg1}"/>
+          <stop offset="100%" stop-color="${t.bg2}"/>
+        </linearGradient>
+        <linearGradient id="hrim_${uid}" x1="12" y1="5" x2="44" y2="51" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="${t.rim1}"/>
+          <stop offset="52%" stop-color="${t.rim2}"/>
+          <stop offset="100%" stop-color="${t.rim3}"/>
         </linearGradient>
       </defs>
-      <polygon points="15,4 24,4 27,18 19,18" fill="${t.ribbon1}"/>
-      <polygon points="37,4 28,4 25,18 33,18" fill="${t.ribbon2}"/>
-      <circle cx="26" cy="30" r="18" fill="url(#mgrad_${uid})" stroke="${t.ring}" stroke-width="2"/>
-      <circle cx="26" cy="30" r="14.2" fill="none" stroke="${t.ring}" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="2.5 2"/>
-      <path d="M14.5 23.5A13.5 13.5 0 0 1 33 17.8" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M25.2 4.6a5.6 5.6 0 0 1 5.6 0l16.2 9.4a5.6 5.6 0 0 1 2.8 4.85v18.3a5.6 5.6 0 0 1-2.8 4.85l-16.2 9.4a5.6 5.6 0 0 1-5.6 0L9 42a5.6 5.6 0 0 1-2.8-4.85v-18.3A5.6 5.6 0 0 1 9 14l16.2-9.4Z"
+        fill="url(#hbg_${uid})" stroke="url(#hrim_${uid})" stroke-width="2.15"/>
+      <path d="M26 8.3a4 4 0 0 1 4 0l13.4 7.75a4 4 0 0 1 2 3.46v15.98a4 4 0 0 1-2 3.46L30 46.7a4 4 0 0 1-4 0L12.6 38.95a4 4 0 0 1-2-3.46V19.51a4 4 0 0 1 2-3.46L26 8.3Z"
+        stroke="${t.inner}" stroke-width="1"/>
+      <path d="M13 15.8 26.6 8a2.8 2.8 0 0 1 2.8 0L43 15.8" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.35" stroke-linecap="round"/>
       ${glyphs[symbol] || glyphs.trophy}
     </svg>
   `;
@@ -4389,10 +4413,21 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
             order: meta.order,
             count: 0,
             titles: [],
+            entries: [],
           };
         }
         row.byType[typeKey].count += 1;
         if (b.title) row.byType[typeKey].titles.push(b.title);
+        row.byType[typeKey].entries.push({
+          title: b.title || '',
+          subtitle: b.subtitle || '',
+          metric: b.metric || '',
+          detail: b.detail || '',
+          gameId: sourceGame?.id || '',
+          gameName: sourceGame ? getCompactGameName(sourceGame) : 'Global',
+          gameIcon: sourceGame?.icon || 'crown',
+          gameColor: sourceGame?.color || '#D97706',
+        });
       });
     });
   };
@@ -4410,56 +4445,580 @@ function _computeAllBadgesCore(sourceMatches = matchHistory, playerCtx = null) {
   return { globalBadges, gameSections, medalTable, totalBadgesCount };
 }
 
+function getBadgeTierMeta(tier = 'gold') {
+  const map = {
+    gold:     { cls: 'tp-gold',     pill: 'is-gold',     col: '#D97706' },
+    platinum: { cls: 'tp-platinum', pill: 'is-platinum', col: '#64748B' },
+    bronze:   { cls: 'tp-bronze',   pill: 'is-bronze',   col: '#C2410C' },
+    emerald:  { cls: 'tp-emerald',  pill: 'is-emerald',  col: '#059669' },
+    ruby:     { cls: 'tp-ruby',     pill: 'is-ruby',     col: '#E11D48' },
+    sapphire: { cls: 'tp-sapphire', pill: 'is-sapphire', col: '#2563EB' },
+    amethyst: { cls: 'tp-amethyst', pill: 'is-amethyst', col: '#7C3AED' },
+  };
+  return map[tier] || map.gold;
+}
+
 function renderBadgeCardHtml(badge, uid) {
-  const tierClass = {
-    gold: 'tp-gold',
-    platinum: 'tp-platinum',
-    emerald: 'tp-emerald',
-    ruby: 'tp-ruby',
-    sapphire: 'tp-sapphire',
-    amethyst: 'tp-amethyst',
-  }[badge.tier] || 'tp-gold';
-
-  const pillTone = {
-    gold: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-400/25',
-    platinum: 'bg-slate-500/15 text-slate-700 dark:text-slate-200 border border-slate-400/25',
-    emerald: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-400/25',
-    ruby: 'bg-rose-500/15 text-rose-800 dark:text-rose-300 border border-rose-400/25',
-    sapphire: 'bg-blue-500/15 text-blue-800 dark:text-blue-300 border border-blue-400/25',
-    amethyst: 'bg-violet-500/15 text-violet-800 dark:text-violet-300 border border-violet-400/25',
-  }[badge.tier] || 'bg-black/8 text-ink';
-
+  const tm = getBadgeTierMeta(badge.tier);
   const holdersArr = Array.isArray(badge.holders) ? badge.holders.filter(Boolean) : [];
   const holderNamesText = formatHolderNames(badge.holders);
-  const holdersAvatarsHtml = holdersArr.length > 0
+  const holdersHtml = holdersArr.length > 0
     ? `<button type="button" data-action="toast-vs-duel" data-msg="${esc(`${badge.title}: ${holderNamesText}`)}"
-        class="btn-tap inline-flex items-center shrink-0" title="${esc(holderNamesText)}" aria-label="${esc(holderNamesText)}">
+        class="btn-tap inline-flex items-center gap-1.5 min-w-0 shrink-0" title="${esc(holderNamesText)}" aria-label="${esc(holderNamesText)}">
         <span class="avatar-stack is-badge">
-          ${holdersArr.slice(0, 5).map((nm) => renderPlayerAvatarHtml(nm, 'w-6 h-6 text-[9.5px] ring-1 ring-white dark:ring-[#111A17]')).join('')}
+          ${holdersArr.slice(0, 4).map((nm) => renderPlayerAvatarHtml(nm, 'w-5 h-5 text-[9px] ring-1 ring-white dark:ring-[#111A17]')).join('')}
         </span>
+        ${holdersArr.length === 1 ? `<span class="text-[11px] font-extrabold text-ink dark:text-white truncate max-w-[92px]">${esc(holdersArr[0])}</span>` : ''}
       </button>`
     : `<span class="text-[11px] font-extrabold text-ink dark:text-white shrink-0">${esc(holderNamesText)}</span>`;
 
   return `
-    <article class="trophy-plaque ${tierClass} flex items-center gap-3 anim-in">
-      <div class="trophy-medal-stage">
-        ${badgeMedalSvg(badge.tier, badge.symbol, uid)}
-      </div>
-      <div class="flex-1 min-w-0">
-        <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0">
-            <h4 class="font-display text-[13.5px] font-extrabold text-ink dark:text-white leading-tight line-clamp-2">${esc(badge.title)}</h4>
-            <p class="text-[11px] font-medium text-inkMuted dark:text-white/55 truncate mt-0.5">${esc(badge.subtitle)}</p>
+    <article class="trophy-plaque-v3 ${tm.cls} anim-in">
+      <div class="flex items-center gap-3 min-w-0">
+        ${badgeMedalSvg(badge.tier, badge.symbol, uid, 'w-11 h-11')}
+        <div class="flex-1 min-w-0">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h4 class="font-display text-[13px] font-extrabold text-ink dark:text-white leading-tight truncate">${esc(badge.title)}</h4>
+              <p class="text-[10.5px] font-medium text-inkMuted dark:text-white/55 truncate mt-0.5">${esc(badge.subtitle)}</p>
+            </div>
+            <span class="trophy-metric-pill ${tm.pill} font-mono-num shrink-0">${esc(badge.metric)}</span>
           </div>
-          <span class="shrink-0 px-2 py-0.5 rounded-md font-mono-num text-[10px] font-bold ${pillTone}">${esc(badge.metric)}</span>
-        </div>
-        <div class="mt-2.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-2.5">
-          ${holdersAvatarsHtml}
-          <span class="text-[10.5px] font-semibold text-inkMuted dark:text-white/50 truncate text-right min-w-0 flex-1">${esc(badge.detail)}</span>
+          <div class="mt-2 pt-1.5 border-t border-black/[0.055] dark:border-white/[0.07] flex items-center justify-between gap-2">
+            ${holdersHtml}
+            <span class="text-[10px] font-medium text-inkMuted dark:text-white/48 truncate text-right min-w-0 flex-1">${esc(badge.detail)}</span>
+          </div>
         </div>
       </div>
     </article>
   `;
+}
+
+function renderBadgeHairlineRowHtml(badge, uid) {
+  const tm = getBadgeTierMeta(badge.tier);
+  const holdersArr = Array.isArray(badge.holders) ? badge.holders.filter(Boolean) : [];
+  const holderNamesText = formatHolderNames(badge.holders);
+  const holderEl = holdersArr.length > 0
+    ? `<button type="button" data-action="toast-vs-duel" data-msg="${esc(`${badge.title}: ${holderNamesText}`)}"
+        class="btn-tap inline-flex items-center gap-1.5 shrink-0" title="${esc(holderNamesText)}" aria-label="${esc(holderNamesText)}">
+        <span class="avatar-stack is-badge">
+          ${holdersArr.slice(0, 3).map((nm) => renderPlayerAvatarHtml(nm, 'w-5 h-5 text-[8.5px] ring-1 ring-white dark:ring-[#121817]')).join('')}
+        </span>
+        <span class="text-[11px] font-extrabold text-ink dark:text-white truncate max-w-[82px]">${esc(holdersArr.length === 1 ? holdersArr[0] : `${holdersArr.length} emp.`)}</span>
+      </button>`
+    : `<span class="text-[11px] font-bold text-inkMuted dark:text-white/60 shrink-0">${esc(holderNamesText)}</span>`;
+
+  return `
+    <div class="trophy-hl-row">
+      ${badgeMedalSvg(badge.tier, badge.symbol, uid, 'w-9 h-9')}
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="font-display text-[12.5px] font-extrabold text-ink dark:text-white truncate leading-tight">${esc(badge.title)}</span>
+        </div>
+        <div class="text-[10.5px] text-inkMuted dark:text-white/52 truncate mt-0.5 leading-tight">${esc(badge.subtitle)}${badge.detail && badge.detail !== badge.subtitle ? ` · ${esc(badge.detail)}` : ''}</div>
+      </div>
+      <div class="flex flex-col items-end gap-1 shrink-0">
+        <span class="trophy-metric-pill ${tm.pill} font-mono-num">${esc(badge.metric)}</span>
+        ${holderEl}
+      </div>
+    </div>
+  `;
+}
+
+// =========================================================================
+// HITOS DE CARRERA Y HAZAÑAS ESPECIALES (v3.0 — PERMANENTES, NO SE PIERDEN)
+// =========================================================================
+function computeCareerMilestones(sourceMatches = matchHistory, playerCtx = null) {
+  const ctxKey = playerCtx
+    ? `${playerCtx.mode || 'all'}|${playerCtx.keyA || ''}|${playerCtx.keyB || ''}|${playerCtx.vsScope || ''}`
+    : 'none';
+  return memoizedCompute(`milestones:${dataVersion}:${getMatchesMemoKey(sourceMatches)}:${ctxKey}`, () =>
+    _computeCareerMilestonesCore(sourceMatches, playerCtx)
+  );
+}
+
+function _computeCareerMilestonesCore(sourceMatches = matchHistory, playerCtx = null) {
+  const matches = Array.isArray(sourceMatches) ? sourceMatches : [];
+  const mode = playerCtx?.mode || 'all';
+  const focusKey = mode === 'single' ? (playerCtx.keyA || '') : '';
+  const focusName = mode === 'single' ? (playerCtx.playerA || '') : '';
+  const isVs = mode === 'vs';
+  const keyA = isVs ? (playerCtx.keyA || '') : '';
+  const keyB = isVs ? (playerCtx.keyB || '') : '';
+
+  const chrono = [...matches].sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
+
+  const evalSubject = (targetKey = '') => {
+    const isGlobal = !targetKey;
+    let plays = 0;
+    let compWins = 0;
+    let coopWins = 0;
+    let curStreak = 0;
+    let maxStreak = 0;
+    const gamesPlayed = new Set();
+    const gamesWon = new Set();
+    const veladas = new Set();
+    const veladaPerf = {};
+
+    const feats = {
+      comeback:     { count: 0, bestDetail: '', bestSub: '', matchId: '', bestScore: -1 },
+      clutch:       { count: 0, bestDetail: '', bestSub: '', matchId: '' },
+      lcColdBlood:  { count: 0, bestDetail: '', bestSub: '', matchId: '', bestCalls: 0 },
+      fourMermaids: { count: 0, bestDetail: '', bestSub: '', matchId: '' },
+      pirateExact:  { count: 0, bestDetail: '', bestSub: '', matchId: '', bestExacts: 0 },
+      noBustOdin:   { count: 0, bestDetail: '', bestSub: '', matchId: '' },
+      perfectNight: { count: 0, bestDetail: '', bestSub: '', matchId: '', bestWins: 0 },
+      wireToWire:   { count: 0, bestDetail: '', bestSub: '', matchId: '' },
+    };
+
+    const playerStreaksGlobal = {};
+
+    chrono.forEach((m) => {
+      const players = Array.isArray(m.players) ? m.players : [];
+      const me = isGlobal ? null : players.find((p) => normName(p.name) === targetKey);
+      if (!isGlobal && !me) return;
+
+      const isCoop = getMatchScoringType(m) === 'coop';
+      const g = getGameById(m.gameId);
+      const dateTxt = formatDisplayDate(m.date, m.createdAtMs);
+      const gName = getCompactGameName(g);
+
+      plays += 1;
+      gamesPlayed.add(m.gameId);
+
+      if (m.meta?.veladaId) {
+        const vid = String(m.meta.veladaId);
+        veladas.add(vid);
+        if (!veladaPerf[vid]) {
+          veladaPerf[vid] = { name: m.meta.veladaName || 'Velada', plays: 0, wins: 0, date: dateTxt, matchId: m.id };
+        }
+        veladaPerf[vid].plays += 1;
+      }
+
+      if (isCoop) {
+        if (m.meta?.coopWon) {
+          coopWins += 1;
+          if (m.meta?.veladaId) veladaPerf[String(m.meta.veladaId)].wins += 1;
+        }
+      } else if (isGlobal) {
+        if (players.some((p) => p.winner)) {
+          compWins += 1;
+          gamesWon.add(m.gameId);
+        }
+        players.forEach((p) => {
+          const pk = normName(p.name);
+          if (!pk) return;
+          if (!playerStreaksGlobal[pk]) playerStreaksGlobal[pk] = { cur: 0, max: 0 };
+          if (p.winner) {
+            playerStreaksGlobal[pk].cur += 1;
+            if (playerStreaksGlobal[pk].cur > playerStreaksGlobal[pk].max) {
+              playerStreaksGlobal[pk].max = playerStreaksGlobal[pk].cur;
+            }
+          } else {
+            playerStreaksGlobal[pk].cur = 0;
+          }
+        });
+      } else {
+        if (me.winner) {
+          compWins += 1;
+          gamesWon.add(m.gameId);
+          curStreak += 1;
+          if (curStreak > maxStreak) maxStreak = curStreak;
+          if (m.meta?.veladaId) veladaPerf[String(m.meta.veladaId)].wins += 1;
+        } else {
+          curStreak = 0;
+        }
+      }
+
+      const snap = m.meta?.calcSnapshot;
+      const snapKind = snap?.kind;
+      const st = snap?.state;
+
+      if (typeof extractRoundBreakdownModel === 'function' && snapKind && st && ROUND_BREAKDOWN_KINDS.has(snapKind)) {
+        const model = extractRoundBreakdownModel(m);
+        if (model && model.players.length > 0) {
+          const winPl = model.players[0];
+          const winMatchesSubject = winPl?.isWinner && (isGlobal || normName(winPl.name) === targetKey);
+
+          if (model.story?.type === 'comeback' && winMatchesSubject) {
+            feats.comeback.count += 1;
+            const gapM = String(model.story.detail || '').match(/(\d+)/);
+            const gapScore = gapM ? Number(gapM[1]) : 1;
+            if (gapScore >= feats.comeback.bestScore) {
+              feats.comeback.bestScore = gapScore;
+              feats.comeback.bestDetail = `${gName} · ${model.story.detail}`;
+              feats.comeback.bestSub = isGlobal ? `${winPl.name} · ${dateTxt}` : dateTxt;
+              feats.comeback.matchId = m.id;
+            }
+          }
+
+          if (winMatchesSubject && model.players.length >= 2) {
+            const margin = Math.abs((model.players[0].total || 0) - (model.players[1].total || 0));
+            const tightMax = { ssp: 2, skullking: 10, flip7: 10, odin: 1, sushigo: 2 }[snapKind] ?? 2;
+            const isClutch = model.story?.type === 'clutch' || (margin > 0 && margin <= tightMax);
+            if (isClutch) {
+              feats.clutch.count += 1;
+              feats.clutch.bestDetail = model.story?.type === 'clutch'
+                ? `${gName} · ${model.story.detail}`
+                : `${gName} · por ${margin} ${margin === 1 ? 'pt' : 'pts'} (${model.players[0].total}–${model.players[1].total})`;
+              feats.clutch.bestSub = isGlobal ? `${winPl.name} · ${dateTxt}` : dateTxt;
+              feats.clutch.matchId = m.id;
+            }
+          }
+
+          if (model.story?.type === 'wire' && winMatchesSubject) {
+            feats.wireToWire.count += 1;
+            feats.wireToWire.bestDetail = `${gName} · líder de R1 al final (${winPl.total} pts)`;
+            feats.wireToWire.bestSub = isGlobal ? `${winPl.name} · ${dateTxt}` : dateTxt;
+            feats.wireToWire.matchId = m.id;
+          }
+
+          if (snapKind === 'ssp' && Array.isArray(st.players)) {
+            const mIdx = Number(st.mermaidsWinnerIdx);
+            if (Number.isInteger(mIdx) && mIdx >= 0 && mIdx < st.players.length) {
+              const merName = st.players[mIdx]?.name || '';
+              if (isGlobal || normName(merName) === targetKey) {
+                feats.fourMermaids.count += 1;
+                feats.fourMermaids.bestDetail = `Sea Salt & Paper · Victoria directa`;
+                feats.fourMermaids.bestSub = isGlobal ? `${merName} · ${dateTxt}` : dateTxt;
+                feats.fourMermaids.matchId = m.id;
+              }
+            }
+            const roundLog = Array.isArray(st.roundLog) ? st.roundLog : [];
+            st.players.forEach((sp, sIdx) => {
+              if (!isGlobal && normName(sp.name) !== targetKey) return;
+              let calls = 0;
+              let wins = 0;
+              roundLog.forEach((lg) => {
+                if (lg?.mode === 'last_chance' && Number(lg.callerIdx) === sIdx) {
+                  calls += 1;
+                  if (lg.callerWon) wins += 1;
+                }
+              });
+              if (calls >= 2 && wins === calls) {
+                feats.lcColdBlood.count += 1;
+                if (calls >= feats.lcColdBlood.bestCalls) {
+                  feats.lcColdBlood.bestCalls = calls;
+                  feats.lcColdBlood.bestDetail = `${wins}/${calls} LC sin fallar`;
+                  feats.lcColdBlood.bestSub = isGlobal ? `${sp.name} · ${dateTxt}` : dateTxt;
+                  feats.lcColdBlood.matchId = m.id;
+                }
+              }
+            });
+          }
+
+          if (snapKind === 'skullking' && Array.isArray(st.players)) {
+            st.players.forEach((sp) => {
+              if (!isGlobal && normName(sp.name) !== targetKey) return;
+              let exacts = 0;
+              let played = 0;
+              let maxBon = 0;
+              (sp.rounds || []).forEach((rd, rI) => {
+                const ev = typeof calcSkullKingSnapshotRound === 'function' ? calcSkullKingSnapshotRound(rI + 1, rd) : null;
+                if (!ev) return;
+                played += 1;
+                if (ev.exact) exacts += 1;
+                if (ev.bonus > maxBon) maxBon = ev.bonus;
+              });
+              const wonHere = winPl?.isWinner && normName(winPl.name) === normName(sp.name);
+              if (exacts >= 7 || (wonHere && maxBon >= 50)) {
+                feats.pirateExact.count += 1;
+                if (exacts >= feats.pirateExact.bestExacts) {
+                  feats.pirateExact.bestExacts = exacts;
+                  feats.pirateExact.bestDetail = exacts >= 7
+                    ? `${exacts}/${played} apuestas exactas`
+                    : `Victoria con captura +${maxBon} pts`;
+                  feats.pirateExact.bestSub = isGlobal ? `${sp.name} · ${dateTxt}` : dateTxt;
+                  feats.pirateExact.matchId = m.id;
+                }
+              }
+            });
+          }
+
+          if (snapKind === 'flip7' && Array.isArray(st.players)) {
+            st.players.forEach((sp) => {
+              const rds = Array.isArray(sp.rounds) ? sp.rounds : [];
+              const wonHere = winPl?.isWinner && normName(winPl.name) === normName(sp.name);
+              if (wonHere && rds.length >= 3 && rds.every((v) => Number(v) > 0) && (isGlobal || normName(sp.name) === targetKey)) {
+                feats.noBustOdin.count += 1;
+                feats.noBustOdin.bestDetail = `Flip 7 · ${rds.length} rondas sin bust`;
+                feats.noBustOdin.bestSub = isGlobal ? `${sp.name} · ${dateTxt}` : dateTxt;
+                feats.noBustOdin.matchId = m.id;
+              }
+            });
+          } else if (snapKind === 'odin' && Array.isArray(st.players)) {
+            st.players.forEach((sp) => {
+              const rds = Array.isArray(sp.rounds) ? sp.rounds : [];
+              const zeros = rds.filter((v) => Number(v) === 0).length;
+              if (zeros >= 3 && (isGlobal || normName(sp.name) === targetKey)) {
+                feats.noBustOdin.count += 1;
+                feats.noBustOdin.bestDetail = `Odín · ${zeros}× mano vacía`;
+                feats.noBustOdin.bestSub = isGlobal ? `${sp.name} · ${dateTxt}` : dateTxt;
+                feats.noBustOdin.matchId = m.id;
+              }
+            });
+          }
+        }
+      }
+
+      if (m.gameId === 'oceanos_de_papel' && /4\s*sirenas/i.test(String(m.extraLabel || m.meta?.winType || ''))) {
+        const winP = players.find((p) => p.winner);
+        if (winP && (isGlobal || normName(winP.name) === targetKey) && feats.fourMermaids.matchId !== m.id) {
+          feats.fourMermaids.count += 1;
+          feats.fourMermaids.bestDetail = `Sea Salt & Paper · Victoria directa`;
+          feats.fourMermaids.bestSub = isGlobal ? `${winP.name} · ${dateTxt}` : dateTxt;
+          feats.fourMermaids.matchId = m.id;
+        }
+      }
+    });
+
+    if (isGlobal) {
+      maxStreak = Object.values(playerStreaksGlobal).reduce((mx, o) => Math.max(mx, o.max), 0);
+    }
+
+    if (!isGlobal) {
+      Object.values(veladaPerf).forEach((vp) => {
+        if (vp.wins >= 3 || (vp.plays >= 2 && vp.wins === vp.plays)) {
+          feats.perfectNight.count += 1;
+          if (vp.wins >= feats.perfectNight.bestWins) {
+            feats.perfectNight.bestWins = vp.wins;
+            feats.perfectNight.bestDetail = `${vp.name} · ${vp.wins}/${vp.plays} victorias`;
+            feats.perfectNight.bestSub = vp.date;
+            feats.perfectNight.matchId = vp.matchId;
+          }
+        }
+      });
+    } else {
+      const byVeladaPlayer = {};
+      chrono.forEach((m) => {
+        if (!m.meta?.veladaId || getMatchScoringType(m) === 'coop') return;
+        const vid = String(m.meta.veladaId);
+        (m.players || []).forEach((p) => {
+          const k = `${vid}|${normName(p.name)}`;
+          if (!byVeladaPlayer[k]) {
+            byVeladaPlayer[k] = {
+              veladaName: m.meta.veladaName || 'Velada',
+              playerName: p.name,
+              plays: 0, wins: 0,
+              date: formatDisplayDate(m.date, m.createdAtMs),
+              matchId: m.id,
+            };
+          }
+          byVeladaPlayer[k].plays += 1;
+          if (p.winner) byVeladaPlayer[k].wins += 1;
+        });
+      });
+      Object.values(byVeladaPlayer).forEach((vp) => {
+        if (vp.wins >= 3 || (vp.plays >= 2 && vp.wins === vp.plays)) {
+          feats.perfectNight.count += 1;
+          if (vp.wins >= feats.perfectNight.bestWins) {
+            feats.perfectNight.bestWins = vp.wins;
+            feats.perfectNight.bestDetail = `${vp.veladaName} · ${vp.wins}/${vp.plays} victorias`;
+            feats.perfectNight.bestSub = `${vp.playerName} · ${vp.date}`;
+            feats.perfectNight.matchId = vp.matchId;
+          }
+        }
+      });
+    }
+
+    const ROMANS = ['', 'I', 'II', 'III', 'IV', 'V'];
+    const LEVEL_TIERS = ['locked', 'bronze', 'platinum', 'gold', 'emerald', 'amethyst'];
+
+    const makeProgressive = ({ id, title, desc, symbol, value, unit, steps }) => {
+      let level = 0;
+      steps.forEach((s) => { if (value >= s) level += 1; });
+      const isMax = level >= steps.length;
+      const nextTarget = isMax ? steps[steps.length - 1] : steps[level];
+      const prevFloor = level > 0 ? steps[level - 1] : 0;
+      const pct = isMax
+        ? 100
+        : Math.max(0, Math.min(100, Math.round(((value - prevFloor) / Math.max(1, nextTarget - prevFloor)) * 100)));
+      const totalPct = Math.max(0, Math.min(100, Math.round((value / Math.max(1, nextTarget)) * 100)));
+      return {
+        id,
+        title,
+        desc,
+        symbol,
+        value,
+        unit,
+        steps,
+        level,
+        maxLevel: steps.length,
+        roman: ROMANS[level] || '',
+        tier: LEVEL_TIERS[level] || 'amethyst',
+        unlocked: level > 0,
+        isMax,
+        nextTarget,
+        pct: level === 0 ? totalPct : pct,
+        progressLabel: isMax ? `${value} ${unit} · Máx.` : `${value} / ${nextTarget} ${unit}`,
+      };
+    };
+
+    const progressive = [
+      makeProgressive({
+        id: 'm_plays', title: 'Habitual de Mesa', desc: 'Partidas registradas en total',
+        symbol: 'dice', value: plays, unit: 'partidas', steps: [10, 25, 50, 100, 200],
+      }),
+      makeProgressive({
+        id: 'm_games', title: 'Explorador de Colección', desc: 'Juegos distintos puestos en mesa',
+        symbol: 'compass', value: gamesPlayed.size, unit: 'juegos', steps: [5, 10, 15, 25, 35],
+      }),
+      makeProgressive({
+        id: 'm_wins', title: 'Palmarés Dorado', desc: 'Victorias competitivas acumuladas',
+        symbol: 'crown', value: compWins, unit: 'victorias', steps: [5, 15, 30, 60, 100],
+      }),
+      makeProgressive({
+        id: 'm_streak', title: 'Racha Imbatible', desc: 'Victorias competitivas seguidas',
+        symbol: 'flame', value: maxStreak, unit: 'seguidas', steps: [3, 5, 8, 12],
+      }),
+      makeProgressive({
+        id: 'm_veladas', title: 'Espíritu de Velada', desc: 'Veladas organizadas o jugadas',
+        symbol: 'moon', value: veladas.size, unit: 'veladas', steps: [2, 5, 10, 20],
+      }),
+      makeProgressive({
+        id: 'm_games_won', title: 'Conquistador', desc: 'Juegos distintos con al menos 1 victoria',
+        symbol: 'trophy', value: gamesWon.size, unit: 'juegos', steps: [3, 8, 15, 25],
+      }),
+      makeProgressive({
+        id: 'm_coop', title: 'Mente Colectiva', desc: 'Partidas cooperativas superadas',
+        symbol: 'team', value: coopWins, unit: 'victorias', steps: [2, 5, 10, 20],
+      }),
+    ];
+
+    const specialFeats = [
+      {
+        id: 'f_comeback',
+        title: 'Rey de la Remontada',
+        requirement: 'Gana una partida tras una remontada épica',
+        tier: 'amethyst',
+        symbol: 'bolt',
+        unlocked: feats.comeback.count > 0,
+        count: feats.comeback.count,
+        detail: feats.comeback.bestDetail,
+        sub: feats.comeback.bestSub,
+        matchId: feats.comeback.matchId,
+      },
+      {
+        id: 'f_clutch',
+        title: 'En el Último Suspiro',
+        requirement: 'Gana en la ronda final o por margen mínimo',
+        tier: 'ruby',
+        symbol: 'bolt',
+        unlocked: feats.clutch.count > 0,
+        count: feats.clutch.count,
+        detail: feats.clutch.bestDetail,
+        sub: feats.clutch.bestSub,
+        matchId: feats.clutch.matchId,
+      },
+      {
+        id: 'f_lc',
+        title: 'Sangre Fría (LC)',
+        requirement: 'Acierta 2+ Last Chance sin fallar en Sea Salt & Paper',
+        tier: 'emerald',
+        symbol: 'shield',
+        unlocked: feats.lcColdBlood.count > 0,
+        count: feats.lcColdBlood.count,
+        detail: feats.lcColdBlood.bestDetail,
+        sub: feats.lcColdBlood.bestSub,
+        matchId: feats.lcColdBlood.matchId,
+      },
+      {
+        id: 'f_mermaids',
+        title: 'Canto de las 4 Sirenas',
+        requirement: 'Consigue victoria instantánea por 4 Sirenas',
+        tier: 'gold',
+        symbol: 'spark',
+        unlocked: feats.fourMermaids.count > 0,
+        count: feats.fourMermaids.count,
+        detail: feats.fourMermaids.bestDetail,
+        sub: feats.fourMermaids.bestSub,
+        matchId: feats.fourMermaids.matchId,
+      },
+      {
+        id: 'f_pirate',
+        title: 'Pirata Infalible',
+        requirement: '7+ exactas en Skull King o gana con bonus +50',
+        tier: 'sapphire',
+        symbol: 'target',
+        unlocked: feats.pirateExact.count > 0,
+        count: feats.pirateExact.count,
+        detail: feats.pirateExact.bestDetail,
+        sub: feats.pirateExact.bestSub,
+        matchId: feats.pirateExact.matchId,
+      },
+      {
+        id: 'f_nobust',
+        title: 'Control Absoluto',
+        requirement: 'Gana Flip 7 sin ningún bust o 3× mano vacía en Odín',
+        tier: 'ruby',
+        symbol: 'flame',
+        unlocked: feats.noBustOdin.count > 0,
+        count: feats.noBustOdin.count,
+        detail: feats.noBustOdin.bestDetail,
+        sub: feats.noBustOdin.bestSub,
+        matchId: feats.noBustOdin.matchId,
+      },
+      {
+        id: 'f_night',
+        title: 'Noche Perfecta',
+        requirement: '3+ victorias o pleno 100 % en una velada',
+        tier: 'gold',
+        symbol: 'moon',
+        unlocked: feats.perfectNight.count > 0,
+        count: feats.perfectNight.count,
+        detail: feats.perfectNight.bestDetail,
+        sub: feats.perfectNight.bestSub,
+        matchId: feats.perfectNight.matchId,
+      },
+      {
+        id: 'f_wire',
+        title: 'De Principio a Fin',
+        requirement: 'Lidera desde R1 hasta el final sin soltar el #1',
+        tier: 'emerald',
+        symbol: 'star',
+        unlocked: feats.wireToWire.count > 0,
+        count: feats.wireToWire.count,
+        detail: feats.wireToWire.bestDetail,
+        sub: feats.wireToWire.bestSub,
+        matchId: feats.wireToWire.matchId,
+      },
+    ];
+
+    const unlockedProg = progressive.filter((m) => m.unlocked).length;
+    const unlockedFeats = specialFeats.filter((f) => f.unlocked).length;
+    const totalItems = progressive.length + specialFeats.length;
+    const totalUnlocked = unlockedProg + unlockedFeats;
+    const totalLevels = progressive.reduce((s, m) => s + m.level, 0) + unlockedFeats;
+    const maxLevels = progressive.reduce((s, m) => s + m.maxLevel, 0) + specialFeats.length;
+
+    return {
+      progressive,
+      specialFeats,
+      unlockedProg,
+      unlockedFeats,
+      totalUnlocked,
+      totalItems,
+      totalLevels,
+      maxLevels,
+      completionPct: Math.round((totalUnlocked / Math.max(1, totalItems)) * 100),
+    };
+  };
+
+  if (isVs && keyA && keyB) {
+    return {
+      mode: 'vs',
+      playerA: playerCtx.playerA,
+      playerB: playerCtx.playerB,
+      dataA: evalSubject(keyA),
+      dataB: evalSubject(keyB),
+    };
+  }
+
+  return {
+    mode: focusKey ? 'single' : 'all',
+    subjectName: focusName || 'Ludoteca',
+    data: evalSubject(focusKey),
+  };
 }
 
 function computeVsDuelSummary(subset, pCtx) {

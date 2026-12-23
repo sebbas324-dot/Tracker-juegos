@@ -2327,9 +2327,21 @@ function openPostMatchRecapModal(record, initialRecap = null, opts = {}) {
         : `${record.gameName} · ${formatDisplayDate(record.date, record.createdAtMs)}`,
       bodyHtml,
       actions: [
+        ...(hasMatchBreakdown(record) ? [{
+          label: 'Desglose',
+          html: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18M9 10v10"/></svg><span>Desglose</span>`,
+          ariaLabel: getMatchBreakdownButtonLabel(record).replace(/\s*→$/, ''),
+          className: 'btn-tap inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-ink dark:text-white',
+          keepOpen: true,
+          onClick: () => {
+            rbdHaptic(6);
+            pushCurrentModalToStack(() => openPostMatchRecapModal(record, null, { isFreshSave, useSyncScope: activeUseSync }));
+            openHarmoniesBreakdownModal(record.id);
+          },
+        }] : []),
         {
           label: 'Compartir PNG',
-          className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-ink dark:text-white',
+          className: 'btn-tap px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-ink dark:text-white',
           keepOpen: true,
           onClick: () => {
             pushCurrentModalToStack(() => openPostMatchRecapModal(record, null, { isFreshSave, useSyncScope: activeUseSync }));
@@ -2338,7 +2350,7 @@ function openPostMatchRecapModal(record, initialRecap = null, opts = {}) {
         },
         {
           label: 'Listo',
-          className: 'btn-tap px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white',
+          className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white',
         },
       ],
     });
@@ -2969,7 +2981,7 @@ function extractRoundBreakdownModel(m) {
       color: getPlayerColor(p.name || `Jugador ${idx + 1}`),
       total: cum[idx],
       isWinner: resolveIsWinner(p.name, idx, cum[idx] === maxTot),
-      subStat: `${exactCounts[idx]}/${playedCounts[idx]} ex.`,
+      subStat: `${exactCounts[idx]}/${playedCounts[idx]} exactas`,
     }));
 
     roundCountLabel = `${playedIdxs.length} ${playedIdxs.length === 1 ? 'ronda' : 'rondas'} · Gana el mayor`;

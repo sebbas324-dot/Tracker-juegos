@@ -864,8 +864,8 @@ function rebuildStatsSheet(ss, matchSh) {
 }
 
 function getServiceWorkerSource() {
-  return `// Ludoteca — Service Worker Offline v2.12
-const CACHE_NAME = 'ludoteca-static-v2-12';
+  return `// Ludoteca — Service Worker Offline v3.0
+const CACHE_NAME = 'ludoteca-static-v3-0';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -1232,30 +1232,13 @@ function triggerBackgroundSync(minIntervalMs = 20000) {
 
 const PATCH_NOTES_HISTORY = [
   {
-    version: 'v2.12',
+    version: 'v3.0',
     date: 'Dic 2026',
-    headline: 'Pulido editorial del desglose: alineación al píxel, simbología vectorial y PNG limpio',
+    headline: 'Ludoteca 3.0: Sala de Trofeos rediseñada (blasones hexagonales, Hitos y Hazañas), Desglose Editorial y PNG 1080px',
     items: [
-      { tag: 'Visual', cls: 'is-visual', title: 'Cero emojis de sistema en desglose y PNG', desc: 'Eliminado el rayo de la columna de rondas para mantener todos los LC alineados en vertical, retirado el borde interior de la celda morada de remontada, sustituida la leyenda por un punto morado plano y reemplazado el rayo de la portada por un icono vectorial monocromo.' },
-    ],
-  },
-  {
-    version: 'v2.11',
-    date: 'Dic 2026',
-    headline: 'Exportación PNG editorial del desglose completo, remontadas en violeta exclusivo y etiqueta LC',
-    items: [
-      { tag: 'Nuevo', cls: 'is-new', title: 'Tarjeta PNG de Desglose Completo (1080px)', desc: 'Botón de descarga en todos los desgloses (rondas y categorías) con vista previa Claro/Oscuro y selector Ronda/Acum., generando una sola imagen íntegra con portada, curva de evolución y tabla completa sin cortes.' },
-      { tag: 'Visual', cls: 'is-visual', title: 'Remontada en violeta exclusivo y Sea Salt & Paper con LC', desc: 'La remontada épica ilumina únicamente la celda y ronda clave del protagonista en morado claro (sin solaparse con el líder en ámbar), la etiqueta de Sea Salt & Paper pasa a LC sin desbordes y la leyenda se adapta dinámicamente al modo Acumulado.' },
-    ],
-  },
-  {
-    version: 'v2.10',
-    date: 'Dic 2026',
-    headline: 'Desglose Editorial Tope de Gama: portada oscura, curva de evolución, remontadas épicas y tabla comparativa',
-    items: [
-      { tag: 'Nuevo', cls: 'is-new', title: 'Portada oscura + curva SVG + detector de remontadas épicas', desc: 'Los desgloses de Sea Salt & Paper, Skull King, Flip 7, Odín y Sushi Go! estrenan portada oscura editorial con mini gráfica de evolución, sello automático de Remontada épica / En el último suspiro / De principio a fin y marca ⚡ en la ronda clave.' },
-      { tag: 'Visual', cls: 'is-visual', title: 'Sea Salt & Paper limpio (X), Skull King compacto y categorías comparativas', desc: 'En Sea Salt & Paper la mano base en Última Oportunidad aparece en paréntesis (10) con los números alineados al eje sin corrimientos; Skull King adopta densidad compacta limpia sin bloques pastel y los juegos de categorías (Harmonies, Wyrmspan, Marte…) estrenan tabla comparativa.' },
-      { tag: 'Estabilidad', cls: 'is-fix', title: 'Conmutador Ronda | Acum. operativo al instante y desglose retroactivo', desc: 'Corregido el cambio a modo Acumulado sin depender del módulo de calculadoras y activado el desglose retroactivo para todas las partidas ya guardadas.' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Sala de Trofeos 3.0: blasones metálicos, Títulos e Hitos permanentes', desc: 'Sustituidas las medallas clásicas por sellos hexagonales biselados en metal mate. Nueva división entre Títulos en juego (con vitrina sobria interactiva que abre modal detallado por insignia y actas hairline por juego) e Hitos de carrera (niveles I–V con progreso real y 8 hazañas especiales conectadas a tus partidas).' },
+      { tag: 'Nuevo', cls: 'is-new', title: 'Desglose comparativo por rondas, curva SVG, remontadas y exportación PNG', desc: 'Portada oscura con gráfica de evolución, detector de Remontada épica en violeta exclusivo, formato limpio (n) y LC en Sea Salt & Paper, Skull King compacto con exactas, modo Acumulado en vivo y descarga PNG editorial a 1080px sin cortes.' },
+      { tag: 'Visual', cls: 'is-visual', title: 'Desglose integrado en Veladas, Resumen del Día y Resumen de Partida', desc: 'Acceso directo al desglose desde Partidas de la sesión en Veladas y desde Resumen de partida, con navegación atrás paso a paso.' },
     ],
   },
   {
