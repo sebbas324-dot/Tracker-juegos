@@ -3041,7 +3041,8 @@ html.dark .rbd-png-mode-btn.is-active{background-color:#1F2E29;color:#FFFFFF;box
 .sess-bd-btn{display:inline-flex;align-items:center;justify-content:center;gap:0.28rem;padding:0 0.62rem;border-left:1px solid rgba(15,23,28,0.075);background-color:color-mix(in srgb,var(--g-col,#227554) 10%,transparent);color:var(--g-col,#227554);font-family:var(--font-display)!important;font-size:10.5px;font-weight:800;white-space:nowrap}
 html.dark .sess-bd-btn{border-left-color:rgba(255,255,255,0.085);background-color:color-mix(in srgb,var(--g-col,#34D399) 18%,transparent);color:color-mix(in srgb,var(--g-col,#34D399) 55%,#FFFFFF)}
 /* === Sala de Trofeos & Hitos 3.0 (v3.0) === */
-.seal-hex-svg{filter:drop-shadow(0 4px 10px rgba(0,0,0,0.22))}
+.seal-hex-svg,.gem-cut-svg{filter:drop-shadow(0 5px 11px rgba(0,0,0,0.26))}
+html:not(.dark) .trophy-hl-row .gem-cut-svg,html:not(.dark) .ms-card-v3 .gem-cut-svg,html:not(.dark) .feat-row-v3 .gem-cut-svg{filter:drop-shadow(0 3px 6px rgba(15,23,28,0.16))}
 .trophy-mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:15px;background-color:rgba(15,23,28,0.055);border:1px solid rgba(15,23,28,0.065)}
 html.dark .trophy-mode-switch{background-color:rgba(255,255,255,0.055);border-color:rgba(255,255,255,0.08)}
 .trophy-mode-btn{display:inline-flex;align-items:center;justify-content:center;gap:0.4rem;padding:0.5rem 0.65rem;border-radius:11px;font-family:var(--font-display)!important;font-size:12px;font-weight:800;color:#5B6470;transition:background-color 150ms ease,color 150ms ease,box-shadow 150ms ease}
@@ -3054,7 +3055,7 @@ html.dark .trophy-mode-cnt{background-color:rgba(255,255,255,0.08);color:rgba(25
 html.dark .trophy-mode-btn.is-active .trophy-mode-cnt{background-color:rgba(251,191,36,0.18);color:#FDE68A}
 
 /* Vitrina oscura 3.0: casillas arquitectónicas sobrias, cero bordes arcoíris */
-.vitrina-tile-v3{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.32rem;padding:0.72rem 0.4rem 0.58rem;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,0.05) 0%,rgba(255,255,255,0.02) 100%);border:1px solid rgba(255,255,255,0.085);text-align:center;transition:transform 140ms cubic-bezier(0.22,1,0.36,1),border-color 150ms ease,background-color 150ms ease}
+.vitrina-tile-v3{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.34rem;padding:0.76rem 0.4rem 0.60rem;border-radius:16px;background:radial-gradient(circle at 50% 42%,rgba(255,255,255,0.045) 0%,rgba(0,0,0,0.24) 100%);border:1px solid rgba(255,255,255,0.085);box-shadow:inset 0 1px 0 rgba(255,255,255,0.07),inset 0 -8px 18px rgba(0,0,0,0.28);text-align:center;transition:transform 140ms cubic-bezier(0.22,1,0.36,1),border-color 150ms ease,background-color 150ms ease}
 .vitrina-tile-v3:active{transform:scale(0.95);border-color:rgba(255,255,255,0.18)}
 .vitrina-seal-stage{position:relative;display:inline-flex;align-items:center;justify-content:center}
 .vitrina-seal-stage::before{content:"";position:absolute;inset:-6px;border-radius:999px;background:radial-gradient(circle,var(--vt-aura,rgba(251,191,36,0.20)) 0%,transparent 70%);pointer-events:none}
