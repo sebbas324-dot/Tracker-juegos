@@ -1,4 +1,34 @@
-// Ludoteca v2.1 — Módulo Lazy: Tarjetas PNG Flagship (Claro/Oscuro, Notas S+–F por Partida y Recuento del Día)
+// Ludoteca v3.0 — Módulo Lazy: Tarjetas PNG 2× Retina (2160px, Claro/Oscuro, Desglose, Notas S+–F y Recuento del Día)
+const SHARE_PNG_SCALE = 2;
+const SHARE_PNG_MAX_PIXELS = 15500000; // Margen seguro bajo el límite 16.7M px de Safari iOS
+
+function createHiDpiShareCanvas(logicalW, logicalH, targetScale = SHARE_PNG_SCALE) {
+  let scale = targetScale;
+  const maxScaleByArea = Math.sqrt(SHARE_PNG_MAX_PIXELS / Math.max(1, logicalW * logicalH));
+  if (maxScaleByArea < scale) {
+    scale = Math.max(1, Math.floor(maxScaleByArea * 100) / 100);
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(logicalW * scale);
+  canvas.height = Math.round(logicalH * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  ctx.imageSmoothingEnabled = true;
+  if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+  return { canvas, ctx, scale };
+}
+
+async function ensureShareFontsReady() {
+  try {
+    if (document.fonts && document.fonts.ready) {
+      await Promise.race([
+        document.fonts.ready,
+        new Promise((resolve) => setTimeout(resolve, 700)),
+      ]);
+    }
+  } catch (e) {}
+}
+
 function getDefaultShareTheme() {
   return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
 }
@@ -572,7 +602,7 @@ function computeMatchPerformanceGrades(match) {
   };
 }
 
-function loadGameIconImage(iconName, colorHex = '#FFFFFF', size = 280) {
+function loadGameIconImage(iconName, colorHex = '#FFFFFF', size = 512) {
   return new Promise((resolve) => {
     try {
       const rawSvg = gameIconSvg(iconName || 'dice', '');
@@ -664,10 +694,7 @@ function buildMatchCardCanvas(match, iconImg = null, theme = 'dark') {
   }
   const H = matchContentBottom + 124;
 
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d');
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
 
   drawCanvasBackground(ctx, W, H, pal, g.color || '#227554', g.color2 || '#D97706');
 
@@ -1141,10 +1168,7 @@ function buildDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark') {
   const dayContentBottom = balanceY + balanceH;
   const H = dayContentBottom + 126;
 
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d');
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
 
   // 1) Fondo atmosférico + textura arquitectónica de micro-puntos dentro del marco
   const primaryGameCol = uniqueDayGames[0]?.color || '#10B981';
@@ -2153,10 +2177,7 @@ function buildSessionCardCanvas(sessionData, theme = 'dark') {
   }
   const H = sessionContentBottom + 124;
 
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d');
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
   const fmtPts = (v) => (Number(v) || 0).toFixed(1);
 
   drawCanvasBackground(ctx, W, H, pal, '#10B981', '#D97706');
@@ -2381,10 +2402,7 @@ function buildRecapCardCanvas({ title, subtitle, matches, playerCtx = null, them
   const pal = getShareThemePalette(theme);
   const W = 1080;
   const H = 1350;
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d');
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
 
   drawCanvasBackground(ctx, W, H, pal, '#10B981', '#D97706');
 
@@ -2606,8 +2624,9 @@ async function openShareMatchPngModal(matchId) {
   let theme = getDefaultShareTheme();
 
   const [iconDark, iconLight] = await Promise.all([
-    loadGameIconImage(g.icon, '#FFFFFF', 280),
-    loadGameIconImage(g.icon, g.color || '#12241E', 280),
+    loadGameIconImage(g.icon, '#FFFFFF', 512),
+    loadGameIconImage(g.icon, g.color || '#12241E', 512),
+    ensureShareFontsReady(),
   ]);
 
   const safeName = slugifyShareFilename(m.gameName, 'partida');
@@ -2623,7 +2642,7 @@ async function openShareMatchPngModal(matchId) {
         <div class="share-png-frame ${theme === 'light' ? 'is-light' : ''}">
           <img src="${previewUrl}" alt="Tarjeta de partida" class="w-full h-auto block" />
         </div>
-        <p class="text-[11px] text-center text-inkMuted dark:text-white/55">Alta resolución (1080px) con notas S+–F y margen real de esta mesa.</p>
+        <p class="text-[11px] text-center text-inkMuted dark:text-white/55">Alta resolución (2160px) · notas S+–F y margen real de mesa.</p>
       </div>
     `;
 
@@ -2708,14 +2727,17 @@ async function openShareDayLogPngModal(sessionOpts = {}) {
 
   const whiteMap = {};
   const colorMap = {};
-  await Promise.all(uniqueGames.map(async (g) => {
-    const [wImg, cImg] = await Promise.all([
-      loadGameIconImage(g.icon, '#FFFFFF', 220),
-      loadGameIconImage(g.icon, g.color || '#12241E', 220),
-    ]);
-    whiteMap[g.icon] = wImg;
-    colorMap[g.icon] = cImg;
-  }));
+  await Promise.all([
+    ensureShareFontsReady(),
+    ...uniqueGames.map(async (g) => {
+      const [wImg, cImg] = await Promise.all([
+        loadGameIconImage(g.icon, '#FFFFFF', 512),
+        loadGameIconImage(g.icon, g.color || '#12241E', 512),
+      ]);
+      whiteMap[g.icon] = wImg;
+      colorMap[g.icon] = cImg;
+    }),
+  ]);
 
   const safeName = slugifyShareFilename(fullData.title, 'dia');
   const filename = `ludoteca_recuento_${safeName}.png`;
@@ -2860,7 +2882,7 @@ async function openShareDayLogPngModal(sessionOpts = {}) {
           <div class="share-png-frame ${theme === 'light' ? 'is-light' : ''}">
             <img src="${previewUrl}" alt="Recuento del día" class="w-full h-auto block" />
           </div>
-          <p class="text-[11px] text-center text-inkMuted dark:text-white/55">Crónica editorial del día (1080px) en orden de mesa, lista para compartir.</p>
+          <p class="text-[11px] text-center text-inkMuted dark:text-white/55">Crónica del día (2160px) en orden de mesa, lista para compartir.</p>
         </div>
       `,
       actions: [
@@ -2939,13 +2961,14 @@ async function openShareDayLogPngModal(sessionOpts = {}) {
   renderDayLogShare();
 }
 
-function openShareSessionPngModal(sessionOpts = {}) {
+async function openShareSessionPngModal(sessionOpts = {}) {
   if (typeof buildSessionSummaryData !== 'function') return;
   const data = buildSessionSummaryData(sessionOpts);
   if (!data) {
     showToast('No hay partidas en esta sesión', 'neutral');
     return;
   }
+  await ensureShareFontsReady();
   let theme = getDefaultShareTheme();
   const safeName = slugifyShareFilename(data.title, 'sesion');
   const filename = `ludoteca_sesion_${safeName}.png`;
@@ -2963,7 +2986,7 @@ function openShareSessionPngModal(sessionOpts = {}) {
           <div class="share-png-frame ${theme === 'light' ? 'is-light' : ''}">
             <img src="${previewUrl}" alt="Resumen de sesión" class="w-full h-auto block" />
           </div>
-          <p class="text-[11px] text-center text-inkMuted dark:text-white/55">Copa de la Noche en alta resolución (1080px) lista para WhatsApp.</p>
+          <p class="text-[11px] text-center text-inkMuted dark:text-white/55">Copa de la Noche en alta resolución (2160px) lista para compartir.</p>
         </div>
       `,
       actions: [
@@ -2998,13 +3021,14 @@ function openShareSessionPngModal(sessionOpts = {}) {
   renderSessionShare();
 }
 
-function openRecapPngModal() {
+async function openRecapPngModal() {
   const pCtx = resolveStatsPlayerContext();
   const baseMatches = pCtx.scopedMatches;
   if (baseMatches.length === 0) {
     showToast('Registra partidas primero para generar tu resumen', 'neutral');
     return;
   }
+  await ensureShareFontsReady();
 
   const now = new Date();
   const curYear = String(now.getFullYear());
@@ -3111,7 +3135,7 @@ function openRecapPngModal() {
   renderRecapModal();
 }
 // =========================================================================
-// 5. TARJETA EDITORIAL DE DESGLOSE COMPLETO (PNG 1080px — RONDAS Y CATEGORÍAS)
+// 5. TARJETA EDITORIAL DE DESGLOSE COMPLETO (PNG 2× RETINA 2160px — RONDAS Y CATEGORÍAS)
 // =========================================================================
 function canvasTraceMonotoneCurve(ctx, pts) {
   if (!pts || pts.length === 0) return;
@@ -3238,10 +3262,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, i
   const contentBottom = hasAnyLegend ? (legendY + 20) : (tableTop + tableH + 10);
   const H = contentBottom + 112;
 
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d');
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
 
   // 1. Fondo arquitectónico (en Claro: papel piedra suave para que las tarjetas blancas ganen relieve real)
   if (isLight) {
@@ -4103,8 +4124,9 @@ async function openShareBreakdownPngModal(matchId, initialViewMode = 'round') {
   let viewMode = initialViewMode === 'cum' ? 'cum' : 'round';
 
   const [iconWhite, iconTinted] = await Promise.all([
-    loadGameIconImage(g.icon, '#FFFFFF', 280),
-    loadGameIconImage(g.icon, g.color || '#12241E', 280),
+    loadGameIconImage(g.icon, '#FFFFFF', 512),
+    loadGameIconImage(g.icon, g.color || '#12241E', 512),
+    ensureShareFontsReady(),
   ]);
 
   const safeName = slugifyShareFilename(m.gameName, 'desglose');
@@ -4142,7 +4164,7 @@ async function openShareBreakdownPngModal(matchId, initialViewMode = 'round') {
         <div class="share-png-frame ${theme === 'light' ? 'is-light' : ''}">
           <img src="${previewUrl}" alt="Desglose de ${esc(m.gameName)}" class="w-full h-auto block" />
         </div>
-        <p class="text-[11px] text-center text-inkMuted dark:text-white/55">Alta resolución (1080px) · desglose completo en una sola imagen.</p>
+        <p class="text-[11px] text-center text-inkMuted dark:text-white/55">Alta resolución (2160px) · desglose completo en una sola imagen.</p>
       </div>
     `;
 
