@@ -2518,6 +2518,11 @@ function calcSushiSnapshotTotals(st) {
 }
 
 function detectRoundMatchStory(kind, players, rows, lowerWins, banner) {
+  const comebackMin = { ssp: 10, skullking: 50, flip7: 40, odin: 4, sushigo: 8 }[kind] ?? 12;
+  const minorComebackMin = { ssp: 16, skullking: 90, flip7: 60, odin: 6, sushigo: 12 }[kind] ?? 20;
+  const clutchMarginMax = { ssp: 2, skullking: 10, flip7: 10, odin: 1, sushigo: 2 }[kind] ?? 3;
+  const lastRoundComebackMin = { ssp: 6, skullking: 30, flip7: 25, odin: 3, sushigo: 5 }[kind] ?? 8;
+
   if (banner) {
     return {
       type: 'special',
@@ -2527,6 +2532,7 @@ function detectRoundMatchStory(kind, players, rows, lowerWins, banner) {
       detail: banner.detail || banner.text,
       turningRoundIdx: -1,
       heroPlayerIdx: 0,
+      minorComebacks: [],
     };
   }
   if (!Array.isArray(players) || players.length < 2 || !Array.isArray(rows) || rows.length < 2) return null;
@@ -2536,6 +2542,8 @@ function detectRoundMatchStory(kind, players, rows, lowerWins, banner) {
   if (winnersCount !== 1) return null;
 
   const R = rows.length;
+  const N = players.length;
+  const minMinorRoundIdx = R >= 4 ? 2 : 1;
   const deficits = [];
   const ranks = [];
   let maxDeficit = 0;
@@ -2544,6 +2552,9 @@ function detectRoundMatchStory(kind, players, rows, lowerWins, banner) {
   let ledEveryRound = true;
   let leadChanges = 0;
   let prevLeadIdx = -1;
+
+  // Rastreo de remontadas fuertes sin victoria (umbral exigente para evitar ruido en rondas medias)
+  const rivalTrack = players.map(() => ({ maxDef: 0, holeIdx: -1, prevDef: 0, best: null }));
 
   for (let r = 0; r < R; r++) {
     const cums = rows[r].cells.map((c) => Number(c.cum) || 0);
@@ -2569,7 +2580,49 @@ function detectRoundMatchStory(kind, players, rows, lowerWins, banner) {
       if (prevLeadIdx >= 0 && leaders[0] !== prevLeadIdx) leadChanges += 1;
       prevLeadIdx = leaders[0];
     }
+
+    for (let pIdx = 1; pIdx < N; pIdx++) {
+      const tr = rivalTrack[pIdx];
+      const myCum = cums[pIdx];
+      const myDef = lowerWins ? (myCum - bestAll) : (bestAll - myCum);
+      const isSoloLead = leaders.length === 1 && leaders[0] === pIdx;
+
+      if (isSoloLead) {
+        const isExplosiveOvertake = tr.prevDef >= comebackMin || tr.maxDef >= minorComebackMin;
+        if (r >= minMinorRoundIdx && tr.prevDef > 0 && isExplosiveOvertake) {
+          const cand = {
+            roundIdx: r,
+            playerIdx: pIdx,
+            deficit: tr.maxDef,
+            holeRoundIdx: tr.holeIdx,
+            delta: rows[r].cells[pIdx]?.delta ?? null,
+            label: rows[r].label,
+            playerName: players[pIdx].name,
+          };
+          if (!tr.best || cand.deficit > tr.best.deficit || (cand.deficit === tr.best.deficit && cand.roundIdx > tr.best.roundIdx)) {
+            tr.best = cand;
+          }
+        }
+        tr.maxDef = 0;
+        tr.holeIdx = -1;
+      } else if (myDef === 0) {
+        tr.maxDef = 0;
+        tr.holeIdx = -1;
+      } else if (myDef > tr.maxDef) {
+        tr.maxDef = myDef;
+        tr.holeIdx = r;
+      }
+      tr.prevDef = myDef;
+    }
   }
+
+  // Conservamos como máximo la remontada sin victoria más potente para no sobrecargar la tabla
+  const allMinors = rivalTrack
+    .slice(1)
+    .map((tr) => tr.best)
+    .filter(Boolean)
+    .sort((a, b) => (b.deficit - a.deficit) || (b.roundIdx - a.roundIdx));
+  const minorComebacks = allMinors.length > 0 ? [allMinors[0]] : [];
 
   const finalMargin = Math.abs((players[0].total || 0) - (players[1].total || 0));
   const wasTrailingBeforeLast = R >= 2 && deficits[R - 2] > 0;
@@ -2594,11 +2647,32 @@ function detectRoundMatchStory(kind, players, rows, lowerWins, banner) {
     }
   }
 
-  const comebackMin = { ssp: 10, skullking: 50, flip7: 40, odin: 4, sushigo: 8 }[kind] ?? 12;
-  const clutchMarginMax = { ssp: 2, skullking: 10, flip7: 10, odin: 1, sushigo: 2 }[kind] ?? 3;
-  const lastRoundComebackMin = { ssp: 6, skullking: 30, flip7: 25, odin: 3, sushigo: 5 }[kind] ?? 8;
+  const buildCounterDetail = (prevMc, winRoundIdx) => {
+    const winLbl = rows[winRoundIdx]?.label || lastLabel;
+    const winDelta = rows[winRoundIdx]?.cells?.[0]?.delta ?? null;
+    const showDeltas = !lowerWins && Number(prevMc.delta) > 0 && Number(winDelta) > 0;
+    const full = showDeltas
+      ? `${prevMc.playerName} ${prevMc.label} (+${prevMc.delta}) → ${winner.name} ${winLbl} (+${winDelta})`
+      : `${prevMc.playerName} ${prevMc.label} → ${winner.name} ${winLbl}`;
+    return full.length <= 40 ? full : `${prevMc.playerName} ${prevMc.label} → ${winner.name} ${winLbl}`;
+  };
 
   if (maxDeficit >= comebackMin || (wasTrailingBeforeLast && maxDeficit >= lastRoundComebackMin)) {
+    const priorMinors = minorComebacks.filter((mc) => mc.roundIdx < turningRoundIdx);
+    if (priorMinors.length > 0 && turningRoundIdx >= 0) {
+      const prevMc = priorMinors[priorMinors.length - 1];
+      return {
+        type: 'comeback',
+        tone: 'violet',
+        icon: '⚡',
+        title: 'Contra-remontada',
+        detail: buildCounterDetail(prevMc, turningRoundIdx),
+        turningRoundIdx,
+        heroPlayerIdx: 0,
+        minorComebacks,
+      };
+    }
+
     const holeLabel = rows[maxDeficitRoundIdx]?.label || 'R1';
     const gapTxt = lowerWins ? `${maxDeficit} pts atrás` : `−${maxDeficit} pts`;
     let detail = '';
@@ -2621,10 +2695,26 @@ function detectRoundMatchStory(kind, players, rows, lowerWins, banner) {
       detail,
       turningRoundIdx,
       heroPlayerIdx: 0,
+      minorComebacks,
     };
   }
 
   if (wasTrailingBeforeLast || (finalMargin > 0 && finalMargin <= clutchMarginMax && leadChanges >= 1)) {
+    const clutchTurnIdx = wasTrailingBeforeLast ? R - 1 : -1;
+    const priorMinors = clutchTurnIdx >= 0 ? minorComebacks.filter((mc) => mc.roundIdx < clutchTurnIdx) : [];
+    if (priorMinors.length > 0) {
+      const prevMc = priorMinors[priorMinors.length - 1];
+      return {
+        type: 'clutch',
+        tone: 'violet',
+        icon: '⚡',
+        title: 'Contra-remontada',
+        detail: buildCounterDetail(prevMc, clutchTurnIdx),
+        turningRoundIdx: clutchTurnIdx,
+        heroPlayerIdx: 0,
+        minorComebacks,
+      };
+    }
     const detail = wasTrailingBeforeLast
       ? `adelanta en ${lastLabel} por ${finalMargin} ${finalMargin === 1 ? 'pt' : 'pts'}`
       : `decidida por ${finalMargin} ${finalMargin === 1 ? 'pt' : 'pts'}`;
@@ -2634,8 +2724,9 @@ function detectRoundMatchStory(kind, players, rows, lowerWins, banner) {
       icon: '⚡',
       title: 'En el último suspiro',
       detail,
-      turningRoundIdx: wasTrailingBeforeLast ? R - 1 : -1,
+      turningRoundIdx: clutchTurnIdx,
       heroPlayerIdx: 0,
+      minorComebacks,
     };
   }
 
@@ -2648,13 +2739,27 @@ function detectRoundMatchStory(kind, players, rows, lowerWins, banner) {
       detail: `líder desde ${rows[0].label}`,
       turningRoundIdx: -1,
       heroPlayerIdx: -1,
+      minorComebacks: [],
+    };
+  }
+
+  if (minorComebacks.length > 0) {
+    return {
+      type: 'minor_only',
+      tone: 'none',
+      icon: '',
+      title: '',
+      detail: '',
+      turningRoundIdx: -1,
+      heroPlayerIdx: -1,
+      minorComebacks,
     };
   }
 
   return null;
 }
 
-function buildMiniEvolutionSvgHtml(players, rows, lowerWins, turningRoundIdx = -1, targetLine = null) {
+function buildMiniEvolutionSvgHtml(players, rows, lowerWins, turningRoundIdx = -1, targetLine = null, minorComebacks = []) {
   if (!Array.isArray(players) || players.length === 0 || !Array.isArray(rows) || rows.length < 2) return '';
   const R = rows.length;
   const W = 320;
@@ -2762,8 +2867,18 @@ function buildMiniEvolutionSvgHtml(players, rows, lowerWins, turningRoundIdx = -
             <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="${s.isWinner ? '3' : '2.1'}" fill="${s.color}" stroke="#0D1412" stroke-width="1"/>
           `;
         }).join('')}
+        ${(Array.isArray(minorComebacks) ? minorComebacks : []).map((mc) => {
+          const mStep = mc.roundIdx + 1;
+          if (mStep <= 0 || mStep > R || !series[mc.playerIdx]) return '';
+          const mx = xAt(mStep);
+          const my = yAt(series[mc.playerIdx].vals[mStep]);
+          return `
+            <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4" fill="rgba(192,132,252,0.20)"/>
+            <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="2" fill="#C084FC" fill-opacity="0.82" stroke="#0D1412" stroke-width="0.9"/>
+          `;
+        }).join('')}
         ${turnStep > 0 ? `
-          <circle cx="${turnX.toFixed(1)}" cy="${turnWinY.toFixed(1)}" r="5.6" fill="rgba(192,132,252,0.26)"/>
+          <circle cx="${turnX.toFixed(1)}" cy="${turnWinY.toFixed(1)}" r="5.6" fill="rgba(192,132,252,0.28)"/>
           <circle cx="${turnX.toFixed(1)}" cy="${turnWinY.toFixed(1)}" r="2.7" fill="#C084FC" stroke="#0D1412" stroke-width="1"/>
         ` : ''}
         <text x="${padL}" y="${H - 4}" class="rbd-spark-lbl" text-anchor="start">0</text>
@@ -3355,7 +3470,8 @@ function renderBreakdownDarkHeroHtml({ gameColor, gameColor2, eyebrow, toggleHtm
   const nPlayers = players.length;
   const isScroll = nPlayers >= 5;
   const cols = nPlayers === 4 ? 2 : Math.min(3, Math.max(1, nPlayers));
-  const isVioletHero = story && story.tone === 'violet';
+  const showStoryPill = Boolean(story && story.title);
+  const isVioletHero = showStoryPill && story.tone === 'violet';
   return `
     <div class="rbd-hero ${isVioletHero ? 'is-violet-story' : ''}" style="--g-col:${esc(gameColor || '#227554')}; --g-col2:${esc(gameColor2 || gameColor || '#10B981')};">
       <div class="rbd-hero-rail" aria-hidden="true"></div>
@@ -3363,7 +3479,7 @@ function renderBreakdownDarkHeroHtml({ gameColor, gameColor2, eyebrow, toggleHtm
         <span class="rbd-hero-eye font-mono-num truncate">${esc(eyebrow)}</span>
         ${toggleHtml}
       </div>
-      ${story ? `
+      ${showStoryPill ? `
         <div class="rbd-story-pill is-${esc(story.tone || 'gold')}">
           <span class="rbd-story-ico" aria-hidden="true">${
             story.icon === '⚡'
@@ -3405,6 +3521,8 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
   const isWideTable = nPlayers >= 5 || (nPlayers === 4 && hasTags);
   const turnIdx = model.story ? model.story.turningRoundIdx : -1;
   const turnHeroIdx = (model.story && typeof model.story.heroPlayerIdx === 'number') ? model.story.heroPlayerIdx : -1;
+  const minorComebacks = Array.isArray(model.story?.minorComebacks) ? model.story.minorComebacks : [];
+  const minorComebackSet = new Set(minorComebacks.map((mc) => `${mc.roundIdx}:${mc.playerIdx}`));
 
   const toggleHtml = model.rows.length > 0 ? `
     <div class="rbd-hero-seg" role="tablist" aria-label="Modo de puntuación">
@@ -3420,7 +3538,8 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
     model.rows,
     model.lowerWins,
     turnIdx,
-    model.targetLine
+    model.targetLine,
+    minorComebacks
   );
 
   const heroHtml = renderBreakdownDarkHeroHtml({
@@ -3436,7 +3555,7 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
   const baseLegendText = isCum
     ? '★ líder acumulado · subtexto = puntos de ronda'
     : (model.legend || '');
-  const hasComebackLegend = turnIdx >= 0;
+  const hasComebackLegend = turnIdx >= 0 || minorComebacks.length > 0;
   const legendHtml = (baseLegendText || hasComebackLegend)
     ? `<span class="rbd-leg-line">${baseLegendText ? esc(baseLegendText) : ''}${baseLegendText && hasComebackLegend ? ' · ' : ''}${hasComebackLegend ? `<span class="rbd-leg-item"><span class="rbd-leg-dot" aria-hidden="true"></span>= remontada</span>` : ''}</span>`
     : '';
@@ -3475,13 +3594,14 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
                       </th>
                       ${row.cells.map((c, cIdx) => {
                         const isComebackCell = isTurning && cIdx === turnHeroIdx;
+                        const isMinorComeback = !isComebackCell && minorComebackSet.has(`${rIdx}:${cIdx}`);
                         if (isCum) {
                           const mainVal = c.cum !== null ? String(c.cum) : '—';
                           const subDelta = c.delta !== null ? c.deltaText : '';
                           const subToneCls = (c.tone === 'pos-soft' || c.tone === 'pos-txt') ? 'is-pos'
                             : ((c.tone === 'neg-soft' || c.tone === 'neg-txt') ? 'is-neg' : '');
                           return `
-                            <td class="rbd-cell ${isComebackCell ? 'is-comeback-cell' : (c.isCumLeader ? 'is-cum-lead' : '')}">
+                            <td class="rbd-cell ${isComebackCell ? 'is-comeback-cell' : (isMinorComeback ? 'is-comeback-minor' : (c.isCumLeader ? 'is-cum-lead' : ''))}">
                               <div class="rbd-cell-inner">
                                 <span class="rbd-val font-mono-num tabular-nums">
                                   <span class="rbd-val-core">${mainVal}${c.isCumLeader ? `<span class="rbd-lead-star ${isComebackCell ? 'is-violet' : ''}" aria-hidden="true">★</span>` : ''}</span>
@@ -3496,7 +3616,7 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
                           : (c.badge === 'caller-loss' ? `<span class="rbd-cbadge is-loss" title="Cantó y falló">✕</span>` : '');
                         const hasSub = Boolean(c.subText || c.subBonus);
                         return `
-                          <td class="rbd-cell is-${c.tone} ${isComebackCell ? 'is-comeback-cell' : ''}">
+                          <td class="rbd-cell is-${c.tone} ${isComebackCell ? 'is-comeback-cell' : (isMinorComeback ? 'is-comeback-minor' : '')}">
                             <div class="rbd-cell-inner">
                               <span class="rbd-val font-mono-num tabular-nums">
                                 <span class="rbd-val-core">${esc(c.deltaText)}${badgeHtml}</span>
