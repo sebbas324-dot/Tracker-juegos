@@ -1496,6 +1496,7 @@ function openScorerByKind(calcKind) {
     else if (calcKind === 'odin') openOdinScorer();
     else if (calcKind === 'propolis') openPropolisScorer();
     else if (calcKind === 'ssp') openSspScorer();
+    else if (calcKind === 'flamecraft') openFlamecraftScorer();
   };
   if (typeof window.openHarmoniesScorer === 'function') {
     dispatch();

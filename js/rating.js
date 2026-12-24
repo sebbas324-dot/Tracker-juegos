@@ -4103,6 +4103,11 @@ const GAME_GEM_PALETTES = {
     hi: '#FFEDD5', bright: '#FDBA74', mid: '#F97316', deep: '#C2410C', dark: '#7C2D12',
     t1: '#FED7AA', t2: '#EA580C', rim: '#FEF08A', glint: '#FFFFFF',
   },
+  flamecraft: {
+    name: 'Ópalo de Fuego',
+    hi: '#FFF7ED', bright: '#FB923C', mid: '#E05A2B', deep: '#9A2B18', dark: '#4A120A',
+    t1: '#FDBA74', t2: '#C2410C', rim: '#FDE68A', glint: '#FFFBEB',
+  },
   // Verdes y violetas
   harmonies: {
     name: 'Esmeralda Bosque',

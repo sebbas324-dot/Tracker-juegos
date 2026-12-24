@@ -524,6 +524,23 @@ const DEFAULT_GAMES = [
     tagline: 'Relojes cooperativos en silencio',
   },
   {
+    id: 'flamecraft',
+    name: 'Flamecraft',
+    shortCode: 'FLM',
+    color: '#E05A2B',
+    color2: '#8C2318',
+    icon: 'flame',
+    scoringType: 'points',
+    weight: 'medium',
+    minPlayers: 1,
+    maxPlayers: 5,
+    defaultDuration: 60,
+    extraType: 'none',
+    playModes: ['Multijugador', 'Solitario'],
+    quickCalc: 'flamecraft',
+    tagline: 'Dragones artesanos, tiendas y encantamientos',
+  },
+  {
     id: 'ext_uno_flip',
     name: 'UNO Flip!',
     shortCode: 'UNF',
@@ -840,6 +857,12 @@ const DEFAULT_RULES_NOTES = {
     '• Colocación en silencio: Por turnos (sin orden fijo), colocad vuestras 12 cartas alrededor de los 6 segmentos del reloj. La mayoría van boca abajo, respetando el límite de cartas boca arriba según el número de jugadores.',
     '• Resolución y Victoria: Al colocar la 12.ª carta, revelad los segmentos en orden horario desde el inicio. Para superar el Reloj, la suma de cada segmento debe ser creciente, nunca pasar de 24 y cumplir todas las condiciones del Reloj.',
   ].join('\n'),
+  flamecraft: [
+    '• Setup: 6 tiendas iniciales en la calle, 1 Dragón Artesano en cada una, 5 Artesanos visibles en el parque, 5 Encantamientos en exhibición. Cada jugador recibe 3 Artesanos, 2 Selectos (elige 1) y monedas según orden de turno.',
+    '• Turno: Mueve tu dragón a una tienda distinta y elige RECOLECTAR (bienes de la tienda + dragones, opcional colocar 1 Artesano y activar 1 habilidad + habilidad de tienda) o ENCANTAR (paga bienes de un Encantamiento compatible, cobra Reputación y activa TODOS los dragones de esa tienda).',
+    '• Fin: Cuando se agota el mazo de Artesanos o de Encantamientos, todos juegan 1 último turno. Suma Reputación + 1 pt por moneda sobrante + Dragones Selectos de Luna.',
+    '• Desempate: Más Dragones Artesanos en mano > más bienes sobrantes.',
+  ].join('\n'),
 };
 
 // =========================================================================
@@ -895,6 +918,7 @@ const DEFAULT_GAME_TAGS = {
   the_crew:          ['coop', 'tricks', 'hand'],
   traitors_on_board: ['deduction', 'takethat', 'hand'],
   take_time:         ['coop', 'deduction', 'hand'],
+  flamecraft:        ['worker', 'engine', 'sets'],
   ext_uno_flip:      ['takethat', 'hand'],
   ext_demo_crazy:    ['takethat'],
   ext_monopoly_cheaters: ['takethat', 'push'],
@@ -1402,6 +1426,7 @@ let tfmState = null;
 let ttrState = null;
 let propolisState = null;
 let sspState = null;
+let flamecraftState = null;
 
 function resetAllCalculators() {
   flip7State = null;
@@ -1415,6 +1440,7 @@ function resetAllCalculators() {
   ttrState = null;
   propolisState = null;
   sspState = null;
+  flamecraftState = null;
 }
 
 
@@ -1681,6 +1707,7 @@ const GAME_SHORT_CODES_BY_ID = {
   propolis: 'PRP',
   claim: 'CLM',
   take_time: 'TT',
+  flamecraft: 'FLM',
 };
 
 const GAME_SHORT_CODES_BY_NAME = {
@@ -1720,6 +1747,7 @@ const GAME_SHORT_CODES_BY_NAME = {
   'propolis': 'PRP',
   'claim': 'CLM',
   'take time': 'TT',
+  'flamecraft': 'FLM',
 };
 
 function normalizeShortCodeKey(str) {

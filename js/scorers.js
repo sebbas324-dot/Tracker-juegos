@@ -15,6 +15,7 @@ const CALC_THEME_META = {
   odin:      { color: '#4338CA', color2: '#6366F1', icon: 'helmet'  },
   propolis:  { color: '#D97706', color2: '#92400E', icon: 'bee'     },
   ssp:       { color: '#035388', color2: '#083354', icon: 'origami' },
+  flamecraft:{ color: '#E05A2B', color2: '#8C2318', icon: 'flame'   },
 };
 
 function tapHaptic(ms = 6) {
@@ -555,6 +556,7 @@ function hydrateCalculatorFromDraft(kind) {
     if (kind === 'ttr') { ttrState = st; return true; }
     if (kind === 'propolis') { propolisState = st; return true; }
     if (kind === 'ssp') { sspState = st; return true; }
+    if (kind === 'flamecraft') { flamecraftState = st; return true; }
   }
 
   const bd = (kind === 'harmonies' && Array.isArray(draft.harmoniesBreakdown) && draft.harmoniesBreakdown.length > 0)
@@ -6030,4 +6032,476 @@ function renderSspModal(restoreY = null) {
       syncSspRoundDom(bodyEl, { skipInputIdx: i });
     });
   });
+}
+
+// -------------------------------------------------------------------------
+// MARCADOR EN VIVO: FLAMECRAFT v1.0 (REPUTACIÓN + MONEDAS + DRAGONES LUNA + DESEMPATE OFICIAL)
+// -------------------------------------------------------------------------
+const FLAMECRAFT_TABS = [
+  { id: 'score',   label: 'Puntuación' },
+  { id: 'summary', label: 'Final' },
+];
+
+function makeEmptyFlamecraftPlayer(name) {
+  return {
+    name,
+    rep: 0,
+    coins: 0,
+    moonCards: [],
+    handDragons: 0,
+    remGoods: 0,
+  };
+}
+
+function normalizeFlamecraftPlayer(raw, fallbackName) {
+  const base = makeEmptyFlamecraftPlayer(fallbackName || raw?.name || 'Jugador');
+  if (!raw || typeof raw !== 'object') return base;
+  base.rep = Math.max(0, Number(raw.rep) || 0);
+  base.coins = Math.max(0, Number(raw.coins) || 0);
+  base.moonCards = Array.isArray(raw.moonCards) ? raw.moonCards.map((v) => Math.max(0, Number(v) || 0)).filter((v) => v > 0) : [];
+  base.handDragons = Math.max(0, Number(raw.handDragons) || 0);
+  base.remGoods = Math.max(0, Number(raw.remGoods) || 0);
+  return base;
+}
+
+function calcFlamecraftPlayer(p) {
+  const rep = Math.max(0, Number(p.rep) || 0);
+  const coins = Math.max(0, Number(p.coins) || 0);
+  const moonPts = (p.moonCards || []).reduce((a, b) => a + (Number(b) || 0), 0);
+  const handDragons = Math.max(0, Number(p.handDragons) || 0);
+  const remGoods = Math.max(0, Number(p.remGoods) || 0);
+  const total = rep + coins + moonPts;
+  // Desempate oficial: 1.º Dragones Artesanos en mano, 2.º bienes sobrantes
+  const tieKey = handDragons * 1000 + remGoods;
+  return { rep, coins, moonPts, handDragons, remGoods, total, tieKey };
+}
+
+function openFlamecraftScorer() {
+  if (!flamecraftState) hydrateCalculatorFromDraft('flamecraft');
+  const names = draft.players.map((p, i) => p.name.trim() || `Jugador ${i + 1}`);
+  if (!flamecraftState || !Array.isArray(flamecraftState.players) || flamecraftState.players.length !== names.length) {
+    flamecraftState = {
+      activeIdx: 0,
+      tabIdx: 0,
+      tiebreakOpen: false,
+      players: names.map((name) => makeEmptyFlamecraftPlayer(name)),
+    };
+  } else {
+    flamecraftState.tabIdx = Math.max(0, Math.min(1, Number(flamecraftState.tabIdx) || 0));
+    flamecraftState.activeIdx = Math.max(0, Math.min(names.length - 1, Number(flamecraftState.activeIdx) || 0));
+    flamecraftState.players = flamecraftState.players.map((p, i) => normalizeFlamecraftPlayer(p, names[i]));
+  }
+  renderFlamecraftModal(0);
+}
+
+function applyFlamecraftToDraft() {
+  draft.calcSnapshot = { kind: 'flamecraft', state: JSON.parse(JSON.stringify(flamecraftState)) };
+  const calcs = flamecraftState.players.map(calcFlamecraftPlayer);
+  draft.scoreBreakdown = flamecraftState.players.map((p, idx) => {
+    const c = calcs[idx];
+    return {
+      kind: 'flamecraft',
+      jugador: p.name,
+      total: c.total,
+      items: [
+        { l: 'Reputación', v: c.rep },
+        { l: 'Monedas', v: c.coins },
+        { l: 'Dragones Luna', v: c.moonPts },
+      ],
+      tieNote: (c.handDragons > 0 || c.remGoods > 0)
+        ? `Desempate: ${c.handDragons} drag. mano · ${c.remGoods} bienes`
+        : '',
+    };
+  });
+
+  calcs.forEach((c, idx) => {
+    if (draft.players[idx]) draft.players[idx].score = String(c.total);
+  });
+
+  const maxScore = Math.max(...calcs.map((c) => c.total));
+  const tied = calcs.map((c, idx) => (c.total === maxScore ? idx : -1)).filter((i) => i >= 0);
+  if (tied.length > 1) {
+    const bestTk = Math.max(...tied.map((i) => calcs[i].tieKey));
+    const minTk = Math.min(...tied.map((i) => calcs[i].tieKey));
+    if (bestTk > minTk) {
+      draft.manualWinnerOverride = true;
+      draft.players.forEach((p, idx) => {
+        p.winner = tied.includes(idx) && calcs[idx].tieKey === bestTk;
+      });
+      showToast('Totales de Flamecraft pasados (desempate aplicado)', 'success');
+    } else {
+      draft.manualWinnerOverride = false;
+      syncAutoWinners();
+      showToast('Totales y desglose de Flamecraft pasados', 'success');
+    }
+  } else {
+    draft.manualWinnerOverride = false;
+    syncAutoWinners();
+    showToast('Totales y desglose de Flamecraft pasados', 'success');
+  }
+
+  saveDraftLocal();
+  renderLogTab();
+}
+
+function renderFlamecraftModal(restoreY = null) {
+  const tabIdx = Math.max(0, Math.min(1, Number(flamecraftState.tabIdx) || 0));
+  flamecraftState.tabIdx = tabIdx;
+  const players = flamecraftState.players;
+  const pl = players[flamecraftState.activeIdx];
+  const allCalcs = players.map(calcFlamecraftPlayer);
+  const cur = allCalcs[flamecraftState.activeIdx];
+  const totals = allCalcs.map((c) => c.total);
+  const maxVal = totals.length > 0 ? Math.max(...totals) : 0;
+  const minVal = totals.length > 0 ? Math.min(...totals) : 0;
+  const soleLeader = totals.length > 1 && maxVal > minVal && totals.filter((v) => v === maxVal).length === 1;
+
+  const dockPlayersHtml = `
+    <div class="wiz-live-row">
+      <div class="wiz-live-scroll no-scrollbar flex-1">
+        ${players.map((p, i) => {
+          const isSel = tabIdx === 0 && i === flamecraftState.activeIdx;
+          const isLead = soleLeader && allCalcs[i].total === maxVal;
+          return `
+            <button type="button" data-fl="player" data-idx="${i}"
+              class="btn-tap wiz-live-chip ttr-p-chip ${isSel ? 'is-selected' : (isLead ? 'is-leader' : '')}">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${isSel ? '#FFFFFF' : getPlayerColor(p.name)};"></span>
+              <span class="wiz-live-name">${esc(p.name)}</span>
+              <strong class="font-mono-num wiz-live-val" data-wiz-live-val="${i}">${allCalcs[i].total}</strong>
+            </button>
+          `;
+        }).join('')}
+      </div>
+      <button type="button" data-fl="reset-all" class="btn-tap wiz-dark-ico shrink-0" title="Reiniciar Flamecraft" aria-label="Reiniciar">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+    </div>
+  `;
+
+  const dockHtml = `
+    <div class="calc-sticky-dock">
+      ${dockPlayersHtml}
+      <div class="wiz-tabs-bar" style="grid-template-columns: repeat(2, minmax(0, 1fr));" role="tablist">
+        ${FLAMECRAFT_TABS.map((t, idx) => `
+          <button type="button" data-fl="tab" data-idx="${idx}" role="tab" aria-selected="${idx === tabIdx ? 'true' : 'false'}"
+            class="btn-tap wiz-tab-btn ${idx === tabIdx ? 'is-active' : ''}">
+            <span>${t.label}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  let contentHtml = '';
+  if (tabIdx === 0) {
+    const moonPresets = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12];
+    contentHtml = `
+      <div class="space-y-3 anim-in">
+        <!-- Reputación en tablero -->
+        <div class="wiz-card" style="--p-col:${getPlayerColor(pl.name)};">
+          <div class="wiz-card-head">
+            <div class="flex items-center gap-2 min-w-0">
+              ${renderPlayerAvatarHtml(pl.name, 'w-7 h-7 text-[10px]')}
+              <div class="min-w-0">
+                <div class="font-display text-xs font-extrabold text-ink dark:text-white truncate">Reputación en tablero · ${esc(pl.name)}</div>
+                <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55">Posición final en el track de Reputación</div>
+              </div>
+            </div>
+            <span class="font-mono-num text-xs font-extrabold text-[#E05A2B] dark:text-orange-300 shrink-0" data-fl-tot="${flamecraftState.activeIdx}">${cur.total} pts</span>
+          </div>
+          <div class="p-3.5 pt-3">
+            <div class="flex items-center gap-2">
+              <button type="button" data-fl="bump" data-key="rep" data-delta="-5" class="btn-tap wiz-v9-quick is-neg">−5</button>
+              <button type="button" data-fl="bump" data-key="rep" data-delta="-1" class="btn-tap wiz-v9-btn is-lg">−</button>
+              <input type="number" inputmode="numeric" data-fl-in="rep" value="${pl.rep || ''}" placeholder="0"
+                class="wiz-v9-input is-hero flex-1 tabular-nums" />
+              <button type="button" data-fl="bump" data-key="rep" data-delta="1" class="btn-tap wiz-v9-btn is-lg">+</button>
+              <button type="button" data-fl="bump" data-key="rep" data-delta="5" class="btn-tap wiz-v9-quick" style="--q-col:#E05A2B;">+5</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Monedas sobrantes (1 pt c/u) -->
+        <div class="wiz-card" style="--p-col:#D97706;">
+          <div class="wiz-card-row">
+            <div class="min-w-0 flex-1">
+              <div class="font-display text-xs font-extrabold text-ink dark:text-white">Monedas sobrantes</div>
+              <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5">1 pt de Reputación por moneda</div>
+            </div>
+            <div class="wiz-stepper-v9 shrink-0">
+              <button type="button" data-fl="bump" data-key="coins" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
+              <input type="number" inputmode="numeric" data-fl-in="coins" value="${pl.coins || ''}" placeholder="0"
+                class="wiz-v9-input is-inline tabular-nums" />
+              <button type="button" data-fl="bump" data-key="coins" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dragones Selectos de Luna -->
+        <div class="wiz-card" style="--p-col:#7C3AED;">
+          <div class="p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-display text-xs font-extrabold text-ink dark:text-white">Dragones Selectos (Luna)</div>
+                <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5">Toca los puntos de cada carta de Luna cumplida</div>
+              </div>
+              <span class="font-mono-num px-2 py-0.5 rounded-lg bg-violet-500/14 text-violet-700 dark:text-violet-300 text-xs font-extrabold tabular-nums shrink-0">+${cur.moonPts} pts</span>
+            </div>
+
+            <div class="grid grid-cols-5 gap-1.5">
+              ${moonPresets.map((v) => `
+                <button type="button" data-fl="add-moon" data-val="${v}"
+                  class="btn-tap h-8 rounded-lg bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 font-mono-num text-xs font-extrabold tabular-nums text-ink dark:text-white">
+                  +${v}
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <input id="fl-custom-moon" type="number" inputmode="numeric" min="1" max="50" placeholder="Otro valor..."
+                class="flex-1 min-w-0 h-8 input-pro rounded-lg px-2.5 font-mono-num text-xs font-bold text-ink dark:text-white outline-none" />
+              <button type="button" data-fl="add-moon-custom"
+                class="btn-tap px-3 h-8 rounded-lg bg-violet-500/14 text-violet-700 dark:text-violet-300 border border-violet-500/25 text-xs font-extrabold shrink-0">
+                + Añadir
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
+              <div class="min-w-0 truncate text-inkMuted dark:text-white/60">
+                ${pl.moonCards.length > 0
+                  ? `Cartas: <strong class="font-mono-num text-ink dark:text-white tabular-nums">${pl.moonCards.join(' + ')}</strong>`
+                  : 'Sin cartas de Luna sumadas aún'}
+              </div>
+              ${pl.moonCards.length > 0 ? `<button type="button" data-fl="undo-moon" class="btn-tap px-2 h-7 rounded-lg text-coralBrand font-bold text-xs shrink-0">Deshacer</button>` : ''}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  } else {
+    const maxScore = Math.max(1, ...allCalcs.map((c) => c.total));
+    const ranked = players.map((p, i) => ({
+      idx: i,
+      name: p.name,
+      calc: allCalcs[i],
+    })).sort((a, b) => (b.calc.total - a.calc.total) || (b.calc.tieKey - a.calc.tieKey) || a.name.localeCompare(b.name, 'es'));
+
+    const topTotal = ranked[0]?.calc.total || 0;
+    const topTie = ranked[0]?.calc.tieKey || 0;
+    const hasTopTie = ranked.filter((r) => r.calc.total === topTotal && topTotal > 0).length > 1;
+    const showTieBlock = hasTopTie || Boolean(flamecraftState.tiebreakOpen);
+
+    contentHtml = `
+      <div class="space-y-3 anim-in">
+        <div class="wiz-board-card">
+          <div class="wiz-board-head">
+            <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.11em] text-inkMuted dark:text-white/55">Clasificación Final · Flamecraft</span>
+            <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">Puntos</span>
+          </div>
+          <div class="wiz-board-list">
+            ${ranked.map((row, pos) => {
+              const c = row.calc;
+              const isWin = c.total === topTotal && c.tieKey === topTie && topTotal > 0;
+              return `
+                <div class="wiz-board-row ${isWin ? 'is-leader' : ''}">
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <span class="wiz-board-rank">
+                      ${isWin
+                        ? `<span class="star-glyph text-[14px] text-amber-500 leading-none">★</span>`
+                        : `<span class="font-mono-num text-[11px] font-bold text-inkMuted/70 dark:text-white/45">#${pos + 1}</span>`}
+                    </span>
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getPlayerColor(row.name)};"></span>
+                    <div class="min-w-0 flex-1">
+                      <div class="font-display text-[14.5px] ${isWin ? 'font-extrabold text-ink dark:text-white' : 'font-bold text-ink/85 dark:text-white/85'} truncate leading-tight">${esc(row.name)}</div>
+                      <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50 mt-0.5 truncate">
+                        Rep:${c.rep} · Mon:${c.coins} · Luna:${c.moonPts}
+                      </div>
+                      ${renderWizBreakdownBarHtml([
+                        { label: 'Reputación', val: c.rep, color: '#E05A2B' },
+                        { label: 'Monedas', val: c.coins, color: '#D97706' },
+                        { label: 'Dragones Luna', val: c.moonPts, color: '#7C3AED' },
+                      ], maxScore)}
+                    </div>
+                  </div>
+                  <span class="wiz-board-total tabular-nums ${isWin ? 'is-leader' : ''}">${c.total}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="wiz-board-legend font-mono-num">
+            <span><i style="background:#E05A2B;"></i>Reputación</span>
+            <span><i style="background:#D97706;"></i>Monedas</span>
+            <span><i style="background:#7C3AED;"></i>Dragones Luna</span>
+          </div>
+        </div>
+
+        ${showTieBlock ? `
+          <div class="wiz-card ${hasTopTie ? 'is-tie-card' : ''}" style="--p-col:#E05A2B;">
+            <div class="wiz-card-head">
+              <div>
+                <div class="font-display text-xs font-bold text-ink dark:text-white">${hasTopTie ? 'Empate en cabeza · Desempate oficial' : 'Desempate oficial'}</div>
+                <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50">1.º Dragones Artesanos en mano · 2.º Bienes sobrantes</div>
+              </div>
+            </div>
+            <div class="wiz-card-list">
+              ${players.map((p, i) => `
+                <div class="wiz-card-subrow">
+                  <span class="text-xs font-bold text-ink dark:text-white truncate flex-1">${esc(p.name)}</span>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <div class="flex items-center gap-1">
+                      <span class="font-mono-num text-[9.5px] text-inkMuted">Drag.</span>
+                      <div class="wiz-stepper-v9 is-compact">
+                        <button type="button" data-fl="bump-p" data-idx="${i}" data-key="handDragons" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
+                        <span class="wiz-v9-val tabular-nums ${p.handDragons > 0 ? 'is-set' : ''}">${p.handDragons}</span>
+                        <button type="button" data-fl="bump-p" data-idx="${i}" data-key="handDragons" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <span class="font-mono-num text-[9.5px] text-inkMuted">Bien.</span>
+                      <div class="wiz-stepper-v9 is-compact">
+                        <button type="button" data-fl="bump-p" data-idx="${i}" data-key="remGoods" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
+                        <span class="wiz-v9-val tabular-nums ${p.remGoods > 0 ? 'is-set' : ''}">${p.remGoods}</span>
+                        <button type="button" data-fl="bump-p" data-idx="${i}" data-key="remGoods" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : `
+          <button type="button" data-fl="toggle-tiebreak"
+            class="btn-tap w-full py-2.5 px-3 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 text-[11px] font-bold text-inkMuted dark:text-white/60">
+            + Anotar dragones en mano / bienes (desempate opcional)
+          </button>
+        `}
+      </div>
+    `;
+  }
+
+  const actions = [
+    {
+      label: tabIdx === 0 ? 'Cerrar' : '← Puntuación',
+      keepOpen: tabIdx > 0,
+      onClick: () => {
+        if (tabIdx > 0) {
+          flamecraftState.tabIdx = 0;
+          tapHaptic(5);
+          renderFlamecraftModal(0);
+        }
+      },
+    },
+    tabIdx === 0
+      ? {
+          label: 'Ver clasificación →',
+          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white',
+          style: 'background:#E05A2B;',
+          keepOpen: true,
+          onClick: () => {
+            flamecraftState.tabIdx = 1;
+            tapHaptic(6);
+            renderFlamecraftModal(0);
+          },
+        }
+      : {
+          label: 'Pasar totales al registro',
+          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+          onClick: () => applyFlamecraftToDraft(),
+        },
+  ];
+
+  openCalcModal({
+    kind: 'flamecraft',
+    resetScroll: restoreY === 0,
+    syncActions: true,
+    title: 'Flamecraft',
+    subtitle: tabIdx === 1 ? 'Resumen final y desempate oficial' : `Puntuación · ${pl.name}`,
+    bodyHtml: `<div>${dockHtml}${contentHtml}</div>`,
+    actions,
+    onSwipeStep: (delta) => {
+      const nextT = Math.max(0, Math.min(1, tabIdx + delta));
+      if (nextT !== tabIdx) {
+        flamecraftState.tabIdx = nextT;
+        tapHaptic(6);
+        renderFlamecraftModal(0);
+      }
+    },
+  });
+
+  const bodyEl = document.getElementById('modal-body');
+  bodyEl.onclick = (e) => {
+    const el = e.target.closest('[data-fl]');
+    if (!el) return;
+    tapHaptic(6);
+    const act = el.dataset.fl;
+    const p = flamecraftState.players[flamecraftState.activeIdx];
+    if (act === 'tab') {
+      flamecraftState.tabIdx = Number(el.dataset.idx) || 0;
+      renderFlamecraftModal(0);
+    } else if (act === 'player') {
+      flamecraftState.activeIdx = Number(el.dataset.idx) || 0;
+      if (flamecraftState.tabIdx === 1) flamecraftState.tabIdx = 0;
+      renderFlamecraftModal();
+    } else if (act === 'bump') {
+      const k = el.dataset.key;
+      const d = Number(el.dataset.delta) || 0;
+      p[k] = Math.max(0, (Number(p[k]) || 0) + d);
+      renderFlamecraftModal();
+    } else if (act === 'bump-p') {
+      const i = Number(el.dataset.idx);
+      const k = el.dataset.key;
+      const d = Number(el.dataset.delta) || 0;
+      flamecraftState.players[i][k] = Math.max(0, (Number(flamecraftState.players[i][k]) || 0) + d);
+      renderFlamecraftModal();
+    } else if (act === 'add-moon') {
+      const v = Number(el.dataset.val) || 0;
+      if (v > 0) p.moonCards.push(v);
+      renderFlamecraftModal();
+    } else if (act === 'add-moon-custom') {
+      const inp = document.getElementById('fl-custom-moon');
+      const v = Math.max(0, Math.min(50, Number(inp?.value) || 0));
+      if (v > 0) {
+        p.moonCards.push(v);
+        renderFlamecraftModal();
+      } else if (inp) {
+        inp.focus();
+      }
+    } else if (act === 'undo-moon') {
+      p.moonCards.pop();
+      renderFlamecraftModal();
+    } else if (act === 'toggle-tiebreak') {
+      flamecraftState.tiebreakOpen = !flamecraftState.tiebreakOpen;
+      renderFlamecraftModal();
+    } else if (act === 'reset-all') {
+      flamecraftState = null;
+      openFlamecraftScorer();
+    }
+  };
+
+  bodyEl.querySelectorAll('[data-fl-in]').forEach((inp) => {
+    inp.addEventListener('input', (e) => {
+      const k = e.target.dataset.flIn;
+      const p = flamecraftState.players[flamecraftState.activeIdx];
+      p[k] = Math.max(0, Number(e.target.value) || 0);
+      const upd = flamecraftState.players.map(calcFlamecraftPlayer);
+      syncWizLiveBoardDom(upd.map((c) => c.total));
+      const totEl = bodyEl.querySelector(`[data-fl-tot="${flamecraftState.activeIdx}"]`);
+      if (totEl) totEl.textContent = `${upd[flamecraftState.activeIdx].total} pts`;
+    });
+  });
+
+  const flCustomMoon = document.getElementById('fl-custom-moon');
+  if (flCustomMoon) {
+    flCustomMoon.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const v = Math.max(0, Math.min(50, Number(flCustomMoon.value) || 0));
+        if (v > 0) {
+          flamecraftState.players[flamecraftState.activeIdx].moonCards.push(v);
+          tapHaptic(6);
+          renderFlamecraftModal();
+        }
+      }
+    });
+  }
 }

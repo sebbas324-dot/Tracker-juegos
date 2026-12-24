@@ -3253,4 +3253,69 @@ window.GAME_RULES_LIBRARY = {
     },
     "scoringTab": "Relojes"
   }
+,
+  "flamecraft": {
+    "edition": "Dragones Artesanos · 1–5 jug",
+    "quick": [
+      { "k": "Jugadores", "v": "1–5 (inc. Solo)" },
+      { "k": "Acciones", "v": "Recolectar o Encantar" },
+      { "k": "Monedas", "v": "Comodín y +1 pt" },
+      { "k": "Fin", "v": "Mazo vacío +1 turno" }
+    ],
+    "setupTable": {
+      "headers": ["Jugadores", "Tiendas inicio", "Encantamientos", "Nota"],
+      "rows": [
+        ["1p (Solo)", "6 tiendas", "Mazo Solo", "Meta: 75+ (Aprendiz) · 90+ (Maestro)"],
+        ["2–3p", "6 tiendas", "Mazo base", "Orden de turno: 0 / 1 / 2 monedas"],
+        ["4–5p", "6 tiendas", "Mazo base", "Orden de turno: 0 / 1 / 1 / 2 / 2 monedas"]
+      ]
+    },
+    "setup": [
+      "**La Calle:** coloca las **6 tiendas iniciales** (Pan, Carne, Hierro, Poción, Planta y Cristal) y pon **1 Dragón Artesano** de su tipo en el primer hueco de cada tienda.",
+      "**Mercado y Parque:** despliega **5 Dragones Artesanos** boca arriba en el Parque y **5 Encantamientos** visibles junto a sus mazos.",
+      "**Cada jugador:** recibe **3 Dragones Artesanos** en mano, **2 Dragones Selectos** (elige 1 y devuelve el otro) y su ficha de Reputación en **0**."
+    ],
+    "turn": [
+      "**Mover dragón:** desplaza tu dragón a una tienda **distinta** de la que ocupas *(si hay otros jugadores en esa tienda, regalas **1 bien o moneda** a cada uno)*.",
+      {
+        "text": "**Elige 1 acción en la tienda:**",
+        "options": [
+          {
+            "tag": "A",
+            "text": "**RECOLECTAR:** 1) Cobra los bienes de la tienda y sus dragones (y encantamientos). 2) Opcional: coloca **1 Artesano** de tu mano en un hueco libre compatible y cobra su recompensa. 3) Opcional: activa la **habilidad de 1 dragón** de la tienda. 4) Opcional: usa la **habilidad de la tienda**."
+          },
+          {
+            "tag": "B",
+            "text": "**ENCANTAR:** elige 1 Encantamiento visible del tipo de la tienda, paga sus bienes (las monedas son comodín), deslízalo bajo la tienda, cobra su **Reputación/recompensa** y luego activa **las habilidades de TODOS los dragones** de esa tienda (en el orden que elijas)."
+          }
+        ]
+      },
+      "**Fin de turno:** si al llenar una tienda se abre un nuevo solar, revela **1 nueva tienda** del mazo. Descarta bienes si superas **7 de un mismo tipo** (límite 7 por tipo de bien; las monedas no tienen límite) y repón Parque/Encantamientos."
+    ],
+    "scoringTitle": "Puntuación Final y Dragones",
+    "scoring": [
+      { "k": "Reputación en tablero", "v": "Track central", "note": "Puntos acumulados por Encantamientos, regalos, habilidades y Selectos de Sol" },
+      { "k": "Monedas sobrantes", "v": "1 pt cada una", "note": "Al final de la partida cada moneda no gastada suma +1 Reputación" },
+      { "k": "Dragones Selectos (Luna)", "v": "Al final", "note": "Revela tus cartas de Luna y suma los puntos por sus objetivos cumplidos" },
+      { "k": "6 tipos de Artesanos", "v": "6 habilidades", "note": "Pan (roba dragón), Carne (coloca dragón), Hierro (gana bienes), Poción (intercambia dragones), Planta (regala = +1 Rep), Cristal (gana bien)" },
+      { "k": "Modo Solitario", "v": "75+ / 90+ pts", "note": "Supera 75 pts para ganar o 90+ para rango Maestro Artesano" }
+    ],
+    "faq": [
+      {
+        "q": "¿Cuándo se puntúan los Dragones Selectos de Sol frente a los de Luna?",
+        "a": "Los de **Sol** se revelan y cobran **durante la partida** en el turno en que cumples su condición; los de **Luna** se guardan ocultos y se puntúan **al final**."
+      },
+      {
+        "q": "¿Si no tengo bienes para regalar al entrar en una tienda ocupada, puedo entrar?",
+        "a": "**No.** Para moverte a una tienda donde ya hay otros jugadores debes poder entregar **1 bien o moneda** a cada rival presente."
+      },
+      {
+        "q": "¿Cuántas veces se puede encantar una misma tienda?",
+        "a": "Cada tienda admite un máximo de **3 Encantamientos**."
+      }
+    ],
+    "end": "Al agotarse la última carta del mazo de **Dragones Artesanos** o del mazo de **Encantamientos**, todos (incluido quien lo disparó) juegan **1 último turno**.",
+    "tiebreak": "Más Dragones Artesanos en la mano > más bienes sobrantes en total (sin contar monedas).",
+    "scoringTab": "Puntos"
+  }
 };

@@ -260,23 +260,19 @@ function canvasDrawCrown(ctx, x, y, size = 22, color = '#FBBF24') {
 
 function canvasDrawBrandHex(ctx, cx, cy, r, isLight = false) {
   ctx.save();
-  const box = r * 2.1;
-  canvasRoundRect(ctx, cx - box / 2, cy - box / 2, box, box, box * 0.30);
-  ctx.fillStyle = isLight ? '#12241E' : 'rgba(13, 22, 19, 0.92)';
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = isLight ? 'rgba(217, 119, 6, 0.55)' : 'rgba(253, 224, 71, 0.44)';
-  ctx.stroke();
-
   if (typeof Path2D !== 'undefined' && typeof BRAND_MEEPLE_PATH === 'string') {
-    const sc = (box * 0.72) / 36;
+    const sc = (r * 1.95) / 36;
     ctx.translate(cx - 18 * sc, cy - 18 * sc);
     ctx.scale(sc, sc);
-    const grad = ctx.createLinearGradient(5, 3, 31, 34);
-    grad.addColorStop(0, '#FFFDF6');
-    grad.addColorStop(0.46, '#F9E5B4');
-    grad.addColorStop(1, '#CE861B');
-    ctx.fillStyle = grad;
+    if (isLight) {
+      ctx.fillStyle = '#142620';
+    } else {
+      const grad = ctx.createLinearGradient(5, 3, 31, 34);
+      grad.addColorStop(0, '#FFFDF6');
+      grad.addColorStop(0.46, '#F9E5B4');
+      grad.addColorStop(1, '#CE861B');
+      ctx.fillStyle = grad;
+    }
     ctx.fill(new Path2D(BRAND_MEEPLE_PATH));
   }
   ctx.restore();
@@ -744,7 +740,10 @@ function drawCanvasBackground(ctx, W, H, pal, accentHex1 = '#10B981', accentHex2
 // =========================================================================
 // 1. TARJETA DE PARTIDA (PNG) — NOTAS S+..F, MARGEN REAL, CORONA A LA DERECHA
 // =========================================================================
-function buildMatchCardCanvas(match, iconImg = null, theme = 'dark') {
+function buildMatchCardCanvas(match, iconImg = null, theme = 'dark', style = 'editorial') {
+  if (style === 'editorial') {
+    return buildEditorialMatchCardCanvas(match, iconImg, theme);
+  }
   const pal = getShareThemePalette(theme);
   const g = getGameById(match.gameId);
   const players = (match.players || []).slice(0, 8);
@@ -1076,6 +1075,290 @@ function buildMatchCardCanvas(match, iconImg = null, theme = 'dark') {
 
   drawCenteredBrandFooter(ctx, W, H, pal, matchContentBottom);
 
+  return canvas;
+}
+
+
+// =========================================================================
+// 1B. TARJETA DE PARTIDA — MODO EDITORIAL (CLARO REVISTA / OSCURO TELEMETRÍA)
+// =========================================================================
+function buildEditorialMatchCardCanvas(match, iconImg = null, theme = 'dark') {
+  const isDark = theme !== 'light';
+  const g = getGameById(match.gameId);
+  const gCol = g.color || '#227554';
+  const gCol2 = g.color2 || gCol;
+  const players = (match.players || []).slice(0, 8);
+  const hasNote = Boolean((match.notes || '').trim());
+  const veladaName = String(match.meta?.veladaName || '').trim();
+  const isCoop = getMatchScoringType(match) === 'coop';
+  const perf = computeMatchPerformanceGrades(match);
+
+  const winnerBd = (() => {
+    if (!Array.isArray(match.meta?.breakdown) || match.meta.breakdown.length === 0) return null;
+    const winPl = players.find((p) => p.winner) || players[0];
+    const found = match.meta.breakdown.find((b) => normName(b.jugador) === normName(winPl?.name)) || match.meta.breakdown[0];
+    if (!found) return null;
+    const items = Array.isArray(found.items) && found.items.length > 0
+      ? found.items
+      : [
+          { l: 'Árb', v: found.arboles ?? 0 }, { l: 'Mont', v: found.montanas ?? 0 },
+          { l: 'Camp', v: found.campos ?? 0 }, { l: 'Edif', v: found.edificios ?? 0 },
+          { l: 'Agua', v: found.agua ?? 0 },   { l: 'Anim', v: found.animales ?? 0 },
+          ...(found.espiritu ? [{ l: 'Esp', v: found.espiritu }] : []),
+        ];
+    const clean = items.filter((it) => Number(it.v) !== 0).slice(0, 6);
+    return clean.length > 0 ? { player: found.jugador || winPl?.name || '', items: clean } : null;
+  })();
+
+  const W = 1080;
+  const padX = 64;
+  const innerW = W - padX * 2;
+  const mastheadH = 338;
+  const bodyTop = mastheadH + 34;
+  const secHdrH = 30;
+  const rowH = 74;
+  const rowsStartY = bodyTop + secHdrH;
+  let curEnd = rowsStartY + players.length * rowH;
+  if (winnerBd) curEnd += 62;
+  if (hasNote) curEnd += 68;
+  const footerY = curEnd + 46;
+  const H = footerY + 42;
+
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
+
+  const inkStrong = isDark ? '#F8FAFC' : '#141716';
+  const inkBody = isDark ? '#CBD5E1' : '#27302E';
+  const inkMuted = isDark ? '#94A3B8' : '#6B7280';
+  const inkDim = isDark ? '#64748B' : '#9CA3AF';
+  const ruleStrong = isDark ? 'rgba(255,255,255,0.22)' : '#141716';
+  const ruleLight = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(20,23,22,0.12)';
+  const emText = isDark ? '#34D399' : '#047857';
+  const rsText = isDark ? '#FB7185' : '#BE123C';
+  const gdText = isDark ? '#FDE68A' : '#B45309';
+
+  ctx.fillStyle = isDark ? '#080C0E' : '#F4F1EA';
+  ctx.fillRect(0, 0, W, H);
+  drawEditorialPaperGrain(ctx, 0, 0, W, H, isDark);
+
+  // Cabecera a sangre
+  ctx.save();
+  if (isDark) {
+    const rail = ctx.createLinearGradient(0, 0, W, 0);
+    rail.addColorStop(0, gCol);
+    rail.addColorStop(1, '#FBBF24');
+    ctx.fillStyle = rail;
+    ctx.fillRect(0, 0, W, 6);
+    const gl = ctx.createRadialGradient(W * 0.14, 70, 10, W * 0.14, 70, 500);
+    gl.addColorStop(0, gCol + '28');
+    gl.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gl;
+    ctx.fillRect(0, 0, W, mastheadH);
+  } else {
+    const mh = ctx.createLinearGradient(0, 0, W, mastheadH);
+    mh.addColorStop(0, '#0C1317');
+    mh.addColorStop(0.55, '#121B1F');
+    mh.addColorStop(1, '#0B1012');
+    ctx.fillStyle = mh;
+    ctx.fillRect(0, 0, W, mastheadH);
+    const gl = ctx.createRadialGradient(W * 0.14, 50, 10, W * 0.14, 50, 500);
+    gl.addColorStop(0, gCol + '40');
+    gl.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gl;
+    ctx.fillRect(0, 0, W, mastheadH);
+    drawEditorialPaperGrain(ctx, 0, 0, W, mastheadH, true);
+    ctx.fillStyle = gCol;
+    ctx.fillRect(0, mastheadH - 4, W, 4);
+  }
+  ctx.restore();
+
+  // Top bar
+  const verdictTxt = veladaName ? `VELADA · ${veladaName.toUpperCase().slice(0, 24)}` : perf.verdict;
+  ctx.save();
+  ctx.font = '800 13.5px "IBM Plex Mono", monospace';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = perf.verdictTone === 'rose' ? '#FDA4AF' : (perf.verdictTone === 'emerald' ? '#6EE7B7' : '#FDE68A');
+  ctx.fillText(verdictTxt, padX, 48);
+
+  const metaRight = `${formatDisplayDate(match.date, match.createdAtMs)}${match.duration ? ` · ${match.duration}M` : ''}`.toUpperCase();
+  ctx.textAlign = 'right';
+  ctx.font = '600 13.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = 'rgba(255,255,255,0.48)';
+  ctx.fillText(metaRight, W - padX, 48);
+  ctx.restore();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(padX, 72, innerW, 1);
+
+  // Icono + Título
+  let titleX = padX;
+  if (iconImg) {
+    canvasRoundRect(ctx, padX, 96, 78, 78, 20);
+    const ig = ctx.createLinearGradient(padX, 96, padX + 78, 174);
+    ig.addColorStop(0, gCol);
+    ig.addColorStop(1, gCol2);
+    ctx.fillStyle = ig;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.drawImage(iconImg, padX + 15, 111, 48, 48);
+    titleX = padX + 98;
+  }
+
+  ctx.save();
+  ctx.font = '800 52px "Space Grotesk", "Manrope", sans-serif';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(canvasTruncateText(ctx, match.gameName, W - padX - titleX), titleX, 144);
+  ctx.font = '700 14.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = 'rgba(255,255,255,0.52)';
+  const subLine = (match.extraLabel || g.tagline || 'Partida en mesa').toUpperCase();
+  ctx.fillText(canvasTruncateText(ctx, subLine, W - padX - titleX), titleX, 170);
+  ctx.restore();
+
+  // Franja Campeón / Resultado Equipo
+  const winY = 204;
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(padX, winY, innerW, 1);
+
+  ctx.save();
+  ctx.font = '800 12.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#FDE68A';
+  ctx.fillText(isCoop ? 'RESULTADO DEL EQUIPO' : 'CAMPEÓN EN MESA', padX, winY + 34);
+
+  const heroWinName = canvasTruncateText(ctx, match.winnerLabel || '—', innerW - 260);
+  ctx.font = '800 44px "Space Grotesk", "Manrope", sans-serif';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(heroWinName, padX, winY + 88);
+  if (!isCoop && players.some((p) => p.winner)) {
+    const nw = ctx.measureText(heroWinName).width;
+    ctx.font = '800 28px "Manrope", sans-serif';
+    ctx.fillStyle = '#FBBF24';
+    ctx.fillText('★', padX + nw + 12, winY + 84);
+  }
+
+  if (match.topScore !== null && match.topScore !== undefined && match.topScore !== '') {
+    ctx.textAlign = 'right';
+    ctx.font = '800 48px "Space Grotesk", "IBM Plex Mono", sans-serif';
+    ctx.fillStyle = '#FDE68A';
+    ctx.fillText(`${match.topScore}`, W - padX - 46, winY + 86);
+    ctx.font = '600 16px "IBM Plex Mono", monospace';
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillText('pts', W - padX, winY + 84);
+  } else if (isCoop) {
+    canvasDrawSwissGrade(ctx, W - padX, winY + 66, perf.teamGrade, { fontSize: 32, barH: 34, barW: 4.5, isLight: false });
+  }
+  ctx.restore();
+
+  // Tabla de jugadores
+  ctx.save();
+  ctx.font = '800 12.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText('CLASIFICACIÓN EN MESA', padX, bodyTop + 12);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = inkDim;
+  ctx.fillText('NOTA · S⁺–F', W - padX, bodyTop + 12);
+  ctx.restore();
+
+  ctx.fillStyle = ruleStrong;
+  ctx.fillRect(padX, rowsStartY - 2, innerW, 2);
+
+  let cy = rowsStartY;
+  players.forEach((p, idx) => {
+    const pCol = isDark ? getPlayerColorOnDark(p.name) : getPlayerColor(p.name);
+    const pPerf = perf.byKey[normName(p.name)] || { grade: 'B', marginTxt: '', barPct: 0.5 };
+    const rowMid = cy + rowH / 2;
+
+    if (p.winner && !isCoop) {
+      ctx.fillStyle = isDark ? 'rgba(251,191,36,0.06)' : 'rgba(20,23,22,0.03)';
+      ctx.fillRect(padX, cy, innerW, rowH);
+    }
+
+    ctx.save();
+    ctx.font = p.winner ? '800 15px "IBM Plex Mono", monospace' : '700 14.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = p.winner ? gdText : inkDim;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(p.winner ? '#1' : `#${idx + 1}`, padX, rowMid);
+
+    const nmX = padX + 44;
+    ctx.beginPath();
+    ctx.arc(nmX + 5, cy + 25, 5, 0, Math.PI * 2);
+    ctx.fillStyle = pCol;
+    ctx.fill();
+
+    ctx.font = p.winner ? '800 22px "Space Grotesk", "Manrope", sans-serif' : '700 20px "Manrope", sans-serif';
+    ctx.fillStyle = p.winner ? inkStrong : inkBody;
+    const rawNm = p.tag ? `${p.name} · ${p.tag}` : p.name;
+    const dispNm = canvasTruncateText(ctx, rawNm, 430);
+    ctx.fillText(dispNm, nmX + 18, cy + 26);
+    if (p.winner && !isCoop) {
+      const nw = ctx.measureText(dispNm).width;
+      ctx.font = '800 16px "Manrope", sans-serif';
+      ctx.fillStyle = isDark ? '#FBBF24' : '#B45309';
+      ctx.fillText('★', nmX + 18 + nw + 8, cy + 25);
+    }
+    ctx.restore();
+
+    canvasDrawPlayerScoreBar(ctx, nmX, cy + 45, 420, 6.5, {
+      barPct: pPerf.barPct,
+      isNegative: Boolean(pPerf.isNegative),
+      playerColor: pCol,
+      pal: { isLight: !isDark, barTrack: isDark ? 'rgba(255,255,255,0.09)' : 'rgba(20,23,22,0.085)' },
+    });
+
+    const rightEdge = W - padX;
+    canvasDrawSwissGrade(ctx, rightEdge, rowMid, pPerf.grade, { fontSize: 25, barH: 26, barW: 4, isLight: !isDark });
+
+    const scoreRightX = rightEdge - 74;
+    const hasScore = p.score !== null && p.score !== undefined && p.score !== '';
+    if (hasScore) {
+      const shortMargin = pPerf.marginTxt ? String(pPerf.marginTxt).replace(/\s*pts$/i, '') : '';
+      ctx.save();
+      ctx.textAlign = 'right';
+      if (shortMargin) {
+        ctx.font = p.winner ? '800 26px "IBM Plex Mono", monospace' : '700 24px "IBM Plex Mono", monospace';
+        ctx.fillStyle = p.winner ? emText : inkStrong;
+        ctx.fillText(String(p.score), scoreRightX, cy + 31);
+        ctx.font = '700 13px "IBM Plex Mono", monospace';
+        ctx.fillStyle = p.winner ? emText : (pPerf.grade === 'F' ? rsText : inkMuted);
+        ctx.fillText(shortMargin, scoreRightX, cy + 52);
+      } else {
+        ctx.font = p.winner ? '800 26px "IBM Plex Mono", monospace' : '700 24px "IBM Plex Mono", monospace';
+        ctx.fillStyle = p.winner ? emText : inkStrong;
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(p.score), scoreRightX, rowMid);
+      }
+      ctx.restore();
+    }
+
+    const isLast = idx === players.length - 1;
+    ctx.fillStyle = isLast ? ruleStrong : ruleLight;
+    ctx.fillRect(padX, cy + rowH - (isLast ? 2 : 1), innerW, isLast ? 2 : 1);
+    cy += rowH;
+  });
+
+  if (winnerBd) {
+    cy += 22;
+    const bdLine = winnerBd.items.map((it) => `${it.l}: ${it.v}`).join('   ·   ');
+    ctx.save();
+    ctx.font = '700 16px "IBM Plex Mono", monospace';
+    ctx.fillStyle = gdText;
+    ctx.fillText(canvasTruncateText(ctx, bdLine, innerW), padX, cy + 16);
+    ctx.restore();
+    cy += 40;
+  }
+
+  if (hasNote) {
+    cy += 18;
+    ctx.fillStyle = '#10B981';
+    ctx.fillRect(padX, cy, 4, 34);
+    ctx.save();
+    ctx.font = 'italic 600 18px "Manrope", sans-serif';
+    ctx.fillStyle = inkBody;
+    ctx.fillText(canvasTruncateText(ctx, `"${match.notes.trim()}"`, innerW - 24), padX + 18, cy + 23);
+    ctx.restore();
+  }
+
+  drawEditorialBrandFooter(ctx, W, footerY, formatDisplayDate(match.date, match.createdAtMs), isDark, false);
   return canvas;
 }
 
@@ -2793,7 +3076,10 @@ function buildEditorialDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dar
 // =========================================================================
 // 3. RESUMEN DE SESIÓN (COPA DE LA NOCHE) — CON CLARO/OSCURO + CORONA A LA DERECHA
 // =========================================================================
-function buildSessionCardCanvas(sessionData, theme = 'dark') {
+function buildSessionCardCanvas(sessionData, theme = 'dark', style = 'editorial') {
+  if (style === 'editorial') {
+    return buildEditorialSessionCardCanvas(sessionData, theme);
+  }
   const pal = getShareThemePalette(theme);
   const W = 1080;
   const players = (sessionData.rankedPlayers || []).slice(0, 6);
@@ -3028,10 +3314,230 @@ function buildSessionCardCanvas(sessionData, theme = 'dark') {
   return canvas;
 }
 
+
+// =========================================================================
+// 3B. RESUMEN DE SESIÓN (COPA DE LA NOCHE) — MODO EDITORIAL
+// =========================================================================
+function buildEditorialSessionCardCanvas(sessionData, theme = 'dark') {
+  const isDark = theme !== 'light';
+  const W = 1080;
+  const padX = 64;
+  const innerW = W - padX * 2;
+  const players = (sessionData.rankedPlayers || []).slice(0, 6);
+  const matches = (sessionData.matches || []).slice(0, 8);
+  const fmtPts = (v) => (Number(v) || 0).toFixed(1);
+
+  const mastheadH = 382;
+  let curEnd = mastheadH + 34;
+  if (players.length > 0) curEnd += 30 + players.length * 64 + 26;
+  if (matches.length > 0) curEnd += 30 + matches.length * 50;
+  const footerY = curEnd + 46;
+  const H = footerY + 42;
+
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
+  const inkStrong = isDark ? '#F8FAFC' : '#141716';
+  const inkBody = isDark ? '#CBD5E1' : '#27302E';
+  const inkMuted = isDark ? '#94A3B8' : '#6B7280';
+  const inkDim = isDark ? '#64748B' : '#9CA3AF';
+  const ruleStrong = isDark ? 'rgba(255,255,255,0.22)' : '#141716';
+  const ruleLight = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(20,23,22,0.12)';
+  const gdText = isDark ? '#FDE68A' : '#B45309';
+
+  ctx.fillStyle = isDark ? '#080C0E' : '#F4F1EA';
+  ctx.fillRect(0, 0, W, H);
+  drawEditorialPaperGrain(ctx, 0, 0, W, H, isDark);
+
+  ctx.save();
+  if (isDark) {
+    const rail = ctx.createLinearGradient(0, 0, W, 0);
+    rail.addColorStop(0, '#10B981');
+    rail.addColorStop(1, '#FBBF24');
+    ctx.fillStyle = rail;
+    ctx.fillRect(0, 0, W, 6);
+  } else {
+    const mh = ctx.createLinearGradient(0, 0, W, mastheadH);
+    mh.addColorStop(0, '#0C1317');
+    mh.addColorStop(1, '#101A17');
+    ctx.fillStyle = mh;
+    ctx.fillRect(0, 0, W, mastheadH);
+    drawEditorialPaperGrain(ctx, 0, 0, W, mastheadH, true);
+    ctx.fillStyle = '#10B981';
+    ctx.fillRect(0, mastheadH - 4, W, 4);
+  }
+  ctx.restore();
+
+  ctx.save();
+  ctx.font = '800 13.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#FDE68A';
+  ctx.fillText(sessionData.kind === 'velada' ? 'COPA DE LA VELADA' : 'COPA DE LA JORNADA', padX, 50);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(255,255,255,0.48)';
+  ctx.fillText(`${sessionData.totalPlays}P · ${sessionData.durLabel || '—'} · ${sessionData.uniqueGamesCount} JUEGOS`.toUpperCase(), W - padX, 50);
+  ctx.restore();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(padX, 70, innerW, 1);
+
+  ctx.save();
+  ctx.font = '800 50px "Space Grotesk", "Manrope", sans-serif';
+  ctx.fillStyle = '#FFFFFF';
+  const hdrTitle = sessionData.subtitle ? `${sessionData.title} · ${sessionData.subtitle.replace(/^Mesa:\s*/i, '')}` : sessionData.title;
+  ctx.fillText(canvasTruncateText(ctx, hdrTitle, innerW), padX, 140);
+  ctx.restore();
+
+  const mvpY = 178;
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(padX, mvpY, innerW, 1);
+
+  ctx.save();
+  if (sessionData.mvp?.kind === 'mvp') {
+    const mp = sessionData.mvp.player;
+    ctx.font = '800 12.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#FDE68A';
+    ctx.fillText('MVP DE LA SESIÓN', padX, mvpY + 34);
+    ctx.font = '800 46px "Space Grotesk", sans-serif';
+    ctx.fillStyle = '#FFFFFF';
+    const mpNm = canvasTruncateText(ctx, mp.name, 480);
+    ctx.fillText(mpNm, padX, mvpY + 88);
+    ctx.font = '800 28px "Manrope", sans-serif';
+    ctx.fillStyle = '#FBBF24';
+    ctx.fillText('★', padX + ctx.measureText(mpNm).width + 12, mvpY + 84);
+
+    ctx.textAlign = 'right';
+    ctx.font = '800 44px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#FDE68A';
+    ctx.fillText(`${fmtPts(mp.sessionPts)} pts`, W - padX, mvpY + 72);
+    ctx.font = '600 15px "IBM Plex Mono", monospace';
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fillText(`${mp.wins}V/${mp.plays}P · ${mp.winRate}%`, W - padX, mvpY + 102);
+  } else if (sessionData.mvp?.kind === 'tie') {
+    ctx.font = '800 12.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#FDE68A';
+    ctx.fillText('EMPATE EN CABEZA', padX, mvpY + 34);
+    ctx.font = '800 36px "Space Grotesk", sans-serif';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(canvasTruncateText(ctx, sessionData.mvp.players.map((p) => p.name).join(' · '), 560), padX, mvpY + 84);
+    ctx.textAlign = 'right';
+    ctx.font = '800 40px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#FDE68A';
+    ctx.fillText(`${fmtPts(sessionData.mvp.sessionPts)} pts`, W - padX, mvpY + 82);
+  } else {
+    ctx.font = '700 30px "Space Grotesk", sans-serif';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(`${sessionData.totalPlays} partidas jugadas en equipo`, padX, mvpY + 72);
+  }
+  ctx.restore();
+
+  let cy = mastheadH + 34;
+  if (players.length > 0) {
+    ctx.save();
+    ctx.font = '800 12.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = inkMuted;
+    ctx.fillText('TOP DE LA SESIÓN · COPA DE LA NOCHE', padX, cy + 12);
+    ctx.restore();
+    cy += 30;
+    ctx.fillStyle = ruleStrong;
+    ctx.fillRect(padX, cy - 2, innerW, 2);
+
+    players.forEach((pl, idx) => {
+      const isTop = sessionData.mvp?.kind === 'mvp'
+        ? sessionData.mvp.player.key === pl.key
+        : (sessionData.mvp?.kind === 'tie' && sessionData.mvp.players.some((t) => t.key === pl.key));
+      const pCol = isDark ? getPlayerColorOnDark(pl.name) : getPlayerColor(pl.name);
+      const midY = cy + 32;
+      if (isTop) {
+        ctx.fillStyle = isDark ? 'rgba(251,191,36,0.06)' : 'rgba(20,23,22,0.032)';
+        ctx.fillRect(padX, cy, innerW, 64);
+      }
+      ctx.save();
+      ctx.textBaseline = 'middle';
+      ctx.font = '800 15px "IBM Plex Mono", monospace';
+      ctx.fillStyle = isTop ? gdText : inkDim;
+      ctx.fillText(isTop ? '#1' : `#${idx + 1}`, padX, midY);
+
+      ctx.beginPath();
+      ctx.arc(padX + 48, midY, 5, 0, Math.PI * 2);
+      ctx.fillStyle = pCol;
+      ctx.fill();
+
+      ctx.font = isTop ? '800 22px "Space Grotesk", sans-serif' : '700 20px "Manrope", sans-serif';
+      ctx.fillStyle = isTop ? inkStrong : inkBody;
+      const nm = canvasTruncateText(ctx, pl.name, 420);
+      ctx.fillText(nm, padX + 64, midY);
+      if (isTop) {
+        ctx.font = '800 16px "Manrope", sans-serif';
+        ctx.fillStyle = isDark ? '#FBBF24' : '#B45309';
+        ctx.fillText('★', padX + 64 + ctx.measureText(nm).width + 8, midY);
+      }
+
+      ctx.textAlign = 'right';
+      ctx.font = '800 22px "IBM Plex Mono", monospace';
+      ctx.fillStyle = isTop ? gdText : inkStrong;
+      ctx.fillText(`${fmtPts(pl.sessionPts)} pts`, W - padX, midY);
+      ctx.font = '600 15px "IBM Plex Mono", monospace';
+      ctx.fillStyle = inkMuted;
+      ctx.fillText(`${pl.wins}V/${pl.plays}P`, W - padX - 138, midY);
+      ctx.restore();
+
+      const isLast = idx === players.length - 1;
+      ctx.fillStyle = isLast ? ruleStrong : ruleLight;
+      ctx.fillRect(padX, cy + 64 - (isLast ? 2 : 1), innerW, isLast ? 2 : 1);
+      cy += 64;
+    });
+    cy += 26;
+  }
+
+  if (matches.length > 0) {
+    ctx.save();
+    ctx.font = '800 12.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = inkMuted;
+    ctx.fillText('JUEGOS EN MESA', padX, cy + 12);
+    ctx.restore();
+    cy += 30;
+    ctx.fillStyle = ruleStrong;
+    ctx.fillRect(padX, cy - 2, innerW, 2);
+
+    matches.forEach((m, i) => {
+      const g = getGameById(m.gameId);
+      const midY = cy + 25;
+      ctx.save();
+      ctx.textBaseline = 'middle';
+      ctx.beginPath();
+      ctx.arc(padX + 6, midY, 5, 0, Math.PI * 2);
+      ctx.fillStyle = g.color || '#10B981';
+      ctx.fill();
+
+      ctx.font = '700 19px "Space Grotesk", sans-serif';
+      ctx.fillStyle = inkStrong;
+      ctx.fillText(canvasTruncateText(ctx, `${String(i + 1).padStart(2, '0')} · ${m.gameName}`, 520), padX + 22, midY);
+
+      ctx.textAlign = 'right';
+      ctx.font = '600 16px "IBM Plex Mono", monospace';
+      ctx.fillStyle = inkMuted;
+      const winStr = getMatchScoringType(m) === 'coop'
+        ? (m.meta?.coopWon ? 'Superado' : 'Derrota')
+        : `${m.winnerLabel || '—'}${m.topScore !== null && m.topScore !== undefined && m.topScore !== '' ? ` · ${m.topScore}p` : ''}`;
+      ctx.fillText(canvasTruncateText(ctx, winStr, 360), W - padX, midY);
+      ctx.restore();
+
+      const isLast = i === matches.length - 1;
+      ctx.fillStyle = isLast ? ruleStrong : ruleLight;
+      ctx.fillRect(padX, cy + 50 - (isLast ? 2 : 1), innerW, isLast ? 2 : 1);
+      cy += 50;
+    });
+  }
+
+  drawEditorialBrandFooter(ctx, W, footerY, `${sessionData.totalPlays} partidas · ${sessionData.title}`, isDark, false);
+  return canvas;
+}
+
 // =========================================================================
 // 4. RESUMEN PERIÓDICO DE STATS (MES / AÑO / HISTÓRICO) — CON CLARO/OSCURO
 // =========================================================================
-function buildRecapCardCanvas({ title, subtitle, matches, playerCtx = null, theme = 'dark' }) {
+function buildRecapCardCanvas({ title, subtitle, matches, playerCtx = null, theme = 'dark', style = 'editorial' }) {
+  if (style === 'editorial') {
+    return buildEditorialRecapCardCanvas({ title, subtitle, matches, playerCtx, theme });
+  }
   const pal = getShareThemePalette(theme);
   const W = 1080;
   const H = 1350;
@@ -3217,6 +3723,240 @@ function buildRecapCardCanvas({ title, subtitle, matches, playerCtx = null, them
   return canvas;
 }
 
+
+// =========================================================================
+// 4B. RESUMEN PERIÓDICO (MES / AÑO / HISTÓRICO) — MODO EDITORIAL
+// =========================================================================
+function buildEditorialRecapCardCanvas({ title, subtitle, matches, playerCtx = null, theme = 'dark' }) {
+  const isDark = theme !== 'light';
+  const W = 1080;
+  const H = 1350;
+  const padX = 64;
+  const innerW = W - padX * 2;
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
+
+  const inkStrong = isDark ? '#F8FAFC' : '#141716';
+  const inkBody = isDark ? '#CBD5E1' : '#27302E';
+  const inkMuted = isDark ? '#94A3B8' : '#6B7280';
+  const inkDim = isDark ? '#64748B' : '#9CA3AF';
+  const ruleStrong = isDark ? 'rgba(255,255,255,0.22)' : '#141716';
+  const ruleLight = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(20,23,22,0.12)';
+  const emText = isDark ? '#34D399' : '#047857';
+  const gdText = isDark ? '#FDE68A' : '#B45309';
+
+  const mastheadH = 360;
+  ctx.fillStyle = isDark ? '#080C0E' : '#F4F1EA';
+  ctx.fillRect(0, 0, W, H);
+  drawEditorialPaperGrain(ctx, 0, 0, W, H, isDark);
+
+  ctx.save();
+  if (isDark) {
+    const rail = ctx.createLinearGradient(0, 0, W, 0);
+    rail.addColorStop(0, '#10B981');
+    rail.addColorStop(0.5, '#FBBF24');
+    rail.addColorStop(1, '#7C3AED');
+    ctx.fillStyle = rail;
+    ctx.fillRect(0, 0, W, 6);
+  } else {
+    const mh = ctx.createLinearGradient(0, 0, W, mastheadH);
+    mh.addColorStop(0, '#0C1317');
+    mh.addColorStop(1, '#121C18');
+    ctx.fillStyle = mh;
+    ctx.fillRect(0, 0, W, mastheadH);
+    drawEditorialPaperGrain(ctx, 0, 0, W, mastheadH, true);
+    const borderG = ctx.createLinearGradient(0, mastheadH, W, mastheadH);
+    borderG.addColorStop(0, '#10B981');
+    borderG.addColorStop(1, '#FBBF24');
+    ctx.fillStyle = borderG;
+    ctx.fillRect(0, mastheadH - 4, W, 4);
+  }
+  ctx.restore();
+
+  ctx.save();
+  ctx.font = '800 13.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#FDE68A';
+  ctx.fillText('RESUMEN DE MESA', padX, 50);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(255,255,255,0.48)';
+  ctx.fillText(canvasTruncateText(ctx, String(subtitle || '').toUpperCase(), 480), W - padX, 50);
+  ctx.restore();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(padX, 72, innerW, 1);
+
+  ctx.save();
+  ctx.font = '800 60px "Space Grotesk", "Manrope", sans-serif';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(canvasTruncateText(ctx, title, innerW), padX, 152);
+  ctx.restore();
+
+  const totalPlays = matches.length;
+  const totalMins = matches.reduce((s, m) => s + (Number(m.duration) || 0), 0);
+  const totalHours = (totalMins / 60).toFixed(1);
+  const uniqueGames = new Set(matches.map((m) => m.gameId)).size;
+  const rankData = computeGamerRank(matches);
+
+  const kpiY = 200;
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(padX, kpiY, innerW, 1);
+
+  const kpis = [
+    { label: 'PARTIDAS', val: String(totalPlays), col: '#FFFFFF' },
+    { label: 'HORAS', val: `${totalHours}h`, col: '#7DD3FC' },
+    { label: 'JUEGOS', val: String(uniqueGames), col: '#FDE68A' },
+    { label: 'RANGO', val: `Nv. ${rankData.level}`, col: '#C4B5FD' },
+  ];
+  const kw = innerW / 4;
+  kpis.forEach((k, i) => {
+    const kx = padX + i * kw;
+    if (i > 0) {
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(kx, kpiY + 20, 1, 88);
+    }
+    const tx = kx + (i > 0 ? 24 : 0);
+    ctx.save();
+    ctx.font = '800 44px "Space Grotesk", sans-serif';
+    ctx.fillStyle = k.col;
+    ctx.fillText(k.val, tx, kpiY + 68);
+    ctx.font = '700 12.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = 'rgba(255,255,255,0.48)';
+    ctx.fillText(k.label, tx, kpiY + 96);
+    ctx.restore();
+  });
+
+  // Top 5 juegos
+  const gCounts = {};
+  matches.forEach((m) => { gCounts[m.gameId] = (gCounts[m.gameId] || 0) + 1; });
+  const topGames = Object.entries(gCounts)
+    .map(([gid, c]) => ({ game: getGameById(gid), count: c }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+  const maxGamePlays = Math.max(1, ...topGames.map((x) => x.count));
+
+  let cy = mastheadH + 42;
+  ctx.save();
+  ctx.font = '800 13px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText('TOP JUEGOS EN MESA', padX, cy + 10);
+  ctx.restore();
+  cy += 28;
+  ctx.fillStyle = ruleStrong;
+  ctx.fillRect(padX, cy, innerW, 2);
+
+  topGames.forEach((item, idx) => {
+    const ry = cy + 16 + idx * 78;
+    ctx.save();
+    ctx.font = '800 16px "IBM Plex Mono", monospace';
+    ctx.fillStyle = inkDim;
+    ctx.fillText(`0${idx + 1}`, padX, ry + 22);
+
+    ctx.font = '800 24px "Space Grotesk", "Manrope", sans-serif';
+    ctx.fillStyle = inkStrong;
+    ctx.fillText(canvasTruncateText(ctx, item.game.name, 620), padX + 46, ry + 23);
+
+    ctx.textAlign = 'right';
+    ctx.font = '800 20px "IBM Plex Mono", monospace';
+    ctx.fillStyle = inkBody;
+    ctx.fillText(`${item.count}p`, W - padX, ry + 22);
+    ctx.restore();
+
+    const barX = padX + 46;
+    const barW = innerW - 46;
+    canvasRoundRect(ctx, barX, ry + 38, barW, 8, 4);
+    ctx.fillStyle = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(20,23,22,0.08)';
+    ctx.fill();
+    const fillW = Math.max(20, Math.round((item.count / maxGamePlays) * barW));
+    canvasRoundRect(ctx, barX, ry + 38, fillW, 8, 4);
+    ctx.fillStyle = item.game.color || '#10B981';
+    ctx.fill();
+
+    if (idx < topGames.length - 1) {
+      ctx.fillStyle = ruleLight;
+      ctx.fillRect(padX, ry + 64, innerW, 1);
+    }
+  });
+  cy += 16 + topGames.length * 78 + 8;
+  ctx.fillStyle = ruleStrong;
+  ctx.fillRect(padX, cy, innerW, 2);
+
+  // Podio de jugadores
+  const pMap = {};
+  const hasCompInRecap = matches.some((m) => getMatchScoringType(m) !== 'coop');
+  matches.forEach((m) => {
+    const isCoop = getMatchScoringType(m) === 'coop';
+    if (hasCompInRecap && isCoop) return;
+    (m.players || []).forEach((p) => {
+      const n = (p.name || '').trim();
+      if (!n) return;
+      if (playerCtx?.allowedKeys && !playerCtx.allowedKeys.has(normName(n))) return;
+      if (!pMap[n]) pMap[n] = { name: n, plays: 0, wins: 0 };
+      pMap[n].plays++;
+      if (p.winner) pMap[n].wins++;
+    });
+  });
+  const topPlayers = Object.values(pMap)
+    .sort((a, b) => (b.wins - a.wins) || (b.plays - a.plays))
+    .slice(0, 3);
+
+  cy += 42;
+  ctx.save();
+  ctx.font = '800 13px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText('PODIO DE JUGADORES DEL PERIODO', padX, cy + 10);
+  ctx.restore();
+  cy += 28;
+  ctx.fillStyle = ruleStrong;
+  ctx.fillRect(padX, cy, innerW, 2);
+
+  if (topPlayers.length > 0) {
+    const colW = innerW / topPlayers.length;
+    const podH = 148;
+    topPlayers.forEach((pl, idx) => {
+      const px = padX + idx * colW;
+      const pCol = isDark ? getPlayerColorOnDark(pl.name) : getPlayerColor(pl.name);
+      const rate = pl.plays > 0 ? Math.round((pl.wins / pl.plays) * 100) : 0;
+      if (idx > 0) {
+        ctx.fillStyle = ruleLight;
+        ctx.fillRect(px, cy + 18, 1, podH - 36);
+      }
+      const tx = px + (idx > 0 ? 28 : 0);
+      ctx.save();
+      ctx.font = '800 14px "IBM Plex Mono", monospace';
+      ctx.fillStyle = idx === 0 ? gdText : inkDim;
+      ctx.fillText(`#${idx + 1}`, tx, cy + 36);
+
+      ctx.beginPath();
+      ctx.arc(tx + 5, cy + 68, 5, 0, Math.PI * 2);
+      ctx.fillStyle = pCol;
+      ctx.fill();
+
+      ctx.font = '800 26px "Space Grotesk", "Manrope", sans-serif';
+      ctx.fillStyle = inkStrong;
+      const nm = canvasTruncateText(ctx, pl.name, colW - 60);
+      ctx.fillText(nm, tx + 18, cy + 75);
+      if (idx === 0) {
+        ctx.font = '800 18px "Manrope", sans-serif';
+        ctx.fillStyle = isDark ? '#FBBF24' : '#B45309';
+        ctx.fillText('★', tx + 18 + ctx.measureText(nm).width + 8, cy + 73);
+      }
+
+      ctx.font = '800 24px "IBM Plex Mono", monospace';
+      ctx.fillStyle = emText;
+      ctx.fillText(`${pl.wins}V / ${pl.plays}P`, tx, cy + 114);
+
+      ctx.font = '600 13.5px "IBM Plex Mono", monospace';
+      ctx.fillStyle = inkMuted;
+      ctx.fillText(`${rate}% victorias`, tx, cy + 138);
+      ctx.restore();
+    });
+    ctx.fillStyle = ruleStrong;
+    ctx.fillRect(padX, cy + podH, innerW, 2);
+  }
+
+  drawEditorialBrandFooter(ctx, W, H - 56, `${title} · ${totalPlays} partidas`, isDark, false);
+  return canvas;
+}
+
 // =========================================================================
 // 5. EXPORTACIÓN Y MODALES INTERACTIVOS (CON SELECTOR CLARO | OSCURO)
 // =========================================================================
@@ -3255,6 +3995,7 @@ async function openShareMatchPngModal(matchId) {
   if (!m) return;
   const g = getGameById(m.gameId);
   let theme = getDefaultShareTheme();
+  let style = getDefaultShareStyle();
 
   const [iconDark, iconLight] = await Promise.all([
     loadGameIconImage(g.icon, '#FFFFFF', 512),
@@ -3266,12 +4007,15 @@ async function openShareMatchPngModal(matchId) {
   const filename = `ludoteca_${safeName}_${m.date || todayISO()}.png`;
 
   const renderMatchShare = () => {
-    const canvas = buildMatchCardCanvas(m, theme === 'light' ? iconLight : iconDark, theme);
+    const canvas = buildMatchCardCanvas(m, (style === 'editorial' || theme === 'dark') ? iconDark : iconLight, theme, style);
     const previewUrl = canvas.toDataURL('image/png');
 
     const bodyHtml = `
       <div class="space-y-3">
-        ${renderShareThemeToggleHtml(theme)}
+        <div class="grid grid-cols-2 gap-1.5">
+          ${renderShareStyleToggleHtml(style)}
+          ${renderShareThemeToggleHtml(theme)}
+        </div>
         <div class="share-png-frame ${theme === 'light' ? 'is-light' : ''}">
           <img src="${previewUrl}" alt="Tarjeta de partida" class="w-full h-auto block" />
         </div>
@@ -3301,6 +4045,16 @@ async function openShareMatchPngModal(matchId) {
     const bodyEl = document.getElementById('modal-body');
     if (bodyEl) {
       bodyEl.onclick = (e) => {
+        const sBtn = e.target.closest('[data-share-style]');
+        if (sBtn) {
+          const nextStyle = sBtn.dataset.shareStyle === 'classic' ? 'classic' : 'editorial';
+          if (nextStyle !== style) {
+            style = nextStyle;
+            setDefaultShareStyle(style);
+            renderMatchShare();
+          }
+          return;
+        }
         const tBtn = e.target.closest('[data-share-theme]');
         if (!tBtn) return;
         const nextTheme = tBtn.dataset.shareTheme === 'light' ? 'light' : 'dark';
@@ -3617,11 +4371,12 @@ async function openShareSessionPngModal(sessionOpts = {}) {
   }
   await ensureShareFontsReady();
   let theme = getDefaultShareTheme();
+  let style = getDefaultShareStyle();
   const safeName = slugifyShareFilename(data.title, 'sesion');
   const filename = `ludoteca_sesion_${safeName}.png`;
 
   const renderSessionShare = () => {
-    const canvas = buildSessionCardCanvas(data, theme);
+    const canvas = buildSessionCardCanvas(data, theme, style);
     const previewUrl = canvas.toDataURL('image/png');
 
     openModal({
@@ -3629,7 +4384,10 @@ async function openShareSessionPngModal(sessionOpts = {}) {
       subtitle: `${data.title} · ${data.totalPlays} partidas`,
       bodyHtml: `
         <div class="space-y-3">
-          ${renderShareThemeToggleHtml(theme)}
+          <div class="grid grid-cols-2 gap-1.5">
+            ${renderShareStyleToggleHtml(style)}
+            ${renderShareThemeToggleHtml(theme)}
+          </div>
           <div class="share-png-frame ${theme === 'light' ? 'is-light' : ''}">
             <img src="${previewUrl}" alt="Resumen de sesión" class="w-full h-auto block" />
           </div>
@@ -3654,6 +4412,16 @@ async function openShareSessionPngModal(sessionOpts = {}) {
     const bodyEl = document.getElementById('modal-body');
     if (bodyEl) {
       bodyEl.onclick = (e) => {
+        const sBtn = e.target.closest('[data-share-style]');
+        if (sBtn) {
+          const nextStyle = sBtn.dataset.shareStyle === 'classic' ? 'classic' : 'editorial';
+          if (nextStyle !== style) {
+            style = nextStyle;
+            setDefaultShareStyle(style);
+            renderSessionShare();
+          }
+          return;
+        }
         const tBtn = e.target.closest('[data-share-theme]');
         if (!tBtn) return;
         const nextTheme = tBtn.dataset.shareTheme === 'light' ? 'light' : 'dark';
@@ -3685,6 +4453,7 @@ async function openRecapPngModal() {
 
   let period = 'year';
   let theme = getDefaultShareTheme();
+  let style = getDefaultShareStyle();
   const hasThisMonth = baseMatches.some((m) => String(m.date || '').startsWith(curMonthKey));
   const hasThisYear = baseMatches.some((m) => String(m.date || '').startsWith(curYear));
   if (!hasThisYear) period = 'all';
@@ -3707,7 +4476,7 @@ async function openRecapPngModal() {
     }
 
     const canvas = filtered.length > 0
-      ? buildRecapCardCanvas({ title, subtitle, matches: filtered, playerCtx: pCtx, theme })
+      ? buildRecapCardCanvas({ title, subtitle, matches: filtered, playerCtx: pCtx, theme, style })
       : null;
     const previewUrl = canvas ? canvas.toDataURL('image/png') : '';
     const filename = `ludoteca_resumen_${period === 'month' ? curMonthKey : period === 'year' ? curYear : 'historico'}.png`;
@@ -3729,7 +4498,10 @@ async function openRecapPngModal() {
           </button>
         </div>
 
-        ${renderShareThemeToggleHtml(theme)}
+        <div class="grid grid-cols-2 gap-1.5">
+          ${renderShareStyleToggleHtml(style)}
+          ${renderShareThemeToggleHtml(theme)}
+        </div>
 
         ${previewUrl ? `
           <div class="share-png-frame ${theme === 'light' ? 'is-light' : ''}">
@@ -3763,6 +4535,16 @@ async function openRecapPngModal() {
     });
 
     document.getElementById('modal-body').onclick = (e) => {
+      const sBtn = e.target.closest('[data-share-style]');
+      if (sBtn) {
+        const nextStyle = sBtn.dataset.shareStyle === 'classic' ? 'classic' : 'editorial';
+        if (nextStyle !== style) {
+          style = nextStyle;
+          setDefaultShareStyle(style);
+          renderRecapModal();
+        }
+        return;
+      }
       const tBtn = e.target.closest('[data-share-theme]');
       if (tBtn) {
         const nextTheme = tBtn.dataset.shareTheme === 'light' ? 'light' : 'dark';
@@ -4895,7 +5677,8 @@ function buildEditorialBreakdownCardCanvas(match, { viewMode = 'round', iconImg 
   ctx.fillStyle = isVioletStory ? '#E9D5FF' : '#FDE68A';
   ctx.fillText(modeTag, tagX, mastheadTopPad);
 
-  const metaRight = `${formatDisplayDate(match.date, match.createdAtMs)}${match.extraLabel ? ` · ${match.extraLabel}` : ''}`.toUpperCase();
+  const cleanExtra = (isRounds && roundModel?.targetLine && /^objetivo/i.test(String(match.extraLabel || '').trim())) ? '' : (match.extraLabel || '');
+  const metaRight = `${formatDisplayDate(match.date, match.createdAtMs)}${cleanExtra ? ` · ${cleanExtra}` : ''}`.toUpperCase();
   ctx.textAlign = 'right';
   ctx.font = '600 13.5px "IBM Plex Mono", monospace';
   ctx.fillStyle = 'rgba(255,255,255,0.48)';
@@ -5249,28 +6032,34 @@ function buildEditorialBreakdownCardCanvas(match, { viewMode = 'round', iconImg 
       ctx.stroke();
     }
 
-    // Eje X
+    // Eje X (en partidas cortas ≤ 6 rondas muestra todas las rondas sin saltarse ninguna)
     const axisY = sparkY + spH - 10;
     ctx.font = '700 12.5px "IBM Plex Mono", monospace';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = 'rgba(255,255,255,0.42)';
     ctx.textAlign = 'left';
     ctx.fillText('0', gL, axisY);
-    ctx.textAlign = 'center';
-    ctx.fillText(rows[0].label, xAt(1), axisY);
-    if (R >= 4) {
+    if (R <= 6) {
+      for (let st = 1; st <= R; st++) {
+        ctx.fillStyle = (turnStep === st) ? '#C084FC' : 'rgba(255,255,255,0.42)';
+        ctx.textAlign = st === R ? 'right' : 'center';
+        ctx.fillText(rows[st - 1].label, st === R ? gR : xAt(st), axisY);
+      }
+    } else {
+      ctx.textAlign = 'center';
+      ctx.fillText(rows[0].label, xAt(1), axisY);
       const midStep = Math.round(R / 2);
       if (Math.abs(midStep - turnStep) >= 2 && midStep > 1 && midStep < R) {
         ctx.fillText(rows[midStep - 1].label, xAt(midStep), axisY);
       }
+      if (turnStep > 1 && turnStep < R) {
+        ctx.fillStyle = '#C084FC';
+        ctx.fillText(rows[turnIdx].label, turnX, axisY);
+      }
+      ctx.fillStyle = turnStep === R ? '#C084FC' : 'rgba(255,255,255,0.42)';
+      ctx.textAlign = 'right';
+      ctx.fillText(rows[R - 1].label, gR, axisY);
     }
-    if (turnStep > 1 && turnStep < R) {
-      ctx.fillStyle = '#C084FC';
-      ctx.fillText(rows[turnIdx].label, turnX, axisY);
-    }
-    ctx.fillStyle = turnStep === R ? '#C084FC' : 'rgba(255,255,255,0.42)';
-    ctx.textAlign = 'right';
-    ctx.fillText(rows[R - 1].label, gR, axisY);
     ctx.restore();
   }
 
