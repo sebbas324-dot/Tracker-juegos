@@ -98,8 +98,7 @@ function ensureLogModularUiStyles() {
   st.id = 'ludo-log-modular-css';
   st.textContent = `
     /* Sistema Modular Unificado — Registrar v3.1 (Simetría total en todos los juegos) */
-    .lmod-panel{padding:11px 14px 12px;border-top:1px solid rgba(15,23,28,0.06);display:flex;flex-direction:column;gap:10px}
-    html.dark .lmod-panel{border-top-color:rgba(255,255,255,0.07)}
+    .lmod-panel{padding:11px 14px 12px;border-top:none;display:flex;flex-direction:column;gap:10px}
     .lmod-block{display:flex;flex-direction:column;gap:5px;min-width:0}
     .lmod-lbl{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.11em;color:#64748B;display:flex;align-items:center;justify-content:space-between;gap:6px;line-height:1.15}
     html.dark .lmod-lbl{color:rgba(255,255,255,0.50)}
@@ -159,7 +158,7 @@ function ensureLogModularUiStyles() {
     .lmod-ico{width:11px;height:11px;flex-shrink:0;display:block}
     .lmod-ico-md{width:13px;height:13px;flex-shrink:0;display:block}
     .lmod-star-svg{width:10px;height:10px;max-width:none !important;display:inline-block;vertical-align:-1px;flex-shrink:0}
-    .rbd-lead-star{position:absolute !important;left:calc(100% + 1.5px) !important;top:50% !important;transform:translateY(calc(-50% + 0.5px)) !important;margin:0 !important;padding:0 !important;width:auto !important;height:auto !important;min-width:0 !important;font-size:8.5px !important;line-height:1 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;color:#D97706 !important;background:none !important;-webkit-text-fill-color:initial !important;overflow:visible !important;pointer-events:none}
+    .rbd-lead-star{position:absolute !important;left:calc(100% + 1.5px) !important;top:50% !important;transform:translateY(-50%) !important;margin:0 !important;padding:0 !important;width:auto !important;height:auto !important;min-width:0 !important;font-size:8.5px !important;line-height:1 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;color:#D97706 !important;background:none !important;-webkit-text-fill-color:initial !important;overflow:visible !important;pointer-events:none}
     html.dark .rbd-lead-star{color:#FBBF24 !important}
     .rbd-lead-star.is-violet{color:#7E22CE !important}
     html.dark .rbd-lead-star.is-violet{color:#C084FC !important}

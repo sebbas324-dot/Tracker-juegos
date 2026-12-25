@@ -372,7 +372,7 @@ function canvasMeasureTextWithStars(ctx, text, starSize = 12.5) {
   return w;
 }
 
-function canvasDrawTextWithStars(ctx, text, x, y, { align = 'left', starSize = 12.5, starColor = '#FBBF24', sample = 'H' } = {}) {
+function canvasDrawTextWithStars(ctx, text, x, y, { align = 'left', starSize = 12.5, starColor = '#FBBF24', sample = 'H', yOffset = 0 } = {}) {
   const str = String(text || '');
   if (!str.includes('★')) {
     ctx.textAlign = align;
@@ -382,7 +382,7 @@ function canvasDrawTextWithStars(ctx, text, x, y, { align = 'left', starSize = 1
   const parts = str.split('★');
   const totalW = canvasMeasureTextWithStars(ctx, str, starSize);
   let curX = align === 'center' ? (x - totalW / 2) : (align === 'right' ? (x - totalW) : x);
-  const starY = canvasGetTextVisualMidY(ctx, y, sample, 0);
+  const starY = canvasGetTextVisualMidY(ctx, y, sample, 0) + yOffset;
   const savedAlign = ctx.textAlign;
   const savedFill = ctx.fillStyle;
   ctx.textAlign = 'left';
@@ -5672,7 +5672,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, i
 
       ctx.textAlign = 'left';
       if (cleanPrefix) {
-        canvasDrawTextWithStars(ctx, cleanPrefix, lx, legendY, { align: 'left', starSize: 11, starColor: pal.crownColor, sample: 'H' });
+        canvasDrawTextWithStars(ctx, cleanPrefix, lx, legendY, { align: 'left', starSize: 11, starColor: pal.crownColor, sample: 'H', yOffset: -0.6 });
         lx += canvasMeasureTextWithStars(ctx, cleanPrefix, 11);
       }
       ctx.beginPath();
@@ -5684,7 +5684,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, i
       ctx.fillStyle = pal.inkDim;
       ctx.fillText(suffixTxt, lx, legendY);
     } else {
-      canvasDrawTextWithStars(ctx, canvasTruncateText(ctx, baseLegend, cardW), W / 2, legendY, { align: 'center', starSize: 11, starColor: pal.crownColor, sample: 'H' });
+      canvasDrawTextWithStars(ctx, canvasTruncateText(ctx, baseLegend, cardW), W / 2, legendY, { align: 'center', starSize: 11, starColor: pal.crownColor, sample: 'H', yOffset: -0.6 });
     }
     ctx.restore();
   }
@@ -6242,6 +6242,7 @@ function buildEditorialBreakdownCardCanvas(match, { viewMode = 'round', iconImg 
     starSize: 10,
     starColor: isDark ? '#FBBF24' : '#D97706',
     sample: 'L',
+    yOffset: -1.2,
   });
   ctx.restore();
 
