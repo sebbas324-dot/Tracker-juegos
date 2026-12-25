@@ -2287,20 +2287,29 @@ function mergeSingleGameRecords(localG, remoteG, preferLocalOnTie = false) {
     merged.rulesUpdatedAt = remRulesTs;
   }
 
-  // Enfundado: estado independiente por timestamp (nunca se pierde al editar otros campos)
+  // Enfundado: estado y tamaños independientes por timestamp (nunca se pierden al editar otros campos)
   const locSlvTs = Number(loc.sleevedUpdatedAt) || 0;
   const remSlvTs = Number(rem.sleevedUpdatedAt) || 0;
   let localWonSleeved = false;
   if (locSlvTs > remSlvTs) {
     merged.sleeved = Boolean(loc.sleeved);
+    if (loc.sleevedSizes && typeof loc.sleevedSizes === 'object') merged.sleevedSizes = { ...loc.sleevedSizes };
+    else delete merged.sleevedSizes;
     merged.sleevedUpdatedAt = locSlvTs;
-    if (Boolean(loc.sleeved) !== Boolean(rem.sleeved)) localWonSleeved = true;
+    if (Boolean(loc.sleeved) !== Boolean(rem.sleeved) || JSON.stringify(loc.sleevedSizes || {}) !== JSON.stringify(rem.sleevedSizes || {})) {
+      localWonSleeved = true;
+    }
   } else if (remSlvTs > locSlvTs) {
     merged.sleeved = Boolean(rem.sleeved);
+    if (rem.sleevedSizes && typeof rem.sleevedSizes === 'object') merged.sleevedSizes = { ...rem.sleevedSizes };
+    else delete merged.sleevedSizes;
     merged.sleevedUpdatedAt = remSlvTs;
-  } else if (loc.sleeved !== undefined || rem.sleeved !== undefined) {
+  } else if (loc.sleeved !== undefined || rem.sleeved !== undefined || loc.sleevedSizes || rem.sleevedSizes) {
     const winSlv = Boolean(loc.sleeved) || Boolean(rem.sleeved);
     merged.sleeved = winSlv;
+    if (loc.sleevedSizes || rem.sleevedSizes) {
+      merged.sleevedSizes = { ...(rem.sleevedSizes || {}), ...(loc.sleevedSizes || {}) };
+    }
     if (Boolean(loc.sleeved) && !Boolean(rem.sleeved)) localWonSleeved = true;
   }
 
