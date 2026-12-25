@@ -159,11 +159,10 @@ function ensureLogModularUiStyles() {
     .lmod-ico{width:11px;height:11px;flex-shrink:0;display:block}
     .lmod-ico-md{width:13px;height:13px;flex-shrink:0;display:block}
     .lmod-star-svg{width:10px;height:10px;max-width:none !important;display:inline-block;vertical-align:-1px;flex-shrink:0}
-    .rbd-lead-star{position:absolute !important;left:calc(100% + 4px) !important;top:50% !important;transform:translateY(-50%) !important;width:10px !important;height:10px !important;min-width:10px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;color:#D97706 !important;background:none !important;-webkit-text-fill-color:initial !important;line-height:0 !important;overflow:visible !important;pointer-events:none}
+    .rbd-lead-star{position:absolute !important;left:calc(100% + 1px) !important;top:50% !important;transform:translateY(-52%) !important;margin:0 !important;padding:0 !important;width:auto !important;height:auto !important;min-width:0 !important;font-size:10.5px !important;line-height:1 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;color:#D97706 !important;background:none !important;-webkit-text-fill-color:initial !important;overflow:visible !important;pointer-events:none}
     html.dark .rbd-lead-star{color:#FBBF24 !important}
     .rbd-lead-star.is-violet{color:#7E22CE !important}
     html.dark .rbd-lead-star.is-violet{color:#C084FC !important}
-    .rbd-lead-star .lmod-star-svg{width:9.5px !important;height:9.5px !important;max-width:none !important;display:block !important;vertical-align:0 !important}
     .lmod-txt-rose{color:#E11D48}
     html.dark .lmod-txt-rose{color:#FDA4AF}
     .lmod-txt-teal{color:#0F766E}
@@ -4242,7 +4241,7 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
     : (model.legend || '');
   const hasComebackLegend = turnIdx >= 0;
   const formattedLegendBase = baseLegendText
-    ? esc(baseLegendText).replace(/★/g, `<span class="text-amber-500 inline-flex items-center">${LMOD_SVG_STAR}</span>`)
+    ? esc(baseLegendText).replace(/★/g, '<span class="star-glyph text-amber-500 leading-none">★</span>')
     : '';
   const legendHtml = (baseLegendText || hasComebackLegend)
     ? `<span class="rbd-leg-line">${formattedLegendBase}${baseLegendText && hasComebackLegend ? ' · ' : ''}${hasComebackLegend ? `<span class="rbd-leg-item"><span class="rbd-leg-dot" aria-hidden="true"></span>= remontada</span>` : ''}</span>`
@@ -4291,7 +4290,7 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
                             <td class="rbd-cell ${isComebackCell ? 'is-comeback-cell' : (c.isCumLeader ? 'is-cum-lead' : '')}">
                               <div class="rbd-cell-inner">
                                 <span class="rbd-val font-mono-num tabular-nums">
-                                  <span class="rbd-val-core">${mainVal}${c.isCumLeader ? `<span class="rbd-lead-star ${isComebackCell ? 'is-violet' : ''}" aria-hidden="true">${LMOD_SVG_STAR}</span>` : ''}</span>
+                                  <span class="rbd-val-core">${mainVal}${c.isCumLeader ? `<span class="rbd-lead-star star-glyph ${isComebackCell ? 'is-violet' : ''}" aria-hidden="true">★</span>` : ''}</span>
                                 </span>
                                 ${subDelta ? `<span class="rbd-sub font-mono-num tabular-nums ${subToneCls}">${esc(subDelta)}</span>` : ''}
                               </div>
