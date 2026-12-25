@@ -90,6 +90,14 @@ const LMOD_SVG_SWAP = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0
 const LMOD_SVG_INCIDENT = `<svg width="13" height="13" class="lmod-ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`;
 const LMOD_SVG_ERAD = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.64 5.64 18.36 18.36"/></svg>`;
 const LMOD_SVG_STAR = `<svg width="10" height="10" class="lmod-star-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.35l2.96 5.98 6.6.96-4.78 4.65 1.13 6.57L12 17.4l-5.91 3.11 1.13-6.57-4.78-4.65 6.6-.96L12 2.35z"/></svg>`;
+const LMOD_SVG_CHECK = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
+const LMOD_SVG_CROSS = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>`;
+const LMOD_SVG_RADIO = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>`;
+const LMOD_SVG_SHIELD_OK = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
+const LMOD_SVG_BOT = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8.01" y2="16"/><line x1="16" y1="16" x2="16.01" y2="16"/></svg>`;
+const LMOD_SVG_HEART = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+const LMOD_SVG_SHURIKEN = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6L12 2z"/></svg>`;
+const LMOD_SVG_BLIND = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`;
 
 
 function ensureLogModularUiStyles() {
@@ -4522,6 +4530,50 @@ function ensureCoopUiStyles() {
     html.dark .cbd-pill-crew-task{background:rgba(96,165,250,0.16);border-color:rgba(96,165,250,0.32);color:#93C5FD}
     .cbd-pill-crew-chal{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:7px;font-size:10px;font-weight:800;background:rgba(126,34,206,0.10);border:1px solid rgba(126,34,206,0.24);color:#7E22CE}
     html.dark .cbd-pill-crew-chal{background:rgba(192,132,252,0.16);border-color:rgba(192,132,252,0.32);color:#D8B4FE}
+
+    /* The Crew: Expediente orbital tematizado (Espacio / Noveno Planeta) */
+    .cbd-hero.is-crew-space{background:radial-gradient(circle at 86% 18%,rgba(56,189,248,0.20) 0%,transparent 46%),radial-gradient(circle at 14% 88%,rgba(129,140,248,0.18) 0%,transparent 52%),linear-gradient(148deg,#070D19 0%,#0E1B36 56%,#162447 100%);border:1px solid rgba(148,163,184,0.22);box-shadow:0 10px 26px rgba(7,13,25,0.26)}
+    .crew-space-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+    .crew-hero-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:4px}
+    .crew-kpi-box{border-radius:13px;padding:8px 9px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);backdrop-filter:blur(4px);min-width:0}
+    .crew-kpi-lbl{font-size:9px;font-weight:800;letter-spacing:0.11em;text-transform:uppercase;color:rgba(148,163,184,0.88);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .crew-kpi-val{font-size:17px;font-weight:800;line-height:1.15;margin-top:3px;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .crew-kpi-sub{font-size:9.5px;font-weight:600;color:rgba(203,213,225,0.72);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+    /* Trayectoria orbital 1 -> 50 */
+    .crew-orbit-track{position:relative;height:8px;border-radius:999px;background:rgba(15,23,42,0.075);overflow:hidden}
+    html.dark .crew-orbit-track{background:rgba(255,255,255,0.08)}
+    .crew-orbit-seg{position:absolute;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,#2563EB 0%,#06B6D4 55%,#10B981 100%);box-shadow:0 0 8px rgba(16,185,129,0.35)}
+    .crew-orbit-seg.is-loss{background:linear-gradient(90deg,#2563EB 0%,#F43F5E 100%);box-shadow:0 0 8px rgba(244,63,94,0.32)}
+
+    /* Rejilla de nodos de misión (5 columnas simétricas con carga T / RETO) */
+    .crew-log-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+    .crew-node{border-radius:11px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid rgba(15,23,42,0.08);background:#F8FAFC}
+    html.dark .crew-node{background:rgba(255,255,255,0.04);border-color:rgba(255,255,255,0.08)}
+    .crew-node.is-task-done{background:linear-gradient(180deg,rgba(16,185,129,0.11) 0%,rgba(37,99,235,0.07) 100%);border-color:rgba(16,185,129,0.32)}
+    html.dark .crew-node.is-task-done{background:linear-gradient(180deg,rgba(16,185,129,0.18) 0%,rgba(59,130,246,0.12) 100%);border-color:rgba(52,211,153,0.34)}
+    .crew-node.is-chal-done{background:linear-gradient(180deg,rgba(139,92,246,0.13) 0%,rgba(37,99,235,0.07) 100%);border-color:rgba(139,92,246,0.34)}
+    html.dark .crew-node.is-chal-done{background:linear-gradient(180deg,rgba(167,139,250,0.20) 0%,rgba(59,130,246,0.12) 100%);border-color:rgba(192,132,252,0.36)}
+    .crew-node.is-stuck{background:rgba(244,63,94,0.11);border-color:rgba(244,63,94,0.34)}
+    html.dark .crew-node.is-stuck{background:rgba(244,63,94,0.18);border-color:rgba(251,113,133,0.38)}
+    .crew-node-num{font-size:11px;font-weight:800;line-height:1.1;color:#0F172A}
+    html.dark .crew-node-num{color:#F8FAFC}
+    .crew-node.is-stuck .crew-node-num{color:#BE123C}
+    html.dark .crew-node.is-stuck .crew-node-num{color:#FDA4AF}
+    .crew-node-sub{font-size:8.5px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;line-height:1.1;color:#047857}
+    html.dark .crew-node-sub{color:#6EE7B7}
+    .crew-node.is-chal-done .crew-node-sub{color:#7E22CE}
+    html.dark .crew-node.is-chal-done .crew-node-sub{color:#D8B4FE}
+    .crew-node.is-stuck .crew-node-sub{color:#E11D48}
+    html.dark .crew-node.is-stuck .crew-node-sub{color:#FDA4AF}
+
+    .crew-clean-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:8px;font-size:10px;font-weight:800;background:rgba(16,185,129,0.11);border:1px solid rgba(16,185,129,0.25);color:#047857}
+    html.dark .crew-clean-badge{background:rgba(16,185,129,0.18);border-color:rgba(52,211,153,0.32);color:#6EE7B7}
+    .crew-distress-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:8px;font-size:10px;font-weight:800;background:rgba(245,158,11,0.13);border:1px solid rgba(245,158,11,0.30);color:#B45309}
+    html.dark .crew-distress-badge{background:rgba(251,191,36,0.18);border-color:rgba(251,191,36,0.34);color:#FCD34D}
+    .crew-jarvis-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 5px;border-radius:12px;background:rgba(37,99,235,0.08);border:1px dashed rgba(37,99,235,0.34);color:#1D4ED8;font-size:11.5px;font-weight:800}
+    html.dark .crew-jarvis-chip{background:rgba(96,165,250,0.13);border-color:rgba(147,197,253,0.36);color:#93C5FD}
+    .crew-jarvis-av{width:20px;height:20px;border-radius:999px;background:linear-gradient(135deg,#1E3A8A,#0284C7);color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
   `;
   document.head.appendChild(st);
 }
@@ -4538,6 +4590,8 @@ function renderCoopBreakdownModalBody(m, g) {
   let heroSub = m.extraLabel || meta.playMode || 'Cooperativo';
   let detailCardHtml = '';
 
+  let customHeroHtml = '';
+  let crewIsJarvis = false;
   if (g.extraType === 'the_crew') {
     const mFrom = Math.max(1, Math.min(50, Number(meta.missionFrom || meta.missionTo) || 1));
     const mTo = Math.max(mFrom, Math.min(50, Number(meta.missionTo || meta.missionFrom) || mFrom));
@@ -4548,49 +4602,115 @@ function renderCoopBreakdownModalBody(m, g) {
       : { clearedMissions: won ? totalInSession : Math.max(0, totalInSession - 1), tasks: 0, challenges: 0 };
     const clearedInSession = crewStats.clearedMissions;
     const pctDelta = Math.round((clearedInSession / 50) * 100);
-    const isJarvis = players.length === 2;
-    const workCompact = typeof formatTheCrewWorkSummary === 'function'
-      ? formatTheCrewWorkSummary(crewStats.tasks, crewStats.challenges, { compact: true })
-      : '';
+    crewIsJarvis = players.length === 2;
     heroMain = mFrom === mTo ? `Misión ${mTo}` : `Misiones ${mFrom} → ${mTo}`;
-    heroSub = won
-      ? `${clearedInSession} ${clearedInSession === 1 ? 'misión' : 'misiones'}${workCompact ? ` · ${workCompact}` : ''} · +${pctDelta}% campaña`
-      : `Detenidos en M${mTo}${clearedInSession > 0 ? ` (${clearedInSession} previas${workCompact ? ` · ${workCompact}` : ''})` : ''}`;
+    heroSub = won ? 'Bitácora orbital · Noveno Planeta' : `Detenidos en Misión ${mTo}`;
 
-    const pills = [];
+    const segLeftPct = ((mFrom - 1) / 50) * 100;
+    const segWidthPct = Math.max(3, (totalInSession / 50) * 100);
+    const nextLabel = won && mTo < 50 ? `Próx. M${mTo + 1}` : (!won ? `Reintentar M${mTo}` : '50/50 Completa');
+
+    customHeroHtml = `
+      <div class="cbd-hero is-crew-space cover-sheen" style="--g-col:${g.color}; --g-col2:${g.color2 || g.color};">
+        <div class="ghs-hero-rail" style="background:linear-gradient(90deg,#38BDF8,#6366F1,#34D399);"></div>
+        <div class="crew-space-bg" aria-hidden="true">
+          <svg class="w-full h-full" viewBox="0 0 360 190" preserveAspectRatio="xMaxYMid slice" fill="none">
+            <circle cx="318" cy="46" r="56" stroke="rgba(147,197,253,0.12)" stroke-width="1" stroke-dasharray="3 4"/>
+            <circle cx="318" cy="46" r="28" fill="rgba(56,189,248,0.08)" stroke="rgba(125,211,252,0.18)" stroke-width="1"/>
+            <ellipse cx="318" cy="46" rx="44" ry="12" transform="rotate(-18 318 46)" stroke="rgba(192,132,252,0.22)" stroke-width="1.1"/>
+            <circle cx="48" cy="24" r="1.2" fill="rgba(255,255,255,0.45)"/>
+            <circle cx="142" cy="18" r="1" fill="rgba(255,255,255,0.35)"/>
+            <circle cx="212" cy="34" r="1.4" fill="rgba(147,197,253,0.55)"/>
+            <circle cx="262" cy="16" r="1" fill="rgba(255,255,255,0.4)"/>
+            <circle cx="342" cy="112" r="1.3" fill="rgba(192,132,252,0.5)"/>
+          </svg>
+        </div>
+        <div class="relative z-10 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.12em] text-sky-200/75 truncate">${esc(dStr)}${m.duration ? ` · ${m.duration}m` : ''}</span>
+            <span class="cbd-status-pill font-mono-num ${won ? 'is-win' : 'is-loss'}">${won ? `${LMOD_SVG_CHECK}<span>Superado</span>` : `${LMOD_SVG_CROSS}<span>Derrota</span>`}</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-white/10 border border-sky-300/25 flex items-center justify-center shrink-0 text-sky-200 shadow-inner">
+              ${gameIconSvg(g.icon, 'w-5 h-5')}
+            </div>
+            <div class="min-w-0">
+              <div class="font-display text-lg font-extrabold text-white leading-tight truncate">${esc(heroMain)}</div>
+              <div class="text-[11px] font-medium text-sky-100/70 mt-0.5 truncate">${esc(heroSub)}</div>
+            </div>
+          </div>
+          <div class="crew-hero-kpis">
+            <div class="crew-kpi-box">
+              <span class="crew-kpi-lbl font-mono-num">Tramo</span>
+              <div class="crew-kpi-val font-mono-num text-emerald-300">${clearedInSession} <span class="text-[11px] font-bold text-white/70">mis.</span></div>
+              <div class="crew-kpi-sub font-mono-num">+${pctDelta}% campaña</div>
+            </div>
+            <div class="crew-kpi-box">
+              <span class="crew-kpi-lbl font-mono-num">Objetivos</span>
+              <div class="crew-kpi-val font-mono-num text-sky-200">${crewStats.tasks} <span class="text-[11px] font-bold text-white/70">tar.</span></div>
+              <div class="crew-kpi-sub font-mono-num">${crewStats.challenges > 0 ? `+${crewStats.challenges} ${crewStats.challenges === 1 ? 'reto' : 'retos'}` : 'Sin retos esp.'}</div>
+            </div>
+            <div class="crew-kpi-box">
+              <span class="crew-kpi-lbl font-mono-num">Vuelo</span>
+              <div class="crew-kpi-val font-mono-num ${fails === 0 ? 'text-amber-300' : 'text-white'}">${fails === 0 ? 'Limpia' : `${fails} ${fails === 1 ? 'fallo' : 'fallos'}`}</div>
+              <div class="crew-kpi-sub font-mono-num">${meta.distress ? 'Con socorro' : (fails === 0 ? '0 fallos' : 'Sin socorro')}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const nodes = [];
     const maxRender = 20;
     const stepCount = Math.min(totalInSession, maxRender);
     for (let i = 0; i < stepCount; i++) {
       const mNum = mFrom + i;
       const isFailCell = !won && mNum === mTo;
       const tCnt = typeof getTheCrewMissionTaskCount === 'function' ? getTheCrewMissionTaskCount(mNum) : 0;
+      const nodeCls = isFailCell ? 'is-stuck' : (tCnt > 0 ? 'is-task-done' : 'is-chal-done');
+      const nodeSub = isFailCell ? 'FALLO' : (tCnt > 0 ? `${tCnt}T` : 'RETO');
       const mTip = `Misión ${mNum} · ${tCnt > 0 ? `${tCnt} ${tCnt === 1 ? 'tarea' : 'tareas'}` : 'Reto especial'}`;
-      pills.push(`<span class="crew-cell font-mono-num ${isFailCell ? 'is-stuck' : 'is-done'}" title="${esc(mTip)}">M${mNum}</span>`);
+      nodes.push(`
+        <div class="crew-node ${nodeCls}" title="${esc(mTip)}">
+          <span class="crew-node-num font-mono-num">M${mNum}</span>
+          <span class="crew-node-sub font-mono-num">${nodeSub}</span>
+        </div>
+      `);
     }
     if (totalInSession > maxRender) {
-      pills.push(`<span class="crew-cell font-mono-num is-done">+${totalInSession - maxRender}</span>`);
+      nodes.push(`
+        <div class="crew-node is-task-done">
+          <span class="crew-node-num font-mono-num">+${totalInSession - maxRender}</span>
+          <span class="crew-node-sub font-mono-num">MÁS</span>
+        </div>
+      `);
     }
 
     detailCardHtml = `
       <div class="cbd-card space-y-2.5">
-        <div class="cbd-sec-lbl font-mono-num">
-          <span>Tramo jugado en esta sesión</span>
-          <span class="${won ? 'text-emeraldBrand dark:text-emerald-300' : 'text-coralBrand'}">${clearedInSession}/50 (+${pctDelta}%)</span>
+        <div class="cbd-sec-lbl font-mono-num" style="margin-bottom:0;">
+          <span>Trayectoria orbital</span>
+          <span class="${won ? 'text-emeraldBrand dark:text-emerald-300' : 'text-coralBrand'}">${nextLabel}</span>
         </div>
-        <div class="flex flex-wrap gap-1.5">${pills.join('')}</div>
-        ${(crewStats.tasks > 0 || crewStats.challenges > 0) ? `
-          <div class="flex items-center flex-wrap gap-1.5 pt-0.5">
-            ${crewStats.tasks > 0 ? `<span class="cbd-pill-crew-task font-mono-num">${crewStats.tasks} ${crewStats.tasks === 1 ? 'tarea completada' : 'tareas completadas'}</span>` : ''}
-            ${crewStats.challenges > 0 ? `<span class="cbd-pill-crew-chal font-mono-num">${crewStats.challenges} ${crewStats.challenges === 1 ? 'reto especial' : 'retos especiales'}</span>` : ''}
+        <div class="space-y-1">
+          <div class="crew-orbit-track">
+            <div class="crew-orbit-seg ${won ? '' : 'is-loss'}" style="left:${segLeftPct.toFixed(1)}%; width:${segWidthPct.toFixed(1)}%;"></div>
           </div>
-        ` : ''}
-        <div class="pt-1 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between gap-2 flex-wrap text-[11px] font-semibold text-inkMuted dark:text-white/60">
+          <div class="flex items-center justify-between font-mono-num text-[9.5px] font-bold text-inkMuted/70 dark:text-white/40">
+            <span>M1</span>
+            <span class="text-ink dark:text-white/75">${mFrom === mTo ? `Misión ${mTo}` : `M${mFrom} → M${mTo}`}</span>
+            <span>M50</span>
+          </div>
+        </div>
+        <div class="crew-log-grid">${nodes.join('')}</div>
+        <div class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-1.5 flex-wrap">
-            <span>${fails === 0 ? '✦ Limpia · Sin fallos' : `Intentos fallidos: ${fails}`}</span>
-            ${isJarvis ? `<span class="cbd-pill-jarvis font-mono-num">Jarvis 2p</span>` : ''}
-            ${meta.distress ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/14 text-amber-700 dark:text-amber-300 font-mono-num text-[10px] font-extrabold">Señal socorro</span>` : ''}
+            ${fails === 0
+              ? `<span class="crew-clean-badge font-mono-num">${LMOD_SVG_SHIELD_OK}<span>Vuelo limpio</span></span>`
+              : `<span class="cbd-pill-rose font-mono-num" style="padding:3px 8px;font-size:10px;">${LMOD_SVG_CROSS}<span>${fails} ${fails === 1 ? 'fallo' : 'fallos'}</span></span>`}
+            ${meta.distress ? `<span class="crew-distress-badge font-mono-num">${LMOD_SVG_RADIO}<span>Señal socorro</span></span>` : ''}
           </div>
-          <span class="font-mono-num">${won && mTo < 50 ? `Próxima: M${mTo + 1}` : (!won ? `Reintentar: M${mTo}` : '¡Campaña completa!')}</span>
+          <span class="font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/50">T = tareas · RETO = especial</span>
         </div>
       </div>
     `;
@@ -4727,9 +4847,9 @@ function renderCoopBreakdownModalBody(m, g) {
         </div>
         ${(lives !== null || shur !== null || meta.blindMode) ? `
           <div class="pt-1 flex items-center gap-2 flex-wrap">
-            ${meta.blindMode ? `<span class="cbd-pill-teal font-mono-num">✦ A ciegas</span>` : ''}
-            ${lives !== null ? `<span class="cbd-pill-rose font-mono-num">♥ ${lives} ${lives === 1 ? 'vida' : 'vidas'}</span>` : ''}
-            ${shur !== null ? `<span class="cbd-pill-teal font-mono-num">✦ ${shur} ${shur === 1 ? 'shuriken' : 'shurikens'}</span>` : ''}
+            ${meta.blindMode ? `<span class="cbd-pill-teal font-mono-num">${LMOD_SVG_BLIND}<span>A ciegas</span></span>` : ''}
+            ${lives !== null ? `<span class="cbd-pill-rose font-mono-num">${LMOD_SVG_HEART}<span>${lives} ${lives === 1 ? 'vida' : 'vidas'}</span></span>` : ''}
+            ${shur !== null ? `<span class="cbd-pill-teal font-mono-num">${LMOD_SVG_SHURIKEN}<span>${shur} ${shur === 1 ? 'shuriken' : 'shurikens'}</span></span>` : ''}
           </div>
         ` : ''}
       </div>
@@ -4782,8 +4902,8 @@ function renderCoopBreakdownModalBody(m, g) {
   const playersHtml = `
     <div class="cbd-card space-y-2">
       <div class="cbd-sec-lbl font-mono-num">
-        <span>${g.extraType === 'sky_team' ? 'Tripulación en cabina' : 'Equipo en mesa'}</span>
-        <span>${players.length} ${players.length === 1 ? 'jugador' : 'jugadores'}</span>
+        <span>${g.extraType === 'sky_team' ? 'Tripulación en cabina' : (g.extraType === 'the_crew' ? 'Tripulación de vuelo' : 'Equipo en mesa')}</span>
+        <span>${g.extraType === 'the_crew' ? (crewIsJarvis ? '2 + Jarvis IA' : `${players.length} astronautas`) : `${players.length} ${players.length === 1 ? 'jugador' : 'jugadores'}`}</span>
       </div>
       <div class="flex flex-wrap gap-1.5">
         ${players.map((p) => {
@@ -4807,20 +4927,26 @@ function renderCoopBreakdownModalBody(m, g) {
             </span>
           `;
         }).join('')}
+        ${crewIsJarvis ? `
+          <span class="crew-jarvis-chip">
+            <span class="crew-jarvis-av" aria-hidden="true">${LMOD_SVG_BOT}</span>
+            <span>Jarvis</span>
+            <span class="font-mono-num text-[9px] uppercase opacity-75">IA 2p</span>
+          </span>
+        ` : ''}
       </div>
       ${m.notes ? `<div class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.07] text-xs italic text-inkMuted dark:text-white/65">“${esc(m.notes)}”</div>` : ''}
     </div>
   `;
 
-  return `
-    <div class="space-y-3">
+  const heroHtml = customHeroHtml || `
       <div class="cbd-hero cover-sheen" style="--g-col:${g.color}; --g-col2:${g.color2 || g.color};">
         <div class="ghs-hero-rail" style="background:linear-gradient(90deg,${g.color},${g.color2 || g.color});"></div>
         <div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>
         <div class="relative z-10 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.12em] text-white/65 truncate">${esc(dStr)}${m.duration ? ` · ${m.duration}m` : ''}</span>
-            <span class="cbd-status-pill font-mono-num ${won ? 'is-win' : 'is-loss'}">${g.extraType === 'sky_team' ? (won ? `${LMOD_SVG_PILOT}<span>Aterrizaje</span>` : `${LMOD_SVG_INCIDENT}<span>Incidente</span>`) : (won ? '✓ Superado' : '✕ Derrota')}</span>
+            <span class="cbd-status-pill font-mono-num ${won ? 'is-win' : 'is-loss'}">${g.extraType === 'sky_team' ? (won ? `${LMOD_SVG_PILOT}<span>Aterrizaje</span>` : `${LMOD_SVG_INCIDENT}<span>Incidente</span>`) : (won ? `${LMOD_SVG_CHECK}<span>Superado</span>` : `${LMOD_SVG_CROSS}<span>Derrota</span>`)}</span>
           </div>
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-white/14 border border-white/20 flex items-center justify-center shrink-0 text-white">
@@ -4833,7 +4959,11 @@ function renderCoopBreakdownModalBody(m, g) {
           </div>
         </div>
       </div>
+  `;
 
+  return `
+    <div class="space-y-3">
+      ${heroHtml}
       ${detailCardHtml}
       ${playersHtml}
     </div>
