@@ -282,21 +282,83 @@ function canvasGetTextVisualMidY(ctx, textY, sample = '0', fallbackOffset = 0) {
   return textY + fallbackOffset;
 }
 
+let _cachedShareStarFontSpec = null;
+
+function getShareStarGlyphFontSpec() {
+  if (_cachedShareStarFontSpec) return _cachedShareStarFontSpec;
+  const fallbackFamily = '"Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", "SF Pro Text", -apple-system, sans-serif';
+  let family = fallbackFamily;
+  let weight = '400';
+  let gotDom = false;
+  try {
+    if (typeof document !== 'undefined' && document.body && typeof window !== 'undefined' && window.getComputedStyle) {
+      const probe = document.createElement('span');
+      probe.className = 'star-glyph';
+      probe.textContent = '★';
+      probe.style.cssText = 'position:fixed;left:-9999px;top:-9999px;visibility:hidden;pointer-events:none;font-size:16px;line-height:1;';
+      document.body.appendChild(probe);
+      const cs = window.getComputedStyle(probe);
+      if (cs && cs.fontFamily && cs.fontFamily.trim()) family = cs.fontFamily.trim();
+      if (cs && cs.fontWeight && cs.fontWeight.trim()) weight = cs.fontWeight.trim();
+      probe.remove();
+      gotDom = true;
+    }
+  } catch (e) {}
+  const spec = { family, weight };
+  if (gotDom) _cachedShareStarFontSpec = spec;
+  return spec;
+}
+
 function canvasDrawRoundedStar(ctx, cx, cy, size = 14, color = '#FBBF24') {
   ctx.save();
-  ctx.translate(cx, cy);
-  const sc = size / 19.12; // Ancho real exacto de la estrella de core.js (2.44..21.56)
-  ctx.scale(sc, sc);
-  ctx.translate(-12.0, -11.43); // Centrado exacto sobre su caja visual (2.35..20.51)
-  ctx.beginPath();
-  for (let i = 0; i < SHARE_STAR_PTS.length; i++) {
-    const pt = SHARE_STAR_PTS[i];
-    if (i === 0) ctx.moveTo(pt[0], pt[1]);
-    else ctx.lineTo(pt[0], pt[1]);
-  }
-  ctx.closePath();
+  const { family, weight } = getShareStarGlyphFontSpec();
+  const glyph = '★';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = color;
-  ctx.fill();
+  ctx.font = `${weight} ${size}px ${family}`;
+
+  let drawn = false;
+  try {
+    const m1 = ctx.measureText(glyph);
+    if (m1 && m1.width > 0) {
+      const hasBox = typeof m1.actualBoundingBoxAscent === 'number' && typeof m1.actualBoundingBoxDescent === 'number';
+      if (hasBox) {
+        const rawH = m1.actualBoundingBoxAscent + m1.actualBoundingBoxDescent;
+        if (rawH > 0.5) {
+          const adjPx = Math.max(size * 0.85, Math.min(size * 1.75, size * (size / rawH)));
+          ctx.font = `${weight} ${adjPx.toFixed(2)}px ${family}`;
+        }
+        const m = ctx.measureText(glyph);
+        const drawX = (typeof m.actualBoundingBoxLeft === 'number' && typeof m.actualBoundingBoxRight === 'number')
+          ? cx + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2
+          : cx;
+        const drawY = cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+        ctx.fillText(glyph, drawX, drawY);
+        drawn = true;
+      } else {
+        ctx.textBaseline = 'middle';
+        ctx.fillText(glyph, cx, cy);
+        drawn = true;
+      }
+    }
+  } catch (e) {}
+
+  if (!drawn) {
+    ctx.translate(cx, cy);
+    const sc = size / 19.12;
+    ctx.scale(sc, sc);
+    ctx.translate(-12.0, -11.43);
+    ctx.beginPath();
+    for (let i = 0; i < SHARE_STAR_PTS.length; i++) {
+      const pt = SHARE_STAR_PTS[i];
+      if (i === 0) ctx.moveTo(pt[0], pt[1]);
+      else ctx.lineTo(pt[0], pt[1]);
+    }
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -5467,8 +5529,8 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, i
 
           if (isCum && c.isCumLeader) {
             const starCol = isComebackCell ? (isLight ? '#9333EA' : '#C084FC') : pal.crownColor;
-            const numMidY = canvasGetTextVisualMidY(ctx, mainY, mainText || '0', 0) - 0.5;
-            canvasDrawRoundedStar(ctx, cellCx + mainW / 2 + 8.5, numMidY, 10.5, starCol);
+            const numMidY = canvasGetTextVisualMidY(ctx, mainY, mainText || '0', 0);
+            canvasDrawRoundedStar(ctx, cellCx + mainW / 2 + 9, numMidY, 11, starCol);
           } else if (!isCum && (c.badge === 'caller-win' || c.badge === 'caller-loss')) {
             const bx = cellCx + mainW / 2 + 15;
             const by = mainY;
@@ -5922,7 +5984,7 @@ function buildEditorialBreakdownCardCanvas(match, { viewMode = 'round', iconImg 
     ctx.fillText(nm, tx + 15, cy + 31);
     if (p.isWinner) {
       const nw = ctx.measureText(nm).width;
-      canvasDrawRoundedStar(ctx, tx + 15 + nw + 11.5, canvasGetTextVisualMidY(ctx, cy + 31, 'H', -5.5) - 0.5, 11.5, '#FBBF24');
+      canvasDrawRoundedStar(ctx, tx + 15 + nw + 12, canvasGetTextVisualMidY(ctx, cy + 31, 'H', -5.5), 12, '#FBBF24');
     }
 
     const scoreFont = scoreRows === 1 ? (nPl >= 4 ? 40 : 48) : 34;
@@ -6320,8 +6382,8 @@ function buildEditorialBreakdownCardCanvas(match, { viewMode = 'round', iconImg 
 
           if (isCum && c.isCumLeader) {
             const starCol = isComebackCell ? (isDark ? '#C084FC' : '#7E22CE') : (isDark ? '#FBBF24' : '#D97706');
-            const numMidY = canvasGetTextVisualMidY(ctx, mainY, mainText || '0', 0) - 0.5;
-            canvasDrawRoundedStar(ctx, cellCx + mainW / 2 + 8.5, numMidY, 10.5, starCol);
+            const numMidY = canvasGetTextVisualMidY(ctx, mainY, mainText || '0', 0);
+            canvasDrawRoundedStar(ctx, cellCx + mainW / 2 + 9, numMidY, 11, starCol);
           } else if (!isCum && (c.badge === 'caller-win' || c.badge === 'caller-loss')) {
             const bx = cellCx + mainW / 2 + 14;
             const by = mainY;

@@ -159,7 +159,7 @@ function ensureLogModularUiStyles() {
     .lmod-ico{width:11px;height:11px;flex-shrink:0;display:block}
     .lmod-ico-md{width:13px;height:13px;flex-shrink:0;display:block}
     .lmod-star-svg{width:10px;height:10px;max-width:none !important;display:inline-block;vertical-align:-1px;flex-shrink:0}
-    .rbd-lead-star{position:absolute !important;left:calc(100% + 1.5px) !important;top:50% !important;transform:translateY(calc(-50% + 1px)) !important;margin:0 !important;padding:0 !important;width:auto !important;height:auto !important;min-width:0 !important;font-size:8.5px !important;line-height:1 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;color:#D97706 !important;background:none !important;-webkit-text-fill-color:initial !important;overflow:visible !important;pointer-events:none}
+    .rbd-lead-star{position:absolute !important;left:calc(100% + 1.5px) !important;top:50% !important;transform:translateY(calc(-50% + 0.5px)) !important;margin:0 !important;padding:0 !important;width:auto !important;height:auto !important;min-width:0 !important;font-size:8.5px !important;line-height:1 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;color:#D97706 !important;background:none !important;-webkit-text-fill-color:initial !important;overflow:visible !important;pointer-events:none}
     html.dark .rbd-lead-star{color:#FBBF24 !important}
     .rbd-lead-star.is-violet{color:#7E22CE !important}
     html.dark .rbd-lead-star.is-violet{color:#C084FC !important}
