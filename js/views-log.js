@@ -83,10 +83,13 @@ function getLogOrderedGames(mode = 'recent', searchQuery = '', opts = {}) {
 
 
 const COOP_EXPEDIENTE_EXTRA_TYPES = new Set(['the_crew', 'take_time', 'themind', 'pandemic', 'sky_team']);
-const LMOD_SVG_PILOT = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>`;
-const LMOD_SVG_COPILOT = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>`;
-const LMOD_SVG_INCIDENT = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`;
-const LMOD_SVG_ERAD = `<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.64 5.64 18.36 18.36"/></svg>`;
+const LMOD_SVG_PILOT = `<svg class="lmod-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>`;
+const LMOD_SVG_PILOT_MD = `<svg class="lmod-ico-md" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>`;
+const LMOD_SVG_COPILOT = `<svg class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.4 7.6 14 14 7.6 16.4 10 10 16.4 7.6" fill="currentColor" stroke="none"/></svg>`;
+const LMOD_SVG_SWAP = `<svg class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>`;
+const LMOD_SVG_INCIDENT = `<svg class="lmod-ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`;
+const LMOD_SVG_ERAD = `<svg class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.64 5.64 18.36 18.36"/></svg>`;
+const LMOD_SVG_STAR = `<svg class="lmod-star-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.35l2.96 5.98 6.6.96-4.78 4.65 1.13 6.57L12 17.4l-5.91 3.11 1.13-6.57-4.78-4.65 6.6-.96L12 2.35z"/></svg>`;
 
 
 function ensureLogModularUiStyles() {
@@ -153,7 +156,10 @@ function ensureLogModularUiStyles() {
     html.dark .lmod-inc-btn.is-on{background:rgba(244,63,94,0.22);border-color:rgba(251,113,133,0.48);color:#FDA4AF}
 
     /* Píldoras de Rol / Piloto / Copiloto / Corporación integradas en las filas */
-    .lmod-role-pill{height:28px;padding:0 9px;border-radius:9px;font-size:10.5px;font-weight:800;letter-spacing:0.02em;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex-shrink:0;max-width:132px;transition:all 0.14s ease}
+    .lmod-ico{width:11px;height:11px;flex-shrink:0;display:block}
+    .lmod-ico-md{width:13px;height:13px;flex-shrink:0;display:block}
+    .lmod-star-svg{width:10px;height:10px;display:inline-block;vertical-align:-1px;flex-shrink:0}
+    .lmod-role-pill{height:25px;padding:0 8px;border-radius:8px;font-size:10px;font-weight:800;letter-spacing:0.03em;display:inline-flex;align-items:center;gap:4.5px;white-space:nowrap;flex-shrink:0;max-width:132px;transition:all 0.14s ease}
     .lmod-role-pill.is-pilot{background:rgba(2,132,199,0.12);border:1px solid rgba(2,132,199,0.32);color:#0369A1}
     html.dark .lmod-role-pill.is-pilot{background:rgba(56,189,248,0.18);border-color:rgba(56,189,248,0.38);color:#7DD3FC}
     .lmod-role-pill.is-copilot{background:rgba(217,119,6,0.13);border:1px solid rgba(217,119,6,0.34);color:#B45309}
@@ -164,7 +170,7 @@ function ensureLogModularUiStyles() {
     html.dark .lmod-role-pill.is-tfm{background:rgba(248,113,113,0.16);border-color:rgba(248,113,113,0.34);color:#FCA5A5}
     .lmod-role-pill.is-empty{background:transparent;border:1px dashed rgba(15,23,28,0.18);color:#64748B;font-weight:700}
     html.dark .lmod-role-pill.is-empty{border-color:rgba(255,255,255,0.18);color:rgba(255,255,255,0.52)}
-    .lmod-swap-btn{height:24px;padding:0 8px;border-radius:8px;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;gap:4px;background:rgba(2,132,199,0.10);color:#0369A1;border:1px solid rgba(2,132,199,0.22)}
+    .lmod-swap-btn{height:22px;padding:0 7.5px;border-radius:7px;font-size:10px;font-weight:800;display:inline-flex;align-items:center;gap:4px;background:rgba(2,132,199,0.10);color:#0369A1;border:1px solid rgba(2,132,199,0.22)}
     html.dark .lmod-swap-btn{background:rgba(56,189,248,0.14);color:#7DD3FC;border-color:rgba(56,189,248,0.28)}
     .lmod-role-wrap{position:relative;display:inline-flex;align-items:center;flex-shrink:0;max-width:146px}
     .lmod-role-wrap.is-tfm-wrap{max-width:215px}
@@ -917,7 +923,7 @@ function renderGameExtrasHtml(game) {
       </div>
     `);
 
-    blocks.push(renderCoopResultToggleHtml({ winLabel: `${LMOD_SVG_PILOT}<span>Aterrizaje</span>`, lossLabel: `${LMOD_SVG_INCIDENT}<span>Incidente</span>` }));
+    blocks.push(renderCoopResultToggleHtml({ winLabel: `${LMOD_SVG_PILOT_MD}<span>Aterrizaje</span>`, lossLabel: `${LMOD_SVG_INCIDENT}<span>Incidente</span>` }));
 
     if (!draft.coopWon) {
       blocks.push(`
@@ -1590,7 +1596,7 @@ function renderLogTab() {
           <div class="flex items-center gap-1.5">
             ${isSkyTeam && draft.players.length >= 2 ? `
               <button type="button" data-action="swap-sky-roles" class="btn-tap lmod-swap-btn" title="Intercambiar Piloto y Copiloto">
-                <span>⇄</span>
+                ${LMOD_SVG_SWAP}
                 <span>Puestos</span>
               </button>
             ` : ''}
@@ -4186,6 +4192,7 @@ function renderBreakdownDarkHeroHtml({ gameColor, gameColor2, eyebrow, toggleHtm
 }
 
 function renderRoundBreakdownModalBody(model, viewMode = 'round') {
+  ensureLogModularUiStyles();
   const isCum = viewMode === 'cum';
   const nPlayers = model.players.length;
   const hasTags = model.rows.some((r) => Boolean(r.tag));
@@ -4226,7 +4233,7 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
     : (model.legend || '');
   const hasComebackLegend = turnIdx >= 0;
   const formattedLegendBase = baseLegendText
-    ? esc(baseLegendText).replace(/★/g, '<span class="star-glyph text-amber-500">★</span>')
+    ? esc(baseLegendText).replace(/★/g, `<span class="text-amber-500 inline-flex items-center">${LMOD_SVG_STAR}</span>`)
     : '';
   const legendHtml = (baseLegendText || hasComebackLegend)
     ? `<span class="rbd-leg-line">${formattedLegendBase}${baseLegendText && hasComebackLegend ? ' · ' : ''}${hasComebackLegend ? `<span class="rbd-leg-item"><span class="rbd-leg-dot" aria-hidden="true"></span>= remontada</span>` : ''}</span>`
@@ -4275,7 +4282,7 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
                             <td class="rbd-cell ${isComebackCell ? 'is-comeback-cell' : (c.isCumLeader ? 'is-cum-lead' : '')}">
                               <div class="rbd-cell-inner">
                                 <span class="rbd-val font-mono-num tabular-nums">
-                                  <span class="rbd-val-core">${mainVal}${c.isCumLeader ? `<span class="rbd-lead-star star-glyph ${isComebackCell ? 'is-violet' : ''}" aria-hidden="true">★</span>` : ''}</span>
+                                  <span class="rbd-val-core">${mainVal}${c.isCumLeader ? `<span class="rbd-lead-star ${isComebackCell ? 'is-violet' : ''}" aria-hidden="true">${LMOD_SVG_STAR}</span>` : ''}</span>
                                 </span>
                                 ${subDelta ? `<span class="rbd-sub font-mono-num tabular-nums ${subToneCls}">${esc(subDelta)}</span>` : ''}
                               </div>
