@@ -98,6 +98,10 @@ const LMOD_SVG_BOT = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 
 const LMOD_SVG_HEART = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
 const LMOD_SVG_SHURIKEN = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6L12 2z"/></svg>`;
 const LMOD_SVG_BLIND = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`;
+const LMOD_SVG_ORBIT = `<svg width="12" height="12" class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><ellipse cx="12" cy="12" rx="10.5" ry="4.2" transform="rotate(-24 12 12)"/><circle cx="19" cy="8.2" r="1.4" fill="currentColor" stroke="none"/></svg>`;
+function renderTheCrewSpaceBgSvg() {
+  return `<div class="crew-space-bg" aria-hidden="true"><svg class="w-full h-full" viewBox="0 0 360 190" preserveAspectRatio="xMaxYMid slice" fill="none"><circle cx="318" cy="48" r="58" stroke="rgba(147,197,253,0.12)" stroke-width="1" stroke-dasharray="3 4"/><circle cx="318" cy="48" r="28" fill="rgba(56,189,248,0.09)" stroke="rgba(125,211,252,0.20)" stroke-width="1"/><ellipse cx="318" cy="48" rx="46" ry="12" transform="rotate(-18 318 48)" stroke="rgba(192,132,252,0.26)" stroke-width="1.2"/><circle cx="44" cy="24" r="1.2" fill="rgba(255,255,255,0.48)"/><circle cx="138" cy="17" r="1" fill="rgba(255,255,255,0.36)"/><circle cx="208" cy="34" r="1.4" fill="rgba(147,197,253,0.58)"/><circle cx="262" cy="16" r="1" fill="rgba(255,255,255,0.42)"/><circle cx="88" cy="156" r="1.1" fill="rgba(192,132,252,0.42)"/><circle cx="342" cy="116" r="1.3" fill="rgba(192,132,252,0.52)"/></svg></div>`;
+}
 
 
 function ensureLogModularUiStyles() {
@@ -4483,8 +4487,17 @@ function ensureCoopUiStyles() {
     html.dark .crew-cell.is-done{background:rgba(16,185,129,0.24);color:#6EE7B7;border-color:rgba(52,211,153,0.38)}
     .crew-cell.is-stuck{background:rgba(244,63,94,0.14);color:#BE123C;border-color:rgba(244,63,94,0.34)}
     html.dark .crew-cell.is-stuck{background:rgba(244,63,94,0.22);color:#FDA4AF;border-color:rgba(251,113,133,0.36)}
+    .crew-cell{transition:transform 0.12s ease,border-color 0.14s ease}
+    button.crew-cell{cursor:pointer}
+    button.crew-cell:active{transform:scale(0.92)}
+    .crew-cell.is-done-chal{background:rgba(139,92,246,0.16);color:#6D28D9;border-color:rgba(139,92,246,0.38)}
+    html.dark .crew-cell.is-done-chal{background:rgba(167,139,250,0.24);color:#DDD6FE;border-color:rgba(192,132,252,0.44)}
+    .crew-cell.is-pending-chal{background:rgba(139,92,246,0.055);color:#7C3AED;border-color:rgba(139,92,246,0.18)}
+    html.dark .crew-cell.is-pending-chal{background:rgba(167,139,250,0.075);color:rgba(216,180,254,0.68);border-color:rgba(192,132,252,0.18)}
     .crew-cell.is-next{background:rgba(37,99,235,0.12);color:#1D4ED8;border:1.5px dashed rgba(37,99,235,0.55)}
     html.dark .crew-cell.is-next{background:rgba(96,165,250,0.16);color:#93C5FD;border:1.5px dashed rgba(147,197,253,0.55)}
+    .crew-cell.is-next-chal{background:rgba(139,92,246,0.14);color:#6D28D9;border:1.5px dashed rgba(139,92,246,0.62)}
+    html.dark .crew-cell.is-next-chal{background:rgba(167,139,250,0.20);color:#DDD6FE;border:1.5px dashed rgba(192,132,252,0.65)}
 
     /* Take Time: matriz 10 capítulos × 4 relojes */
     .tt-chap-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -4531,8 +4544,12 @@ function ensureCoopUiStyles() {
     .cbd-pill-crew-chal{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:7px;font-size:10px;font-weight:800;background:rgba(126,34,206,0.10);border:1px solid rgba(126,34,206,0.24);color:#7E22CE}
     html.dark .cbd-pill-crew-chal{background:rgba(192,132,252,0.16);border-color:rgba(192,132,252,0.32);color:#D8B4FE}
 
-    /* The Crew: Expediente orbital tematizado (Espacio / Noveno Planeta) */
-    .cbd-hero.is-crew-space{background:radial-gradient(circle at 86% 18%,rgba(56,189,248,0.20) 0%,transparent 46%),radial-gradient(circle at 14% 88%,rgba(129,140,248,0.18) 0%,transparent 52%),linear-gradient(148deg,#070D19 0%,#0E1B36 56%,#162447 100%);border:1px solid rgba(148,163,184,0.22);box-shadow:0 10px 26px rgba(7,13,25,0.26)}
+    /* The Crew: Cabecera espacial unificada (Expediente + Bitácora) */
+    .cbd-hero.is-crew-space,.ghs-hero.is-crew-space{background:radial-gradient(circle at 86% 18%,rgba(56,189,248,0.22) 0%,transparent 46%),radial-gradient(circle at 14% 88%,rgba(129,140,248,0.18) 0%,transparent 52%),linear-gradient(148deg,#070D19 0%,#0E1B36 56%,#162447 100%) !important;border:1px solid rgba(148,163,184,0.22) !important;box-shadow:0 10px 26px rgba(7,13,25,0.26)}
+    .cbd-hero.is-crew-space .ghs-kpi-cell,.ghs-hero.is-crew-space .ghs-kpi-cell{background:rgba(255,255,255,0.065);border-color:rgba(148,163,184,0.16)}
+    .crew-hero-ico{background:rgba(56,189,248,0.13);border:1px solid rgba(125,211,252,0.32);color:#BAE6FD}
+    .crew-hero-eye{color:rgba(186,230,253,0.86)}
+    .crew-hero-sub{color:rgba(224,242,254,0.74)}
     .crew-space-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
     .crew-hero-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:4px}
     .crew-kpi-box{border-radius:13px;padding:8px 9px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);backdrop-filter:blur(4px);min-width:0}
@@ -4574,6 +4591,74 @@ function ensureCoopUiStyles() {
     .crew-jarvis-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 5px;border-radius:12px;background:rgba(37,99,235,0.08);border:1px dashed rgba(37,99,235,0.34);color:#1D4ED8;font-size:11.5px;font-weight:800}
     html.dark .crew-jarvis-chip{background:rgba(96,165,250,0.13);border-color:rgba(147,197,253,0.36);color:#93C5FD}
     .crew-jarvis-av{width:20px;height:20px;border-radius:999px;background:linear-gradient(135deg,#1E3A8A,#0284C7);color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+
+    /* Botón estratégico de lanzamiento al Mapa Orbital */
+    .crew-map-btn{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;background:linear-gradient(135deg,#0F1E3C,#1D4ED8);color:#E0F2FE;border:1px solid rgba(125,211,252,0.34);box-shadow:0 3px 10px rgba(29,78,216,0.22);transition:transform 0.14s ease,box-shadow 0.14s ease}
+    .crew-map-btn:active{transform:scale(0.95)}
+    html.dark .crew-map-btn{background:linear-gradient(135deg,rgba(56,189,248,0.22),rgba(99,102,241,0.26));color:#BAE6FD;border-color:rgba(125,211,252,0.36);box-shadow:0 3px 12px rgba(56,189,248,0.16)}
+    .crew-key-dot{width:8px;height:8px;border-radius:3px;display:inline-block;flex-shrink:0}
+
+    /* Mapa Orbital de Progreso (estilo Slay the Spire / Carta Estelar) */
+    @keyframes cmapRadarPulse{0%{transform:translate(-50%,-50%) scale(0.92);opacity:0.75}70%{transform:translate(-50%,-50%) scale(1.42);opacity:0}100%{transform:translate(-50%,-50%) scale(1.42);opacity:0}}
+    .cmap-shell{display:flex;flex-direction:column;gap:10px}
+    .cmap-topbar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+    .cmap-sector-nav{display:flex;align-items:center;gap:4px;overflow-x:auto;padding-bottom:1px}
+    .cmap-sec-pill{height:26px;padding:0 9px;border-radius:9px;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;gap:4px;background:rgba(15,23,42,0.06);color:#475569;border:1px solid rgba(15,23,42,0.08);white-space:nowrap;flex-shrink:0;transition:all 0.14s ease}
+    html.dark .cmap-sec-pill{background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.72);border-color:rgba(255,255,255,0.10)}
+    .cmap-sec-pill.is-focus{background:linear-gradient(135deg,#0EA5E9,#2563EB);color:#FFFFFF;border-color:transparent;box-shadow:0 2px 8px rgba(14,165,233,0.34)}
+
+    .cmap-viewport{position:relative;height:390px;max-height:52vh;overflow-y:auto;overflow-x:hidden;border-radius:20px;background:radial-gradient(circle at 82% 8%,rgba(56,189,248,0.16) 0%,transparent 22%),radial-gradient(circle at 18% 36%,rgba(129,140,248,0.16) 0%,transparent 22%),radial-gradient(circle at 80% 62%,rgba(192,132,252,0.15) 0%,transparent 22%),radial-gradient(circle at 22% 88%,rgba(16,185,129,0.18) 0%,transparent 24%),linear-gradient(180deg,#050A15 0%,#091326 25%,#101530 52%,#141428 76%,#071A1E 100%);border:1px solid rgba(148,163,184,0.22);box-shadow:inset 0 0 40px rgba(0,0,0,0.45);-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+    .cmap-canvas{position:relative;width:100%;min-height:100%}
+    .cmap-svg-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+
+    .cmap-sector-gate{position:absolute;left:12px;right:12px;height:38px;transform:translateY(-50%);z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;border-radius:12px;background:rgba(15,23,42,0.68);border:1px solid rgba(255,255,255,0.12);backdrop-filter:blur(6px)}
+    .cmap-sector-name{font-size:10px;font-weight:800;letter-spacing:0.10em;text-transform:uppercase;color:#E2E8F0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cmap-sector-cnt{font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,0.09);color:#FFFFFF;flex-shrink:0}
+
+    .cmap-node{position:absolute;transform:translate(-50%,-50%);z-index:4;width:42px;height:42px;border-radius:999px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1.8px solid rgba(148,163,184,0.28);background:radial-gradient(circle at 32% 28%,#1E293B 0%,#0B1221 75%);color:rgba(226,232,240,0.62);transition:transform 0.15s ease,box-shadow 0.15s ease,border-color 0.15s ease}
+    .cmap-node:active{transform:translate(-50%,-50%) scale(0.92)}
+    .cmap-node-num{font-family:"Space Grotesk","Manrope",sans-serif;font-size:12.5px;font-weight:800;line-height:1;letter-spacing:-0.02em;position:relative;z-index:2}
+
+    /* Variantes de planeta / nodo */
+    .cmap-node.is-done-task{background:radial-gradient(circle at 30% 28%,#34D399 0%,#059669 52%,#064E3B 100%);border-color:rgba(167,243,208,0.85);color:#FFFFFF;box-shadow:0 0 16px rgba(16,185,129,0.45),inset 0 2px 5px rgba(255,255,255,0.32)}
+    .cmap-node.is-done-chal{background:radial-gradient(circle at 30% 28%,#C084FC 0%,#7E22CE 54%,#3B0764 100%);border-color:rgba(233,213,255,0.90);color:#FFFFFF;box-shadow:0 0 18px rgba(168,85,247,0.52),inset 0 2px 5px rgba(255,255,255,0.34)}
+    .cmap-node.is-pending-chal{background:radial-gradient(circle at 30% 28%,#2E1F47 0%,#130E24 76%);border-color:rgba(192,132,252,0.44);color:#D8B4FE}
+    .cmap-node.is-next{width:48px;height:48px;background:radial-gradient(circle at 30% 26%,#38BDF8 0%,#2563EB 56%,#1E3A8A 100%);border:2.2px solid #E0F2FE;color:#FFFFFF;box-shadow:0 0 24px rgba(56,189,248,0.72),inset 0 2px 6px rgba(255,255,255,0.40)}
+    .cmap-node.is-next.is-chal-node{background:radial-gradient(circle at 30% 26%,#E879F9 0%,#7C3AED 56%,#4C1D95 100%);border-color:#F5D0FE;box-shadow:0 0 24px rgba(192,132,252,0.74)}
+    .cmap-node.is-stuck{background:radial-gradient(circle at 30% 28%,#FB7185 0%,#BE123C 62%,#4C0519 100%);border-color:#FECDD3;color:#FFFFFF;box-shadow:0 0 18px rgba(244,63,94,0.55)}
+    .cmap-node.is-boss-50{width:50px;height:50px;border-width:2.2px;border-color:rgba(253,224,71,0.75);box-shadow:0 0 20px rgba(250,204,21,0.34)}
+    .cmap-node.is-selected{box-shadow:0 0 0 3px #FFFFFF,0 0 24px rgba(56,189,248,0.85) !important;z-index:6}
+
+    /* Anillo planetario para retos especiales y M50 */
+    .cmap-planet-ring{position:absolute;left:50%;top:50%;width:58px;height:18px;border-radius:999px;border:1.5px solid rgba(216,180,254,0.68);transform:translate(-50%,-50%) rotate(-22deg);pointer-events:none;z-index:1}
+    .cmap-node.is-boss-50 .cmap-planet-ring{width:68px;height:21px;border-color:rgba(253,224,71,0.78)}
+    .cmap-node.is-pending-chal .cmap-planet-ring{border-color:rgba(192,132,252,0.34)}
+    .cmap-radar-ring{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:999px;border:2px solid rgba(56,189,248,0.78);pointer-events:none;animation:cmapRadarPulse 2.1s cubic-bezier(0.22,1,0.36,1) infinite;z-index:0}
+
+    /* Micro-badge de estado en la esquina del planeta */
+    .cmap-mini-badge{position:absolute;right:-3px;bottom:-3px;width:16px;height:16px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:#0F172A;border:1.5px solid #34D399;color:#6EE7B7;z-index:3}
+    .cmap-node.is-done-chal .cmap-mini-badge{border-color:#D8B4FE;color:#E9D5FF}
+    .cmap-node.is-stuck .cmap-mini-badge{border-color:#FDA4AF;color:#FDA4AF}
+    .cmap-node.is-next .cmap-mini-badge{border-color:#7DD3FC;color:#BAE6FD;background:#0C4A6E}
+
+    /* Etiqueta flotante de información al lado contrario de la curva */
+    .cmap-callout{position:absolute;transform:translateY(-50%);z-index:3;pointer-events:auto;cursor:pointer;padding:5px 9px;border-radius:11px;background:rgba(15,23,42,0.62);border:1px solid rgba(148,163,184,0.16);backdrop-filter:blur(4px);max-width:56%;transition:border-color 0.14s ease,background 0.14s ease}
+    .cmap-callout.is-active-call{background:rgba(30,58,138,0.52);border-color:rgba(125,211,252,0.50)}
+    .cmap-callout.is-done-call{background:rgba(6,78,59,0.34);border-color:rgba(52,211,153,0.28)}
+    .cmap-callout.is-chal-done-call{background:rgba(88,28,135,0.38);border-color:rgba(192,132,252,0.34)}
+    .cmap-callout.is-next-call{background:rgba(14,116,144,0.44);border-color:rgba(56,189,248,0.55)}
+    .cmap-callout.is-right{text-align:left}
+    .cmap-callout.is-left{text-align:right}
+    .cmap-call-top{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;color:#F8FAFC;line-height:1.15;white-space:nowrap}
+    .cmap-callout.is-left .cmap-call-top{justify-content:flex-end}
+    .cmap-call-tag{font-size:9px;font-weight:800;padding:1px 5px;border-radius:5px;background:rgba(56,189,248,0.18);color:#7DD3FC}
+    .cmap-call-tag.is-chal{background:rgba(192,132,252,0.22);color:#E9D5FF}
+    .cmap-call-tag.is-next{background:rgba(56,189,248,0.28);color:#FFFFFF}
+    .cmap-call-sub{font-size:9.5px;font-weight:600;color:rgba(203,213,225,0.72);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+    /* Panel inspector inferior del Mapa Orbital */
+    .cmap-inspector{border-radius:16px;padding:11px 13px;background:#FFFFFF;border:1px solid rgba(15,23,28,0.08);box-shadow:0 4px 16px rgba(15,23,28,0.05)}
+    html.dark .cmap-inspector{background:#182420;border-color:rgba(255,255,255,0.09)}
   `;
   document.head.appendChild(st);
 }
@@ -4613,47 +4698,36 @@ function renderCoopBreakdownModalBody(m, g) {
     customHeroHtml = `
       <div class="cbd-hero is-crew-space cover-sheen" style="--g-col:${g.color}; --g-col2:${g.color2 || g.color};">
         <div class="ghs-hero-rail" style="background:linear-gradient(90deg,#38BDF8,#6366F1,#34D399);"></div>
-        <div class="crew-space-bg" aria-hidden="true">
-          <svg class="w-full h-full" viewBox="0 0 360 190" preserveAspectRatio="xMaxYMid slice" fill="none">
-            <circle cx="318" cy="46" r="56" stroke="rgba(147,197,253,0.12)" stroke-width="1" stroke-dasharray="3 4"/>
-            <circle cx="318" cy="46" r="28" fill="rgba(56,189,248,0.08)" stroke="rgba(125,211,252,0.18)" stroke-width="1"/>
-            <ellipse cx="318" cy="46" rx="44" ry="12" transform="rotate(-18 318 46)" stroke="rgba(192,132,252,0.22)" stroke-width="1.1"/>
-            <circle cx="48" cy="24" r="1.2" fill="rgba(255,255,255,0.45)"/>
-            <circle cx="142" cy="18" r="1" fill="rgba(255,255,255,0.35)"/>
-            <circle cx="212" cy="34" r="1.4" fill="rgba(147,197,253,0.55)"/>
-            <circle cx="262" cy="16" r="1" fill="rgba(255,255,255,0.4)"/>
-            <circle cx="342" cy="112" r="1.3" fill="rgba(192,132,252,0.5)"/>
-          </svg>
-        </div>
+        ${renderTheCrewSpaceBgSvg()}
         <div class="relative z-10 space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.12em] text-sky-200/75 truncate">${esc(dStr)}${m.duration ? ` · ${m.duration}m` : ''}</span>
+            <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.12em] crew-hero-eye truncate">${esc(dStr)}${m.duration ? ` · ${m.duration}m` : ''}</span>
             <span class="cbd-status-pill font-mono-num ${won ? 'is-win' : 'is-loss'}">${won ? `${LMOD_SVG_CHECK}<span>Superado</span>` : `${LMOD_SVG_CROSS}<span>Derrota</span>`}</span>
           </div>
           <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-2xl bg-white/10 border border-sky-300/25 flex items-center justify-center shrink-0 text-sky-200 shadow-inner">
+            <div class="w-11 h-11 rounded-2xl crew-hero-ico flex items-center justify-center shrink-0 shadow-inner">
               ${gameIconSvg(g.icon, 'w-5 h-5')}
             </div>
             <div class="min-w-0">
               <div class="font-display text-lg font-extrabold text-white leading-tight truncate">${esc(heroMain)}</div>
-              <div class="text-[11px] font-medium text-sky-100/70 mt-0.5 truncate">${esc(heroSub)}</div>
+              <div class="text-[11px] font-medium crew-hero-sub mt-0.5 truncate">${esc(heroSub)}</div>
             </div>
           </div>
-          <div class="crew-hero-kpis">
-            <div class="crew-kpi-box">
-              <span class="crew-kpi-lbl font-mono-num">Tramo</span>
-              <div class="crew-kpi-val font-mono-num text-emerald-300">${clearedInSession} <span class="text-[11px] font-bold text-white/70">mis.</span></div>
-              <div class="crew-kpi-sub font-mono-num">+${pctDelta}% campaña</div>
+          <div class="ghs-kpi-strip relative z-10">
+            <div class="ghs-kpi-cell">
+              <div class="ghs-kpi-lbl">Tramo</div>
+              <div class="ghs-kpi-val text-emerald-300">+${pctDelta}%</div>
+              <div class="ghs-kpi-sub">${clearedInSession} ${clearedInSession === 1 ? 'misión' : 'misiones'}</div>
             </div>
-            <div class="crew-kpi-box">
-              <span class="crew-kpi-lbl font-mono-num">Objetivos</span>
-              <div class="crew-kpi-val font-mono-num text-sky-200">${crewStats.tasks} <span class="text-[11px] font-bold text-white/70">tar.</span></div>
-              <div class="crew-kpi-sub font-mono-num">${crewStats.challenges > 0 ? `+${crewStats.challenges} ${crewStats.challenges === 1 ? 'reto' : 'retos'}` : 'Sin retos esp.'}</div>
+            <div class="ghs-kpi-cell">
+              <div class="ghs-kpi-lbl">Objetivos</div>
+              <div class="ghs-kpi-val text-white">${crewStats.tasks}</div>
+              <div class="ghs-kpi-sub">${crewStats.challenges > 0 ? `tar. · +${crewStats.challenges} ${crewStats.challenges === 1 ? 'reto' : 'retos'}` : (crewStats.tasks === 1 ? 'tarea' : 'tareas')}</div>
             </div>
-            <div class="crew-kpi-box">
-              <span class="crew-kpi-lbl font-mono-num">Vuelo</span>
-              <div class="crew-kpi-val font-mono-num ${fails === 0 ? 'text-amber-300' : 'text-white'}">${fails === 0 ? 'Limpia' : `${fails} ${fails === 1 ? 'fallo' : 'fallos'}`}</div>
-              <div class="crew-kpi-sub font-mono-num">${meta.distress ? 'Con socorro' : (fails === 0 ? '0 fallos' : 'Sin socorro')}</div>
+            <div class="ghs-kpi-cell">
+              <div class="ghs-kpi-lbl">Vuelo</div>
+              <div class="ghs-kpi-val ${fails === 0 ? 'text-amber-300' : 'text-white'}">${fails === 0 ? 'Limpia' : `${fails}F`}</div>
+              <div class="ghs-kpi-sub truncate">${meta.distress ? 'Con socorro' : (fails === 0 ? '0 fallos' : `${fails} ${fails === 1 ? 'fallo' : 'fallos'}`)}</div>
             </div>
           </div>
         </div>
@@ -4671,10 +4745,10 @@ function renderCoopBreakdownModalBody(m, g) {
       const nodeSub = isFailCell ? 'FALLO' : (tCnt > 0 ? `${tCnt}T` : 'RETO');
       const mTip = `Misión ${mNum} · ${tCnt > 0 ? `${tCnt} ${tCnt === 1 ? 'tarea' : 'tareas'}` : 'Reto especial'}`;
       nodes.push(`
-        <div class="crew-node ${nodeCls}" title="${esc(mTip)}">
+        <button type="button" data-cbd-open-map="${mNum}" class="btn-tap crew-node ${nodeCls}" title="${esc(mTip)}">
           <span class="crew-node-num font-mono-num">M${mNum}</span>
           <span class="crew-node-sub font-mono-num">${nodeSub}</span>
-        </div>
+        </button>
       `);
     }
     if (totalInSession > maxRender) {
@@ -4690,7 +4764,10 @@ function renderCoopBreakdownModalBody(m, g) {
       <div class="cbd-card space-y-2.5">
         <div class="cbd-sec-lbl font-mono-num" style="margin-bottom:0;">
           <span>Trayectoria orbital</span>
-          <span class="${won ? 'text-emeraldBrand dark:text-emerald-300' : 'text-coralBrand'}">${nextLabel}</span>
+          <button type="button" data-cbd-open-map="${mTo}" class="btn-tap crew-map-btn">
+            ${LMOD_SVG_ORBIT}
+            <span>Mapa orbital</span>
+          </button>
         </div>
         <div class="space-y-1">
           <div class="crew-orbit-track">
@@ -5011,6 +5088,18 @@ function openHarmoniesBreakdownModal(matchId, initialViewMode = 'round') {
         { label: 'Cerrar' },
       ],
     });
+    const bEl = document.getElementById('modal-body');
+    if (bEl) {
+      bEl.onclick = (e) => {
+        const mapBtn = e.target.closest('[data-cbd-open-map]');
+        if (mapBtn && typeof openTheCrewOrbitalMapModal === 'function') {
+          const fm = Number(mapBtn.dataset.cbdOpenMap) || 0;
+          rbdHaptic(6);
+          pushCurrentModalToStack(() => openHarmoniesBreakdownModal(matchId));
+          openTheCrewOrbitalMapModal({ gameId: m.gameId, focusMission: fm });
+        }
+      };
+    }
     return;
   }
 

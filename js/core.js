@@ -1052,6 +1052,87 @@ function getTheCrewRangeStats(mFrom, mTo, won = true) {
   };
 }
 
+const THE_CREW_SECTORS = [
+  { id: 1, roman: 'I',   from: 1,  to: 10, name: 'Órbita Terrestre',       sub: 'Despegue, calibración y salida orbital',     col: '#38BDF8', glow: 'rgba(56,189,248,0.20)' },
+  { id: 2, roman: 'II',  from: 11, to: 20, name: 'Cinturón de Asteroides', sub: 'Interferencias de radio y zonas muertas',    col: '#818CF8', glow: 'rgba(129,140,248,0.20)' },
+  { id: 3, roman: 'III', from: 21, to: 30, name: 'Gigantes Gaseosos',      sub: 'Órbitas de Júpiter, Saturno y radiación',    col: '#C084FC', glow: 'rgba(192,132,252,0.20)' },
+  { id: 4, roman: 'IV',  from: 31, to: 40, name: 'Espacio Profundo',       sub: 'Urano, Neptuno y tormentas solares',         col: '#FBBF24', glow: 'rgba(251,191,36,0.18)' },
+  { id: 5, roman: 'V',   from: 41, to: 50, name: 'Noveno Planeta',         sub: 'Borde del cinturón de Kuiper · Aproximación', col: '#34D399', glow: 'rgba(52,211,153,0.22)' },
+];
+
+// Metadatos oficiales de las 50 misiones (modificador corto + regla del cuaderno)
+const THE_CREW_MISSIONS_INFO = [
+  /* M1  */ { tag: 'Despegue',      desc: 'Entrenamiento inicial: el Comandante cumple 1 tarea básica.' },
+  /* M2  */ { tag: 'Gravedad 0',    desc: 'Dos cartas de tarea estándar para sincronizar la tripulación.' },
+  /* M3  */ { tag: 'Orden 1, 2',    desc: 'Dos tareas que deben completarse exactamente en orden 1 y 2.' },
+  /* M4  */ { tag: 'Propulsores',   desc: 'Tres tareas estándar sin restricciones de orden.' },
+  /* M5  */ { tag: 'Sin bazas',     desc: 'Un tripulante indispuesto no puede ganar ninguna baza.' },
+  /* M6  */ { tag: '>, >> · Muerta', desc: 'Orden relativo (>, >>) con zona muerta en la comunicación.' },
+  /* M7  */ { tag: 'Final Ω',       desc: 'Tres tareas; la marcada con Ω debe completarse en último lugar.' },
+  /* M8  */ { tag: 'Orden 1–3',     desc: 'Tres tareas que deben cumplirse en orden estricto 1, 2 y 3.' },
+  /* M9  */ { tag: 'Ganar con 1',   desc: 'Al menos una baza debe ganarse con una carta de color de valor 1.' },
+  /* M10 */ { tag: 'Salida orbital', desc: 'Cuatro tareas estándar para abandonar la órbita terrestre.' },
+  /* M11 */ { tag: '1 · Sin radio', desc: 'Orden 1; un tripulante sufre interferencias y no puede comunicar.' },
+  /* M12 */ { tag: 'Ω · Interc.',   desc: 'Cuatro tareas (Ω final); cada jugador pasa 1 carta tras la baza 1.' },
+  /* M13 */ { tag: '4 cohetes',     desc: 'Debéis ganar una baza con cada una de las cuatro cartas cohete.' },
+  /* M14 */ { tag: '>, >>, >>>',    desc: 'Tres órdenes relativos con zona muerta en la radio.' },
+  /* M15 */ { tag: 'Orden 1–4',     desc: 'Cuatro tareas en secuencia estricta del 1 al 4.' },
+  /* M16 */ { tag: 'Sin usar 9',    desc: 'Ninguna baza de la misión puede ganarse con una carta de valor 9.' },
+  /* M17 */ { tag: 'Sin usar 9',    desc: 'Dos tareas y además ninguna baza puede ganarse con un 9.' },
+  /* M18 */ { tag: 'Radio baza 2',  desc: 'Cinco tareas; la comunicación queda bloqueada hasta la baza 2.' },
+  /* M19 */ { tag: '1 · Baza 3',    desc: 'Cinco tareas (orden 1); sin comunicación hasta la baza 3.' },
+  /* M20 */ { tag: 'Comandante',    desc: 'El Comandante asigna las dos tareas a un mismo tripulante.' },
+  /* M21 */ { tag: '1, 2 · Muerta', desc: 'Cinco tareas con orden 1 y 2 bajo zona muerta.' },
+  /* M22 */ { tag: '> a >>>>',      desc: 'Cinco tareas con cadena de cuatro órdenes relativos.' },
+  /* M23 */ { tag: 'Orden 1–5',     desc: 'Cinco tareas del 1 al 5; podéis intercambiar 2 fichas de orden.' },
+  /* M24 */ { tag: 'Comandante',    desc: 'Seis tareas repartidas directamente por decisión del Comandante.' },
+  /* M25 */ { tag: '>, >> · Muerta', desc: 'Seis tareas con órdenes >, >> y zona muerta.' },
+  /* M26 */ { tag: '2 bazas con 1', desc: 'Debéis ganar al menos dos bazas usando cartas de color de valor 1.' },
+  /* M27 */ { tag: 'Comandante',    desc: 'El Comandante elige qué tripulante asume las tres tareas.' },
+  /* M28 */ { tag: '1, Ω · Baza 3', desc: 'Seis tareas (primera y última); sin radio hasta la baza 3.' },
+  /* M29 */ { tag: 'Equilibrio',    desc: 'Sin radio; nadie puede ganar 2 bazas más que otro jugador.' },
+  /* M30 */ { tag: '>, >>, >>>',    desc: 'Seis tareas con orden relativo; comunicación desde la baza 2.' },
+  /* M31 */ { tag: 'Orden 1–3',     desc: 'Seis tareas con los tres primeros pasos en orden estricto.' },
+  /* M32 */ { tag: 'Comandante',    desc: 'Siete tareas distribuidas a criterio del Comandante.' },
+  /* M33 */ { tag: 'Exacto 1 baza', desc: 'Un voluntario debe ganar exactamente 1 baza y sin usar cohetes.' },
+  /* M34 */ { tag: '1.ª y última',  desc: 'El Comandante gana 1.ª y última baza; diferencia máxima de 1 baza.' },
+  /* M35 */ { tag: '>, >>, >>>',    desc: 'Siete tareas con orden relativo y radio bloqueada hasta baza 3.' },
+  /* M36 */ { tag: '1, 2 · Comand.', desc: 'Siete tareas (orden 1 y 2) repartidas por el Comandante.' },
+  /* M37 */ { tag: 'Comandante',    desc: 'El Comandante decide qué tripulante realiza las cuatro tareas.' },
+  /* M38 */ { tag: 'Radio baza 3',  desc: 'Ocho tareas; las comunicaciones se activan tras la baza 3.' },
+  /* M39 */ { tag: '>, >>, >>>',    desc: 'Ocho tareas con orden relativo bajo zona muerta.' },
+  /* M40 */ { tag: '1–3 · Mover',   desc: 'Ocho tareas (1, 2, 3); podéis desplazar una ficha de orden.' },
+  /* M41 */ { tag: '1.ª y última',  desc: 'Un voluntario gana 1.ª y última baza (sin cohetes en ellas).' },
+  /* M42 */ { tag: 'Navegación',    desc: 'Nueve cartas de tarea en el borde del sistema solar.' },
+  /* M43 */ { tag: 'Comandante',    desc: 'Nueve tareas repartidas estratégicamente por el Comandante.' },
+  /* M44 */ { tag: 'Cohetes 1→4',   desc: 'Ganar 1 baza con cada cohete en orden ascendente (1, 2, 3 y 4).' },
+  /* M45 */ { tag: '>, >>, >>>',    desc: 'Nueve tareas con tres órdenes relativos encadenados.' },
+  /* M46 */ { tag: 'Todas rosas',   desc: 'Quien esté a la izquierda del 9 rosa debe ganar todas las rosas.' },
+  /* M47 */ { tag: 'Máx. carga',    desc: 'Diez cartas de tarea simultáneas en aproximación final.' },
+  /* M48 */ { tag: 'Ω en última',   desc: 'Tres tareas; la tarea Ω debe ganarse exactamente en la última baza.' },
+  /* M49 */ { tag: '>, >>, >>>',    desc: 'Diez tareas con cadena de tres órdenes relativos.' },
+  /* M50 */ { tag: 'Noveno Planeta', desc: 'Misión final: jugador A gana bazas 1–4 y jugador B gana la última.' },
+];
+
+function getTheCrewMissionSector(missionNum) {
+  const n = Math.max(1, Math.min(50, Number(missionNum) || 1));
+  return THE_CREW_SECTORS.find((s) => n >= s.from && n <= s.to) || THE_CREW_SECTORS[0];
+}
+
+function getTheCrewMissionInfo(missionNum) {
+  const n = Math.max(1, Math.min(50, Number(missionNum) || 1));
+  const tasks = THE_CREW_MISSION_TASKS[n - 1] || 0;
+  const meta = THE_CREW_MISSIONS_INFO[n - 1] || { tag: '', desc: '' };
+  return {
+    num: n,
+    tasks,
+    isChallenge: tasks === 0,
+    tag: meta.tag,
+    desc: meta.desc,
+    sector: getTheCrewMissionSector(n),
+  };
+}
+
 function formatTheCrewWorkSummary(tasks = 0, challenges = 0, { compact = false } = {}) {
   const parts = [];
   if (tasks > 0) parts.push(`${tasks} ${tasks === 1 ? 'tarea' : 'tareas'}`);

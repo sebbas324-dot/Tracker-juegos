@@ -662,33 +662,48 @@ function openGameHighscoresModal(gameId) {
         kpi2 = { lbl: 'Éxito', val: `${winRate}%`, sub: `${wins}V / ${chronoDesc.length - wins}D`, cls: 'text-white' };
         kpi3 = { lbl: nextM ? 'Siguiente' : 'Estado', val: nextM ? `M${nextM}` : '50/50', sub: bestRun > 1 ? `Récord ${bestRun} seg.` : (maxCleared ? `Máx. M${maxCleared}` : 'Sin misiones'), cls: 'text-amber-300' };
 
+        const orbitIconHtml = typeof LMOD_SVG_ORBIT !== 'undefined'
+          ? LMOD_SVG_ORBIT
+          : `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><ellipse cx="12" cy="12" rx="10.5" ry="4.2" transform="rotate(-24 12 12)"/></svg>`;
+
         campaignVisualHtml = `
           <div class="cbd-card space-y-2.5">
-            <div class="cbd-sec-lbl font-mono-num">
+            <div class="cbd-sec-lbl font-mono-num" style="margin-bottom:2px;">
               <span>Mapa de campaña · 50 misiones</span>
-              <span class="text-emeraldBrand dark:text-emerald-300">${clearedCount}/50 (${pct}%)</span>
+              <button type="button" data-ghs="open-crew-map" data-mission="${nextM || maxCleared || 1}" class="btn-tap crew-map-btn">
+                ${orbitIconHtml}
+                <span>Mapa orbital</span>
+              </button>
             </div>
             <div class="cbd-prog-track">
-              <div class="cbd-prog-fill" style="width:${pct}%; background:linear-gradient(90deg,#1E3A8A,#10B981);"></div>
+              <div class="cbd-prog-fill" style="width:${pct}%; background:linear-gradient(90deg,#38BDF8,#6366F1,#10B981);"></div>
             </div>
             <div class="crew-grid-50">
               ${Array.from({ length: 50 }, (_, idx) => {
                 const n = idx + 1;
                 const st = missionState[n];
-                const cls = st === 2 ? 'is-done' : (st === 1 ? 'is-stuck' : (n === nextM ? 'is-next' : ''));
                 const tCnt = typeof getTheCrewMissionTaskCount === 'function' ? getTheCrewMissionTaskCount(n) : 0;
+                const isChal = tCnt === 0;
+                const cls = st === 2
+                  ? (isChal ? 'is-done-chal' : 'is-done')
+                  : (st === 1
+                      ? 'is-stuck'
+                      : (n === nextM
+                          ? (isChal ? 'is-next-chal' : 'is-next')
+                          : (isChal ? 'is-pending-chal' : '')));
                 const taskMeta = tCnt > 0 ? `${tCnt} ${tCnt === 1 ? 'tarea' : 'tareas'}` : 'Reto especial';
-                return `<span class="crew-cell font-mono-num ${cls}" title="Misión ${n} · ${taskMeta}${st === 2 ? ' · Superada' : (st === 1 ? ' · Fallida' : (n === nextM ? ' · Siguiente' : ''))}">${n}</span>`;
+                return `<button type="button" data-ghs="open-crew-map" data-mission="${n}" class="crew-cell font-mono-num ${cls}" title="Misión ${n} · ${taskMeta}${st === 2 ? ' · Superada' : (st === 1 ? ' · Fallida' : (n === nextM ? ' · Siguiente' : ''))}">${n}</button>`;
               }).join('')}
             </div>
-            ${clearedCount > 0 ? `
-              <div class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center flex-wrap gap-1.5">
-                <span class="cbd-pill-crew-task font-mono-num">Tareas: ${clearedTasks}/${totalCampTasks}</span>
-                <span class="cbd-pill-crew-chal font-mono-num">Retos: ${clearedChals}/${totalCampChals}</span>
+            <div class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center flex-wrap gap-1.5">
+                <span class="cbd-pill-crew-task font-mono-num"><span class="crew-key-dot" style="background:#10B981;"></span>Tareas: ${clearedTasks}/${totalCampTasks}</span>
+                <span class="cbd-pill-crew-chal font-mono-num"><span class="crew-key-dot" style="background:#8B5CF6;"></span>Retos: ${clearedChals}/${totalCampChals}</span>
               </div>
-            ` : ''}
+              <span class="font-mono-num text-[9.5px] font-bold text-inkMuted/75 dark:text-white/40">Toca cualquier misión</span>
+            </div>
             ${jarvisPlays > 0 ? `
-              <div class="pt-1 flex items-center justify-between text-[10.5px] font-semibold text-inkMuted dark:text-white/55">
+              <div class="pt-0.5 flex items-center justify-between text-[10.5px] font-semibold text-inkMuted dark:text-white/55">
                 <span>Sesiones con Jarvis (2p): <strong class="font-mono-num text-ink dark:text-white">${jarvisPlays}</strong></span>
                 <span>Tripulación 3–5p: <strong class="font-mono-num text-ink dark:text-white">${chronoDesc.length - jarvisPlays}</strong></span>
               </div>
@@ -1003,18 +1018,20 @@ function openGameHighscoresModal(gameId) {
         }
       }
 
+      const isCrewBitacora = g.extraType === 'the_crew';
+      const crewHeroBg = isCrewBitacora && typeof renderTheCrewSpaceBgSvg === 'function' ? renderTheCrewSpaceBgSvg() : '';
       const bodyHtml = `
         <div class="space-y-3.5">
-          <div class="ghs-hero cover-sheen" style="--g-c1:${g.color}; --g-c2:${g.color2 || g.color};">
-            <div class="ghs-hero-rail" style="background: linear-gradient(90deg, ${g.color}, ${g.color2 || g.color});"></div>
-            <div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>
+          <div class="ghs-hero ${isCrewBitacora ? 'is-crew-space' : ''} cover-sheen" style="--g-c1:${g.color}; --g-c2:${g.color2 || g.color};">
+            <div class="ghs-hero-rail" style="background: ${isCrewBitacora ? 'linear-gradient(90deg,#38BDF8,#6366F1,#34D399)' : `linear-gradient(90deg, ${g.color}, ${g.color2 || g.color})`};"></div>
+            ${isCrewBitacora ? crewHeroBg : `<div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>`}
             <div class="relative z-10 flex items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
-                <div class="w-11 h-11 rounded-2xl bg-white/14 border border-white/20 flex items-center justify-center shrink-0 text-white">
+                <div class="w-11 h-11 rounded-2xl ${isCrewBitacora ? 'crew-hero-ico' : 'bg-white/14 border border-white/20 text-white'} flex items-center justify-center shrink-0">
                   ${gameIconSvg(g.icon, 'w-6 h-6')}
                 </div>
                 <div class="min-w-0">
-                  <div class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-emerald-300">Bitácora del Equipo</div>
+                  <div class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.14em] ${isCrewBitacora ? 'crew-hero-eye' : 'text-emerald-300'}">${isCrewBitacora ? 'Bitácora Orbital · Noveno Planeta' : 'Bitácora del Equipo'}</div>
                   <div class="font-display text-lg font-extrabold text-white leading-tight truncate">${esc(g.name)}</div>
                 </div>
               </div>
@@ -1104,6 +1121,15 @@ function openGameHighscoresModal(gameId) {
           if (act === 'scope') {
             useSyncScope = el.dataset.val === 'scope';
             renderHall();
+          } else if (act === 'open-crew-map') {
+            const focusM = Number(el.dataset.mission) || 0;
+            pushCurrentModalToStack(() => openGameHighscoresModal(g.id));
+            openTheCrewOrbitalMapModal({
+              gameId: g.id,
+              focusMission: focusM,
+              matchesPool: chronoDesc,
+              scopeLabel: useSyncScope && hasSyncScope ? scopeRes.label : '',
+            });
           } else if (act === 'open-coop-bd') {
             const mid = el.dataset.matchId;
             if (mid && typeof openHarmoniesBreakdownModal === 'function') {
@@ -4466,5 +4492,402 @@ function restoreDefaultGames() {
   document.getElementById('header-subtitle').textContent = `${typeof getOwnedGames === 'function' ? getOwnedGames().length : games.length} juegos en colección`;
   renderActiveTab();
   showToast(restored > 0 ? `${restored} ${restored === 1 ? 'juego restaurado' : 'juegos restaurados'}` : 'Ludoteca al día', 'success');
+}
+
+
+// =========================================================================
+// MAPA ORBITAL INTERACTIVO — THE CREW (50 MISIONES ESTILO CARTA ESTELAR)
+// =========================================================================
+function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, matchesPool = null, scopeLabel = '' } = {}) {
+  if (typeof ensureLogModularUiStyles === 'function') ensureLogModularUiStyles();
+  if (typeof ensureCoopUiStyles === 'function') ensureCoopUiStyles();
+
+  const g = getGameById(gameId) || getGameById('the_crew');
+  const pool = Array.isArray(matchesPool)
+    ? matchesPool
+    : (matchHistory || [])
+        .filter((m) => m.gameId === g.id)
+        .sort((a, b) => matchChronoKey(b).localeCompare(matchChronoKey(a)));
+
+  // Estado y trazabilidad de cada misión (1..50)
+  const mState = new Array(51).fill(0); // 0=pendiente, 1=atascada, 2=superada
+  const mLog = new Array(51).fill(null); // última sesión relevante { matchId, date, players, isJarvis, fails, distress, won }
+
+  // Recorremos en orden cronológico ascendente para quedarnos con la última vez que se jugó cada misión
+  const chronoAsc = [...pool].sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
+  chronoAsc.forEach((m) => {
+    const won = (m.players || []).some((p) => p.winner);
+    const mFrom = Number(m.meta?.missionFrom || m.meta?.missionTo) || 0;
+    const mTo = Number(m.meta?.missionTo || m.meta?.missionFrom) || 0;
+    if (!mFrom || !mTo) return;
+    const lo = Math.max(1, Math.min(50, mFrom));
+    const hi = Math.max(lo, Math.min(50, mTo));
+    const dShort = formatDisplayDate(m.date, m.createdAtMs);
+    const pNames = (m.players || []).map((p) => p.name).filter(Boolean);
+    const recBase = {
+      matchId: m.id,
+      date: dShort,
+      players: pNames,
+      isJarvis: pNames.length === 2,
+      fails: Number(m.meta?.fails) || 0,
+      distress: Boolean(m.meta?.distress),
+    };
+    for (let n = lo; n <= hi; n++) {
+      const isCleared = won || n < hi;
+      if (isCleared) {
+        mState[n] = 2;
+        mLog[n] = { ...recBase, won: true };
+      } else {
+        if (mState[n] !== 2) mState[n] = 1;
+        if (!mLog[n] || !mLog[n].won) mLog[n] = { ...recBase, won: false };
+      }
+    }
+  });
+
+  let clearedMissions = 0;
+  let clearedTasks = 0;
+  let clearedChals = 0;
+  let nextM = 0;
+  for (let n = 1; n <= 50; n++) {
+    if (mState[n] === 2) {
+      clearedMissions += 1;
+      const t = typeof getTheCrewMissionTaskCount === 'function' ? getTheCrewMissionTaskCount(n) : 0;
+      if (t > 0) clearedTasks += t;
+      else clearedChals += 1;
+    } else if (!nextM) {
+      nextM = n;
+    }
+  }
+  const pct = Math.round((clearedMissions / 50) * 100);
+  const totalCampTasks = typeof THE_CREW_TOTAL_TASKS === 'number' ? THE_CREW_TOTAL_TASKS : 198;
+  const totalCampChals = typeof THE_CREW_TOTAL_CHALLENGES === 'number' ? THE_CREW_TOTAL_CHALLENGES : 12;
+
+  const sectors = typeof THE_CREW_SECTORS !== 'undefined' ? THE_CREW_SECTORS : [
+    { id: 1, roman: 'I',   from: 1,  to: 10, name: 'Órbita Terrestre',       sub: '', col: '#38BDF8' },
+    { id: 2, roman: 'II',  from: 11, to: 20, name: 'Cinturón de Asteroides', sub: '', col: '#818CF8' },
+    { id: 3, roman: 'III', from: 21, to: 30, name: 'Gigantes Gaseosos',      sub: '', col: '#C084FC' },
+    { id: 4, roman: 'IV',  from: 31, to: 40, name: 'Espacio Profundo',       sub: '', col: '#FBBF24' },
+    { id: 5, roman: 'V',   from: 41, to: 50, name: 'Noveno Planeta',         sub: '', col: '#34D399' },
+  ];
+
+  // Geometría exacta de la ruta serpenteante (X en % 0..100, Y en px exactos)
+  const xPattern = [22, 37, 63, 78, 63, 37];
+  const nodePos = new Array(51);
+  const sectorBannerY = {};
+  let cursorY = 34;
+
+  sectors.forEach((sec, sIdx) => {
+    sectorBannerY[sec.id] = cursorY;
+    cursorY += 56;
+    for (let n = sec.from; n <= sec.to; n++) {
+      let xPct = xPattern[(n - 1) % xPattern.length];
+      if (n === 1) xPct = 24;
+      if (n === 50) xPct = 50; // Noveno Planeta centrado como destino final
+      nodePos[n] = { x: xPct, y: cursorY };
+      cursorY += (n === sec.to && sIdx < sectors.length - 1) ? 62 : 72;
+    }
+  });
+  const totalMapH = cursorY + 24;
+
+  // Construcción de curvas Bezier suaves entre nodos (tramo recorrido vs tramo por explorar)
+  const buildBezierSeg = (a, b) => {
+    const midY = (a.y + b.y) / 2;
+    return `M ${a.x} ${a.y} C ${a.x} ${midY.toFixed(1)}, ${b.x} ${midY.toFixed(1)}, ${b.x} ${b.y}`;
+  };
+  let clearedPaths = '';
+  let activePath = '';
+  let futurePaths = '';
+  for (let n = 1; n < 50; n++) {
+    const d = buildBezierSeg(nodePos[n], nodePos[n + 1]);
+    if (mState[n] === 2 && mState[n + 1] === 2) {
+      clearedPaths += d + ' ';
+    } else if (mState[n] === 2 && n + 1 === nextM) {
+      activePath += d + ' ';
+    } else {
+      futurePaths += d + ' ';
+    }
+  }
+
+  // Campo de estrellas determinista para el lienzo espacial
+  const starDots = [];
+  let seed = 918273;
+  for (let i = 0; i < 88; i++) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const sx = ((seed >>> 16) % 96) + 2;
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const sy = Math.round(((seed >>> 16) % 10000) / 10000 * (totalMapH - 30)) + 15;
+    const r = (i % 7 === 0) ? 1.35 : ((i % 3 === 0) ? 0.95 : 0.65);
+    const op = (i % 5 === 0) ? 0.55 : 0.28;
+    const col = i % 9 === 0 ? '#7DD3FC' : (i % 11 === 0 ? '#D8B4FE' : '#FFFFFF');
+    starDots.push(`<circle cx="${sx}" cy="${sy}" r="${r}" fill="${col}" fill-opacity="${op}"/>`);
+  }
+
+  let selectedMission = Math.max(1, Math.min(50, Number(focusMission) || nextM || 1));
+
+  const renderInspectorHtml = (mNum) => {
+    const info = typeof getTheCrewMissionInfo === 'function'
+      ? getTheCrewMissionInfo(mNum)
+      : { num: mNum, tasks: 0, isChallenge: false, tag: '', desc: '', sector: sectors[0] };
+    const st = mState[mNum];
+    const rec = mLog[mNum];
+    const isNext = mNum === nextM;
+    const stPill = st === 2
+      ? `<span class="crew-clean-badge font-mono-num">${typeof LMOD_SVG_CHECK !== 'undefined' ? LMOD_SVG_CHECK : ''}<span>Superada</span></span>`
+      : (st === 1
+          ? `<span class="cbd-pill-rose font-mono-num" style="padding:3px 8px;font-size:10px;">Atascada</span>`
+          : (isNext
+              ? `<span class="cbd-pill-pilot font-mono-num" style="padding:3px 8px;font-size:10px;">Siguiente objetivo</span>`
+              : `<span class="px-2 py-0.5 rounded-lg bg-black/[0.05] dark:bg-white/[0.08] font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/55">Sin explorar</span>`));
+
+    const loadPill = info.isChallenge
+      ? `<span class="cbd-pill-crew-chal font-mono-num">Reto especial</span>`
+      : `<span class="cbd-pill-crew-task font-mono-num">${info.tasks} ${info.tasks === 1 ? 'tarea' : 'tareas'}</span>`;
+
+    const actionBtnHtml = rec && rec.matchId
+      ? `<button type="button" data-cmap-act="open-exp" data-match-id="${esc(rec.matchId)}" class="btn-tap px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 border border-emeraldBrand/25 shrink-0">Ver expediente →</button>`
+      : `<button type="button" data-cmap-act="log-from" data-mission="${mNum}" class="btn-tap px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-pine dark:bg-emeraldBrand text-white shrink-0">Registrar M${mNum}</button>`;
+
+    const historyLine = rec
+      ? `<div class="text-[10.5px] font-semibold text-inkMuted dark:text-white/60 truncate">${rec.won ? 'Superada' : 'Intentada'} el <strong class="font-mono-num text-ink dark:text-white">${esc(rec.date)}</strong>${rec.players.length ? ` · ${esc(rec.players.join(', '))}` : ''}${rec.isJarvis ? ' · Jarvis 2p' : ''}</div>`
+      : `<div class="text-[10.5px] font-semibold text-inkMuted/75 dark:text-white/45 truncate">Sector ${info.sector.roman} · ${esc(info.sector.name)}</div>`;
+
+    return `
+      <div class="space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-display text-sm font-extrabold text-ink dark:text-white">Misión ${mNum}</span>
+              ${loadPill}
+              ${info.tag ? `<span class="font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/55">· ${esc(info.tag)}</span>` : ''}
+            </div>
+            <p class="text-[11.5px] font-medium text-ink/80 dark:text-white/75 leading-snug mt-1">${esc(info.desc)}</p>
+          </div>
+          <div class="shrink-0">${stPill}</div>
+        </div>
+        <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between gap-2">
+          ${historyLine}
+          ${actionBtnHtml}
+        </div>
+      </div>
+    `;
+  };
+
+  const checkMiniSvg = `<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
+  const crossMiniSvg = `<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>`;
+  const rocketMiniSvg = `<svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c3.2 2.4 5 6 5 10l-2 2v3l-3-1.6L9 17v-3l-2-2c0-4 1.8-7.6 5-10z"/></svg>`;
+  const starMiniSvg = `<svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.35l2.96 5.98 6.6.96-4.78 4.65 1.13 6.57L12 17.4l-5.91 3.11 1.13-6.57-4.78-4.65 6.6-.96L12 2.35z"/></svg>`;
+
+  const nodesHtml = [];
+  for (let n = 1; n <= 50; n++) {
+    const pos = nodePos[n];
+    const info = typeof getTheCrewMissionInfo === 'function'
+      ? getTheCrewMissionInfo(n)
+      : { num: n, tasks: 0, isChallenge: false, tag: '', desc: '', sector: sectors[0] };
+    const st = mState[n];
+    const rec = mLog[n];
+    const isNext = n === nextM;
+    const isSel = n === selectedMission;
+
+    const nodeClasses = ['cmap-node'];
+    if (st === 2) nodeClasses.push(info.isChallenge ? 'is-done-chal' : 'is-done-task');
+    else if (st === 1) nodeClasses.push('is-stuck');
+    else if (isNext) nodeClasses.push('is-next');
+    else if (info.isChallenge) nodeClasses.push('is-pending-chal');
+    if (info.isChallenge) nodeClasses.push('is-chal-node');
+    if (n === 50) nodeClasses.push('is-boss-50');
+    if (isSel) nodeClasses.push('is-selected');
+
+    const badgeHtml = st === 2
+      ? `<span class="cmap-mini-badge">${info.isChallenge ? starMiniSvg : checkMiniSvg}</span>`
+      : (st === 1
+          ? `<span class="cmap-mini-badge">${crossMiniSvg}</span>`
+          : (isNext ? `<span class="cmap-mini-badge">${rocketMiniSvg}</span>` : ''));
+
+    // Posición de la etiqueta flotante (en el lado opuesto a la curva para cero solapamientos)
+    const placeRight = pos.x <= 50;
+    const callStyle = n === 50
+      ? `left:50%; top:${pos.y + 44}px; transform:translate(-50%,-50%); text-align:center; max-width:84%;`
+      : (placeRight
+          ? `left:calc(${pos.x}% + 30px); top:${pos.y}px;`
+          : `right:calc(${100 - pos.x}% + 30px); top:${pos.y}px;`);
+
+    const callCls = ['cmap-callout', n === 50 ? '' : (placeRight ? 'is-right' : 'is-left')];
+    if (isSel) callCls.push('is-active-call');
+    else if (isNext) callCls.push('is-next-call');
+    else if (st === 2) callCls.push(info.isChallenge ? 'is-chal-done-call' : 'is-done-call');
+
+    const tagTxt = isNext
+      ? 'ACTUAL'
+      : (info.isChallenge ? 'RETO' : `${info.tasks}T`);
+    const tagCls = isNext ? 'is-next' : (info.isChallenge ? 'is-chal' : '');
+    const subTxt = rec && rec.won
+      ? `${info.tag} · ${rec.date}`
+      : (info.tag || (info.isChallenge ? 'Reto especial' : `${info.tasks} tareas`));
+
+    nodesHtml.push(`
+      <button type="button" data-cmap-node="${n}" class="${nodeClasses.join(' ')}"
+        style="left:${pos.x}%; top:${pos.y}px;" aria-label="Misión ${n}">
+        ${isNext ? `<span class="cmap-radar-ring" aria-hidden="true"></span>` : ''}
+        ${(info.isChallenge || n === 50) ? `<span class="cmap-planet-ring" aria-hidden="true"></span>` : ''}
+        <span class="cmap-node-num">${n}</span>
+        ${badgeHtml}
+      </button>
+      <div data-cmap-node="${n}" class="${callCls.join(' ')}" style="${callStyle}">
+        <div class="cmap-call-top">
+          <span class="font-mono-num">M${n}</span>
+          <span class="cmap-call-tag font-mono-num ${tagCls}">${tagTxt}</span>
+        </div>
+        <div class="cmap-call-sub">${esc(subTxt)}</div>
+      </div>
+    `);
+  }
+
+  const sectorGatesHtml = sectors.map((sec) => {
+    let secDone = 0;
+    for (let n = sec.from; n <= sec.to; n++) {
+      if (mState[n] === 2) secDone += 1;
+    }
+    return `
+      <div data-cmap-sec-anchor="${sec.id}" class="cmap-sector-gate" style="top:${sectorBannerY[sec.id]}px; border-left:3px solid ${sec.col};">
+        <div class="min-w-0 flex items-center gap-1.5">
+          <span class="font-mono-num text-[10px] font-extrabold" style="color:${sec.col};">S${sec.roman}</span>
+          <span class="cmap-sector-name">${esc(sec.name)}</span>
+        </div>
+        <span class="cmap-sector-cnt font-mono-num" style="${secDone === 10 ? 'background:rgba(16,185,129,0.28);color:#6EE7B7;' : ''}">${secDone}/10</span>
+      </div>
+    `;
+  }).join('');
+
+  const bodyHtml = `
+    <div class="cmap-shell">
+      <div class="cmap-topbar">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="cbd-pill-crew-task font-mono-num">${clearedMissions}/50 (${pct}%)</span>
+          <span class="cbd-pill-crew-task font-mono-num">${clearedTasks}/${totalCampTasks} T</span>
+          <span class="cbd-pill-crew-chal font-mono-num">${clearedChals}/${totalCampChals} R</span>
+        </div>
+        <div class="cmap-sector-nav no-scrollbar">
+          ${nextM ? `<button type="button" data-cmap-jump-m="${nextM}" class="btn-tap cmap-sec-pill is-focus font-mono-num">M${nextM}</button>` : ''}
+          ${sectors.map((sec) => `<button type="button" data-cmap-jump-sec="${sec.id}" class="btn-tap cmap-sec-pill font-mono-num">${sec.roman}</button>`).join('')}
+        </div>
+      </div>
+
+      <div id="cmap-viewport" class="cmap-viewport">
+        <div class="cmap-canvas" style="height:${totalMapH}px;">
+          <svg class="cmap-svg-layer" viewBox="0 0 100 ${totalMapH}" preserveAspectRatio="none" aria-hidden="true">
+            ${starDots.join('')}
+            ${futurePaths ? `<path d="${futurePaths}" fill="none" stroke="rgba(148,163,184,0.24)" stroke-width="2" stroke-dasharray="4 6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
+            ${clearedPaths ? `<path d="${clearedPaths}" fill="none" stroke="rgba(52,211,153,0.78)" stroke-width="2.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
+            ${activePath ? `<path d="${activePath}" fill="none" stroke="#38BDF8" stroke-width="2.6" stroke-dasharray="5 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
+          </svg>
+          ${sectorGatesHtml}
+          ${nodesHtml.join('')}
+        </div>
+      </div>
+
+      <div id="cmap-inspector" class="cmap-inspector">
+        ${renderInspectorHtml(selectedMission)}
+      </div>
+    </div>
+  `;
+
+  openModal({
+    title: 'Mapa Orbital · The Crew',
+    subtitle: scopeLabel ? `Ruta al Noveno Planeta · ${scopeLabel}` : 'Ruta al Noveno Planeta · 50 misiones',
+    bodyHtml,
+    actions: [
+      {
+        label: nextM ? `Registrar M${nextM}` : '+ Registrar',
+        className: 'btn-tap px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-emeraldBrand dark:text-emerald-300',
+        onClick: () => {
+          if (typeof selectDraftGame === 'function') selectDraftGame(g.id, { cancelEdit: true });
+          if (nextM && typeof draft !== 'undefined') {
+            draft.crewMissionFrom = nextM;
+            draft.crewMissionTo = nextM;
+            if (typeof saveDraftLocal === 'function') saveDraftLocal();
+          }
+          switchTab('log', { resetScroll: true });
+        },
+      },
+      {
+        label: 'Cerrar',
+        className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white',
+      },
+    ],
+  });
+
+  const vp = document.getElementById('cmap-viewport');
+  const scrollToMission = (mNum, smooth = false) => {
+    if (!vp || !nodePos[mNum]) return;
+    const targetTop = Math.max(0, nodePos[mNum].y - vp.clientHeight * 0.45);
+    vp.scrollTo({ top: targetTop, behavior: smooth ? 'smooth' : 'auto' });
+  };
+  setTimeout(() => scrollToMission(selectedMission, false), 30);
+
+  const bEl = document.getElementById('modal-body');
+  if (bEl) {
+    bEl.onclick = (e) => {
+      const nodeEl = e.target.closest('[data-cmap-node]');
+      if (nodeEl) {
+        const mNum = Number(nodeEl.dataset.cmapNode) || 1;
+        selectedMission = mNum;
+        bEl.querySelectorAll('.cmap-node.is-selected').forEach((el) => el.classList.remove('is-selected'));
+        bEl.querySelectorAll('.cmap-callout.is-active-call').forEach((el) => el.classList.remove('is-active-call'));
+        const btn = bEl.querySelector(`button.cmap-node[data-cmap-node="${mNum}"]`);
+        const call = bEl.querySelector(`div.cmap-callout[data-cmap-node="${mNum}"]`);
+        if (btn) btn.classList.add('is-selected');
+        if (call) call.classList.add('is-active-call');
+        const insp = document.getElementById('cmap-inspector');
+        if (insp) insp.innerHTML = renderInspectorHtml(mNum);
+        try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+        return;
+      }
+
+      const jumpM = e.target.closest('[data-cmap-jump-m]');
+      if (jumpM) {
+        const mNum = Number(jumpM.dataset.cmapJumpM) || 1;
+        selectedMission = mNum;
+        bEl.querySelectorAll('.cmap-node.is-selected').forEach((el) => el.classList.remove('is-selected'));
+        const btn = bEl.querySelector(`button.cmap-node[data-cmap-node="${mNum}"]`);
+        if (btn) btn.classList.add('is-selected');
+        const insp = document.getElementById('cmap-inspector');
+        if (insp) insp.innerHTML = renderInspectorHtml(mNum);
+        scrollToMission(mNum, true);
+        return;
+      }
+
+      const jumpSec = e.target.closest('[data-cmap-jump-sec]');
+      if (jumpSec && vp) {
+        const sId = Number(jumpSec.dataset.cmapJumpSec) || 1;
+        const y = sectorBannerY[sId];
+        if (typeof y === 'number') {
+          vp.scrollTo({ top: Math.max(0, y - 24), behavior: 'smooth' });
+        }
+        return;
+      }
+
+      const actEl = e.target.closest('[data-cmap-act]');
+      if (actEl) {
+        const act = actEl.dataset.cmapAct;
+        if (act === 'open-exp') {
+          const mid = actEl.dataset.matchId;
+          if (mid && typeof openHarmoniesBreakdownModal === 'function') {
+            pushCurrentModalToStack(() => openTheCrewOrbitalMapModal({ gameId: g.id, focusMission: selectedMission, matchesPool: pool, scopeLabel }));
+            openHarmoniesBreakdownModal(mid);
+          }
+        } else if (act === 'log-from') {
+          const fm = Math.max(1, Math.min(50, Number(actEl.dataset.mission) || 1));
+          closeModal();
+          if (typeof selectDraftGame === 'function') selectDraftGame(g.id, { cancelEdit: true });
+          if (typeof draft !== 'undefined') {
+            draft.crewMissionFrom = fm;
+            draft.crewMissionTo = fm;
+            if (typeof saveDraftLocal === 'function') saveDraftLocal();
+          }
+          switchTab('log', { resetScroll: true });
+        }
+      }
+    };
+  }
 }
 
