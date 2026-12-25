@@ -1,0 +1,4885 @@
+// Ludoteca v8.2 — Fase 2: Registrar Estructural (Tira Compacta, Hoja Marcador y Barra de Telemetría)
+// =========================================================================
+// 9. TAB 1: REGISTRAR PARTIDA (FLUJO ULTRARRÁPIDO SIN SCROLL)
+// =========================================================================
+function syncAutoWinners() {
+  const g = getGameById(draft.gameId);
+  const effScoring = getEffectiveScoringType(g);
+  if (effScoring === 'winner_only' && !g.allowMultiWinner) {
+    let foundFirst = false;
+    draft.players.forEach((p) => {
+      if (p.winner) {
+        if (foundFirst) p.winner = false;
+        else foundFirst = true;
+      }
+    });
+    return;
+  }
+  if (effScoring !== 'points' || draft.manualWinnerOverride) return;
+  const numeric = draft.players.map((p) => (p.score === '' || p.score === null ? null : Number(p.score)));
+  const valid = numeric.filter((n) => n !== null && !isNaN(n));
+  if (valid.length === 0) {
+    draft.players.forEach((p) => { p.winner = false; });
+    return;
+  }
+  const bestVal = g.lowestWins ? Math.min(...valid) : Math.max(...valid);
+  draft.players.forEach((p, idx) => {
+    p.winner = numeric[idx] !== null && numeric[idx] === bestVal;
+  });
+}
+
+function getLogGameActivityMaps() {
+  const playCountsByGame = {};
+  const lastPlayedStamp = {};
+  matchHistory.forEach((m) => {
+    playCountsByGame[m.gameId] = (playCountsByGame[m.gameId] || 0) + 1;
+    const stamp = `${String(m.date || '').slice(0, 10)}|${String(Number(m.createdAtMs) || 0).padStart(15, '0')}`;
+    if (!lastPlayedStamp[m.gameId] || stamp > lastPlayedStamp[m.gameId]) {
+      lastPlayedStamp[m.gameId] = stamp;
+    }
+  });
+  return { playCountsByGame, lastPlayedStamp };
+}
+
+function getLogOrderedGames(mode = 'recent', searchQuery = '', opts = {}) {
+  const { playCountsByGame, lastPlayedStamp } = getLogGameActivityMaps();
+  const activeShelfProf = getActiveShelfProfile();
+  const q = String(searchQuery || '').trim().toLowerCase();
+  const includeExternal = opts.includeExternal !== undefined
+    ? Boolean(opts.includeExternal)
+    : (typeof isFriendGamesIncludedNow === 'function' && isFriendGamesIncludedNow());
+
+  let list = games.filter((g) => {
+    const isExt = typeof isExternalGame === 'function' && isExternalGame(g);
+    if (q) {
+      const ownerBlob = String(g.ownerName || '').toLowerCase();
+      return g.name.toLowerCase().includes(q)
+        || getCompactGameName(g).toLowerCase().includes(q)
+        || (g.tagline || '').toLowerCase().includes(q)
+        || (isExt && ownerBlob.includes(q));
+    }
+    if (mode === 'external') return isExt;
+    if (isExt && !includeExternal && mode !== 'all_with_ext') return false;
+    if (mode === 'favorites') return isGameFavoriteFor(g, activeShelfProf.key);
+    if (mode === 'calc') return Boolean(g.quickCalc);
+    return true;
+  });
+
+  if (!q && (mode === 'recent' || mode === 'favorites' || mode === 'external')) {
+    list = [...list].sort((a, b) => {
+      const sA = lastPlayedStamp[a.id] || '';
+      const sB = lastPlayedStamp[b.id] || '';
+      if (sA && sB) return sB.localeCompare(sA);
+      if (sA) return -1;
+      if (sB) return 1;
+      return (playCountsByGame[b.id] || 0) - (playCountsByGame[a.id] || 0) || a.name.localeCompare(b.name, 'es');
+    });
+  } else if ((mode === 'all' || mode === 'all_with_ext') && !q) {
+    list = [...list].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  }
+
+  return { list, playCountsByGame, lastPlayedStamp, activeShelfProf };
+}
+
+
+const COOP_EXPEDIENTE_EXTRA_TYPES = new Set(['the_crew', 'take_time', 'themind', 'pandemic', 'sky_team']);
+const LMOD_SVG_PILOT = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>`;
+const LMOD_SVG_COPILOT = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>`;
+const LMOD_SVG_INCIDENT = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`;
+const LMOD_SVG_ERAD = `<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.64 5.64 18.36 18.36"/></svg>`;
+
+
+function ensureLogModularUiStyles() {
+  if (typeof document === 'undefined' || document.getElementById('ludo-log-modular-css')) return;
+  const st = document.createElement('style');
+  st.id = 'ludo-log-modular-css';
+  st.textContent = `
+    /* Sistema Modular Unificado — Registrar v3.1 (Simetría total en todos los juegos) */
+    .lmod-panel{padding:11px 14px 12px;border-top:1px solid rgba(15,23,28,0.06);display:flex;flex-direction:column;gap:10px}
+    html.dark .lmod-panel{border-top-color:rgba(255,255,255,0.07)}
+    .lmod-block{display:flex;flex-direction:column;gap:5px;min-width:0}
+    .lmod-lbl{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.11em;color:#64748B;display:flex;align-items:center;justify-content:space-between;gap:6px;line-height:1.15}
+    html.dark .lmod-lbl{color:rgba(255,255,255,0.50)}
+    .lmod-row-2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+    .lmod-row-eq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
+
+    /* Barra segmentada unificada */
+    .lmod-seg{display:grid;grid-template-columns:repeat(var(--seg-n,2),minmax(0,1fr));gap:2px;padding:3px;border-radius:12px;background:#F1F5F4;border:1px solid rgba(15,23,28,0.07)}
+    html.dark .lmod-seg{background:rgba(255,255,255,0.045);border-color:rgba(255,255,255,0.085)}
+    .lmod-seg-btn{height:30px;padding:0 6px;border-radius:9px;font-size:11.5px;font-weight:700;color:#475569;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background-color 0.16s ease,color 0.16s ease,box-shadow 0.16s ease,transform 0.12s ease}
+    .lmod-seg-btn:active{transform:scale(0.97)}
+    html.dark .lmod-seg-btn{color:rgba(255,255,255,0.68)}
+    .lmod-seg-btn.is-active{background:var(--seg-col,#227554);color:#FFFFFF;font-weight:800;box-shadow:0 2px 6px color-mix(in srgb,var(--seg-col,#227554) 30%,transparent)}
+    .lmod-seg.is-result{padding:3px;border-radius:13px}
+    .lmod-seg.is-result .lmod-seg-btn{height:35px;border-radius:10px;font-size:12.5px;font-weight:800}
+
+    /* Stepper de precisión alineado a la altura del segmentado (36px total) */
+    .lmod-stepper{height:36px;padding:3px;border-radius:12px;display:inline-flex;align-items:center;gap:2px;background:#F1F5F4;border:1px solid rgba(15,23,28,0.07);flex-shrink:0}
+    html.dark .lmod-stepper{background:rgba(255,255,255,0.045);border-color:rgba(255,255,255,0.085)}
+    .lmod-step-btn{width:28px;height:28px;border-radius:8px;background:#FFFFFF;color:#0F172A;font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(15,23,28,0.07);flex-shrink:0}
+    html.dark .lmod-step-btn{background:rgba(255,255,255,0.09);color:#FFFFFF;box-shadow:none}
+    .lmod-step-val{min-width:34px;padding:0 4px;text-align:center;font-size:11.5px;font-weight:800;color:#0F172A;white-space:nowrap}
+    html.dark .lmod-step-val{color:#FFFFFF}
+
+    /* Selector desplegable ancho completo (Aeropuertos Sky Team) */
+    .lmod-select-wrap{position:relative;display:flex;align-items:center}
+    .lmod-select-ico{position:absolute;left:11px;pointer-events:none;color:#0284C7;display:inline-flex;align-items:center}
+    html.dark .lmod-select-ico{color:#38BDF8}
+    .lmod-select{width:100%;height:36px;padding:0 32px 0 32px;border-radius:12px;background:#FFFFFF;border:1px solid rgba(15,23,28,0.10);font-size:12px;font-weight:700;color:#0F172A;appearance:none;-webkit-appearance:none;outline:none;transition:border-color 0.16s ease}
+    .lmod-select:focus{border-color:#0284C7}
+    html.dark .lmod-select{background:#182420;border-color:rgba(255,255,255,0.12);color:#FFFFFF}
+    .lmod-select-chev{position:absolute;right:10px;pointer-events:none;color:#64748B}
+    html.dark .lmod-select-chev{color:rgba(255,255,255,0.50)}
+
+    /* Chips táctiles modulares (Espíritu, A ciegas, Socorro, WinModes) */
+    .lmod-chip{height:36px;padding:0 11px;border-radius:12px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;background:#F1F5F4;border:1px solid rgba(15,23,28,0.08);color:#475569;transition:all 0.15s ease}
+    html.dark .lmod-chip{background:rgba(255,255,255,0.045);border-color:rgba(255,255,255,0.09);color:rgba(255,255,255,0.72)}
+    .lmod-chip.is-active{background:var(--chip-col,#227554);border-color:transparent;color:#FFFFFF;font-weight:800;box-shadow:0 2px 6px color-mix(in srgb,var(--chip-col,#227554) 28%,transparent)}
+    .lmod-chip.is-sm{height:30px;padding:0 10px;border-radius:10px;font-size:11px}
+
+    /* Cuadrícula de viales Pandemic (4 colores) y testigos cabina Sky Team (6 sistemas) */
+    .lmod-vial-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .lmod-vial-btn{height:34px;padding:0 6px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:11px;font-weight:800;background:#F6F8FA;border:1px solid rgba(15,23,28,0.08);color:#475569;transition:all 0.15s ease}
+    html.dark .lmod-vial-btn{background:rgba(255,255,255,0.045);border-color:rgba(255,255,255,0.09);color:rgba(255,255,255,0.70)}
+    .lmod-vial-btn.is-on{background:color-mix(in srgb,var(--v-col) 15%,#FFFFFF);border-color:var(--v-col);color:var(--v-col)}
+    html.dark .lmod-vial-btn.is-on{background:color-mix(in srgb,var(--v-col) 24%,#15201D);border-color:color-mix(in srgb,var(--v-col) 75%,#FFFFFF);color:#FFFFFF}
+    .lmod-vial-dot{width:10px;height:10px;border-radius:999px;background:var(--v-col);flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;color:#FFFFFF;font-size:8px}
+    .lmod-vial-btn.is-on .lmod-vial-dot{width:14px;height:14px;font-size:9px}
+
+    .lmod-incident-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .lmod-inc-btn{height:32px;padding:0 6px;border-radius:10px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:4px;background:#F6F8FA;border:1px solid rgba(15,23,28,0.08);color:#475569;transition:all 0.14s ease}
+    html.dark .lmod-inc-btn{background:rgba(255,255,255,0.045);border-color:rgba(255,255,255,0.09);color:rgba(255,255,255,0.72)}
+    .lmod-inc-btn.is-on{background:rgba(225,29,72,0.12);border-color:rgba(225,29,72,0.45);color:#BE123C;font-weight:800}
+    html.dark .lmod-inc-btn.is-on{background:rgba(244,63,94,0.22);border-color:rgba(251,113,133,0.48);color:#FDA4AF}
+
+    /* Píldoras de Rol / Piloto / Copiloto / Corporación integradas en las filas */
+    .lmod-role-pill{height:28px;padding:0 9px;border-radius:9px;font-size:10.5px;font-weight:800;letter-spacing:0.02em;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex-shrink:0;max-width:132px;transition:all 0.14s ease}
+    .lmod-role-pill.is-pilot{background:rgba(2,132,199,0.12);border:1px solid rgba(2,132,199,0.32);color:#0369A1}
+    html.dark .lmod-role-pill.is-pilot{background:rgba(56,189,248,0.18);border-color:rgba(56,189,248,0.38);color:#7DD3FC}
+    .lmod-role-pill.is-copilot{background:rgba(217,119,6,0.13);border:1px solid rgba(217,119,6,0.34);color:#B45309}
+    html.dark .lmod-role-pill.is-copilot{background:rgba(251,191,36,0.18);border-color:rgba(251,191,36,0.38);color:#FCD34D}
+    .lmod-role-pill.is-pand{background:rgba(3,105,161,0.11);border:1px solid rgba(3,105,161,0.30);color:#0369A1}
+    html.dark .lmod-role-pill.is-pand{background:rgba(56,189,248,0.16);border-color:rgba(56,189,248,0.34);color:#7DD3FC}
+    .lmod-role-pill.is-tfm{height:24px;padding:0 8px;border-radius:8px;font-size:10.5px;background:rgba(200,75,49,0.11);border:1px solid rgba(200,75,49,0.30);color:#B83B22;max-width:190px}
+    html.dark .lmod-role-pill.is-tfm{background:rgba(248,113,113,0.16);border-color:rgba(248,113,113,0.34);color:#FCA5A5}
+    .lmod-role-pill.is-empty{background:transparent;border:1px dashed rgba(15,23,28,0.18);color:#64748B;font-weight:700}
+    html.dark .lmod-role-pill.is-empty{border-color:rgba(255,255,255,0.18);color:rgba(255,255,255,0.52)}
+    .lmod-swap-btn{height:24px;padding:0 8px;border-radius:8px;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;gap:4px;background:rgba(2,132,199,0.10);color:#0369A1;border:1px solid rgba(2,132,199,0.22)}
+    html.dark .lmod-swap-btn{background:rgba(56,189,248,0.14);color:#7DD3FC;border-color:rgba(56,189,248,0.28)}
+    .lmod-role-wrap{position:relative;display:inline-flex;align-items:center;flex-shrink:0;max-width:146px}
+    .lmod-role-wrap.is-tfm-wrap{max-width:215px}
+    .lmod-role-wrap .lmod-role-pill{max-width:100%}
+    .lmod-tag-select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;-webkit-appearance:none;appearance:none}
+    .lmod-role-pill.is-tinted{background:color-mix(in srgb,var(--tag-col,#0369A1) 13%,#FFFFFF);border:1px solid color-mix(in srgb,var(--tag-col,#0369A1) 36%,transparent);color:var(--tag-col,#0369A1)}
+    html.dark .lmod-role-pill.is-tinted{background:color-mix(in srgb,var(--tag-col,#38BDF8) 22%,#15201D);border:1px solid color-mix(in srgb,var(--tag-col,#38BDF8) 46%,transparent);color:color-mix(in srgb,var(--tag-col,#38BDF8) 52%,#FFFFFF)}
+    .lmod-role-dot{width:7px;height:7px;border-radius:999px;background:var(--tag-col,#0369A1);flex-shrink:0}
+    .lmod-vial-btn.is-locked{opacity:0.35}
+    .lmod-vial-btn.is-eradicated{background:var(--v-col);border-color:var(--v-col);color:#FFFFFF;box-shadow:0 2px 7px color-mix(in srgb,var(--v-col) 38%,transparent)}
+    html.dark .lmod-vial-btn.is-eradicated{background:var(--v-col);border-color:color-mix(in srgb,var(--v-col) 70%,#FFFFFF);color:#FFFFFF}
+    .lmod-vial-btn.is-eradicated .lmod-vial-dot{width:15px;height:15px;background:transparent;color:#FFFFFF}
+    .log-ledger-row.is-tfm-row .log-name-input{height:28px}
+
+    /* Tira de tramo (The Crew M1->M9 / Take Time C1·R1->C1·R4) */
+    .lmod-range-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .lmod-range-arrow{font-size:11px;font-weight:800;color:#94A3B8;flex-shrink:0}
+    .lmod-span-badge{padding:3px 8px;border-radius:8px;font-size:10px;font-weight:800;white-space:nowrap;background:rgba(30,58,138,0.10);color:#1E3A8A}
+    html.dark .lmod-span-badge{background:rgba(96,165,250,0.16);color:#93C5FD}
+
+    /* Barra de telemetría sin recortes de fecha */
+    .log-telemetry-bar{gap:5px !important}
+    .log-tele-pill{padding:0 9px !important;gap:4px !important}
+    .log-tele-pill.is-date{flex:0 0 auto !important;min-width:max-content !important}
+    .log-tele-mini{flex-shrink:0 !important;padding:0 8px !important}
+  `;
+  document.head.appendChild(st);
+}
+
+function getTheMindTargetLevel(playerCount = 2) {
+  const n = Math.max(2, Number(playerCount) || 2);
+  if (n <= 2) return 12;
+  if (n === 3) return 10;
+  return 8;
+}
+
+function takeTimeToLinearIdx(ch = 1, cl = 1) {
+  const c = Math.max(1, Math.min(10, Number(ch) || 1));
+  const r = Math.max(1, Math.min(4, Number(cl) || 1));
+  return (c - 1) * 4 + (r - 1);
+}
+
+function linearIdxToTakeTime(idx = 0) {
+  const clamped = Math.max(0, Math.min(39, Number(idx) || 0));
+  return { chapter: Math.floor(clamped / 4) + 1, clock: (clamped % 4) + 1 };
+}
+
+function getCoopNextSuggestion(gameId, playerCount = 2) {
+  const list = (matchHistory || []).filter((m) => m.gameId === gameId);
+  if (gameId === 'the_crew') {
+    const latest = list.find((m) => m.meta && (m.meta.missionTo || m.meta.missionFrom));
+    if (!latest) return { missionFrom: 1, missionTo: 1 };
+    const lastTo = Math.max(1, Math.min(50, Number(latest.meta.missionTo || latest.meta.missionFrom) || 1));
+    const won = latest.meta.coopWon !== undefined ? Boolean(latest.meta.coopWon) : (latest.players || []).some((p) => p.winner);
+    const nextM = won ? Math.min(50, lastTo + 1) : lastTo;
+    return { missionFrom: nextM, missionTo: nextM };
+  }
+  if (gameId === 'take_time') {
+    const latest = list.find((m) => m.meta && m.meta.chapter);
+    if (!latest) return { chapter: 1, clock: 1 };
+    const endIdx = takeTimeToLinearIdx(latest.meta.chapter, latest.meta.clock || 1);
+    const won = latest.meta.coopWon !== undefined ? Boolean(latest.meta.coopWon) : (latest.players || []).some((p) => p.winner);
+    const nextIdx = won ? Math.min(39, endIdx + 1) : endIdx;
+    return linearIdxToTakeTime(nextIdx);
+  }
+  if (gameId === 'the_mind') {
+    return { level: getTheMindTargetLevel(playerCount) };
+  }
+  return {};
+}
+
+function applyCoopSmartDefaultsToDraft(g) {
+  if (!g) return;
+  draft.coopWon = true;
+  draft.coopLossReason = '';
+  draft.coopAttempts = null;
+  draft.coopLivesLeft = null;
+  draft.coopShurikensLeft = null;
+  draft.mindBlindMode = false;
+  draft.pandemicCures = null;
+  draft.pandemicCuredColors = [];
+  draft.pandemicEradicatedColors = [];
+  draft.pandemicOutbreaks = null;
+  draft.crewFails = 0;
+  draft.crewDistress = false;
+  draft.skyAirport = '';
+  draft.skyPilotIdx = 0;
+  draft.skyIncidents = [];
+  uiState.pandemicRolesOpen = false;
+  uiState.openCorpPickerIdx = -1;
+
+  if (g.extraType === 'the_crew') {
+    const sug = getCoopNextSuggestion(g.id);
+    draft.crewMissionFrom = sug.missionFrom || 1;
+    draft.crewMissionTo = sug.missionTo || draft.crewMissionFrom;
+  } else if (g.extraType === 'take_time') {
+    const sug = getCoopNextSuggestion(g.id);
+    draft.takeTimeFromChapter = sug.chapter || 1;
+    draft.takeTimeFromClock = sug.clock || 1;
+    draft.takeTimeChapter = sug.chapter || 1;
+    draft.takeTimeClock = sug.clock || 1;
+  } else if (g.extraType === 'themind') {
+    draft.coopLevel = getTheMindTargetLevel(draft.players?.length || 2);
+  }
+}
+
+function selectDraftGame(gameId, { cancelEdit = false } = {}) {
+  const g = getGameById(gameId);
+  if (!g) return null;
+
+  if (cancelEdit && draft.editingMatchId) {
+    const keepPlayers = Array.isArray(draft.players) && draft.players.length > 0
+      ? draft.players.map((p) => ({ name: p.name || '', score: '', winner: false, tag: '' }))
+      : null;
+    resetAllCalculators();
+    draft = createEmptyDraft(g.id);
+    if (keepPlayers) draft.players = keepPlayers;
+  } else {
+    if (draft.gameId !== g.id) {
+      resetAllCalculators();
+      draft.calcSnapshot = null;
+      draft.scoreBreakdown = null;
+      draft.harmoniesBreakdown = null;
+      if (Array.isArray(draft.players)) {
+        draft.players.forEach((p) => {
+          p.tag = '';
+          p.score = '';
+          p.winner = false;
+        });
+      }
+    }
+    draft.gameId = g.id;
+    draft.duration = g.defaultDuration || 30;
+    draft.winMode = '';
+    draft.customWinMode = '';
+    draft.playMode = '';
+    draft.manualWinnerOverride = false;
+  }
+
+  if (!draft.editingMatchId) {
+    applyCoopSmartDefaultsToDraft(g);
+  }
+  uiState.logGameSearch = '';
+  uiState.logSearchOpen = false;
+  saveDraftLocal();
+  return g;
+}
+
+function selectLogGameAndClose(gameId) {
+  selectDraftGame(gameId, { cancelEdit: false });
+  closeModal();
+  try { if (navigator.vibrate) navigator.vibrate(7); } catch (e) {}
+  renderLogTab();
+  setTimeout(() => {
+    const activePill = document.querySelector('[data-active-game-pill="true"]');
+    if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }, 45);
+}
+
+function openQuickAddExternalGameModal(prefillName = '', onCreated = null) {
+  let extName = String(prefillName || '').trim();
+  let ownerName = '';
+  let scoringType = 'points';
+  let weightPreset = 'medium';
+
+  const extPalette = [
+    ['#0284C7', '#0369A1'],
+    ['#7C3AED', '#5B21B6'],
+    ['#0D9488', '#115E59'],
+    ['#D97706', '#B45309'],
+    ['#E11D48', '#9F1239'],
+    ['#2563EB', '#1D4ED8'],
+    ['#059669', '#047857'],
+  ];
+
+  const weightPresets = [
+    { id: 'light',  label: 'Ligero',     sub: '×0.75 · ~20m', dur: 20 },
+    { id: 'medium', label: 'Medio',      sub: '×1.0 · ~45m',  dur: 45 },
+    { id: 'heavy',  label: 'Estrategia', sub: '×1.35 · ~75m', dur: 75 },
+  ];
+
+  const ownerSuggestions = (typeof frequentPlayers !== 'undefined' ? frequentPlayers : [])
+    .filter((n) => {
+      const k = normName(n);
+      if (!k) return false;
+      if (typeof isProfileHidden === 'function' && isProfileHidden(k)) return false;
+      if (typeof isProfileDeleted === 'function' && isProfileDeleted(k)) return false;
+      return true;
+    })
+    .slice(0, 6);
+
+  const renderQuickModal = () => {
+    const bodyHtml = `
+      <div class="space-y-3.5">
+        <div>
+          <label for="ext-game-name" class="block text-xs font-bold text-ink dark:text-white mb-1.5">Nombre del juego</label>
+          <input id="ext-game-name" type="text" maxlength="44" value="${esc(extName)}" placeholder="Ej. Catan, Heat, Azul..."
+            class="w-full h-10 input-pro rounded-xl px-3.5 text-sm font-semibold text-ink dark:text-white outline-none" />
+        </div>
+
+        <div>
+          <label for="ext-game-owner" class="block text-xs font-bold text-ink dark:text-white mb-1.5">
+            ¿De quién es? <span class="font-medium text-inkMuted dark:text-white/50">(opcional)</span>
+          </label>
+          <input id="ext-game-owner" type="text" maxlength="24" value="${esc(ownerName)}" placeholder="Ej. Tommy, Paula..."
+            class="w-full h-10 input-pro rounded-xl px-3.5 text-xs sm:text-sm font-semibold text-ink dark:text-white outline-none" />
+          ${ownerSuggestions.length > 0 ? `
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              ${ownerSuggestions.map((nm) => `
+                <button type="button" data-qext="owner" data-val="${esc(nm)}"
+                  class="btn-tap inline-flex items-center gap-1 pl-1 pr-2.5 py-0.5 rounded-full text-[11px] font-bold border ${normName(ownerName) === normName(nm) ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent' : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white/80 border-black/[0.08] dark:border-white/12'}">
+                  ${renderPlayerAvatarHtml(nm, 'w-4 h-4 text-[8px]')}
+                  <span>${esc(nm)}</span>
+                </button>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Cómo se puntúa</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            ${[
+              { id: 'points',      l: 'Puntos' },
+              { id: 'winner_only', l: 'Ganador' },
+              { id: 'coop',        l: 'Coop' },
+            ].map((opt) => `
+              <button type="button" data-qext="scoring" data-val="${opt.id}"
+                class="btn-tap py-2 px-2 rounded-xl text-xs font-extrabold border ${scoringType === opt.id ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent' : 'bg-white dark:bg-surfaceDarkAlt text-inkMuted dark:text-white/75 border-black/[0.08] dark:border-white/12'}">
+                ${opt.l}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Peso (para Elo y Maestría)</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            ${weightPresets.map((w) => `
+              <button type="button" data-qext="weight" data-val="${w.id}"
+                class="btn-tap py-2 px-2 rounded-xl text-center border ${weightPreset === w.id ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent' : 'bg-white dark:bg-surfaceDarkAlt text-inkMuted dark:text-white/75 border-black/[0.08] dark:border-white/12'}">
+                <div class="text-xs font-extrabold leading-tight">${w.label}</div>
+                <div class="font-mono-num text-[9.5px] opacity-75 mt-0.5">${w.sub}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <p class="text-[11px] text-inkMuted dark:text-white/55 leading-relaxed">
+          No entra en tu estantería propia ni en <em>Sin estrenar</em>, pero sí cuenta en Elo, Maestría, Historial y Salón de Marcas.
+        </p>
+      </div>
+    `;
+
+    openModal({
+      title: 'Juego de amigo',
+      subtitle: 'Alta rápida externa · reutilizable en futuras noches',
+      bodyHtml,
+      actions: [
+        { label: 'Cancelar' },
+        {
+          label: 'Añadir y elegir',
+          className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+          keepOpen: true,
+          onClick: () => {
+            const nameEl = document.getElementById('ext-game-name');
+            const ownerEl = document.getElementById('ext-game-owner');
+            const finalName = (nameEl?.value ?? extName).trim();
+            const finalOwner = (ownerEl?.value ?? ownerName).trim();
+            if (!finalName) {
+              showToast('Escribe el nombre del juego', 'neutral');
+              if (nameEl) nameEl.focus();
+              return;
+            }
+            const dup = games.find((g) => normName(g.name) === normName(finalName));
+            if (dup) {
+              showToast(`"${dup.name}" ya existía · seleccionado`, 'neutral');
+              if (typeof onCreated === 'function') onCreated(dup.id);
+              else selectLogGameAndClose(dup.id);
+              return;
+            }
+
+            const wp = weightPresets.find((w) => w.id === weightPreset) || weightPresets[1];
+            const pair = extPalette[hashStringIndex(finalName.toLowerCase(), extPalette.length)];
+            const slug = finalName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 22) || 'ext';
+            const newId = `ext_${slug}_${Date.now().toString(36).slice(-4)}`;
+            const newGame = {
+              id: newId,
+              name: finalName,
+              tagline: finalOwner ? `Juego de ${finalOwner}` : 'Juego de amigo',
+              color: pair[0],
+              color2: pair[1],
+              icon: scoringType === 'coop' ? 'shield' : 'dice',
+              scoringType,
+              extraType: 'none',
+              defaultDuration: wp.dur,
+              minPlayers: 2,
+              maxPlayers: 6,
+              weight: wp.id,
+              external: true,
+              ownerName: finalOwner,
+              metaUpdatedAt: Date.now(),
+            };
+
+            games.push(newGame);
+            saveGamesLocal(true);
+            if (syncState.connected && syncState.apiUrl) {
+              syncFromSheets({ silent: true });
+            }
+            showToast(`"${finalName}" añadido como juego de amigo`, 'success');
+            if (typeof onCreated === 'function') onCreated(newGame.id);
+            else selectLogGameAndClose(newGame.id);
+          },
+        },
+      ],
+    });
+
+    const bodyEl = document.getElementById('modal-body');
+    const nInp = document.getElementById('ext-game-name');
+    const oInp = document.getElementById('ext-game-owner');
+    if (nInp) {
+      nInp.addEventListener('input', (e) => { extName = e.target.value; });
+      if (!extName) setTimeout(() => nInp.focus(), 40);
+    }
+    if (oInp) {
+      oInp.addEventListener('input', (e) => { ownerName = e.target.value; });
+    }
+    if (bodyEl) {
+      bodyEl.onclick = (e) => {
+        const btn = e.target.closest('[data-qext]');
+        if (!btn) return;
+        const act = btn.dataset.qext;
+        const val = btn.dataset.val || '';
+        if (nInp) extName = nInp.value;
+        if (oInp) ownerName = oInp.value;
+        if (act === 'owner') {
+          ownerName = normName(ownerName) === normName(val) ? '' : val;
+          renderQuickModal();
+        } else if (act === 'scoring') {
+          scoringType = val;
+          renderQuickModal();
+        } else if (act === 'weight') {
+          weightPreset = val;
+          renderQuickModal();
+        }
+      };
+    }
+  };
+
+  renderQuickModal();
+}
+
+function openLogGamePickerModal() {
+  const ownedGames = typeof getOwnedGames === 'function' ? getOwnedGames() : games;
+  const extGames = typeof getExternalGames === 'function' ? getExternalGames() : [];
+  let pickerMode = 'recent';
+  let searchQuery = '';
+  const activeShelfProf = getActiveShelfProfile();
+  const favCount = ownedGames.filter((g) => isGameFavoriteFor(g, activeShelfProf.key)).length;
+  const calcCount = ownedGames.filter((g) => Boolean(g.quickCalc)).length;
+
+  const renderListHtml = () => {
+    const { list, playCountsByGame } = getLogOrderedGames(pickerMode, searchQuery, {
+      includeExternal: pickerMode === 'external' || isFriendGamesIncludedNow(),
+    });
+    const cleanQ = searchQuery.trim();
+    const exactExists = cleanQ
+      ? games.some((g) => normName(g.name) === normName(cleanQ))
+      : false;
+
+    const rowsHtml = list.map((g) => {
+      const isSel = g.id === draft.gameId;
+      const isFav = isGameFavoriteFor(g, activeShelfProf.key);
+      const isExt = isExternalGame(g);
+      const plays = playCountsByGame[g.id] || 0;
+      return `
+        <button type="button" data-lgp-game="${esc(g.id)}"
+          class="gfp-row btn-tap ${isSel ? 'is-selected' : ''}" style="--gf-col:${g.color};">
+          <span class="flex items-center gap-2.5 min-w-0 flex-1">
+            <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+              style="background:${g.color}1A; color:${g.color}; box-shadow: inset 0 0 0 1px ${g.color}28;">
+              ${gameIconSvg(g.icon, 'w-4 h-4')}
+            </span>
+            <span class="min-w-0 text-left">
+              <span class="flex items-center gap-1.5 min-w-0">
+                <span class="font-display text-xs sm:text-sm font-extrabold text-ink dark:text-white truncate">${esc(g.name)}</span>
+                ${isFav ? `<span class="star-glyph text-[11px] text-amber-500 shrink-0">★</span>` : ''}
+                ${isExt ? `<span class="ext-game-pill shrink-0">${esc(formatExternalOwnerLabel(g))}</span>` : ''}
+              </span>
+              <span class="block text-[10.5px] text-inkMuted dark:text-white/55 truncate mt-0.5 tabular-nums">
+                ${g.minPlayers || 1}${g.maxPlayers && g.maxPlayers !== (g.minPlayers || 1) ? `–${g.maxPlayers}` : ''} jug · ${g.defaultDuration || 30}m${g.quickCalc ? ' · Marcador' : ''}
+              </span>
+            </span>
+          </span>
+          <span class="flex items-center gap-1.5 shrink-0">
+            ${plays > 0 ? `<span class="font-mono-num px-2 py-0.5 rounded-md text-[10px] font-semibold" style="background:${g.color}16; color:${g.color};">${plays}p</span>` : ''}
+            ${isSel ? `<span class="gfp-check" style="background:${g.color};">✓</span>` : ''}
+          </span>
+        </button>
+      `;
+    }).join('');
+
+    const quickExtCtaHtml = (!exactExists && (cleanQ || pickerMode === 'external' || list.length === 0)) ? `
+      <button type="button" data-lgp-add-ext="${esc(cleanQ)}"
+        class="btn-tap ext-picker-cta w-full">
+        <span class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </span>
+        <span class="min-w-0 flex-1 text-left">
+          <span class="block font-display text-xs font-extrabold text-ink dark:text-white truncate">
+            ${cleanQ ? `Registrar «${esc(cleanQ)}» (juego de amigo)` : 'Añadir juego de un amigo'}
+          </span>
+          <span class="block text-[10.5px] text-inkMuted dark:text-white/55 truncate">
+            No entra en tu ludoteca · sí cuenta en Elo e Historial
+          </span>
+        </span>
+      </button>
+    ` : '';
+
+    if (list.length === 0) {
+      return `
+        <div class="space-y-2.5 py-2">
+          <div class="py-3 text-center text-xs text-inkMuted dark:text-white/55">
+            No está en tu ludoteca${cleanQ ? ` ("${esc(cleanQ)}")` : ''}.
+          </div>
+          ${quickExtCtaHtml}
+        </div>
+      `;
+    }
+
+    return `${rowsHtml}${quickExtCtaHtml ? `<div class="pt-1.5">${quickExtCtaHtml}</div>` : ''}`;
+  };
+
+  const renderModal = () => {
+    const modeChips = [
+      { id: 'recent', label: 'Recientes' },
+      ...(favCount > 0 ? [{ id: 'favorites', label: `★ ${favCount}` }] : []),
+      ...(calcCount > 0 ? [{ id: 'calc', label: `Marcador (${calcCount})` }] : []),
+      { id: 'all', label: `A–Z (${ownedGames.length})` },
+      ...(extGames.length > 0 ? [{ id: 'external', label: `De amigos (${extGames.length})` }] : []),
+    ];
+
+    const bodyHtml = `
+      <div class="space-y-3">
+        <div class="relative">
+          <svg class="w-4 h-4 text-inkMuted dark:text-white/45 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="lgp-search-input" type="search" value="${esc(searchQuery)}" placeholder="Buscar juego propio o de amigo..." autocomplete="off"
+            class="w-full h-10 input-pro rounded-xl pl-9 pr-3 text-xs font-semibold text-ink dark:text-white outline-none" />
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          ${modeChips.map((c) => `
+            <button type="button" data-lgp-mode="${c.id}"
+              class="btn-tap shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all ${
+                pickerMode === c.id
+                  ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent'
+                  : 'bg-white dark:bg-surfaceDarkAlt text-inkMuted dark:text-white/70 border-black/[0.08] dark:border-white/10'
+              }">${esc(c.label)}</button>
+          `).join('')}
+        </div>
+        <div id="lgp-list" class="space-y-1.5 max-h-[340px] overflow-y-auto pr-0.5">
+          ${renderListHtml()}
+        </div>
+      </div>
+    `;
+
+    openModal({
+      title: 'Elegir juego',
+      subtitle: extGames.length > 0
+        ? `${ownedGames.length} en tu ludoteca · ${extGames.length} de amigos`
+        : `${ownedGames.length} juegos en tu ludoteca`,
+      bodyHtml,
+      actions: [
+        {
+          label: '+ De amigo',
+          className: 'btn-tap px-3 py-2.5 rounded-xl text-xs font-bold bg-amber-500/12 text-amber-800 dark:text-amber-300 border border-amber-500/25',
+          keepOpen: true,
+          onClick: () => {
+            pushCurrentModalToStack(() => openLogGamePickerModal());
+            openQuickAddExternalGameModal(searchQuery);
+          },
+        },
+        {
+          label: '+ Propio',
+          className: 'btn-tap px-3 py-2.5 rounded-xl text-xs font-bold bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300 border border-emeraldBrand/25',
+          keepOpen: true,
+          onClick: () => {
+            pushCurrentModalToStack(() => openLogGamePickerModal());
+            openGameModal(null);
+          },
+        },
+        { label: 'Cerrar' },
+      ],
+    });
+
+    const bodyEl = document.getElementById('modal-body');
+    const inp = document.getElementById('lgp-search-input');
+    if (inp) {
+      inp.addEventListener('input', (ev) => {
+        searchQuery = ev.target.value || '';
+        const listEl = document.getElementById('lgp-list');
+        if (listEl) listEl.innerHTML = renderListHtml();
+      });
+    }
+    if (bodyEl) {
+      bodyEl.onclick = (e) => {
+        const modeBtn = e.target.closest('[data-lgp-mode]');
+        if (modeBtn) {
+          pickerMode = modeBtn.dataset.lgpMode || 'recent';
+          renderModal();
+          return;
+        }
+        const extBtn = e.target.closest('[data-lgp-add-ext]');
+        if (extBtn) {
+          pushCurrentModalToStack(() => openLogGamePickerModal());
+          openQuickAddExternalGameModal(extBtn.dataset.lgpAddExt || searchQuery);
+          return;
+        }
+        const gameBtn = e.target.closest('[data-lgp-game]');
+        if (gameBtn) {
+          selectLogGameAndClose(gameBtn.dataset.lgpGame);
+        }
+      };
+    }
+  };
+
+  renderModal();
+}
+
+function renderPlayModeInlineHtml(game) {
+  if (!Array.isArray(game.playModes) || game.playModes.length === 0) return '';
+  const activeMode = getEffectivePlayMode(game);
+  const skyColors = { Verde: '#16A34A', Amarillo: '#D97706', Rojo: '#DC2626', Negro: '#334155' };
+  const useSeg = game.playModes.length >= 2 && game.playModes.length <= 4;
+  if (useSeg) {
+    return `
+      <div class="lmod-block">
+        <span class="lmod-lbl">${esc(game.playModeLabel || 'Modo')}</span>
+        <div class="lmod-seg" style="--seg-n:${game.playModes.length};">
+          ${game.playModes.map((pm) => {
+            const active = activeMode === pm;
+            const optCol = (game.extraType === 'sky_team' && skyColors[pm]) ? skyColors[pm] : game.color;
+            return `
+              <button type="button" data-action="set-play-mode" data-val="${esc(pm)}"
+                class="btn-tap lmod-seg-btn ${active ? 'is-active' : ''}"
+                style="${active ? `--seg-col:${optCol};` : ''}">
+                ${esc(pm)}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+  return `
+    <div class="lmod-block">
+      <span class="lmod-lbl">${esc(game.playModeLabel || 'Modo')}</span>
+      <div class="flex flex-wrap gap-1.5">
+        ${game.playModes.map((pm) => {
+          const active = activeMode === pm;
+          return `
+            <button type="button" data-action="set-play-mode" data-val="${esc(pm)}"
+              class="btn-tap lmod-chip is-sm ${active ? 'is-active' : ''}"
+              style="${active ? `--chip-col:${game.color};` : ''}">
+              ${esc(pm)}
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderWinModeInlineHtml(game) {
+  if (!Array.isArray(game.winModes) || game.winModes.length === 0) return '';
+  const activeWm = getEffectiveWinMode(game);
+  const isCustom = activeWm === '__custom__';
+  const rawHeading = (game.winModeLabel || 'Victoria')
+    .replace(/^Condición de\s+/i, '')
+    .replace(/^Forma de\s+/i, '')
+    .replace(/^Objetivo\s*\/\s*Victoria$/i, 'Objetivo')
+    .replace(/^Objetivo de puntos$/i, 'Objetivo')
+    .replace(/^Cómo se ganó$/i, 'Victoria');
+  const heading = rawHeading.trim() || 'Victoria';
+  const canUseSeg = game.winModes.length >= 2 && game.winModes.length <= 3 && !game.allowCustomWinMode && game.winModes.every((o) => String(o).length <= 16);
+
+  if (canUseSeg) {
+    return `
+      <div class="lmod-block">
+        <span class="lmod-lbl">${esc(heading)}</span>
+        <div class="lmod-seg" style="--seg-n:${game.winModes.length};">
+          ${game.winModes.map((opt) => {
+            const active = activeWm === opt;
+            return `
+              <button type="button" data-action="set-win-mode" data-val="${esc(opt)}"
+                class="btn-tap lmod-seg-btn ${active ? 'is-active' : ''}"
+                style="${active ? `--seg-col:${game.color};` : ''}">
+                ${esc(opt)}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="lmod-block">
+      <span class="lmod-lbl">${esc(heading)}</span>
+      <div class="flex flex-wrap gap-1.5">
+        ${game.winModes.map((opt) => {
+          const active = activeWm === opt;
+          return `
+            <button type="button" data-action="set-win-mode" data-val="${esc(opt)}"
+              class="btn-tap lmod-chip is-sm ${active ? 'is-active' : ''}"
+              style="${active ? `--chip-col:${game.color};` : ''}">
+              ${esc(opt)}
+            </button>
+          `;
+        }).join('')}
+        ${game.allowCustomWinMode ? `
+          <button type="button" data-action="set-win-mode" data-val="__custom__"
+            class="btn-tap lmod-chip is-sm ${isCustom ? 'is-active' : ''}"
+            style="${isCustom ? `--chip-col:${game.color};` : 'border-style:dashed;'}">
+            + Otra
+          </button>
+        ` : ''}
+      </div>
+      ${isCustom ? `
+        <div class="pt-1">
+          <input id="draft-custom-win-mode" type="text" maxlength="36" value="${esc(draft.customWinMode || '')}"
+            placeholder="Ej. 50 puntos, 6 órganos, 4 sets..."
+            class="w-full h-9 input-pro rounded-xl px-3 text-xs font-semibold text-ink dark:text-white outline-none" />
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function renderCoopResultToggleHtml({ winLabel = '✓ Superado', lossLabel = '✕ Derrota' } = {}) {
+  return `
+    <div class="lmod-block">
+      <span class="lmod-lbl">Resultado</span>
+      <div class="lmod-seg is-result" style="--seg-n:2;">
+        <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="true"
+          class="btn-tap lmod-seg-btn ${draft.coopWon ? 'is-active' : ''}" style="--seg-col:#1D7A56;">
+          ${winLabel}
+        </button>
+        <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="false"
+          class="btn-tap lmod-seg-btn ${!draft.coopWon ? 'is-active' : ''}" style="--seg-col:#D04E36;">
+          ${lossLabel}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function renderGameExtrasHtml(game) {
+  const blocks = [];
+
+  if (game.extraType === 'harmonies') {
+    const pmHtml = renderPlayModeInlineHtml(game);
+    if (pmHtml) blocks.push(pmHtml);
+    blocks.push(`
+      <div class="lmod-row-2">
+        <div class="lmod-block">
+          <span class="lmod-lbl">Tablero</span>
+          <div class="lmod-seg" style="--seg-n:2;">
+            <button type="button" data-action="set-draft-field" data-field="harmoniesSide" data-val="A"
+              class="btn-tap lmod-seg-btn ${draft.harmoniesSide === 'A' ? 'is-active' : ''}" style="--seg-col:#2B7A9B;">
+              Cara A · Río
+            </button>
+            <button type="button" data-action="set-draft-field" data-field="harmoniesSide" data-val="B"
+              class="btn-tap lmod-seg-btn ${draft.harmoniesSide === 'B' ? 'is-active' : ''}" style="--seg-col:#D9911E;">
+              Cara B · Islas
+            </button>
+          </div>
+        </div>
+        <button type="button" data-action="toggle-draft-bool" data-field="harmoniesSpirit"
+          class="btn-tap lmod-chip ${draft.harmoniesSpirit ? 'is-active' : ''}" style="--chip-col:#6D5A99;">
+          ${draft.harmoniesSpirit ? '✓ Espíritu' : '+ Espíritu'}
+        </button>
+      </div>
+    `);
+  } else if (game.extraType === 'tfm') {
+    const pmHtml = renderPlayModeInlineHtml(game);
+    if (pmHtml) blocks.push(pmHtml);
+    const maps = ['Tharsis', 'Hellas', 'Elysium'];
+    blocks.push(`
+      <div class="lmod-row-2">
+        <div class="lmod-block">
+          <span class="lmod-lbl">Mapa</span>
+          <div class="lmod-seg" style="--seg-n:3;">
+            ${maps.map((m) => `
+              <button type="button" data-action="set-draft-field" data-field="tfmMap" data-val="${m}"
+                class="btn-tap lmod-seg-btn ${draft.tfmMap === m ? 'is-active' : ''}" style="--seg-col:#C84B31;">
+                ${m}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+        <div class="lmod-block">
+          <span class="lmod-lbl">Gen.</span>
+          <div class="lmod-stepper">
+            <button type="button" data-action="step-tfm-gen" data-delta="-1" class="btn-tap lmod-step-btn">−</button>
+            <span class="lmod-step-val font-mono-num">G${draft.tfmGenerations}</span>
+            <button type="button" data-action="step-tfm-gen" data-delta="1" class="btn-tap lmod-step-btn">+</button>
+          </div>
+        </div>
+      </div>
+    `);
+  } else if (game.extraType === 'sky_team') {
+    const skyColors = { Verde: '#16A34A', Amarillo: '#D97706', Rojo: '#DC2626', Negro: '#334155' };
+    const activeDiff = getEffectivePlayMode(game) || 'Verde';
+    const airportsCatalog = (typeof SKY_TEAM_AIRPORTS !== 'undefined' && SKY_TEAM_AIRPORTS[activeDiff]) ? SKY_TEAM_AIRPORTS[activeDiff] : [];
+    const selectedAir = String(draft.skyAirport || '');
+    const incidents = Array.isArray(draft.skyIncidents) ? draft.skyIncidents : [];
+    const incList = typeof SKY_TEAM_INCIDENTS !== 'undefined' ? SKY_TEAM_INCIDENTS : ['Inclinación', 'Colisión', 'Tren', 'Flaps', 'Frenos', 'Pista'];
+
+    blocks.push(`
+      <div class="lmod-block">
+        <span class="lmod-lbl">Dificultad de pista</span>
+        <div class="lmod-seg" style="--seg-n:4;">
+          ${['Verde', 'Amarillo', 'Rojo', 'Negro'].map((lvl) => `
+            <button type="button" data-action="set-play-mode" data-val="${lvl}"
+              class="btn-tap lmod-seg-btn ${activeDiff === lvl ? 'is-active' : ''}"
+              style="${activeDiff === lvl ? `--seg-col:${skyColors[lvl]};` : ''}">
+              ${lvl}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `);
+
+    blocks.push(`
+      <div class="lmod-block">
+        <span class="lmod-lbl"><span>Aeropuerto</span><span class="opacity-65 font-semibold normal-case tracking-normal">Opcional</span></span>
+        <div class="lmod-select-wrap">
+          <span class="lmod-select-ico" aria-hidden="true">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+          </span>
+          <select id="draft-sky-airport" class="lmod-select" aria-label="Aeropuerto">
+            <option value="" ${!selectedAir ? 'selected' : ''}>Sin especificar (${esc(activeDiff)})</option>
+            ${airportsCatalog.map((ap) => `<option value="${esc(ap)}" ${selectedAir === ap ? 'selected' : ''}>${esc(ap)}</option>`).join('')}
+            <option value="Otro aeropuerto" ${selectedAir === 'Otro aeropuerto' ? 'selected' : ''}>Otro / Expansión</option>
+          </select>
+          <span class="lmod-select-chev" aria-hidden="true">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </span>
+        </div>
+      </div>
+    `);
+
+    blocks.push(renderCoopResultToggleHtml({ winLabel: `${LMOD_SVG_PILOT}<span>Aterrizaje</span>`, lossLabel: `${LMOD_SVG_INCIDENT}<span>Incidente</span>` }));
+
+    if (!draft.coopWon) {
+      blocks.push(`
+        <div class="lmod-block">
+          <span class="lmod-lbl"><span>Sistemas fallidos</span><span class="opacity-65 font-semibold normal-case tracking-normal">${incidents.length > 0 ? `${incidents.length} marcados` : 'Puedes marcar varios'}</span></span>
+          <div class="lmod-incident-grid">
+            ${incList.map((inc) => {
+              const isOn = incidents.includes(inc);
+              return `
+                <button type="button" data-action="toggle-sky-incident" data-val="${esc(inc)}"
+                  class="btn-tap lmod-inc-btn ${isOn ? 'is-on' : ''}">
+                  <span>${isOn ? '✕' : '·'}</span>
+                  <span>${esc(inc)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `);
+    }
+  } else if (game.extraType === 'pandemic') {
+    const activeDiff = getEffectivePlayMode(game) || '4 Epidemias';
+    const outbreaksVal = draft.pandemicOutbreaks !== null && draft.pandemicOutbreaks !== undefined && draft.pandemicOutbreaks !== '' ? Math.min(7, Math.max(0, Number(draft.pandemicOutbreaks))) : null;
+    const curedCols = (Array.isArray(draft.pandemicCuredColors) ? draft.pandemicCuredColors : []).slice(0, 3);
+    const rawEradCols = Array.isArray(draft.pandemicEradicatedColors) ? draft.pandemicEradicatedColors : [];
+    const eradCols = draft.coopWon ? rawEradCols : rawEradCols.filter((c) => curedCols.includes(c));
+    const reason = String(draft.coopLossReason || '');
+    const diseases = typeof PANDEMIC_DISEASES !== 'undefined' ? PANDEMIC_DISEASES : [
+      { id: 'blue', label: 'Azul', col: '#2563EB' },
+      { id: 'yellow', label: 'Amarilla', col: '#D97706' },
+      { id: 'black', label: 'Negra', col: '#334155' },
+      { id: 'red', label: 'Roja', col: '#DC2626' },
+    ];
+
+    blocks.push(`
+      <div class="${draft.coopWon ? 'lmod-row-2' : 'lmod-block'}">
+        <div class="lmod-block">
+          <span class="lmod-lbl">Epidemias</span>
+          <div class="lmod-seg" style="--seg-n:3;">
+            ${[
+              { val: '4 Epidemias', short: '4' },
+              { val: '5 Epidemias', short: '5' },
+              { val: '6 Epidemias', short: '6' },
+            ].map((ep) => `
+              <button type="button" data-action="set-play-mode" data-val="${ep.val}"
+                class="btn-tap lmod-seg-btn font-mono-num ${activeDiff === ep.val ? 'is-active' : ''}" style="--seg-col:#0369A1;">
+                ${ep.short}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+        ${draft.coopWon ? `
+          <div class="lmod-block">
+            <span class="lmod-lbl">Brotes (0–7)</span>
+            <div class="lmod-stepper">
+              <button type="button" data-action="step-coop-opt" data-field="pandemicOutbreaks" data-delta="-1" data-start="0" data-max="7" class="btn-tap lmod-step-btn">−</button>
+              <span class="lmod-step-val font-mono-num">${outbreaksVal !== null ? outbreaksVal : '—'}</span>
+              <button type="button" data-action="step-coop-opt" data-field="pandemicOutbreaks" data-delta="1" data-start="0" data-max="7" class="btn-tap lmod-step-btn">+</button>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `);
+
+    blocks.push(renderCoopResultToggleHtml());
+
+    const reachedMaxDefeatCures = !draft.coopWon && curedCols.length >= 3;
+    const vialsRightMeta = draft.coopWon
+      ? (eradCols.length > 0 ? `4/4 · ${eradCols.length} errad.` : '4/4 · toca para erradicar')
+      : `${curedCols.length}/4${eradCols.length > 0 ? ` · ${eradCols.length} errad.` : ''} · máx. 3`;
+
+    blocks.push(`
+      <div class="lmod-block">
+        <span class="lmod-lbl">
+          <span>${draft.coopWon ? 'Curas y erradicadas' : 'Curas y erradicadas'}</span>
+          <span class="font-mono-num">${vialsRightMeta}</span>
+        </span>
+        <div class="lmod-vial-grid">
+          ${diseases.map((d) => {
+            const isErad = eradCols.includes(d.id);
+            const isCured = draft.coopWon || curedCols.includes(d.id);
+            const isLocked = !draft.coopWon && !isCured && reachedMaxDefeatCures;
+            const stCls = isErad ? 'is-eradicated' : (isCured ? 'is-on' : (isLocked ? 'is-locked' : ''));
+            const dotGlyph = isErad ? LMOD_SVG_ERAD : (isCured ? '✓' : '');
+            const titleTxt = isErad ? `${d.label}: Erradicada` : (isCured ? `${d.label}: Curada` : `${d.label}: Sin cura`);
+            return `
+              <button type="button" data-action="toggle-pandemic-cure" data-val="${d.id}"
+                class="btn-tap lmod-vial-btn ${stCls}" style="--v-col:${d.col};" title="${esc(titleTxt)}">
+                <span class="lmod-vial-dot">${dotGlyph}</span>
+                <span class="truncate">${d.label}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        ${!draft.coopWon ? `<div class="text-[9.5px] font-semibold text-inkMuted/75 dark:text-white/40 px-0.5">1 toque: ✓ curada · 2 toques: ⊘ erradicada</div>` : ''}
+      </div>
+    `);
+
+    if (!draft.coopWon) {
+      blocks.push(`
+        <div class="lmod-block">
+          <span class="lmod-lbl">Causa de caída <span class="opacity-65 font-semibold normal-case tracking-normal">Opcional</span></span>
+          <div class="lmod-seg" style="--seg-n:3;">
+            ${['8 Brotes', 'Sin cubos', 'Sin mazo'].map((rs) => `
+              <button type="button" data-action="toggle-coop-opt" data-field="coopLossReason" data-val="${esc(rs)}"
+                class="btn-tap lmod-seg-btn ${reason === rs ? 'is-active' : ''}" style="--seg-col:#D04E36;">
+                ${esc(rs)}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `);
+    }
+  } else if (game.extraType === 'the_crew') {
+    const mFrom = Math.max(1, Math.min(50, Number(draft.crewMissionFrom) || 1));
+    const mTo = Math.max(mFrom, Math.min(50, Number(draft.crewMissionTo) || mFrom));
+    const fails = Math.max(0, Number(draft.crewFails) || 0);
+    const spanCount = mTo - mFrom + 1;
+    const isJarvis = (draft.players || []).length === 2;
+
+    blocks.push(`
+      <div class="lmod-block">
+        <span class="lmod-lbl">
+          <span>Misiones (1–50)${isJarvis ? ' · Modo Jarvis (2p)' : ''}</span>
+          ${spanCount > 1 ? `<span class="lmod-span-badge font-mono-num">${spanCount} misiones</span>` : ''}
+        </span>
+        <div class="lmod-range-line">
+          <div class="lmod-stepper">
+            <button type="button" data-action="step-crew-from" data-delta="-1" class="btn-tap lmod-step-btn">−</button>
+            <span class="lmod-step-val font-mono-num">M${mFrom}</span>
+            <button type="button" data-action="step-crew-from" data-delta="1" class="btn-tap lmod-step-btn">+</button>
+          </div>
+          <span class="lmod-range-arrow font-mono-num">→</span>
+          <div class="lmod-stepper">
+            <button type="button" data-action="step-crew-to" data-delta="-1" class="btn-tap lmod-step-btn">−</button>
+            <span class="lmod-step-val font-mono-num">M${mTo}</span>
+            <button type="button" data-action="step-crew-to" data-delta="1" class="btn-tap lmod-step-btn">+</button>
+          </div>
+        </div>
+      </div>
+    `);
+
+    blocks.push(renderCoopResultToggleHtml());
+
+    blocks.push(`
+      <div class="lmod-row-2">
+        <div class="lmod-block">
+          <span class="lmod-lbl">Fallos en sesión</span>
+          <div class="lmod-stepper">
+            <button type="button" data-action="step-crew-fails" data-delta="-1" class="btn-tap lmod-step-btn">−</button>
+            <span class="lmod-step-val font-mono-num" style="min-width:62px;">${fails > 0 ? `${fails} ${fails === 1 ? 'fallo' : 'fallos'}` : '0 fallos'}</span>
+            <button type="button" data-action="step-crew-fails" data-delta="1" class="btn-tap lmod-step-btn">+</button>
+          </div>
+        </div>
+        <button type="button" data-action="toggle-draft-bool" data-field="crewDistress"
+          class="btn-tap lmod-chip ${draft.crewDistress ? 'is-active' : ''}" style="--chip-col:#1E3A8A;">
+          ${draft.crewDistress ? '✓ Señal socorro' : '+ Señal socorro'}
+        </button>
+      </div>
+    `);
+  } else if (game.extraType === 'take_time') {
+    const fIdx = takeTimeToLinearIdx(draft.takeTimeFromChapter || draft.takeTimeChapter || 1, draft.takeTimeFromClock || draft.takeTimeClock || 1);
+    const tIdx = Math.max(fIdx, takeTimeToLinearIdx(draft.takeTimeChapter || 1, draft.takeTimeClock || 1));
+    const fromTT = linearIdxToTakeTime(fIdx);
+    const toTT = linearIdxToTakeTime(tIdx);
+    const spanClocks = tIdx - fIdx + 1;
+    const att = draft.coopAttempts ? Number(draft.coopAttempts) : null;
+    const reason = String(draft.coopLossReason || '');
+
+    blocks.push(`
+      <div class="lmod-block">
+        <span class="lmod-lbl">
+          <span>Tramo de relojes (10 cap.)</span>
+          ${spanClocks > 1 ? `<span class="lmod-span-badge font-mono-num">${spanClocks} relojes</span>` : ''}
+        </span>
+        <div class="lmod-range-line">
+          <div class="lmod-stepper">
+            <button type="button" data-action="step-taketime-from" data-delta="-1" class="btn-tap lmod-step-btn">−</button>
+            <span class="lmod-step-val font-mono-num" style="min-width:48px;">C${fromTT.chapter}·R${fromTT.clock}</span>
+            <button type="button" data-action="step-taketime-from" data-delta="1" class="btn-tap lmod-step-btn">+</button>
+          </div>
+          <span class="lmod-range-arrow font-mono-num">→</span>
+          <div class="lmod-stepper">
+            <button type="button" data-action="step-taketime-to" data-delta="-1" class="btn-tap lmod-step-btn">−</button>
+            <span class="lmod-step-val font-mono-num" style="min-width:48px;">C${toTT.chapter}·R${toTT.clock}</span>
+            <button type="button" data-action="step-taketime-to" data-delta="1" class="btn-tap lmod-step-btn">+</button>
+          </div>
+        </div>
+      </div>
+    `);
+
+    blocks.push(renderCoopResultToggleHtml());
+
+    if (draft.coopWon) {
+      blocks.push(`
+        <div class="lmod-block">
+          <span class="lmod-lbl">Intento <span class="opacity-65 font-semibold normal-case tracking-normal">Opcional</span></span>
+          <div class="lmod-seg" style="--seg-n:3;">
+            ${[{ v: 1, l: '1º intento' }, { v: 2, l: '2º intento' }, { v: 3, l: '3º+' }].map((o) => `
+              <button type="button" data-action="toggle-coop-opt" data-field="coopAttempts" data-val="${o.v}" data-num="1"
+                class="btn-tap lmod-seg-btn ${att === o.v ? 'is-active' : ''}" style="--seg-col:#1E3A5F;">
+                ${o.l}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `);
+    } else {
+      blocks.push(`
+        <div class="lmod-block">
+          <span class="lmod-lbl">Motivo de fallo <span class="opacity-65 font-semibold normal-case tracking-normal">Opcional</span></span>
+          <div class="lmod-seg" style="--seg-n:4;">
+            ${['Orden', '> 24', 'Sol/Luna', 'Regla'].map((rs) => `
+              <button type="button" data-action="toggle-coop-opt" data-field="coopLossReason" data-val="${esc(rs)}"
+                class="btn-tap lmod-seg-btn ${reason === rs ? 'is-active' : ''}" style="--seg-col:#D04E36;">
+                ${esc(rs)}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `);
+    }
+  } else if (game.extraType === 'themind') {
+    const targetLvl = getTheMindTargetLevel(draft.players?.length || 2);
+    const lives = draft.coopLivesLeft !== null && draft.coopLivesLeft !== undefined && draft.coopLivesLeft !== '' ? Number(draft.coopLivesLeft) : null;
+    const shur = draft.coopShurikensLeft !== null && draft.coopShurikensLeft !== undefined && draft.coopShurikensLeft !== '' ? Number(draft.coopShurikensLeft) : null;
+
+    blocks.push(`
+      <div class="lmod-row-2">
+        <div class="lmod-block">
+          <span class="lmod-lbl">Nivel alcanzado</span>
+          <div class="lmod-stepper">
+            <button type="button" data-action="step-coop-level" data-delta="-1" class="btn-tap lmod-step-btn">−</button>
+            <span class="lmod-step-val font-mono-num" style="min-width:62px;">Nv.${draft.coopLevel}/${targetLvl}</span>
+            <button type="button" data-action="step-coop-level" data-delta="1" class="btn-tap lmod-step-btn">+</button>
+          </div>
+        </div>
+        <button type="button" data-action="toggle-draft-bool" data-field="mindBlindMode"
+          class="btn-tap lmod-chip ${draft.mindBlindMode ? 'is-active' : ''}" style="--chip-col:#0F766E;">
+          ${draft.mindBlindMode ? '✓ A ciegas' : '+ A ciegas'}
+        </button>
+      </div>
+    `);
+
+    blocks.push(renderCoopResultToggleHtml());
+
+    blocks.push(`
+      <div class="${draft.coopWon ? 'lmod-row-eq' : 'lmod-block'}">
+        ${draft.coopWon ? `
+          <div class="lmod-block">
+            <span class="lmod-lbl">Vidas sobrantes</span>
+            <div class="lmod-stepper w-full justify-between">
+              <button type="button" data-action="step-coop-opt" data-field="coopLivesLeft" data-delta="-1" data-max="5" class="btn-tap lmod-step-btn">−</button>
+              <span class="lmod-step-val font-mono-num ${lives !== null ? 'text-rose-600 dark:text-rose-300' : ''}">♥ ${lives !== null ? lives : '—'}</span>
+              <button type="button" data-action="step-coop-opt" data-field="coopLivesLeft" data-delta="1" data-max="5" class="btn-tap lmod-step-btn">+</button>
+            </div>
+          </div>
+        ` : ''}
+        <div class="lmod-block">
+          <span class="lmod-lbl">Shurikens sobrantes</span>
+          <div class="lmod-stepper ${draft.coopWon ? 'w-full justify-between' : ''}">
+            <button type="button" data-action="step-coop-opt" data-field="coopShurikensLeft" data-delta="-1" data-max="3" class="btn-tap lmod-step-btn">−</button>
+            <span class="lmod-step-val font-mono-num ${shur !== null ? 'text-teal-700 dark:text-teal-300' : ''}">✦ ${shur !== null ? shur : '—'}</span>
+            <button type="button" data-action="step-coop-opt" data-field="coopShurikensLeft" data-delta="1" data-max="3" class="btn-tap lmod-step-btn">+</button>
+          </div>
+        </div>
+      </div>
+    `);
+  } else if (getEffectiveScoringType(game) === 'coop') {
+    const pmHtml = renderPlayModeInlineHtml(game);
+    if (pmHtml) blocks.push(pmHtml);
+    blocks.push(renderCoopResultToggleHtml());
+  } else if (Array.isArray(game.playModes) && game.playModes.length > 0) {
+    const pmHtml = renderPlayModeInlineHtml(game);
+    if (pmHtml) blocks.push(pmHtml);
+  }
+
+  const winHtml = renderWinModeInlineHtml(game);
+  if (winHtml) blocks.push(winHtml);
+
+  if (blocks.length === 0) return '';
+  return `<div class="lmod-panel">${blocks.join('')}</div>`;
+}
+
+function getLastTablePlayersForGame(gameId) {
+  const byGame = matchHistory.find((m) => m.gameId === gameId && Array.isArray(m.players) && m.players.length > 0);
+  const src = byGame || matchHistory.find((m) => Array.isArray(m.players) && m.players.length > 0);
+  if (!src) return { names: [], fromSameGame: false };
+  const names = [...new Set(src.players.map((p) => String(p.name || '').trim()).filter(Boolean))];
+  return { names, fromSameGame: Boolean(byGame) };
+}
+
+function buildCompactGamePillsHtml(visibleGames, activeGame, playCountsByGame, activeShelfProf) {
+  if (visibleGames.length === 0) {
+    return `<div class="py-1.5 text-xs text-inkMuted dark:text-white/55">No hay juegos en esta vista.</div>`;
+  }
+  return visibleGames.map((g) => {
+    const active = g.id === activeGame.id;
+    const isFav = isGameFavoriteFor(g, activeShelfProf.key);
+    const pCount = playCountsByGame[g.id] || 0;
+    return `
+      <button type="button" data-action="select-game" data-game-id="${esc(g.id)}" ${active ? 'data-active-game-pill="true"' : ''}
+        class="btn-tap log-game-pill shrink-0 ${active ? 'is-active' : ''}"
+        style="${active ? `background:${g.color}; border-color:${g.color};` : `--pill-col:${g.color};`}">
+        <span class="log-game-pill-ico" style="${active ? 'background:rgba(255,255,255,0.20); color:#FFFFFF;' : `background:${g.color}16; color:${g.color};`}">
+          ${gameIconSvg(g.icon, 'w-3.5 h-3.5')}
+        </span>
+        <span class="log-game-pill-name">${esc(getCompactGameName(g))}</span>
+        ${isFav ? `<span class="star-glyph text-[10px] leading-none ${active ? 'text-amber-200' : 'text-amber-500'}" aria-hidden="true">★</span>` : ''}
+        ${pCount > 0 ? `<span class="log-game-pill-cnt font-mono-num">${pCount}</span>` : ''}
+      </button>
+    `;
+  }).join('');
+}
+
+function formatCompactTelemetryDate(iso) {
+  if (!iso || iso === todayISO()) return 'Hoy';
+  const norm = normalizeDateToISO(iso);
+  const m = norm.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) {
+    const d = Number(m[3]);
+    const mo = Number(m[2]) - 1;
+    if (mo >= 0 && mo < 12) return `${d} ${MONTHS_SHORT_ES[mo]}`;
+  }
+  return formatDisplayDate(iso);
+}
+
+function renderLogTab() {
+  ensureLogModularUiStyles();
+  const container = document.getElementById('view-log');
+  const prevCarouselEl = document.getElementById('log-game-carousel');
+  const prevCarouselScrollLeft = prevCarouselEl ? prevCarouselEl.scrollLeft : 0;
+  const game = getGameById(draft.gameId);
+  syncAutoWinners();
+
+  const activeShelfProf = getActiveShelfProfile();
+  const includeExtNow = typeof isFriendGamesIncludedNow === 'function' && isFriendGamesIncludedNow();
+  const logPoolGames = includeExtNow ? games : (typeof getOwnedGames === 'function' ? getOwnedGames() : games);
+  const favCount = logPoolGames.filter((g) => isGameFavoriteFor(g, activeShelfProf.key)).length;
+  if (uiState.logGameMode === 'favorites' && favCount === 0) {
+    uiState.logGameMode = 'recent';
+  }
+  const effectiveStripMode = uiState.logGameMode === 'favorites' ? 'favorites' : 'recent';
+  const { list: stripList, playCountsByGame } = getLogOrderedGames(effectiveStripMode, '');
+
+  // Asegura que el juego activo siempre sea visible en la tira (incluso si se eligió desde Todos)
+  let visibleGames = stripList;
+  if (!visibleGames.some((g) => g.id === game.id)) {
+    visibleGames = [game, ...visibleGames];
+  }
+
+  const gamePillsHtml = buildCompactGamePillsHtml(visibleGames, game, playCountsByGame, activeShelfProf);
+
+  // Última mesa inteligente + Avatares rápidos compactos
+  const currentNamesLower = draft.players.map((p) => p.name.trim().toLowerCase()).filter(Boolean);
+  const lastTable = getLastTablePlayersForGame(game.id);
+  const showLastTableBtn = lastTable.names.length > 0 && (
+    lastTable.names.length !== currentNamesLower.length
+    || lastTable.names.some((n) => !currentNamesLower.includes(n.toLowerCase()))
+  );
+  const availableChips = frequentPlayers.filter((n) => {
+    const k = normName(n);
+    if (!k || currentNamesLower.includes(k)) return false;
+    if (typeof isProfileHidden === 'function' && isProfileHidden(k)) return false;
+    if (typeof isProfileDeleted === 'function' && isProfileDeleted(k)) return false;
+    return true;
+  });
+  const quickPlayerStripHtml = (showLastTableBtn || availableChips.length > 0) ? `
+    <div class="log-quick-strip no-scrollbar">
+      ${showLastTableBtn ? `
+        <button type="button" data-action="apply-last-table"
+          class="btn-tap log-last-table-btn shrink-0"
+          title="${lastTable.fromSameGame ? `Cargar última mesa de ${esc(game.name)}: ${esc(lastTable.names.join(', '))}` : `Cargar última mesa jugada: ${esc(lastTable.names.join(', '))}`}">
+          <svg class="w-3 h-3 text-amber-500 dark:text-amber-300 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg>
+          <span>Última mesa</span>
+          <span class="log-last-table-avatars">
+            ${lastTable.names.slice(0, 3).map((nm) => renderPlayerAvatarHtml(nm, 'w-4 h-4 text-[7.5px] ring-1 ring-white dark:ring-[#182420]')).join('')}
+            ${lastTable.names.length > 3 ? `<span class="text-[9px] font-extrabold text-inkMuted dark:text-white/60 ml-0.5">+${lastTable.names.length - 3}</span>` : ''}
+          </span>
+        </button>
+      ` : ''}
+      ${availableChips.length > 0 ? `
+        <div class="log-quick-avatars">
+          ${availableChips.map((name) => `
+            <button type="button" data-action="quick-fill-player" data-name="${esc(name)}"
+              class="btn-tap log-avatar-quick-btn shrink-0" style="--chip-col:${getPlayerColor(name)};"
+              title="Añadir a ${esc(name)}" aria-label="Añadir a ${esc(name)}">
+              ${renderPlayerAvatarHtml(name, 'w-6 h-6 text-[9px]')}
+              <span class="log-avatar-plus" aria-hidden="true">+</span>
+            </button>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+  ` : '';
+
+  const effScoring = getEffectiveScoringType(game);
+  const isPoints = effScoring === 'points';
+  const isCoop = effScoring === 'coop';
+  const showTfmCorp = game.extraType === 'tfm';
+  const showPandemicRole = game.extraType === 'pandemic';
+  const isSkyTeam = game.extraType === 'sky_team';
+  const pilotIdx = Number(draft.skyPilotIdx) === 1 ? 1 : 0;
+  const pandRolesCatalog = typeof PANDEMIC_ROLES !== 'undefined' ? PANDEMIC_ROLES : [];
+  const tfmCorpsCatalog = typeof TFM_CORPS !== 'undefined' ? TFM_CORPS : [];
+
+  const playerRowsHtml = draft.players.map((pl, idx) => {
+    const hasFilledName = Boolean((pl.name || '').trim());
+    const plAccentCol = hasFilledName ? getPlayerColor(pl.name) : '';
+    const isWinRow = Boolean(pl.winner && !isCoop);
+    const isPilotSeat = isSkyTeam && idx === pilotIdx;
+
+    const otherTags = new Set(
+      draft.players
+        .map((o, j) => (j !== idx ? String(o.tag || '').trim() : ''))
+        .filter(Boolean)
+    );
+    const validPandRole = showPandemicRole && pandRolesCatalog.includes(pl.tag) ? pl.tag : '';
+    const pandRoleCol = validPandRole && typeof getPlayerTagColor === 'function' ? getPlayerTagColor(validPandRole, 'pandemic') : '';
+    const validTfmCorp = showTfmCorp && tfmCorpsCatalog.includes(pl.tag) ? pl.tag : '';
+    const tfmCorpCol = validTfmCorp && typeof getPlayerTagColor === 'function' ? getPlayerTagColor(validTfmCorp, 'tfm') : '';
+
+    return `
+      <div class="log-ledger-row ${isWinRow ? 'is-winner' : ''} ${hasFilledName ? 'has-player' : ''} ${showTfmCorp ? 'is-tfm-row' : ''}"
+        data-ledger-row="${idx}" style="${hasFilledName ? `--pl-accent:${plAccentCol};` : ''}">
+        <div class="flex items-center gap-2">
+          ${!isCoop ? `
+            <button type="button" data-action="toggle-player-winner" data-idx="${idx}"
+              title="${game.allowMultiWinner ? 'Marcar ganadores del bando (puedes elegir varios)' : 'Marcar como ganador'}"
+              class="btn-tap log-win-toggle ${isWinRow ? 'is-winner' : ''}">
+              ${gameIconSvg('crown', 'w-3.5 h-3.5')}
+            </button>
+          ` : `
+            <span class="log-coop-idx font-mono-num">${idx + 1}</span>
+          `}
+
+          <input type="text" data-player-name="${idx}" value="${esc(pl.name)}" maxlength="24"
+            placeholder="Jugador ${idx + 1}"
+            class="log-name-input flex-1 min-w-0" />
+
+          ${isPoints ? `
+            <input type="number" inputmode="decimal" data-player-score="${idx}" value="${esc(pl.score)}"
+              placeholder="0"
+              class="log-score-input tabular-nums" aria-label="Puntos de Jugador ${idx + 1}" />
+          ` : ''}
+
+          ${isSkyTeam && idx < 2 ? `
+            <button type="button" data-action="swap-sky-roles"
+              class="btn-tap lmod-role-pill ${isPilotSeat ? 'is-pilot' : 'is-copilot'}"
+              title="Toca para intercambiar Piloto y Copiloto">
+              ${isPilotSeat ? LMOD_SVG_PILOT : LMOD_SVG_COPILOT}
+              <span>${isPilotSeat ? 'PILOTO' : 'COPILOTO'}</span>
+            </button>
+          ` : ''}
+
+          ${showPandemicRole ? `
+            <div class="lmod-role-wrap">
+              <span class="lmod-role-pill ${validPandRole ? 'is-tinted' : 'is-empty'}" style="${pandRoleCol ? `--tag-col:${pandRoleCol};` : ''}">
+                ${validPandRole ? `<span class="lmod-role-dot" aria-hidden="true"></span>` : ''}
+                <span class="truncate">${validPandRole ? esc(validPandRole) : '+ Rol'}</span>
+                <svg class="w-2.5 h-2.5 shrink-0 opacity-65" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+              <select data-player-tag-select="${idx}" class="lmod-tag-select" aria-label="Rol de ${esc(pl.name || `Jugador ${idx + 1}`)}">
+                <option value="" ${!validPandRole ? 'selected' : ''}>Sin rol</option>
+                ${pandRolesCatalog.map((role) => {
+                  const taken = otherTags.has(role);
+                  return `<option value="${esc(role)}" ${validPandRole === role ? 'selected' : ''} ${taken ? 'disabled' : ''}>${esc(role)}${taken ? ' (en uso)' : ''}</option>`;
+                }).join('')}
+              </select>
+            </div>
+          ` : ''}
+
+          ${draft.players.length > 1 ? `
+            <button type="button" data-action="remove-draft-player" data-idx="${idx}"
+              class="btn-tap w-7 h-8 rounded-lg flex items-center justify-center text-inkMuted/55 hover:text-coralBrand shrink-0" aria-label="Quitar jugador">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          ` : ''}
+        </div>
+
+        ${showTfmCorp ? `
+          <div class="mt-0.5 pl-10">
+            <div class="lmod-role-wrap is-tfm-wrap">
+              <span class="lmod-role-pill is-tfm ${validTfmCorp ? 'is-tinted' : 'is-empty'}" style="${tfmCorpCol ? `--tag-col:${tfmCorpCol};` : ''}">
+                ${validTfmCorp ? `<span class="lmod-role-dot" aria-hidden="true"></span>` : ''}
+                <span class="truncate">${validTfmCorp ? esc(validTfmCorp) : '+ Corporación'}</span>
+                <svg class="w-2.5 h-2.5 shrink-0 opacity-65" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+              <select data-player-tag-select="${idx}" class="lmod-tag-select" aria-label="Corporación de ${esc(pl.name || `Jugador ${idx + 1}`)}">
+                <option value="" ${!validTfmCorp ? 'selected' : ''}>Sin corporación</option>
+                ${tfmCorpsCatalog.map((c) => {
+                  const repeatable = c === 'Principiante' || c === 'Otra';
+                  const taken = !repeatable && otherTags.has(c);
+                  return `<option value="${esc(c)}" ${validTfmCorp === c ? 'selected' : ''} ${taken ? 'disabled' : ''}>${esc(c)}${taken ? ' (en uso)' : ''}</option>`;
+                }).join('')}
+              </select>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+
+  const durationOpts = [15, 30, 45, 60, 90, 120];
+  const elapsedMs = getTimerElapsedMs();
+  const isTimerActive = matchTimer.running || elapsedMs >= 1000;
+  const showTimerDrawer = Boolean(uiState.timerOpen || matchTimer.running);
+  const showDurDrawer = Boolean(uiState.logDurOpen && !showTimerDrawer);
+  const hasNotesText = Boolean((draft.notes || '').trim());
+  const showNotesDrawer = Boolean(uiState.logNotesOpen || hasNotesText);
+  const isToday = draft.date === todayISO();
+  const isFavActiveGame = isGameFavoriteFor(game, activeShelfProf.key);
+
+  const veladaBannerHtml = !draft.editingMatchId && activeVelada ? (() => {
+    const vMatches = matchHistory.filter((m) => m.meta?.veladaId === activeVelada.id);
+    const vMins = vMatches.reduce((s, m) => s + (Number(m.duration) || 0), 0);
+    const vDur = formatSessionDuration(vMins);
+    return `
+      <div class="velada-live-banner">
+        <div class="flex items-center justify-between gap-2 relative z-10">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0"></span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono-num text-[9.5px] font-bold uppercase tracking-wider text-amber-300 shrink-0">Velada</span>
+                <span class="font-display text-xs font-bold text-white truncate">${esc(activeVelada.name)}</span>
+              </div>
+              <div class="text-[10.5px] text-white/65 truncate tabular-nums">
+                ${vMatches.length > 0 ? `${vMatches.length}p${vDur ? ` · ${vDur}` : ''}` : 'Auto-agrupando partidas'}${activeVelada.includeExternal ? ' · +Amigos' : ''}
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-action="edit-velada" data-velada-id="${esc(activeVelada.id)}"
+              class="btn-tap px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/18 border border-white/15 text-[10.5px] font-bold text-white">
+              Editar
+            </button>
+            <button type="button" data-action="finish-velada"
+              class="btn-tap px-2.5 py-1 rounded-lg bg-amber-400 text-[#142620] text-[10.5px] font-extrabold">
+              Finalizar
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  })() : '';
+
+  const editingBannerHtml = draft.editingMatchId ? `
+    <div class="px-3.5 py-2.5 rounded-2xl bg-amber-500/12 border border-amber-500/35 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold text-amber-950 dark:text-amber-100 truncate">Editando partida · ${esc(formatDisplayDate(draft.date))}</div>
+          ${draft.veladaName ? `<div class="text-[10.5px] text-amber-800/80 dark:text-amber-200/75 truncate">Velada: ${esc(draft.veladaName)}</div>` : ''}
+        </div>
+      </div>
+      <button type="button" data-action="cancel-edit-match"
+        class="btn-tap shrink-0 px-2.5 py-1 rounded-lg bg-white dark:bg-surfaceDark border border-amber-500/30 text-[11px] font-bold text-amber-900 dark:text-amber-200">
+        Cancelar
+      </button>
+    </div>
+  ` : '';
+
+  const railSig = `${effectiveStripMode}|${favCount}|${logPoolGames.length}|${Boolean(activeVelada)}|${includeExtNow ? 1 : 0}|${Boolean(draft.editingMatchId)}|${visibleGames.map((g) => `${g.id}:${playCountsByGame[g.id] || 0}`).join(',')}`;
+  const existingRailWrap = document.getElementById('log-rail-slot');
+  const existingBodySlot = document.getElementById('log-dynamic-body-slot');
+  const canPatchInPlace = Boolean(existingRailWrap && existingBodySlot && existingRailWrap.dataset.railSig === railSig);
+
+  const railHtml = `
+    <div id="log-rail-slot" data-rail-sig="${esc(railSig)}" class="space-y-2">
+      <div class="log-rail-head">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <button type="button" data-action="set-log-game-mode" data-val="recent"
+            class="btn-tap log-mode-chip ${effectiveStripMode === 'recent' ? 'is-active' : ''}">
+            Recientes
+          </button>
+          ${favCount > 0 ? `
+            <button type="button" data-action="set-log-game-mode" data-val="favorites"
+              class="btn-tap log-mode-chip is-fav ${effectiveStripMode === 'favorites' ? 'is-active' : ''}">
+              <span class="star-glyph text-[10.5px] leading-none">★</span>
+              <span class="font-mono-num">${favCount}</span>
+            </button>
+          ` : ''}
+          <button type="button" data-action="open-log-game-picker"
+            class="btn-tap log-mode-chip is-picker" title="Ver todos los juegos y buscar">
+            <span>Todos</span>
+            <span class="font-mono-num text-[10px] opacity-65">${logPoolGames.length}</span>
+            <svg class="w-3 h-3 opacity-60 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="log-quick-dock shrink-0">
+          ${!activeVelada && !draft.editingMatchId ? `
+            <button type="button" data-action="start-velada" class="btn-tap log-dock-btn" title="Iniciar Velada">
+              <svg class="w-3.5 h-3.5 text-emeraldBrand dark:text-emerald-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+              <span>Velada</span>
+            </button>
+            <span class="log-dock-sep" aria-hidden="true"></span>
+          ` : ''}
+          <button type="button" data-action="open-table-tools-tab" data-tab="picker" class="btn-tap log-dock-btn" title="¿A qué jugar?">
+            <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/></svg>
+            <span>Elegir</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="log-game-carousel" class="log-pill-strip no-scrollbar">
+        ${gamePillsHtml}
+      </div>
+    </div>
+  `;
+
+  const bodySheetHtml = `
+    ${veladaBannerHtml}
+    ${editingBannerHtml}
+
+    <!-- Zona 2: Hoja Marcador Unificada -->
+    <div class="card-pro log-sheet overflow-hidden ${draft.editingMatchId ? 'ring-2 ring-amber-400/60' : ''}">
+      <div class="log-sheet-rail" style="background: linear-gradient(90deg, ${game.color}, ${game.color2 || game.color});"></div>
+
+      <!-- Cabecera limpia de la Hoja (iconos compactos, cero textos cortados) -->
+      <div class="log-sheet-hdr">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+            style="background:${game.color}18; color:${game.color}; box-shadow: inset 0 0 0 1px ${game.color}2A;">
+            ${gameIconSvg(game.icon, 'w-5 h-5')}
+          </span>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <div class="font-display text-[15px] font-bold text-ink dark:text-white leading-snug line-clamp-2">${esc(game.name)}</div>
+              ${isExternalGame(game) ? `<span class="ext-game-pill shrink-0">${esc(formatExternalOwnerLabel(game))}</span>` : ''}
+            </div>
+            <div class="text-[11px] text-inkMuted dark:text-white/55 leading-tight truncate mt-0.5">
+              ${esc(game.tagline || 'Registro rápido')}
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          ${game.quickCalc ? `
+            <button type="button" data-action="open-quick-calc" data-calc="${esc(game.quickCalc)}"
+              class="btn-tap log-hdr-ico is-calc relative" style="--calc-col:${game.color};"
+              title="Abrir calculadora de ${esc(game.name)}" aria-label="Calculadora de ${esc(game.name)}">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><line x1="8" y1="7" x2="16" y2="7"/><circle cx="8.5" cy="12" r="0.9" fill="currentColor"/><circle cx="12" cy="12" r="0.9" fill="currentColor"/><circle cx="15.5" cy="12" r="0.9" fill="currentColor"/><circle cx="8.5" cy="16.5" r="0.9" fill="currentColor"/><circle cx="12" cy="16.5" r="0.9" fill="currentColor"/><circle cx="15.5" cy="16.5" r="0.9" fill="currentColor"/></svg>
+              <span class="log-calc-dot" aria-hidden="true"></span>
+            </button>
+          ` : ''}
+          <button type="button" data-action="toggle-favorite-game" data-game-id="${esc(game.id)}"
+            class="btn-tap log-hdr-ico ${isFavActiveGame ? 'is-fav' : ''}"
+            title="${isFavActiveGame ? `Quitar de favoritos (${esc(activeShelfProf.name)})` : `Añadir a favoritos (${esc(activeShelfProf.name)})`}" aria-label="Favorito">
+            <span class="star-glyph text-[14px] leading-none">${isFavActiveGame ? '★' : '☆'}</span>
+          </button>
+          <button type="button" data-action="open-game-sheet" data-game-id="${esc(game.id)}"
+            class="btn-tap log-hdr-ico" title="Reglas rápidas y ficha" aria-label="Reglas de ${esc(game.name)}">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          </button>
+          <button type="button" data-action="clear-draft"
+            class="btn-tap log-hdr-ico" title="Limpiar formulario" aria-label="Limpiar formulario">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bloque de Jugadores y Marcador -->
+      <div class="log-sheet-section">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="font-mono-num text-[10px] font-semibold uppercase tracking-[0.11em] text-inkMuted dark:text-white/50 whitespace-nowrap truncate">
+            ${isCoop ? 'Equipo' : 'Marcador'} · ${draft.players.length}P${effScoring === 'winner_only' ? (game.allowMultiWinner ? ' · 👑 Bandos' : ' · 👑') : ''}
+          </span>
+          <div class="flex items-center gap-1.5">
+            ${isSkyTeam && draft.players.length >= 2 ? `
+              <button type="button" data-action="swap-sky-roles" class="btn-tap lmod-swap-btn" title="Intercambiar Piloto y Copiloto">
+                <span>⇄</span>
+                <span>Puestos</span>
+              </button>
+            ` : ''}
+            <button type="button" data-action="open-player-profiles"
+              class="btn-tap text-[11px] font-bold text-inkMuted dark:text-white/60 hover:text-ink dark:hover:text-white px-1.5 py-0.5 rounded-md">
+              Perfiles
+            </button>
+            ${!(isSkyTeam && draft.players.length >= 2) ? `
+              <button type="button" data-action="add-draft-player"
+                class="btn-tap px-2 py-0.5 rounded-lg bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[11px] font-extrabold">
+                + Jugador
+              </button>
+            ` : ''}
+          </div>
+        </div>
+
+        ${quickPlayerStripHtml}
+
+        <div class="log-ledger ${quickPlayerStripHtml ? 'mt-2' : ''}">
+          ${playerRowsHtml}
+        </div>
+      </div>
+
+      <!-- Controles específicos del juego (solo si aplica) -->
+      ${renderGameExtrasHtml(game)}
+
+      <!-- Barra de Telemetría en 1 fila (Fecha · Duración · Crono · Nota) -->
+      <div class="log-telemetry-wrap">
+        <div class="log-telemetry-bar">
+          <!-- Fecha -->
+          <div class="log-tele-pill is-date ${!isToday ? 'is-accent' : ''}" title="Cambiar fecha de la partida">
+            <svg class="w-3.5 h-3.5 shrink-0 opacity-75 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <span class="font-mono-num truncate pointer-events-none">${esc(formatCompactTelemetryDate(draft.date))}</span>
+            <input id="draft-date" type="date" value="${esc(draft.date)}" aria-label="Fecha de la partida"
+              class="absolute inset-0 w-full h-full opacity-0 cursor-pointer text-base" />
+          </div>
+
+          ${!isToday ? `
+            <button type="button" data-action="reset-draft-date" class="btn-tap log-tele-mini" title="Volver a hoy" aria-label="Volver a hoy">
+              Hoy
+            </button>
+          ` : ''}
+
+          <!-- Duración -->
+          <button type="button" data-action="toggle-log-dur"
+            class="btn-tap log-tele-pill ${showDurDrawer ? 'is-open' : ''}" title="Ajustar duración">
+            <svg class="w-3.5 h-3.5 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+            <span id="log-pill-dur-text" class="font-mono-num">${esc(draft.duration)}m</span>
+          </button>
+
+          <!-- Crono -->
+          <button type="button" data-action="toggle-timer-panel"
+            class="btn-tap log-tele-pill ${matchTimer.running ? 'is-live' : (showTimerDrawer || elapsedMs > 0 ? 'is-open' : '')}" title="Cronómetro de partida">
+            ${matchTimer.running
+              ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse shrink-0"></span>`
+              : `<svg class="w-3.5 h-3.5 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6"/></svg>`}
+            <span id="log-pill-timer-text" class="font-mono-num">${isTimerActive ? formatTimerClock(elapsedMs) : 'Crono'}</span>
+          </button>
+
+          <!-- Nota -->
+          <button type="button" data-action="toggle-log-notes"
+            class="btn-tap log-tele-pill ${showNotesDrawer ? 'is-open' : ''} ${hasNotesText ? 'is-accent' : ''}" title="Añadir nota rápida">
+            <svg class="w-3.5 h-3.5 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            <span>${hasNotesText ? 'Nota ✓' : 'Nota'}</span>
+          </button>
+        </div>
+
+        <!-- Drawer expandible: Duración -->
+        ${showDurDrawer ? `
+          <div class="log-telemetry-drawer">
+            <div class="flex items-center gap-1.5">
+              <div class="grid grid-cols-6 gap-1 flex-1">
+                ${durationOpts.map((min) => `
+                  <button type="button" data-action="set-duration" data-val="${min}"
+                    class="btn-tap h-8 rounded-lg font-mono-num text-[11px] font-semibold ${
+                      Number(draft.duration) === min
+                        ? 'bg-pine dark:bg-emeraldBrand text-white'
+                        : 'bg-white dark:bg-surfaceDark border border-black/[0.08] dark:border-white/10 text-inkMuted dark:text-white/70'
+                    }">${min}</button>
+                `).join('')}
+              </div>
+              <div class="inline-flex items-center gap-1 px-2 h-8 rounded-lg bg-white dark:bg-surfaceDark border border-black/[0.10] dark:border-white/12 shrink-0 focus-within:border-emeraldBrand">
+                <input id="draft-duration-input" type="number" inputmode="numeric" min="1" max="600" value="${esc(draft.duration)}" aria-label="Duración en minutos"
+                  class="w-9 bg-transparent text-right font-mono-num text-xs font-bold text-ink dark:text-white outline-none" />
+                <span class="font-mono-num text-[10px] text-inkMuted dark:text-white/50">m</span>
+              </div>
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Drawer expandible: Cronómetro -->
+        ${showTimerDrawer ? `
+          <div class="log-telemetry-drawer">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full shrink-0 ${matchTimer.running ? 'bg-emeraldBrand animate-pulse' : 'bg-inkMuted/40'}"></span>
+                <div id="live-timer-display" class="font-mono-num text-lg font-bold text-ink dark:text-white leading-none">${formatTimerClock(elapsedMs)}</div>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" data-action="timer-toggle"
+                  class="btn-tap px-3 py-1.5 rounded-lg text-xs font-extrabold ${matchTimer.running ? 'bg-amber-500 text-white' : 'bg-emeraldBrand text-white'}">
+                  ${matchTimer.running ? 'Pausar' : (elapsedMs > 0 ? 'Reanudar' : 'Iniciar')}
+                </button>
+                ${elapsedMs >= 5000 ? `
+                  <button id="btn-apply-timer" type="button" data-action="timer-apply"
+                    class="btn-tap px-2.5 py-1.5 rounded-lg bg-pine dark:bg-white text-white dark:text-pine text-xs font-extrabold tabular-nums">
+                    Aplicar (${Math.max(1, Math.round(elapsedMs / 60000))}m)
+                  </button>
+                ` : ''}
+                ${isTimerActive ? `
+                  <button type="button" data-action="timer-reset"
+                    class="btn-tap px-2 py-1.5 rounded-lg bg-white dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-xs font-bold text-inkMuted hover:text-coralBrand">
+                    Reset
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Drawer expandible: Nota rápida -->
+        ${showNotesDrawer ? `
+          <div class="log-telemetry-drawer">
+            <input id="draft-notes" type="text" maxlength="140" value="${esc(draft.notes)}"
+              placeholder="Nota rápida: remontada, expansión, anécdota..."
+              class="w-full h-9 input-pro rounded-xl px-3 text-xs font-medium text-ink dark:text-white outline-none" />
+          </div>
+        ` : ''}
+      </div>
+
+      <!-- Pie con CTA Principal -->
+      <div class="log-sheet-foot">
+        <button type="button" data-action="save-match" ${syncState.isSaving ? 'disabled' : ''}
+          class="btn-tap btn-primary-pro w-full py-3 px-5 rounded-xl text-white font-display font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-70">
+          ${syncState.isSaving
+            ? `<svg class="w-4 h-4 spin-fast" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10"/></svg><span>Guardando partida...</span>`
+            : `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>${draft.editingMatchId ? (syncState.connected ? 'Guardar cambios en Sheets' : 'Guardar cambios (local)') : (syncState.connected ? 'Guardar partida en Sheets' : 'Guardar partida (local)')}</span>`}
+        </button>
+      </div>
+    </div>
+  `;
+
+  if (canPatchInPlace) {
+    const carousel = document.getElementById('log-game-carousel');
+    if (carousel) {
+      carousel.querySelectorAll('[data-action="select-game"]').forEach((btn) => {
+        const gid = btn.dataset.gameId;
+        const gItem = getGameById(gid);
+        const isAct = gid === game.id;
+        btn.classList.toggle('is-active', isAct);
+        if (isAct) {
+          btn.setAttribute('data-active-game-pill', 'true');
+          btn.style.background = gItem.color;
+          btn.style.borderColor = gItem.color;
+          btn.style.removeProperty('--pill-col');
+        } else {
+          btn.removeAttribute('data-active-game-pill');
+          btn.style.background = '';
+          btn.style.borderColor = '';
+          btn.style.setProperty('--pill-col', gItem.color);
+        }
+        const ico = btn.querySelector('.log-game-pill-ico');
+        if (ico) {
+          ico.style.background = isAct ? 'rgba(255,255,255,0.20)' : `${gItem.color}16`;
+          ico.style.color = isAct ? '#FFFFFF' : gItem.color;
+        }
+        const star = btn.querySelector('.star-glyph');
+        if (star) {
+          star.classList.toggle('text-amber-200', isAct);
+          star.classList.toggle('text-amber-500', !isAct);
+        }
+      });
+    }
+    existingBodySlot.innerHTML = bodySheetHtml;
+  } else {
+    container.innerHTML = `
+      ${railHtml}
+      <div id="log-dynamic-body-slot" class="space-y-3">
+        ${bodySheetHtml}
+      </div>
+    `;
+    const newCarouselEl = document.getElementById('log-game-carousel');
+    if (newCarouselEl && prevCarouselScrollLeft > 0) {
+      newCarouselEl.scrollLeft = prevCarouselScrollLeft;
+    }
+  }
+
+  bindLogInputs();
+}
+
+function bindLogInputs() {
+  document.querySelectorAll('[data-player-name]').forEach((inp) => {
+    inp.addEventListener('input', (e) => {
+      const idx = Number(e.target.dataset.playerName);
+      const val = e.target.value;
+      draft.players[idx].name = val;
+      saveDraftLocal();
+      const rowEl = document.querySelector(`[data-ledger-row="${idx}"]`);
+      if (rowEl) {
+        const filled = Boolean(val.trim());
+        rowEl.classList.toggle('has-player', filled);
+        if (filled) rowEl.style.setProperty('--pl-accent', getPlayerColor(val));
+        else rowEl.style.removeProperty('--pl-accent');
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-player-score]').forEach((inp) => {
+    inp.addEventListener('input', (e) => {
+      const idx = Number(e.target.dataset.playerScore);
+      draft.players[idx].score = e.target.value;
+      draft.manualWinnerOverride = false;
+      syncAutoWinners();
+      saveDraftLocal();
+      // Actualiza coronas y resaltado de fila sin perder el foco
+      draft.players.forEach((p, i) => {
+        const btn = document.querySelector(`[data-action="toggle-player-winner"][data-idx="${i}"]`);
+        if (btn) btn.classList.toggle('is-winner', Boolean(p.winner));
+        const rowEl = document.querySelector(`[data-ledger-row="${i}"]`);
+        if (rowEl) rowEl.classList.toggle('is-winner', Boolean(p.winner));
+      });
+    });
+  });
+
+  const dateEl = document.getElementById('draft-date');
+  if (dateEl) {
+    dateEl.addEventListener('click', () => {
+      try {
+        if (typeof dateEl.showPicker === 'function') dateEl.showPicker();
+      } catch (e) {}
+    });
+    dateEl.addEventListener('change', (e) => {
+      const today = todayISO();
+      const picked = e.target.value || today;
+      draft.date = picked;
+      draft.dateSetOn = today;
+      draft.manualDateOverride = picked !== today;
+      saveDraftLocal();
+      renderLogTab();
+    });
+  }
+
+  const notesEl = document.getElementById('draft-notes');
+  if (notesEl) {
+    notesEl.addEventListener('input', (e) => {
+      draft.notes = e.target.value;
+      saveDraftLocal();
+    });
+  }
+
+  const durEl = document.getElementById('draft-duration-input');
+  if (durEl) {
+    durEl.addEventListener('input', (e) => {
+      const raw = String(e.target.value || '').trim();
+      if (!raw) return;
+      const parsed = Number(raw);
+      if (!Number.isFinite(parsed) || parsed < 1) return;
+      const val = Math.min(600, Math.round(parsed));
+      draft.duration = val;
+      saveDraftLocal();
+      const pillDur = document.getElementById('log-pill-dur-text');
+      if (pillDur) pillDur.textContent = `${val}m`;
+      document.querySelectorAll('[data-action="set-duration"]').forEach((b) => {
+        const isMatch = Number(b.dataset.val) === val;
+        b.className = `btn-tap h-8 rounded-lg font-mono-num text-[11px] font-semibold ${
+          isMatch
+            ? 'bg-pine dark:bg-emeraldBrand text-white'
+            : 'bg-white dark:bg-surfaceDark border border-black/[0.08] dark:border-white/10 text-inkMuted dark:text-white/70'
+        }`;
+      });
+    });
+    durEl.addEventListener('blur', (e) => {
+      const parsed = Number(e.target.value);
+      if (!Number.isFinite(parsed) || parsed < 1) {
+        e.target.value = String(draft.duration || 30);
+      }
+    });
+  }
+  ensureTimerTick();
+
+  const customWinEl = document.getElementById('draft-custom-win-mode');
+  if (customWinEl) {
+    customWinEl.addEventListener('input', (e) => {
+      draft.customWinMode = e.target.value;
+      saveDraftLocal();
+    });
+  }
+
+  const skyAirEl = document.getElementById('draft-sky-airport');
+  if (skyAirEl) {
+    skyAirEl.addEventListener('change', (e) => {
+      draft.skyAirport = e.target.value || '';
+      saveDraftLocal();
+    });
+  }
+
+  document.querySelectorAll('[data-player-tag-select]').forEach((sel) => {
+    sel.addEventListener('change', (e) => {
+      const idx = Number(e.target.dataset.playerTagSelect);
+      if (draft.players[idx]) {
+        draft.players[idx].tag = e.target.value || '';
+        try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+        saveDraftLocal();
+        renderLogTab();
+      }
+    });
+  });
+}
+
+function updateLogCarouselOnly() {
+  renderLogTab();
+}
+
+function buildMatchExtra(game) {
+  const parts = [];
+  const meta = {};
+  const playMode = getEffectivePlayMode(game);
+  const winType = getResolvedWinModeText(game);
+
+  if (playMode) {
+    meta.playMode = playMode;
+    if (isDraftSoloMode(game)) meta.solo = true;
+  }
+
+  if (game.extraType === 'harmonies') {
+    if (playMode && isDraftSoloMode(game)) parts.push('Solitario');
+    parts.push(`Cara ${draft.harmoniesSide} (${draft.harmoniesSide === 'A' ? 'Río' : 'Islas'})`);
+    if (draft.harmoniesSpirit) parts.push('Espíritu');
+    meta.boardSide = draft.harmoniesSide;
+    meta.spirit = draft.harmoniesSpirit;
+    if (Array.isArray(draft.harmoniesBreakdown) && draft.harmoniesBreakdown.length > 0) {
+      meta.breakdown = draft.harmoniesBreakdown;
+    }
+  } else if (game.extraType === 'tfm') {
+    if (playMode && isDraftSoloMode(game)) parts.push('Solitario');
+    parts.push(`${draft.tfmMap} · Gen ${draft.tfmGenerations}`);
+    meta.map = draft.tfmMap;
+    meta.generations = draft.tfmGenerations;
+  } else if (game.extraType === 'the_crew') {
+    const mFrom = Math.max(1, Math.min(50, Number(draft.crewMissionFrom) || 1));
+    const mTo = Math.max(mFrom, Math.min(50, Number(draft.crewMissionTo) || mFrom));
+    const fails = Math.max(0, Number(draft.crewFails) || 0);
+    const rangeTxt = mFrom === mTo ? `Misión ${mTo}` : `Misiones ${mFrom}–${mTo}`;
+    parts.push(`${draft.coopWon ? 'Superado' : 'Derrota'} · ${rangeTxt}`);
+    if (fails > 0) parts.push(`${fails} ${fails === 1 ? 'fallo' : 'fallos'}`);
+    if (draft.crewDistress) parts.push('Socorro');
+    meta.coopWon = draft.coopWon;
+    meta.missionFrom = mFrom;
+    meta.missionTo = mTo;
+    if (fails > 0) meta.fails = fails;
+    if (draft.crewDistress) meta.distress = true;
+  } else if (game.extraType === 'take_time') {
+    const fIdx = takeTimeToLinearIdx(draft.takeTimeFromChapter || draft.takeTimeChapter || 1, draft.takeTimeFromClock || draft.takeTimeClock || 1);
+    const tIdx = Math.max(fIdx, takeTimeToLinearIdx(draft.takeTimeChapter || 1, draft.takeTimeClock || 1));
+    const fromTT = linearIdxToTakeTime(fIdx);
+    const toTT = linearIdxToTakeTime(tIdx);
+    if (fIdx === tIdx) {
+      parts.push(`Cap. ${toTT.chapter} · Reloj ${toTT.clock}`);
+    } else {
+      parts.push(`C${fromTT.chapter}·R${fromTT.clock} → C${toTT.chapter}·R${toTT.clock}`);
+    }
+    meta.coopWon = draft.coopWon;
+    meta.fromChapter = fromTT.chapter;
+    meta.fromClock = fromTT.clock;
+    meta.chapter = toTT.chapter;
+    meta.clock = toTT.clock;
+    if (draft.coopWon && draft.coopAttempts) {
+      const att = Number(draft.coopAttempts);
+      meta.attempts = att;
+      parts.push(att >= 3 ? '3º+ intento' : `${att}º intento`);
+    } else if (!draft.coopWon && draft.coopLossReason) {
+      meta.lossReason = String(draft.coopLossReason).trim();
+      parts.push(meta.lossReason);
+    }
+  } else if (game.extraType === 'pandemic') {
+    if (playMode) parts.push(playMode);
+    meta.coopWon = draft.coopWon;
+    const validIds = ['blue', 'yellow', 'black', 'red'];
+    const rawErads = Array.isArray(draft.pandemicEradicatedColors)
+      ? [...new Set(draft.pandemicEradicatedColors)].filter((c) => validIds.includes(c))
+      : [];
+    if (draft.coopWon) {
+      meta.cures = 4;
+      meta.curedColors = [...validIds];
+      if (rawErads.length > 0) {
+        meta.eradicatedColors = rawErads;
+        parts.push(`${rawErads.length} errad.`);
+      }
+      if (draft.pandemicOutbreaks !== null && draft.pandemicOutbreaks !== undefined && draft.pandemicOutbreaks !== '') {
+        meta.outbreaks = Math.max(0, Math.min(7, Number(draft.pandemicOutbreaks) || 0));
+        parts.push(`${meta.outbreaks} ${meta.outbreaks === 1 ? 'brote' : 'brotes'}`);
+      }
+    } else {
+      const cols = (Array.isArray(draft.pandemicCuredColors) ? [...new Set(draft.pandemicCuredColors)].filter((c) => validIds.includes(c)) : []).slice(0, 3);
+      const erads = rawErads.filter((c) => cols.includes(c));
+      if (cols.length > 0) {
+        meta.curedColors = cols;
+        meta.cures = cols.length;
+        parts.push(`${cols.length}/4 curas`);
+      } else if (draft.pandemicCures !== null && draft.pandemicCures !== undefined && draft.pandemicCures !== '') {
+        meta.cures = Math.max(0, Math.min(3, Number(draft.pandemicCures) || 0));
+        parts.push(`${meta.cures}/4 curas`);
+      }
+      if (erads.length > 0) {
+        meta.eradicatedColors = erads;
+        parts.push(`${erads.length} errad.`);
+      }
+      if (draft.coopLossReason) {
+        meta.lossReason = String(draft.coopLossReason).trim();
+        parts.push(meta.lossReason);
+      }
+    }
+  } else if (game.extraType === 'themind') {
+    const targetLvl = getTheMindTargetLevel(draft.players?.length || 2);
+    const lvl = Math.max(1, Math.min(12, Number(draft.coopLevel) || 1));
+    parts.push(`Nivel ${lvl}/${targetLvl}`);
+    if (draft.mindBlindMode) parts.push('A ciegas');
+    meta.coopWon = draft.coopWon;
+    meta.level = lvl;
+    meta.targetLevel = targetLvl;
+    if (draft.mindBlindMode) meta.blindMode = true;
+    if (draft.coopWon && draft.coopLivesLeft !== null && draft.coopLivesLeft !== undefined && draft.coopLivesLeft !== '') {
+      meta.livesLeft = Math.max(0, Math.min(5, Number(draft.coopLivesLeft) || 0));
+      parts.push(`${meta.livesLeft}♥`);
+    }
+    if (draft.coopShurikensLeft !== null && draft.coopShurikensLeft !== undefined && draft.coopShurikensLeft !== '') {
+      meta.shurikensLeft = Math.max(0, Math.min(3, Number(draft.coopShurikensLeft) || 0));
+      parts.push(`${meta.shurikensLeft}✦`);
+    }
+  } else if (game.extraType === 'sky_team') {
+    if (playMode) parts.push(playMode);
+    const air = String(draft.skyAirport || '').trim();
+    if (air) {
+      meta.airport = air;
+      parts.push(air.replace(/\s*·\s*[^()]+(?=\s*\()/, ''));
+    }
+    meta.coopWon = draft.coopWon;
+    if (!draft.coopWon) {
+      const incs = Array.isArray(draft.skyIncidents) ? draft.skyIncidents.filter(Boolean) : [];
+      if (incs.length > 0) {
+        meta.incidents = incs;
+        meta.lossReason = incs.join(', ');
+        parts.push(incs.slice(0, 2).join(', ') + (incs.length > 2 ? ` +${incs.length - 2}` : ''));
+      } else if (draft.coopLossReason) {
+        meta.lossReason = String(draft.coopLossReason).trim();
+        parts.push(meta.lossReason);
+      }
+    }
+  } else if (getEffectiveScoringType(game) === 'coop') {
+    if (playMode) parts.push(playMode);
+    else parts.push(draft.coopWon ? 'Superado' : 'Derrota');
+    meta.coopWon = draft.coopWon;
+  } else if (playMode) {
+    parts.push(playMode);
+  }
+
+  if (winType) {
+    meta.winType = winType;
+    const prefix = (game.winModeLabel || '').toLowerCase().includes('objetivo') ? 'Objetivo' : 'Victoria';
+    parts.push(`${prefix}: ${winType}`);
+  }
+
+  if (!meta.breakdown && Array.isArray(draft.scoreBreakdown) && draft.scoreBreakdown.length > 0) {
+    meta.breakdown = draft.scoreBreakdown;
+  }
+  if (draft.calcSnapshot && draft.calcSnapshot.kind && draft.calcSnapshot.state) {
+    meta.calcSnapshot = draft.calcSnapshot;
+  }
+
+  if (draft.editingMatchId) {
+    if (draft.veladaId) {
+      meta.veladaId = draft.veladaId;
+      meta.veladaName = draft.veladaName || 'Velada';
+    }
+  } else if (activeVelada && activeVelada.id) {
+    meta.veladaId = activeVelada.id;
+    meta.veladaName = activeVelada.name;
+  }
+
+  return { label: parts.join(' · '), meta };
+}
+
+async function saveDraftMatch() {
+  if (syncState.isSaving) return;
+  const game = getGameById(draft.gameId);
+
+  // Limpia jugadores (en modo solitario omite filas secundarias totalmente vacías)
+  let sourcePlayers = draft.players;
+  if (isDraftSoloMode(game) && sourcePlayers.length > 1) {
+    const nonEmpty = sourcePlayers.filter((p) => p.name.trim() || (p.score !== '' && p.score !== null) || p.winner || (p.tag || '').trim());
+    sourcePlayers = nonEmpty.length > 0 ? nonEmpty : [sourcePlayers[0]];
+  }
+  const effScoring = getEffectiveScoringType(game);
+  const cleanedPlayers = sourcePlayers
+    .map((p, i) => ({
+      name: p.name.trim() || `Jugador ${i + 1}`,
+      score: effScoring === 'points' && p.score !== '' && p.score !== null ? Number(p.score) : null,
+      winner: Boolean(p.winner),
+      tag: (() => {
+        const t = (p.tag || '').trim();
+        if (!t) return '';
+        if (game.extraType === 'pandemic' && typeof PANDEMIC_ROLES !== 'undefined' && !PANDEMIC_ROLES.includes(t)) return '';
+        if (game.extraType === 'tfm' && typeof TFM_CORPS !== 'undefined' && !TFM_CORPS.includes(t)) return '';
+        return t;
+      })(),
+    }));
+
+  if (cleanedPlayers.length === 0) {
+    showToast('Añade al menos un jugador', 'danger');
+    return;
+  }
+
+  if (effScoring === 'points') {
+    const hasAnyScore = cleanedPlayers.some((p) => p.score !== null && !isNaN(p.score));
+    if (!hasAnyScore && !cleanedPlayers.some((p) => p.winner)) {
+      showToast('Introduce al menos una puntuación o marca un ganador', 'neutral');
+      return;
+    }
+    // Ordenar por puntuación y asignar rank (ascendente si gana el menor puntaje, ej. Odín)
+    cleanedPlayers.sort((a, b) => {
+      if (a.winner !== b.winner && draft.manualWinnerOverride) return a.winner ? -1 : 1;
+      if (game.lowestWins) {
+        const sa = a.score ?? Infinity;
+        const sb = b.score ?? Infinity;
+        return sa - sb;
+      }
+      const sa = a.score ?? -Infinity;
+      const sb = b.score ?? -Infinity;
+      return sb - sa;
+    });
+    cleanedPlayers.forEach((p, idx) => {
+      if (idx === 0) {
+        p.rank = 1;
+        if (!draft.manualWinnerOverride) p.winner = true;
+      } else {
+        const prev = cleanedPlayers[idx - 1];
+        const tied = p.score !== null && p.score === prev.score && p.winner === prev.winner;
+        p.rank = tied ? prev.rank : idx + 1;
+      }
+    });
+  } else if (effScoring === 'winner_only') {
+    if (game.allowMultiWinner) {
+      const markedWinners = cleanedPlayers.filter((p) => p.winner);
+      if (markedWinners.length === 0) {
+        showToast('Toca la corona de los jugadores del bando ganador', 'neutral');
+        return;
+      }
+      if (cleanedPlayers.length >= 2 && markedWinners.length === cleanedPlayers.length) {
+        showToast('Deja sin corona a los jugadores del bando perdedor', 'neutral');
+        return;
+      }
+      const winModeText = getResolvedWinModeText(game);
+      const twoFactions = Array.isArray(game.winModes) && game.winModes.length === 2 ? game.winModes : null;
+      const matchedWinFaction = twoFactions && winModeText
+        ? twoFactions.find((f) => normName(f) === normName(winModeText))
+        : '';
+      const otherFaction = matchedWinFaction
+        ? (twoFactions.find((f) => normName(f) !== normName(matchedWinFaction)) || '')
+        : '';
+
+      cleanedPlayers.forEach((p) => {
+        p.rank = p.winner ? 1 : 2;
+        if (!p.tag && matchedWinFaction) {
+          p.tag = p.winner ? matchedWinFaction : otherFaction;
+        }
+      });
+      cleanedPlayers.sort((a, b) => (b.winner ? 1 : 0) - (a.winner ? 1 : 0));
+    } else {
+      const firstWinnerIdx = cleanedPlayers.findIndex((p) => p.winner);
+      if (firstWinnerIdx < 0) {
+        showToast('Toca la corona del jugador ganador', 'neutral');
+        return;
+      }
+      cleanedPlayers.forEach((p, idx) => {
+        p.winner = idx === firstWinnerIdx;
+        p.rank = idx === firstWinnerIdx ? 1 : 2;
+      });
+      cleanedPlayers.sort((a, b) => (b.winner ? 1 : 0) - (a.winner ? 1 : 0));
+    }
+  } else {
+    // Cooperativo o Solitario supervivencia
+    const pIdxSky = Number(draft.skyPilotIdx) === 1 ? 1 : 0;
+    cleanedPlayers.forEach((p, i) => {
+      p.winner = draft.coopWon;
+      p.rank = draft.coopWon ? 1 : 2;
+      if (game.extraType === 'sky_team' && i < 2) {
+        p.tag = i === pIdxSky ? 'Piloto' : 'Copiloto';
+      }
+    });
+  }
+
+  const { label: extraLabel, meta } = buildMatchExtra(game);
+  const winners = cleanedPlayers.filter((p) => p.winner);
+  let winnerLabel = '';
+  if (effScoring === 'coop') {
+    if (game.extraType === 'the_crew') {
+      const mFrom = Math.max(1, Math.min(50, Number(draft.crewMissionFrom) || 1));
+      const mTo = Math.max(mFrom, Math.min(50, Number(draft.crewMissionTo) || mFrom));
+      const tag = mFrom === mTo ? `M${mTo}` : `M${mFrom}–M${mTo}`;
+      winnerLabel = draft.coopWon ? `¡Superado! (${tag})` : `Derrota (M${mTo})`;
+    } else if (game.extraType === 'take_time') {
+      const fIdx = takeTimeToLinearIdx(draft.takeTimeFromChapter || draft.takeTimeChapter || 1, draft.takeTimeFromClock || draft.takeTimeClock || 1);
+      const tIdx = Math.max(fIdx, takeTimeToLinearIdx(draft.takeTimeChapter || 1, draft.takeTimeClock || 1));
+      const fTT = linearIdxToTakeTime(fIdx);
+      const tTT = linearIdxToTakeTime(tIdx);
+      const tag = fIdx === tIdx ? `Cap. ${tTT.chapter} · R${tTT.clock}` : `C${fTT.chapter}·R${fTT.clock}–C${tTT.chapter}·R${tTT.clock}`;
+      winnerLabel = draft.coopWon ? `¡Superado! (${tag})` : `Derrota (C${tTT.chapter}·R${tTT.clock})`;
+    } else if (game.extraType === 'themind') {
+      winnerLabel = draft.coopWon ? `¡Victoria! (Nv. ${draft.coopLevel})` : `Derrota en Nv. ${draft.coopLevel}`;
+    } else if (game.extraType === 'sky_team') {
+      const airShort = draft.skyAirport ? String(draft.skyAirport).replace(/\s*\([^)]*\)/, '').split('·')[0].trim() : '';
+      const pm = airShort || getEffectivePlayMode(game);
+      winnerLabel = draft.coopWon
+        ? (pm ? `¡Aterrizaje! (${pm})` : '¡Aterrizaje!')
+        : (pm ? `Incidente (${pm})` : 'Incidente');
+    } else {
+      const pm = getEffectivePlayMode(game);
+      winnerLabel = draft.coopWon
+        ? (pm ? `¡Superado! (${pm})` : '¡Superado!')
+        : (pm ? `Derrota (${pm})` : 'Derrota');
+    }
+  } else if (cleanedPlayers.length === 1) {
+    winnerLabel = `${cleanedPlayers[0].name} (Solitario)`;
+  } else if (winners.length > 1) {
+    if (effScoring === 'winner_only' && game.allowMultiWinner) {
+      const fName = meta?.winType ? String(meta.winType).trim() : '';
+      const wNames = winners.map((w) => w.name).join(', ');
+      winnerLabel = fName ? `${fName} · ${wNames}` : wNames;
+    } else {
+      winnerLabel = `Empate: ${winners.map((w) => w.name).join(' y ')}`;
+    }
+  } else if (winners.length === 1) {
+    if (effScoring === 'winner_only' && game.allowMultiWinner && meta?.winType) {
+      winnerLabel = `${String(meta.winType).trim()} · ${winners[0].name}`;
+    } else {
+      winnerLabel = winners[0].name;
+    }
+  } else {
+    winnerLabel = cleanedPlayers[0].name;
+  }
+
+  const validScores = cleanedPlayers.map((p) => p.score).filter((s) => s !== null && !isNaN(s));
+  const topScore = validScores.length > 0
+    ? (game.lowestWins ? Math.min(...validScores) : Math.max(...validScores))
+    : null;
+  const isEditing = Boolean(draft.editingMatchId);
+  const originalId = draft.editingMatchId || null;
+  const originalSource = draft.editingOriginalSource || 'local';
+  const createdAtMs = isEditing && draft.editingCreatedAtMs ? Number(draft.editingCreatedAtMs) : Date.now();
+
+  // El resumen de cierre v1.6 reconstruye antes/después respetando el filtro activo de Sincronizar
+  const hasSheetsConfigured = Boolean(syncState.apiUrl || getSavedSheetsUrl());
+
+  const record = {
+    id: isEditing ? originalId : ('lud_' + createdAtMs),
+    source: syncState.connected ? 'sheets' : 'local',
+    date: draft.date || todayISO(),
+    createdAtMs,
+    gameId: game.id,
+    gameName: game.name,
+    scoringType: effScoring,
+    duration: Number(draft.duration) || 0,
+    extraLabel,
+    winnerLabel,
+    topScore,
+    notes: (draft.notes || '').trim(),
+    meta,
+    players: cleanedPlayers,
+  };
+
+  const upsertLocalRecord = (rec, replaceId = null) => {
+    if (replaceId) {
+      const idx = matchHistory.findIndex((m) => m.id === replaceId);
+      if (idx >= 0) matchHistory[idx] = rec;
+      else matchHistory.unshift(rec);
+    } else {
+      matchHistory.unshift(rec);
+    }
+    matchHistory.sort((a, b) => matchChronoKey(b).localeCompare(matchChronoKey(a)));
+    saveHistoryLocal();
+    rebuildFrequentPlayersFromHistory();
+  };
+
+  syncState.isSaving = true;
+  renderLogTab();
+
+  let savedOk = false;
+  try {
+    if (syncState.connected && syncState.apiUrl) {
+      let data;
+      if (isEditing && originalSource === 'sheets' && (Number(syncState.serverVersion) || 0) >= 2.2) {
+        data = await fetchSheetsJson(syncState.apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'upsert', pin: syncState.pin || '', replaceId: originalId, match: record }),
+        });
+      } else {
+        if (isEditing && originalSource === 'sheets') {
+          await fetchSheetsJson(syncState.apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'delete', pin: syncState.pin || '', partidaId: originalId }),
+          });
+        }
+        data = await fetchSheetsJson(syncState.apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'save', pin: syncState.pin || '', match: record }),
+        });
+      }
+      record.id = String(data.partidaId || record.id);
+      record.source = 'sheets';
+      delete record.pendingSync;
+      delete record.pendingReplaceId;
+      upsertLocalRecord(record, isEditing ? originalId : null);
+      showToast(isEditing ? 'Cambios guardados en Google Sheets' : 'Partida guardada en Google Sheets', 'success');
+    } else {
+      if (hasSheetsConfigured) {
+        record.pendingSync = true;
+        if (isEditing && originalSource === 'sheets') record.pendingReplaceId = originalId;
+      }
+      upsertLocalRecord(record, isEditing ? originalId : null);
+      showToast(
+        hasSheetsConfigured
+          ? (isEditing ? 'Cambios guardados en cola offline' : 'Guardada en cola offline (se subirá al conectar)')
+          : (isEditing ? 'Cambios guardados en este dispositivo' : 'Partida guardada en este dispositivo'),
+        'success'
+      );
+    }
+    savedOk = true;
+  } catch (err) {
+    console.error('Error guardando partida:', err);
+    record.source = 'local';
+    record.pendingSync = true;
+    if (isEditing && originalSource === 'sheets') record.pendingReplaceId = originalId;
+    upsertLocalRecord(record, isEditing ? originalId : null);
+    activateLocalMode('Sin conexión con Sheets. Guardado en cola offline.');
+    showToast('Sin conexión · guardada en cola offline', 'danger');
+    savedOk = true;
+  } finally {
+    syncState.isSaving = false;
+    if (savedOk) {
+      // Reinicia borrador manteniendo juego y nombres de jugadores
+      const keepNames = draft.players.map((p) => p.name);
+      const keepGameId = draft.gameId;
+      resetAllCalculators();
+      if (!isEditing && (matchTimer.running || getTimerElapsedMs() > 0)) {
+        matchTimer = { running: false, startedAtMs: null, elapsedMs: 0, gameId: '' };
+        uiState.timerOpen = false;
+        if (typeof saveTimerLocal === 'function') saveTimerLocal();
+        if (typeof ensureTimerTick === 'function') ensureTimerTick();
+      }
+      draft = createEmptyDraft(keepGameId);
+      draft.players = keepNames.map((n) => ({ name: n, score: '', winner: false, tag: '' }));
+      applyCoopSmartDefaultsToDraft(getGameById(keepGameId));
+      saveDraftLocal();
+      renderSyncBadge();
+      updateNavBadge();
+      if (isEditing) {
+        switchTab('history', { resetScroll: true });
+      } else {
+        renderLogTab();
+        setTimeout(() => openPostMatchRecapModal(record, null, { isFreshSave: true }), 160);
+      }
+    } else {
+      renderLogTab();
+    }
+  }
+}
+
+
+
+// =========================================================================
+// 9B. TARJETA DE CIERRE POST-PARTIDA v1.6 (TÉCNICO SUIZO · SYNC-SCOPE · ELO + MAESTRÍA)
+// =========================================================================
+function captureBadgesSnapshot(badgesData, targetGameId) {
+  const map = {};
+  if (!badgesData) return map;
+  const addList = (list) => {
+    if (!Array.isArray(list)) return;
+    list.forEach((b) => {
+      if (!b || !b.id) return;
+      map[b.id] = {
+        id: b.id,
+        title: b.title || '',
+        tier: b.tier || 'gold',
+        symbol: b.symbol || 'trophy',
+        metric: b.metric || '',
+        isTeamBadge: Boolean(b.isTeamBadge),
+        holders: Array.isArray(b.holders) ? [...b.holders] : [],
+      };
+    });
+  };
+  if (Array.isArray(badgesData)) {
+    addList(badgesData);
+  } else {
+    addList(badgesData.globalBadges);
+    const gSec = (badgesData.gameSections || []).find((s) => s && s.game && s.game.id === targetGameId);
+    if (gSec) addList(gSec.badges);
+  }
+  return map;
+}
+
+function doesRecordFitStatsScope(record, scopeRes) {
+  if (!record || !scopeRes || !scopeRes.active) return false;
+  const pKeys = [...new Set((record.players || []).map((p) => normName(p.name)).filter(Boolean))];
+  if (pKeys.length === 0) return false;
+  if (!pKeys.every((k) => scopeRes.enabledKeysSet.has(k))) return false;
+  if (scopeRes.mode === 'exact') {
+    return scopeRes.enabledKeysSet.size > 0 && pKeys.length === scopeRes.enabledKeysSet.size;
+  }
+  if (scopeRes.mode === 'group3') {
+    return pKeys.length >= 3;
+  }
+  return true;
+}
+
+function buildPostMatchRecapData(record, opts = {}) {
+  const game = opts.game || getGameById(record.gameId);
+  const scopeRes = typeof getStatsScopeResolution === 'function'
+    ? getStatsScopeResolution()
+    : { active: false, label: '', filteredMatches: matchHistory };
+  const recordFitsScope = doesRecordFitStatsScope(record, scopeRes);
+  const hasSyncScopeOption = Boolean(scopeRes.active && recordFitsScope);
+  const useSyncScope = opts.useSyncScope !== undefined
+    ? Boolean(opts.useSyncScope && hasSyncScopeOption)
+    : hasSyncScopeOption;
+
+  const rawPool = useSyncScope ? (scopeRes.filteredMatches || []) : (matchHistory || []);
+  const chronoPool = [...rawPool];
+  if (!chronoPool.some((m) => m && m.id === record.id)) {
+    chronoPool.push(record);
+  }
+  chronoPool.sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)) || String(a.id || '').localeCompare(String(b.id || '')));
+
+  const recIdx = chronoPool.findIndex((m) => m && m.id === record.id);
+  const matchesBefore = recIdx > 0 ? chronoPool.slice(0, recIdx) : [];
+  const matchesUpTo = recIdx >= 0 ? chronoPool.slice(0, recIdx + 1) : [record];
+  const scoringType = getMatchScoringType(record);
+  const isCoop = scoringType === 'coop';
+
+  // 1) Elo (antes / después dentro del scope activo)
+  const postRatings = !isCoop && typeof computeRatingSystem === 'function'
+    ? computeRatingSystem(matchesUpTo, { includeTimeline: false, includeByMatch: true, maxHistory: 0 })
+    : { byMatch: {}, byKey: {} };
+  const matchEloMap = postRatings.byMatch?.[record.id] || {};
+
+  // 2) Maestría Global (antes / después dentro del mismo scope!)
+  const hasMastery = !isCoop && typeof computeMasterySystem === 'function';
+  const preM = hasMastery && matchesBefore.length > 0
+    ? computeMasterySystem(matchesBefore, { includeTimeline: false })
+    : { byKey: {} };
+  const postM = hasMastery
+    ? computeMasterySystem(matchesUpTo, { includeTimeline: false })
+    : { byKey: {} };
+
+  // 3) Maestría específica de ESTE juego (sellos por juego antes / después)
+  const gameMatchesBefore = matchesBefore.filter((m) => m.gameId === game.id);
+  const gameMatchesUpTo = matchesUpTo.filter((m) => m.gameId === game.id);
+  const preGameM = hasMastery && gameMatchesBefore.length > 0
+    ? computeMasterySystem(gameMatchesBefore, { gameId: game.id, includeTimeline: false })
+    : { byKey: {} };
+  const postGameM = hasMastery && gameMatchesUpTo.length > 0
+    ? computeMasterySystem(gameMatchesUpTo, { gameId: game.id, includeTimeline: false })
+    : { byKey: {} };
+
+  const masteryPromotions = [];
+  const milestones = [];
+  let hasMajorCelebration = false;
+
+  const eloRows = (record.players || []).map((pl) => {
+    const key = normName(pl.name);
+    const rInfo = matchEloMap[key] || null;
+    const st = postRatings.byKey?.[key] || null;
+    const rankTr = rInfo ? getRankTransitionInfo(rInfo.rankBefore, rInfo.rankAfter) : null;
+
+    const mPrev = preM.byKey?.[key] || null;
+    const mPost = postM.byKey?.[key] || null;
+    let mChange = 'same'; // 'up' | 'down' | 'new' | 'same'
+    if (mPost) {
+      if (!mPrev || mPrev.plays < 1) {
+        mChange = 'new';
+      } else if (mPost.grade.order > mPrev.grade.order) {
+        mChange = 'up';
+      } else if (mPost.grade.order < mPrev.grade.order) {
+        mChange = 'down';
+      }
+    }
+
+    const masteryInfo = mPost ? {
+      prevGrade: mPrev ? mPrev.grade : null,
+      grade: mPost.grade,
+      prevIndex: mPrev ? mPrev.index : mPost.index,
+      index: mPost.index,
+      indexDelta: mPrev ? (mPost.index - mPrev.index) : 0,
+      prevProgressPct: mPrev ? (mPrev.grade.id === mPost.grade.id ? mPrev.progressPct : (mChange === 'up' ? 0 : 100)) : 0,
+      progressPct: mPost.progressPct,
+      nextGrade: mPost.nextGrade,
+      ptsToNext: mPost.ptsToNext,
+      evolvedTitle: mPost.evolvedTitle,
+      prevTitle: mPrev ? mPrev.evolvedTitle : mPost.evolvedTitle,
+      change: mChange,
+      playsBefore: mPrev ? mPrev.plays : 0,
+    } : null;
+
+    if (masteryInfo && masteryInfo.change === 'up' && masteryInfo.playsBefore >= 1) {
+      masteryPromotions.push({
+        name: pl.name,
+        key,
+        prevGradeId: masteryInfo.prevGrade.id,
+        prevGrade: masteryInfo.prevGrade,
+        newGrade: masteryInfo.grade,
+        evolvedTitle: masteryInfo.evolvedTitle,
+        prevIndex: masteryInfo.prevIndex,
+        newIndex: masteryInfo.index,
+      });
+      hasMajorCelebration = true;
+    } else if (masteryInfo && masteryInfo.change === 'same' && masteryInfo.playsBefore >= 3 && masteryInfo.evolvedTitle !== masteryInfo.prevTitle) {
+      milestones.push({
+        tone: 'violet',
+        icon: 'star',
+        title: `Estilo evolucionado · ${pl.name}`,
+        detail: `Ahora es ${masteryInfo.evolvedTitle} (${masteryInfo.grade.id} · ${masteryInfo.index}/100)`,
+      });
+    }
+
+    // Ascenso de sello individual en ESTE juego concreto
+    const gPrev = preGameM.byKey?.[key] || null;
+    const gPost = postGameM.byKey?.[key] || null;
+    if (gPrev && gPost && gPrev.plays >= 1 && gPost.grade.order > gPrev.grade.order) {
+      milestones.push({
+        tone: 'violet',
+        icon: 'seal',
+        title: `Sello ${gPost.grade.id} en ${game.name} · ${pl.name}`,
+        detail: `Sube de ${gPrev.grade.id} a ${gPost.grade.id} (${gPost.index}/100 en este juego)`,
+        sealGrade: gPost.grade,
+      });
+      hasMajorCelebration = true;
+    }
+
+    return {
+      name: pl.name,
+      key,
+      score: pl.score,
+      winner: Boolean(pl.winner),
+      rank: pl.rank,
+      tag: pl.tag || '',
+      rInfo,
+      rankTr,
+      masteryInfo,
+      currentStreak: st ? st.currentStreak : 0,
+    };
+  });
+
+  // 4) Cambios de liderato y subidas de puesto
+  const newLeaders = eloRows.filter((r) => r.rankTr && r.rankTr.becameLeader);
+  const climbers = eloRows.filter((r) => r.rankTr && r.rankTr.promoted && !r.rankTr.becameLeader);
+  if (newLeaders.length > 0) {
+    newLeaders.forEach((r) => {
+      milestones.push({
+        tone: 'gold',
+        icon: 'crown',
+        title: `${r.name} toma el liderato (#1)`,
+        detail: `Sube del puesto #${r.rankTr.prev} al #1${useSyncScope ? ` en ${scopeRes.label}` : ' del Ranking global'}`,
+      });
+    });
+    hasMajorCelebration = true;
+  } else if (climbers.length > 0) {
+    climbers.slice(0, 2).forEach((r) => {
+      milestones.push({
+        tone: 'emerald',
+        icon: 'up',
+        title: `${r.name} sube al puesto #${r.rankTr.next}`,
+        detail: `Adelanta posición desde el #${r.rankTr.prev}`,
+      });
+    });
+  }
+
+  // 5) Récord histórico del juego (o 4 Sirenas en Sea Salt & Paper)
+  let prevGameBestScore = null;
+  if (scoringType === 'points' && record.topScore !== null && record.topScore !== undefined && record.topScore !== '') {
+    gameMatchesBefore.forEach((hm) => {
+      (hm.players || []).forEach((hp) => {
+        if (hp.score !== null && hp.score !== undefined && hp.score !== '' && !isNaN(hp.score)) {
+          const v = Number(hp.score);
+          if (prevGameBestScore === null || (game.lowestWins ? v < prevGameBestScore : v > prevGameBestScore)) {
+            prevGameBestScore = v;
+          }
+        }
+      });
+    });
+  }
+  if (isFourMermaidsMatch(record)) {
+    milestones.push({
+      tone: 'gold',
+      icon: 'star',
+      title: 'Victoria especial · 4 Sirenas',
+      detail: `${record.winnerLabel} logra la jugada legendaria`,
+    });
+    hasMajorCelebration = true;
+  } else if (scoringType === 'points' && prevGameBestScore !== null && record.topScore !== null && record.topScore !== undefined && record.topScore !== '') {
+    const beatRecord = game.lowestWins
+      ? Number(record.topScore) < prevGameBestScore
+      : Number(record.topScore) > prevGameBestScore;
+    if (beatRecord) {
+      milestones.push({
+        tone: 'gold',
+        icon: 'star',
+        title: `Nuevo récord en ${game.name}: ${record.topScore} pts`,
+        detail: `Mejora la marca anterior (${prevGameBestScore} pts)`,
+      });
+      hasMajorCelebration = true;
+    }
+  }
+
+  // 6) Insignias arrebatadas o recién conquistadas en la Sala de Trofeos
+  if (matchesBefore.length >= 2 && typeof computeAllBadges === 'function') {
+    try {
+    const prevBadgesSnap = captureBadgesSnapshot(computeAllBadges(matchesBefore, null), game.id);
+    const postBadgesSnap = captureBadgesSnapshot(computeAllBadges(matchesUpTo, null), game.id);
+    const badgeDiffs = [];
+
+    Object.values(postBadgesSnap).forEach((nb) => {
+      if (nb.isTeamBadge) return;
+      const prev = prevBadgesSnap[nb.id] || null;
+      const prevHolders = prev ? prev.holders : [];
+      const prevKeys = new Set(prevHolders.map((n) => normName(n)));
+      const newKeys = new Set(nb.holders.map((n) => normName(n)));
+
+      const gained = nb.holders.filter((n) => !prevKeys.has(normName(n)));
+      const lost = prevHolders.filter((n) => !newKeys.has(normName(n)));
+      if (gained.length === 0) return;
+
+      const gainedTxt = formatHolderNames(gained);
+      if (lost.length > 0) {
+        badgeDiffs.push({
+          prio: 1,
+          tone: 'gold',
+          icon: 'medal',
+          title: `Insignia arrebatada: ${nb.title}`,
+          detail: `${gainedTxt} se la quita a ${formatHolderNames(lost)} (${nb.metric})`,
+          major: true,
+        });
+      } else if (prevHolders.length === 0) {
+        badgeDiffs.push({
+          prio: 2,
+          tone: 'violet',
+          icon: 'medal',
+          title: `Nueva insignia: ${nb.title}`,
+          detail: `${gainedTxt} estrena el título (${nb.metric})`,
+          major: false,
+        });
+      }
+    });
+
+    badgeDiffs.sort((a, b) => a.prio - b.prio).slice(0, 2).forEach((bd) => {
+      milestones.push({ tone: bd.tone, icon: bd.icon, title: bd.title, detail: bd.detail });
+      if (bd.major) hasMajorCelebration = true;
+    });
+    } catch (badgeErr) {
+      console.error('Error calculando diff de insignias en resumen:', badgeErr);
+    }
+  }
+
+  // 7) Racha activa del ganador (3+ seguidas)
+  const hotWinner = eloRows.find((r) => r.winner && r.currentStreak >= 3);
+  if (hotWinner) {
+    milestones.push({
+      tone: 'ruby',
+      icon: 'flame',
+      title: `En racha: ${hotWinner.name} lleva ${hotWinner.currentStreak} seguidas`,
+      detail: useSyncScope ? `Victorias consecutivas en ${scopeRes.label}` : 'Victorias consecutivas en partidas valoradas',
+    });
+  }
+
+  // 8) Subida de Rango de Mesa
+  if (typeof computeGamerRank === 'function') {
+    const preRank = computeGamerRank(matchesBefore);
+    const postRank = computeGamerRank(matchesUpTo);
+    if (postRank && preRank && postRank.level > preRank.level) {
+      milestones.push({
+        tone: 'emerald',
+        icon: 'rank',
+        title: `¡Nuevo rango de mesa! Nv. ${postRank.level} · ${postRank.title}`,
+        detail: `${postRank.totalPlays} partidas acumuladas · ${postRank.tagline}`,
+      });
+      hasMajorCelebration = true;
+    }
+  }
+
+  return {
+    game,
+    eloRows,
+    hasElo: eloRows.some((r) => Boolean(r.rInfo)),
+    hasMastery: eloRows.some((r) => Boolean(r.masteryInfo)),
+    masteryPromotions,
+    milestones,
+    hasMajorCelebration,
+    hasSyncScopeOption,
+    useSyncScope,
+    scopeLabel: scopeRes.label || 'Grupo activo',
+  };
+}
+
+function animatePostMatchRecapNumbers() {
+  const bodyEl = document.getElementById('modal-body');
+  if (!bodyEl) return;
+
+  const eloNodes = Array.from(bodyEl.querySelectorAll('[data-recap-elo-anim]'));
+  const idxNodes = Array.from(bodyEl.querySelectorAll('[data-recap-idx-anim]'));
+  const progBars = Array.from(bodyEl.querySelectorAll('[data-recap-bar-target]'));
+
+  requestAnimationFrame(() => {
+    progBars.forEach((bar) => {
+      const target = bar.dataset.recapBarTarget;
+      if (target !== undefined) bar.style.width = `${target}%`;
+    });
+  });
+
+  if (eloNodes.length === 0 && idxNodes.length === 0) {
+    bodyEl.querySelectorAll('.recap-delta-pop').forEach((el) => el.classList.add('is-revealed'));
+    return;
+  }
+
+  const startTs = performance.now();
+  const dur = 460;
+
+  const step = (now) => {
+    const t = Math.min(1, (now - startTs) / dur);
+    const eased = 1 - Math.pow(1 - t, 3);
+
+    eloNodes.forEach((node) => {
+      const fromPts = Number(node.dataset.fromPts);
+      const toPts = Number(node.dataset.toPts);
+      if (isNaN(fromPts) || isNaN(toPts)) return;
+      const curPts = fromPts + (toPts - fromPts) * eased;
+      node.textContent = formatRatingNote(curPts);
+    });
+
+    idxNodes.forEach((node) => {
+      const fromI = Number(node.dataset.fromIdx);
+      const toI = Number(node.dataset.toIdx);
+      if (isNaN(fromI) || isNaN(toI)) return;
+      const curI = Math.round(fromI + (toI - fromI) * eased);
+      node.textContent = String(curI);
+    });
+
+    if (t < 1) {
+      requestAnimationFrame(step);
+    } else {
+      bodyEl.querySelectorAll('.recap-delta-pop').forEach((el) => el.classList.add('is-revealed'));
+    }
+  };
+  requestAnimationFrame(step);
+}
+
+function openPostMatchRecapModal(record, initialRecap = null, opts = {}) {
+  if (!record) return;
+  const isFreshSave = Boolean(opts.isFreshSave);
+  let activeUseSync = opts.useSyncScope !== undefined ? Boolean(opts.useSyncScope) : undefined;
+  let celebratedOnce = false;
+
+  const crownFilledSvg = (cls = 'w-3.5 h-3.5') =>
+    `<svg class="${cls} shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 18h18v2H3v-2Zm0-2L5 7l4.8 4.2L12 5l2.2 6.2L19 7l2 9H3Z"/></svg>`;
+
+  const renderRecap = () => {
+    const recap = (initialRecap && activeUseSync === undefined)
+      ? initialRecap
+      : buildPostMatchRecapData(record, { useSyncScope: activeUseSync });
+    activeUseSync = recap.useSyncScope;
+
+    const g = recap.game || getGameById(record.gameId);
+    const isCoop = getMatchScoringType(record) === 'coop';
+    const hasPromos = Array.isArray(recap.masteryPromotions) && recap.masteryPromotions.length > 0;
+    const winners = (record.players || []).filter((p) => p.winner);
+    const hasScore = record.topScore !== null && record.topScore !== undefined && record.topScore !== '';
+    const winCondText = !hasScore && record.meta?.winType ? String(record.meta.winType) : '';
+
+    const milestoneIconHtml = (ms) => {
+      const toneMap = {
+        gold:    { bg: 'rgba(245, 158, 11, 0.14)', col: '#B45309' },
+        emerald: { bg: 'rgba(16, 185, 129, 0.14)', col: '#047857' },
+        violet:  { bg: 'rgba(124, 58, 237, 0.14)', col: '#6D28D9' },
+        ruby:    { bg: 'rgba(225, 29, 72, 0.14)',  col: '#BE123C' },
+      };
+      const t = toneMap[ms.tone] || toneMap.gold;
+      const svgMap = {
+        crown: crownFilledSvg('w-4 h-4'),
+        flame: flameIconSvg('w-4 h-4'),
+        up: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>`,
+        star: `<span class="star-glyph text-sm leading-none">★</span>`,
+        medal: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>`,
+        seal: ms.sealGrade
+          ? `<span class="font-display text-xs font-extrabold" style="color:${ms.sealGrade.color};">${esc(ms.sealGrade.id)}</span>`
+          : gameIconSvg(g.icon, 'w-4 h-4'),
+        rank: `<span class="font-display text-[11px] font-extrabold">NV</span>`,
+      };
+      return `<span class="recap-ms-v16-ico" style="background:${t.bg}; color:${t.col};">${svgMap[ms.icon] || svgMap.star}</span>`;
+    };
+
+    const scopeBarHtml = recap.hasSyncScopeOption ? `
+      <div class="ghs-scope-bar">
+        <button type="button" data-rc-scope="sync"
+          class="btn-tap ghs-scope-btn ${recap.useSyncScope ? 'is-active' : ''}">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+          <span class="truncate">${esc(recap.scopeLabel)}</span>
+        </button>
+        <button type="button" data-rc-scope="all"
+          class="btn-tap ghs-scope-btn ${!recap.useSyncScope ? 'is-active' : ''}">
+          <span>Global</span>
+        </button>
+      </div>
+    ` : '';
+
+    const masteryPromosHtml = hasPromos ? `
+      <div class="space-y-2.5">
+        ${recap.masteryPromotions.map((mp, idx) => `
+          <div class="recap-promo-v16 ${mp.newGrade.cls}"
+            style="--mg-col:${mp.newGrade.color}; --mg-aura:${mp.newGrade.aura}; animation-delay:${idx * 90}ms;">
+            <div class="mastery-top-rail" style="background:${mp.newGrade.rail};" aria-hidden="true"></div>
+            <div class="recap-promo-sheen" aria-hidden="true"></div>
+            <div class="flex items-center justify-between gap-2.5 relative z-10">
+              <div class="min-w-0">
+                <div class="recap-promo-eyebrow" style="color:${mp.newGrade.colorLight};">
+                  <span class="star-glyph text-[11px]">★</span>
+                  <span>Ascenso de Maestría</span>
+                </div>
+                <div class="recap-promo-title truncate">
+                  ${esc(mp.name)} sube a Rango ${esc(mp.newGrade.id)}
+                </div>
+                <div class="text-[11px] font-semibold text-white/80 truncate mt-0.5 tabular-nums">
+                  <strong style="color:${mp.newGrade.colorLight};">${esc(mp.evolvedTitle)}</strong> · <span class="font-mono-num" data-recap-idx-anim="1" data-from-idx="${mp.prevIndex}" data-to-idx="${mp.newIndex}">${mp.prevIndex}</span><span class="font-mono-num opacity-65">/100</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <div class="recap-crest-old">
+                  ${renderMasteryCrestSvg(mp.prevGradeId, `rpPrev_${mp.key}`, 'w-9 h-9 opacity-60')}
+                </div>
+                <span class="text-white/55 font-extrabold text-xs">→</span>
+                <div class="mastery-crest-stage recap-crest-pop ${mp.newGrade.cls}">
+                  ${renderMasteryCrestSvg(mp.newGrade.id, `rpNew_${mp.key}`, 'w-14 h-14')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    ` : '';
+
+    const playersImpactHtml = (recap.hasElo || recap.hasMastery) ? `
+      <div class="space-y-2">
+        <div class="flex items-center justify-between px-0.5">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Impacto en mesa</span>
+          <span class="text-[10.5px] font-semibold text-inkMuted dark:text-white/45">Elo · Maestría C–SS</span>
+        </div>
+        <div class="space-y-2">
+          ${recap.eloRows.map((row, idx) => {
+            const r = row.rInfo;
+            const m = row.masteryInfo;
+            const pCol = getPlayerColor(row.name);
+            const dCls = r ? (r.delta > 0 ? 'is-pos' : r.delta < 0 ? 'is-neg' : 'is-flat') : 'is-flat';
+            const dTxt = r ? formatRatingDelta(r.delta, r.hitCap) : '';
+            const rankBadge = r ? renderRankChangeBadgeHtml(r.rankBefore, r.rankAfter) : '';
+            const gradeShiftHtml = m && m.change === 'up' && m.prevGrade
+              ? `<span class="recap-mshift is-up font-mono-num">▲ ${esc(m.prevGrade.id)}→${esc(m.grade.id)}</span>`
+              : (m && m.change === 'down' && m.prevGrade
+                  ? `<span class="recap-mshift is-down font-mono-num">▼ ${esc(m.prevGrade.id)}→${esc(m.grade.id)}</span>`
+                  : '');
+
+            return `
+              <div class="recap-player-card-v16 recap-stagger-in ${row.winner ? 'is-winner' : ''}"
+                style="--row-col:${pCol}; animation-delay:${70 + idx * 55}ms;">
+                <div class="flex items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    ${renderPlayerAvatarHtml(row.name, 'w-9 h-9 text-[10.5px] shrink-0')}
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        ${row.winner ? `<span class="text-goldBrand shrink-0">${crownFilledSvg('w-3.5 h-3.5')}</span>` : ''}
+                        <span class="font-display text-sm font-extrabold text-ink dark:text-white truncate">${esc(row.name)}</span>
+                        ${row.score !== null && row.score !== undefined && row.score !== '' ? `<span class="font-mono-num text-[11px] font-extrabold text-emeraldBrand dark:text-emerald-400 tabular-nums shrink-0">${row.score} pts</span>` : ''}
+                      </div>
+                      ${r ? `
+                        <div class="flex items-center gap-1.5 text-[11px] font-semibold text-inkMuted dark:text-white/55 mt-0.5 flex-wrap">
+                          <span class="font-mono-num tabular-nums">${formatRatingNote(r.before)}</span>
+                          <span class="text-inkMuted/60 dark:text-white/35">→</span>
+                          <strong class="font-mono-num text-ink dark:text-white tabular-nums" data-recap-elo-anim="1" data-from-pts="${r.before}" data-to-pts="${r.after}">${formatRatingNote(r.before)}</strong>
+                          ${r.rankAfter ? `<span class="font-mono-num text-[10px] text-inkMuted/75 dark:text-white/45">· #${r.rankAfter}</span>` : ''}
+                        </div>
+                      ` : ''}
+                    </div>
+                  </div>
+                  ${r ? `
+                    <div class="flex flex-col items-end gap-0.5 shrink-0">
+                      <span class="rating-delta-chip is-lg recap-delta-pop ${dCls}">${esc(dTxt)}</span>
+                      ${rankBadge}
+                    </div>
+                  ` : ''}
+                </div>
+
+                ${m ? `
+                  <div class="recap-mastery-strip">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        ${renderMasteryLetterPillHtml(m.grade.id, 'is-xs')}
+                        <span class="recap-m-title truncate">${esc(m.evolvedTitle)}</span>
+                        ${gradeShiftHtml}
+                      </div>
+                      <div class="font-mono-num text-[10.5px] font-bold tabular-nums shrink-0 flex items-center gap-1">
+                        <span class="text-ink dark:text-white" data-recap-idx-anim="1" data-from-idx="${m.prevIndex}" data-to-idx="${m.index}">${m.prevIndex}</span><span class="text-inkMuted/70 dark:text-white/40">/100</span>
+                        ${m.indexDelta !== 0 ? `<span class="text-[9.5px] font-extrabold ${m.indexDelta > 0 ? 'text-emeraldBrand dark:text-emerald-400' : 'text-coralBrand'}">${m.indexDelta > 0 ? `+${m.indexDelta}` : m.indexDelta}</span>` : ''}
+                      </div>
+                    </div>
+                    <div class="recap-mastery-bar-track">
+                      <div class="recap-mastery-bar-fill" style="width:${m.prevProgressPct}%; background:${m.grade.rail};" data-recap-bar-target="${Math.max(5, m.progressPct)}"></div>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    ` : (record.players.length > 0 ? `
+      <div class="flex flex-wrap gap-1.5 justify-center">
+        ${record.players.map((pl) => `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 text-ink dark:text-white">
+            ${renderPlayerAvatarHtml(pl.name, 'w-5 h-5 text-[8.5px]')}
+            <span>${esc(pl.name)}</span>
+            ${pl.score !== null && pl.score !== undefined && pl.score !== '' ? `<strong class="font-mono-num text-emeraldBrand dark:text-emerald-400 tabular-nums">${pl.score}</strong>` : ''}
+          </span>
+        `).join('')}
+      </div>
+    ` : '');
+
+    const milestonesHtml = recap.milestones.length > 0 ? `
+      <div class="space-y-2">
+        <div class="px-0.5 text-[11px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">
+          Hitos de esta partida
+        </div>
+        <div class="space-y-2">
+          ${recap.milestones.map((ms, idx) => `
+            <div class="recap-ms-v16 recap-stagger-in is-${ms.tone}" style="animation-delay:${155 + idx * 60}ms;">
+              ${milestoneIconHtml(ms)}
+              <div class="min-w-0 flex-1">
+                <div class="font-display text-xs font-extrabold text-ink dark:text-white leading-snug">${esc(ms.title)}</div>
+                <div class="text-[11px] font-medium text-inkMuted dark:text-white/60 leading-snug mt-0.5">${esc(ms.detail)}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : '';
+
+    const metaParts = [
+      formatDisplayDate(record.date, record.createdAtMs),
+      record.duration ? `${record.duration} min` : '',
+      record.extraLabel || '',
+    ].filter(Boolean);
+
+    const bodyHtml = `
+      <div class="space-y-3.5">
+        <div class="recap-hero-v16 recap-hero-enter cover-sheen" style="--g-c1:${g.color}; --g-c2:${g.color2 || g.color};">
+          <div class="ghs-hero-rail" style="background: linear-gradient(90deg, ${g.color}, ${g.color2 || g.color});"></div>
+          <div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>
+
+          <div class="flex items-center justify-between gap-2.5 relative z-10">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="recap-hero-ico shrink-0" style="--g-c1:${g.color};">
+                ${gameIconSvg(g.icon, 'w-6 h-6')}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <div class="recap-hero-title truncate">${esc(record.gameName)}</div>
+                  ${record.meta?.veladaName ? `<span class="recap-velada-chip truncate">${esc(record.meta.veladaName)}</span>` : ''}
+                </div>
+                <div class="text-[11px] font-medium text-white/70 mt-0.5 truncate">
+                  ${esc(metaParts.join(' · '))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="recap-hero-winner relative z-10">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${!isCoop && winners.length > 0 ? `
+                <div class="recap-win-avatars shrink-0">
+                  ${winners.slice(0, 2).map((w) => renderPlayerAvatarHtml(w.name, 'w-9 h-9 text-[10.5px] ring-2 ring-amber-300/60')).join('')}
+                </div>
+              ` : `
+                <div class="w-9 h-9 rounded-full bg-emeraldBrand/25 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
+                  ${crownFilledSvg('w-4 h-4')}
+                </div>
+              `}
+              <div class="min-w-0">
+                <div class="recap-winner-eyebrow">
+                  ${!isCoop ? crownFilledSvg('w-3 h-3') : ''}
+                  <span>${isCoop ? 'Resultado del equipo' : 'Campeón en mesa'}</span>
+                </div>
+                <div class="font-display text-base font-extrabold text-white truncate leading-tight mt-0.5">
+                  ${esc(record.winnerLabel || '—')}
+                </div>
+              </div>
+            </div>
+
+            ${hasScore ? `
+              <div class="recap-hero-score shrink-0">
+                <span class="font-display text-lg font-extrabold text-amber-200 tabular-nums leading-none">${record.topScore}</span>
+                <span class="font-mono-num text-[9.5px] font-bold text-amber-200/75 ml-0.5">pts</span>
+              </div>
+            ` : (winCondText ? `
+              <span class="recap-wincond-chip shrink-0 truncate">
+                ${esc(winCondText)}
+              </span>
+            ` : '')}
+          </div>
+        </div>
+
+        ${scopeBarHtml}
+        ${masteryPromosHtml}
+        ${playersImpactHtml}
+        ${milestonesHtml}
+      </div>
+    `;
+
+    openModal({
+      title: isFreshSave ? 'Partida registrada' : 'Resumen de partida',
+      subtitle: isFreshSave
+        ? (syncState.connected ? 'Sincronizada con Google Sheets ✓' : 'Guardada en este dispositivo ✓')
+        : `${record.gameName} · ${formatDisplayDate(record.date, record.createdAtMs)}`,
+      bodyHtml,
+      actions: [
+        ...(hasMatchBreakdown(record) ? [{
+          label: getMatchBreakdownKind(record) === 'coop' ? 'Expediente' : 'Desglose',
+          html: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18M9 10v10"/></svg><span>${getMatchBreakdownKind(record) === 'coop' ? 'Expediente' : 'Desglose'}</span>`,
+          ariaLabel: getMatchBreakdownButtonLabel(record).replace(/\s*→$/, ''),
+          className: 'btn-tap inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-ink dark:text-white',
+          keepOpen: true,
+          onClick: () => {
+            rbdHaptic(6);
+            pushCurrentModalToStack(() => openPostMatchRecapModal(record, null, { isFreshSave, useSyncScope: activeUseSync }));
+            openHarmoniesBreakdownModal(record.id);
+          },
+        }] : []),
+        {
+          label: 'Compartir PNG',
+          className: 'btn-tap px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-ink dark:text-white',
+          keepOpen: true,
+          onClick: () => {
+            pushCurrentModalToStack(() => openPostMatchRecapModal(record, null, { isFreshSave, useSyncScope: activeUseSync }));
+            ensureShareAndRun('openShareMatchPngModal', record.id);
+          },
+        },
+        {
+          label: 'Listo',
+          className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white',
+        },
+      ],
+    });
+
+    const bodyEl = document.getElementById('modal-body');
+    if (bodyEl) {
+      bodyEl.onclick = (e) => {
+        const scBtn = e.target.closest('[data-rc-scope]');
+        if (!scBtn) return;
+        const nextSync = scBtn.dataset.rcScope === 'sync';
+        if (nextSync !== activeUseSync) {
+          activeUseSync = nextSync;
+          try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+          renderRecap();
+        }
+      };
+    }
+
+    requestAnimationFrame(() => animatePostMatchRecapNumbers());
+
+    if (!celebratedOnce && isFreshSave) {
+      celebratedOnce = true;
+      if (hasPromos) {
+        try { if (navigator.vibrate) navigator.vibrate([14, 55, 24]); } catch (e) {}
+        setTimeout(() => launchCelebrationSparkles(), 140);
+      } else if (recap.hasMajorCelebration) {
+        try { if (navigator.vibrate) navigator.vibrate(14); } catch (e) {}
+        setTimeout(() => launchCelebrationSparkles(), 140);
+      }
+    }
+  };
+
+  renderRecap();
+}
+
+function openMatchRecapModalById(matchId) {
+  const m = (matchHistory || []).find((x) => x.id === matchId);
+  if (!m) return;
+  openPostMatchRecapModal(m, null, { isFreshSave: false });
+}
+
+const ROUND_BREAKDOWN_KINDS = new Set(['ssp', 'skullking', 'flip7', 'odin', 'sushigo']);
+const ROUND_BREAKDOWN_GAME_MAP = {
+  oceanos_de_papel: 'ssp',
+  skull_king: 'skullking',
+  flip_7: 'flip7',
+  odin: 'odin',
+  sushi_go: 'sushigo',
+};
+
+function rbdHaptic(ms = 6) {
+  try {
+    if (typeof tapHaptic === 'function') tapHaptic(ms);
+    else if (navigator.vibrate) navigator.vibrate(ms);
+  } catch (e) {}
+}
+
+function getMatchBreakdownKind(m) {
+  if (!m || !m.meta) return null;
+  const snapKind = m.meta.calcSnapshot?.kind;
+  const snapState = m.meta.calcSnapshot?.state;
+  if (ROUND_BREAKDOWN_KINDS.has(snapKind) && snapState && Array.isArray(snapState.players) && snapState.players.length > 0) {
+    if (snapKind === 'skullking') {
+      const hasAny = snapState.players.some((p) => Array.isArray(p.rounds) && p.rounds.some((rd) => rd?.active));
+      if (hasAny) return 'rounds';
+    } else if (snapKind === 'ssp') {
+      const hasRounds = snapState.players.some((p) => Array.isArray(p.rounds) && p.rounds.length > 0);
+      const hasMermaids = Number.isInteger(Number(snapState.mermaidsWinnerIdx)) && Number(snapState.mermaidsWinnerIdx) >= 0;
+      if (hasRounds || hasMermaids) return 'rounds';
+    } else if (snapKind === 'sushigo') {
+      return 'rounds';
+    } else {
+      const hasRounds = snapState.players.some((p) => Array.isArray(p.rounds) && p.rounds.length > 0);
+      if (hasRounds) return 'rounds';
+    }
+  }
+  const bd = m.meta.breakdown;
+  if (Array.isArray(bd) && bd.length > 0) {
+    const bdKind = bd[0]?.kind || ROUND_BREAKDOWN_GAME_MAP[m.gameId] || null;
+    if (ROUND_BREAKDOWN_KINDS.has(bdKind)) return 'rounds';
+    return 'categories';
+  }
+  if (getMatchScoringType(m) === 'coop') {
+    const g = getGameById(m.gameId);
+    if (COOP_EXPEDIENTE_EXTRA_TYPES.has(g?.extraType) || m.meta.missionTo || m.meta.chapter || m.meta.level || m.meta.cures !== undefined || m.meta.outbreaks !== undefined || m.meta.lossReason || m.meta.playMode) {
+      return 'coop';
+    }
+  }
+  return null;
+}
+
+function hasMatchBreakdown(m) {
+  return Boolean(getMatchBreakdownKind(m));
+}
+
+function getMatchBreakdownButtonLabel(m) {
+  const k = getMatchBreakdownKind(m);
+  if (k === 'rounds') return 'Ver desglose por rondas →';
+  if (k === 'coop') return 'Ver expediente de misión →';
+  return 'Ver desglose por categorías →';
+}
+
+function fmtSignedRoundPts(v, { showPlus = true } = {}) {
+  const n = Number(v) || 0;
+  if (n > 0) return showPlus ? `+${n}` : String(n);
+  if (n < 0) return `−${Math.abs(n)}`;
+  return '0';
+}
+
+function calcSkullKingSnapshotRound(rNum, rd) {
+  if (!rd || !rd.active) return null;
+  const bid = Math.max(0, Number(rd.bid) || 0);
+  const won = Math.max(0, Number(rd.won) || 0);
+  const bonus = (rd.extraBonus !== undefined || rd.skPirates || rd.mermaidSk)
+    ? Math.max(0, (Number(rd.skPirates) || 0) * 30 + (rd.mermaidSk ? 50 : 0) + (Number(rd.extraBonus) || 0))
+    : Math.max(0, Number(rd.bonus) || 0);
+  const exact = bid === won;
+  const pts = bid === 0
+    ? (won === 0 ? 10 * rNum : -10 * rNum)
+    : (exact ? (20 * bid + bonus) : (-10 * Math.abs(bid - won)));
+  return { bid, won, bonus: exact && won > 0 ? bonus : 0, exact, pts };
+}
+
+function calcSushiSnapshotTotals(st) {
+  const gyozaTable = [0, 1, 3, 6, 10, 15];
+  const players = Array.isArray(st?.players) ? st.players : [];
+  const nPlayers = players.length;
+  const res = players.map(() => ({ rounds: [0, 0, 0], makiPts: [0, 0, 0], puddingPts: 0, total: 0 }));
+  for (let r = 0; r < 3; r++) {
+    const makis = players.map((p) => Number(p.rounds?.[r]?.maki) || 0);
+    players.forEach((p, idx) => {
+      const d = p.rounds?.[r] || {};
+      const pts =
+        Math.floor((Number(d.tempura) || 0) / 2) * 5 +
+        Math.floor((Number(d.sashimi) || 0) / 3) * 10 +
+        gyozaTable[Math.min(5, Math.max(0, Number(d.gyoza) || 0))] +
+        (Number(d.n1) || 0) * 1 + (Number(d.n2) || 0) * 2 + (Number(d.n3) || 0) * 3 +
+        (Number(d.w1) || 0) * 3 + (Number(d.w2) || 0) * 6 + (Number(d.w3) || 0) * 9;
+      res[idx].rounds[r] = pts;
+    });
+    const maxMaki = Math.max(0, ...makis);
+    if (maxMaki > 0) {
+      const firsts = makis.map((v, i) => (v === maxMaki ? i : -1)).filter((i) => i >= 0);
+      const firstPts = Math.floor(6 / firsts.length);
+      firsts.forEach((i) => { res[i].rounds[r] += firstPts; res[i].makiPts[r] += firstPts; });
+      if (firsts.length === 1) {
+        const rem = makis.filter((v) => v < maxMaki);
+        const secondMaki = rem.length ? Math.max(...rem) : 0;
+        if (secondMaki > 0) {
+          const seconds = makis.map((v, i) => (v === secondMaki ? i : -1)).filter((i) => i >= 0);
+          const secondPts = Math.floor(3 / seconds.length);
+          seconds.forEach((i) => { res[i].rounds[r] += secondPts; res[i].makiPts[r] += secondPts; });
+        }
+      }
+    }
+  }
+  const puds = players.map((p) => Number(p.puddings) || 0);
+  const maxP = Math.max(0, ...puds);
+  const minP = puds.length ? Math.min(...puds) : 0;
+  if (maxP > 0 && maxP !== minP) {
+    const winners = puds.map((v, i) => (v === maxP ? i : -1)).filter((i) => i >= 0);
+    const wPts = Math.floor(6 / winners.length);
+    winners.forEach((i) => { res[i].puddingPts += wPts; });
+    if (nPlayers >= 3) {
+      const losers = puds.map((v, i) => (v === minP ? i : -1)).filter((i) => i >= 0);
+      const lPts = -Math.floor(6 / losers.length);
+      losers.forEach((i) => { res[i].puddingPts += lPts; });
+    }
+  }
+  res.forEach((pp) => { pp.total = pp.rounds[0] + pp.rounds[1] + pp.rounds[2] + pp.puddingPts; });
+  return res;
+}
+
+function detectRoundMatchStory(kind, players, rows, lowerWins, banner) {
+  const comebackMin = { ssp: 10, skullking: 50, flip7: 40, odin: 4, sushigo: 8 }[kind] ?? 12;
+  const minorComebackMin = { ssp: 16, skullking: 90, flip7: 60, odin: 6, sushigo: 12 }[kind] ?? 20;
+  const clutchMarginMax = { ssp: 2, skullking: 10, flip7: 10, odin: 1, sushigo: 2 }[kind] ?? 3;
+  const lastRoundComebackMin = { ssp: 6, skullking: 30, flip7: 25, odin: 3, sushigo: 5 }[kind] ?? 8;
+
+  if (banner) {
+    return {
+      type: 'special',
+      tone: 'gold',
+      icon: '★',
+      title: banner.title || 'Victoria directa',
+      detail: banner.detail || banner.text,
+      turningRoundIdx: -1,
+      heroPlayerIdx: 0,
+      minorComebacks: [],
+    };
+  }
+  if (!Array.isArray(players) || players.length < 2 || !Array.isArray(rows) || rows.length < 2) return null;
+  const winner = players[0];
+  if (!winner || !winner.isWinner) return null;
+  const winnersCount = players.filter((p) => p.isWinner).length;
+  if (winnersCount !== 1) return null;
+
+  const R = rows.length;
+  const N = players.length;
+  const minMinorRoundIdx = R >= 4 ? 2 : 1;
+  const deficits = [];
+  const ranks = [];
+  let maxDeficit = 0;
+  let maxDeficitRoundIdx = -1;
+  let maxDeficitRank = 1;
+  let ledEveryRound = true;
+  let leadChanges = 0;
+  let prevLeadIdx = -1;
+
+  // Rastreo de remontadas fuertes sin victoria (umbral exigente para evitar ruido en rondas medias)
+  const rivalTrack = players.map(() => ({ maxDef: 0, holeIdx: -1, prevDef: 0, best: null }));
+
+  for (let r = 0; r < R; r++) {
+    const cums = rows[r].cells.map((c) => Number(c.cum) || 0);
+    const wCum = cums[0];
+    const others = cums.slice(1);
+    const bestOther = lowerWins ? Math.min(...others) : Math.max(...others);
+    const deficit = lowerWins ? (wCum - bestOther) : (bestOther - wCum);
+    const rank = others.filter((v) => (lowerWins ? v < wCum : v > wCum)).length + 1;
+
+    deficits.push(deficit);
+    ranks.push(rank);
+
+    if (r < R - 1 && (deficit > maxDeficit || (deficit === maxDeficit && deficit > 0 && (rank > maxDeficitRank || r > maxDeficitRoundIdx)))) {
+      maxDeficit = deficit;
+      maxDeficitRoundIdx = r;
+      maxDeficitRank = rank;
+    }
+    if (deficit > 0) ledEveryRound = false;
+
+    const bestAll = lowerWins ? Math.min(...cums) : Math.max(...cums);
+    const leaders = cums.map((v, i) => (v === bestAll ? i : -1)).filter((i) => i >= 0);
+    if (leaders.length === 1) {
+      if (prevLeadIdx >= 0 && leaders[0] !== prevLeadIdx) leadChanges += 1;
+      prevLeadIdx = leaders[0];
+    }
+
+    for (let pIdx = 1; pIdx < N; pIdx++) {
+      const tr = rivalTrack[pIdx];
+      const myCum = cums[pIdx];
+      const myDef = lowerWins ? (myCum - bestAll) : (bestAll - myCum);
+      const isSoloLead = leaders.length === 1 && leaders[0] === pIdx;
+
+      if (isSoloLead) {
+        const isExplosiveOvertake = tr.prevDef >= comebackMin || tr.maxDef >= minorComebackMin;
+        if (r >= minMinorRoundIdx && tr.prevDef > 0 && isExplosiveOvertake) {
+          const cand = {
+            roundIdx: r,
+            playerIdx: pIdx,
+            deficit: tr.maxDef,
+            holeRoundIdx: tr.holeIdx,
+            delta: rows[r].cells[pIdx]?.delta ?? null,
+            label: rows[r].label,
+            playerName: players[pIdx].name,
+          };
+          if (!tr.best || cand.deficit > tr.best.deficit || (cand.deficit === tr.best.deficit && cand.roundIdx > tr.best.roundIdx)) {
+            tr.best = cand;
+          }
+        }
+        tr.maxDef = 0;
+        tr.holeIdx = -1;
+      } else if (myDef === 0) {
+        tr.maxDef = 0;
+        tr.holeIdx = -1;
+      } else if (myDef > tr.maxDef) {
+        tr.maxDef = myDef;
+        tr.holeIdx = r;
+      }
+      tr.prevDef = myDef;
+    }
+  }
+
+  // Conservamos como máximo la remontada sin victoria más potente para no sobrecargar la tabla
+  const allMinors = rivalTrack
+    .slice(1)
+    .map((tr) => tr.best)
+    .filter(Boolean)
+    .sort((a, b) => (b.deficit - a.deficit) || (b.roundIdx - a.roundIdx));
+  const minorComebacks = allMinors.length > 0 ? [allMinors[0]] : [];
+
+  const finalMargin = Math.abs((players[0].total || 0) - (players[1].total || 0));
+  const wasTrailingBeforeLast = R >= 2 && deficits[R - 2] > 0;
+  const lastLabel = rows[R - 1].label;
+
+  let turningRoundIdx = -1;
+  if (wasTrailingBeforeLast) {
+    turningRoundIdx = R - 1;
+  } else if (maxDeficit > 0 && maxDeficitRoundIdx >= 0) {
+    let overtakeIdx = -1;
+    for (let r = maxDeficitRoundIdx + 1; r < R; r++) {
+      if (deficits[r] <= 0 && deficits[r - 1] > 0) overtakeIdx = r;
+    }
+    if (overtakeIdx >= 0) {
+      turningRoundIdx = overtakeIdx;
+    } else {
+      let bestSwing = -Infinity;
+      for (let r = maxDeficitRoundIdx + 1; r < R; r++) {
+        const sw = deficits[r - 1] - deficits[r];
+        if (sw > bestSwing) { bestSwing = sw; turningRoundIdx = r; }
+      }
+    }
+  }
+
+  const buildCounterDetail = (prevMc, winRoundIdx) => {
+    const winLbl = rows[winRoundIdx]?.label || lastLabel;
+    return `${prevMc.playerName} ${prevMc.label} → ${winner.name} ${winLbl}`;
+  };
+
+  if (maxDeficit >= comebackMin || (wasTrailingBeforeLast && maxDeficit >= lastRoundComebackMin)) {
+    const priorMinors = minorComebacks.filter((mc) => mc.roundIdx < turningRoundIdx);
+    if (priorMinors.length > 0 && turningRoundIdx >= 0) {
+      const prevMc = priorMinors[priorMinors.length - 1];
+      return {
+        type: 'comeback',
+        tone: 'violet',
+        icon: '⚡',
+        title: 'Contra-remontada',
+        detail: buildCounterDetail(prevMc, turningRoundIdx),
+        turningRoundIdx,
+        heroPlayerIdx: 0,
+        minorComebacks,
+      };
+    }
+
+    const holeLabel = rows[maxDeficitRoundIdx]?.label || 'R1';
+    const gapTxt = lowerWins ? `${maxDeficit} pts atrás` : `−${maxDeficit} pts`;
+    let detail = '';
+    if (wasTrailingBeforeLast && maxDeficitRank >= 3 && maxDeficitRoundIdx === R - 2) {
+      detail = `de ${maxDeficitRank}.º (${gapTxt}) en ${lastLabel}`;
+    } else if (wasTrailingBeforeLast && maxDeficitRoundIdx === R - 2) {
+      detail = `de ${gapTxt} en ${lastLabel}`;
+    } else if (wasTrailingBeforeLast) {
+      detail = `de ${gapTxt} en ${holeLabel} · volcada en ${lastLabel}`;
+    } else if (maxDeficitRank >= 3) {
+      detail = `de ${maxDeficitRank}.º (${gapTxt}) en ${holeLabel}`;
+    } else {
+      detail = `de ${gapTxt} en ${holeLabel}`;
+    }
+    return {
+      type: 'comeback',
+      tone: 'violet',
+      icon: '⚡',
+      title: 'Remontada épica',
+      detail,
+      turningRoundIdx,
+      heroPlayerIdx: 0,
+      minorComebacks,
+    };
+  }
+
+  if (wasTrailingBeforeLast || (finalMargin > 0 && finalMargin <= clutchMarginMax && leadChanges >= 1)) {
+    const clutchTurnIdx = wasTrailingBeforeLast ? R - 1 : -1;
+    const priorMinors = clutchTurnIdx >= 0 ? minorComebacks.filter((mc) => mc.roundIdx < clutchTurnIdx) : [];
+    if (priorMinors.length > 0) {
+      const prevMc = priorMinors[priorMinors.length - 1];
+      return {
+        type: 'clutch',
+        tone: 'violet',
+        icon: '⚡',
+        title: 'Contra-remontada',
+        detail: buildCounterDetail(prevMc, clutchTurnIdx),
+        turningRoundIdx: clutchTurnIdx,
+        heroPlayerIdx: 0,
+        minorComebacks,
+      };
+    }
+    const detail = wasTrailingBeforeLast
+      ? `adelanta en ${lastLabel} por ${finalMargin} ${finalMargin === 1 ? 'pt' : 'pts'}`
+      : `decidida por ${finalMargin} ${finalMargin === 1 ? 'pt' : 'pts'}`;
+    return {
+      type: 'clutch',
+      tone: 'violet',
+      icon: '⚡',
+      title: 'En el último suspiro',
+      detail,
+      turningRoundIdx: clutchTurnIdx,
+      heroPlayerIdx: 0,
+      minorComebacks,
+    };
+  }
+
+  if (ledEveryRound && R >= 3 && finalMargin > 0) {
+    return {
+      type: 'wire',
+      tone: 'emerald',
+      icon: '✦',
+      title: 'De principio a fin',
+      detail: `líder desde ${rows[0].label}`,
+      turningRoundIdx: -1,
+      heroPlayerIdx: -1,
+      minorComebacks: [],
+    };
+  }
+
+  return null;
+}
+
+function buildMiniEvolutionSvgHtml(players, rows, lowerWins, turningRoundIdx = -1, targetLine = null) {
+  if (!Array.isArray(players) || players.length === 0 || !Array.isArray(rows) || rows.length < 2) return '';
+  const R = rows.length;
+  const W = 320;
+  const H = 68;
+  const padL = 10;
+  const padR = 12;
+  const padT = 10;
+  const padB = 18;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const series = players.map((p, pIdx) => {
+    const vals = [0];
+    for (let r = 0; r < R; r++) vals.push(Number(rows[r].cells[pIdx]?.cum) || 0);
+    return {
+      p,
+      pIdx,
+      vals,
+      color: typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(p.name) : p.color,
+      isWinner: Boolean(p.isWinner),
+    };
+  });
+
+  const allVals = [0];
+  series.forEach((s) => s.vals.forEach((v) => allVals.push(v)));
+  if (targetLine && targetLine > 0 && Math.max(...allVals) >= targetLine * 0.7) {
+    allVals.push(targetLine);
+  }
+  let minV = Math.min(...allVals);
+  let maxV = Math.max(...allVals);
+  if (minV === maxV) { minV -= 5; maxV += 5; }
+  const span = maxV - minV;
+  const lo = minV - span * 0.08;
+  const hi = maxV + span * 0.1;
+
+  const xAt = (step) => padL + (step / R) * plotW;
+  const yAt = (v) => padT + (1 - (v - lo) / (hi - lo)) * plotH;
+
+  const buildSmoothPath = (pts) => {
+    if (pts.length === 0) return '';
+    if (pts.length === 1) return `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    if (pts.length === 2) return `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)} L${pts[1][0].toFixed(1)},${pts[1][1].toFixed(1)}`;
+    const n = pts.length;
+    const dx = [];
+    const m = [];
+    for (let i = 0; i < n - 1; i++) {
+      const dxi = Math.max(0.001, pts[i + 1][0] - pts[i][0]);
+      dx.push(dxi);
+      m.push((pts[i + 1][1] - pts[i][1]) / dxi);
+    }
+    const t = new Array(n).fill(0);
+    t[0] = m[0];
+    t[n - 1] = m[n - 2];
+    for (let i = 1; i < n - 1; i++) {
+      t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+    }
+    for (let i = 0; i < n - 1; i++) {
+      if (Math.abs(m[i]) < 1e-6) { t[i] = 0; t[i + 1] = 0; }
+      else {
+        const a = t[i] / m[i];
+        const b = t[i + 1] / m[i];
+        const s = a * a + b * b;
+        if (s > 9) {
+          const k = 3 / Math.sqrt(s);
+          t[i] = k * a * m[i];
+          t[i + 1] = k * b * m[i];
+        }
+      }
+    }
+    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < n - 1; i++) {
+      const c1x = pts[i][0] + dx[i] / 3;
+      const c1y = pts[i][1] + (t[i] * dx[i]) / 3;
+      const c2x = pts[i + 1][0] - dx[i] / 3;
+      const c2y = pts[i + 1][1] - (t[i + 1] * dx[i]) / 3;
+      d += ` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${pts[i + 1][0].toFixed(1)},${pts[i + 1][1].toFixed(1)}`;
+    }
+    return d;
+  };
+
+  const drawOrder = [...series].sort((a, b) => (a.isWinner ? 1 : 0) - (b.isWinner ? 1 : 0));
+  const showZeroLine = minV < 0;
+  const zeroY = yAt(0);
+  const showTargetLine = targetLine && targetLine > 0 && targetLine >= lo && targetLine <= hi;
+  const targetY = showTargetLine ? yAt(targetLine) : 0;
+
+  const turnStep = turningRoundIdx >= 0 && turningRoundIdx < R ? turningRoundIdx + 1 : -1;
+  const turnX = turnStep > 0 ? xAt(turnStep) : 0;
+  const turnWinY = turnStep > 0 && series[0] ? yAt(series[0].vals[turnStep]) : 0;
+  const showTurnTickLabel = turnStep > 0 && turnStep < R && turnX > padL + 28 && turnX < W - padR - 28;
+
+  return `
+    <div class="rbd-spark-wrap">
+      <svg class="rbd-spark-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+        ${showZeroLine ? `<line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${W - padR}" y2="${zeroY.toFixed(1)}" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="3 3"/>` : ''}
+        ${showTargetLine ? `<line x1="${padL}" y1="${targetY.toFixed(1)}" x2="${W - padR}" y2="${targetY.toFixed(1)}" stroke="rgba(251,191,36,0.22)" stroke-width="1" stroke-dasharray="2.5 3.5"/>` : ''}
+        ${turnStep > 0 ? `<line x1="${turnX.toFixed(1)}" y1="${padT - 2}" x2="${turnX.toFixed(1)}" y2="${H - padB + 2}" stroke="rgba(192,132,252,0.52)" stroke-width="1.15" stroke-dasharray="2.5 2.5"/>` : ''}
+        ${drawOrder.map((s) => {
+          const pts = s.vals.map((v, step) => [xAt(step), yAt(v)]);
+          const pathD = buildSmoothPath(pts);
+          const last = pts[pts.length - 1];
+          return `
+            ${s.isWinner ? `<path d="${pathD}" fill="none" stroke="${s.color}" stroke-opacity="0.22" stroke-width="5" stroke-linecap="round"/>` : ''}
+            <path d="${pathD}" fill="none" stroke="${s.color}" stroke-opacity="${s.isWinner ? '0.98' : '0.68'}" stroke-width="${s.isWinner ? '2.15' : '1.45'}" stroke-linecap="round"/>
+            <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="${s.isWinner ? '3' : '2.1'}" fill="${s.color}" stroke="#0D1412" stroke-width="1"/>
+          `;
+        }).join('')}
+        ${turnStep > 0 ? `
+          <circle cx="${turnX.toFixed(1)}" cy="${turnWinY.toFixed(1)}" r="5.6" fill="rgba(192,132,252,0.28)"/>
+          <circle cx="${turnX.toFixed(1)}" cy="${turnWinY.toFixed(1)}" r="2.7" fill="#C084FC" stroke="#0D1412" stroke-width="1"/>
+        ` : ''}
+        <text x="${padL}" y="${H - 4}" class="rbd-spark-lbl" text-anchor="start">0</text>
+        <text x="${xAt(1).toFixed(1)}" y="${H - 4}" class="rbd-spark-lbl" text-anchor="middle">${esc(rows[0].label)}</text>
+        ${showTurnTickLabel ? `<text x="${turnX.toFixed(1)}" y="${H - 4}" class="rbd-spark-lbl is-turn" text-anchor="middle">${esc(rows[turningRoundIdx].label)}</text>` : ''}
+        <text x="${(W - padR).toFixed(1)}" y="${H - 4}" class="rbd-spark-lbl ${turnStep === R ? 'is-turn' : ''}" text-anchor="end">${esc(rows[R - 1].label)}</text>
+      </svg>
+    </div>
+  `;
+}
+
+function extractRoundBreakdownModel(m) {
+  if (!m || !m.meta) return null;
+  const g = getGameById(m.gameId);
+  const snap = m.meta.calcSnapshot;
+  const snapKind = snap?.kind;
+  const st = snap?.state;
+  const bd = Array.isArray(m.meta.breakdown) ? m.meta.breakdown : null;
+  const kind = ROUND_BREAKDOWN_KINDS.has(snapKind) && st && Array.isArray(st.players) && st.players.length > 0
+    ? snapKind
+    : (bd && ROUND_BREAKDOWN_KINDS.has(bd[0]?.kind || ROUND_BREAKDOWN_GAME_MAP[m.gameId])
+        ? (bd[0]?.kind || ROUND_BREAKDOWN_GAME_MAP[m.gameId])
+        : null);
+  if (!kind) return null;
+
+  const lowerWins = kind === 'odin';
+  const matchPlayers = Array.isArray(m.players) ? m.players : [];
+  const resolveIsWinner = (name, idx, fallbackWin) => {
+    const k = normName(name);
+    const found = matchPlayers.find((p) => normName(p.name) === k);
+    if (found && typeof found.winner === 'boolean') return found.winner;
+    if (matchPlayers[idx] && typeof matchPlayers[idx].winner === 'boolean') return matchPlayers[idx].winner;
+    return Boolean(fallbackWin);
+  };
+
+  let rawPlayers = [];
+  let rawRows = [];
+  let banner = null;
+  let legend = '';
+  let roundCountLabel = '';
+  let targetLine = null;
+
+  const useSnapshot = snapKind === kind && st && Array.isArray(st.players) && st.players.length > 0;
+
+  if (kind === 'ssp' && useSnapshot) {
+    const pls = st.players;
+    const roundLog = Array.isArray(st.roundLog) ? st.roundLog : [];
+    const mIdx = Number(st.mermaidsWinnerIdx);
+    const hasMermaids = Number.isInteger(mIdx) && mIdx >= 0 && mIdx < pls.length;
+    const roundsCount = Math.max(roundLog.length, ...pls.map((p) => (Array.isArray(p.rounds) ? p.rounds.length : 0)), 0);
+    const totals = pls.map((p) => (Array.isArray(p.rounds) ? p.rounds.reduce((a, b) => a + (Number(b) || 0), 0) : 0));
+    const maxTot = Math.max(0, ...totals);
+    targetLine = Number(st.target) || null;
+
+    if (hasMermaids) {
+      banner = { title: 'Victoria directa', detail: `4 Sirenas · ${pls[mIdx].name}` };
+    }
+
+    rawPlayers = pls.map((p, idx) => {
+      let lcCalls = 0;
+      let lcWins = 0;
+      roundLog.forEach((lg) => {
+        if (lg?.mode === 'last_chance' && Number(lg.callerIdx) === idx) {
+          lcCalls += 1;
+          if (lg.callerWon) lcWins += 1;
+        }
+      });
+      const bestRd = (Array.isArray(p.rounds) && p.rounds.length > 0) ? Math.max(...p.rounds.map((v) => Number(v) || 0)) : 0;
+      const subStat = (hasMermaids && idx === mIdx)
+        ? '4 Sirenas'
+        : (lcCalls > 0 ? `${lcWins}/${lcCalls} LC` : (roundsCount > 0 ? `Máx. +${bestRd}` : '0 rondas'));
+      return {
+        origIdx: idx,
+        name: p.name || `Jugador ${idx + 1}`,
+        color: getPlayerColor(p.name || `Jugador ${idx + 1}`),
+        total: totals[idx],
+        isWinner: resolveIsWinner(p.name, idx, hasMermaids ? idx === mIdx : (totals[idx] === maxTot && maxTot > 0)),
+        subStat,
+      };
+    });
+
+    const cum = pls.map(() => 0);
+    for (let r = 0; r < roundsCount; r++) {
+      const lg = roundLog[r] || null;
+      const isLc = lg?.mode === 'last_chance';
+      const callerIdx = isLc ? Number(lg.callerIdx) : -1;
+      const callerWon = isLc ? Boolean(lg.callerWon) : null;
+      const bankedArr = pls.map((p, i) => Number(lg?.banked?.[i] ?? p.rounds?.[r] ?? 0));
+      const maxBanked = Math.max(0, ...bankedArr);
+      const callerRaw = isLc && Array.isArray(lg.rawPts) ? Number(lg.rawPts[callerIdx] ?? 0) : null;
+
+      const cells = pls.map((_, i) => {
+        const delta = bankedArr[i];
+        cum[i] += delta;
+        const raw = isLc && Array.isArray(lg.rawPts) ? Number(lg.rawPts[i] ?? 0) : null;
+        const isCaller = isLc && i === callerIdx;
+
+        let subText = isLc && raw !== null ? `(${raw})` : '';
+        let badge = '';
+        let tone = 'neutral';
+
+        if (isLc) {
+          if (callerWon) {
+            if (isCaller) {
+              badge = 'caller-win';
+              tone = 'pos-soft';
+            } else {
+              tone = 'muted';
+            }
+          } else {
+            if (isCaller) {
+              badge = 'caller-loss';
+              tone = 'neg-soft';
+            } else {
+              tone = (raw !== null && callerRaw !== null && raw > callerRaw) ? 'pos-txt' : 'neutral';
+            }
+          }
+        } else {
+          if (delta === 0) tone = 'muted';
+          else if (delta === maxBanked && maxBanked > 0) tone = 'lead-txt';
+        }
+
+        return {
+          delta,
+          cum: cum[i],
+          deltaText: fmtSignedRoundPts(delta),
+          subText,
+          subBonus: '',
+          badge,
+          tone,
+          isRoundLeader: delta === maxBanked && maxBanked > 0,
+          isCumLeader: false,
+        };
+      });
+
+      const maxCumR = Math.max(...cum);
+      cells.forEach((c) => { c.isCumLeader = c.cum === maxCumR && maxCumR > 0; });
+
+      rawRows.push({
+        label: `R${r + 1}`,
+        tag: isLc ? 'LC' : 'STOP',
+        tagTone: isLc ? (callerWon ? 'emerald' : 'coral') : 'neutral',
+        isSummaryRow: false,
+        cells,
+      });
+    }
+
+    roundCountLabel = `${roundsCount} ${roundsCount === 1 ? 'ronda' : 'rondas'}${st.target ? ` · Meta ${st.target}` : ''}`;
+    legend = 'En LC: (n) = mano sin bonus · ✓/✕ = cantó';
+  } else if (kind === 'skullking' && useSnapshot) {
+    const pls = st.players;
+    const playedIdxs = [];
+    for (let r = 0; r < 10; r++) {
+      if (pls.some((p) => p.rounds?.[r]?.active)) playedIdxs.push(r);
+    }
+    if (playedIdxs.length === 0) return null;
+
+    const exactCounts = pls.map(() => 0);
+    const playedCounts = pls.map(() => 0);
+    const cum = pls.map(() => 0);
+
+    playedIdxs.forEach((r) => {
+      const rNum = r + 1;
+      const evaluated = pls.map((p) => calcSkullKingSnapshotRound(rNum, p.rounds?.[r]));
+      const activePts = evaluated.filter((x) => x !== null).map((x) => x.pts);
+      const maxPtsR = activePts.length ? Math.max(...activePts) : 0;
+
+      const cells = pls.map((_, i) => {
+        const ev = evaluated[i];
+        if (!ev) {
+          return {
+            delta: null,
+            cum: cum[i],
+            deltaText: '—',
+            subText: '',
+            subBonus: '',
+            badge: '',
+            tone: 'muted',
+            isRoundLeader: false,
+            isCumLeader: false,
+          };
+        }
+        playedCounts[i] += 1;
+        if (ev.exact) exactCounts[i] += 1;
+        cum[i] += ev.pts;
+        return {
+          delta: ev.pts,
+          cum: cum[i],
+          deltaText: fmtSignedRoundPts(ev.pts),
+          subText: `${ev.won}/${ev.bid}`,
+          subBonus: ev.bonus > 0 ? `+${ev.bonus}` : '',
+          badge: '',
+          tone: ev.exact ? (ev.bonus > 0 ? 'pos-soft' : 'pos-txt') : 'neg-txt',
+          isRoundLeader: ev.pts === maxPtsR && ev.pts > 0,
+          isCumLeader: false,
+        };
+      });
+
+      const maxCumR = Math.max(...cum);
+      cells.forEach((c) => { c.isCumLeader = c.cum === maxCumR; });
+
+      rawRows.push({
+        label: `R${rNum}`,
+        tag: '',
+        tagTone: 'neutral',
+        isSummaryRow: false,
+        cells,
+      });
+    });
+
+    const maxTot = Math.max(...cum);
+    rawPlayers = pls.map((p, idx) => ({
+      origIdx: idx,
+      name: p.name || `Jugador ${idx + 1}`,
+      color: getPlayerColor(p.name || `Jugador ${idx + 1}`),
+      total: cum[idx],
+      isWinner: resolveIsWinner(p.name, idx, cum[idx] === maxTot),
+      subStat: `${exactCounts[idx]}/${playedCounts[idx]} exactas`,
+    }));
+
+    roundCountLabel = `${playedIdxs.length} ${playedIdxs.length === 1 ? 'ronda' : 'rondas'} · Gana el mayor`;
+    legend = 'Subtexto = bazas/apuesta · bonus en ámbar';
+  } else if (kind === 'flip7' && useSnapshot) {
+    const pls = st.players;
+    const roundsCount = Math.max(0, ...pls.map((p) => (Array.isArray(p.rounds) ? p.rounds.length : 0)));
+    if (roundsCount === 0) return null;
+    targetLine = 200;
+
+    const cum = pls.map(() => 0);
+    for (let r = 0; r < roundsCount; r++) {
+      const vals = pls.map((p) => (Array.isArray(p.rounds) && r < p.rounds.length ? (Number(p.rounds[r]) || 0) : null));
+      const numVals = vals.filter((v) => v !== null);
+      const maxR = numVals.length ? Math.max(...numVals) : 0;
+
+      const cells = pls.map((_, i) => {
+        const v = vals[i];
+        if (v === null) {
+          return { delta: null, cum: cum[i], deltaText: '—', subText: '', subBonus: '', badge: '', tone: 'muted', isRoundLeader: false, isCumLeader: false };
+        }
+        cum[i] += v;
+        const isBust = v === 0;
+        return {
+          delta: v,
+          cum: cum[i],
+          deltaText: isBust ? '0' : `+${v}`,
+          subText: isBust ? 'bust' : '',
+          subBonus: '',
+          badge: '',
+          tone: isBust ? 'neg-txt' : (v === maxR && maxR > 0 ? 'lead-txt' : 'neutral'),
+          isRoundLeader: v === maxR && maxR > 0,
+          isCumLeader: false,
+        };
+      });
+
+      const maxCumR = Math.max(...cum);
+      cells.forEach((c) => { c.isCumLeader = c.cum === maxCumR && maxCumR > 0; });
+
+      rawRows.push({
+        label: `R${r + 1}`,
+        tag: '',
+        tagTone: 'neutral',
+        isSummaryRow: false,
+        cells,
+      });
+    }
+
+    const maxTot = Math.max(...cum);
+    rawPlayers = pls.map((p, idx) => {
+      const busts = (Array.isArray(p.rounds) ? p.rounds : []).filter((v) => Number(v) === 0).length;
+      return {
+        origIdx: idx,
+        name: p.name || `Jugador ${idx + 1}`,
+        color: getPlayerColor(p.name || `Jugador ${idx + 1}`),
+        total: cum[idx],
+        isWinner: resolveIsWinner(p.name, idx, cum[idx] === maxTot && maxTot > 0),
+        subStat: busts > 0 ? `${busts} ${busts === 1 ? 'bust' : 'busts'}` : 'Sin busts',
+      };
+    });
+
+    roundCountLabel = `${roundsCount} ${roundsCount === 1 ? 'ronda' : 'rondas'} · Meta 200`;
+    legend = '0 · bust = ronda perdida al repetir número';
+  } else if (kind === 'odin' && useSnapshot) {
+    const pls = st.players;
+    const roundsCount = Math.max(0, ...pls.map((p) => (Array.isArray(p.rounds) ? p.rounds.length : 0)));
+    if (roundsCount === 0) return null;
+    targetLine = 15;
+
+    const cum = pls.map(() => 0);
+    for (let r = 0; r < roundsCount; r++) {
+      const vals = pls.map((p) => (Array.isArray(p.rounds) && r < p.rounds.length ? (Number(p.rounds[r]) || 0) : null));
+      const numVals = vals.filter((v) => v !== null);
+      const maxPen = numVals.length ? Math.max(...numVals) : 0;
+
+      const cells = pls.map((_, i) => {
+        const v = vals[i];
+        if (v === null) {
+          return { delta: null, cum: cum[i], deltaText: '—', subText: '', subBonus: '', badge: '', tone: 'muted', isRoundLeader: false, isCumLeader: false };
+        }
+        cum[i] += v;
+        const isZero = v === 0;
+        return {
+          delta: v,
+          cum: cum[i],
+          deltaText: isZero ? '0' : `+${v}`,
+          subText: isZero ? 'vacía' : '',
+          subBonus: '',
+          badge: '',
+          tone: isZero ? 'pos-txt' : (v === maxPen && maxPen >= 4 ? 'neg-txt' : 'neutral'),
+          isRoundLeader: isZero,
+          isCumLeader: false,
+        };
+      });
+
+      const minCumR = Math.min(...cum);
+      cells.forEach((c) => { c.isCumLeader = c.cum === minCumR; });
+
+      rawRows.push({
+        label: `R${r + 1}`,
+        tag: '',
+        tagTone: 'neutral',
+        isSummaryRow: false,
+        cells,
+      });
+    }
+
+    const minTot = Math.min(...cum);
+    rawPlayers = pls.map((p, idx) => {
+      const zeros = (Array.isArray(p.rounds) ? p.rounds : []).filter((v) => Number(v) === 0).length;
+      return {
+        origIdx: idx,
+        name: p.name || `Jugador ${idx + 1}`,
+        color: getPlayerColor(p.name || `Jugador ${idx + 1}`),
+        total: cum[idx],
+        isWinner: resolveIsWinner(p.name, idx, cum[idx] === minTot),
+        subStat: zeros > 0 ? `${zeros}× vacía` : `${roundsCount} rondas`,
+      };
+    });
+
+    roundCountLabel = `${roundsCount} ${roundsCount === 1 ? 'ronda' : 'rondas'} · Gana el menor`;
+    legend = 'Gana la puntuación más baja · 0 · vacía = sin cartas';
+  } else if (kind === 'sushigo' && useSnapshot) {
+    const pls = st.players;
+    const calc = calcSushiSnapshotTotals(st);
+    const cum = pls.map(() => 0);
+
+    for (let r = 0; r < 3; r++) {
+      const vals = calc.map((c) => c.rounds[r]);
+      const maxR = Math.max(0, ...vals);
+      const cells = pls.map((_, i) => {
+        const v = vals[i];
+        const mk = calc[i].makiPts[r];
+        cum[i] += v;
+        return {
+          delta: v,
+          cum: cum[i],
+          deltaText: v > 0 ? `+${v}` : '0',
+          subText: mk > 0 ? `+${mk} maki` : '',
+          subBonus: '',
+          badge: '',
+          tone: v === maxR && maxR > 0 ? 'lead-txt' : (v === 0 ? 'muted' : 'neutral'),
+          isRoundLeader: v === maxR && maxR > 0,
+          isCumLeader: false,
+        };
+      });
+      const maxCumR = Math.max(...cum);
+      cells.forEach((c) => { c.isCumLeader = c.cum === maxCumR && maxCumR > 0; });
+
+      rawRows.push({
+        label: `R${r + 1}`,
+        tag: '',
+        tagTone: 'neutral',
+        isSummaryRow: false,
+        cells,
+      });
+    }
+
+    const pudCells = pls.map((p, i) => {
+      const pv = calc[i].puddingPts;
+      const cnt = Number(p.puddings) || 0;
+      cum[i] += pv;
+      return {
+        delta: pv,
+        cum: cum[i],
+        deltaText: fmtSignedRoundPts(pv),
+        subText: `${cnt} pud.`,
+        subBonus: '',
+        badge: '',
+        tone: pv > 0 ? 'pos-txt' : (pv < 0 ? 'neg-txt' : 'muted'),
+        isRoundLeader: pv > 0,
+        isCumLeader: false,
+      };
+    });
+    const maxCumEnd = Math.max(...cum);
+    pudCells.forEach((c) => { c.isCumLeader = c.cum === maxCumEnd && maxCumEnd > 0; });
+
+    rawRows.push({
+      label: 'Pud.',
+      tag: '',
+      tagTone: 'amber',
+      isSummaryRow: true,
+      cells: pudCells,
+    });
+
+    const maxTot = Math.max(...cum);
+    rawPlayers = pls.map((p, idx) => ({
+      origIdx: idx,
+      name: p.name || `Jugador ${idx + 1}`,
+      color: getPlayerColor(p.name || `Jugador ${idx + 1}`),
+      total: cum[idx],
+      isWinner: resolveIsWinner(p.name, idx, cum[idx] === maxTot && maxTot > 0),
+      subStat: `${Number(p.puddings) || 0} pud.`,
+    }));
+
+    roundCountLabel = '3 rondas + Pudines';
+    legend = 'Subtexto = pts de maki · fila Pud. = ajuste final';
+  } else if (bd && bd.length > 0) {
+    const maxItems = Math.max(0, ...bd.map((b) => (Array.isArray(b.items) ? b.items.length : 0)));
+    if (maxItems === 0) return null;
+    const totals = bd.map((b) => Number(b.total) || 0);
+    const bestTot = lowerWins ? Math.min(...totals) : Math.max(...totals);
+
+    rawPlayers = bd.map((b, idx) => ({
+      origIdx: idx,
+      name: b.jugador || `Jugador ${idx + 1}`,
+      color: getPlayerColor(b.jugador || `Jugador ${idx + 1}`),
+      total: totals[idx],
+      isWinner: resolveIsWinner(b.jugador, idx, totals[idx] === bestTot),
+      subStat: b.tieNote ? String(b.tieNote).slice(0, 18) : `${maxItems} rondas`,
+    }));
+
+    const cum = bd.map(() => 0);
+    for (let r = 0; r < maxItems; r++) {
+      const rowLabel = bd.find((b) => b.items?.[r]?.l)?.items[r].l || `R${r + 1}`;
+      const isPud = /pud/i.test(rowLabel);
+      const shortLabel = isPud ? 'Pud.' : rowLabel.replace(/^Ronda\s*/i, 'R');
+      const vals = bd.map((b) => (b.items?.[r] !== undefined ? (Number(b.items[r].v) || 0) : null));
+      const numVals = vals.filter((v) => v !== null);
+      const bestR = numVals.length ? (lowerWins ? Math.min(...numVals) : Math.max(...numVals)) : 0;
+
+      const cells = bd.map((_, i) => {
+        const v = vals[i];
+        if (v === null) {
+          return { delta: null, cum: cum[i], deltaText: '—', subText: '', subBonus: '', badge: '', tone: 'muted', isRoundLeader: false, isCumLeader: false };
+        }
+        cum[i] += v;
+        let tone = 'neutral';
+        if (isPud) tone = v > 0 ? 'pos-txt' : (v < 0 ? 'neg-txt' : 'muted');
+        else if (lowerWins) tone = v === 0 ? 'pos-txt' : 'neutral';
+        else if (v < 0) tone = 'neg-txt';
+        else if (v === 0) tone = 'muted';
+        else if (v === bestR && bestR > 0) tone = 'lead-txt';
+
+        return {
+          delta: v,
+          cum: cum[i],
+          deltaText: fmtSignedRoundPts(v),
+          subText: '',
+          subBonus: '',
+          badge: '',
+          tone,
+          isRoundLeader: lowerWins ? v === 0 : (v === bestR && bestR > 0),
+          isCumLeader: false,
+        };
+      });
+
+      const leadCum = lowerWins ? Math.min(...cum) : Math.max(...cum);
+      cells.forEach((c) => { c.isCumLeader = c.cum === leadCum; });
+
+      rawRows.push({
+        label: shortLabel,
+        tag: '',
+        tagTone: 'neutral',
+        isSummaryRow: isPud,
+        cells,
+      });
+    }
+    roundCountLabel = `${maxItems} ${maxItems === 1 ? 'ronda' : 'rondas'}`;
+  } else {
+    return null;
+  }
+
+  const sortedPlayers = [...rawPlayers].sort((a, b) => {
+    if (a.isWinner !== b.isWinner) return a.isWinner ? -1 : 1;
+    if (a.total !== b.total) return lowerWins ? (a.total - b.total) : (b.total - a.total);
+    return a.origIdx - b.origIdx;
+  });
+  const orderMap = sortedPlayers.map((p) => p.origIdx);
+
+  const alignedRows = rawRows.map((row) => ({
+    ...row,
+    cells: orderMap.map((origIdx) => row.cells[origIdx]),
+  }));
+
+  const story = detectRoundMatchStory(kind, sortedPlayers, alignedRows, lowerWins, banner);
+
+  return {
+    kind,
+    gameColor: g.color || '#227554',
+    gameColor2: g.color2 || g.color || '#10B981',
+    lowerWins,
+    story,
+    legend,
+    roundCountLabel,
+    targetLine,
+    players: sortedPlayers,
+    rows: alignedRows,
+  };
+}
+
+function extractCategoryBreakdownModel(m, g, breakdown) {
+  if (!Array.isArray(breakdown) || breakdown.length === 0) return null;
+  const matchPlayers = Array.isArray(m.players) ? m.players : [];
+  const lowerWins = Boolean(g?.lowestWins);
+  const rawTotals = breakdown.map((b) => Number(b.total) || 0);
+  const bestTot = lowerWins ? Math.min(...rawTotals) : Math.max(...rawTotals);
+
+  const normalized = breakdown.map((b, idx) => {
+    const hasItems = Array.isArray(b.items) && b.items.length > 0;
+    const cells = hasItems
+      ? b.items.map((it) => ({ l: String(it.l || ''), v: Number(it.v) || 0 }))
+      : [
+          { l: 'Árboles', v: Number(b.arboles) || 0 },
+          { l: 'Montañas', v: Number(b.montanas) || 0 },
+          { l: 'Campos', v: Number(b.campos) || 0 },
+          { l: 'Edificios', v: Number(b.edificios) || 0 },
+          { l: 'Agua', v: Number(b.agua) || 0 },
+          { l: 'Animales', v: Number(b.animales) || 0 },
+          ...(b.espiritu ? [{ l: 'Espíritu', v: Number(b.espiritu) || 0 }] : []),
+        ];
+    const mp = matchPlayers.find((p) => normName(p.name) === normName(b.jugador)) || matchPlayers[idx];
+    const isWinner = mp && typeof mp.winner === 'boolean' ? mp.winner : (Number(b.total) === bestTot);
+    const subStat = b.tieNote
+      ? String(b.tieNote).replace(/^Desempate:\s*/i, '').slice(0, 22)
+      : (!hasItems && b.cubos ? `${b.cubos} cubos` : '');
+    return {
+      origIdx: idx,
+      name: b.jugador || `Jugador ${idx + 1}`,
+      color: getPlayerColor(b.jugador || `Jugador ${idx + 1}`),
+      total: Number(b.total) || 0,
+      isWinner,
+      subStat,
+      tieNote: b.tieNote || (!hasItems && b.cubos ? `Cubos: ${b.cubos}` : ''),
+      cells,
+    };
+  });
+
+  const players = [...normalized].sort((a, b) => {
+    if (a.isWinner !== b.isWinner) return a.isWinner ? -1 : 1;
+    if (a.total !== b.total) return lowerWins ? (a.total - b.total) : (b.total - a.total);
+    return a.origIdx - b.origIdx;
+  });
+
+  const catLabels = [];
+  players.forEach((p) => {
+    p.cells.forEach((c) => {
+      if (c.l && !catLabels.includes(c.l)) catLabels.push(c.l);
+    });
+  });
+
+  const rows = catLabels.map((lbl) => {
+    const vals = players.map((p) => {
+      const found = p.cells.find((c) => c.l === lbl);
+      return found ? found.v : 0;
+    });
+    const maxV = Math.max(...vals);
+    const minV = Math.min(...vals);
+    const hasSpread = players.length > 1 && maxV > minV;
+    return {
+      label: lbl,
+      vals,
+      maxV,
+      hasSpread,
+    };
+  });
+
+  const tieNotes = players.filter((p) => p.tieNote);
+
+  return {
+    gameColor: g?.color || '#227554',
+    gameColor2: g?.color2 || g?.color || '#10B981',
+    eyebrow: `${catLabels.length} ${catLabels.length === 1 ? 'categoría' : 'categorías'} · ${players.length} ${players.length === 1 ? 'jugador' : 'jugadores'}`,
+    players,
+    rows,
+    tieNotes,
+  };
+}
+
+function renderBreakdownDarkHeroHtml({ gameColor, gameColor2, eyebrow, toggleHtml = '', story = null, players = [], sparkSvgHtml = '' }) {
+  const nPlayers = players.length;
+  const isScroll = nPlayers >= 5;
+  const cols = nPlayers === 4 ? 2 : Math.min(3, Math.max(1, nPlayers));
+  const showStoryPill = Boolean(story && story.title);
+  const isVioletHero = showStoryPill && story.tone === 'violet';
+  return `
+    <div class="rbd-hero ${isVioletHero ? 'is-violet-story' : ''}" style="--g-col:${esc(gameColor || '#227554')}; --g-col2:${esc(gameColor2 || gameColor || '#10B981')};">
+      <div class="rbd-hero-rail" aria-hidden="true"></div>
+      <div class="rbd-hero-bar">
+        <span class="rbd-hero-eye font-mono-num truncate">${esc(eyebrow)}</span>
+        ${toggleHtml}
+      </div>
+      ${showStoryPill ? `
+        <div class="rbd-story-pill is-${esc(story.tone || 'gold')}">
+          <span class="rbd-story-ico" aria-hidden="true">${
+            story.icon === '⚡'
+              ? `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4.5 13.2h6.3L9.8 22l9.7-11.8h-6.4L13 2Z"/></svg>`
+              : esc(story.icon)
+          }</span>
+          <span class="rbd-story-title">${esc(story.title)}</span>
+          ${story.detail ? `<span class="rbd-story-sep" aria-hidden="true">·</span><span class="rbd-story-det truncate">${esc(story.detail)}</span>` : ''}
+        </div>
+      ` : ''}
+      <div class="rbd-hero-scores ${isScroll ? 'is-scroll' : ''} ${nPlayers === 4 ? 'is-grid4' : ''}" style="--rbd-cols:${cols};">
+        ${players.map((p) => {
+          const litColor = typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(p.name) : p.color;
+          return `
+            <div class="rbd-hcell ${p.isWinner ? 'is-winner' : ''}" style="--p-col:${litColor};">
+              <div class="rbd-hcell-top">
+                <span class="rbd-hdot" style="background:${litColor};"></span>
+                <span class="rbd-hname">${esc(p.name)}</span>
+                ${p.isWinner ? `<span class="star-glyph text-[10px] text-amber-300 leading-none shrink-0" aria-label="Ganador">★</span>` : ''}
+              </div>
+              <div class="rbd-hscore tabular-nums">
+                <span>${p.total}</span><span class="rbd-hunit">pts</span>
+              </div>
+              ${p.subStat ? `<div class="rbd-hstat font-mono-num truncate">${esc(p.subStat)}</div>` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+      ${sparkSvgHtml}
+    </div>
+  `;
+}
+
+function renderRoundBreakdownModalBody(model, viewMode = 'round') {
+  const isCum = viewMode === 'cum';
+  const nPlayers = model.players.length;
+  const hasTags = model.rows.some((r) => Boolean(r.tag));
+  const isCompact = model.rows.length >= 7;
+  const isWideTable = nPlayers >= 5 || (nPlayers === 4 && hasTags);
+  const turnIdx = model.story ? model.story.turningRoundIdx : -1;
+  const turnHeroIdx = (model.story && typeof model.story.heroPlayerIdx === 'number') ? model.story.heroPlayerIdx : -1;
+
+  const toggleHtml = model.rows.length > 0 ? `
+    <div class="rbd-hero-seg" role="tablist" aria-label="Modo de puntuación">
+      <button type="button" role="tab" aria-selected="${!isCum}" data-rbd-mode="round"
+        class="btn-tap rbd-hero-seg-btn ${!isCum ? 'is-active' : ''}">Ronda</button>
+      <button type="button" role="tab" aria-selected="${isCum}" data-rbd-mode="cum"
+        class="btn-tap rbd-hero-seg-btn ${isCum ? 'is-active' : ''}">Acum.</button>
+    </div>
+  ` : '';
+
+  const sparkSvgHtml = buildMiniEvolutionSvgHtml(
+    model.players,
+    model.rows,
+    model.lowerWins,
+    turnIdx,
+    model.targetLine
+  );
+
+  const heroHtml = renderBreakdownDarkHeroHtml({
+    gameColor: model.gameColor,
+    gameColor2: model.gameColor2,
+    eyebrow: model.roundCountLabel,
+    toggleHtml,
+    story: model.story,
+    players: model.players,
+    sparkSvgHtml,
+  });
+
+  const baseLegendText = isCum
+    ? '★ líder acumulado · subtexto = puntos de ronda'
+    : (model.legend || '');
+  const hasComebackLegend = turnIdx >= 0;
+  const legendHtml = (baseLegendText || hasComebackLegend)
+    ? `<span class="rbd-leg-line">${baseLegendText ? esc(baseLegendText) : ''}${baseLegendText && hasComebackLegend ? ' · ' : ''}${hasComebackLegend ? `<span class="rbd-leg-item"><span class="rbd-leg-dot" aria-hidden="true"></span>= remontada</span>` : ''}</span>`
+    : '';
+
+  return `
+    <div class="rbd-wrap space-y-2.5">
+      ${heroHtml}
+
+      ${model.rows.length > 0 ? `
+        <div class="rbd-table-card">
+          <div class="rbd-table-scroll">
+            <table class="rbd-table ${isWideTable ? 'is-wide' : ''} ${hasTags ? 'has-tags' : ''} ${isCompact ? 'is-compact' : ''}">
+              <thead>
+                <tr>
+                  <th class="rbd-sticky rbd-th-round">Ronda</th>
+                  ${model.players.map((p) => `
+                    <th class="rbd-th-player ${p.isWinner ? 'is-winner' : ''}">
+                      <span class="rbd-th-pl-inner">
+                        <span class="rbd-dot" style="background:${p.color};"></span>
+                        <span class="truncate">${esc(p.name)}</span>
+                      </span>
+                    </th>
+                  `).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${model.rows.map((row, rIdx) => {
+                  const isTurning = turnIdx === rIdx;
+                  return `
+                    <tr class="${row.isSummaryRow ? 'is-summary-row' : ''} ${isTurning ? 'is-turning-row' : ''}">
+                      <th scope="row" class="rbd-sticky rbd-rcol">
+                        <div class="rbd-rcol-inner">
+                          <span class="rbd-rnum font-mono-num">${esc(row.label)}</span>
+                          ${row.tag ? `<span class="rbd-rtag is-${row.tagTone} font-mono-num">${esc(row.tag)}</span>` : ''}
+                        </div>
+                      </th>
+                      ${row.cells.map((c, cIdx) => {
+                        const isComebackCell = isTurning && cIdx === turnHeroIdx;
+                        if (isCum) {
+                          const mainVal = c.cum !== null ? String(c.cum) : '—';
+                          const subDelta = c.delta !== null ? c.deltaText : '';
+                          const subToneCls = (c.tone === 'pos-soft' || c.tone === 'pos-txt') ? 'is-pos'
+                            : ((c.tone === 'neg-soft' || c.tone === 'neg-txt') ? 'is-neg' : '');
+                          return `
+                            <td class="rbd-cell ${isComebackCell ? 'is-comeback-cell' : (c.isCumLeader ? 'is-cum-lead' : '')}">
+                              <div class="rbd-cell-inner">
+                                <span class="rbd-val font-mono-num tabular-nums">
+                                  <span class="rbd-val-core">${mainVal}${c.isCumLeader ? `<span class="rbd-lead-star star-glyph ${isComebackCell ? 'is-violet' : ''}" aria-hidden="true">★</span>` : ''}</span>
+                                </span>
+                                ${subDelta ? `<span class="rbd-sub font-mono-num tabular-nums ${subToneCls}">${esc(subDelta)}</span>` : ''}
+                              </div>
+                            </td>
+                          `;
+                        }
+                        const badgeHtml = c.badge === 'caller-win'
+                          ? `<span class="rbd-cbadge is-win" title="Cantó y ganó">✓</span>`
+                          : (c.badge === 'caller-loss' ? `<span class="rbd-cbadge is-loss" title="Cantó y falló">✕</span>` : '');
+                        const hasSub = Boolean(c.subText || c.subBonus);
+                        return `
+                          <td class="rbd-cell is-${c.tone} ${isComebackCell ? 'is-comeback-cell' : ''}">
+                            <div class="rbd-cell-inner">
+                              <span class="rbd-val font-mono-num tabular-nums">
+                                <span class="rbd-val-core">${esc(c.deltaText)}${badgeHtml}</span>
+                              </span>
+                              ${hasSub ? `
+                                <span class="rbd-sub font-mono-num tabular-nums">
+                                  ${esc(c.subText)}${c.subBonus ? ` <span class="rbd-bon">${esc(c.subBonus)}</span>` : ''}
+                                </span>
+                              ` : ''}
+                            </div>
+                          </td>
+                        `;
+                      }).join('')}
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" class="rbd-sticky rbd-tf-label font-mono-num">TOTAL</th>
+                  ${model.players.map((p) => `
+                    <td class="rbd-tf-val font-mono-num tabular-nums ${p.isWinner ? 'is-winner' : ''}">${p.total}</td>
+                  `).join('')}
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      ` : `
+        <div class="p-4 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 text-center text-xs text-inkMuted dark:text-white/60">
+          Partida finalizada sin rondas puntuadas.
+        </div>
+      `}
+
+      ${(legendHtml || isWideTable) ? `
+        <div class="rbd-foot-meta font-mono-num">
+          ${legendHtml}
+          ${isWideTable ? `<span class="rbd-swipe-hint">← desliza la tabla →</span>` : ''}
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function renderCategoryBreakdownModalBody(m, g, breakdown) {
+  const catModel = extractCategoryBreakdownModel(m, g, breakdown);
+  if (!catModel) return '';
+  const { players, rows, tieNotes, eyebrow, gameColor, gameColor2 } = catModel;
+  const nPlayers = players.length;
+  const isWide = nPlayers >= 4;
+  const isCompact = rows.length >= 7;
+
+  const heroHtml = renderBreakdownDarkHeroHtml({
+    gameColor,
+    gameColor2,
+    eyebrow,
+    players,
+  });
+
+  return `
+    <div class="rbd-wrap space-y-2.5">
+      ${heroHtml}
+
+      <div class="rbd-table-card">
+        <div class="rbd-table-scroll">
+          <table class="rbd-table is-cat-table ${isWide ? 'is-wide' : ''} ${isCompact ? 'is-compact' : ''}">
+            <thead>
+              <tr>
+                <th class="rbd-sticky rbd-th-round rbd-th-cat">Categoría</th>
+                ${players.map((p) => `
+                  <th class="rbd-th-player ${p.isWinner ? 'is-winner' : ''}">
+                    <span class="rbd-th-pl-inner">
+                      <span class="rbd-dot" style="background:${p.color};"></span>
+                      <span class="truncate">${esc(p.name)}</span>
+                    </span>
+                  </th>
+                `).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((row) => `
+                <tr>
+                  <th scope="row" class="rbd-sticky rbd-rcol rbd-cat-lbl">${esc(row.label)}</th>
+                  ${row.vals.map((v) => {
+                    const isBest = row.hasSpread && v === row.maxV && row.maxV > 0;
+                    const toneCls = v < 0 ? 'is-neg-txt' : (isBest ? 'is-pos-txt' : (v === 0 ? 'is-muted' : 'is-neutral'));
+                    return `
+                      <td class="rbd-cell ${toneCls}">
+                        <div class="rbd-cell-inner">
+                          <span class="rbd-val font-mono-num tabular-nums">${v < 0 ? `−${Math.abs(v)}` : v}</span>
+                        </div>
+                      </td>
+                    `;
+                  }).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row" class="rbd-sticky rbd-tf-label font-mono-num">TOTAL</th>
+                ${players.map((p) => `
+                  <td class="rbd-tf-val font-mono-num tabular-nums ${p.isWinner ? 'is-winner' : ''}">${p.total}</td>
+                `).join('')}
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      ${tieNotes.length > 0 ? `
+        <div class="rbd-cat-notes font-mono-num">
+          ${tieNotes.map((p) => `<span><strong>${esc(p.name)}:</strong> ${esc(p.tieNote)}</span>`).join(' · ')}
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+
+function ensureCoopUiStyles() {
+  if (typeof document === 'undefined' || document.getElementById('ludo-coop-ui-css')) return;
+  const st = document.createElement('style');
+  st.id = 'ludo-coop-ui-css';
+  st.textContent = `
+    /* Expediente individual de partida cooperativa + Bitácora del Equipo */
+    .cbd-hero{position:relative;overflow:hidden;border-radius:20px;padding:15px 16px;background:linear-gradient(145deg,#12211D 0%,#0E1916 58%,color-mix(in srgb,var(--g-col,#227554) 30%,#0D1714) 100%);border:1px solid rgba(255,255,255,0.10);color:#FFFFFF}
+    .cbd-status-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;flex-shrink:0}
+    .cbd-status-pill.is-win{background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.40);color:#6EE7B7}
+    .cbd-status-pill.is-loss{background:rgba(244,63,94,0.20);border:1px solid rgba(251,113,133,0.38);color:#FDA4AF}
+    .cbd-card{border-radius:16px;padding:12px 13px;background:#FFFFFF;border:1px solid rgba(15,23,28,0.075)}
+    html.dark .cbd-card{background:#182420;border-color:rgba(255,255,255,0.08)}
+    .cbd-sec-lbl{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.11em;color:#64748B;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+    html.dark .cbd-sec-lbl{color:rgba(255,255,255,0.52)}
+
+    /* The Crew: cuadrícula de 50 misiones y tira de sesión */
+    .crew-grid-50{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+    .crew-cell{height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;background:rgba(15,23,28,0.045);color:#64748B;border:1px solid rgba(15,23,28,0.055)}
+    html.dark .crew-cell{background:rgba(255,255,255,0.045);color:rgba(255,255,255,0.42);border-color:rgba(255,255,255,0.06)}
+    .crew-cell.is-done{background:rgba(16,185,129,0.16);color:#047857;border-color:rgba(16,185,129,0.34)}
+    html.dark .crew-cell.is-done{background:rgba(16,185,129,0.24);color:#6EE7B7;border-color:rgba(52,211,153,0.38)}
+    .crew-cell.is-stuck{background:rgba(244,63,94,0.14);color:#BE123C;border-color:rgba(244,63,94,0.34)}
+    html.dark .crew-cell.is-stuck{background:rgba(244,63,94,0.22);color:#FDA4AF;border-color:rgba(251,113,133,0.36)}
+    .crew-cell.is-next{background:rgba(37,99,235,0.12);color:#1D4ED8;border:1.5px dashed rgba(37,99,235,0.55)}
+    html.dark .crew-cell.is-next{background:rgba(96,165,250,0.16);color:#93C5FD;border:1.5px dashed rgba(147,197,253,0.55)}
+
+    /* Take Time: matriz 10 capítulos × 4 relojes */
+    .tt-chap-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .tt-chap-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:11px;background:#F6F8FA;border:1px solid rgba(15,23,28,0.06)}
+    html.dark .tt-chap-row{background:rgba(255,255,255,0.035);border-color:rgba(255,255,255,0.07)}
+    .tt-chap-row.is-complete{background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.24)}
+    html.dark .tt-chap-row.is-complete{background:rgba(16,185,129,0.12);border-color:rgba(52,211,153,0.26)}
+    .tt-clock-dot{width:20px;height:20px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:800;background:rgba(15,23,28,0.06);color:#64748B}
+    html.dark .tt-clock-dot{background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.45)}
+    .tt-clock-dot.is-done{background:#10B981;color:#FFFFFF}
+    .tt-clock-dot.is-stuck{background:#E11D48;color:#FFFFFF}
+    .tt-clock-dot.is-next{background:rgba(37,99,235,0.14);color:#1D4ED8;box-shadow:inset 0 0 0 1.4px rgba(37,99,235,0.55)}
+    html.dark .tt-clock-dot.is-next{background:rgba(96,165,250,0.18);color:#93C5FD;box-shadow:inset 0 0 0 1.4px rgba(147,197,253,0.55)}
+
+    /* Pandemic: 4 viales de cura */
+    .pand-vials{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .pand-vial{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:12px;border:1px solid rgba(15,23,28,0.07);background:#F6F8FA;opacity:0.46}
+    html.dark .pand-vial{background:rgba(255,255,255,0.035);border-color:rgba(255,255,255,0.07)}
+    .pand-vial.is-cured{opacity:1;background:color-mix(in srgb,var(--v-col) 12%,#FFFFFF);border-color:color-mix(in srgb,var(--v-col) 36%,transparent)}
+    html.dark .pand-vial.is-cured{background:color-mix(in srgb,var(--v-col) 18%,#16211E);border-color:color-mix(in srgb,var(--v-col) 45%,transparent)}
+    .pand-vial-dot{width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:#FFFFFF;font-size:11px;font-weight:900}
+    .pand-vial.is-eradicated{opacity:1;background:var(--v-col);border-color:var(--v-col);box-shadow:0 3px 10px color-mix(in srgb,var(--v-col) 32%,transparent)}
+    .pand-vial.is-eradicated .pand-vial-dot{background:rgba(255,255,255,0.24) !important;color:#FFFFFF}
+    .pand-vial.is-eradicated .pand-vial-name,.pand-vial.is-eradicated .pand-vial-st{color:#FFFFFF !important}
+
+    /* Barras de progreso cooperativas */
+    .cbd-prog-track{height:7px;border-radius:999px;overflow:hidden;background:rgba(15,23,28,0.08)}
+    html.dark .cbd-prog-track{background:rgba(255,255,255,0.09)}
+    .cbd-prog-fill{height:100%;border-radius:999px;transition:width 0.35s ease}
+  `;
+  document.head.appendChild(st);
+}
+
+function renderCoopBreakdownModalBody(m, g) {
+  ensureCoopUiStyles();
+  const meta = m.meta || {};
+  const won = meta.coopWon !== undefined ? Boolean(meta.coopWon) : (m.players || []).some((p) => p.winner);
+  const players = Array.isArray(m.players) ? m.players : [];
+  const dStr = formatDisplayDate(m.date, m.createdAtMs);
+
+  let heroMain = won ? 'Misión superada' : 'Misión fallida';
+  let heroSub = m.extraLabel || meta.playMode || 'Cooperativo';
+  let detailCardHtml = '';
+
+  if (g.extraType === 'the_crew') {
+    const mFrom = Math.max(1, Math.min(50, Number(meta.missionFrom || meta.missionTo) || 1));
+    const mTo = Math.max(mFrom, Math.min(50, Number(meta.missionTo || meta.missionFrom) || mFrom));
+    const fails = Math.max(0, Number(meta.fails) || 0);
+    const totalInSession = mTo - mFrom + 1;
+    const clearedInSession = won ? totalInSession : Math.max(0, totalInSession - 1);
+    const pctDelta = Math.round((clearedInSession / 50) * 100);
+    const isJarvis = players.length === 2;
+    heroMain = mFrom === mTo ? `Misión ${mTo}` : `Misiones ${mFrom} → ${mTo}`;
+    heroSub = won
+      ? `${clearedInSession} ${clearedInSession === 1 ? 'misión superada' : 'misiones superadas'} · +${pctDelta}% campaña${fails === 0 ? ' · Sin fallos' : ` · ${fails} ${fails === 1 ? 'fallo' : 'fallos'}`}`
+      : `Detenidos en M${mTo}${clearedInSession > 0 ? ` (${clearedInSession} previas superadas)` : ''}`;
+
+    const pills = [];
+    const maxRender = 20;
+    const stepCount = Math.min(totalInSession, maxRender);
+    for (let i = 0; i < stepCount; i++) {
+      const mNum = mFrom + i;
+      const isFailCell = !won && mNum === mTo;
+      pills.push(`<span class="crew-cell font-mono-num ${isFailCell ? 'is-stuck' : 'is-done'}">M${mNum}</span>`);
+    }
+    if (totalInSession > maxRender) {
+      pills.push(`<span class="crew-cell font-mono-num is-done">+${totalInSession - maxRender}</span>`);
+    }
+
+    detailCardHtml = `
+      <div class="cbd-card space-y-2.5">
+        <div class="cbd-sec-lbl font-mono-num">
+          <span>Tramo jugado en esta sesión</span>
+          <span class="${won ? 'text-emeraldBrand dark:text-emerald-300' : 'text-coralBrand'}">${clearedInSession}/50 (+${pctDelta}%)</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">${pills.join('')}</div>
+        <div class="pt-1 flex items-center justify-between gap-2 flex-wrap text-[11px] font-semibold text-inkMuted dark:text-white/60">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span>${fails === 0 ? '✦ Limpia · Sin fallos' : `Intentos fallidos: ${fails}`}</span>
+            ${isJarvis ? `<span class="px-1.5 py-0.5 rounded-md bg-blue-500/12 text-blue-700 dark:text-blue-300 font-mono-num text-[10px] font-extrabold">Jarvis 2p</span>` : ''}
+            ${meta.distress ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/14 text-amber-700 dark:text-amber-300 font-mono-num text-[10px] font-extrabold">Señal socorro</span>` : ''}
+          </div>
+          <span class="font-mono-num">${won && mTo < 50 ? `Próxima: M${mTo + 1}` : (!won ? `Reintentar: M${mTo}` : '¡Campaña completa!')}</span>
+        </div>
+      </div>
+    `;
+  } else if (g.extraType === 'take_time') {
+    const fIdx = takeTimeToLinearIdx(meta.fromChapter || meta.chapter || 1, meta.fromClock || meta.clock || 1);
+    const tIdx = Math.max(fIdx, takeTimeToLinearIdx(meta.chapter || 1, meta.clock || 1));
+    const fromTT = linearIdxToTakeTime(fIdx);
+    const toTT = linearIdxToTakeTime(tIdx);
+    const totalClocks = tIdx - fIdx + 1;
+    const clearedClocks = won ? totalClocks : Math.max(0, totalClocks - 1);
+    const pctDelta = Math.round((clearedClocks / 40) * 100);
+    const att = meta.attempts ? Number(meta.attempts) : null;
+    const reason = String(meta.lossReason || '');
+
+    heroMain = fIdx === tIdx
+      ? `Capítulo ${toTT.chapter} · Reloj ${toTT.clock}`
+      : `C${fromTT.chapter}·R${fromTT.clock} → C${toTT.chapter}·R${toTT.clock}`;
+    heroSub = fIdx === tIdx
+      ? (won ? (att ? `Superado al ${att >= 3 ? '3º+' : `${att}º`} intento` : 'Reloj superado en silencio') : (reason ? `Derrota · ${reason}` : 'Reloj no superado'))
+      : (won ? `${clearedClocks} relojes superados · +${pctDelta}% campaña` : `Detenidos en C${toTT.chapter}·R${toTT.clock} (${clearedClocks} previos superados)`);
+
+    const clocksGridHtml = fIdx === tIdx ? `
+      <div class="grid grid-cols-4 gap-2">
+        ${[1, 2, 3, 4].map((n) => {
+          const isThis = n === toTT.clock;
+          const cls = isThis ? (won ? 'is-done' : 'is-stuck') : '';
+          return `
+            <div class="flex flex-col items-center gap-1 py-2 rounded-xl border ${isThis ? (won ? 'bg-emeraldBrand/10 border-emeraldBrand/30' : 'bg-coralBrand/10 border-coralBrand/30') : 'bg-canvas dark:bg-surfaceDark border-black/[0.06] dark:border-white/[0.07] opacity-55'}">
+              <span class="tt-clock-dot font-mono-num ${cls}">${n}</span>
+              <span class="font-mono-num text-[9.5px] font-bold text-inkMuted dark:text-white/55">Reloj ${n}</span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    ` : `
+      <div class="flex flex-wrap gap-1.5">
+        ${Array.from({ length: Math.min(totalClocks, 16) }, (_, i) => {
+          const tt = linearIdxToTakeTime(fIdx + i);
+          const isFail = !won && (fIdx + i === tIdx);
+          return `<span class="px-2 py-1 rounded-lg font-mono-num text-[10.5px] font-extrabold ${isFail ? 'bg-coralBrand/14 text-coralBrand border border-coralBrand/30' : 'bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300 border border-emeraldBrand/28'}">C${tt.chapter}·R${tt.clock}</span>`;
+        }).join('')}
+        ${totalClocks > 16 ? `<span class="px-2 py-1 rounded-lg font-mono-num text-[10.5px] font-extrabold bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300">+${totalClocks - 16}</span>` : ''}
+      </div>
+    `;
+
+    detailCardHtml = `
+      <div class="cbd-card space-y-2.5">
+        <div class="cbd-sec-lbl font-mono-num">
+          <span>${fIdx === tIdx ? `Capítulo ${toTT.chapter} de 10` : `Tramo de sesión`}</span>
+          <span>${fIdx === tIdx ? `Reloj ${toTT.clock} de 4` : `${clearedClocks}/40 (+${pctDelta}%)`}</span>
+        </div>
+        ${clocksGridHtml}
+        ${(att || reason) ? `
+          <div class="pt-1 flex items-center justify-between text-[11px] font-bold">
+            <span class="text-inkMuted dark:text-white/55">${won ? 'Intentos' : 'Causa de fallo'}</span>
+            <span class="${won ? 'text-emeraldBrand dark:text-emerald-300' : 'text-coralBrand'}">${won ? (att >= 3 ? '3º+ intento' : `${att}º intento`) : esc(reason)}</span>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  } else if (g.extraType === 'pandemic') {
+    const diff = meta.playMode || 'Estándar';
+    const diseases = typeof PANDEMIC_DISEASES !== 'undefined' ? PANDEMIC_DISEASES : [
+      { id: 'blue', label: 'Azul', col: '#2563EB' },
+      { id: 'yellow', label: 'Amarilla', col: '#D97706' },
+      { id: 'black', label: 'Negra', col: '#334155' },
+      { id: 'red', label: 'Roja', col: '#DC2626' },
+    ];
+    const hasExactColors = Array.isArray(meta.curedColors) && meta.curedColors.length > 0;
+    const curedSet = won
+      ? new Set(['blue', 'yellow', 'black', 'red'])
+      : (hasExactColors
+          ? new Set(meta.curedColors)
+          : new Set(diseases.slice(0, Math.max(0, Number(meta.cures) || 0)).map((d) => d.id)));
+    const eradSet = new Set(
+      (Array.isArray(meta.eradicatedColors) ? meta.eradicatedColors : []).filter((c) => curedSet.has(c))
+    );
+    const curesCount = won ? 4 : (hasExactColors ? curedSet.size : (meta.cures !== undefined && meta.cures !== null ? Number(meta.cures) : null));
+    const eradCount = eradSet.size;
+    const outbreaks = meta.outbreaks !== undefined && meta.outbreaks !== null ? Number(meta.outbreaks) : null;
+    const reason = String(meta.lossReason || '');
+    const eradStr = eradCount > 0 ? ` · ${eradCount} ${eradCount === 1 ? 'erradicada' : 'erradicadas'}` : '';
+    heroMain = diff;
+    heroSub = won
+      ? `4/4 curas${eradStr}${outbreaks !== null ? ` · ${outbreaks} ${outbreaks === 1 ? 'brote' : 'brotes'}` : ''}`
+      : `${curesCount !== null ? `${curesCount}/4 curas` : 'Mundo perdido'}${eradStr}${reason ? ` · ${reason}` : ''}`;
+
+    detailCardHtml = `
+      <div class="cbd-card space-y-3">
+        <div class="cbd-sec-lbl font-mono-num">
+          <span>Enfermedades</span>
+          <span class="${won ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/60'}">${curesCount !== null ? `${curesCount} / 4${eradCount > 0 ? ` · ${eradCount} errad.` : ''}` : 'Sin registrar'}</span>
+        </div>
+        <div class="pand-vials">
+          ${diseases.map((v) => {
+            const isErad = eradSet.has(v.id);
+            const isCured = curesCount !== null && curedSet.has(v.id);
+            const stCls = isErad ? 'is-eradicated' : (isCured ? 'is-cured' : '');
+            const subTxt = isErad ? 'Errad.' : (isCured ? 'Curada' : 'Activa');
+            return `
+              <div class="pand-vial ${stCls}" style="--v-col:${v.col};">
+                <span class="pand-vial-dot" style="background:${v.col};">${isErad ? LMOD_SVG_ERAD : (isCured ? '✓' : '·')}</span>
+                <span class="pand-vial-name font-mono-num text-[9.5px] font-bold text-ink dark:text-white/85">${v.label}</span>
+                <span class="pand-vial-st font-mono-num text-[8.5px] font-bold text-inkMuted dark:text-white/50">${subTxt}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        ${(outbreaks !== null || reason) ? `
+          <div class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between text-[11px] font-bold">
+            <span class="text-inkMuted dark:text-white/55">${won ? 'Brotes sufridos' : 'Causa de derrota'}</span>
+            <span class="font-mono-num ${won ? 'text-sky-700 dark:text-sky-300' : 'text-coralBrand'}">${won ? `${outbreaks} ${outbreaks === 1 ? 'brote' : 'brotes'}` : esc(reason)}</span>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  } else if (g.extraType === 'themind') {
+    const lvl = Math.max(1, Math.min(12, Number(meta.level) || 1));
+    const target = Number(meta.targetLevel) || getTheMindTargetLevel(players.length);
+    const pct = Math.min(100, Math.round((lvl / target) * 100));
+    const lives = meta.livesLeft !== undefined && meta.livesLeft !== null ? Number(meta.livesLeft) : null;
+    const shur = meta.shurikensLeft !== undefined && meta.shurikensLeft !== null ? Number(meta.shurikensLeft) : null;
+    heroMain = `Nivel ${lvl} / ${target}`;
+    heroSub = `${pct}% del reto a ${players.length} jugadores${meta.blindMode ? ' · Modo A ciegas' : ''}`;
+
+    detailCardHtml = `
+      <div class="cbd-card space-y-2.5">
+        <div class="cbd-sec-lbl font-mono-num">
+          <span>Avance mental (${players.length}p · Meta Nv.${target})</span>
+          <span class="${won ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/60'}">${pct}%</span>
+        </div>
+        <div class="cbd-prog-track">
+          <div class="cbd-prog-fill" style="width:${pct}%; background:${won ? 'linear-gradient(90deg,#0F766E,#10B981)' : '#E11D48'};"></div>
+        </div>
+        ${(lives !== null || shur !== null || meta.blindMode) ? `
+          <div class="pt-1 flex items-center gap-2 flex-wrap">
+            ${meta.blindMode ? `<span class="px-2.5 py-1 rounded-lg bg-teal-500/14 text-teal-700 dark:text-teal-300 font-mono-num text-[11px] font-extrabold">✦ A ciegas</span>` : ''}
+            ${lives !== null ? `<span class="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-300 font-mono-num text-[11px] font-extrabold">♥ ${lives} ${lives === 1 ? 'vida' : 'vidas'}</span>` : ''}
+            ${shur !== null ? `<span class="px-2.5 py-1 rounded-lg bg-teal-500/12 text-teal-700 dark:text-teal-300 font-mono-num text-[11px] font-extrabold">✦ ${shur} ${shur === 1 ? 'shuriken' : 'shurikens'}</span>` : ''}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  } else if (g.extraType === 'sky_team') {
+    const track = meta.playMode || 'Verde';
+    const air = String(meta.airport || '').trim();
+    const incidents = Array.isArray(meta.incidents) && meta.incidents.length > 0
+      ? meta.incidents
+      : (meta.lossReason ? String(meta.lossReason).split(',').map((s) => s.trim()).filter(Boolean) : []);
+    const incSet = new Set(incidents.map((s) => normName(s)));
+    const systems = typeof SKY_TEAM_INCIDENTS !== 'undefined' ? SKY_TEAM_INCIDENTS : ['Inclinación', 'Colisión', 'Tren', 'Flaps', 'Frenos', 'Pista'];
+    const tracks = [
+      { id: 'Verde',    col: '#16A34A' },
+      { id: 'Amarillo', col: '#D97706' },
+      { id: 'Rojo',     col: '#DC2626' },
+      { id: 'Negro',    col: '#334155' },
+    ];
+    const activeTrackObj = tracks.find((t) => normName(t.id) === normName(track)) || tracks[0];
+    heroMain = air || `Pista ${track}`;
+    heroSub = won
+      ? `Pista ${track} · Aterrizaje seguro en Ronda 7`
+      : `Pista ${track}${incidents.length > 0 ? ` · Fallo: ${incidents.join(', ')}` : ' · Incidente en aproximación'}`;
+
+    detailCardHtml = `
+      <div class="cbd-card space-y-2.5">
+        <div class="cbd-sec-lbl font-mono-num">
+          <span>Panel de cabina</span>
+          <span class="px-2 py-0.5 rounded-md text-white text-[9.5px] font-extrabold" style="background:${activeTrackObj.col};">${esc(track)}</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          ${systems.map((sys) => {
+            const failed = !won && incSet.has(normName(sys));
+            const okCls = won
+              ? 'bg-emeraldBrand/10 border-emeraldBrand/28 text-emeraldBrand dark:text-emerald-300'
+              : (failed
+                  ? 'bg-coralBrand/14 border-coralBrand/40 text-coralBrand font-extrabold'
+                  : 'bg-canvas dark:bg-surfaceDark border-black/[0.06] dark:border-white/[0.07] text-inkMuted dark:text-white/45 opacity-65');
+            return `
+              <div class="py-1.5 px-2 rounded-xl border text-center font-mono-num text-[10.5px] font-bold ${okCls}">
+                ${won ? '✓' : (failed ? '✕' : '·')} ${esc(sys)}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  const playersHtml = `
+    <div class="cbd-card space-y-2">
+      <div class="cbd-sec-lbl font-mono-num">
+        <span>${g.extraType === 'sky_team' ? 'Tripulación en cabina' : 'Equipo en mesa'}</span>
+        <span>${players.length} ${players.length === 1 ? 'jugador' : 'jugadores'}</span>
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        ${players.map((p) => {
+          const isPilot = normName(p.tag) === 'piloto';
+          const isCopilot = normName(p.tag) === 'copiloto';
+          const roleChip = p.tag
+            ? (isPilot
+                ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-sky-500/14 text-sky-700 dark:text-sky-300 font-mono-num text-[9.5px] font-extrabold">${LMOD_SVG_PILOT}<span>Piloto</span></span>`
+                : (isCopilot
+                    ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 font-mono-num text-[9.5px] font-extrabold">${LMOD_SVG_COPILOT}<span>Copiloto</span></span>`
+                    : (() => {
+                        const rCol = typeof getPlayerTagColor === 'function' ? getPlayerTagColor(p.tag, g.extraType) : '#0369A1';
+                        return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md font-mono-num text-[9.5px] font-extrabold" style="background:${rCol}1F; color:${rCol}; border:1px solid ${rCol}40;"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${rCol};"></span>${esc(p.tag)}</span>`;
+                      })()))
+            : '';
+          return `
+            <span class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.06] dark:border-white/[0.08] text-xs font-bold text-ink dark:text-white">
+              ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[8.5px]')}
+              <span>${esc(p.name)}</span>
+              ${roleChip}
+            </span>
+          `;
+        }).join('')}
+      </div>
+      ${m.notes ? `<div class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.07] text-xs italic text-inkMuted dark:text-white/65">“${esc(m.notes)}”</div>` : ''}
+    </div>
+  `;
+
+  return `
+    <div class="space-y-3">
+      <div class="cbd-hero cover-sheen" style="--g-col:${g.color}; --g-col2:${g.color2 || g.color};">
+        <div class="ghs-hero-rail" style="background:linear-gradient(90deg,${g.color},${g.color2 || g.color});"></div>
+        <div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>
+        <div class="relative z-10 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.12em] text-white/65 truncate">${esc(dStr)}${m.duration ? ` · ${m.duration}m` : ''}</span>
+            <span class="cbd-status-pill font-mono-num ${won ? 'is-win' : 'is-loss'}">${g.extraType === 'sky_team' ? (won ? `${LMOD_SVG_PILOT}<span>Aterrizaje</span>` : `${LMOD_SVG_INCIDENT}<span>Incidente</span>`) : (won ? '✓ Superado' : '✕ Derrota')}</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-white/14 border border-white/20 flex items-center justify-center shrink-0 text-white">
+              ${gameIconSvg(g.icon, 'w-5 h-5')}
+            </div>
+            <div class="min-w-0">
+              <div class="font-display text-lg font-extrabold text-white leading-tight truncate">${esc(heroMain)}</div>
+              <div class="text-[11.5px] font-medium text-white/78 mt-0.5 truncate">${esc(heroSub)}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      ${detailCardHtml}
+      ${playersHtml}
+    </div>
+  `;
+}
+
+const RBD_DOWNLOAD_BTN_HTML = `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+
+function openHarmoniesBreakdownModal(matchId, initialViewMode = 'round') {
+  const m = matchHistory.find((x) => x.id === matchId);
+  if (!m) return;
+  const g = getGameById(m.gameId);
+  const kind = getMatchBreakdownKind(m);
+  if (!kind) return;
+
+  if (kind === 'coop') {
+    openModal({
+      title: `Expediente · ${m.gameName}`,
+      subtitle: `${formatDisplayDate(m.date, m.createdAtMs)}${m.duration ? ` · ${m.duration} min` : ''}`,
+      bodyHtml: renderCoopBreakdownModalBody(m, g),
+      actions: [
+        {
+          label: 'Compartir PNG',
+          html: RBD_DOWNLOAD_BTN_HTML,
+          ariaLabel: 'Descargar tarjeta PNG de esta partida',
+          title: 'Compartir tarjeta PNG',
+          className: 'btn-tap rbd-dl-btn',
+          keepOpen: true,
+          onClick: () => {
+            rbdHaptic(8);
+            pushCurrentModalToStack(() => openHarmoniesBreakdownModal(matchId));
+            ensureShareAndRun('openShareMatchPngModal', matchId);
+          },
+        },
+        ...(typeof openGameHighscoresModal === 'function' ? [{
+          label: 'Bitácora',
+          className: 'btn-tap px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 border border-emeraldBrand/25',
+          keepOpen: true,
+          onClick: () => {
+            rbdHaptic(6);
+            pushCurrentModalToStack(() => openHarmoniesBreakdownModal(matchId));
+            openGameHighscoresModal(m.gameId);
+          },
+        }] : []),
+        { label: 'Cerrar' },
+      ],
+    });
+    return;
+  }
+
+  if (kind === 'rounds') {
+    const model = extractRoundBreakdownModel(m);
+    if (model) {
+      let viewMode = initialViewMode === 'cum' ? 'cum' : 'round';
+      openModal({
+        title: `Desglose · ${m.gameName}`,
+        subtitle: `${formatDisplayDate(m.date, m.createdAtMs)}${m.extraLabel ? ` · ${m.extraLabel}` : ''}`,
+        bodyHtml: renderRoundBreakdownModalBody(model, viewMode),
+        actions: [
+          {
+            label: 'Descargar PNG',
+            html: RBD_DOWNLOAD_BTN_HTML,
+            ariaLabel: 'Descargar imagen del desglose',
+            title: 'Descargar / compartir PNG completo',
+            className: 'btn-tap rbd-dl-btn',
+            keepOpen: true,
+            onClick: () => {
+              rbdHaptic(8);
+              const capturedMode = viewMode;
+              pushCurrentModalToStack(() => openHarmoniesBreakdownModal(matchId, capturedMode));
+              ensureShareAndRun('openShareBreakdownPngModal', matchId, capturedMode);
+            },
+          },
+          { label: 'Cerrar' },
+        ],
+      });
+
+      const bodyEl = document.getElementById('modal-body');
+      if (bodyEl) {
+        bodyEl.onclick = (e) => {
+          const modeBtn = e.target.closest('[data-rbd-mode]');
+          if (!modeBtn) return;
+          const nextMode = modeBtn.dataset.rbdMode === 'cum' ? 'cum' : 'round';
+          if (nextMode === viewMode) return;
+          rbdHaptic(6);
+          const prevY = bodyEl.scrollTop;
+          const prevScrollX = bodyEl.querySelector('.rbd-table-scroll')?.scrollLeft || 0;
+          const prevStripX = bodyEl.querySelector('.rbd-hero-scores')?.scrollLeft || 0;
+          viewMode = nextMode;
+          bodyEl.innerHTML = renderRoundBreakdownModalBody(model, viewMode);
+          bodyEl.scrollTop = prevY;
+          const scEl = bodyEl.querySelector('.rbd-table-scroll');
+          if (scEl) scEl.scrollLeft = prevScrollX;
+          const stEl = bodyEl.querySelector('.rbd-hero-scores');
+          if (stEl) stEl.scrollLeft = prevStripX;
+        };
+      }
+      return;
+    }
+  }
+
+  const breakdown = m?.meta?.breakdown;
+  if (!Array.isArray(breakdown) || breakdown.length === 0) return;
+
+  openModal({
+    title: `Desglose · ${m.gameName}`,
+    subtitle: `${formatDisplayDate(m.date, m.createdAtMs)}${m.extraLabel ? ` · ${m.extraLabel}` : ''}`,
+    bodyHtml: renderCategoryBreakdownModalBody(m, g, breakdown),
+    actions: [
+      {
+        label: 'Descargar PNG',
+        html: RBD_DOWNLOAD_BTN_HTML,
+        ariaLabel: 'Descargar imagen del desglose',
+        title: 'Descargar / compartir PNG completo',
+        className: 'btn-tap rbd-dl-btn',
+        keepOpen: true,
+        onClick: () => {
+          rbdHaptic(8);
+          pushCurrentModalToStack(() => openHarmoniesBreakdownModal(matchId));
+          ensureShareAndRun('openShareBreakdownPngModal', matchId, 'round');
+        },
+      },
+      { label: 'Cerrar' },
+    ],
+  });
+}
