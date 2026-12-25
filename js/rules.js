@@ -1,4 +1,4 @@
-// Ludoteca v3.0 — Módulo Lazy: Guías de Mesa Editoriales (36 juegos, sub-opciones A/B/C/D, tablas y enfundado)
+// Ludoteca v3.0 — Módulo Lazy: Guías de Mesa Editoriales (36 juegos, sub-opciones A/B/C/D, tablas, enfundado y expansiones)
 window.GAME_RULES_LIBRARY = {
   "skull_king": {
     "edition": "Edición clásica · 1–13",
@@ -100,6 +100,19 @@ window.GAME_RULES_LIBRARY = {
         "format": "USA Estándar",
         "qty": 66,
         "note": "Mazo clásico 1–13"
+      }
+    ],
+    "sleeveExpansions": [
+      {
+        "id": "ed_2021",
+        "name": "Ed. 2021 (+Kraken)",
+        "sleeves": [
+          {
+            "size": "56×87 mm",
+            "format": "USA Estándar",
+            "qty": 8
+          }
+        ]
       }
     ]
   },
@@ -414,6 +427,63 @@ window.GAME_RULES_LIBRARY = {
         "format": "Estándar",
         "qty": 233,
         "note": "Proyectos, Corp. y ayudas"
+      }
+    ],
+    "sleeveExpansions": [
+      {
+        "id": "prelude",
+        "name": "Preludio",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 47
+          }
+        ]
+      },
+      {
+        "id": "venus_next",
+        "name": "Venus Next",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 54
+          }
+        ]
+      },
+      {
+        "id": "colonies",
+        "name": "Colonias",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 54
+          }
+        ]
+      },
+      {
+        "id": "turmoil",
+        "name": "Tumulto",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 37
+          }
+        ]
+      },
+      {
+        "id": "prelude_2",
+        "name": "Preludio 2",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 61
+          }
+        ]
       }
     ]
   },
@@ -889,6 +959,63 @@ window.GAME_RULES_LIBRARY = {
         "qty": 135,
         "note": "Juego base"
       }
+    ],
+    "sleeveExpansions": [
+      {
+        "id": "dragons",
+        "name": "Dragones",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 54
+          }
+        ]
+      },
+      {
+        "id": "rainbow",
+        "name": "Apocalipsis Arcoíris",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 54
+          }
+        ]
+      },
+      {
+        "id": "adventures",
+        "name": "Aventuras",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 54
+          }
+        ]
+      },
+      {
+        "id": "nightmares",
+        "name": "Pesadillas",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 54
+          }
+        ]
+      },
+      {
+        "id": "nsfw",
+        "name": "NSFW",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 54
+          }
+        ]
+      }
     ]
   },
   "oceanos_de_papel": {
@@ -1028,7 +1155,31 @@ window.GAME_RULES_LIBRARY = {
         "size": "56×87 mm",
         "format": "USA Estándar",
         "qty": 58,
-        "note": "Base (+8 con Extra Salt)"
+        "note": "Juego base"
+      }
+    ],
+    "sleeveExpansions": [
+      {
+        "id": "extra_salt",
+        "name": "Extra Salt",
+        "sleeves": [
+          {
+            "size": "56×87 mm",
+            "format": "USA Estándar",
+            "qty": 8
+          }
+        ]
+      },
+      {
+        "id": "extra_pepper",
+        "name": "Extra Pepper",
+        "sleeves": [
+          {
+            "size": "56×87 mm",
+            "format": "USA Estándar",
+            "qty": 12
+          }
+        ]
       }
     ]
   },
@@ -1404,6 +1555,19 @@ window.GAME_RULES_LIBRARY = {
         "qty": 158,
         "note": "Vagones, billetes y resumen"
       }
+    ],
+    "sleeveExpansions": [
+      {
+        "id": "europa_1912",
+        "name": "Europa 1912",
+        "sleeves": [
+          {
+            "size": "56×87 mm",
+            "format": "USA Estándar",
+            "qty": 101
+          }
+        ]
+      }
     ]
   },
   "monopoly_deal": {
@@ -1588,6 +1752,24 @@ window.GAME_RULES_LIBRARY = {
         "format": "Mini Euro",
         "qty": 45,
         "note": "Santuarios"
+      }
+    ],
+    "sleeveExpansions": [
+      {
+        "id": "people_below",
+        "name": "Pueblos Profund.",
+        "sleeves": [
+          {
+            "size": "68×68 mm",
+            "format": "Cuadradas",
+            "qty": 9
+          },
+          {
+            "size": "45×68 mm",
+            "format": "Mini Euro",
+            "qty": 8
+          }
+        ]
       }
     ]
   },
@@ -1788,6 +1970,30 @@ window.GAME_RULES_LIBRARY = {
         "format": "USA Estándar",
         "qty": 68,
         "note": "Juego base"
+      }
+    ],
+    "sleeveExpansions": [
+      {
+        "id": "virus_2",
+        "name": "Virus! 2 Evolution",
+        "sleeves": [
+          {
+            "size": "56×87 mm",
+            "format": "USA Estándar",
+            "qty": 33
+          }
+        ]
+      },
+      {
+        "id": "virus_halloween",
+        "name": "Halloween",
+        "sleeves": [
+          {
+            "size": "56×87 mm",
+            "format": "USA Estándar",
+            "qty": 16
+          }
+        ]
       }
     ]
   },
@@ -2185,6 +2391,30 @@ window.GAME_RULES_LIBRARY = {
         "format": "Estándar",
         "qty": 114,
         "note": "Jugador, Infección y Roles"
+      }
+    ],
+    "sleeveExpansions": [
+      {
+        "id": "on_the_brink",
+        "name": "Al Límite",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 44
+          }
+        ]
+      },
+      {
+        "id": "in_the_lab",
+        "name": "En el Laboratorio",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 32
+          }
+        ]
       }
     ]
   },
@@ -2633,6 +2863,52 @@ window.GAME_RULES_LIBRARY = {
         "qty": 122,
         "note": "Party Pack"
       }
+    ],
+    "sleeveExpansions": [
+      {
+        "id": "imploding",
+        "name": "Imploding Kittens",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 20
+          }
+        ]
+      },
+      {
+        "id": "streaking",
+        "name": "Streaking Kittens",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 15
+          }
+        ]
+      },
+      {
+        "id": "barking",
+        "name": "Barking Kittens",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 20
+          }
+        ]
+      },
+      {
+        "id": "zombie",
+        "name": "Zombie Kittens",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 61
+          }
+        ]
+      }
     ]
   },
   "sushi_go": {
@@ -2945,6 +3221,41 @@ window.GAME_RULES_LIBRARY = {
         "format": "Estándar",
         "qty": 52,
         "note": "5 facciones"
+      }
+    ],
+    "sleeveExpansions": [
+      {
+        "id": "claim_2",
+        "name": "Claim 2",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 52
+          }
+        ]
+      },
+      {
+        "id": "ref_mag",
+        "name": "Refuerzos: Magia",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 45
+          }
+        ]
+      },
+      {
+        "id": "ref_mer",
+        "name": "Refuerzos: Mercen.",
+        "sleeves": [
+          {
+            "size": "63.5×88 mm",
+            "format": "Estándar",
+            "qty": 45
+          }
+        ]
       }
     ]
   },

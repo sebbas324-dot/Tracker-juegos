@@ -81,6 +81,70 @@ function getLogOrderedGames(mode = 'recent', searchQuery = '', opts = {}) {
   return { list, playCountsByGame, lastPlayedStamp, activeShelfProf };
 }
 
+
+const COOP_EXPEDIENTE_EXTRA_TYPES = new Set(['the_crew', 'take_time', 'themind', 'pandemic', 'sky_team']);
+
+function getTheMindTargetLevel(playerCount = 2) {
+  const n = Math.max(2, Number(playerCount) || 2);
+  if (n <= 2) return 12;
+  if (n === 3) return 10;
+  return 8;
+}
+
+function getCoopNextSuggestion(gameId, playerCount = 2) {
+  const list = (matchHistory || []).filter((m) => m.gameId === gameId);
+  if (gameId === 'the_crew') {
+    const latest = list.find((m) => m.meta && (m.meta.missionTo || m.meta.missionFrom));
+    if (!latest) return { missionFrom: 1, missionTo: 1 };
+    const lastTo = Math.max(1, Math.min(50, Number(latest.meta.missionTo || latest.meta.missionFrom) || 1));
+    const won = latest.meta.coopWon !== undefined ? Boolean(latest.meta.coopWon) : (latest.players || []).some((p) => p.winner);
+    const nextM = won ? Math.min(50, lastTo + 1) : lastTo;
+    return { missionFrom: nextM, missionTo: nextM };
+  }
+  if (gameId === 'take_time') {
+    const latest = list.find((m) => m.meta && m.meta.chapter);
+    if (!latest) return { chapter: 1, clock: 1 };
+    let ch = Math.max(1, Math.min(10, Number(latest.meta.chapter) || 1));
+    let cl = Math.max(1, Math.min(4, Number(latest.meta.clock) || 1));
+    const won = latest.meta.coopWon !== undefined ? Boolean(latest.meta.coopWon) : (latest.players || []).some((p) => p.winner);
+    if (won) {
+      if (cl < 4) cl += 1;
+      else if (ch < 10) { ch += 1; cl = 1; }
+    }
+    return { chapter: ch, clock: cl };
+  }
+  if (gameId === 'the_mind') {
+    return { level: getTheMindTargetLevel(playerCount) };
+  }
+  return {};
+}
+
+function applyCoopSmartDefaultsToDraft(g) {
+  if (!g) return;
+  draft.coopWon = true;
+  draft.coopLossReason = '';
+  draft.coopAttempts = null;
+  draft.coopLivesLeft = null;
+  draft.coopShurikensLeft = null;
+  draft.pandemicCures = null;
+  draft.pandemicOutbreaks = null;
+  draft.crewFails = 0;
+  uiState.pandemicRolesOpen = false;
+  uiState.openCorpPickerIdx = -1;
+
+  if (g.extraType === 'the_crew') {
+    const sug = getCoopNextSuggestion(g.id);
+    draft.crewMissionFrom = sug.missionFrom || 1;
+    draft.crewMissionTo = sug.missionTo || draft.crewMissionFrom;
+  } else if (g.extraType === 'take_time') {
+    const sug = getCoopNextSuggestion(g.id);
+    draft.takeTimeChapter = sug.chapter || 1;
+    draft.takeTimeClock = sug.clock || 1;
+  } else if (g.extraType === 'themind') {
+    draft.coopLevel = getTheMindTargetLevel(draft.players?.length || 2);
+  }
+}
+
 function selectDraftGame(gameId, { cancelEdit = false } = {}) {
   const g = getGameById(gameId);
   if (!g) return null;
@@ -107,6 +171,9 @@ function selectDraftGame(gameId, { cancelEdit = false } = {}) {
     draft.manualWinnerOverride = false;
   }
 
+  if (!draft.editingMatchId) {
+    applyCoopSmartDefaultsToDraft(g);
+  }
   uiState.logGameSearch = '';
   uiState.logSearchOpen = false;
   saveDraftLocal();
@@ -617,7 +684,57 @@ function renderGameExtrasHtml(game) {
         </div>
       </div>
     `);
+  } else if (game.extraType === 'the_crew') {
+    const mFrom = Math.max(1, Math.min(50, Number(draft.crewMissionFrom) || 1));
+    const mTo = Math.max(mFrom, Math.min(50, Number(draft.crewMissionTo) || mFrom));
+    const fails = Math.max(0, Number(draft.crewFails) || 0);
+    const spanCount = mTo - mFrom + 1;
+    rows.push(`
+      <div class="log-extra-row">
+        <span class="log-extra-label">Resultado</span>
+        <div class="log-extra-controls">
+          <div class="log-extra-pills">
+            <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="true"
+              class="btn-tap log-opt-pill ${draft.coopWon ? 'is-active' : ''}" style="--opt-col:#227554;">
+              ✓ Superado
+            </button>
+            <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="false"
+              class="btn-tap log-opt-pill ${!draft.coopWon ? 'is-active' : ''}" style="--opt-col:#D04E36;">
+              ✕ Derrota
+            </button>
+          </div>
+          <div class="inline-flex items-center gap-1 bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg p-0.5 shrink-0" title="Intentos fallidos (opcional)">
+            <button type="button" data-action="step-crew-fails" data-delta="-1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">−</button>
+            <span class="font-mono-num px-1.5 text-[10.5px] font-bold ${fails > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-inkMuted dark:text-white/55'}">${fails > 0 ? `${fails} ${fails === 1 ? 'fallo' : 'fallos'}` : '0 fallos'}</span>
+            <button type="button" data-action="step-crew-fails" data-delta="1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">+</button>
+          </div>
+        </div>
+      </div>
+    `);
+    rows.push(`
+      <div class="log-extra-row">
+        <span class="log-extra-label">Misiones (1–50)</span>
+        <div class="log-extra-controls">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <div class="inline-flex items-center gap-1 bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg p-0.5 shrink-0">
+              <button type="button" data-action="step-crew-from" data-delta="-1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">−</button>
+              <span class="font-mono-num px-1.5 text-[11px] font-bold">M${mFrom}</span>
+              <button type="button" data-action="step-crew-from" data-delta="1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">+</button>
+            </div>
+            <span class="font-mono-num text-[11px] font-bold text-inkMuted dark:text-white/45">→</span>
+            <div class="inline-flex items-center gap-1 bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg p-0.5 shrink-0">
+              <button type="button" data-action="step-crew-to" data-delta="-1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">−</button>
+              <span class="font-mono-num px-1.5 text-[11px] font-bold">M${mTo}</span>
+              <button type="button" data-action="step-crew-to" data-delta="1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">+</button>
+            </div>
+            ${spanCount > 1 ? `<span class="font-mono-num px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#1E3A8A]/12 text-[#1E3A8A] dark:bg-blue-400/18 dark:text-blue-200">${spanCount} mis.</span>` : ''}
+          </div>
+        </div>
+      </div>
+    `);
   } else if (game.extraType === 'take_time') {
+    const att = draft.coopAttempts ? Number(draft.coopAttempts) : null;
+    const reason = String(draft.coopLossReason || '');
     rows.push(`
       <div class="log-extra-row">
         <span class="log-extra-label">Resultado</span>
@@ -654,13 +771,49 @@ function renderGameExtrasHtml(game) {
         </div>
       </div>
     `);
-  } else if (game.extraType === 'themind' || getEffectiveScoringType(game) === 'coop') {
+    if (draft.coopWon) {
+      rows.push(`
+        <div class="log-extra-row">
+          <span class="log-extra-label">Intento <span class="opacity-55">(opc.)</span></span>
+          <div class="log-extra-controls">
+            <div class="log-extra-pills">
+              ${[{ v: 1, l: '1º' }, { v: 2, l: '2º' }, { v: 3, l: '3º+' }].map((o) => `
+                <button type="button" data-action="toggle-coop-opt" data-field="coopAttempts" data-val="${o.v}" data-num="1"
+                  class="btn-tap log-opt-pill ${att === o.v ? 'is-active' : ''}" style="--opt-col:#1E3A5F;">
+                  ${o.l}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `);
+    } else {
+      rows.push(`
+        <div class="log-extra-row">
+          <span class="log-extra-label">Fallo <span class="opacity-55">(opc.)</span></span>
+          <div class="log-extra-controls">
+            <div class="log-extra-pills">
+              ${['Orden', '> 24', 'Sol/Luna', 'Regla'].map((rs) => `
+                <button type="button" data-action="toggle-coop-opt" data-field="coopLossReason" data-val="${esc(rs)}"
+                  class="btn-tap log-opt-pill ${reason === rs ? 'is-active' : ''}" style="--opt-col:#D04E36;">
+                  ${esc(rs)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `);
+    }
+  } else if (game.extraType === 'pandemic') {
     const pmHtml = renderPlayModeInlineHtml(game);
     if (pmHtml) rows.push(pmHtml);
-    const showLevels = game.extraType === 'themind';
+    const rolesActive = Boolean(uiState.pandemicRolesOpen || draft.players.some((p) => (p.tag || '').trim()));
+    const curesVal = draft.pandemicCures !== null && draft.pandemicCures !== undefined && draft.pandemicCures !== '' ? Number(draft.pandemicCures) : null;
+    const outbreaksVal = draft.pandemicOutbreaks !== null && draft.pandemicOutbreaks !== undefined && draft.pandemicOutbreaks !== '' ? Number(draft.pandemicOutbreaks) : null;
+    const reason = String(draft.coopLossReason || '');
     rows.push(`
       <div class="log-extra-row">
-        <span class="log-extra-label">${showLevels ? 'Resultado y nivel' : 'Resultado'}</span>
+        <span class="log-extra-label">Resultado</span>
         <div class="log-extra-controls">
           <div class="log-extra-pills">
             <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="true"
@@ -672,13 +825,154 @@ function renderGameExtrasHtml(game) {
               ✕ Derrota
             </button>
           </div>
-          ${showLevels ? `
-            <div class="inline-flex items-center gap-1 bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg p-0.5 shrink-0">
-              <button type="button" data-action="step-coop-level" data-delta="-1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">−</button>
-              <span class="font-mono-num px-1.5 text-[11px] font-bold">Nv.${draft.coopLevel}</span>
-              <button type="button" data-action="step-coop-level" data-delta="1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">+</button>
+          <button type="button" data-action="toggle-pandemic-roles"
+            class="btn-tap log-opt-pill is-dashed shrink-0 ${rolesActive ? 'is-active' : ''}" style="${rolesActive ? '--opt-col:#0369A1;' : ''}">
+            ${rolesActive ? '✓ Roles' : '+ Roles'}
+          </button>
+        </div>
+      </div>
+    `);
+    if (draft.coopWon) {
+      rows.push(`
+        <div class="log-extra-row">
+          <span class="log-extra-label">Brotes <span class="opacity-55">(opc.)</span></span>
+          <div class="log-extra-controls">
+            <div class="log-extra-pills">
+              ${[0, 1, 2, 3, 4, 5, 6, 7].map((n) => `
+                <button type="button" data-action="toggle-coop-opt" data-field="pandemicOutbreaks" data-val="${n}" data-num="1"
+                  class="btn-tap log-opt-pill font-mono-num ${outbreaksVal === n ? 'is-active' : ''}" style="--opt-col:#0369A1;">
+                  ${n}
+                </button>
+              `).join('')}
             </div>
-          ` : ''}
+          </div>
+        </div>
+      `);
+    } else {
+      rows.push(`
+        <div class="log-extra-row">
+          <span class="log-extra-label">Curas y causa <span class="opacity-55">(opc.)</span></span>
+          <div class="log-extra-controls">
+            <div class="log-extra-pills">
+              ${[0, 1, 2, 3].map((n) => `
+                <button type="button" data-action="toggle-coop-opt" data-field="pandemicCures" data-val="${n}" data-num="1"
+                  class="btn-tap log-opt-pill font-mono-num ${curesVal === n ? 'is-active' : ''}" style="--opt-col:#0369A1;">
+                  ${n}/4
+                </button>
+              `).join('')}
+              ${['8 Brotes', 'Sin cubos', 'Sin mazo'].map((rs) => `
+                <button type="button" data-action="toggle-coop-opt" data-field="coopLossReason" data-val="${esc(rs)}"
+                  class="btn-tap log-opt-pill ${reason === rs ? 'is-active' : ''}" style="--opt-col:#D04E36;">
+                  ${esc(rs)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `);
+    }
+  } else if (game.extraType === 'themind') {
+    const targetLvl = getTheMindTargetLevel(draft.players?.length || 2);
+    const lives = draft.coopLivesLeft !== null && draft.coopLivesLeft !== undefined && draft.coopLivesLeft !== '' ? Number(draft.coopLivesLeft) : null;
+    const shur = draft.coopShurikensLeft !== null && draft.coopShurikensLeft !== undefined && draft.coopShurikensLeft !== '' ? Number(draft.coopShurikensLeft) : null;
+    rows.push(`
+      <div class="log-extra-row">
+        <span class="log-extra-label">Resultado y nivel</span>
+        <div class="log-extra-controls">
+          <div class="log-extra-pills">
+            <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="true"
+              class="btn-tap log-opt-pill ${draft.coopWon ? 'is-active' : ''}" style="--opt-col:#227554;">
+              ✓ Superado
+            </button>
+            <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="false"
+              class="btn-tap log-opt-pill ${!draft.coopWon ? 'is-active' : ''}" style="--opt-col:#D04E36;">
+              ✕ Derrota
+            </button>
+          </div>
+          <div class="inline-flex items-center gap-1 bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg p-0.5 shrink-0">
+            <button type="button" data-action="step-coop-level" data-delta="-1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">−</button>
+            <span class="font-mono-num px-1.5 text-[11px] font-bold">Nv.${draft.coopLevel}/${targetLvl}</span>
+            <button type="button" data-action="step-coop-level" data-delta="1" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">+</button>
+          </div>
+        </div>
+      </div>
+    `);
+    if (draft.coopWon) {
+      rows.push(`
+        <div class="log-extra-row">
+          <span class="log-extra-label">Sobrantes <span class="opacity-55">(opc.)</span></span>
+          <div class="log-extra-controls">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <div class="inline-flex items-center gap-1 bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg p-0.5 shrink-0" title="Vidas restantes">
+                <button type="button" data-action="step-coop-opt" data-field="coopLivesLeft" data-delta="-1" data-max="5" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">−</button>
+                <span class="font-mono-num px-1.5 text-[11px] font-bold ${lives !== null ? 'text-rose-600 dark:text-rose-300' : 'text-inkMuted dark:text-white/50'}">♥ ${lives !== null ? lives : '—'}</span>
+                <button type="button" data-action="step-coop-opt" data-field="coopLivesLeft" data-delta="1" data-max="5" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">+</button>
+              </div>
+              <div class="inline-flex items-center gap-1 bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 rounded-lg p-0.5 shrink-0" title="Shurikens restantes">
+                <button type="button" data-action="step-coop-opt" data-field="coopShurikensLeft" data-delta="-1" data-max="3" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">−</button>
+                <span class="font-mono-num px-1.5 text-[11px] font-bold ${shur !== null ? 'text-teal-700 dark:text-teal-300' : 'text-inkMuted dark:text-white/50'}">✦ ${shur !== null ? shur : '—'}</span>
+                <button type="button" data-action="step-coop-opt" data-field="coopShurikensLeft" data-delta="1" data-max="3" class="btn-tap w-6 h-6 rounded-md font-bold text-xs">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+  } else if (game.extraType === 'sky_team') {
+    const pmHtml = renderPlayModeInlineHtml(game);
+    if (pmHtml) rows.push(pmHtml);
+    const reason = String(draft.coopLossReason || '');
+    rows.push(`
+      <div class="log-extra-row">
+        <span class="log-extra-label">Resultado</span>
+        <div class="log-extra-controls">
+          <div class="log-extra-pills">
+            <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="true"
+              class="btn-tap log-opt-pill ${draft.coopWon ? 'is-active' : ''}" style="--opt-col:#227554;">
+              ✓ Aterrizaje
+            </button>
+            <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="false"
+              class="btn-tap log-opt-pill ${!draft.coopWon ? 'is-active' : ''}" style="--opt-col:#D04E36;">
+              ✕ Incidente
+            </button>
+          </div>
+        </div>
+      </div>
+    `);
+    if (!draft.coopWon) {
+      rows.push(`
+        <div class="log-extra-row">
+          <span class="log-extra-label">Motivo <span class="opacity-55">(opc.)</span></span>
+          <div class="log-extra-controls">
+            <div class="log-extra-pills">
+              ${['Inclinación', 'Colisión', 'Frenos', 'Ronda'].map((rs) => `
+                <button type="button" data-action="toggle-coop-opt" data-field="coopLossReason" data-val="${esc(rs)}"
+                  class="btn-tap log-opt-pill ${reason === rs ? 'is-active' : ''}" style="--opt-col:#D04E36;">
+                  ${esc(rs)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `);
+    }
+  } else if (getEffectiveScoringType(game) === 'coop') {
+    const pmHtml = renderPlayModeInlineHtml(game);
+    if (pmHtml) rows.push(pmHtml);
+    rows.push(`
+      <div class="log-extra-row">
+        <span class="log-extra-label">Resultado</span>
+        <div class="log-extra-controls">
+          <div class="log-extra-pills">
+            <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="true"
+              class="btn-tap log-opt-pill ${draft.coopWon ? 'is-active' : ''}" style="--opt-col:#227554;">
+              ✓ Superado
+            </button>
+            <button type="button" data-action="set-draft-bool" data-field="coopWon" data-val="false"
+              class="btn-tap log-opt-pill ${!draft.coopWon ? 'is-active' : ''}" style="--opt-col:#D04E36;">
+              ✕ Derrota
+            </button>
+          </div>
         </div>
       </div>
     `);
@@ -809,6 +1103,7 @@ function renderLogTab() {
   const isPoints = effScoring === 'points';
   const isCoop = effScoring === 'coop';
   const showTfmCorp = game.extraType === 'tfm';
+  const showPandemicRole = game.extraType === 'pandemic' && (uiState.pandemicRolesOpen || draft.players.some((p) => (p.tag || '').trim()));
 
   const playerRowsHtml = draft.players.map((pl, idx) => {
     const hasFilledName = Boolean((pl.name || '').trim());
@@ -869,6 +1164,35 @@ function renderLogTab() {
                         ? 'bg-[#C84B31] text-white border-[#C84B31]'
                         : 'bg-white dark:bg-surfaceDark text-ink dark:text-white/80 border-black/[0.08] dark:border-white/12'
                     }">${esc(c)}</button>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        ` : ''}
+
+        ${showPandemicRole ? `
+          <div class="mt-2 pl-9 space-y-1.5">
+            <div class="flex items-center gap-1.5">
+              <span class="font-mono-num text-[10px] font-semibold uppercase text-inkMuted dark:text-white/45 shrink-0">Rol</span>
+              <button type="button" data-action="toggle-corp-picker" data-idx="${idx}"
+                class="btn-tap flex-1 min-w-0 h-7 input-pro rounded-lg px-2 text-[11.5px] font-semibold flex items-center justify-between gap-1.5 ${pl.tag ? 'text-ink dark:text-white' : 'text-inkMuted dark:text-white/50'}">
+                <span class="truncate">${pl.tag ? esc(pl.tag) : 'Elegir rol'}</span>
+                <svg class="w-3 h-3 shrink-0 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${uiState.openCorpPickerIdx === idx ? 'm18 15-6-6-6 6' : 'm6 9 6 6 6-6'}"/></svg>
+              </button>
+              ${pl.tag ? `
+                <button type="button" data-action="pick-player-tag" data-idx="${idx}" data-val=""
+                  class="btn-tap px-1.5 h-7 rounded-lg text-[10px] font-bold text-inkMuted hover:text-coralBrand">✕</button>
+              ` : ''}
+            </div>
+            ${uiState.openCorpPickerIdx === idx ? `
+              <div class="flex flex-wrap gap-1 pt-0.5">
+                ${(typeof PANDEMIC_ROLES !== 'undefined' ? PANDEMIC_ROLES : []).map((role) => `
+                  <button type="button" data-action="pick-player-tag" data-idx="${idx}" data-val="${esc(role)}"
+                    class="btn-tap px-2 py-1 rounded-lg text-[10.5px] font-bold border ${
+                      pl.tag === role
+                        ? 'bg-[#0369A1] text-white border-[#0369A1]'
+                        : 'bg-white dark:bg-surfaceDark text-ink dark:text-white/80 border-black/[0.08] dark:border-white/12'
+                    }">${esc(role)}</button>
                 `).join('')}
               </div>
             ` : ''}
@@ -1358,17 +1682,75 @@ function buildMatchExtra(game) {
     parts.push(`${draft.tfmMap} · Gen ${draft.tfmGenerations}`);
     meta.map = draft.tfmMap;
     meta.generations = draft.tfmGenerations;
+  } else if (game.extraType === 'the_crew') {
+    const mFrom = Math.max(1, Math.min(50, Number(draft.crewMissionFrom) || 1));
+    const mTo = Math.max(mFrom, Math.min(50, Number(draft.crewMissionTo) || mFrom));
+    const fails = Math.max(0, Number(draft.crewFails) || 0);
+    const rangeTxt = mFrom === mTo ? `Misión ${mTo}` : `Misiones ${mFrom}–${mTo}`;
+    parts.push(`${draft.coopWon ? 'Superado' : 'Derrota'} · ${rangeTxt}`);
+    if (fails > 0) parts.push(`${fails} ${fails === 1 ? 'fallo' : 'fallos'}`);
+    meta.coopWon = draft.coopWon;
+    meta.missionFrom = mFrom;
+    meta.missionTo = mTo;
+    if (fails > 0) meta.fails = fails;
   } else if (game.extraType === 'take_time') {
-    const ch = Number(draft.takeTimeChapter) || 1;
-    const cl = Number(draft.takeTimeClock) || 1;
-    parts.push(`${draft.coopWon ? 'Superado' : 'Derrota'} · Cap. ${ch} · Reloj ${cl}`);
+    const ch = Math.max(1, Math.min(10, Number(draft.takeTimeChapter) || 1));
+    const cl = Math.max(1, Math.min(4, Number(draft.takeTimeClock) || 1));
+    parts.push(`Cap. ${ch} · Reloj ${cl}`);
     meta.coopWon = draft.coopWon;
     meta.chapter = ch;
     meta.clock = cl;
-  } else if (game.extraType === 'themind') {
-    parts.push(`${draft.coopWon ? 'Superado' : 'Derrota'} · Nivel ${draft.coopLevel}`);
+    if (draft.coopWon && draft.coopAttempts) {
+      const att = Number(draft.coopAttempts);
+      meta.attempts = att;
+      parts.push(att >= 3 ? '3º+ intento' : `${att}º intento`);
+    } else if (!draft.coopWon && draft.coopLossReason) {
+      meta.lossReason = String(draft.coopLossReason).trim();
+      parts.push(meta.lossReason);
+    }
+  } else if (game.extraType === 'pandemic') {
+    if (playMode) parts.push(playMode);
     meta.coopWon = draft.coopWon;
-    meta.level = draft.coopLevel;
+    if (draft.coopWon) {
+      meta.cures = 4;
+      if (draft.pandemicOutbreaks !== null && draft.pandemicOutbreaks !== undefined && draft.pandemicOutbreaks !== '') {
+        meta.outbreaks = Math.max(0, Math.min(7, Number(draft.pandemicOutbreaks) || 0));
+        parts.push(`${meta.outbreaks} ${meta.outbreaks === 1 ? 'brote' : 'brotes'}`);
+      }
+    } else {
+      if (draft.pandemicCures !== null && draft.pandemicCures !== undefined && draft.pandemicCures !== '') {
+        meta.cures = Math.max(0, Math.min(3, Number(draft.pandemicCures) || 0));
+        parts.push(`${meta.cures}/4 curas`);
+      }
+      if (draft.coopLossReason) {
+        meta.lossReason = String(draft.coopLossReason).trim();
+        parts.push(meta.lossReason);
+      }
+    }
+  } else if (game.extraType === 'themind') {
+    const targetLvl = getTheMindTargetLevel(draft.players?.length || 2);
+    const lvl = Math.max(1, Math.min(12, Number(draft.coopLevel) || 1));
+    parts.push(`Nivel ${lvl}/${targetLvl}`);
+    meta.coopWon = draft.coopWon;
+    meta.level = lvl;
+    meta.targetLevel = targetLvl;
+    if (draft.coopWon) {
+      if (draft.coopLivesLeft !== null && draft.coopLivesLeft !== undefined && draft.coopLivesLeft !== '') {
+        meta.livesLeft = Math.max(0, Math.min(5, Number(draft.coopLivesLeft) || 0));
+        parts.push(`${meta.livesLeft}♥`);
+      }
+      if (draft.coopShurikensLeft !== null && draft.coopShurikensLeft !== undefined && draft.coopShurikensLeft !== '') {
+        meta.shurikensLeft = Math.max(0, Math.min(3, Number(draft.coopShurikensLeft) || 0));
+        parts.push(`${meta.shurikensLeft}✦`);
+      }
+    }
+  } else if (game.extraType === 'sky_team') {
+    if (playMode) parts.push(playMode);
+    meta.coopWon = draft.coopWon;
+    if (!draft.coopWon && draft.coopLossReason) {
+      meta.lossReason = String(draft.coopLossReason).trim();
+      parts.push(meta.lossReason);
+    }
   } else if (getEffectiveScoringType(game) === 'coop') {
     if (playMode) parts.push(playMode);
     else parts.push(draft.coopWon ? 'Superado' : 'Derrota');
@@ -1506,12 +1888,22 @@ async function saveDraftMatch() {
   const winners = cleanedPlayers.filter((p) => p.winner);
   let winnerLabel = '';
   if (effScoring === 'coop') {
-    if (game.extraType === 'take_time') {
+    if (game.extraType === 'the_crew') {
+      const mFrom = Math.max(1, Math.min(50, Number(draft.crewMissionFrom) || 1));
+      const mTo = Math.max(mFrom, Math.min(50, Number(draft.crewMissionTo) || mFrom));
+      const tag = mFrom === mTo ? `M${mTo}` : `M${mFrom}–M${mTo}`;
+      winnerLabel = draft.coopWon ? `¡Superado! (${tag})` : `Derrota (M${mTo})`;
+    } else if (game.extraType === 'take_time') {
       const ch = Number(draft.takeTimeChapter) || 1;
       const cl = Number(draft.takeTimeClock) || 1;
       winnerLabel = draft.coopWon ? `¡Superado! (Cap. ${ch} · R${cl})` : `Derrota (Cap. ${ch} · R${cl})`;
     } else if (game.extraType === 'themind') {
       winnerLabel = draft.coopWon ? `¡Victoria! (Nv. ${draft.coopLevel})` : `Derrota en Nv. ${draft.coopLevel}`;
+    } else if (game.extraType === 'sky_team') {
+      const pm = getEffectivePlayMode(game);
+      winnerLabel = draft.coopWon
+        ? (pm ? `¡Aterrizaje! (${pm})` : '¡Aterrizaje!')
+        : (pm ? `Incidente (${pm})` : 'Incidente');
     } else {
       const pm = getEffectivePlayMode(game);
       winnerLabel = draft.coopWon
@@ -1651,6 +2043,7 @@ async function saveDraftMatch() {
       }
       draft = createEmptyDraft(keepGameId);
       draft.players = keepNames.map((n) => ({ name: n, score: '', winner: false, tag: '' }));
+      applyCoopSmartDefaultsToDraft(getGameById(keepGameId));
       saveDraftLocal();
       renderSyncBadge();
       updateNavBadge();
@@ -2328,8 +2721,8 @@ function openPostMatchRecapModal(record, initialRecap = null, opts = {}) {
       bodyHtml,
       actions: [
         ...(hasMatchBreakdown(record) ? [{
-          label: 'Desglose',
-          html: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18M9 10v10"/></svg><span>Desglose</span>`,
+          label: getMatchBreakdownKind(record) === 'coop' ? 'Expediente' : 'Desglose',
+          html: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18M9 10v10"/></svg><span>${getMatchBreakdownKind(record) === 'coop' ? 'Expediente' : 'Desglose'}</span>`,
           ariaLabel: getMatchBreakdownButtonLabel(record).replace(/\s*→$/, ''),
           className: 'btn-tap inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-ink dark:text-white',
           keepOpen: true,
@@ -2433,6 +2826,12 @@ function getMatchBreakdownKind(m) {
     if (ROUND_BREAKDOWN_KINDS.has(bdKind)) return 'rounds';
     return 'categories';
   }
+  if (getMatchScoringType(m) === 'coop') {
+    const g = getGameById(m.gameId);
+    if (COOP_EXPEDIENTE_EXTRA_TYPES.has(g?.extraType) || m.meta.missionTo || m.meta.chapter || m.meta.level || m.meta.cures !== undefined || m.meta.outbreaks !== undefined || m.meta.lossReason || m.meta.playMode) {
+      return 'coop';
+    }
+  }
   return null;
 }
 
@@ -2441,9 +2840,10 @@ function hasMatchBreakdown(m) {
 }
 
 function getMatchBreakdownButtonLabel(m) {
-  return getMatchBreakdownKind(m) === 'rounds'
-    ? 'Ver desglose por rondas →'
-    : 'Ver desglose por categorías →';
+  const k = getMatchBreakdownKind(m);
+  if (k === 'rounds') return 'Ver desglose por rondas →';
+  if (k === 'coop') return 'Ver expediente de misión →';
+  return 'Ver desglose por categorías →';
 }
 
 function fmtSignedRoundPts(v, { showPlus = true } = {}) {
@@ -3703,6 +4103,301 @@ function renderCategoryBreakdownModalBody(m, g, breakdown) {
   `;
 }
 
+
+function ensureCoopUiStyles() {
+  if (typeof document === 'undefined' || document.getElementById('ludo-coop-ui-css')) return;
+  const st = document.createElement('style');
+  st.id = 'ludo-coop-ui-css';
+  st.textContent = `
+    /* Expediente individual de partida cooperativa + Bitácora del Equipo */
+    .cbd-hero{position:relative;overflow:hidden;border-radius:20px;padding:15px 16px;background:linear-gradient(145deg,#12211D 0%,#0E1916 58%,color-mix(in srgb,var(--g-col,#227554) 30%,#0D1714) 100%);border:1px solid rgba(255,255,255,0.10);color:#FFFFFF}
+    .cbd-status-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;flex-shrink:0}
+    .cbd-status-pill.is-win{background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.40);color:#6EE7B7}
+    .cbd-status-pill.is-loss{background:rgba(244,63,94,0.20);border:1px solid rgba(251,113,133,0.38);color:#FDA4AF}
+    .cbd-card{border-radius:16px;padding:12px 13px;background:#FFFFFF;border:1px solid rgba(15,23,28,0.075)}
+    html.dark .cbd-card{background:#182420;border-color:rgba(255,255,255,0.08)}
+    .cbd-sec-lbl{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.11em;color:#64748B;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+    html.dark .cbd-sec-lbl{color:rgba(255,255,255,0.52)}
+
+    /* The Crew: cuadrícula de 50 misiones y tira de sesión */
+    .crew-grid-50{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+    .crew-cell{height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;background:rgba(15,23,28,0.045);color:#64748B;border:1px solid rgba(15,23,28,0.055)}
+    html.dark .crew-cell{background:rgba(255,255,255,0.045);color:rgba(255,255,255,0.42);border-color:rgba(255,255,255,0.06)}
+    .crew-cell.is-done{background:rgba(16,185,129,0.16);color:#047857;border-color:rgba(16,185,129,0.34)}
+    html.dark .crew-cell.is-done{background:rgba(16,185,129,0.24);color:#6EE7B7;border-color:rgba(52,211,153,0.38)}
+    .crew-cell.is-stuck{background:rgba(244,63,94,0.14);color:#BE123C;border-color:rgba(244,63,94,0.34)}
+    html.dark .crew-cell.is-stuck{background:rgba(244,63,94,0.22);color:#FDA4AF;border-color:rgba(251,113,133,0.36)}
+    .crew-cell.is-next{background:rgba(37,99,235,0.12);color:#1D4ED8;border:1.5px dashed rgba(37,99,235,0.55)}
+    html.dark .crew-cell.is-next{background:rgba(96,165,250,0.16);color:#93C5FD;border:1.5px dashed rgba(147,197,253,0.55)}
+
+    /* Take Time: matriz 10 capítulos × 4 relojes */
+    .tt-chap-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .tt-chap-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:11px;background:#F6F8FA;border:1px solid rgba(15,23,28,0.06)}
+    html.dark .tt-chap-row{background:rgba(255,255,255,0.035);border-color:rgba(255,255,255,0.07)}
+    .tt-chap-row.is-complete{background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.24)}
+    html.dark .tt-chap-row.is-complete{background:rgba(16,185,129,0.12);border-color:rgba(52,211,153,0.26)}
+    .tt-clock-dot{width:20px;height:20px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:800;background:rgba(15,23,28,0.06);color:#64748B}
+    html.dark .tt-clock-dot{background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.45)}
+    .tt-clock-dot.is-done{background:#10B981;color:#FFFFFF}
+    .tt-clock-dot.is-stuck{background:#E11D48;color:#FFFFFF}
+    .tt-clock-dot.is-next{background:rgba(37,99,235,0.14);color:#1D4ED8;box-shadow:inset 0 0 0 1.4px rgba(37,99,235,0.55)}
+    html.dark .tt-clock-dot.is-next{background:rgba(96,165,250,0.18);color:#93C5FD;box-shadow:inset 0 0 0 1.4px rgba(147,197,253,0.55)}
+
+    /* Pandemic: 4 viales de cura */
+    .pand-vials{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .pand-vial{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:12px;border:1px solid rgba(15,23,28,0.07);background:#F6F8FA;opacity:0.46}
+    html.dark .pand-vial{background:rgba(255,255,255,0.035);border-color:rgba(255,255,255,0.07)}
+    .pand-vial.is-cured{opacity:1;background:color-mix(in srgb,var(--v-col) 12%,#FFFFFF);border-color:color-mix(in srgb,var(--v-col) 36%,transparent)}
+    html.dark .pand-vial.is-cured{background:color-mix(in srgb,var(--v-col) 18%,#16211E);border-color:color-mix(in srgb,var(--v-col) 45%,transparent)}
+    .pand-vial-dot{width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:#FFFFFF;font-size:11px;font-weight:900}
+
+    /* Barras de progreso cooperativas */
+    .cbd-prog-track{height:7px;border-radius:999px;overflow:hidden;background:rgba(15,23,28,0.08)}
+    html.dark .cbd-prog-track{background:rgba(255,255,255,0.09)}
+    .cbd-prog-fill{height:100%;border-radius:999px;transition:width 0.35s ease}
+  `;
+  document.head.appendChild(st);
+}
+
+function renderCoopBreakdownModalBody(m, g) {
+  ensureCoopUiStyles();
+  const meta = m.meta || {};
+  const won = meta.coopWon !== undefined ? Boolean(meta.coopWon) : (m.players || []).some((p) => p.winner);
+  const players = Array.isArray(m.players) ? m.players : [];
+  const dStr = formatDisplayDate(m.date, m.createdAtMs);
+
+  let heroMain = won ? 'Misión superada' : 'Misión fallida';
+  let heroSub = m.extraLabel || meta.playMode || 'Cooperativo';
+  let detailCardHtml = '';
+
+  if (g.extraType === 'the_crew') {
+    const mFrom = Math.max(1, Math.min(50, Number(meta.missionFrom || meta.missionTo) || 1));
+    const mTo = Math.max(mFrom, Math.min(50, Number(meta.missionTo || meta.missionFrom) || mFrom));
+    const fails = Math.max(0, Number(meta.fails) || 0);
+    const totalInSession = mTo - mFrom + 1;
+    const clearedInSession = won ? totalInSession : Math.max(0, totalInSession - 1);
+    const pctDelta = Math.round((clearedInSession / 50) * 100);
+    heroMain = mFrom === mTo ? `Misión ${mTo}` : `Misiones ${mFrom} → ${mTo}`;
+    heroSub = won
+      ? `${clearedInSession} ${clearedInSession === 1 ? 'misión superada' : 'misiones superadas'} · +${pctDelta}% campaña${fails === 0 ? ' · Sin fallos' : ` · ${fails} ${fails === 1 ? 'fallo' : 'fallos'}`}`
+      : `Detenidos en M${mTo}${clearedInSession > 0 ? ` (${clearedInSession} previas superadas)` : ''}`;
+
+    const pills = [];
+    const maxRender = 20;
+    const stepCount = Math.min(totalInSession, maxRender);
+    for (let i = 0; i < stepCount; i++) {
+      const mNum = mFrom + i;
+      const isFailCell = !won && mNum === mTo;
+      pills.push(`<span class="crew-cell font-mono-num ${isFailCell ? 'is-stuck' : 'is-done'}">M${mNum}</span>`);
+    }
+    if (totalInSession > maxRender) {
+      pills.push(`<span class="crew-cell font-mono-num is-done">+${totalInSession - maxRender}</span>`);
+    }
+
+    detailCardHtml = `
+      <div class="cbd-card space-y-2.5">
+        <div class="cbd-sec-lbl font-mono-num">
+          <span>Tramo jugado en esta sesión</span>
+          <span class="${won ? 'text-emeraldBrand dark:text-emerald-300' : 'text-coralBrand'}">${clearedInSession}/50 (+${pctDelta}%)</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">${pills.join('')}</div>
+        <div class="pt-1 flex items-center justify-between gap-2 text-[11px] font-semibold text-inkMuted dark:text-white/60">
+          <span>${fails === 0 ? '✦ Limpia · Sin fallos' : `Intentos fallidos: ${fails}`}</span>
+          <span class="font-mono-num">${won && mTo < 50 ? `Próxima: M${mTo + 1}` : (!won ? `Reintentar: M${mTo}` : '¡Campaña completa!')}</span>
+        </div>
+      </div>
+    `;
+  } else if (g.extraType === 'take_time') {
+    const ch = Math.max(1, Math.min(10, Number(meta.chapter) || 1));
+    const cl = Math.max(1, Math.min(4, Number(meta.clock) || 1));
+    const att = meta.attempts ? Number(meta.attempts) : null;
+    const reason = String(meta.lossReason || '');
+    heroMain = `Capítulo ${ch} · Reloj ${cl}`;
+    heroSub = won
+      ? (att ? `Superado al ${att >= 3 ? '3º+' : `${att}º`} intento` : 'Reloj superado en silencio')
+      : (reason ? `Derrota · ${reason}` : 'Reloj no superado');
+
+    detailCardHtml = `
+      <div class="cbd-card space-y-2.5">
+        <div class="cbd-sec-lbl font-mono-num">
+          <span>Capítulo ${ch} de 10</span>
+          <span>Reloj ${cl} de 4</span>
+        </div>
+        <div class="grid grid-cols-4 gap-2">
+          ${[1, 2, 3, 4].map((n) => {
+            const isThis = n === cl;
+            const cls = isThis ? (won ? 'is-done' : 'is-stuck') : '';
+            return `
+              <div class="flex flex-col items-center gap-1 py-2 rounded-xl border ${isThis ? (won ? 'bg-emeraldBrand/10 border-emeraldBrand/30' : 'bg-coralBrand/10 border-coralBrand/30') : 'bg-canvas dark:bg-surfaceDark border-black/[0.06] dark:border-white/[0.07] opacity-55'}">
+                <span class="tt-clock-dot font-mono-num ${cls}">${n}</span>
+                <span class="font-mono-num text-[9.5px] font-bold text-inkMuted dark:text-white/55">Reloj ${n}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        ${(att || reason) ? `
+          <div class="pt-1 flex items-center justify-between text-[11px] font-bold">
+            <span class="text-inkMuted dark:text-white/55">${won ? 'Intentos' : 'Causa de fallo'}</span>
+            <span class="${won ? 'text-emeraldBrand dark:text-emerald-300' : 'text-coralBrand'}">${won ? (att >= 3 ? '3º+ intento' : `${att}º intento`) : esc(reason)}</span>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  } else if (g.extraType === 'pandemic') {
+    const diff = meta.playMode || 'Estándar';
+    const cures = won ? 4 : (meta.cures !== undefined && meta.cures !== null ? Number(meta.cures) : null);
+    const outbreaks = meta.outbreaks !== undefined && meta.outbreaks !== null ? Number(meta.outbreaks) : null;
+    const reason = String(meta.lossReason || '');
+    heroMain = diff;
+    heroSub = won
+      ? `4/4 curas descubiertas${outbreaks !== null ? ` · ${outbreaks} ${outbreaks === 1 ? 'brote' : 'brotes'}` : ''}`
+      : `${cures !== null ? `${cures}/4 curas` : 'Mundo perdido'}${reason ? ` · ${reason}` : ''}`;
+
+    const vials = [
+      { name: 'Azul',     col: '#2563EB' },
+      { name: 'Amarilla', col: '#D97706' },
+      { name: 'Negra',    col: '#334155' },
+      { name: 'Roja',     col: '#DC2626' },
+    ];
+    const curedCount = cures !== null ? Math.max(0, Math.min(4, cures)) : (won ? 4 : 0);
+
+    detailCardHtml = `
+      <div class="cbd-card space-y-3">
+        <div class="cbd-sec-lbl font-mono-num">
+          <span>Curas descubiertas</span>
+          <span class="${won ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/60'}">${cures !== null ? `${curedCount} / 4` : 'Sin registrar'}</span>
+        </div>
+        <div class="pand-vials">
+          ${vials.map((v, idx) => {
+            const isCured = cures !== null && idx < curedCount;
+            return `
+              <div class="pand-vial ${isCured ? 'is-cured' : ''}" style="--v-col:${v.col};">
+                <span class="pand-vial-dot" style="background:${v.col};">${isCured ? '✓' : '·'}</span>
+                <span class="font-mono-num text-[9.5px] font-bold text-ink dark:text-white/80">${v.name}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        ${(outbreaks !== null || reason) ? `
+          <div class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between text-[11px] font-bold">
+            <span class="text-inkMuted dark:text-white/55">${won ? 'Brotes sufridos' : 'Causa de derrota'}</span>
+            <span class="font-mono-num ${won ? 'text-sky-700 dark:text-sky-300' : 'text-coralBrand'}">${won ? `${outbreaks} / 8` : esc(reason)}</span>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  } else if (g.extraType === 'themind') {
+    const lvl = Math.max(1, Math.min(12, Number(meta.level) || 1));
+    const target = Number(meta.targetLevel) || getTheMindTargetLevel(players.length);
+    const pct = Math.min(100, Math.round((lvl / target) * 100));
+    const lives = meta.livesLeft !== undefined && meta.livesLeft !== null ? Number(meta.livesLeft) : null;
+    const shur = meta.shurikensLeft !== undefined && meta.shurikensLeft !== null ? Number(meta.shurikensLeft) : null;
+    heroMain = `Nivel ${lvl} / ${target}`;
+    heroSub = `${pct}% del reto a ${players.length} jugadores`;
+
+    detailCardHtml = `
+      <div class="cbd-card space-y-2.5">
+        <div class="cbd-sec-lbl font-mono-num">
+          <span>Avance mental (${players.length}p · Meta Nv.${target})</span>
+          <span class="${won ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/60'}">${pct}%</span>
+        </div>
+        <div class="cbd-prog-track">
+          <div class="cbd-prog-fill" style="width:${pct}%; background:${won ? 'linear-gradient(90deg,#0F766E,#10B981)' : '#E11D48'};"></div>
+        </div>
+        ${(lives !== null || shur !== null) ? `
+          <div class="pt-1 flex items-center gap-2 flex-wrap">
+            ${lives !== null ? `<span class="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-300 font-mono-num text-[11px] font-extrabold">♥ ${lives} ${lives === 1 ? 'vida' : 'vidas'}</span>` : ''}
+            ${shur !== null ? `<span class="px-2.5 py-1 rounded-lg bg-teal-500/12 text-teal-700 dark:text-teal-300 font-mono-num text-[11px] font-extrabold">✦ ${shur} ${shur === 1 ? 'shuriken' : 'shurikens'}</span>` : ''}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  } else if (g.extraType === 'sky_team') {
+    const track = meta.playMode || 'Verde';
+    const reason = String(meta.lossReason || '');
+    const tracks = [
+      { id: 'Verde',    col: '#16A34A' },
+      { id: 'Amarillo', col: '#D97706' },
+      { id: 'Rojo',     col: '#DC2626' },
+      { id: 'Negro',    col: '#334155' },
+    ];
+    heroMain = `Pista ${track}`;
+    heroSub = won ? 'Aterrizaje completado con éxito' : (reason ? `Incidente · ${reason}` : 'Aterrizaje fallido');
+
+    detailCardHtml = `
+      <div class="cbd-card space-y-2.5">
+        <div class="cbd-sec-lbl font-mono-num">
+          <span>Nivel de aeropuerto</span>
+          <span>${esc(track)}</span>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5">
+          ${tracks.map((t) => {
+            const isAct = normName(t.id) === normName(track);
+            return `
+              <div class="py-2 px-1 rounded-xl text-center border font-mono-num text-[10.5px] font-extrabold ${isAct ? 'text-white border-transparent shadow-xs' : 'bg-canvas dark:bg-surfaceDark text-inkMuted dark:text-white/45 border-black/[0.06] dark:border-white/[0.07] opacity-55'}"
+                style="${isAct ? `background:${t.col};` : ''}">
+                ${t.id}
+              </div>
+            `;
+          }).join('')}
+        </div>
+        ${reason ? `
+          <div class="pt-1 flex items-center justify-between text-[11px] font-bold">
+            <span class="text-inkMuted dark:text-white/55">Causa del incidente</span>
+            <span class="text-coralBrand">${esc(reason)}</span>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  const playersHtml = `
+    <div class="cbd-card space-y-2">
+      <div class="cbd-sec-lbl font-mono-num">
+        <span>Equipo en mesa</span>
+        <span>${players.length} ${players.length === 1 ? 'jugador' : 'jugadores'}</span>
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        ${players.map((p) => `
+          <span class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.06] dark:border-white/[0.08] text-xs font-bold text-ink dark:text-white">
+            ${renderPlayerAvatarHtml(p.name, 'w-5 h-5 text-[8.5px]')}
+            <span>${esc(p.name)}</span>
+            ${p.tag ? `<span class="font-mono-num text-[10px] font-extrabold text-sky-700 dark:text-sky-300">· ${esc(p.tag)}</span>` : ''}
+          </span>
+        `).join('')}
+      </div>
+      ${m.notes ? `<div class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.07] text-xs italic text-inkMuted dark:text-white/65">“${esc(m.notes)}”</div>` : ''}
+    </div>
+  `;
+
+  return `
+    <div class="space-y-3">
+      <div class="cbd-hero cover-sheen" style="--g-col:${g.color}; --g-col2:${g.color2 || g.color};">
+        <div class="ghs-hero-rail" style="background:linear-gradient(90deg,${g.color},${g.color2 || g.color});"></div>
+        <div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>
+        <div class="relative z-10 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.12em] text-white/65 truncate">${esc(dStr)}${m.duration ? ` · ${m.duration}m` : ''}</span>
+            <span class="cbd-status-pill font-mono-num ${won ? 'is-win' : 'is-loss'}">${won ? '✓ Superado' : '✕ Derrota'}</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-white/14 border border-white/20 flex items-center justify-center shrink-0 text-white">
+              ${gameIconSvg(g.icon, 'w-5 h-5')}
+            </div>
+            <div class="min-w-0">
+              <div class="font-display text-lg font-extrabold text-white leading-tight truncate">${esc(heroMain)}</div>
+              <div class="text-[11.5px] font-medium text-white/78 mt-0.5 truncate">${esc(heroSub)}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      ${detailCardHtml}
+      ${playersHtml}
+    </div>
+  `;
+}
+
 const RBD_DOWNLOAD_BTN_HTML = `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
 
 function openHarmoniesBreakdownModal(matchId, initialViewMode = 'round') {
@@ -3711,6 +4406,41 @@ function openHarmoniesBreakdownModal(matchId, initialViewMode = 'round') {
   const g = getGameById(m.gameId);
   const kind = getMatchBreakdownKind(m);
   if (!kind) return;
+
+  if (kind === 'coop') {
+    openModal({
+      title: `Expediente · ${m.gameName}`,
+      subtitle: `${formatDisplayDate(m.date, m.createdAtMs)}${m.duration ? ` · ${m.duration} min` : ''}`,
+      bodyHtml: renderCoopBreakdownModalBody(m, g),
+      actions: [
+        {
+          label: 'Compartir PNG',
+          html: RBD_DOWNLOAD_BTN_HTML,
+          ariaLabel: 'Descargar tarjeta PNG de esta partida',
+          title: 'Compartir tarjeta PNG',
+          className: 'btn-tap rbd-dl-btn',
+          keepOpen: true,
+          onClick: () => {
+            rbdHaptic(8);
+            pushCurrentModalToStack(() => openHarmoniesBreakdownModal(matchId));
+            ensureShareAndRun('openShareMatchPngModal', matchId);
+          },
+        },
+        ...(typeof openGameHighscoresModal === 'function' ? [{
+          label: 'Bitácora',
+          className: 'btn-tap px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 border border-emeraldBrand/25',
+          keepOpen: true,
+          onClick: () => {
+            rbdHaptic(6);
+            pushCurrentModalToStack(() => openHarmoniesBreakdownModal(matchId));
+            openGameHighscoresModal(m.gameId);
+          },
+        }] : []),
+        { label: 'Cerrar' },
+      ],
+    });
+    return;
+  }
 
   if (kind === 'rounds') {
     const model = extractRoundBreakdownModel(m);

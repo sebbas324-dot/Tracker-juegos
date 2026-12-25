@@ -605,19 +605,262 @@ function openGameHighscoresModal(gameId) {
 
     // ==================== MODO 1: COOPERATIVO (BITÁCORA DEL EQUIPO) ====================
     if (isCoop) {
+      if (typeof ensureCoopUiStyles === 'function') ensureCoopUiStyles();
       const chronoDesc = [...pool].sort((a, b) => matchChronoKey(b).localeCompare(matchChronoKey(a)));
       const wins = chronoDesc.filter((m) => (m.players || []).some((p) => p.winner)).length;
       const winRate = Math.round((wins / chronoDesc.length) * 100);
-      const byMode = {};
-      chronoDesc.forEach((m) => {
-        const lbl = String(m.meta?.playMode || m.extraLabel || 'Estándar').trim() || 'Estándar';
-        const won = (m.players || []).some((p) => p.winner);
-        if (!byMode[lbl]) byMode[lbl] = { label: lbl, plays: 0, wins: 0 };
-        byMode[lbl].plays += 1;
-        if (won) byMode[lbl].wins += 1;
-      });
-      const modeRows = Object.values(byMode).sort((a, b) => b.plays - a.plays);
-      const bestModeWon = modeRows.find((r) => r.wins > 0)?.label || '—';
+
+      let kpi1 = { lbl: 'Éxito', val: `${winRate}%`, sub: `${wins}V / ${chronoDesc.length - wins}D`, cls: 'text-emerald-300' };
+      let kpi2 = { lbl: 'Victorias', val: `${wins}`, sub: `de ${chronoDesc.length}`, cls: 'text-white' };
+      let kpi3 = { lbl: 'Reto superado', val: '—', sub: 'Cooperativo', cls: 'text-amber-300 text-xs' };
+      let campaignVisualHtml = '';
+
+      if (g.extraType === 'the_crew') {
+        const missionState = new Array(51).fill(0); // 0=pending, 1=stuck, 2=cleared
+        let bestRun = 0;
+        let maxCleared = 0;
+        chronoDesc.forEach((m) => {
+          const won = (m.players || []).some((p) => p.winner);
+          const mFrom = Number(m.meta?.missionFrom || m.meta?.missionTo) || 0;
+          const mTo = Number(m.meta?.missionTo || m.meta?.missionFrom) || 0;
+          if (!mFrom || !mTo) return;
+          const lo = Math.max(1, Math.min(50, mFrom));
+          const hi = Math.max(lo, Math.min(50, mTo));
+          const clearedHere = won ? (hi - lo + 1) : Math.max(0, hi - lo);
+          if (clearedHere > bestRun) bestRun = clearedHere;
+          for (let n = lo; n <= hi; n++) {
+            const isCleared = won || n < hi;
+            if (isCleared) {
+              missionState[n] = 2;
+              if (n > maxCleared) maxCleared = n;
+            } else if (missionState[n] === 0) {
+              missionState[n] = 1;
+            }
+          }
+        });
+        const clearedCount = missionState.filter((s) => s === 2).length;
+        const pct = Math.round((clearedCount / 50) * 100);
+        let nextM = 0;
+        for (let n = 1; n <= 50; n++) {
+          if (missionState[n] !== 2) { nextM = n; break; }
+        }
+        kpi1 = { lbl: 'Campaña', val: `${pct}%`, sub: `${clearedCount} / 50 mis.`, cls: 'text-emerald-300' };
+        kpi2 = { lbl: 'Éxito', val: `${winRate}%`, sub: `${wins}V / ${chronoDesc.length - wins}D`, cls: 'text-white' };
+        kpi3 = { lbl: nextM ? 'Siguiente' : 'Estado', val: nextM ? `M${nextM}` : '50/50', sub: bestRun > 1 ? `Récord ${bestRun} seg.` : (maxCleared ? `Máx. M${maxCleared}` : 'Sin misiones'), cls: 'text-amber-300' };
+
+        campaignVisualHtml = `
+          <div class="cbd-card space-y-2.5">
+            <div class="cbd-sec-lbl font-mono-num">
+              <span>Mapa de campaña · 50 misiones</span>
+              <span class="text-emeraldBrand dark:text-emerald-300">${clearedCount}/50 (${pct}%)</span>
+            </div>
+            <div class="cbd-prog-track">
+              <div class="cbd-prog-fill" style="width:${pct}%; background:linear-gradient(90deg,#1E3A8A,#10B981);"></div>
+            </div>
+            <div class="crew-grid-50">
+              ${Array.from({ length: 50 }, (_, idx) => {
+                const n = idx + 1;
+                const st = missionState[n];
+                const cls = st === 2 ? 'is-done' : (st === 1 ? 'is-stuck' : (n === nextM ? 'is-next' : ''));
+                return `<span class="crew-cell font-mono-num ${cls}" title="Misión ${n}${st === 2 ? ' · Superada' : (st === 1 ? ' · Fallida' : (n === nextM ? ' · Siguiente' : ''))}">${n}</span>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      } else if (g.extraType === 'take_time') {
+        const matrix = Array.from({ length: 10 }, () => [0, 0, 0, 0]); // 0=pending, 1=failed, 2=cleared
+        chronoDesc.forEach((m) => {
+          const ch = Number(m.meta?.chapter) || 0;
+          const cl = Number(m.meta?.clock) || 0;
+          if (ch < 1 || ch > 10 || cl < 1 || cl > 4) return;
+          const won = (m.players || []).some((p) => p.winner);
+          if (won) matrix[ch - 1][cl - 1] = 2;
+          else if (matrix[ch - 1][cl - 1] === 0) matrix[ch - 1][cl - 1] = 1;
+        });
+        let cleared = 0;
+        let nextCh = 0;
+        let nextCl = 0;
+        for (let c = 0; c < 10; c++) {
+          for (let r = 0; r < 4; r++) {
+            if (matrix[c][r] === 2) cleared += 1;
+            else if (!nextCh) { nextCh = c + 1; nextCl = r + 1; }
+          }
+        }
+        const pct = Math.round((cleared / 40) * 100);
+        kpi1 = { lbl: 'Relojes', val: `${pct}%`, sub: `${cleared} / 40`, cls: 'text-emerald-300' };
+        kpi2 = { lbl: 'Éxito', val: `${winRate}%`, sub: `${wins}V / ${chronoDesc.length - wins}D`, cls: 'text-white' };
+        kpi3 = { lbl: nextCh ? 'Siguiente' : 'Estado', val: nextCh ? `C${nextCh}·R${nextCl}` : '40/40', sub: '10 capítulos', cls: 'text-amber-300' };
+
+        campaignVisualHtml = `
+          <div class="cbd-card space-y-2.5">
+            <div class="cbd-sec-lbl font-mono-num">
+              <span>Progreso · 10 capítulos</span>
+              <span class="text-emeraldBrand dark:text-emerald-300">${cleared}/40 (${pct}%)</span>
+            </div>
+            <div class="cbd-prog-track">
+              <div class="cbd-prog-fill" style="width:${pct}%; background:linear-gradient(90deg,#1E3A5F,#10B981);"></div>
+            </div>
+            <div class="tt-chap-grid">
+              ${matrix.map((clocks, ci) => {
+                const isDoneChap = clocks.every((v) => v === 2);
+                return `
+                  <div class="tt-chap-row ${isDoneChap ? 'is-complete' : ''}">
+                    <span class="font-mono-num text-[10.5px] font-extrabold text-ink dark:text-white/85 shrink-0">Cap.${ci + 1}</span>
+                    <div class="flex items-center gap-1">
+                      ${clocks.map((st, ri) => {
+                        const isNext = (ci + 1) === nextCh && (ri + 1) === nextCl;
+                        const cls = st === 2 ? 'is-done' : (st === 1 ? 'is-stuck' : (isNext ? 'is-next' : ''));
+                        return `<span class="tt-clock-dot font-mono-num ${cls}">${ri + 1}</span>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      } else if (g.extraType === 'themind') {
+        const buckets = [
+          { label: '2 jugadores', minP: 1, maxP: 2, goal: 12, maxLvl: 0, plays: 0, wins: 0 },
+          { label: '3 jugadores', minP: 3, maxP: 3, goal: 10, maxLvl: 0, plays: 0, wins: 0 },
+          { label: '4 jugadores', minP: 4, maxP: 9, goal: 8,  maxLvl: 0, plays: 0, wins: 0 },
+        ];
+        let absMaxLvl = 0;
+        chronoDesc.forEach((m) => {
+          const nPl = (m.players || []).length || 2;
+          const lvl = Number(m.meta?.level) || 0;
+          const won = (m.players || []).some((p) => p.winner);
+          if (lvl > absMaxLvl) absMaxLvl = lvl;
+          const b = buckets.find((x) => nPl >= x.minP && nPl <= x.maxP) || buckets[0];
+          b.plays += 1;
+          if (won) b.wins += 1;
+          if (lvl > b.maxLvl) b.maxLvl = lvl;
+        });
+        const conquered = buckets.filter((b) => b.wins > 0 || b.maxLvl >= b.goal).length;
+        kpi1 = { lbl: 'Éxito', val: `${winRate}%`, sub: `${wins}V / ${chronoDesc.length - wins}D`, cls: 'text-emerald-300' };
+        kpi2 = { lbl: 'Máx. nivel', val: absMaxLvl ? `Nv.${absMaxLvl}` : '—', sub: 'Récord mesa', cls: 'text-white' };
+        kpi3 = { lbl: 'Retos', val: `${conquered}/3`, sub: '2p · 3p · 4p', cls: 'text-amber-300' };
+
+        campaignVisualHtml = `
+          <div class="cbd-card space-y-2.5">
+            <div class="cbd-sec-lbl font-mono-num">
+              <span>Récord por tamaño de mesa</span>
+              <span>Meta 12 · 10 · 8</span>
+            </div>
+            <div class="space-y-2.5">
+              ${buckets.map((b) => {
+                const pct = Math.min(100, Math.round((b.maxLvl / b.goal) * 100));
+                const done = b.wins > 0 || b.maxLvl >= b.goal;
+                return `
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                      <span class="font-bold text-ink dark:text-white flex items-center gap-1.5">
+                        <span>${b.label}</span>
+                        ${done ? `<span class="px-1.5 py-0.5 rounded-md bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300 font-mono-num text-[9.5px] font-extrabold">✓ Superado</span>` : ''}
+                      </span>
+                      <span class="font-mono-num text-[11px] font-extrabold text-inkMuted dark:text-white/65">
+                        ${b.plays > 0 ? `Nv.${b.maxLvl}/${b.goal} · ${b.plays}p` : 'Sin partidas'}
+                      </span>
+                    </div>
+                    <div class="cbd-prog-track">
+                      <div class="cbd-prog-fill" style="width:${b.plays > 0 ? Math.max(6, pct) : 0}%; background:${done ? '#10B981' : '#0F766E'};"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      } else if (g.extraType === 'pandemic' || g.extraType === 'sky_team') {
+        const levels = g.extraType === 'pandemic'
+          ? [
+              { id: '4 Epidemias', label: '4 Epidemias', sub: 'Iniciación', col: '#16A34A' },
+              { id: '5 Epidemias', label: '5 Epidemias', sub: 'Estándar',   col: '#D97706' },
+              { id: '6 Epidemias', label: '6 Epidemias', sub: 'Heroico',    col: '#DC2626' },
+            ]
+          : [
+              { id: 'Verde',    label: 'Verde',    sub: 'Iniciación', col: '#16A34A' },
+              { id: 'Amarillo', label: 'Amarillo', sub: 'Intermedio', col: '#D97706' },
+              { id: 'Rojo',     label: 'Rojo',     sub: 'Difícil',    col: '#DC2626' },
+              { id: 'Negro',    label: 'Negro',    sub: 'Experto',    col: '#334155' },
+            ];
+        const statsByLvl = levels.map((lv) => {
+          const sub = chronoDesc.filter((m) => normName(m.meta?.playMode || '') === normName(lv.id));
+          const w = sub.filter((m) => (m.players || []).some((p) => p.winner)).length;
+          return { ...lv, plays: sub.length, wins: w, wr: sub.length ? Math.round((w / sub.length) * 100) : 0 };
+        });
+        const lossReasons = {};
+        chronoDesc.forEach((m) => {
+          const won = (m.players || []).some((p) => p.winner);
+          const rs = String(m.meta?.lossReason || '').trim();
+          if (!won && rs) lossReasons[rs] = (lossReasons[rs] || 0) + 1;
+        });
+        const topLoss = Object.entries(lossReasons).sort((a, b) => b[1] - a[1]);
+        const conqueredCount = statsByLvl.filter((x) => x.wins > 0).length;
+        const hardestConquered = [...statsByLvl].reverse().find((x) => x.wins > 0)?.label || '—';
+
+        kpi1 = { lbl: 'Éxito', val: `${winRate}%`, sub: `${wins}V / ${chronoDesc.length - wins}D`, cls: 'text-emerald-300' };
+        kpi2 = { lbl: 'Conquistado', val: `${conqueredCount}/${levels.length}`, sub: g.extraType === 'pandemic' ? 'Dificultades' : 'Aeropuertos', cls: 'text-white' };
+        kpi3 = { lbl: 'Máx. reto', val: hardestConquered, sub: 'Superado', cls: 'text-amber-300 text-xs truncate' };
+
+        campaignVisualHtml = `
+          <div class="cbd-card space-y-2.5">
+            <div class="cbd-sec-lbl font-mono-num">
+              <span>${g.extraType === 'pandemic' ? 'Escalera de dificultad' : 'Niveles de aeropuerto'}</span>
+              <span>${conqueredCount}/${levels.length} conquistados</span>
+            </div>
+            <div class="space-y-2">
+              ${statsByLvl.map((lv) => `
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="font-bold text-ink dark:text-white flex items-center gap-1.5">
+                      <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${lv.col};"></span>
+                      <span>${esc(lv.label)}</span>
+                      <span class="text-[10px] font-semibold text-inkMuted dark:text-white/45">${lv.sub}</span>
+                      ${lv.wins > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300 font-mono-num text-[9.5px] font-extrabold">✓</span>` : ''}
+                    </span>
+                    <span class="font-mono-num text-[11px] font-extrabold text-inkMuted dark:text-white/65">
+                      ${lv.plays > 0 ? `${lv.wins}/${lv.plays} (${lv.wr}%)` : '—'}
+                    </span>
+                  </div>
+                  <div class="cbd-prog-track">
+                    <div class="cbd-prog-fill" style="width:${lv.plays > 0 ? Math.max(8, lv.wr) : 0}%; background:${lv.col};"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            ${topLoss.length > 0 ? `
+              <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center flex-wrap gap-1.5">
+                <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/45">Causas derrota:</span>
+                ${topLoss.map(([rs, cnt]) => `<span class="px-2 py-0.5 rounded-lg bg-coralBrand/10 text-coralBrand font-mono-num text-[10px] font-bold">${esc(rs)} ×${cnt}</span>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      } else {
+        const byMode = {};
+        chronoDesc.forEach((m) => {
+          const lbl = String(m.meta?.playMode || m.extraLabel || 'Estándar').trim() || 'Estándar';
+          const won = (m.players || []).some((p) => p.winner);
+          if (!byMode[lbl]) byMode[lbl] = { label: lbl, plays: 0, wins: 0 };
+          byMode[lbl].plays += 1;
+          if (won) byMode[lbl].wins += 1;
+        });
+        const modeRows = Object.values(byMode).sort((a, b) => b.plays - a.plays);
+        kpi3.val = modeRows.find((r) => r.wins > 0)?.label || '—';
+        if (modeRows.length > 0) {
+          campaignVisualHtml = `
+            <div class="flex flex-wrap gap-1.5">
+              ${modeRows.map((mr) => `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.07] dark:border-white/10 text-[11px] font-bold text-ink dark:text-white">
+                  <span>${esc(mr.label)}</span>
+                  <span class="font-mono-num text-[10px] ${mr.wins > 0 ? 'text-emeraldBrand dark:text-emerald-400' : 'text-inkMuted dark:text-white/50'}">${mr.wins}/${mr.plays}</span>
+                </span>
+              `).join('')}
+            </div>
+          `;
+        }
+      }
 
       const bodyHtml = `
         <div class="space-y-3.5">
@@ -639,49 +882,42 @@ function openGameHighscoresModal(gameId) {
 
             <div class="ghs-kpi-strip relative z-10 mt-3.5">
               <div class="ghs-kpi-cell">
-                <div class="ghs-kpi-lbl">Éxito</div>
-                <div class="ghs-kpi-val text-emerald-300">${winRate}%</div>
-                <div class="ghs-kpi-sub">${wins}V / ${chronoDesc.length - wins}D</div>
+                <div class="ghs-kpi-lbl">${esc(kpi1.lbl)}</div>
+                <div class="ghs-kpi-val ${kpi1.cls}">${esc(kpi1.val)}</div>
+                <div class="ghs-kpi-sub">${esc(kpi1.sub)}</div>
               </div>
               <div class="ghs-kpi-cell">
-                <div class="ghs-kpi-lbl">Victorias</div>
-                <div class="ghs-kpi-val text-white">${wins}</div>
-                <div class="ghs-kpi-sub">de ${chronoDesc.length}</div>
+                <div class="ghs-kpi-lbl">${esc(kpi2.lbl)}</div>
+                <div class="ghs-kpi-val ${kpi2.cls}">${esc(kpi2.val)}</div>
+                <div class="ghs-kpi-sub">${esc(kpi2.sub)}</div>
               </div>
               <div class="ghs-kpi-cell">
-                <div class="ghs-kpi-lbl">Reto superado</div>
-                <div class="ghs-kpi-val text-amber-300 text-xs truncate">${esc(bestModeWon)}</div>
-                <div class="ghs-kpi-sub">Cooperativo</div>
+                <div class="ghs-kpi-lbl">${esc(kpi3.lbl)}</div>
+                <div class="ghs-kpi-val ${kpi3.cls}">${esc(kpi3.val)}</div>
+                <div class="ghs-kpi-sub truncate">${esc(kpi3.sub)}</div>
               </div>
             </div>
           </div>
 
           ${scopeBarHtml}
-
-          ${modeRows.length > 0 ? `
-            <div class="flex flex-wrap gap-1.5">
-              ${modeRows.map((mr) => `
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.07] dark:border-white/10 text-[11px] font-bold text-ink dark:text-white">
-                  <span>${esc(mr.label)}</span>
-                  <span class="font-mono-num text-[10px] ${mr.wins > 0 ? 'text-emeraldBrand dark:text-emerald-400' : 'text-inkMuted dark:text-white/50'}">${mr.wins}/${mr.plays}</span>
-                </span>
-              `).join('')}
-            </div>
-          ` : ''}
+          ${campaignVisualHtml}
 
           <div class="space-y-2">
+            <div class="px-0.5 font-mono-num text-[10px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/50">Historial de sesiones</div>
             ${chronoDesc.slice(0, visibleLimit).map((m) => {
               const won = (m.players || []).some((p) => p.winner);
               const dStr = formatDisplayDate(m.date, m.createdAtMs);
               const detailTxt = m.extraLabel || m.meta?.playMode || '';
+              const canOpenExp = typeof hasMatchBreakdown === 'function' && hasMatchBreakdown(m);
               return `
-                <div class="ghs-row-card" style="--row-col:${won ? '#10B981' : '#E11D48'};">
+                <button type="button" data-ghs="${canOpenExp ? 'open-coop-bd' : 'open-recap'}" data-match-id="${esc(m.id)}"
+                  class="ghs-row-card btn-tap w-full text-left" style="--row-col:${won ? '#10B981' : '#E11D48'};">
                   <div class="flex items-center justify-between gap-2.5">
-                    <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
                       <span class="px-2 py-1 rounded-lg font-mono-num text-[10px] font-extrabold uppercase shrink-0 ${won ? 'bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300' : 'bg-coralBrand/12 text-coralBrand'}">
                         ${won ? 'Victoria' : 'Derrota'}
                       </span>
-                      <div class="min-w-0">
+                      <div class="min-w-0 flex-1">
                         <div class="text-xs font-extrabold text-ink dark:text-white truncate">
                           ${(m.players || []).map((p) => esc(p.name)).join(' · ')}
                         </div>
@@ -690,9 +926,9 @@ function openGameHighscoresModal(gameId) {
                         </div>
                       </div>
                     </div>
-                    ${m.topScore !== null && m.topScore !== undefined ? `<span class="font-display text-base font-extrabold text-ink dark:text-white tabular-nums shrink-0">${m.topScore}</span>` : ''}
+                    <svg class="w-3.5 h-3.5 text-inkMuted/50 dark:text-white/35 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
                   </div>
-                </div>
+                </button>
               `;
             }).join('')}
           </div>
@@ -700,18 +936,16 @@ function openGameHighscoresModal(gameId) {
       `;
 
       openModal({
-        title: 'Salón de Marcas',
-        subtitle: `${g.name} · Cooperativo`,
+        title: 'Bitácora del Equipo',
+        subtitle: useSyncScope && hasSyncScope ? `${g.name} · Filtro ${scopeRes.label}` : `${g.name} · Cooperativo`,
         bodyHtml,
         actions: [
           {
-            label: 'Ver en Stats',
-            className: 'btn-tap px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-ink dark:text-white',
+            label: '+ Registrar',
+            className: 'btn-tap px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-emeraldBrand dark:text-emerald-300',
             onClick: () => {
-              uiState.statsFilterGame = g.id;
-              uiState.ratingChartSelectedIdx = -1;
-              uiState.masteryChartSelectedIdx = -1;
-              switchTab('stats', { resetScroll: true });
+              if (typeof selectDraftGame === 'function') selectDraftGame(g.id, { cancelEdit: true });
+              switchTab('log', { resetScroll: true });
             },
           },
           {
@@ -723,10 +957,25 @@ function openGameHighscoresModal(gameId) {
       const bEl = document.getElementById('modal-body');
       if (bEl) {
         bEl.onclick = (e) => {
-          const el = e.target.closest('[data-ghs="scope"]');
+          const el = e.target.closest('[data-ghs]');
           if (!el) return;
-          useSyncScope = el.dataset.val === 'scope';
-          renderHall();
+          const act = el.dataset.ghs;
+          if (act === 'scope') {
+            useSyncScope = el.dataset.val === 'scope';
+            renderHall();
+          } else if (act === 'open-coop-bd') {
+            const mid = el.dataset.matchId;
+            if (mid && typeof openHarmoniesBreakdownModal === 'function') {
+              pushCurrentModalToStack(() => openGameHighscoresModal(g.id));
+              openHarmoniesBreakdownModal(mid);
+            }
+          } else if (act === 'open-recap') {
+            const mid = el.dataset.matchId;
+            if (mid && typeof openMatchRecapModalById === 'function') {
+              pushCurrentModalToStack(() => openGameHighscoresModal(g.id));
+              openMatchRecapModalById(mid);
+            }
+          }
         };
       }
       return;
@@ -1543,7 +1792,7 @@ function ensureRulesLibraryLoaded() {
       };
       document.head.appendChild(sc);
     };
-    loadScript('./js/rules.js?v=303', './js/rules.js');
+    loadScript('./js/rules.js?v=304', './js/rules.js');
   });
   return _rulesLibraryPromise;
 }
@@ -1684,6 +1933,7 @@ function ensureRulesCompactUiStyles() {
     .rg-jump-grid{display:grid;grid-template-columns:repeat(var(--rg-cols,6),minmax(0,1fr));gap:5px}
     .rg-jump-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:7px 2px 6px;border-radius:12px;min-width:0;background:#FFFFFF;border:1px solid rgba(15,23,28,0.08);box-shadow:0 1px 2px rgba(15,23,28,0.03);transition:transform 0.14s ease,border-color 0.16s ease,background-color 0.16s ease}
     .rg-jump-tile:active{transform:scale(0.95)}
+    .rg-jump-tile.is-muted{opacity:0.78}
     html.dark .rg-jump-tile{background:rgba(255,255,255,0.042);border-color:rgba(255,255,255,0.085);box-shadow:none}
     .rg-jump-ico{position:relative;width:24px;height:24px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
     .rg-jump-ico.is-setup{background:rgba(16,185,129,0.13);color:#047857}
@@ -1692,18 +1942,30 @@ function ensureRulesCompactUiStyles() {
     .rg-jump-ico.is-note{background:rgba(124,58,237,0.12);color:#6D28D9}
     .rg-jump-ico.is-end{background:rgba(225,29,72,0.11);color:#BE123C}
     .rg-jump-ico.is-sleeves,.rules-badge-icon.is-sleeves{background:rgba(13,148,136,0.13);color:#0F766E}
+    .rg-jump-ico.is-nocards,.rules-badge-icon.is-nocards{background:rgba(100,116,139,0.12);color:#64748B}
     html.dark .rg-jump-ico.is-setup{background:rgba(16,185,129,0.18);color:#34D399}
     html.dark .rg-jump-ico.is-turn{background:rgba(59,130,246,0.18);color:#60A5FA}
     html.dark .rg-jump-ico.is-score{background:rgba(245,158,11,0.18);color:#FBBF24}
     html.dark .rg-jump-ico.is-note{background:rgba(168,85,247,0.18);color:#C084FC}
     html.dark .rg-jump-ico.is-end{background:rgba(244,63,94,0.18);color:#FB7185}
     html.dark .rg-jump-ico.is-sleeves,html.dark .rules-badge-icon.is-sleeves{background:rgba(45,212,191,0.18);color:#2DD4BF}
+    html.dark .rg-jump-ico.is-nocards,html.dark .rules-badge-icon.is-nocards{background:rgba(148,163,184,0.14);color:#94A3B8}
     .rg-jump-badge{position:absolute;top:-4px;right:-5px;min-width:14px;height:14px;padding:0 3px;border-radius:999px;background:#7C3AED;color:#FFFFFF;font-size:8.5px;font-weight:800;line-height:14px;text-align:center;box-shadow:0 0 0 1.5px #FFFFFF}
     html.dark .rg-jump-badge{background:#9333EA;box-shadow:0 0 0 1.5px #121918}
     .rg-jump-check{position:absolute;top:-3px;right:-4px;width:13px;height:13px;border-radius:999px;background:#10B981;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 1.5px #FFFFFF}
     html.dark .rg-jump-check{box-shadow:0 0 0 1.5px #121918}
+    .rg-jump-partial{position:absolute;top:-3px;right:-4px;width:10px;height:10px;border-radius:999px;background:#F59E0B;box-shadow:0 0 0 1.5px #FFFFFF}
+    html.dark .rg-jump-partial{box-shadow:0 0 0 1.5px #121918}
+    .rg-jump-nocards{position:absolute;top:-3px;right:-4px;width:13px;height:13px;border-radius:999px;background:#94A3B8;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 1.5px #FFFFFF}
+    html.dark .rg-jump-nocards{background:#64748B;box-shadow:0 0 0 1.5px #121918}
     .rg-jump-lbl{font-size:9.5px;font-weight:700;line-height:1.08;max-width:100%;padding:0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#334155}
     html.dark .rg-jump-lbl{color:rgba(255,255,255,0.78)}
+
+    /* Botón flotante Volver arriba (solo visible al bajar en Reglas) */
+    .rg-scroll-top-btn{position:absolute;right:14px;bottom:76px;z-index:30;width:36px;height:36px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:rgba(20,38,32,0.88);color:#FFFFFF;border:1px solid rgba(255,255,255,0.16);box-shadow:0 6px 16px rgba(0,0,0,0.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;pointer-events:none;transform:translateY(8px) scale(0.92);transition:opacity 0.18s ease,transform 0.18s ease}
+    .rg-scroll-top-btn.is-visible{opacity:1;pointer-events:auto;transform:translateY(0) scale(1)}
+    .rg-scroll-top-btn:active{transform:scale(0.92)}
+    html.dark .rg-scroll-top-btn{background:rgba(34,117,84,0.92);border-color:rgba(255,255,255,0.2)}
 
     /* Ficha técnica compacta de Enfundado */
     .slv-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
@@ -1747,6 +2009,20 @@ function ensureRulesCompactUiStyles() {
     html.dark .slv-qty-u{color:rgba(255,255,255,0.48)}
     .slv-packs{font-size:10px;font-weight:700;color:#64748B;white-space:nowrap;margin-top:2px;line-height:1.1}
     html.dark .slv-packs{color:rgba(255,255,255,0.52)}
+
+    /* Expansiones dentro de Enfundado */
+    .slv-exp-wrap{margin-top:9px;padding-top:9px;border-top:1px solid rgba(15,23,28,0.06)}
+    html.dark .slv-exp-wrap{border-top-color:rgba(255,255,255,0.07)}
+    .slv-exp-chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+    .slv-exp-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;font-size:10.5px;font-weight:700;line-height:1.2;background:#F6F8FA;border:1px solid rgba(15,23,28,0.09);color:#475569;transition:all 0.14s ease}
+    html.dark .slv-exp-chip{background:rgba(255,255,255,0.045);border-color:rgba(255,255,255,0.1);color:rgba(255,255,255,0.72)}
+    .slv-exp-chip.is-on{background:rgba(13,148,136,0.12);border-color:rgba(13,148,136,0.34);color:#0F766E}
+    html.dark .slv-exp-chip.is-on{background:rgba(45,212,191,0.16);border-color:rgba(45,212,191,0.35);color:#5EEAD4}
+    .slv-exp-chip.is-add{border-style:dashed;color:#64748B;background:transparent}
+    html.dark .slv-exp-chip.is-add{color:rgba(255,255,255,0.55)}
+    .slv-exp-qty{font-size:9.5px;font-weight:800;opacity:0.75}
+    .slv-custom-form{margin-top:8px;padding:9px;border-radius:11px;background:#F6F8FA;border:1px solid rgba(15,23,28,0.08)}
+    html.dark .slv-custom-form{background:rgba(255,255,255,0.04);border-color:rgba(255,255,255,0.09)}
   `;
   document.head.appendChild(st);
 }
@@ -1770,6 +2046,77 @@ function getSleeveSizeKey(sleeveItem, idx = 0) {
   return raw || `size_${idx}`;
 }
 
+function getEffectiveSleevesList(guide, gameObj) {
+  const base = Array.isArray(guide?.sleeves) ? guide.sleeves : [];
+  if (base.length === 0) return [];
+  const merged = new Map();
+  base.forEach((s, idx) => {
+    const key = getSleeveSizeKey(s, idx);
+    merged.set(key, {
+      size: s.size,
+      format: s.format || 'Estándar',
+      qty: Number(s.qty) || 0,
+      baseQty: Number(s.qty) || 0,
+      expQty: 0,
+      expNames: [],
+      note: s.note || '',
+    });
+  });
+
+  const activeOfficialIds = new Set(Array.isArray(gameObj?.sleeveExpansions) ? gameObj.sleeveExpansions : []);
+  const officialList = Array.isArray(guide?.sleeveExpansions) ? guide.sleeveExpansions : [];
+  officialList.forEach((exp) => {
+    if (!exp || !activeOfficialIds.has(exp.id)) return;
+    (exp.sleeves || []).forEach((es, eIdx) => {
+      const key = getSleeveSizeKey(es, eIdx);
+      const q = Number(es.qty) || 0;
+      if (q <= 0) return;
+      if (merged.has(key)) {
+        const entry = merged.get(key);
+        entry.qty += q;
+        entry.expQty += q;
+        entry.expNames.push(exp.name);
+      } else {
+        merged.set(key, {
+          size: es.size,
+          format: es.format || 'Estándar',
+          qty: q,
+          baseQty: 0,
+          expQty: q,
+          expNames: [exp.name],
+          note: exp.name,
+        });
+      }
+    });
+  });
+
+  const customList = Array.isArray(gameObj?.customSleeveExpansions) ? gameObj.customSleeveExpansions : [];
+  customList.forEach((ce, cIdx) => {
+    if (!ce || ce.enabled === false) return;
+    const key = getSleeveSizeKey(ce, cIdx);
+    const q = Number(ce.qty) || 0;
+    if (q <= 0) return;
+    if (merged.has(key)) {
+      const entry = merged.get(key);
+      entry.qty += q;
+      entry.expQty += q;
+      entry.expNames.push(ce.name || 'Extra');
+    } else {
+      merged.set(key, {
+        size: ce.size,
+        format: ce.format || 'Extra',
+        qty: q,
+        baseQty: 0,
+        expQty: q,
+        expNames: [ce.name || 'Extra'],
+        note: ce.name || 'Expansión',
+      });
+    }
+  });
+
+  return Array.from(merged.values());
+}
+
 function isSleeveSizeChecked(gameObj, sleeveItem, idx = 0) {
   const key = getSleeveSizeKey(sleeveItem, idx);
   if (gameObj && gameObj.sleevedSizes && typeof gameObj.sleevedSizes === 'object' && key in gameObj.sleevedSizes) {
@@ -1778,47 +2125,111 @@ function isSleeveSizeChecked(gameObj, sleeveItem, idx = 0) {
   return Boolean(gameObj && gameObj.sleeved);
 }
 
-function getGameSleeveProgress(sleeves, gameObj) {
-  if (!Array.isArray(sleeves) || sleeves.length === 0) {
-    return { totalSizes: 0, doneSizes: 0, allDone: false, anyDone: false };
+function getGameSleeveProgress(guide, gameObj) {
+  const effective = getEffectiveSleevesList(guide, gameObj);
+  if (effective.length === 0) {
+    return { totalSizes: 0, doneSizes: 0, allDone: false, anyDone: false, noCards: Array.isArray(guide?.sleeves) && guide.sleeves.length === 0 };
   }
   let doneSizes = 0;
-  sleeves.forEach((s, idx) => {
+  effective.forEach((s, idx) => {
     if (isSleeveSizeChecked(gameObj, s, idx)) doneSizes += 1;
   });
   return {
-    totalSizes: sleeves.length,
+    totalSizes: effective.length,
     doneSizes,
-    allDone: doneSizes === sleeves.length,
+    allDone: doneSizes === effective.length,
     anyDone: doneSizes > 0,
+    noCards: false,
   };
 }
 
-function renderSleevesSectionHtml(sleeves, gameObj, packSize = 100) {
-  if (!Array.isArray(sleeves)) return '';
+function renderSleevesSectionHtml(guide, gameObj, packSize = 100, { customExpOpen = false } = {}) {
+  const rawSleeves = guide?.sleeves;
+  if (!Array.isArray(rawSleeves)) return '';
   ensureRulesCompactUiStyles();
-  const hasCards = sleeves.length > 0;
+  const hasCards = rawSleeves.length > 0;
 
   if (!hasCards) {
     return `
       <section id="rg-sec-sleeves" class="rg-card">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
-            <span class="rules-badge-icon is-sleeves" aria-hidden="true">${SLEEVE_ICON_SVG}</span>
+            <span class="rules-badge-icon is-nocards" aria-hidden="true">${SLEEVE_ICON_SVG}</span>
             <h4 class="rg-sec-title">Enfundado</h4>
           </div>
-          <span class="slv-status-pill font-mono-num">Sin cartas</span>
+          <span class="slv-status-pill font-mono-num">— Sin cartas</span>
         </div>
       </section>
     `;
   }
 
-  const totalCards = sleeves.reduce((s, x) => s + (Number(x.qty) || 0), 0);
-  const prog = getGameSleeveProgress(sleeves, gameObj);
+  const effectiveSleeves = getEffectiveSleevesList(guide, gameObj);
+  const totalCards = effectiveSleeves.reduce((s, x) => s + (Number(x.qty) || 0), 0);
+  const prog = getGameSleeveProgress(guide, gameObj);
   const statusPillCls = prog.allDone ? 'is-done' : (prog.anyDone ? 'is-partial' : '');
   const statusPillTxt = prog.allDone
     ? '✓ Listo'
     : (prog.anyDone ? `${prog.doneSizes}/${prog.totalSizes}` : `${totalCards} c.`);
+
+  const officialExps = Array.isArray(guide?.sleeveExpansions) ? guide.sleeveExpansions : [];
+  const activeExpIds = new Set(Array.isArray(gameObj?.sleeveExpansions) ? gameObj.sleeveExpansions : []);
+  const customExps = Array.isArray(gameObj?.customSleeveExpansions) ? gameObj.customSleeveExpansions : [];
+
+  const knownSizes = rawSleeves.map((s) => ({ size: s.size, format: s.format || 'Estándar' }));
+  const expChipsHtml = `
+    <div class="slv-exp-wrap">
+      <div class="slv-exp-chips">
+        ${officialExps.map((exp) => {
+          const isOn = activeExpIds.has(exp.id);
+          const expTotal = (exp.sleeves || []).reduce((sum, x) => sum + (Number(x.qty) || 0), 0);
+          return `
+            <button type="button" data-gs="toggle-sleeve-exp" data-exp-id="${esc(exp.id)}"
+              class="slv-exp-chip btn-tap ${isOn ? 'is-on' : ''}" aria-pressed="${isOn ? 'true' : 'false'}">
+              <span>${isOn ? '✓' : '+'}</span>
+              <span>${esc(exp.name)}</span>
+              <span class="slv-exp-qty font-mono-num">+${expTotal}</span>
+            </button>
+          `;
+        }).join('')}
+        ${customExps.map((ce) => `
+          <span class="slv-exp-chip is-on">
+            <span>✓ ${esc(ce.name || 'Extra')}</span>
+            <span class="slv-exp-qty font-mono-num">+${Number(ce.qty) || 0}</span>
+            <button type="button" data-gs="remove-custom-exp" data-exp-id="${esc(ce.id)}"
+              class="btn-tap ml-0.5 opacity-70 hover:opacity-100 leading-none" aria-label="Quitar ${esc(ce.name || 'expansión')}">✕</button>
+          </span>
+        `).join('')}
+        <button type="button" data-gs="toggle-custom-exp-form"
+          class="slv-exp-chip is-add btn-tap">
+          <span>${customExpOpen ? '✕ Cerrar' : (officialExps.length > 0 || customExps.length > 0 ? '+ Otra' : '+ Expansión')}</span>
+        </button>
+      </div>
+
+      ${customExpOpen ? `
+        <div class="slv-custom-form space-y-2 anim-in">
+          <div class="grid grid-cols-[1fr_76px] gap-1.5">
+            <input id="slv-ce-name" type="text" maxlength="28" placeholder="Nombre (ej. Promo / Exp.)"
+              class="h-8 input-pro rounded-lg px-2.5 text-[11.5px] font-semibold text-ink dark:text-white outline-none" />
+            <input id="slv-ce-qty" type="number" inputmode="numeric" min="1" max="500" placeholder="Cartas"
+              class="h-8 input-pro rounded-lg px-2 text-center font-mono-num text-[11.5px] font-bold text-ink dark:text-white outline-none" />
+          </div>
+          <div class="flex items-center gap-1.5">
+            <select id="slv-ce-size" class="flex-1 min-w-0 h-8 input-pro rounded-lg px-2 text-[11px] font-semibold text-ink dark:text-white outline-none">
+              ${knownSizes.map((ks) => `<option value="${esc(ks.size)}|${esc(ks.format)}">${esc(ks.size)} · ${esc(ks.format)}</option>`).join('')}
+              <option value="63.5×88 mm|Estándar">63.5×88 mm · Estándar</option>
+              <option value="56×87 mm|USA Estándar">56×87 mm · USA Estándar</option>
+              <option value="44×68 mm|Mini Euro">44×68 mm · Mini Euro</option>
+              <option value="70×120 mm|Tarot">70×120 mm · Tarot</option>
+            </select>
+            <button type="button" data-gs="add-custom-exp"
+              class="btn-tap h-8 px-3 rounded-lg bg-emeraldBrand text-white text-[11px] font-extrabold shrink-0">
+              Añadir
+            </button>
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  `;
 
   return `
     <section id="rg-sec-sleeves" class="rg-card" style="--gs-col:${gameObj?.color || '#0D9488'};">
@@ -1837,11 +2248,14 @@ function renderSleevesSectionHtml(sleeves, gameObj, packSize = 100) {
       </div>
 
       <div class="slv-list">
-        ${sleeves.map((s, idx) => {
+        ${effectiveSleeves.map((s, idx) => {
           const qty = Number(s.qty) || 0;
           const packs = Math.max(1, Math.ceil(qty / packSize));
           const sizeKey = getSleeveSizeKey(s, idx);
           const done = isSleeveSizeChecked(gameObj, s, idx);
+          const noteLine = s.expQty > 0 && s.baseQty > 0
+            ? `${s.note || 'Base'} · +${s.expQty} exp.`
+            : s.note;
           return `
             <button type="button" data-gs="toggle-sleeve-size" data-size-key="${esc(sizeKey)}"
               class="slv-row btn-tap ${done ? 'is-done' : ''}" aria-pressed="${done ? 'true' : 'false'}">
@@ -1853,7 +2267,7 @@ function renderSleevesSectionHtml(sleeves, gameObj, packSize = 100) {
                   <span class="slv-size font-mono-num">${esc(s.size)}</span>
                   <span class="slv-fmt">${esc(s.format || 'Estándar')}</span>
                 </div>
-                ${s.note ? `<div class="slv-note">${esc(s.note)}</div>` : ''}
+                ${noteLine ? `<div class="slv-note">${esc(noteLine)}</div>` : ''}
               </div>
               <div class="slv-qty-col">
                 <span class="slv-qty-main font-mono-num"><span class="slv-qty-num">${qty}</span><span class="slv-qty-u">c.</span></span>
@@ -1863,11 +2277,13 @@ function renderSleevesSectionHtml(sleeves, gameObj, packSize = 100) {
           `;
         }).join('')}
       </div>
+
+      ${expChipsHtml}
     </section>
   `;
 }
 
-function renderStructuredRuleGuideHtml(guide, gameColor = '#227554', { gameObj = null, packSize = 100 } = {}) {
+function renderStructuredRuleGuideHtml(guide, gameColor = '#227554', { gameObj = null, packSize = 100, customExpOpen = false } = {}) {
   if (!guide) return '';
   const setupMeta = rulesSectionMeta('setup');
   const turnMeta = rulesSectionMeta('turno');
@@ -1887,14 +2303,23 @@ function renderStructuredRuleGuideHtml(guide, gameColor = '#227554', { gameObj =
     : 'Puntos'
   );
   ensureRulesCompactUiStyles();
-  const sleeveProg = getGameSleeveProgress(guide.sleeves, gameObj);
+  const sleeveProg = getGameSleeveProgress(guide, gameObj);
   const jumpPills = [
     (guide.setup?.length || guide.setupTable) ? { id: 'rg-sec-setup', label: 'Setup', cls: setupMeta.cls, svg: setupMeta.svg } : null,
     guide.turn?.length ? { id: 'rg-sec-turn', label: 'Turno', cls: turnMeta.cls, svg: turnMeta.svg } : null,
     guide.scoring?.length ? { id: 'rg-sec-score', label: scoreJumpLabel, cls: scoreMeta.cls, svg: scoreMeta.svg } : null,
     guide.faq?.length ? { id: 'rg-sec-faq', label: 'Dudas', cls: faqMeta.cls, svg: faqMeta.svg, badge: guide.faq.length } : null,
     (guide.end || guide.tiebreak) ? { id: 'rg-sec-end', label: 'Fin', cls: endMeta.cls, svg: endMeta.svg } : null,
-    Array.isArray(guide.sleeves) ? { id: 'rg-sec-sleeves', label: 'Fundas', cls: 'is-sleeves', svg: SLEEVE_ICON_SVG, checked: sleeveProg.allDone } : null,
+    Array.isArray(guide.sleeves) ? {
+      id: 'rg-sec-sleeves',
+      label: 'Fundas',
+      cls: sleeveProg.noCards ? 'is-nocards' : 'is-sleeves',
+      svg: SLEEVE_ICON_SVG,
+      checked: sleeveProg.allDone,
+      partial: !sleeveProg.allDone && sleeveProg.anyDone,
+      noCards: sleeveProg.noCards,
+      title: sleeveProg.noCards ? 'Sin cartas' : (sleeveProg.allDone ? 'Enfundado' : 'Fundas'),
+    } : null,
   ].filter(Boolean);
 
   return `
@@ -1913,11 +2338,13 @@ function renderStructuredRuleGuideHtml(guide, gameColor = '#227554', { gameObj =
       ${jumpPills.length > 1 ? `
         <div class="rg-jump-grid" style="--rg-cols:${jumpPills.length};" role="navigation" aria-label="Saltar a sección">
           ${jumpPills.map((p) => `
-            <button type="button" data-rg-jump="${p.id}" class="btn-tap rg-jump-tile" title="${esc(p.label)}">
+            <button type="button" data-rg-jump="${p.id}" class="btn-tap rg-jump-tile ${p.noCards ? 'is-muted' : ''}" title="${esc(p.title || p.label)}">
               <span class="rg-jump-ico ${p.cls}" aria-hidden="true">
                 ${p.svg}
                 ${p.badge ? `<span class="rg-jump-badge font-mono-num">${p.badge}</span>` : ''}
                 ${p.checked ? `<span class="rg-jump-check"><svg class="w-2 h-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>` : ''}
+                ${p.partial ? `<span class="rg-jump-partial"></span>` : ''}
+                ${p.noCards ? `<span class="rg-jump-nocards"><svg class="w-2 h-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><line x1="6" y1="12" x2="18" y2="12"/></svg></span>` : ''}
               </span>
               <span class="rg-jump-lbl">${esc(p.label)}</span>
             </button>
@@ -2057,7 +2484,7 @@ function renderStructuredRuleGuideHtml(guide, gameColor = '#227554', { gameObj =
         </section>
       ` : ''}
 
-      ${Array.isArray(guide.sleeves) ? renderSleevesSectionHtml(guide.sleeves, gameObj, packSize) : ''}
+      ${Array.isArray(guide.sleeves) ? renderSleevesSectionHtml(guide, gameObj, packSize, { customExpOpen }) : ''}
     </div>
   `;
 }
@@ -2088,6 +2515,7 @@ function openGameSheetModal(gameId, { initialTab = 'rules' } = {}) {
   let tempCustomGameNotes = rawStoredNotes || (DEFAULT_RULES_NOTES[initialGame.id] || '');
   let editingNotes = false;
   let sleevePackSize = getPreferredSleevePackSize();
+  let customExpOpen = false;
 
   if (!rulesLibReady) {
     ensureRulesLibraryLoaded().then((lib) => {
@@ -2255,7 +2683,7 @@ function openGameSheetModal(gameId, { initialTab = 'rules' } = {}) {
         </div>
 
         ${houseSectionHtml}
-        ${guide ? renderStructuredRuleGuideHtml(guide, g.color, { gameObj: g, packSize: sleevePackSize }) : (!rulesLibReady ? `
+        ${guide ? renderStructuredRuleGuideHtml(guide, g.color, { gameObj: g, packSize: sleevePackSize, customExpOpen }) : (!rulesLibReady ? `
           <div class="p-6 text-center text-xs text-inkMuted dark:text-white/55">Cargando guía completa…</div>
         ` : customRulesHtml)}
       `;
@@ -2418,6 +2846,38 @@ function openGameSheetModal(gameId, { initialTab = 'rules' } = {}) {
     });
 
     const bodyEl = document.getElementById('modal-body');
+    const modalCardEl = document.getElementById('modal-card');
+    const modalTitleEl = document.getElementById('modal-title');
+    if (bodyEl && modalCardEl) {
+      let topBtn = document.getElementById('rg-scroll-top-btn');
+      if (!topBtn) {
+        topBtn = document.createElement('button');
+        topBtn.id = 'rg-scroll-top-btn';
+        topBtn.type = 'button';
+        topBtn.className = 'rg-scroll-top-btn btn-tap';
+        topBtn.title = 'Volver arriba';
+        topBtn.setAttribute('aria-label', 'Volver arriba');
+        topBtn.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>`;
+        modalCardEl.appendChild(topBtn);
+      }
+      const scrollRulesToTop = () => {
+        bodyEl.scrollTo({ top: 0, behavior: 'smooth' });
+        try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+      };
+      topBtn.onclick = scrollRulesToTop;
+      const syncTopBtnVis = () => {
+        const show = activeTab === 'rules' && bodyEl.scrollTop > 180;
+        topBtn.classList.toggle('is-visible', show);
+      };
+      bodyEl.onscroll = syncTopBtnVis;
+      syncTopBtnVis();
+      if (modalTitleEl && activeTab === 'rules') {
+        modalTitleEl.dataset.rgTopBound = '1';
+        modalTitleEl.style.cursor = 'pointer';
+        modalTitleEl.title = 'Toca para volver arriba';
+        modalTitleEl.onclick = scrollRulesToTop;
+      }
+    }
     const taEl = document.getElementById('gs-rules-textarea');
     if (taEl) {
       taEl.addEventListener('input', (e) => {
@@ -2463,7 +2923,7 @@ function openGameSheetModal(gameId, { initialTab = 'rules' } = {}) {
         if (liveGame) {
           const nowSlvTs = Date.now();
           const curGuide = getStructuredGuide(liveGame.id);
-          const slList = Array.isArray(curGuide?.sleeves) ? curGuide.sleeves : [];
+          const slList = getEffectiveSleevesList(curGuide, liveGame);
           if (act === 'toggle-sleeve-size' && slList.length > 0) {
             const targetKey = el.dataset.sizeKey || '';
             const nextMap = {};
@@ -2498,6 +2958,89 @@ function openGameSheetModal(gameId, { initialTab = 'rules' } = {}) {
             try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
             showToast(liveGame.sleeved ? `${liveGame.name} enfundado ✓` : `${liveGame.name} sin enfundar`, 'neutral');
           }
+          renderSheet();
+        }
+      } else if (act === 'toggle-sleeve-exp') {
+        const liveGame = games.find((x) => x.id === gameId);
+        const expId = el.dataset.expId || '';
+        if (liveGame && expId) {
+          const curGuide = getStructuredGuide(liveGame.id);
+          const prev = Array.isArray(liveGame.sleeveExpansions) ? [...liveGame.sleeveExpansions] : [];
+          const i = prev.indexOf(expId);
+          if (i >= 0) prev.splice(i, 1);
+          else prev.push(expId);
+          if (prev.length > 0) liveGame.sleeveExpansions = prev;
+          else delete liveGame.sleeveExpansions;
+          const slNow = getEffectiveSleevesList(curGuide, liveGame);
+          if (slNow.length > 0 && liveGame.sleevedSizes) {
+            liveGame.sleeved = slNow.every((s, idx) => isSleeveSizeChecked(liveGame, s, idx));
+          }
+          const nowSlvTs = Date.now();
+          liveGame.sleevedUpdatedAt = nowSlvTs;
+          liveGame.metaUpdatedAt = nowSlvTs;
+          saveGamesLocal();
+          try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+          renderSheet();
+        }
+      } else if (act === 'toggle-custom-exp-form') {
+        customExpOpen = !customExpOpen;
+        renderSheet();
+        if (customExpOpen) {
+          const inp = document.getElementById('slv-ce-name');
+          if (inp) setTimeout(() => inp.focus(), 30);
+        }
+      } else if (act === 'add-custom-exp') {
+        const liveGame = games.find((x) => x.id === gameId);
+        const nameInp = document.getElementById('slv-ce-name');
+        const qtyInp = document.getElementById('slv-ce-qty');
+        const sizeSel = document.getElementById('slv-ce-size');
+        const expName = (nameInp?.value || '').trim() || 'Expansión';
+        const qtyVal = Math.max(0, Math.min(500, Math.round(Number(qtyInp?.value) || 0)));
+        if (!qtyVal) {
+          showToast('Indica cuántas cartas añade', 'neutral');
+          if (qtyInp) qtyInp.focus();
+          return;
+        }
+        const [szStr, fmtStr] = String(sizeSel?.value || '63.5×88 mm|Estándar').split('|');
+        if (liveGame) {
+          const curGuide = getStructuredGuide(liveGame.id);
+          if (!Array.isArray(liveGame.customSleeveExpansions)) liveGame.customSleeveExpansions = [];
+          liveGame.customSleeveExpansions.push({
+            id: `ce_${Date.now().toString(36)}`,
+            name: expName,
+            size: szStr || '63.5×88 mm',
+            format: fmtStr || 'Estándar',
+            qty: qtyVal,
+          });
+          const slNow = getEffectiveSleevesList(curGuide, liveGame);
+          if (slNow.length > 0 && liveGame.sleevedSizes) {
+            liveGame.sleeved = slNow.every((s, idx) => isSleeveSizeChecked(liveGame, s, idx));
+          }
+          const nowSlvTs = Date.now();
+          liveGame.sleevedUpdatedAt = nowSlvTs;
+          liveGame.metaUpdatedAt = nowSlvTs;
+          customExpOpen = false;
+          saveGamesLocal();
+          try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+          showToast(`+${qtyVal} cartas (${expName}) añadidas`, 'success');
+          renderSheet();
+        }
+      } else if (act === 'remove-custom-exp') {
+        const liveGame = games.find((x) => x.id === gameId);
+        const expId = el.dataset.expId || '';
+        if (liveGame && expId && Array.isArray(liveGame.customSleeveExpansions)) {
+          const curGuide = getStructuredGuide(liveGame.id);
+          liveGame.customSleeveExpansions = liveGame.customSleeveExpansions.filter((ce) => ce.id !== expId);
+          if (liveGame.customSleeveExpansions.length === 0) delete liveGame.customSleeveExpansions;
+          const slNow = getEffectiveSleevesList(curGuide, liveGame);
+          if (slNow.length > 0 && liveGame.sleevedSizes) {
+            liveGame.sleeved = slNow.every((s, idx) => isSleeveSizeChecked(liveGame, s, idx));
+          }
+          const nowSlvTs = Date.now();
+          liveGame.sleevedUpdatedAt = nowSlvTs;
+          liveGame.metaUpdatedAt = nowSlvTs;
+          saveGamesLocal();
+          try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
           renderSheet();
         }
       } else if (act === 'set-pack-size') {

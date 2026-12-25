@@ -486,7 +486,7 @@ const DEFAULT_GAMES = [
     minPlayers: 2,
     maxPlayers: 5,
     defaultDuration: 20,
-    extraType: 'none',
+    extraType: 'the_crew',
     tagline: 'Bazas cooperativas en el espacio',
   },
   {
@@ -956,6 +956,11 @@ const TFM_CORPS = [
   'UNMI', 'Saturn Systems', 'Teractor', 'Principiante', 'Otra'
 ];
 
+const PANDEMIC_ROLES = [
+  'Médico', 'Científica', 'Investigadora', 'Coordinador',
+  'Esp. Operaciones', 'Esp. Cuarentena', 'Planificador',
+];
+
 const PALETTE_CHOICES = [
   // Rojos, Terracotas y Corales (8)
   { color: '#DC2626', color2: '#991B1B', label: 'Rubí' },
@@ -1161,6 +1166,7 @@ let uiState = {
   collapsedSessionDates: {},
   collapsedVeladaIds: {},
   shelfShowExternal: false,
+  pandemicRolesOpen: false,
   statsFilterGame: 'all',
   statsSubTab: 'overview', // 'overview' | 'ranking' | 'badges'
   rankingSeasonId: 'all', // 'all' (Histórico) | 'YYYY-Q1'..'YYYY-Q4'
@@ -1324,8 +1330,17 @@ function createEmptyDraft(gameId = 'harmonies') {
     playMode: '',
     coopWon: true,
     coopLevel: 8,
+    coopLivesLeft: null,
+    coopShurikensLeft: null,
     takeTimeChapter: 1,
     takeTimeClock: 1,
+    coopAttempts: null,
+    crewMissionFrom: 1,
+    crewMissionTo: 1,
+    crewFails: 0,
+    pandemicCures: null,
+    pandemicOutbreaks: null,
+    coopLossReason: '',
     // Jugadores
     players: [
       { name: '', score: '', winner: false, tag: '' },
@@ -2287,29 +2302,44 @@ function mergeSingleGameRecords(localG, remoteG, preferLocalOnTie = false) {
     merged.rulesUpdatedAt = remRulesTs;
   }
 
-  // Enfundado: estado y tamaños independientes por timestamp (nunca se pierden al editar otros campos)
+  // Enfundado y expansiones: estado independiente por timestamp (nunca se pierde al editar otros campos)
   const locSlvTs = Number(loc.sleevedUpdatedAt) || 0;
   const remSlvTs = Number(rem.sleevedUpdatedAt) || 0;
   let localWonSleeved = false;
-  if (locSlvTs > remSlvTs) {
-    merged.sleeved = Boolean(loc.sleeved);
-    if (loc.sleevedSizes && typeof loc.sleevedSizes === 'object') merged.sleevedSizes = { ...loc.sleevedSizes };
+  const copySleeveFields = (src) => {
+    merged.sleeved = Boolean(src.sleeved);
+    if (src.sleevedSizes && typeof src.sleevedSizes === 'object') merged.sleevedSizes = { ...src.sleevedSizes };
     else delete merged.sleevedSizes;
-    merged.sleevedUpdatedAt = locSlvTs;
-    if (Boolean(loc.sleeved) !== Boolean(rem.sleeved) || JSON.stringify(loc.sleevedSizes || {}) !== JSON.stringify(rem.sleevedSizes || {})) {
-      localWonSleeved = true;
+    if (Array.isArray(src.sleeveExpansions) && src.sleeveExpansions.length > 0) merged.sleeveExpansions = [...src.sleeveExpansions];
+    else delete merged.sleeveExpansions;
+    if (Array.isArray(src.customSleeveExpansions) && src.customSleeveExpansions.length > 0) {
+      merged.customSleeveExpansions = JSON.parse(JSON.stringify(src.customSleeveExpansions));
+    } else {
+      delete merged.customSleeveExpansions;
     }
+  };
+  if (locSlvTs > remSlvTs) {
+    copySleeveFields(loc);
+    merged.sleevedUpdatedAt = locSlvTs;
+    const slvChanged = Boolean(loc.sleeved) !== Boolean(rem.sleeved)
+      || JSON.stringify(loc.sleevedSizes || {}) !== JSON.stringify(rem.sleevedSizes || {})
+      || JSON.stringify(loc.sleeveExpansions || []) !== JSON.stringify(rem.sleeveExpansions || [])
+      || JSON.stringify(loc.customSleeveExpansions || []) !== JSON.stringify(rem.customSleeveExpansions || []);
+    if (slvChanged) localWonSleeved = true;
   } else if (remSlvTs > locSlvTs) {
-    merged.sleeved = Boolean(rem.sleeved);
-    if (rem.sleevedSizes && typeof rem.sleevedSizes === 'object') merged.sleevedSizes = { ...rem.sleevedSizes };
-    else delete merged.sleevedSizes;
+    copySleeveFields(rem);
     merged.sleevedUpdatedAt = remSlvTs;
-  } else if (loc.sleeved !== undefined || rem.sleeved !== undefined || loc.sleevedSizes || rem.sleevedSizes) {
-    const winSlv = Boolean(loc.sleeved) || Boolean(rem.sleeved);
-    merged.sleeved = winSlv;
+  } else if (loc.sleeved !== undefined || rem.sleeved !== undefined || loc.sleevedSizes || rem.sleevedSizes || loc.sleeveExpansions || rem.sleeveExpansions || loc.customSleeveExpansions || rem.customSleeveExpansions) {
+    merged.sleeved = Boolean(loc.sleeved) || Boolean(rem.sleeved);
     if (loc.sleevedSizes || rem.sleevedSizes) {
       merged.sleevedSizes = { ...(rem.sleevedSizes || {}), ...(loc.sleevedSizes || {}) };
     }
+    const mergedExps = [...new Set([...(Array.isArray(rem.sleeveExpansions) ? rem.sleeveExpansions : []), ...(Array.isArray(loc.sleeveExpansions) ? loc.sleeveExpansions : [])])];
+    if (mergedExps.length > 0) merged.sleeveExpansions = mergedExps;
+    const customById = new Map();
+    [...(Array.isArray(rem.customSleeveExpansions) ? rem.customSleeveExpansions : []), ...(Array.isArray(loc.customSleeveExpansions) ? loc.customSleeveExpansions : [])]
+      .forEach((ce) => { if (ce && ce.id) customById.set(ce.id, ce); });
+    if (customById.size > 0) merged.customSleeveExpansions = Array.from(customById.values());
     if (Boolean(loc.sleeved) && !Boolean(rem.sleeved)) localWonSleeved = true;
   }
 
@@ -2839,6 +2869,14 @@ function openModal({ title, subtitle = '', bodyHtml, actions = [], onRestore = n
     subEl.classList.add('hidden');
   }
   modalBodyEl.onclick = null;
+  const oldScrollTopBtn = document.getElementById('rg-scroll-top-btn');
+  if (oldScrollTopBtn) oldScrollTopBtn.classList.remove('is-visible');
+  if (titleEl && titleEl.dataset.rgTopBound === '1') {
+    titleEl.onclick = null;
+    titleEl.style.cursor = '';
+    titleEl.title = '';
+    delete titleEl.dataset.rgTopBound;
+  }
   modalBodyEl.classList.remove('modal-pane-forward', 'modal-pane-back');
   modalBodyEl.innerHTML = bodyHtml;
   modalBodyEl.scrollTop = isSameModalUpdate ? prevModalScrollTop : 0;
@@ -2898,6 +2936,8 @@ function closeModal() {
     delete card.dataset.calcKind;
   }
   backdrop.style.backgroundColor = '';
+  const closeScrollTopBtn = document.getElementById('rg-scroll-top-btn');
+  if (closeScrollTopBtn) closeScrollTopBtn.classList.remove('is-visible');
   backdrop.classList.add('hidden');
   backdrop.classList.remove('flex');
   if (typeof clearTableToolsTimers === 'function') {

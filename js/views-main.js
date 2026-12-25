@@ -37,8 +37,18 @@ function startEditingMatch(matchId) {
   if (m.meta?.generations) draft.tfmGenerations = Number(m.meta.generations) || 10;
   if (m.meta?.coopWon !== undefined) draft.coopWon = Boolean(m.meta.coopWon);
   if (m.meta?.level) draft.coopLevel = Number(m.meta.level) || 8;
+  if (m.meta?.livesLeft !== undefined && m.meta?.livesLeft !== null) draft.coopLivesLeft = Number(m.meta.livesLeft);
+  if (m.meta?.shurikensLeft !== undefined && m.meta?.shurikensLeft !== null) draft.coopShurikensLeft = Number(m.meta.shurikensLeft);
   if (m.meta?.chapter) draft.takeTimeChapter = Number(m.meta.chapter) || 1;
   if (m.meta?.clock) draft.takeTimeClock = Number(m.meta.clock) || 1;
+  if (m.meta?.attempts) draft.coopAttempts = Number(m.meta.attempts);
+  if (m.meta?.missionFrom) draft.crewMissionFrom = Number(m.meta.missionFrom) || 1;
+  if (m.meta?.missionTo) draft.crewMissionTo = Number(m.meta.missionTo) || draft.crewMissionFrom;
+  if (m.meta?.fails) draft.crewFails = Number(m.meta.fails) || 0;
+  if (m.meta?.cures !== undefined && m.meta?.cures !== null) draft.pandemicCures = Number(m.meta.cures);
+  if (m.meta?.outbreaks !== undefined && m.meta?.outbreaks !== null) draft.pandemicOutbreaks = Number(m.meta.outbreaks);
+  if (m.meta?.lossReason) draft.coopLossReason = String(m.meta.lossReason);
+  uiState.pandemicRolesOpen = g.extraType === 'pandemic' && (m.players || []).some((p) => (p.tag || '').trim());
 
   if (m.meta?.winType) {
     if (Array.isArray(g.winModes) && g.winModes.includes(m.meta.winType)) {
@@ -590,6 +600,9 @@ function bindGlobalEvents() {
       case 'add-draft-player': {
         if (draft.players.length < 10) {
           draft.players.push({ name: '', score: '', winner: false, tag: '' });
+          if (draft.coopWon && getGameById(draft.gameId)?.extraType === 'themind' && typeof getTheMindTargetLevel === 'function') {
+            draft.coopLevel = getTheMindTargetLevel(draft.players.length);
+          }
           saveDraftLocal();
           renderLogTab();
         }
@@ -662,7 +675,18 @@ function bindGlobalEvents() {
         break;
       }
       case 'set-draft-bool': {
-        draft[el.dataset.field] = el.dataset.val === 'true';
+        const fld = el.dataset.field;
+        const nextBool = el.dataset.val === 'true';
+        draft[fld] = nextBool;
+        if (fld === 'coopWon') {
+          const gNow = getGameById(draft.gameId);
+          if (nextBool) {
+            draft.coopLossReason = '';
+            if (gNow?.extraType === 'themind' && typeof getTheMindTargetLevel === 'function') {
+              draft.coopLevel = getTheMindTargetLevel(draft.players?.length || 2);
+            }
+          }
+        }
         saveDraftLocal();
         renderLogTab();
         break;
@@ -688,6 +712,61 @@ function bindGlobalEvents() {
       case 'step-taketime-clock': {
         draft.takeTimeClock = Math.max(1, Math.min(4, (draft.takeTimeClock || 1) + Number(el.dataset.delta)));
         saveDraftLocal();
+        renderLogTab();
+        break;
+      }
+      case 'step-crew-from': {
+        const d = Number(el.dataset.delta) || 0;
+        const nextF = Math.max(1, Math.min(50, (Number(draft.crewMissionFrom) || 1) + d));
+        draft.crewMissionFrom = nextF;
+        if ((Number(draft.crewMissionTo) || 1) < nextF) draft.crewMissionTo = nextF;
+        saveDraftLocal();
+        renderLogTab();
+        break;
+      }
+      case 'step-crew-to': {
+        const d = Number(el.dataset.delta) || 0;
+        const nextT = Math.max(1, Math.min(50, (Number(draft.crewMissionTo) || 1) + d));
+        draft.crewMissionTo = nextT;
+        if ((Number(draft.crewMissionFrom) || 1) > nextT) draft.crewMissionFrom = nextT;
+        saveDraftLocal();
+        renderLogTab();
+        break;
+      }
+      case 'step-crew-fails': {
+        const d = Number(el.dataset.delta) || 0;
+        draft.crewFails = Math.max(0, Math.min(30, (Number(draft.crewFails) || 0) + d));
+        saveDraftLocal();
+        renderLogTab();
+        break;
+      }
+      case 'toggle-coop-opt': {
+        const fld = el.dataset.field;
+        const isNum = el.dataset.num === '1';
+        const val = isNum ? Number(el.dataset.val) : String(el.dataset.val || '');
+        if (draft[fld] === val) draft[fld] = isNum ? null : '';
+        else draft[fld] = val;
+        saveDraftLocal();
+        renderLogTab();
+        break;
+      }
+      case 'step-coop-opt': {
+        const fld = el.dataset.field;
+        const d = Number(el.dataset.delta) || 0;
+        const maxV = Number(el.dataset.max) || 5;
+        const cur = draft[fld];
+        if (cur === null || cur === undefined || cur === '') {
+          draft[fld] = d > 0 ? 1 : null;
+        } else {
+          const next = Number(cur) + d;
+          draft[fld] = next < 0 ? null : Math.min(maxV, next);
+        }
+        saveDraftLocal();
+        renderLogTab();
+        break;
+      }
+      case 'toggle-pandemic-roles': {
+        uiState.pandemicRolesOpen = !uiState.pandemicRolesOpen;
         renderLogTab();
         break;
       }
@@ -1430,6 +1509,13 @@ function bindGlobalEvents() {
             }
             draft.takeTimeChapter = ch;
             draft.takeTimeClock = cl;
+          }
+          if (m.meta?.missionTo || m.meta?.missionFrom) {
+            const lastTo = Math.max(1, Math.min(50, Number(m.meta.missionTo || m.meta.missionFrom) || 1));
+            const nextM = m.meta?.coopWon ? Math.min(50, lastTo + 1) : lastTo;
+            draft.crewMissionFrom = nextM;
+            draft.crewMissionTo = nextM;
+            draft.crewFails = 0;
           }
           saveDraftLocal();
           switchTab('log', { resetScroll: true });
