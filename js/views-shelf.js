@@ -619,7 +619,9 @@ function openGameHighscoresModal(gameId) {
         const missionState = new Array(51).fill(0); // 0=pending, 1=stuck, 2=cleared
         let bestRun = 0;
         let maxCleared = 0;
+        let jarvisPlays = 0;
         chronoDesc.forEach((m) => {
+          if ((m.players || []).length === 2) jarvisPlays += 1;
           const won = (m.players || []).some((p) => p.winner);
           const mFrom = Number(m.meta?.missionFrom || m.meta?.missionTo) || 0;
           const mTo = Number(m.meta?.missionTo || m.meta?.missionFrom) || 0;
@@ -665,17 +667,32 @@ function openGameHighscoresModal(gameId) {
                 return `<span class="crew-cell font-mono-num ${cls}" title="Misión ${n}${st === 2 ? ' · Superada' : (st === 1 ? ' · Fallida' : (n === nextM ? ' · Siguiente' : ''))}">${n}</span>`;
               }).join('')}
             </div>
+            ${jarvisPlays > 0 ? `
+              <div class="pt-1 flex items-center justify-between text-[10.5px] font-semibold text-inkMuted dark:text-white/55">
+                <span>Sesiones con Jarvis (2p): <strong class="font-mono-num text-ink dark:text-white">${jarvisPlays}</strong></span>
+                <span>Tripulación 3–5p: <strong class="font-mono-num text-ink dark:text-white">${chronoDesc.length - jarvisPlays}</strong></span>
+              </div>
+            ` : ''}
           </div>
         `;
       } else if (g.extraType === 'take_time') {
-        const matrix = Array.from({ length: 10 }, () => [0, 0, 0, 0]); // 0=pending, 1=failed, 2=cleared
+        const matrix = Array.from({ length: 10 }, () => [0, 0, 0, 0]);
         chronoDesc.forEach((m) => {
-          const ch = Number(m.meta?.chapter) || 0;
-          const cl = Number(m.meta?.clock) || 0;
-          if (ch < 1 || ch > 10 || cl < 1 || cl > 4) return;
+          if (!m.meta?.chapter) return;
+          const fIdx = typeof takeTimeToLinearIdx === 'function'
+            ? takeTimeToLinearIdx(m.meta.fromChapter || m.meta.chapter, m.meta.fromClock || m.meta.clock || 1)
+            : ((Number(m.meta.chapter) - 1) * 4 + ((Number(m.meta.clock) || 1) - 1));
+          const tIdx = typeof takeTimeToLinearIdx === 'function'
+            ? Math.max(fIdx, takeTimeToLinearIdx(m.meta.chapter, m.meta.clock || 1))
+            : fIdx;
           const won = (m.players || []).some((p) => p.winner);
-          if (won) matrix[ch - 1][cl - 1] = 2;
-          else if (matrix[ch - 1][cl - 1] === 0) matrix[ch - 1][cl - 1] = 1;
+          for (let idx = fIdx; idx <= tIdx; idx++) {
+            const c = Math.floor(idx / 4);
+            const r = idx % 4;
+            const isCleared = won || idx < tIdx;
+            if (isCleared) matrix[c][r] = 2;
+            else if (matrix[c][r] === 0) matrix[c][r] = 1;
+          }
         });
         let cleared = 0;
         let nextCh = 0;
@@ -726,11 +743,13 @@ function openGameHighscoresModal(gameId) {
           { label: '4 jugadores', minP: 4, maxP: 9, goal: 8,  maxLvl: 0, plays: 0, wins: 0 },
         ];
         let absMaxLvl = 0;
+        let blindWins = 0;
         chronoDesc.forEach((m) => {
           const nPl = (m.players || []).length || 2;
           const lvl = Number(m.meta?.level) || 0;
           const won = (m.players || []).some((p) => p.winner);
           if (lvl > absMaxLvl) absMaxLvl = lvl;
+          if (won && m.meta?.blindMode) blindWins += 1;
           const b = buckets.find((x) => nPl >= x.minP && nPl <= x.maxP) || buckets[0];
           b.plays += 1;
           if (won) b.wins += 1;
@@ -738,7 +757,7 @@ function openGameHighscoresModal(gameId) {
         });
         const conquered = buckets.filter((b) => b.wins > 0 || b.maxLvl >= b.goal).length;
         kpi1 = { lbl: 'Éxito', val: `${winRate}%`, sub: `${wins}V / ${chronoDesc.length - wins}D`, cls: 'text-emerald-300' };
-        kpi2 = { lbl: 'Máx. nivel', val: absMaxLvl ? `Nv.${absMaxLvl}` : '—', sub: 'Récord mesa', cls: 'text-white' };
+        kpi2 = { lbl: 'Máx. nivel', val: absMaxLvl ? `Nv.${absMaxLvl}` : '—', sub: blindWins > 0 ? `${blindWins} a ciegas` : 'Récord mesa', cls: 'text-white' };
         kpi3 = { lbl: 'Retos', val: `${conquered}/3`, sub: '2p · 3p · 4p', cls: 'text-amber-300' };
 
         campaignVisualHtml = `
@@ -772,7 +791,8 @@ function openGameHighscoresModal(gameId) {
           </div>
         `;
       } else if (g.extraType === 'pandemic' || g.extraType === 'sky_team') {
-        const levels = g.extraType === 'pandemic'
+        const isSky = g.extraType === 'sky_team';
+        const levels = !isSky
           ? [
               { id: '4 Epidemias', label: '4 Epidemias', sub: 'Iniciación', col: '#16A34A' },
               { id: '5 Epidemias', label: '5 Epidemias', sub: 'Estándar',   col: '#D97706' },
@@ -789,24 +809,62 @@ function openGameHighscoresModal(gameId) {
           const w = sub.filter((m) => (m.players || []).some((p) => p.winner)).length;
           return { ...lv, plays: sub.length, wins: w, wr: sub.length ? Math.round((w / sub.length) * 100) : 0 };
         });
+
         const lossReasons = {};
+        const roleStats = {};
+        const pilotStats = {};
+        const conqueredAirports = new Set();
+
         chronoDesc.forEach((m) => {
           const won = (m.players || []).some((p) => p.winner);
-          const rs = String(m.meta?.lossReason || '').trim();
-          if (!won && rs) lossReasons[rs] = (lossReasons[rs] || 0) + 1;
+          if (isSky && won && m.meta?.airport) conqueredAirports.add(normName(m.meta.airport));
+          if (!won) {
+            const listIncs = isSky && Array.isArray(m.meta?.incidents) && m.meta.incidents.length > 0
+              ? m.meta.incidents
+              : (m.meta?.lossReason ? String(m.meta.lossReason).split(',').map((s) => s.trim()).filter(Boolean) : []);
+            listIncs.forEach((rs) => { lossReasons[rs] = (lossReasons[rs] || 0) + 1; });
+          }
+          (m.players || []).forEach((p) => {
+            const tag = String(p.tag || '').trim();
+            if (!tag) return;
+            if (!isSky) {
+              if (!roleStats[tag]) roleStats[tag] = { name: tag, plays: 0, wins: 0 };
+              roleStats[tag].plays += 1;
+              if (won) roleStats[tag].wins += 1;
+            } else if (normName(tag) === 'piloto') {
+              const pk = normName(p.name);
+              if (!pilotStats[pk]) pilotStats[pk] = { name: p.name, plays: 0, wins: 0 };
+              pilotStats[pk].plays += 1;
+              if (won) pilotStats[pk].wins += 1;
+            }
+          });
         });
+
         const topLoss = Object.entries(lossReasons).sort((a, b) => b[1] - a[1]);
         const conqueredCount = statsByLvl.filter((x) => x.wins > 0).length;
         const hardestConquered = [...statsByLvl].reverse().find((x) => x.wins > 0)?.label || '—';
 
+        const allOfficialAirports = isSky && typeof SKY_TEAM_AIRPORTS !== 'undefined'
+          ? Object.entries(SKY_TEAM_AIRPORTS).flatMap(([diff, arr]) => {
+              const lv = levels.find((l) => l.id === diff);
+              return arr.map((name) => ({ name, col: lv?.col || '#0284C7', done: conqueredAirports.has(normName(name)) }));
+            })
+          : [];
+        const airDoneCount = allOfficialAirports.filter((a) => a.done).length;
+
         kpi1 = { lbl: 'Éxito', val: `${winRate}%`, sub: `${wins}V / ${chronoDesc.length - wins}D`, cls: 'text-emerald-300' };
-        kpi2 = { lbl: 'Conquistado', val: `${conqueredCount}/${levels.length}`, sub: g.extraType === 'pandemic' ? 'Dificultades' : 'Aeropuertos', cls: 'text-white' };
+        kpi2 = isSky && airDoneCount > 0
+          ? { lbl: 'Aeropuertos', val: `${airDoneCount}/${allOfficialAirports.length}`, sub: 'Conquistados', cls: 'text-white' }
+          : { lbl: 'Conquistado', val: `${conqueredCount}/${levels.length}`, sub: isSky ? 'Niveles' : 'Dificultades', cls: 'text-white' };
         kpi3 = { lbl: 'Máx. reto', val: hardestConquered, sub: 'Superado', cls: 'text-amber-300 text-xs truncate' };
+
+        const rolesList = Object.values(roleStats).sort((a, b) => b.plays - a.plays);
+        const pilotsList = Object.values(pilotStats).sort((a, b) => b.plays - a.plays);
 
         campaignVisualHtml = `
           <div class="cbd-card space-y-2.5">
             <div class="cbd-sec-lbl font-mono-num">
-              <span>${g.extraType === 'pandemic' ? 'Escalera de dificultad' : 'Niveles de aeropuerto'}</span>
+              <span>${isSky ? 'Niveles de pista' : 'Escalera de dificultad'}</span>
               <span>${conqueredCount}/${levels.length} conquistados</span>
             </div>
             <div class="space-y-2">
@@ -829,9 +887,45 @@ function openGameHighscoresModal(gameId) {
                 </div>
               `).join('')}
             </div>
+
+            ${isSky && allOfficialAirports.length > 0 ? `
+              <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] space-y-1.5">
+                <div class="cbd-sec-lbl font-mono-num mb-0">
+                  <span>Aeropuertos oficiales</span>
+                  <span>${airDoneCount}/${allOfficialAirports.length}</span>
+                </div>
+                <div class="flex flex-wrap gap-1">
+                  ${allOfficialAirports.map((ap) => {
+                    const codeM = ap.name.match(/\(([A-Z]{3})\)/);
+                    const shortLbl = codeM ? `${ap.name.split('·')[0].split('(')[0].trim()} ${codeM[1]}` : ap.name;
+                    return `
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono-num text-[10px] font-bold border ${ap.done ? 'bg-emeraldBrand/12 border-emeraldBrand/30 text-emeraldBrand dark:text-emerald-300' : 'bg-canvas dark:bg-surfaceDark border-black/[0.06] dark:border-white/[0.07] text-inkMuted dark:text-white/45 opacity-70'}">
+                        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${ap.col};"></span>
+                        <span>${ap.done ? '✓ ' : ''}${esc(shortLbl)}</span>
+                      </span>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            ${isSky && pilotsList.length > 0 ? `
+              <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center flex-wrap gap-1.5">
+                <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/45">Como Piloto:</span>
+                ${pilotsList.map((pl) => `<span class="px-2 py-0.5 rounded-lg bg-sky-500/12 text-sky-700 dark:text-sky-300 font-mono-num text-[10px] font-bold">✈ ${esc(pl.name)} ${pl.wins}/${pl.plays}</span>`).join('')}
+              </div>
+            ` : ''}
+
+            ${!isSky && rolesList.length > 0 ? `
+              <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center flex-wrap gap-1.5">
+                <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/45">Roles:</span>
+                ${rolesList.map((rl) => `<span class="px-2 py-0.5 rounded-lg bg-sky-500/12 text-sky-700 dark:text-sky-300 font-mono-num text-[10px] font-bold">${esc(rl.name)} ${rl.wins}/${rl.plays}</span>`).join('')}
+              </div>
+            ` : ''}
+
             ${topLoss.length > 0 ? `
               <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center flex-wrap gap-1.5">
-                <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/45">Causas derrota:</span>
+                <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/45">${isSky ? 'Fallos cabina:' : 'Causas derrota:'}</span>
                 ${topLoss.map(([rs, cnt]) => `<span class="px-2 py-0.5 rounded-lg bg-coralBrand/10 text-coralBrand font-mono-num text-[10px] font-bold">${esc(rs)} ×${cnt}</span>`).join('')}
               </div>
             ` : ''}

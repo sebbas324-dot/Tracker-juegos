@@ -39,16 +39,37 @@ function startEditingMatch(matchId) {
   if (m.meta?.level) draft.coopLevel = Number(m.meta.level) || 8;
   if (m.meta?.livesLeft !== undefined && m.meta?.livesLeft !== null) draft.coopLivesLeft = Number(m.meta.livesLeft);
   if (m.meta?.shurikensLeft !== undefined && m.meta?.shurikensLeft !== null) draft.coopShurikensLeft = Number(m.meta.shurikensLeft);
-  if (m.meta?.chapter) draft.takeTimeChapter = Number(m.meta.chapter) || 1;
-  if (m.meta?.clock) draft.takeTimeClock = Number(m.meta.clock) || 1;
+  if (m.meta?.blindMode) draft.mindBlindMode = true;
+  if (m.meta?.chapter) {
+    draft.takeTimeChapter = Number(m.meta.chapter) || 1;
+    draft.takeTimeClock = Number(m.meta.clock) || 1;
+    draft.takeTimeFromChapter = Number(m.meta.fromChapter || m.meta.chapter) || 1;
+    draft.takeTimeFromClock = Number(m.meta.fromClock || m.meta.clock) || 1;
+  }
   if (m.meta?.attempts) draft.coopAttempts = Number(m.meta.attempts);
   if (m.meta?.missionFrom) draft.crewMissionFrom = Number(m.meta.missionFrom) || 1;
   if (m.meta?.missionTo) draft.crewMissionTo = Number(m.meta.missionTo) || draft.crewMissionFrom;
   if (m.meta?.fails) draft.crewFails = Number(m.meta.fails) || 0;
-  if (m.meta?.cures !== undefined && m.meta?.cures !== null) draft.pandemicCures = Number(m.meta.cures);
+  if (m.meta?.distress) draft.crewDistress = true;
+  if (Array.isArray(m.meta?.curedColors) && m.meta.curedColors.length > 0) {
+    draft.pandemicCuredColors = [...m.meta.curedColors];
+    draft.pandemicCures = draft.pandemicCuredColors.length;
+  } else if (m.meta?.cures !== undefined && m.meta?.cures !== null) {
+    const cnt = Math.max(0, Math.min(4, Number(m.meta.cures) || 0));
+    draft.pandemicCures = cnt;
+    draft.pandemicCuredColors = ['blue', 'yellow', 'black', 'red'].slice(0, cnt);
+  }
   if (m.meta?.outbreaks !== undefined && m.meta?.outbreaks !== null) draft.pandemicOutbreaks = Number(m.meta.outbreaks);
+  if (m.meta?.airport) draft.skyAirport = String(m.meta.airport);
+  if (Array.isArray(m.meta?.incidents)) draft.skyIncidents = [...m.meta.incidents];
+  else if (g.extraType === 'sky_team' && m.meta?.lossReason) {
+    draft.skyIncidents = String(m.meta.lossReason).split(',').map((s) => s.trim()).filter(Boolean);
+  }
+  if (g.extraType === 'sky_team' && Array.isArray(m.players)) {
+    const pIdx = m.players.findIndex((p) => normName(p.tag) === 'piloto');
+    draft.skyPilotIdx = pIdx === 1 ? 1 : 0;
+  }
   if (m.meta?.lossReason) draft.coopLossReason = String(m.meta.lossReason);
-  uiState.pandemicRolesOpen = g.extraType === 'pandemic' && (m.players || []).some((p) => (p.tag || '').trim());
 
   if (m.meta?.winType) {
     if (Array.isArray(g.winModes) && g.winModes.includes(m.meta.winType)) {
@@ -556,6 +577,10 @@ function bindGlobalEvents() {
         const val = el.dataset.val;
         draft.playMode = val;
         const g = getGameById(draft.gameId);
+        if (g?.extraType === 'sky_team' && draft.skyAirport && draft.skyAirport !== 'Otro aeropuerto') {
+          const validAirs = (typeof SKY_TEAM_AIRPORTS !== 'undefined' && SKY_TEAM_AIRPORTS[val]) ? SKY_TEAM_AIRPORTS[val] : [];
+          if (!validAirs.includes(draft.skyAirport)) draft.skyAirport = '';
+        }
         const soloNow = isDraftSoloMode(g);
         if (soloNow && draft.players.length > 1) {
           // Elimina filas secundarias totalmente vacías al pasar a Solitario
@@ -703,16 +728,68 @@ function bindGlobalEvents() {
         renderLogTab();
         break;
       }
-      case 'step-taketime-chapter': {
-        draft.takeTimeChapter = Math.max(1, Math.min(10, (draft.takeTimeChapter || 1) + Number(el.dataset.delta)));
+      case 'step-taketime-from': {
+        const d = Number(el.dataset.delta) || 0;
+        const curF = takeTimeToLinearIdx(draft.takeTimeFromChapter || draft.takeTimeChapter || 1, draft.takeTimeFromClock || draft.takeTimeClock || 1);
+        const curT = Math.max(curF, takeTimeToLinearIdx(draft.takeTimeChapter || 1, draft.takeTimeClock || 1));
+        const nextF = Math.max(0, Math.min(39, curF + d));
+        const fTT = linearIdxToTakeTime(nextF);
+        draft.takeTimeFromChapter = fTT.chapter;
+        draft.takeTimeFromClock = fTT.clock;
+        if (curT < nextF) {
+          draft.takeTimeChapter = fTT.chapter;
+          draft.takeTimeClock = fTT.clock;
+        }
         saveDraftLocal();
         renderLogTab();
         break;
       }
-      case 'step-taketime-clock': {
-        draft.takeTimeClock = Math.max(1, Math.min(4, (draft.takeTimeClock || 1) + Number(el.dataset.delta)));
+      case 'step-taketime-to': {
+        const d = Number(el.dataset.delta) || 0;
+        const curF = takeTimeToLinearIdx(draft.takeTimeFromChapter || draft.takeTimeChapter || 1, draft.takeTimeFromClock || draft.takeTimeClock || 1);
+        const curT = Math.max(curF, takeTimeToLinearIdx(draft.takeTimeChapter || 1, draft.takeTimeClock || 1));
+        const nextT = Math.max(0, Math.min(39, curT + d));
+        const tTT = linearIdxToTakeTime(nextT);
+        draft.takeTimeChapter = tTT.chapter;
+        draft.takeTimeClock = tTT.clock;
+        if (curF > nextT) {
+          draft.takeTimeFromChapter = tTT.chapter;
+          draft.takeTimeFromClock = tTT.clock;
+        }
         saveDraftLocal();
         renderLogTab();
+        break;
+      }
+      case 'swap-sky-roles': {
+        draft.skyPilotIdx = Number(draft.skyPilotIdx) === 1 ? 0 : 1;
+        try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+        saveDraftLocal();
+        renderLogTab();
+        break;
+      }
+      case 'toggle-sky-incident': {
+        const inc = String(el.dataset.val || '').trim();
+        if (inc) {
+          if (!Array.isArray(draft.skyIncidents)) draft.skyIncidents = [];
+          const i = draft.skyIncidents.indexOf(inc);
+          if (i >= 0) draft.skyIncidents.splice(i, 1);
+          else draft.skyIncidents.push(inc);
+          saveDraftLocal();
+          renderLogTab();
+        }
+        break;
+      }
+      case 'toggle-pandemic-cure': {
+        const cid = String(el.dataset.val || '').trim();
+        if (cid) {
+          if (!Array.isArray(draft.pandemicCuredColors)) draft.pandemicCuredColors = [];
+          const i = draft.pandemicCuredColors.indexOf(cid);
+          if (i >= 0) draft.pandemicCuredColors.splice(i, 1);
+          else draft.pandemicCuredColors.push(cid);
+          draft.pandemicCures = draft.pandemicCuredColors.length;
+          saveDraftLocal();
+          renderLogTab();
+        }
         break;
       }
       case 'step-crew-from': {
@@ -1500,15 +1577,19 @@ function bindGlobalEvents() {
           if (m.meta?.playMode) draft.playMode = m.meta.playMode;
           if (m.meta?.boardSide) draft.harmoniesSide = m.meta.boardSide;
           if (m.meta?.spirit !== undefined) draft.harmoniesSpirit = Boolean(m.meta.spirit);
-          if (m.meta?.chapter) {
-            let ch = Number(m.meta.chapter) || 1;
-            let cl = Number(m.meta.clock) || 1;
-            if (m.meta?.coopWon) {
-              if (cl < 4) cl += 1;
-              else if (ch < 10) { ch += 1; cl = 1; }
-            }
-            draft.takeTimeChapter = ch;
-            draft.takeTimeClock = cl;
+          if (m.meta?.chapter && typeof takeTimeToLinearIdx === 'function') {
+            const endIdx = takeTimeToLinearIdx(m.meta.chapter, m.meta.clock || 1);
+            const nextIdx = m.meta?.coopWon ? Math.min(39, endIdx + 1) : endIdx;
+            const nTT = linearIdxToTakeTime(nextIdx);
+            draft.takeTimeFromChapter = nTT.chapter;
+            draft.takeTimeFromClock = nTT.clock;
+            draft.takeTimeChapter = nTT.chapter;
+            draft.takeTimeClock = nTT.clock;
+          }
+          if (g.extraType === 'sky_team') {
+            const pIdx = (m.players || []).findIndex((p) => normName(p.tag) === 'piloto');
+            draft.skyPilotIdx = pIdx === 1 ? 1 : 0;
+            if (m.meta?.airport) draft.skyAirport = String(m.meta.airport);
           }
           if (m.meta?.missionTo || m.meta?.missionFrom) {
             const lastTo = Math.max(1, Math.min(50, Number(m.meta.missionTo || m.meta.missionFrom) || 1));

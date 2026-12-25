@@ -961,6 +961,39 @@ const PANDEMIC_ROLES = [
   'Esp. Operaciones', 'Esp. Cuarentena', 'Planificador',
 ];
 
+const PANDEMIC_DISEASES = [
+  { id: 'blue',   label: 'Azul',     col: '#2563EB' },
+  { id: 'yellow', label: 'Amarilla', col: '#D97706' },
+  { id: 'black',  label: 'Negra',    col: '#334155' },
+  { id: 'red',    label: 'Roja',     col: '#DC2626' },
+];
+
+const SKY_TEAM_AIRPORTS = {
+  Verde: [
+    'Montreal · Trudeau (YUL)',
+  ],
+  Amarillo: [
+    'Haneda · Tokio (HND)',
+    'Kuala Lumpur (KUL)',
+    'Heathrow · Londres (LHR)',
+  ],
+  Rojo: [
+    'Kansai · Osaka (KIX)',
+    'Innsbruck (INN)',
+    'Paro (PBH)',
+    'Reykjavik · Keflavík (KEF)',
+  ],
+  Negro: [
+    'Lukla (LUA)',
+    'Saint-Martin (SXM)',
+    'Aspen (ASE)',
+  ],
+};
+
+const SKY_TEAM_INCIDENTS = [
+  'Inclinación', 'Colisión', 'Tren', 'Flaps', 'Frenos', 'Pista',
+];
+
 const PALETTE_CHOICES = [
   // Rojos, Terracotas y Corales (8)
   { color: '#DC2626', color2: '#991B1B', label: 'Rubí' },
@@ -1332,14 +1365,22 @@ function createEmptyDraft(gameId = 'harmonies') {
     coopLevel: 8,
     coopLivesLeft: null,
     coopShurikensLeft: null,
+    mindBlindMode: false,
+    takeTimeFromChapter: 1,
+    takeTimeFromClock: 1,
     takeTimeChapter: 1,
     takeTimeClock: 1,
     coopAttempts: null,
     crewMissionFrom: 1,
     crewMissionTo: 1,
     crewFails: 0,
+    crewDistress: false,
     pandemicCures: null,
+    pandemicCuredColors: [],
     pandemicOutbreaks: null,
+    skyAirport: '',
+    skyPilotIdx: 0,
+    skyIncidents: [],
     coopLossReason: '',
     // Jugadores
     players: [
