@@ -1526,13 +1526,24 @@ function ensureRulesLibraryLoaded() {
       existing.addEventListener('error', () => resolve(null), { once: true });
       return;
     }
-    const sc = document.createElement('script');
-    sc.src = './js/rules.js';
-    sc.async = true;
-    sc.dataset.ludoRules = '1';
-    sc.onload = () => resolve(window.GAME_RULES_LIBRARY || null);
-    sc.onerror = () => { _rulesLibraryPromise = null; resolve(null); };
-    document.head.appendChild(sc);
+    const loadScript = (url, fallbackUrl = '') => {
+      const sc = document.createElement('script');
+      sc.src = url;
+      sc.async = true;
+      sc.dataset.ludoRules = '1';
+      sc.onload = () => resolve(window.GAME_RULES_LIBRARY || null);
+      sc.onerror = () => {
+        sc.remove();
+        if (fallbackUrl) {
+          loadScript(fallbackUrl, '');
+        } else {
+          _rulesLibraryPromise = null;
+          resolve(null);
+        }
+      };
+      document.head.appendChild(sc);
+    };
+    loadScript('./js/rules.js?v=303', './js/rules.js');
   });
   return _rulesLibraryPromise;
 }
@@ -1589,11 +1600,20 @@ function formatRulesBodyRichHtml(text, { allowStepBadges = false } = {}) {
   safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-bold text-ink dark:text-white">$1</strong>');
   safe = safe.replace(/\*([^*]+)\*/g, '<em class="italic opacity-85">$1</em>');
   if (allowStepBadges) {
-    // Solo pasos reales al inicio de línea o tras punto, nunca paréntesis de cierre como "de 6)"
-    safe = safe.replace(/(^|\n|\.\s+)(\d)\)\s+/g, '$1<span class="rules-step-badge">$2</span>');
-  }
-  if (safe.includes('\n')) {
-    const lines = safe.split('\n').filter(Boolean);
+    // Normaliza pasos numerados 1) 2) 3) 4) a líneas propias (incluso si vienen seguidos tras ":" o ".")
+    safe = safe.replace(/(:(?:<\/strong>)?|\.\s*)\s+(\d)\)\s+/g, '$1\n$2) ');
+    const lines = safe.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (lines.length > 1 || /^\d\)\s+/.test(lines[0] || '')) {
+      return lines.map((ln, idx) => {
+        const m = ln.match(/^(\d)\)\s+([\s\S]+)$/);
+        if (m) {
+          return `<span class="flex items-start gap-1.5 ${idx > 0 ? 'mt-1.5' : ''}"><span class="rules-step-badge shrink-0 mt-0.5">${m[1]}</span><span class="min-w-0 flex-1">${m[2]}</span></span>`;
+        }
+        return `<span class="block ${idx > 0 ? 'mt-1.5' : ''}">${ln}</span>`;
+      }).join('');
+    }
+  } else if (safe.includes('\n')) {
+    const lines = safe.split('\n').map((l) => l.trim()).filter(Boolean);
     return lines.map((ln, idx) => `<span class="block ${idx > 0 ? 'mt-1.5' : ''}">${ln}</span>`).join('');
   }
   return safe;

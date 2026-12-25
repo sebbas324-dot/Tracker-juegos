@@ -1,4 +1,4 @@
-// Ludoteca v2.8 — Módulo Lazy: Guías de Mesa Editoriales (35 juegos, sub-opciones A/B/C/D y tablas)
+// Ludoteca v3.0 — Módulo Lazy: Guías de Mesa Editoriales (36 juegos, sub-opciones A/B/C/D, tablas y enfundado)
 window.GAME_RULES_LIBRARY = {
   "skull_king": {
     "edition": "Edición clásica · 1–13",
@@ -93,7 +93,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Termina al puntuar la **Ronda 10**. Gana quien acumule más puntos totales.",
     "tiebreak": "Más rondas acertadas; si persiste el empate, se comparte la victoria o se juega 1 ronda extra de desempate.",
-    "scoringTab": "Jerarquía"
+    "scoringTab": "Jerarquía",
+    "sleeves": [
+      {
+        "size": "56×87 mm",
+        "format": "USA Estándar",
+        "qty": 66,
+        "note": "Mazo clásico 1–13"
+      }
+    ]
   },
   "wyrmspan": {
     "edition": "4 rondas · Motores",
@@ -175,7 +183,21 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Al pasar todos en la **4.ª ronda**, se evalúa el último objetivo público y se suman todos los puntos.",
     "tiebreak": "Más monedas sobrantes > más recursos sobrantes > más cartas en mano.",
-    "scoringTab": "Puntos"
+    "scoringTab": "Puntos",
+    "sleeves": [
+      {
+        "size": "57×89 mm",
+        "format": "USA Estándar",
+        "qty": 183,
+        "note": "Dragones"
+      },
+      {
+        "size": "57×57 mm",
+        "format": "Cuadradas",
+        "qty": 75,
+        "note": "Cuevas"
+      }
+    ]
   },
   "splendor_duel": {
     "edition": "Duelo exclusivo · 2 jug",
@@ -279,7 +301,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "La partida termina **de inmediato** al final del turno en que un jugador cumple cualquiera de las 3 condiciones de victoria (no hay último turno del rival).",
     "tiebreak": "No existe empate: el juego termina instantáneamente en cuanto el jugador activo alcanza una condición de victoria.",
-    "scoringTab": "Victoria"
+    "scoringTab": "Victoria",
+    "sleeves": [
+      {
+        "size": "63.5×88 mm",
+        "format": "Estándar",
+        "qty": 71,
+        "note": "67 Joyas + 4 Reales"
+      }
+    ]
   },
   "terraforming_mars": {
     "edition": "Base · Corporaciones",
@@ -377,7 +407,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Al cerrar la generación en que los **3 parámetros globales** estén al máximo (**14 % O₂**, **+8 °C** y **9 Océanos**) + última fase de Vegetaciones.",
     "tiebreak": "Más megacréditos (M€) sobrantes al final de la partida.",
-    "scoringTab": "Puntos"
+    "scoringTab": "Puntos",
+    "sleeves": [
+      {
+        "size": "63.5×88 mm",
+        "format": "Estándar",
+        "qty": 233,
+        "note": "Proyectos, Corp. y ayudas"
+      }
+    ]
   },
   "harmonies": {
     "edition": "Río (A) e Islas (B)",
@@ -481,7 +519,15 @@ window.GAME_RULES_LIBRARY = {
         ]
       ]
     },
-    "scoringTab": "Puntos"
+    "scoringTab": "Puntos",
+    "sleeves": [
+      {
+        "size": "70×120 mm",
+        "format": "Tarot",
+        "qty": 42,
+        "note": "32 Animales + 10 Espíritus"
+      }
+    ]
   },
   "lotr_duel": {
     "edition": "Tierra Media · 2 jug",
@@ -564,7 +610,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Termina **al instante** con cualquiera de las 3 victorias inmediatas, o al tomar la última carta del **Capítulo 3**.",
     "tiebreak": "Al final del Capítulo 3, si ambos jugadores tienen presencia en el mismo número de Regiones, la victoria es compartida.",
-    "scoringTab": "Victoria"
+    "scoringTab": "Victoria",
+    "sleeves": [
+      {
+        "size": "44×68 mm",
+        "format": "Mini Euro",
+        "qty": 69,
+        "note": "Capítulos 1–3"
+      }
+    ]
   },
   "lotr_battle": {
     "edition": "Kosmos · 2–4 jug",
@@ -626,7 +680,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Termina cuando no quedan **Enemigos** ni en el mazo ni sobre la mesa. Gana quien acumule más puntos de victoria.",
     "tiebreak": "Más cartas de Enemigo derrotadas; si persiste, el enemigo individual de mayor valor.",
-    "scoringTab": "Combate"
+    "scoringTab": "Combate",
+    "sleeves": [
+      {
+        "size": "59×92 mm",
+        "format": "Euro",
+        "qty": 90,
+        "note": "Compañeros y Enemigos"
+      }
+    ]
   },
   "jaipur": {
     "edition": "Mejor de 3 · 2 jug",
@@ -723,7 +785,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "La ronda acaba al vaciarse **3 pilas de mercancía** o al agotarse el mazo de robo. Quien sume más puntos gana **1 Sello de Excelencia**; gana la partida el primero en lograr **2 Sellos**.",
     "tiebreak": "En cada ronda: más fichas de bonificación > más fichas de mercancía.",
-    "scoringTab": "Puntos"
+    "scoringTab": "Puntos",
+    "sleeves": [
+      {
+        "size": "63.5×88 mm",
+        "format": "Estándar",
+        "qty": 55,
+        "note": "Mercancías y camellos"
+      }
+    ]
   },
   "unstable_unicorns": {
     "edition": "2.ª edición · Establos",
@@ -811,7 +881,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Gana al instante el primer jugador que reúna **7 Unicornios** en su Establo (**6** en partidas de 6–8 jugadores).",
     "tiebreak": "Si el mazo se agota con empate en unicornios, suma el total de **letras** de los nombres de los unicornios en cada Establo.",
-    "scoringTab": "Cartas"
+    "scoringTab": "Cartas",
+    "sleeves": [
+      {
+        "size": "63.5×88 mm",
+        "format": "Estándar",
+        "qty": 135,
+        "note": "Juego base"
+      }
+    ]
   },
   "oceanos_de_papel": {
     "edition": "Origami y Sirenas",
@@ -944,7 +1022,15 @@ window.GAME_RULES_LIBRARY = {
         ]
       ]
     },
-    "scoringTab": "Puntos"
+    "scoringTab": "Puntos",
+    "sleeves": [
+      {
+        "size": "56×87 mm",
+        "format": "USA Estándar",
+        "qty": 58,
+        "note": "Base (+8 con Extra Salt)"
+      }
+    ]
   },
   "last_bullet": {
     "edition": "Ruleta táctica · 1–5 jug",
@@ -1010,7 +1096,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "En PvP gana el **último jugador con vidas**; en Cooperativo/Solitario termina al completar o fallar el escenario.",
     "tiebreak": "No existe empate en PvP (siempre queda un único superviviente).",
-    "scoringTab": "Modos"
+    "scoringTab": "Modos",
+    "sleeves": [
+      {
+        "size": "63.5×88 mm",
+        "format": "Estándar",
+        "qty": 80,
+        "note": "Balas, objetos y personajes"
+      }
+    ]
   },
   "splendor_marvel": {
     "edition": "Gemas del Infinito",
@@ -1128,7 +1222,15 @@ window.GAME_RULES_LIBRARY = {
         ]
       ]
     },
-    "scoringTab": "Victoria"
+    "scoringTab": "Victoria",
+    "sleeves": [
+      {
+        "size": "63.5×88 mm",
+        "format": "Estándar",
+        "qty": 90,
+        "note": "Personajes N1–N3"
+      }
+    ]
   },
   "azul_duel": {
     "edition": "Cúpulas · 2 jug · 5 rondas",
@@ -1205,7 +1307,8 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Al completar el alicatado de la **5.ª ronda** y sumar las **3 tablillas de puntuación final**.",
     "tiebreak": "Más placas de Cúpula completadas; si persiste, victoria compartida.",
-    "scoringTab": "Puntos"
+    "scoringTab": "Puntos",
+    "sleeves": []
   },
   "ttr_europa": {
     "edition": "Europa · Túneles y Ferries",
@@ -1293,7 +1396,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Cuando alguien termina su turno con **≤ 2 vagones**, todos (incluido ese jugador) juegan **1 último turno**.",
     "tiebreak": "Más billetes de destino completados > menos Estaciones construidas > poseedor del Expreso Europeo.",
-    "scoringTab": "Puntos"
+    "scoringTab": "Puntos",
+    "sleeves": [
+      {
+        "size": "56×87 mm",
+        "format": "USA Estándar",
+        "qty": 158,
+        "note": "Vagones, billetes y resumen"
+      }
+    ]
   },
   "monopoly_deal": {
     "edition": "Cartas rápido · 2–5 jug",
@@ -1385,7 +1496,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Gana **de inmediato** el primer jugador que tenga **3 grupos completos de propiedades de colores distintos** al inicio o durante su turno.",
     "tiebreak": "No hay empate: la partida concluye en el instante exacto en que se completa el 3.er set.",
-    "scoringTab": "Cartas"
+    "scoringTab": "Cartas",
+    "sleeves": [
+      {
+        "size": "56×87 mm",
+        "format": "USA Estándar",
+        "qty": 110,
+        "note": "Mazo completo"
+      }
+    ]
   },
   "faraway": {
     "edition": "Puntuación inversa 8 → 1",
@@ -1456,7 +1575,21 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Al jugar la **8.ª Región**, se realiza el recuento inverso (8 → 1) y gana quien sume más puntos.",
     "tiebreak": "Menor suma total de los números impresos en sus 8 cartas de Región.",
-    "scoringTab": "Puntos"
+    "scoringTab": "Puntos",
+    "sleeves": [
+      {
+        "size": "68×68 mm",
+        "format": "Cuadradas",
+        "qty": 68,
+        "note": "Regiones"
+      },
+      {
+        "size": "45×68 mm",
+        "format": "Mini Euro",
+        "qty": 45,
+        "note": "Santuarios"
+      }
+    ]
   },
   "trio": {
     "edition": "Deducción · 3–6 jug",
@@ -1562,7 +1695,15 @@ window.GAME_RULES_LIBRARY = {
         ]
       ]
     },
-    "scoringTab": "Victoria"
+    "scoringTab": "Victoria",
+    "sleeves": [
+      {
+        "size": "56×87 mm",
+        "format": "USA Estándar",
+        "qty": 36,
+        "note": "Cartas 1–12"
+      }
+    ]
   },
   "virus": {
     "edition": "Clásico · 2–6 jug",
@@ -1640,7 +1781,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Gana al instante el primer jugador que tenga **4 órganos distintos sanos** (libres de virus; vacunados o inmunes cuentan como sanos).",
     "tiebreak": "No existe empate: gana quien complete primero los 4 órganos sanos.",
-    "scoringTab": "Órganos"
+    "scoringTab": "Órganos",
+    "sleeves": [
+      {
+        "size": "56×87 mm",
+        "format": "USA Estándar",
+        "qty": 68,
+        "note": "Juego base"
+      }
+    ]
   },
   "odin": {
     "edition": "Escalada · Menos gana",
@@ -1711,7 +1860,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Al acabar una ronda en la que algún jugador alcance o supere **15 puntos**. Gana quien tenga **menos puntos totales**.",
     "tiebreak": "Menor cantidad de puntos en la última ronda (o victoria compartida).",
-    "scoringTab": "Puntos"
+    "scoringTab": "Puntos",
+    "sleeves": [
+      {
+        "size": "56×87 mm",
+        "format": "USA Estándar",
+        "qty": 54,
+        "note": "Cartas 1–9"
+      }
+    ]
   },
   "got_five": {
     "edition": "Blue Orange · 2–4 jug",
@@ -1782,7 +1939,8 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Gana al instante el primer jugador que grite **«¡GOT FIVE!»** y acierte sus **5 números en orden ascendente** (o el último jugador en pie si los demás fallan).",
     "tiebreak": "No existe empate: gana quien cante primero la secuencia correcta.",
-    "scoringTab": "Deducción"
+    "scoringTab": "Deducción",
+    "sleeves": []
   },
   "the_mind": {
     "edition": "Cooperativo en silencio",
@@ -1872,7 +2030,15 @@ window.GAME_RULES_LIBRARY = {
         ]
       ]
     },
-    "scoringTab": "Niveles"
+    "scoringTab": "Niveles",
+    "sleeves": [
+      {
+        "size": "56×87 mm",
+        "format": "USA Estándar",
+        "qty": 120,
+        "note": "1–100 + niveles/vidas"
+      }
+    ]
   },
   "pandemic": {
     "edition": "Cooperativo · 4 enfermedades",
@@ -2012,7 +2178,15 @@ window.GAME_RULES_LIBRARY = {
         ]
       ]
     },
-    "scoringTab": "Brotes"
+    "scoringTab": "Brotes",
+    "sleeves": [
+      {
+        "size": "63.5×88 mm",
+        "format": "Estándar",
+        "qty": 114,
+        "note": "Jugador, Infección y Roles"
+      }
+    ]
   },
   "sky_team": {
     "edition": "Cooperativo a 2 · 7 rondas",
@@ -2115,7 +2289,8 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Al resolver los 8 dados en la **Ronda 7 (0 pies)**: si cumplís los 4 requisitos de aterrizaje, **¡misión superada!**",
     "tiebreak": "Cooperativo a 2: aterrizáis juntos o os estrelláis juntos.",
-    "scoringTab": "Aterrizaje"
+    "scoringTab": "Aterrizaje",
+    "sleeves": []
   },
   "flip_7": {
     "edition": "Push your luck · 200 pts",
@@ -2202,7 +2377,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Al terminar la ronda en que al menos un jugador alcance o supere **200 puntos**. Gana quien tenga la puntuación más alta.",
     "tiebreak": "Se juega 1 ronda extra de desempate entre los jugadores empatados en 1.º puesto.",
-    "scoringTab": "Puntos"
+    "scoringTab": "Puntos",
+    "sleeves": [
+      {
+        "size": "63.5×88 mm",
+        "format": "Estándar",
+        "qty": 94,
+        "note": "Números, mod. y acciones"
+      }
+    ]
   },
   "sleeping_queens": {
     "edition": "Reinas Durmientes · 2–5 jug",
@@ -2323,7 +2506,15 @@ window.GAME_RULES_LIBRARY = {
         ]
       ]
     },
-    "scoringTab": "Reinas"
+    "scoringTab": "Reinas",
+    "sleeves": [
+      {
+        "size": "56×87 mm",
+        "format": "USA Estándar",
+        "qty": 79,
+        "note": "Reinas y mazo principal"
+      }
+    ]
   },
   "exploding_kittens": {
     "edition": "Party Pack · 2–10 jug",
@@ -2434,7 +2625,15 @@ window.GAME_RULES_LIBRARY = {
         ]
       ]
     },
-    "scoringTab": "Combos"
+    "scoringTab": "Combos",
+    "sleeves": [
+      {
+        "size": "63.5×88 mm",
+        "format": "Estándar",
+        "qty": 122,
+        "note": "Party Pack"
+      }
+    ]
   },
   "sushi_go": {
     "edition": "Draft · 3 rondas · 2–5 jug",
@@ -2543,7 +2742,15 @@ window.GAME_RULES_LIBRARY = {
         ]
       ]
     },
-    "scoringTab": "Puntos"
+    "scoringTab": "Puntos",
+    "sleeves": [
+      {
+        "size": "56×87 mm",
+        "format": "USA Estándar",
+        "qty": 108,
+        "note": "Mazo completo"
+      }
+    ]
   },
   "propolis": {
     "edition": "Colmenas y polen · 1–4 jug",
@@ -2644,7 +2851,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Al alcanzar cualquier jugador **10 cartas de Estructura** en su colmena (incluyendo inicial y Palacio), se completa la ronda para que todos jueguen el mismo número de turnos.",
     "tiebreak": "Más recursos sobrantes en tu tablero personal > más recursos comodín (dorados) sobrantes > victoria compartida.",
-    "scoringTab": "Mayorías"
+    "scoringTab": "Mayorías",
+    "sleeves": [
+      {
+        "size": "63.5×88 mm",
+        "format": "Estándar",
+        "qty": 125,
+        "note": "Estructuras, paisajes y palacios"
+      }
+    ]
   },
   "claim": {
     "edition": "Bazas en 2 fases · 2 jug",
@@ -2723,7 +2938,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Al terminar las 13 bazas de la Fase 2, gana quien controle al menos **3 de las 5 facciones**.",
     "tiebreak": "En cada facción empatada en cantidad, decide la carta más alta de esa facción.",
-    "scoringTab": "Facciones"
+    "scoringTab": "Facciones",
+    "sleeves": [
+      {
+        "size": "63.5×88 mm",
+        "format": "Estándar",
+        "qty": 52,
+        "note": "5 facciones"
+      }
+    ]
   },
   "the_crew": {
     "edition": "Bazas cooperativas · 2–5 jug",
@@ -2822,7 +3045,15 @@ window.GAME_RULES_LIBRARY = {
         ]
       ]
     },
-    "scoringTab": "Misiones"
+    "scoringTab": "Misiones",
+    "sleeves": [
+      {
+        "size": "56×87 mm",
+        "format": "USA Estándar",
+        "qty": 96,
+        "note": "Juego + tareas"
+      }
+    ]
   },
   "traitors_on_board": {
     "edition": "Roles ocultos · 3–8 jug",
@@ -2973,7 +3204,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Termina al instante si un Pirata abre el Cofre, si caen todos los Amotinados, si hay tantos Amotinados como Piratas vivos, o si se agota el mazo de robo.",
     "tiebreak": "No existe empate: siempre gana el bando completo de Piratas o el de Amotinados.",
-    "scoringTab": "Acciones"
+    "scoringTab": "Acciones",
+    "sleeves": [
+      {
+        "size": "63.5×88 mm",
+        "format": "Estándar",
+        "qty": 86,
+        "note": "Botín, acciones y roles"
+      }
+    ]
   },
   "ext_uno_flip": {
     "edition": "Doble cara · Claro y Oscuro",
@@ -3043,7 +3282,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Gana quien vacíe primero su mano (o el primero en sumar **500 pts** jugando varias rondas).",
     "tiebreak": "Al jugar por rondas, menor cantidad de cartas en mano si se acorta la partida.",
-    "scoringTab": "Cartas"
+    "scoringTab": "Cartas",
+    "sleeves": [
+      {
+        "size": "56×87 mm",
+        "format": "USA Estándar",
+        "qty": 112,
+        "note": "Doble cara"
+      }
+    ]
   },
   "ext_demo_crazy": {
     "edition": "GDM Games · Leyes y votos",
@@ -3104,7 +3351,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Al finalizar la última ronda de la legislatura o alcanzarse el objetivo de influencia/escaños. Gana quien sume más puntos.",
     "tiebreak": "Quien haya sacado adelante más propuestas propias durante la partida.",
-    "scoringTab": "Leyes"
+    "scoringTab": "Leyes",
+    "sleeves": [
+      {
+        "size": "63.5×88 mm",
+        "format": "Estándar",
+        "qty": 110,
+        "note": "Leyes y votos"
+      }
+    ]
   },
   "ext_monopoly_cheaters": {
     "edition": "Edición Tramposos · 2–6 jug",
@@ -3165,7 +3420,15 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Cuando todas las propiedades han sido compradas y todos vuelven a pasar por la Salida (o bancarrota). Gana quien tenga más riqueza total (dinero + propiedades).",
     "tiebreak": "Mayor cantidad de dinero en efectivo.",
-    "scoringTab": "Trampas"
+    "scoringTab": "Trampas",
+    "sleeves": [
+      {
+        "size": "56×87 mm",
+        "format": "USA Estándar",
+        "qty": 55,
+        "note": "Trampas y propiedades"
+      }
+    ]
   },
   "take_time": {
     "edition": "Campaña cooperativa · 40 relojes",
@@ -3251,23 +3514,62 @@ window.GAME_RULES_LIBRARY = {
         ]
       ]
     },
-    "scoringTab": "Relojes"
-  }
-,
+    "scoringTab": "Relojes",
+    "sleeves": [
+      {
+        "size": "63.5×88 mm",
+        "format": "Estándar",
+        "qty": 24,
+        "note": "Cartas Sol y Luna"
+      }
+    ]
+  },
   "flamecraft": {
     "edition": "Dragones Artesanos · 1–5 jug",
     "quick": [
-      { "k": "Jugadores", "v": "1–5 (inc. Solo)" },
-      { "k": "Acciones", "v": "Recolectar o Encantar" },
-      { "k": "Monedas", "v": "Comodín y +1 pt" },
-      { "k": "Fin", "v": "Mazo vacío +1 turno" }
+      {
+        "k": "Jugadores",
+        "v": "1–5 (inc. Solo)"
+      },
+      {
+        "k": "Acciones",
+        "v": "Recolectar o Encantar"
+      },
+      {
+        "k": "Monedas",
+        "v": "Comodín y +1 pt"
+      },
+      {
+        "k": "Fin",
+        "v": "Mazo vacío +1 turno"
+      }
     ],
     "setupTable": {
-      "headers": ["Jugadores", "Tiendas inicio", "Encantamientos", "Nota"],
+      "headers": [
+        "Jugadores",
+        "Tiendas inicio",
+        "Encantamientos",
+        "Nota"
+      ],
       "rows": [
-        ["1p (Solo)", "6 tiendas", "Mazo Solo", "Meta: 75+ (Aprendiz) · 90+ (Maestro)"],
-        ["2–3p", "6 tiendas", "Mazo base", "Orden de turno: 0 / 1 / 2 monedas"],
-        ["4–5p", "6 tiendas", "Mazo base", "Orden de turno: 0 / 1 / 1 / 2 / 2 monedas"]
+        [
+          "1p (Solo)",
+          "6 tiendas",
+          "Mazo Solo",
+          "Meta: 75+ (Aprendiz) · 90+ (Maestro)"
+        ],
+        [
+          "2–3p",
+          "6 tiendas",
+          "Mazo base",
+          "Orden de turno: 0 / 1 / 2 monedas"
+        ],
+        [
+          "4–5p",
+          "6 tiendas",
+          "Mazo base",
+          "Orden de turno: 0 / 1 / 1 / 2 / 2 monedas"
+        ]
       ]
     },
     "setup": [
@@ -3282,7 +3584,7 @@ window.GAME_RULES_LIBRARY = {
         "options": [
           {
             "tag": "A",
-            "text": "**RECOLECTAR:** 1) Cobra los bienes de la tienda y sus dragones (y encantamientos). 2) Opcional: coloca **1 Artesano** de tu mano en un hueco libre compatible y cobra su recompensa. 3) Opcional: activa la **habilidad de 1 dragón** de la tienda. 4) Opcional: usa la **habilidad de la tienda**."
+            "text": "**RECOLECTAR:**\n1) Cobra los bienes de la tienda y sus dragones (y encantamientos).\n2) Opcional: coloca **1 Artesano** de tu mano en un hueco libre compatible y cobra su recompensa.\n3) Opcional: activa la **habilidad de 1 dragón** de la tienda.\n4) Opcional: usa la **habilidad de la tienda**."
           },
           {
             "tag": "B",
@@ -3294,11 +3596,31 @@ window.GAME_RULES_LIBRARY = {
     ],
     "scoringTitle": "Puntuación Final y Dragones",
     "scoring": [
-      { "k": "Reputación en tablero", "v": "Track central", "note": "Puntos acumulados por Encantamientos, regalos, habilidades y Selectos de Sol" },
-      { "k": "Monedas sobrantes", "v": "1 pt cada una", "note": "Al final de la partida cada moneda no gastada suma +1 Reputación" },
-      { "k": "Dragones Selectos (Luna)", "v": "Al final", "note": "Revela tus cartas de Luna y suma los puntos por sus objetivos cumplidos" },
-      { "k": "6 tipos de Artesanos", "v": "6 habilidades", "note": "Pan (roba dragón), Carne (coloca dragón), Hierro (gana bienes), Poción (intercambia dragones), Planta (regala = +1 Rep), Cristal (gana bien)" },
-      { "k": "Modo Solitario", "v": "75+ / 90+ pts", "note": "Supera 75 pts para ganar o 90+ para rango Maestro Artesano" }
+      {
+        "k": "Reputación en tablero",
+        "v": "Track central",
+        "note": "Puntos acumulados por Encantamientos, regalos, habilidades y Selectos de Sol"
+      },
+      {
+        "k": "Monedas sobrantes",
+        "v": "1 pt cada una",
+        "note": "Al final de la partida cada moneda no gastada suma +1 Reputación"
+      },
+      {
+        "k": "Dragones Selectos (Luna)",
+        "v": "Al final",
+        "note": "Revela tus cartas de Luna y suma los puntos por sus objetivos cumplidos"
+      },
+      {
+        "k": "6 tipos de Artesanos",
+        "v": "6 habilidades",
+        "note": "Pan (roba dragón), Carne (coloca dragón), Hierro (gana bienes), Poción (intercambia dragones), Planta (regala = +1 Rep), Cristal (gana bien)"
+      },
+      {
+        "k": "Modo Solitario",
+        "v": "75+ / 90+ pts",
+        "note": "Supera 75 pts para ganar o 90+ para rango Maestro Artesano"
+      }
     ],
     "faq": [
       {
@@ -3316,6 +3638,20 @@ window.GAME_RULES_LIBRARY = {
     ],
     "end": "Al agotarse la última carta del mazo de **Dragones Artesanos** o del mazo de **Encantamientos**, todos (incluido quien lo disparó) juegan **1 último turno**.",
     "tiebreak": "Más Dragones Artesanos en la mano > más bienes sobrantes en total (sin contar monedas).",
-    "scoringTab": "Puntos"
+    "scoringTab": "Puntos",
+    "sleeves": [
+      {
+        "size": "63.5×88 mm",
+        "format": "Estándar",
+        "qty": 144,
+        "note": "Artesanos, Selectos y Encant."
+      },
+      {
+        "size": "70×120 mm",
+        "format": "Tarot",
+        "qty": 34,
+        "note": "Tiendas"
+      }
+    ]
   }
 };
