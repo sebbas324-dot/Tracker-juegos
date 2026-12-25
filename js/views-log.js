@@ -880,8 +880,8 @@ function renderGameExtrasHtml(game) {
     const activeDiff = getEffectivePlayMode(game) || 'Verde';
     const airportsCatalog = (typeof SKY_TEAM_AIRPORTS !== 'undefined' && SKY_TEAM_AIRPORTS[activeDiff]) ? SKY_TEAM_AIRPORTS[activeDiff] : [];
     const selectedAir = String(draft.skyAirport || '');
-    const incidents = Array.isArray(draft.skyIncidents) ? draft.skyIncidents : [];
     const incList = typeof SKY_TEAM_INCIDENTS !== 'undefined' ? SKY_TEAM_INCIDENTS : ['Inclinación', 'Colisión', 'Tren', 'Flaps', 'Frenos', 'Pista'];
+    const incidents = (Array.isArray(draft.skyIncidents) ? draft.skyIncidents : []).filter((s) => incList.includes(s));
 
     blocks.push(`
       <div class="lmod-block">
@@ -2029,14 +2029,12 @@ function buildMatchExtra(game) {
     }
     meta.coopWon = draft.coopWon;
     if (!draft.coopWon) {
-      const incs = Array.isArray(draft.skyIncidents) ? draft.skyIncidents.filter(Boolean) : [];
+      const validSky = typeof SKY_TEAM_INCIDENTS !== 'undefined' ? SKY_TEAM_INCIDENTS : ['Inclinación', 'Colisión', 'Tren', 'Flaps', 'Frenos', 'Pista'];
+      const incs = (Array.isArray(draft.skyIncidents) ? draft.skyIncidents : []).filter((s) => validSky.includes(s));
       if (incs.length > 0) {
         meta.incidents = incs;
         meta.lossReason = incs.join(', ');
         parts.push(incs.slice(0, 2).join(', ') + (incs.length > 2 ? ` +${incs.length - 2}` : ''));
-      } else if (draft.coopLossReason) {
-        meta.lossReason = String(draft.coopLossReason).trim();
-        parts.push(meta.lossReason);
       }
     }
   } else if (getEffectiveScoringType(game) === 'coop') {
@@ -4227,8 +4225,11 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
     ? '★ líder acumulado · subtexto = puntos de ronda'
     : (model.legend || '');
   const hasComebackLegend = turnIdx >= 0;
+  const formattedLegendBase = baseLegendText
+    ? esc(baseLegendText).replace(/★/g, '<span class="star-glyph text-amber-500">★</span>')
+    : '';
   const legendHtml = (baseLegendText || hasComebackLegend)
-    ? `<span class="rbd-leg-line">${baseLegendText ? esc(baseLegendText) : ''}${baseLegendText && hasComebackLegend ? ' · ' : ''}${hasComebackLegend ? `<span class="rbd-leg-item"><span class="rbd-leg-dot" aria-hidden="true"></span>= remontada</span>` : ''}</span>`
+    ? `<span class="rbd-leg-line">${formattedLegendBase}${baseLegendText && hasComebackLegend ? ' · ' : ''}${hasComebackLegend ? `<span class="rbd-leg-item"><span class="rbd-leg-dot" aria-hidden="true"></span>= remontada</span>` : ''}</span>`
     : '';
 
   return `

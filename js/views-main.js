@@ -71,15 +71,17 @@ function startEditingMatch(matchId) {
   }
   if (m.meta?.outbreaks !== undefined && m.meta?.outbreaks !== null) draft.pandemicOutbreaks = Number(m.meta.outbreaks);
   if (m.meta?.airport) draft.skyAirport = String(m.meta.airport);
-  if (Array.isArray(m.meta?.incidents)) draft.skyIncidents = [...m.meta.incidents];
+  const validSkyIncs = typeof SKY_TEAM_INCIDENTS !== 'undefined' ? SKY_TEAM_INCIDENTS : ['Inclinación', 'Colisión', 'Tren', 'Flaps', 'Frenos', 'Pista'];
+  const cleanSkyList = (arr) => [...new Set((arr || []).map((s) => String(s || '').trim()).filter((s) => validSkyIncs.includes(s)))];
+  if (Array.isArray(m.meta?.incidents)) draft.skyIncidents = cleanSkyList(m.meta.incidents);
   else if (g.extraType === 'sky_team' && m.meta?.lossReason) {
-    draft.skyIncidents = String(m.meta.lossReason).split(',').map((s) => s.trim()).filter(Boolean);
+    draft.skyIncidents = cleanSkyList(String(m.meta.lossReason).split(','));
   }
   if (g.extraType === 'sky_team' && Array.isArray(m.players)) {
     const pIdx = m.players.findIndex((p) => normName(p.tag) === 'piloto');
     draft.skyPilotIdx = pIdx === 1 ? 1 : 0;
   }
-  if (m.meta?.lossReason) draft.coopLossReason = String(m.meta.lossReason);
+  if (g.extraType !== 'sky_team' && m.meta?.lossReason) draft.coopLossReason = String(m.meta.lossReason);
 
   if (m.meta?.winType) {
     if (Array.isArray(g.winModes) && g.winModes.includes(m.meta.winType)) {
@@ -795,10 +797,11 @@ function bindGlobalEvents() {
       case 'toggle-sky-incident': {
         const inc = String(el.dataset.val || '').trim();
         if (inc) {
-          if (!Array.isArray(draft.skyIncidents)) draft.skyIncidents = [];
+          const validSky = typeof SKY_TEAM_INCIDENTS !== 'undefined' ? SKY_TEAM_INCIDENTS : ['Inclinación', 'Colisión', 'Tren', 'Flaps', 'Frenos', 'Pista'];
+          draft.skyIncidents = (Array.isArray(draft.skyIncidents) ? draft.skyIncidents : []).filter((s) => validSky.includes(s));
           const i = draft.skyIncidents.indexOf(inc);
           if (i >= 0) draft.skyIncidents.splice(i, 1);
-          else draft.skyIncidents.push(inc);
+          else if (validSky.includes(inc)) draft.skyIncidents.push(inc);
           saveDraftLocal();
           renderLogTab();
         }

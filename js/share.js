@@ -258,6 +258,71 @@ function canvasDrawCrown(ctx, x, y, size = 22, color = '#FBBF24') {
   ctx.restore();
 }
 
+function canvasDrawRoundedStar(ctx, cx, cy, size = 16, color = '#FBBF24') {
+  ctx.save();
+  ctx.translate(cx, cy);
+  const r = size * 0.5;
+  const outerR = r * 0.84;
+  const innerR = r * 0.43;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rad = i % 2 === 0 ? outerR : innerR;
+    const px = Math.cos(ang) * rad;
+    const py = Math.sin(ang) * rad;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1.2, r * 0.30);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function canvasMeasureTextWithStars(ctx, text, starSize = 13) {
+  const parts = String(text || '').split('★');
+  let w = 0;
+  parts.forEach((pt, idx) => {
+    w += ctx.measureText(pt).width;
+    if (idx < parts.length - 1) w += starSize + 2;
+  });
+  return w;
+}
+
+function canvasDrawTextWithStars(ctx, text, x, y, { align = 'left', starSize = 13, starColor = '#FBBF24', yOffset = -1 } = {}) {
+  const str = String(text || '');
+  if (!str.includes('★')) {
+    ctx.textAlign = align;
+    ctx.fillText(str, x, y);
+    return;
+  }
+  const parts = str.split('★');
+  const totalW = canvasMeasureTextWithStars(ctx, str, starSize);
+  let curX = align === 'center' ? (x - totalW / 2) : (align === 'right' ? (x - totalW) : x);
+  const savedAlign = ctx.textAlign;
+  const savedFill = ctx.fillStyle;
+  ctx.textAlign = 'left';
+  parts.forEach((pt, idx) => {
+    if (pt) {
+      ctx.fillStyle = savedFill;
+      ctx.fillText(pt, curX, y);
+      curX += ctx.measureText(pt).width;
+    }
+    if (idx < parts.length - 1) {
+      canvasDrawRoundedStar(ctx, curX + starSize / 2 + 1, y + yOffset, starSize, starColor);
+      curX += starSize + 2;
+    }
+  });
+  ctx.textAlign = savedAlign;
+  ctx.fillStyle = savedFill;
+}
+
+
 function canvasDrawBrandHex(ctx, cx, cy, r, isLight = false) {
   ctx.save();
   if (typeof Path2D !== 'undefined' && typeof BRAND_MEEPLE_PATH === 'string') {
@@ -1233,9 +1298,7 @@ function buildEditorialMatchCardCanvas(match, iconImg = null, theme = 'dark') {
   ctx.fillText(heroWinName, padX, winY + 88);
   if (!isCoop && players.some((p) => p.winner)) {
     const nw = ctx.measureText(heroWinName).width;
-    ctx.font = '800 28px "Manrope", sans-serif';
-    ctx.fillStyle = '#FBBF24';
-    ctx.fillText('★', padX + nw + 12, winY + 84);
+    canvasDrawRoundedStar(ctx, padX + nw + 26, winY + 73, 25, '#FBBF24');
   }
 
   if (match.topScore !== null && match.topScore !== undefined && match.topScore !== '') {
@@ -1300,9 +1363,7 @@ function buildEditorialMatchCardCanvas(match, iconImg = null, theme = 'dark') {
     ctx.fillText(dispNm, nmX + 18, cy + 26);
     if (p.winner && !isCoop) {
       const nw = ctx.measureText(dispNm).width;
-      ctx.font = '800 16px "Manrope", sans-serif';
-      ctx.fillStyle = isDark ? '#FBBF24' : '#B45309';
-      ctx.fillText('★', nmX + 18 + nw + 8, cy + 25);
+      canvasDrawRoundedStar(ctx, nmX + 18 + nw + 16, cy + 24.5, 16, isDark ? '#FBBF24' : '#D97706');
     }
     ctx.restore();
 
@@ -2934,9 +2995,7 @@ function buildEditorialDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dar
         ctx.fillText(dispNm, nmX + 16, py + 15);
         if (pl.winner) {
           const nw = ctx.measureText(dispNm).width;
-          ctx.font = '800 15px "Manrope", sans-serif';
-          ctx.fillStyle = isDark ? '#FBBF24' : '#B45309';
-          ctx.fillText('★', nmX + 16 + nw + 8, py + 14);
+          canvasDrawRoundedStar(ctx, nmX + 16 + nw + 15, py + 14, 15, isDark ? '#FBBF24' : '#D97706');
         }
         ctx.restore();
 
@@ -3051,9 +3110,7 @@ function buildEditorialDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dar
       ctx.fillText(nm, tx + 15, gridTop + 31);
       if (isLeader) {
         const nw = ctx.measureText(nm).width;
-        ctx.font = '800 14px "Manrope", sans-serif';
-        ctx.fillStyle = isDark ? '#FBBF24' : '#B45309';
-        ctx.fillText('★', tx + 15 + nw + 6, gridTop + 30);
+        canvasDrawRoundedStar(ctx, tx + 15 + nw + 14, gridTop + 25, 14, isDark ? '#FBBF24' : '#D97706');
       }
 
       const vTxt = `${t.wins}V`;
@@ -3415,9 +3472,7 @@ function buildEditorialSessionCardCanvas(sessionData, theme = 'dark') {
     ctx.fillStyle = '#FFFFFF';
     const mpNm = canvasTruncateText(ctx, mp.name, 480);
     ctx.fillText(mpNm, padX, mvpY + 88);
-    ctx.font = '800 28px "Manrope", sans-serif';
-    ctx.fillStyle = '#FBBF24';
-    ctx.fillText('★', padX + ctx.measureText(mpNm).width + 12, mvpY + 84);
+    canvasDrawRoundedStar(ctx, padX + ctx.measureText(mpNm).width + 26, mvpY + 73, 25, '#FBBF24');
 
     ctx.textAlign = 'right';
     ctx.font = '800 44px "IBM Plex Mono", monospace';
@@ -3481,9 +3536,7 @@ function buildEditorialSessionCardCanvas(sessionData, theme = 'dark') {
       const nm = canvasTruncateText(ctx, pl.name, 420);
       ctx.fillText(nm, padX + 64, midY);
       if (isTop) {
-        ctx.font = '800 16px "Manrope", sans-serif';
-        ctx.fillStyle = isDark ? '#FBBF24' : '#B45309';
-        ctx.fillText('★', padX + 64 + ctx.measureText(nm).width + 8, midY);
+        canvasDrawRoundedStar(ctx, padX + 64 + ctx.measureText(nm).width + 16, midY - 0.5, 16, isDark ? '#FBBF24' : '#D97706');
       }
 
       ctx.textAlign = 'right';
@@ -3951,9 +4004,7 @@ function buildEditorialRecapCardCanvas({ title, subtitle, matches, playerCtx = n
       const nm = canvasTruncateText(ctx, pl.name, colW - 60);
       ctx.fillText(nm, tx + 18, cy + 75);
       if (idx === 0) {
-        ctx.font = '800 18px "Manrope", sans-serif';
-        ctx.fillStyle = isDark ? '#FBBF24' : '#B45309';
-        ctx.fillText('★', tx + 18 + ctx.measureText(nm).width + 8, cy + 73);
+        canvasDrawRoundedStar(ctx, tx + 18 + ctx.measureText(nm).width + 17, cy + 66, 18, isDark ? '#FBBF24' : '#D97706');
       }
 
       ctx.font = '800 24px "IBM Plex Mono", monospace';
@@ -4927,6 +4978,9 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, i
     if (story.icon === '⚡') {
       canvasDrawVectorBolt(ctx, px + 8, cyPill - 0.5, 19, pTitleCol);
       px += 24;
+    } else if (story.icon === '★') {
+      canvasDrawRoundedStar(ctx, px + 8, cyPill - 0.5, 17, pTitleCol);
+      px += 24;
     } else if (story.icon) {
       ctx.font = '800 18px "Manrope", sans-serif';
       ctx.fillStyle = pTitleCol;
@@ -5396,10 +5450,8 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, i
           const mainW = ctx.measureText(mainText).width;
 
           if (isCum && c.isCumLeader) {
-            ctx.font = '800 15px "Manrope", sans-serif';
-            ctx.fillStyle = isComebackCell ? (isLight ? '#9333EA' : '#C084FC') : pal.crownColor;
-            ctx.textAlign = 'left';
-            ctx.fillText('★', cellCx + mainW / 2 + 5, mainY - 1);
+            const starCol = isComebackCell ? (isLight ? '#9333EA' : '#C084FC') : pal.crownColor;
+            canvasDrawRoundedStar(ctx, cellCx + mainW / 2 + 12, mainY - 0.5, 14, starCol);
           } else if (!isCum && (c.badge === 'caller-win' || c.badge === 'caller-loss')) {
             const bx = cellCx + mainW / 2 + 15;
             const by = mainY;
@@ -5541,8 +5593,8 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, i
 
       ctx.textAlign = 'left';
       if (cleanPrefix) {
-        ctx.fillText(cleanPrefix, lx, legendY);
-        lx += wPre;
+        canvasDrawTextWithStars(ctx, cleanPrefix, lx, legendY, { align: 'left', starSize: 13, starColor: pal.crownColor, yOffset: -0.5 });
+        lx += canvasMeasureTextWithStars(ctx, cleanPrefix, 13);
       }
       ctx.beginPath();
       ctx.arc(lx + dotR, legendY - 0.5, dotR, 0, Math.PI * 2);
@@ -5553,8 +5605,7 @@ function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, i
       ctx.fillStyle = pal.inkDim;
       ctx.fillText(suffixTxt, lx, legendY);
     } else {
-      ctx.textAlign = 'center';
-      ctx.fillText(canvasTruncateText(ctx, baseLegend, cardW), W / 2, legendY);
+      canvasDrawTextWithStars(ctx, canvasTruncateText(ctx, baseLegend, cardW), W / 2, legendY, { align: 'center', starSize: 13, starColor: pal.crownColor, yOffset: -0.5 });
     }
     ctx.restore();
   }
@@ -5743,23 +5794,46 @@ function buildEditorialBreakdownCardCanvas(match, { viewMode = 'round', iconImg 
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
+      const titUp = story.title.toUpperCase();
       ctx.textAlign = 'right';
       ctx.font = '800 11.5px "IBM Plex Mono", monospace';
       ctx.fillStyle = stTextCol;
-      ctx.fillText(`${story.icon ? `${story.icon} ` : ''}${story.title.toUpperCase()}`, W - padX - 14, sy + 22);
+      const rightEdgeS = W - padX - 14;
+      const titUpW = ctx.measureText(titUp).width;
+      if (story.icon === '⚡') {
+        canvasDrawVectorBolt(ctx, rightEdgeS - titUpW - 11, sy + 18, 14, stCol);
+        ctx.fillText(titUp, rightEdgeS, sy + 22);
+      } else if (story.icon === '★') {
+        canvasDrawRoundedStar(ctx, rightEdgeS - titUpW - 11, sy + 18, 13, stCol);
+        ctx.fillText(titUp, rightEdgeS, sy + 22);
+      } else {
+        ctx.fillText(`${story.icon ? `${story.icon} ` : ''}${titUp}`, rightEdgeS, sy + 22);
+      }
       if (story.detail) {
         ctx.font = '700 15.5px "IBM Plex Mono", monospace';
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(canvasTruncateText(ctx, story.detail, storyBlockW - 28), W - padX - 14, sy + 44);
+        ctx.fillText(canvasTruncateText(ctx, story.detail, storyBlockW - 28), rightEdgeS, sy + 44);
       }
     } else {
       ctx.fillStyle = stCol;
       ctx.fillRect(sx, sy + 2, 3.5, 52);
 
+      const titUp = story.title.toUpperCase();
       ctx.textAlign = 'left';
       ctx.font = '800 12px "IBM Plex Mono", monospace';
       ctx.fillStyle = stTextCol;
-      ctx.fillText(`${story.icon ? `${story.icon} ` : ''}${story.title.toUpperCase()}`, sx + 14, sy + 20);
+      let txS = sx + 14;
+      if (story.icon === '⚡') {
+        canvasDrawVectorBolt(ctx, txS + 6, sy + 16, 14, stCol);
+        txS += 18;
+        ctx.fillText(titUp, txS, sy + 20);
+      } else if (story.icon === '★') {
+        canvasDrawRoundedStar(ctx, txS + 6, sy + 16, 13, stCol);
+        txS += 18;
+        ctx.fillText(titUp, txS, sy + 20);
+      } else {
+        ctx.fillText(`${story.icon ? `${story.icon} ` : ''}${titUp}`, txS, sy + 20);
+      }
       if (story.detail) {
         ctx.font = '700 16px "IBM Plex Mono", monospace';
         ctx.fillStyle = '#FFFFFF';
@@ -5831,9 +5905,7 @@ function buildEditorialBreakdownCardCanvas(match, { viewMode = 'round', iconImg 
     ctx.fillText(nm, tx + 15, cy + 31);
     if (p.isWinner) {
       const nw = ctx.measureText(nm).width;
-      ctx.font = '800 14px "Manrope", sans-serif';
-      ctx.fillStyle = '#FBBF24';
-      ctx.fillText('★', tx + 15 + nw + 7, cy + 30);
+      canvasDrawRoundedStar(ctx, tx + 15 + nw + 15, cy + 25.5, 14.5, '#FBBF24');
     }
 
     const scoreFont = scoreRows === 1 ? (nPl >= 4 ? 40 : 48) : 34;
@@ -6086,7 +6158,12 @@ function buildEditorialBreakdownCardCanvas(match, { viewMode = 'round', iconImg 
   ctx.save();
   ctx.font = '700 12px "IBM Plex Mono", monospace';
   ctx.fillStyle = inkMuted;
-  ctx.fillText(canvasTruncateText(ctx, secLabel, innerW), padX, bodyTop + 12);
+  canvasDrawTextWithStars(ctx, canvasTruncateText(ctx, secLabel, innerW), padX, bodyTop + 12, {
+    align: 'left',
+    starSize: 12,
+    starColor: isDark ? '#FBBF24' : '#D97706',
+    yOffset: -4,
+  });
   ctx.restore();
 
   if (rows.length > 0) {
@@ -6225,10 +6302,8 @@ function buildEditorialBreakdownCardCanvas(match, { viewMode = 'round', iconImg 
           const mainW = ctx.measureText(mainText).width;
 
           if (isCum && c.isCumLeader) {
-            ctx.font = '800 14px "Manrope", sans-serif';
-            ctx.fillStyle = isComebackCell ? (isDark ? '#C084FC' : '#7E22CE') : (isDark ? '#FBBF24' : '#D97706');
-            ctx.textAlign = 'left';
-            ctx.fillText('★', cellCx + mainW / 2 + 5, mainY - 1);
+            const starCol = isComebackCell ? (isDark ? '#C084FC' : '#7E22CE') : (isDark ? '#FBBF24' : '#D97706');
+            canvasDrawRoundedStar(ctx, cellCx + mainW / 2 + 12, mainY - 0.5, 13.5, starCol);
           } else if (!isCum && (c.badge === 'caller-win' || c.badge === 'caller-loss')) {
             const bx = cellCx + mainW / 2 + 14;
             const by = mainY;
