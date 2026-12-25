@@ -919,7 +919,7 @@ function openGameHighscoresModal(gameId) {
             ${isSky && pilotsList.length > 0 ? `
               <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center flex-wrap gap-1.5">
                 <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/45">Como Piloto:</span>
-                ${pilotsList.map((pl) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/12 text-sky-700 dark:text-sky-300 font-mono-num text-[10px] font-bold"><svg style="width:11px;height:11px;flex-shrink:0;" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg><span>${esc(pl.name)} ${pl.wins}/${pl.plays}</span></span>`).join('')}
+                ${pilotsList.map((pl) => `<span class="cbd-pill-pilot font-mono-num" style="font-size:10px;padding:3px 8px;"><svg width="11" height="11" style="width:11px;height:11px;flex-shrink:0;" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg><span>${esc(pl.name)} ${pl.wins}/${pl.plays}</span></span>`).join('')}
               </div>
             ` : ''}
 

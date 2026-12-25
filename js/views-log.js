@@ -83,13 +83,13 @@ function getLogOrderedGames(mode = 'recent', searchQuery = '', opts = {}) {
 
 
 const COOP_EXPEDIENTE_EXTRA_TYPES = new Set(['the_crew', 'take_time', 'themind', 'pandemic', 'sky_team']);
-const LMOD_SVG_PILOT = `<svg class="lmod-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>`;
-const LMOD_SVG_PILOT_MD = `<svg class="lmod-ico-md" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>`;
-const LMOD_SVG_COPILOT = `<svg class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.4 7.6 14 14 7.6 16.4 10 10 16.4 7.6" fill="currentColor" stroke="none"/></svg>`;
-const LMOD_SVG_SWAP = `<svg class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>`;
-const LMOD_SVG_INCIDENT = `<svg class="lmod-ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`;
-const LMOD_SVG_ERAD = `<svg class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.64 5.64 18.36 18.36"/></svg>`;
-const LMOD_SVG_STAR = `<svg class="lmod-star-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.35l2.96 5.98 6.6.96-4.78 4.65 1.13 6.57L12 17.4l-5.91 3.11 1.13-6.57-4.78-4.65 6.6-.96L12 2.35z"/></svg>`;
+const LMOD_SVG_PILOT = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>`;
+const LMOD_SVG_PILOT_MD = `<svg width="13" height="13" class="lmod-ico-md" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>`;
+const LMOD_SVG_COPILOT = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.4 7.6 14 14 7.6 16.4 10 10 16.4 7.6" fill="currentColor" stroke="none"/></svg>`;
+const LMOD_SVG_SWAP = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>`;
+const LMOD_SVG_INCIDENT = `<svg width="13" height="13" class="lmod-ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`;
+const LMOD_SVG_ERAD = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.64 5.64 18.36 18.36"/></svg>`;
+const LMOD_SVG_STAR = `<svg width="10" height="10" class="lmod-star-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.35l2.96 5.98 6.6.96-4.78 4.65 1.13 6.57L12 17.4l-5.91 3.11 1.13-6.57-4.78-4.65 6.6-.96L12 2.35z"/></svg>`;
 
 
 function ensureLogModularUiStyles() {
@@ -158,7 +158,16 @@ function ensureLogModularUiStyles() {
     /* Píldoras de Rol / Piloto / Copiloto / Corporación integradas en las filas */
     .lmod-ico{width:11px;height:11px;flex-shrink:0;display:block}
     .lmod-ico-md{width:13px;height:13px;flex-shrink:0;display:block}
-    .lmod-star-svg{width:10px;height:10px;display:inline-block;vertical-align:-1px;flex-shrink:0}
+    .lmod-star-svg{width:10px;height:10px;max-width:none !important;display:inline-block;vertical-align:-1px;flex-shrink:0}
+    .rbd-lead-star{position:absolute !important;left:calc(100% + 4px) !important;top:50% !important;transform:translateY(-50%) !important;width:10px !important;height:10px !important;min-width:10px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;color:#D97706 !important;background:none !important;-webkit-text-fill-color:initial !important;line-height:0 !important;overflow:visible !important;pointer-events:none}
+    html.dark .rbd-lead-star{color:#FBBF24 !important}
+    .rbd-lead-star.is-violet{color:#7E22CE !important}
+    html.dark .rbd-lead-star.is-violet{color:#C084FC !important}
+    .rbd-lead-star .lmod-star-svg{width:9.5px !important;height:9.5px !important;max-width:none !important;display:block !important;vertical-align:0 !important}
+    .lmod-txt-rose{color:#E11D48}
+    html.dark .lmod-txt-rose{color:#FDA4AF}
+    .lmod-txt-teal{color:#0F766E}
+    html.dark .lmod-txt-teal{color:#5EEAD4}
     .lmod-role-pill{height:25px;padding:0 8px;border-radius:8px;font-size:10px;font-weight:800;letter-spacing:0.03em;display:inline-flex;align-items:center;gap:4.5px;white-space:nowrap;flex-shrink:0;max-width:132px;transition:all 0.14s ease}
     .lmod-role-pill.is-pilot{background:rgba(2,132,199,0.12);border:1px solid rgba(2,132,199,0.32);color:#0369A1}
     html.dark .lmod-role-pill.is-pilot{background:rgba(56,189,248,0.18);border-color:rgba(56,189,248,0.38);color:#7DD3FC}
@@ -1177,7 +1186,7 @@ function renderGameExtrasHtml(game) {
             <span class="lmod-lbl">Vidas sobrantes</span>
             <div class="lmod-stepper w-full justify-between">
               <button type="button" data-action="step-coop-opt" data-field="coopLivesLeft" data-delta="-1" data-max="5" class="btn-tap lmod-step-btn">−</button>
-              <span class="lmod-step-val font-mono-num ${lives !== null ? 'text-rose-600 dark:text-rose-300' : ''}">♥ ${lives !== null ? lives : '—'}</span>
+              <span class="lmod-step-val font-mono-num ${lives !== null ? 'lmod-txt-rose' : ''}">♥ ${lives !== null ? lives : '—'}</span>
               <button type="button" data-action="step-coop-opt" data-field="coopLivesLeft" data-delta="1" data-max="5" class="btn-tap lmod-step-btn">+</button>
             </div>
           </div>
@@ -1186,7 +1195,7 @@ function renderGameExtrasHtml(game) {
           <span class="lmod-lbl">Shurikens sobrantes</span>
           <div class="lmod-stepper ${draft.coopWon ? 'w-full justify-between' : ''}">
             <button type="button" data-action="step-coop-opt" data-field="coopShurikensLeft" data-delta="-1" data-max="3" class="btn-tap lmod-step-btn">−</button>
-            <span class="lmod-step-val font-mono-num ${shur !== null ? 'text-teal-700 dark:text-teal-300' : ''}">✦ ${shur !== null ? shur : '—'}</span>
+            <span class="lmod-step-val font-mono-num ${shur !== null ? 'lmod-txt-teal' : ''}">✦ ${shur !== null ? shur : '—'}</span>
             <button type="button" data-action="step-coop-opt" data-field="coopShurikensLeft" data-delta="1" data-max="3" class="btn-tap lmod-step-btn">+</button>
           </div>
         </div>
@@ -4468,11 +4477,24 @@ function ensureCoopUiStyles() {
     .cbd-prog-track{height:7px;border-radius:999px;overflow:hidden;background:rgba(15,23,28,0.08)}
     html.dark .cbd-prog-track{background:rgba(255,255,255,0.09)}
     .cbd-prog-fill{height:100%;border-radius:999px;transition:width 0.35s ease}
+    .cbd-pill-pilot{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:7px;font-size:9.5px;font-weight:800;background:rgba(2,132,199,0.13);border:1px solid rgba(2,132,199,0.30);color:#0369A1}
+    html.dark .cbd-pill-pilot{background:rgba(56,189,248,0.18);border-color:rgba(56,189,248,0.38);color:#7DD3FC}
+    .cbd-pill-copilot{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:7px;font-size:9.5px;font-weight:800;background:rgba(217,119,6,0.14);border:1px solid rgba(217,119,6,0.32);color:#B45309}
+    html.dark .cbd-pill-copilot{background:rgba(251,191,36,0.18);border-color:rgba(251,191,36,0.38);color:#FCD34D}
+    .cbd-pill-jarvis{display:inline-flex;align-items:center;padding:2px 7px;border-radius:7px;font-size:10px;font-weight:800;background:rgba(37,99,235,0.12);border:1px solid rgba(37,99,235,0.26);color:#1D4ED8}
+    html.dark .cbd-pill-jarvis{background:rgba(96,165,250,0.18);border-color:rgba(96,165,250,0.34);color:#93C5FD}
+    .cbd-pill-teal{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:9px;font-size:11px;font-weight:800;background:rgba(15,118,110,0.12);border:1px solid rgba(15,118,110,0.26);color:#0F766E}
+    html.dark .cbd-pill-teal{background:rgba(45,212,191,0.16);border-color:rgba(45,212,191,0.32);color:#5EEAD4}
+    .cbd-pill-rose{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:9px;font-size:11px;font-weight:800;background:rgba(225,29,72,0.11);border:1px solid rgba(225,29,72,0.26);color:#BE123C}
+    html.dark .cbd-pill-rose{background:rgba(251,113,133,0.16);border-color:rgba(251,113,133,0.34);color:#FDA4AF}
+    .cbd-txt-sky{color:#0369A1}
+    html.dark .cbd-txt-sky{color:#7DD3FC}
   `;
   document.head.appendChild(st);
 }
 
 function renderCoopBreakdownModalBody(m, g) {
+  ensureLogModularUiStyles();
   ensureCoopUiStyles();
   const meta = m.meta || {};
   const won = meta.coopWon !== undefined ? Boolean(meta.coopWon) : (m.players || []).some((p) => p.winner);
@@ -4518,7 +4540,7 @@ function renderCoopBreakdownModalBody(m, g) {
         <div class="pt-1 flex items-center justify-between gap-2 flex-wrap text-[11px] font-semibold text-inkMuted dark:text-white/60">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span>${fails === 0 ? '✦ Limpia · Sin fallos' : `Intentos fallidos: ${fails}`}</span>
-            ${isJarvis ? `<span class="px-1.5 py-0.5 rounded-md bg-blue-500/12 text-blue-700 dark:text-blue-300 font-mono-num text-[10px] font-extrabold">Jarvis 2p</span>` : ''}
+            ${isJarvis ? `<span class="cbd-pill-jarvis font-mono-num">Jarvis 2p</span>` : ''}
             ${meta.distress ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/14 text-amber-700 dark:text-amber-300 font-mono-num text-[10px] font-extrabold">Señal socorro</span>` : ''}
           </div>
           <span class="font-mono-num">${won && mTo < 50 ? `Próxima: M${mTo + 1}` : (!won ? `Reintentar: M${mTo}` : '¡Campaña completa!')}</span>
@@ -4633,7 +4655,7 @@ function renderCoopBreakdownModalBody(m, g) {
         ${(outbreaks !== null || reason) ? `
           <div class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between text-[11px] font-bold">
             <span class="text-inkMuted dark:text-white/55">${won ? 'Brotes sufridos' : 'Causa de derrota'}</span>
-            <span class="font-mono-num ${won ? 'text-sky-700 dark:text-sky-300' : 'text-coralBrand'}">${won ? `${outbreaks} ${outbreaks === 1 ? 'brote' : 'brotes'}` : esc(reason)}</span>
+            <span class="font-mono-num ${won ? 'cbd-txt-sky' : 'text-coralBrand'}">${won ? `${outbreaks} ${outbreaks === 1 ? 'brote' : 'brotes'}` : esc(reason)}</span>
           </div>
         ` : ''}
       </div>
@@ -4658,9 +4680,9 @@ function renderCoopBreakdownModalBody(m, g) {
         </div>
         ${(lives !== null || shur !== null || meta.blindMode) ? `
           <div class="pt-1 flex items-center gap-2 flex-wrap">
-            ${meta.blindMode ? `<span class="px-2.5 py-1 rounded-lg bg-teal-500/14 text-teal-700 dark:text-teal-300 font-mono-num text-[11px] font-extrabold">✦ A ciegas</span>` : ''}
-            ${lives !== null ? `<span class="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-300 font-mono-num text-[11px] font-extrabold">♥ ${lives} ${lives === 1 ? 'vida' : 'vidas'}</span>` : ''}
-            ${shur !== null ? `<span class="px-2.5 py-1 rounded-lg bg-teal-500/12 text-teal-700 dark:text-teal-300 font-mono-num text-[11px] font-extrabold">✦ ${shur} ${shur === 1 ? 'shuriken' : 'shurikens'}</span>` : ''}
+            ${meta.blindMode ? `<span class="cbd-pill-teal font-mono-num">✦ A ciegas</span>` : ''}
+            ${lives !== null ? `<span class="cbd-pill-rose font-mono-num">♥ ${lives} ${lives === 1 ? 'vida' : 'vidas'}</span>` : ''}
+            ${shur !== null ? `<span class="cbd-pill-teal font-mono-num">✦ ${shur} ${shur === 1 ? 'shuriken' : 'shurikens'}</span>` : ''}
           </div>
         ` : ''}
       </div>
@@ -4722,9 +4744,9 @@ function renderCoopBreakdownModalBody(m, g) {
           const isCopilot = normName(p.tag) === 'copiloto';
           const roleChip = p.tag
             ? (isPilot
-                ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-sky-500/14 text-sky-700 dark:text-sky-300 font-mono-num text-[9.5px] font-extrabold">${LMOD_SVG_PILOT}<span>Piloto</span></span>`
+                ? `<span class="cbd-pill-pilot font-mono-num">${LMOD_SVG_PILOT}<span>Piloto</span></span>`
                 : (isCopilot
-                    ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 font-mono-num text-[9.5px] font-extrabold">${LMOD_SVG_COPILOT}<span>Copiloto</span></span>`
+                    ? `<span class="cbd-pill-copilot font-mono-num">${LMOD_SVG_COPILOT}<span>Copiloto</span></span>`
                     : (() => {
                         const rCol = typeof getPlayerTagColor === 'function' ? getPlayerTagColor(p.tag, g.extraType) : '#0369A1';
                         return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md font-mono-num text-[9.5px] font-extrabold" style="background:${rCol}1F; color:${rCol}; border:1px solid ${rCol}40;"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${rCol};"></span>${esc(p.tag)}</span>`;
