@@ -1090,7 +1090,9 @@ function buildEditorialMatchCardCanvas(match, iconImg = null, theme = 'dark') {
   const players = (match.players || []).slice(0, 8);
   const hasNote = Boolean((match.notes || '').trim());
   const veladaName = String(match.meta?.veladaName || '').trim();
-  const isCoop = getMatchScoringType(match) === 'coop';
+  const scoringType = getMatchScoringType(match);
+  const isCoop = scoringType === 'coop';
+  const isPointsGame = scoringType === 'points';
   const perf = computeMatchPerformanceGrades(match);
 
   const winnerBd = (() => {
@@ -1244,6 +1246,11 @@ function buildEditorialMatchCardCanvas(match, iconImg = null, theme = 'dark') {
     ctx.font = '600 16px "IBM Plex Mono", monospace';
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
     ctx.fillText('pts', W - padX, winY + 84);
+  } else if (match.meta?.winType) {
+    ctx.textAlign = 'right';
+    ctx.font = '700 22px "IBM Plex Mono", "Manrope", monospace';
+    ctx.fillStyle = '#FDE68A';
+    ctx.fillText(canvasTruncateText(ctx, String(match.meta.winType), 270), W - padX, winY + 84);
   } else if (isCoop) {
     canvasDrawSwissGrade(ctx, W - padX, winY + 66, perf.teamGrade, { fontSize: 32, barH: 34, barW: 4.5, isLight: false });
   }
@@ -1277,7 +1284,8 @@ function buildEditorialMatchCardCanvas(match, iconImg = null, theme = 'dark') {
     ctx.font = p.winner ? '800 15px "IBM Plex Mono", monospace' : '700 14.5px "IBM Plex Mono", monospace';
     ctx.fillStyle = p.winner ? gdText : inkDim;
     ctx.textBaseline = 'middle';
-    ctx.fillText(p.winner ? '#1' : `#${idx + 1}`, padX, rowMid);
+    const rankTxt = isCoop ? '•' : (p.winner ? '#1' : (isPointsGame ? `#${p.rank || (idx + 1)}` : '—'));
+    ctx.fillText(rankTxt, padX, rowMid);
 
     const nmX = padX + 44;
     ctx.beginPath();
@@ -1327,6 +1335,14 @@ function buildEditorialMatchCardCanvas(match, iconImg = null, theme = 'dark') {
         ctx.textBaseline = 'middle';
         ctx.fillText(String(p.score), scoreRightX, rowMid);
       }
+      ctx.restore();
+    } else if (pPerf.marginTxt) {
+      ctx.save();
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 16px "IBM Plex Mono", monospace';
+      ctx.fillStyle = p.winner ? emText : (pPerf.grade === 'F' ? rsText : inkMuted);
+      ctx.fillText(canvasTruncateText(ctx, String(pPerf.marginTxt), 180), scoreRightX, rowMid);
       ctx.restore();
     }
 
@@ -6136,6 +6152,12 @@ function buildEditorialBreakdownCardCanvas(match, { viewMode = 'round', iconImg 
       const ry = tableTop + theadH + rIdx * rowH;
       const rMidY = ry + rowH / 2;
       const isTurning = isRounds && turnIdx === rIdx;
+      const isSumRow = Boolean(row.isSummaryRow);
+
+      if (isSumRow) {
+        ctx.fillStyle = isDark ? 'rgba(251,191,36,0.06)' : 'rgba(217,119,6,0.055)';
+        ctx.fillRect(padX, ry, innerW, rowH);
+      }
 
       if (isTurning) {
         ctx.fillStyle = isDark ? 'rgba(192,132,252,0.12)' : 'rgba(126,34,206,0.065)';
@@ -6207,6 +6229,20 @@ function buildEditorialBreakdownCardCanvas(match, { viewMode = 'round', iconImg 
             ctx.fillStyle = isComebackCell ? (isDark ? '#C084FC' : '#7E22CE') : (isDark ? '#FBBF24' : '#D97706');
             ctx.textAlign = 'left';
             ctx.fillText('★', cellCx + mainW / 2 + 5, mainY - 1);
+          } else if (!isCum && (c.badge === 'caller-win' || c.badge === 'caller-loss')) {
+            const bx = cellCx + mainW / 2 + 14;
+            const by = mainY;
+            const isWinB = c.badge === 'caller-win';
+            ctx.beginPath();
+            ctx.arc(bx, by, 9.5, 0, Math.PI * 2);
+            ctx.fillStyle = isWinB
+              ? (isDark ? 'rgba(16,185,129,0.22)' : 'rgba(4,120,87,0.13)')
+              : (isDark ? 'rgba(244,63,94,0.22)' : 'rgba(190,18,60,0.12)');
+            ctx.fill();
+            ctx.font = '900 11.5px "Manrope", sans-serif';
+            ctx.fillStyle = isWinB ? emText : rsText;
+            ctx.textAlign = 'center';
+            ctx.fillText(isWinB ? '✓' : '✕', bx, by + 0.5);
           }
 
           if (hasSub) {
@@ -6254,8 +6290,21 @@ function buildEditorialBreakdownCardCanvas(match, { viewMode = 'round', iconImg 
       }
 
       if (rIdx < rows.length - 1) {
-        ctx.fillStyle = ruleLight;
-        ctx.fillRect(padX, ry + rowH - 1, innerW, 1);
+        const nextSum = Boolean(rows[rIdx + 1]?.isSummaryRow);
+        if (nextSum) {
+          ctx.save();
+          ctx.strokeStyle = isDark ? 'rgba(251,191,36,0.34)' : 'rgba(180,83,9,0.36)';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.moveTo(padX, ry + rowH - 0.5);
+          ctx.lineTo(padX + innerW, ry + rowH - 0.5);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.fillStyle = ruleLight;
+          ctx.fillRect(padX, ry + rowH - 1, innerW, 1);
+        }
       }
     });
 
@@ -6291,6 +6340,18 @@ function buildEditorialBreakdownCardCanvas(match, { viewMode = 'round', iconImg 
 
     ctx.fillStyle = ruleStrong;
     ctx.fillRect(padX, footY + tfootH - 2, innerW, 2);
+  } else {
+    ctx.fillStyle = ruleStrong;
+    ctx.fillRect(padX, tableTop, innerW, isDark ? 1 : 2);
+    ctx.save();
+    ctx.font = '600 18px "Manrope", sans-serif';
+    ctx.fillStyle = inkMuted;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Partida finalizada sin rondas puntuadas.', padX + innerW / 2, tableTop + tableH / 2);
+    ctx.restore();
+    ctx.fillStyle = ruleStrong;
+    ctx.fillRect(padX, tableTop + tableH - 2, innerW, isDark ? 1 : 2);
   }
 
   // 4) Pie limpio (solo leyenda discreta a la izquierda + emblema meeple dorado a la derecha)

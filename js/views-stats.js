@@ -1565,14 +1565,14 @@ function openRelicDetailModal(relicId) {
   `;
 
   const actions = [];
-  if (!isUnclaimed && ev.matchId && typeof openMatchBreakdownModal === 'function') {
+  if (!isUnclaimed && ev.matchId && typeof openHarmoniesBreakdownModal === 'function') {
     const targetMatch = (matchHistory || []).find((x) => x.id === ev.matchId);
     const hasBd = targetMatch && typeof getMatchBreakdownKind === 'function' && getMatchBreakdownKind(targetMatch);
     if (hasBd) {
       actions.push({
         label: 'Ver desglose',
         className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
-        onClick: () => openMatchBreakdownModal(ev.matchId),
+        onClick: () => openHarmoniesBreakdownModal(ev.matchId),
       });
     }
   }

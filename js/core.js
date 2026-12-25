@@ -2287,6 +2287,23 @@ function mergeSingleGameRecords(localG, remoteG, preferLocalOnTie = false) {
     merged.rulesUpdatedAt = remRulesTs;
   }
 
+  // Enfundado: estado independiente por timestamp (nunca se pierde al editar otros campos)
+  const locSlvTs = Number(loc.sleevedUpdatedAt) || 0;
+  const remSlvTs = Number(rem.sleevedUpdatedAt) || 0;
+  let localWonSleeved = false;
+  if (locSlvTs > remSlvTs) {
+    merged.sleeved = Boolean(loc.sleeved);
+    merged.sleevedUpdatedAt = locSlvTs;
+    if (Boolean(loc.sleeved) !== Boolean(rem.sleeved)) localWonSleeved = true;
+  } else if (remSlvTs > locSlvTs) {
+    merged.sleeved = Boolean(rem.sleeved);
+    merged.sleevedUpdatedAt = remSlvTs;
+  } else if (loc.sleeved !== undefined || rem.sleeved !== undefined) {
+    const winSlv = Boolean(loc.sleeved) || Boolean(rem.sleeved);
+    merged.sleeved = winSlv;
+    if (Boolean(loc.sleeved) && !Boolean(rem.sleeved)) localWonSleeved = true;
+  }
+
   // Estrellas por persona: cada clave se resuelve de forma independiente por timestamp
   const mergedRatings = {};
   const mergedRatingTs = {};
@@ -2296,7 +2313,7 @@ function mergeSingleGameRecords(localG, remoteG, preferLocalOnTie = false) {
     ...Object.keys(loc.ratingUpdatedAtByPlayer || {}),
     ...Object.keys(rem.ratingUpdatedAtByPlayer || {}),
   ]);
-  let localWonAny = false;
+  let localWonAny = localWonSleeved;
   allRatingKeys.forEach((rawK) => {
     const k = normName(rawK);
     if (!k) return;

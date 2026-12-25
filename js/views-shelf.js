@@ -1592,6 +1592,10 @@ function formatRulesBodyRichHtml(text, { allowStepBadges = false } = {}) {
     // Solo pasos reales al inicio de línea o tras punto, nunca paréntesis de cierre como "de 6)"
     safe = safe.replace(/(^|\n|\.\s+)(\d)\)\s+/g, '$1<span class="rules-step-badge">$2</span>');
   }
+  if (safe.includes('\n')) {
+    const lines = safe.split('\n').filter(Boolean);
+    return lines.map((ln, idx) => `<span class="block ${idx > 0 ? 'mt-1.5' : ''}">${ln}</span>`).join('');
+  }
   return safe;
 }
 
@@ -1646,7 +1650,105 @@ function formatRulesNotesHtml(notesText, gameColor = '#227554') {
   `;
 }
 
-function renderStructuredRuleGuideHtml(guide, gameColor = '#227554') {
+
+const SLEEVE_PACK_STORAGE_KEY = 'ludoteca_sleeve_pack_size_v1';
+
+function getPreferredSleevePackSize() {
+  try {
+    const v = Number(localStorage.getItem(SLEEVE_PACK_STORAGE_KEY));
+    if (v === 50 || v === 100 || v === 110) return v;
+  } catch (e) {}
+  return 100;
+}
+
+function setPreferredSleevePackSize(sz) {
+  const clean = (sz === 50 || sz === 110) ? sz : 100;
+  try { localStorage.setItem(SLEEVE_PACK_STORAGE_KEY, String(clean)); } catch (e) {}
+  return clean;
+}
+
+function renderSleevesSectionHtml(sleeves, gameObj, packSize = 100) {
+  if (!Array.isArray(sleeves)) return '';
+  const hasCards = sleeves.length > 0;
+  const isSleeved = Boolean(gameObj && gameObj.sleeved);
+  const totalCards = sleeves.reduce((s, x) => s + (Number(x.qty) || 0), 0);
+
+  if (!hasCards) {
+    return `
+      <section id="rg-sec-sleeves" class="rg-card">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="rules-badge-icon is-note" aria-hidden="true">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 7h6"/></svg>
+            </span>
+            <h4 class="rg-sec-title">Enfundado</h4>
+          </div>
+          <span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/50">Sin cartas</span>
+        </div>
+      </section>
+    `;
+  }
+
+  return `
+    <section id="rg-sec-sleeves" class="rg-card" style="--gs-col:${gameObj?.color || '#227554'};">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="rules-badge-icon is-note" aria-hidden="true">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 7h6"/></svg>
+          </span>
+          <div class="min-w-0">
+            <h4 class="rg-sec-title leading-tight">Enfundado</h4>
+            <div class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/50">${totalCards} cartas totales</div>
+          </div>
+        </div>
+        <button type="button" data-gs="toggle-sleeved"
+          class="btn-tap px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border inline-flex items-center gap-1.5 shrink-0 transition-all ${
+            isSleeved
+              ? 'bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300 border-emeraldBrand/30'
+              : 'bg-canvas dark:bg-surfaceDark text-inkMuted dark:text-white/65 border-black/[0.08] dark:border-white/12'
+          }">
+          <span>${isSleeved ? '✓' : '○'}</span>
+          <span>${isSleeved ? 'Enfundado' : 'Sin enfundar'}</span>
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 mb-2 px-0.5">
+        <span class="font-mono-num text-[10px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/50">Tamaño de pack</span>
+        <div class="inline-flex items-center gap-1 p-0.5 rounded-lg bg-black/[0.045] dark:bg-white/[0.06]">
+          ${[50, 100, 110].map((sz) => `
+            <button type="button" data-gs="set-pack-size" data-val="${sz}"
+              class="btn-tap px-2 py-0.5 rounded-md font-mono-num text-[10px] font-extrabold ${
+                packSize === sz
+                  ? 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white shadow-2xs'
+                  : 'text-inkMuted dark:text-white/55'
+              }">×${sz}</button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="rg-score-table">
+        ${sleeves.map((s) => {
+          const qty = Number(s.qty) || 0;
+          const packs = Math.max(1, Math.ceil(qty / packSize));
+          return `
+            <div class="rg-score-row">
+              <div class="min-w-0 flex-1">
+                <div class="rg-score-k">${esc(s.size)} <span class="font-normal text-inkMuted dark:text-white/55">· ${esc(s.format || 'Estándar')}</span></div>
+                ${s.note ? `<div class="rg-score-note">${esc(s.note)}</div>` : ''}
+              </div>
+              <div class="text-right shrink-0">
+                <div class="rg-score-v font-mono-num">${qty} c.</div>
+                <div class="font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/55 mt-0.5">${packs} ${packs === 1 ? 'pack' : 'packs'} (×${packSize})</div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </section>
+  `;
+}
+
+function renderStructuredRuleGuideHtml(guide, gameColor = '#227554', { gameObj = null, packSize = 100 } = {}) {
   if (!guide) return '';
   const setupMeta = rulesSectionMeta('setup');
   const turnMeta = rulesSectionMeta('turno');
@@ -1671,6 +1773,7 @@ function renderStructuredRuleGuideHtml(guide, gameColor = '#227554') {
     guide.scoring?.length ? { id: 'rg-sec-score', label: scoreJumpLabel } : null,
     guide.faq?.length ? { id: 'rg-sec-faq', label: `Dudas (${guide.faq.length})` } : null,
     (guide.end || guide.tiebreak) ? { id: 'rg-sec-end', label: 'Fin' } : null,
+    Array.isArray(guide.sleeves) ? { id: 'rg-sec-sleeves', label: 'Fundas' } : null,
   ].filter(Boolean);
 
   return `
@@ -1755,7 +1858,7 @@ function renderStructuredRuleGuideHtml(guide, gameColor = '#227554') {
                               ${isBullet
                                 ? `<span class="rg-subopt-dot" aria-hidden="true"></span>`
                                 : `<span class="rg-subopt-tag font-mono-num">${esc(tag)}</span>`}
-                              <span class="rg-subopt-text">${formatRulesBodyRichHtml(opt.text || '')}</span>
+                              <span class="rg-subopt-text">${formatRulesBodyRichHtml(opt.text || '', { allowStepBadges: true })}</span>
                             </div>
                           `;
                         }).join('')}
@@ -1828,6 +1931,8 @@ function renderStructuredRuleGuideHtml(guide, gameColor = '#227554') {
           ` : ''}
         </section>
       ` : ''}
+
+      ${Array.isArray(guide.sleeves) ? renderSleevesSectionHtml(guide.sleeves, gameObj, packSize) : ''}
     </div>
   `;
 }
@@ -1857,6 +1962,7 @@ function openGameSheetModal(gameId, { initialTab = 'rules' } = {}) {
   let tempHouseNotes = hasCustomHouseText ? rawStoredNotes : '';
   let tempCustomGameNotes = rawStoredNotes || (DEFAULT_RULES_NOTES[initialGame.id] || '');
   let editingNotes = false;
+  let sleevePackSize = getPreferredSleevePackSize();
 
   if (!rulesLibReady) {
     ensureRulesLibraryLoaded().then((lib) => {
@@ -2024,7 +2130,7 @@ function openGameSheetModal(gameId, { initialTab = 'rules' } = {}) {
         </div>
 
         ${houseSectionHtml}
-        ${guide ? renderStructuredRuleGuideHtml(guide, g.color) : (!rulesLibReady ? `
+        ${guide ? renderStructuredRuleGuideHtml(guide, g.color, { gameObj: g, packSize: sleevePackSize }) : (!rulesLibReady ? `
           <div class="p-6 text-center text-xs text-inkMuted dark:text-white/55">Cargando guía completa…</div>
         ` : customRulesHtml)}
       `;
@@ -2226,6 +2332,22 @@ function openGameSheetModal(gameId, { initialTab = 'rules' } = {}) {
         }
       } else if (act === 'switch-profile') {
         activeKey = el.dataset.key || activeKey;
+        renderSheet();
+      } else if (act === 'toggle-sleeved') {
+        const liveGame = games.find((x) => x.id === gameId);
+        if (liveGame) {
+          const nowSlvTs = Date.now();
+          liveGame.sleeved = !liveGame.sleeved;
+          liveGame.sleevedUpdatedAt = nowSlvTs;
+          liveGame.metaUpdatedAt = nowSlvTs;
+          saveGamesLocal();
+          try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+          showToast(liveGame.sleeved ? `${liveGame.name} marcado como enfundado` : `${liveGame.name} marcado sin enfundar`, 'neutral');
+          renderSheet();
+        }
+      } else if (act === 'set-pack-size') {
+        sleevePackSize = setPreferredSleevePackSize(Number(el.dataset.val) || 100);
+        try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
         renderSheet();
       } else if (act === 'toggle-fav') {
         draftFavs[activeKey] = !draftFavs[activeKey];

@@ -639,6 +639,27 @@ function hydrateCalculatorFromDraft(kind) {
     return true;
   }
 
+  if (kind === 'flamecraft' && bd[0]?.kind === 'flamecraft') {
+    flamecraftState = {
+      activeIdx: 0,
+      tabIdx: 0,
+      tiebreakOpen: false,
+      players: bd.map((b, i) => {
+        const tieM = String(b.tieNote || '').match(/(\d+)\s*drag.*?(\d+)\s*bien/i);
+        const moonVal = findItem(b, 'Dragones Luna');
+        return {
+          name: draft.players[i]?.name?.trim() || b.jugador || `Jugador ${i + 1}`,
+          rep: findItem(b, 'Reputación'),
+          coins: findItem(b, 'Monedas'),
+          moonCards: moonVal > 0 ? [moonVal] : [],
+          handDragons: tieM ? Number(tieM[1]) : 0,
+          remGoods: tieM ? Number(tieM[2]) : 0,
+        };
+      }),
+    };
+    return true;
+  }
+
   return false;
 }
 
@@ -6163,7 +6184,7 @@ function renderFlamecraftModal(restoreY = null) {
           const isSel = tabIdx === 0 && i === flamecraftState.activeIdx;
           const isLead = soleLeader && allCalcs[i].total === maxVal;
           return `
-            <button type="button" data-fl="player" data-idx="${i}"
+            <button type="button" data-fl="player" data-idx="${i}" data-wiz-live-chip="${i}"
               class="btn-tap wiz-live-chip ttr-p-chip ${isSel ? 'is-selected' : (isLead ? 'is-leader' : '')}">
               <span class="w-2 h-2 rounded-full shrink-0" style="background:${isSel ? '#FFFFFF' : getPlayerColor(p.name)};"></span>
               <span class="wiz-live-name">${esc(p.name)}</span>
