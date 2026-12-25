@@ -169,6 +169,9 @@ function ensureLogModularUiStyles() {
     html.dark .lmod-role-pill.is-tinted{background:color-mix(in srgb,var(--tag-col,#38BDF8) 22%,#15201D);border:1px solid color-mix(in srgb,var(--tag-col,#38BDF8) 46%,transparent);color:color-mix(in srgb,var(--tag-col,#38BDF8) 52%,#FFFFFF)}
     .lmod-role-dot{width:7px;height:7px;border-radius:999px;background:var(--tag-col,#0369A1);flex-shrink:0}
     .lmod-vial-btn.is-locked{opacity:0.35}
+    .lmod-vial-btn.is-eradicated{background:var(--v-col);border-color:var(--v-col);color:#FFFFFF;box-shadow:0 2px 7px color-mix(in srgb,var(--v-col) 38%,transparent)}
+    html.dark .lmod-vial-btn.is-eradicated{background:var(--v-col);border-color:color-mix(in srgb,var(--v-col) 70%,#FFFFFF);color:#FFFFFF}
+    .lmod-vial-btn.is-eradicated .lmod-vial-dot{width:14px;height:14px;font-size:9px;background:rgba(255,255,255,0.26);color:#FFFFFF}
 
     /* Tira de tramo (The Crew M1->M9 / Take Time C1·R1->C1·R4) */
     .lmod-range-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -237,6 +240,7 @@ function applyCoopSmartDefaultsToDraft(g) {
   draft.mindBlindMode = false;
   draft.pandemicCures = null;
   draft.pandemicCuredColors = [];
+  draft.pandemicEradicatedColors = [];
   draft.pandemicOutbreaks = null;
   draft.crewFails = 0;
   draft.crewDistress = false;
@@ -932,6 +936,8 @@ function renderGameExtrasHtml(game) {
     const activeDiff = getEffectivePlayMode(game) || '4 Epidemias';
     const outbreaksVal = draft.pandemicOutbreaks !== null && draft.pandemicOutbreaks !== undefined && draft.pandemicOutbreaks !== '' ? Math.min(7, Math.max(0, Number(draft.pandemicOutbreaks))) : null;
     const curedCols = (Array.isArray(draft.pandemicCuredColors) ? draft.pandemicCuredColors : []).slice(0, 3);
+    const rawEradCols = Array.isArray(draft.pandemicEradicatedColors) ? draft.pandemicEradicatedColors : [];
+    const eradCols = draft.coopWon ? rawEradCols : rawEradCols.filter((c) => curedCols.includes(c));
     const reason = String(draft.coopLossReason || '');
     const diseases = typeof PANDEMIC_DISEASES !== 'undefined' ? PANDEMIC_DISEASES : [
       { id: 'blue', label: 'Azul', col: '#2563EB' },
@@ -972,26 +978,39 @@ function renderGameExtrasHtml(game) {
 
     blocks.push(renderCoopResultToggleHtml());
 
-    if (!draft.coopWon) {
-      const reachedMaxDefeatCures = curedCols.length >= 3;
-      blocks.push(`
-        <div class="lmod-block">
-          <span class="lmod-lbl"><span>Curas logradas</span><span class="font-mono-num">${curedCols.length}/4 · máx. 3</span></span>
-          <div class="lmod-vial-grid">
-            ${diseases.map((d) => {
-              const isOn = curedCols.includes(d.id);
-              const isLocked = !isOn && reachedMaxDefeatCures;
-              return `
-                <button type="button" data-action="toggle-pandemic-cure" data-val="${d.id}"
-                  class="btn-tap lmod-vial-btn ${isOn ? 'is-on' : (isLocked ? 'is-locked' : '')}" style="--v-col:${d.col};">
-                  <span class="lmod-vial-dot">${isOn ? '✓' : ''}</span>
-                  <span class="truncate">${d.label}</span>
-                </button>
-              `;
-            }).join('')}
-          </div>
+    const reachedMaxDefeatCures = !draft.coopWon && curedCols.length >= 3;
+    const vialsRightMeta = draft.coopWon
+      ? (eradCols.length > 0 ? `4/4 · ${eradCols.length} ✦ errad.` : '4/4 · toca para ✦ errad.')
+      : `${curedCols.length}/4${eradCols.length > 0 ? ` · ${eradCols.length} ✦` : ''} · máx. 3`;
+
+    blocks.push(`
+      <div class="lmod-block">
+        <span class="lmod-lbl">
+          <span>${draft.coopWon ? 'Curas y erradicadas' : 'Curas y erradicadas'}</span>
+          <span class="font-mono-num">${vialsRightMeta}</span>
+        </span>
+        <div class="lmod-vial-grid">
+          ${diseases.map((d) => {
+            const isErad = eradCols.includes(d.id);
+            const isCured = draft.coopWon || curedCols.includes(d.id);
+            const isLocked = !draft.coopWon && !isCured && reachedMaxDefeatCures;
+            const stCls = isErad ? 'is-eradicated' : (isCured ? 'is-on' : (isLocked ? 'is-locked' : ''));
+            const dotGlyph = isErad ? '✦' : (isCured ? '✓' : '');
+            const titleTxt = isErad ? `${d.label}: Erradicada` : (isCured ? `${d.label}: Curada` : `${d.label}: Sin cura`);
+            return `
+              <button type="button" data-action="toggle-pandemic-cure" data-val="${d.id}"
+                class="btn-tap lmod-vial-btn ${stCls}" style="--v-col:${d.col};" title="${esc(titleTxt)}">
+                <span class="lmod-vial-dot">${dotGlyph}</span>
+                <span class="truncate">${d.label}</span>
+              </button>
+            `;
+          }).join('')}
         </div>
-      `);
+        ${!draft.coopWon ? `<div class="text-[9.5px] font-semibold text-inkMuted/75 dark:text-white/40 px-0.5">1 toque: ✓ curada · 2 toques: ✦ erradicada</div>` : ''}
+      </div>
+    `);
+
+    if (!draft.coopWon) {
       blocks.push(`
         <div class="lmod-block">
           <span class="lmod-lbl">Causa de caída <span class="opacity-65 font-semibold normal-case tracking-normal">Opcional</span></span>
@@ -1943,15 +1962,24 @@ function buildMatchExtra(game) {
   } else if (game.extraType === 'pandemic') {
     if (playMode) parts.push(playMode);
     meta.coopWon = draft.coopWon;
+    const validIds = ['blue', 'yellow', 'black', 'red'];
+    const rawErads = Array.isArray(draft.pandemicEradicatedColors)
+      ? [...new Set(draft.pandemicEradicatedColors)].filter((c) => validIds.includes(c))
+      : [];
     if (draft.coopWon) {
       meta.cures = 4;
-      meta.curedColors = ['blue', 'yellow', 'black', 'red'];
+      meta.curedColors = [...validIds];
+      if (rawErads.length > 0) {
+        meta.eradicatedColors = rawErads;
+        parts.push(`${rawErads.length} errad.`);
+      }
       if (draft.pandemicOutbreaks !== null && draft.pandemicOutbreaks !== undefined && draft.pandemicOutbreaks !== '') {
         meta.outbreaks = Math.max(0, Math.min(7, Number(draft.pandemicOutbreaks) || 0));
         parts.push(`${meta.outbreaks} ${meta.outbreaks === 1 ? 'brote' : 'brotes'}`);
       }
     } else {
-      const cols = (Array.isArray(draft.pandemicCuredColors) ? [...new Set(draft.pandemicCuredColors)] : []).slice(0, 3);
+      const cols = (Array.isArray(draft.pandemicCuredColors) ? [...new Set(draft.pandemicCuredColors)].filter((c) => validIds.includes(c)) : []).slice(0, 3);
+      const erads = rawErads.filter((c) => cols.includes(c));
       if (cols.length > 0) {
         meta.curedColors = cols;
         meta.cures = cols.length;
@@ -1959,6 +1987,10 @@ function buildMatchExtra(game) {
       } else if (draft.pandemicCures !== null && draft.pandemicCures !== undefined && draft.pandemicCures !== '') {
         meta.cures = Math.max(0, Math.min(3, Number(draft.pandemicCures) || 0));
         parts.push(`${meta.cures}/4 curas`);
+      }
+      if (erads.length > 0) {
+        meta.eradicatedColors = erads;
+        parts.push(`${erads.length} errad.`);
       }
       if (draft.coopLossReason) {
         meta.lossReason = String(draft.coopLossReason).trim();
@@ -4414,6 +4446,9 @@ function ensureCoopUiStyles() {
     .pand-vial.is-cured{opacity:1;background:color-mix(in srgb,var(--v-col) 12%,#FFFFFF);border-color:color-mix(in srgb,var(--v-col) 36%,transparent)}
     html.dark .pand-vial.is-cured{background:color-mix(in srgb,var(--v-col) 18%,#16211E);border-color:color-mix(in srgb,var(--v-col) 45%,transparent)}
     .pand-vial-dot{width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:#FFFFFF;font-size:11px;font-weight:900}
+    .pand-vial.is-eradicated{opacity:1;background:var(--v-col);border-color:var(--v-col);box-shadow:0 3px 10px color-mix(in srgb,var(--v-col) 32%,transparent)}
+    .pand-vial.is-eradicated .pand-vial-dot{background:rgba(255,255,255,0.24) !important;color:#FFFFFF}
+    .pand-vial.is-eradicated .pand-vial-name,.pand-vial.is-eradicated .pand-vial-st{color:#FFFFFF !important}
 
     /* Barras de progreso cooperativas */
     .cbd-prog-track{height:7px;border-radius:999px;overflow:hidden;background:rgba(15,23,28,0.08)}
@@ -4547,27 +4582,36 @@ function renderCoopBreakdownModalBody(m, g) {
       : (hasExactColors
           ? new Set(meta.curedColors)
           : new Set(diseases.slice(0, Math.max(0, Number(meta.cures) || 0)).map((d) => d.id)));
+    const eradSet = new Set(
+      (Array.isArray(meta.eradicatedColors) ? meta.eradicatedColors : []).filter((c) => curedSet.has(c))
+    );
     const curesCount = won ? 4 : (hasExactColors ? curedSet.size : (meta.cures !== undefined && meta.cures !== null ? Number(meta.cures) : null));
+    const eradCount = eradSet.size;
     const outbreaks = meta.outbreaks !== undefined && meta.outbreaks !== null ? Number(meta.outbreaks) : null;
     const reason = String(meta.lossReason || '');
+    const eradStr = eradCount > 0 ? ` · ${eradCount} ${eradCount === 1 ? 'erradicada' : 'erradicadas'}` : '';
     heroMain = diff;
     heroSub = won
-      ? `4/4 curas descubiertas${outbreaks !== null ? ` · ${outbreaks} ${outbreaks === 1 ? 'brote' : 'brotes'}` : ''}`
-      : `${curesCount !== null ? `${curesCount}/4 curas` : 'Mundo perdido'}${reason ? ` · ${reason}` : ''}`;
+      ? `4/4 curas${eradStr}${outbreaks !== null ? ` · ${outbreaks} ${outbreaks === 1 ? 'brote' : 'brotes'}` : ''}`
+      : `${curesCount !== null ? `${curesCount}/4 curas` : 'Mundo perdido'}${eradStr}${reason ? ` · ${reason}` : ''}`;
 
     detailCardHtml = `
       <div class="cbd-card space-y-3">
         <div class="cbd-sec-lbl font-mono-num">
-          <span>Curas descubiertas</span>
-          <span class="${won ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/60'}">${curesCount !== null ? `${curesCount} / 4` : 'Sin registrar'}</span>
+          <span>Enfermedades</span>
+          <span class="${won ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/60'}">${curesCount !== null ? `${curesCount} / 4${eradCount > 0 ? ` · ${eradCount} ✦` : ''}` : 'Sin registrar'}</span>
         </div>
         <div class="pand-vials">
           ${diseases.map((v) => {
+            const isErad = eradSet.has(v.id);
             const isCured = curesCount !== null && curedSet.has(v.id);
+            const stCls = isErad ? 'is-eradicated' : (isCured ? 'is-cured' : '');
+            const subTxt = isErad ? 'Errad.' : (isCured ? 'Curada' : 'Activa');
             return `
-              <div class="pand-vial ${isCured ? 'is-cured' : ''}" style="--v-col:${v.col};">
-                <span class="pand-vial-dot" style="background:${v.col};">${isCured ? '✓' : '·'}</span>
-                <span class="font-mono-num text-[9.5px] font-bold text-ink dark:text-white/80">${v.label}</span>
+              <div class="pand-vial ${stCls}" style="--v-col:${v.col};">
+                <span class="pand-vial-dot" style="background:${v.col};">${isErad ? '✦' : (isCured ? '✓' : '·')}</span>
+                <span class="pand-vial-name font-mono-num text-[9.5px] font-bold text-ink dark:text-white/85">${v.label}</span>
+                <span class="pand-vial-st font-mono-num text-[8.5px] font-bold text-inkMuted dark:text-white/50">${subTxt}</span>
               </div>
             `;
           }).join('')}

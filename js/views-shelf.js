@@ -813,11 +813,17 @@ function openGameHighscoresModal(gameId) {
         const lossReasons = {};
         const roleStats = {};
         const pilotStats = {};
+        const eradByColor = {};
         const conqueredAirports = new Set();
 
         chronoDesc.forEach((m) => {
           const won = (m.players || []).some((p) => p.winner);
           if (isSky && won && m.meta?.airport) conqueredAirports.add(normName(m.meta.airport));
+          if (!isSky && Array.isArray(m.meta?.eradicatedColors)) {
+            m.meta.eradicatedColors.forEach((cid) => {
+              if (cid) eradByColor[cid] = (eradByColor[cid] || 0) + 1;
+            });
+          }
           if (!won) {
             const listIncs = isSky && Array.isArray(m.meta?.incidents) && m.meta.incidents.length > 0
               ? m.meta.incidents
@@ -915,6 +921,23 @@ function openGameHighscoresModal(gameId) {
                 ${pilotsList.map((pl) => `<span class="px-2 py-0.5 rounded-lg bg-sky-500/12 text-sky-700 dark:text-sky-300 font-mono-num text-[10px] font-bold">✈ ${esc(pl.name)} ${pl.wins}/${pl.plays}</span>`).join('')}
               </div>
             ` : ''}
+
+            ${!isSky && Object.keys(eradByColor).length > 0 ? (() => {
+              const disMap = (typeof PANDEMIC_DISEASES !== 'undefined' ? PANDEMIC_DISEASES : [
+                { id: 'blue', label: 'Azul', col: '#2563EB' },
+                { id: 'yellow', label: 'Amarilla', col: '#D97706' },
+                { id: 'black', label: 'Negra', col: '#334155' },
+                { id: 'red', label: 'Roja', col: '#DC2626' },
+              ]);
+              const eradItems = disMap.filter((d) => eradByColor[d.id] > 0);
+              if (eradItems.length === 0) return '';
+              return `
+                <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center flex-wrap gap-1.5">
+                  <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/45">Erradicadas:</span>
+                  ${eradItems.map((d) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono-num text-[10px] font-extrabold text-white" style="background:${d.col};">✦ ${esc(d.label)} ×${eradByColor[d.id]}</span>`).join('')}
+                </div>
+              `;
+            })() : ''}
 
             ${!isSky && rolesList.length > 0 ? `
               <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center flex-wrap gap-1.5">

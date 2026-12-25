@@ -61,6 +61,14 @@ function startEditingMatch(matchId) {
     draft.pandemicCures = cnt;
     draft.pandemicCuredColors = ['blue', 'yellow', 'black', 'red'].slice(0, cnt);
   }
+  if (Array.isArray(m.meta?.eradicatedColors) && m.meta.eradicatedColors.length > 0) {
+    const rawErads = [...new Set(m.meta.eradicatedColors)];
+    draft.pandemicEradicatedColors = draft.coopWon
+      ? rawErads
+      : rawErads.filter((c) => draft.pandemicCuredColors.includes(c));
+  } else {
+    draft.pandemicEradicatedColors = [];
+  }
   if (m.meta?.outbreaks !== undefined && m.meta?.outbreaks !== null) draft.pandemicOutbreaks = Number(m.meta.outbreaks);
   if (m.meta?.airport) draft.skyAirport = String(m.meta.airport);
   if (Array.isArray(m.meta?.incidents)) draft.skyIncidents = [...m.meta.incidents];
@@ -712,9 +720,21 @@ function bindGlobalEvents() {
             if (gNow?.extraType === 'themind' && typeof getTheMindTargetLevel === 'function') {
               draft.coopLevel = getTheMindTargetLevel(draft.players?.length || 2);
             }
-          } else if (gNow?.extraType === 'pandemic' && Array.isArray(draft.pandemicCuredColors) && draft.pandemicCuredColors.length >= 4) {
-            draft.pandemicCuredColors = [];
-            draft.pandemicCures = 0;
+          } else if (gNow?.extraType === 'pandemic') {
+            if (Array.isArray(draft.pandemicCuredColors) && draft.pandemicCuredColors.length >= 4) {
+              draft.pandemicCuredColors = [];
+              draft.pandemicCures = 0;
+              draft.pandemicEradicatedColors = [];
+            } else {
+              const curC = Array.isArray(draft.pandemicCuredColors) ? [...draft.pandemicCuredColors] : [];
+              const curE = Array.isArray(draft.pandemicEradicatedColors) ? [...draft.pandemicEradicatedColors] : [];
+              curE.forEach((c) => {
+                if (!curC.includes(c) && curC.length < 3) curC.push(c);
+              });
+              draft.pandemicCuredColors = curC.slice(0, 3);
+              draft.pandemicCures = draft.pandemicCuredColors.length;
+              draft.pandemicEradicatedColors = curE.filter((c) => draft.pandemicCuredColors.includes(c));
+            }
           }
         }
         saveDraftLocal();
@@ -788,17 +808,29 @@ function bindGlobalEvents() {
         const cid = String(el.dataset.val || '').trim();
         if (cid) {
           if (!Array.isArray(draft.pandemicCuredColors)) draft.pandemicCuredColors = [];
-          const i = draft.pandemicCuredColors.indexOf(cid);
-          if (i >= 0) {
-            draft.pandemicCuredColors.splice(i, 1);
+          if (!Array.isArray(draft.pandemicEradicatedColors)) draft.pandemicEradicatedColors = [];
+          if (draft.coopWon) {
+            const ei = draft.pandemicEradicatedColors.indexOf(cid);
+            if (ei >= 0) draft.pandemicEradicatedColors.splice(ei, 1);
+            else draft.pandemicEradicatedColors.push(cid);
           } else {
-            if (draft.pandemicCuredColors.length >= 3) {
-              showToast('Con 4 curas es victoria · cambia a Superado', 'neutral');
-              break;
+            const ci = draft.pandemicCuredColors.indexOf(cid);
+            const ei = draft.pandemicEradicatedColors.indexOf(cid);
+            if (ci < 0) {
+              if (draft.pandemicCuredColors.length >= 3) {
+                showToast('Con 4 curas es victoria · cambia a Superado', 'neutral');
+                break;
+              }
+              draft.pandemicCuredColors.push(cid);
+            } else if (ei < 0) {
+              draft.pandemicEradicatedColors.push(cid);
+            } else {
+              draft.pandemicEradicatedColors.splice(ei, 1);
+              draft.pandemicCuredColors.splice(ci, 1);
             }
-            draft.pandemicCuredColors.push(cid);
+            draft.pandemicCures = draft.pandemicCuredColors.length;
           }
-          draft.pandemicCures = draft.pandemicCuredColors.length;
+          try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
           saveDraftLocal();
           renderLogTab();
         }

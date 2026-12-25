@@ -1417,6 +1417,7 @@ function createEmptyDraft(gameId = 'harmonies') {
     crewDistress: false,
     pandemicCures: null,
     pandemicCuredColors: [],
+    pandemicEradicatedColors: [],
     pandemicOutbreaks: null,
     skyAirport: '',
     skyPilotIdx: 0,
