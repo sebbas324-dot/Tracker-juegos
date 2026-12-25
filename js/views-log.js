@@ -98,7 +98,8 @@ function ensureLogModularUiStyles() {
   st.id = 'ludo-log-modular-css';
   st.textContent = `
     /* Sistema Modular Unificado — Registrar v3.1 (Simetría total en todos los juegos) */
-    .lmod-panel{padding:11px 14px 12px;border-top:none;display:flex;flex-direction:column;gap:10px}
+    .lmod-panel{padding:11px 14px 12px;border-top:none;border-bottom:1px solid rgba(15,23,28,0.065);display:flex;flex-direction:column;gap:10px}
+    html.dark .lmod-panel{border-bottom-color:rgba(255,255,255,0.075)}
     .lmod-block{display:flex;flex-direction:column;gap:5px;min-width:0}
     .lmod-lbl{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.11em;color:#64748B;display:flex;align-items:center;justify-content:space-between;gap:6px;line-height:1.15}
     html.dark .lmod-lbl{color:rgba(255,255,255,0.50)}
