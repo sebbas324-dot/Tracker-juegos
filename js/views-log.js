@@ -83,6 +83,11 @@ function getLogOrderedGames(mode = 'recent', searchQuery = '', opts = {}) {
 
 
 const COOP_EXPEDIENTE_EXTRA_TYPES = new Set(['the_crew', 'take_time', 'themind', 'pandemic', 'sky_team']);
+const LMOD_SVG_PILOT = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>`;
+const LMOD_SVG_COPILOT = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>`;
+const LMOD_SVG_INCIDENT = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`;
+const LMOD_SVG_ERAD = `<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.64 5.64 18.36 18.36"/></svg>`;
+
 
 function ensureLogModularUiStyles() {
   if (typeof document === 'undefined' || document.getElementById('ludo-log-modular-css')) return;
@@ -171,7 +176,8 @@ function ensureLogModularUiStyles() {
     .lmod-vial-btn.is-locked{opacity:0.35}
     .lmod-vial-btn.is-eradicated{background:var(--v-col);border-color:var(--v-col);color:#FFFFFF;box-shadow:0 2px 7px color-mix(in srgb,var(--v-col) 38%,transparent)}
     html.dark .lmod-vial-btn.is-eradicated{background:var(--v-col);border-color:color-mix(in srgb,var(--v-col) 70%,#FFFFFF);color:#FFFFFF}
-    .lmod-vial-btn.is-eradicated .lmod-vial-dot{width:14px;height:14px;font-size:9px;background:rgba(255,255,255,0.26);color:#FFFFFF}
+    .lmod-vial-btn.is-eradicated .lmod-vial-dot{width:15px;height:15px;background:transparent;color:#FFFFFF}
+    .log-ledger-row.is-tfm-row .log-name-input{height:28px}
 
     /* Tira de tramo (The Crew M1->M9 / Take Time C1·R1->C1·R4) */
     .lmod-range-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -911,7 +917,7 @@ function renderGameExtrasHtml(game) {
       </div>
     `);
 
-    blocks.push(renderCoopResultToggleHtml({ winLabel: '✈ Aterrizaje', lossLabel: '⚠ Incidente' }));
+    blocks.push(renderCoopResultToggleHtml({ winLabel: `${LMOD_SVG_PILOT}<span>Aterrizaje</span>`, lossLabel: `${LMOD_SVG_INCIDENT}<span>Incidente</span>` }));
 
     if (!draft.coopWon) {
       blocks.push(`
@@ -980,8 +986,8 @@ function renderGameExtrasHtml(game) {
 
     const reachedMaxDefeatCures = !draft.coopWon && curedCols.length >= 3;
     const vialsRightMeta = draft.coopWon
-      ? (eradCols.length > 0 ? `4/4 · ${eradCols.length} ✦ errad.` : '4/4 · toca para ✦ errad.')
-      : `${curedCols.length}/4${eradCols.length > 0 ? ` · ${eradCols.length} ✦` : ''} · máx. 3`;
+      ? (eradCols.length > 0 ? `4/4 · ${eradCols.length} errad.` : '4/4 · toca para erradicar')
+      : `${curedCols.length}/4${eradCols.length > 0 ? ` · ${eradCols.length} errad.` : ''} · máx. 3`;
 
     blocks.push(`
       <div class="lmod-block">
@@ -995,7 +1001,7 @@ function renderGameExtrasHtml(game) {
             const isCured = draft.coopWon || curedCols.includes(d.id);
             const isLocked = !draft.coopWon && !isCured && reachedMaxDefeatCures;
             const stCls = isErad ? 'is-eradicated' : (isCured ? 'is-on' : (isLocked ? 'is-locked' : ''));
-            const dotGlyph = isErad ? '✦' : (isCured ? '✓' : '');
+            const dotGlyph = isErad ? LMOD_SVG_ERAD : (isCured ? '✓' : '');
             const titleTxt = isErad ? `${d.label}: Erradicada` : (isCured ? `${d.label}: Curada` : `${d.label}: Sin cura`);
             return `
               <button type="button" data-action="toggle-pandemic-cure" data-val="${d.id}"
@@ -1006,7 +1012,7 @@ function renderGameExtrasHtml(game) {
             `;
           }).join('')}
         </div>
-        ${!draft.coopWon ? `<div class="text-[9.5px] font-semibold text-inkMuted/75 dark:text-white/40 px-0.5">1 toque: ✓ curada · 2 toques: ✦ erradicada</div>` : ''}
+        ${!draft.coopWon ? `<div class="text-[9.5px] font-semibold text-inkMuted/75 dark:text-white/40 px-0.5">1 toque: ✓ curada · 2 toques: ⊘ erradicada</div>` : ''}
       </div>
     `);
 
@@ -1335,7 +1341,7 @@ function renderLogTab() {
     const tfmCorpCol = validTfmCorp && typeof getPlayerTagColor === 'function' ? getPlayerTagColor(validTfmCorp, 'tfm') : '';
 
     return `
-      <div class="log-ledger-row ${isWinRow ? 'is-winner' : ''} ${hasFilledName ? 'has-player' : ''}"
+      <div class="log-ledger-row ${isWinRow ? 'is-winner' : ''} ${hasFilledName ? 'has-player' : ''} ${showTfmCorp ? 'is-tfm-row' : ''}"
         data-ledger-row="${idx}" style="${hasFilledName ? `--pl-accent:${plAccentCol};` : ''}">
         <div class="flex items-center gap-2">
           ${!isCoop ? `
@@ -1362,7 +1368,7 @@ function renderLogTab() {
             <button type="button" data-action="swap-sky-roles"
               class="btn-tap lmod-role-pill ${isPilotSeat ? 'is-pilot' : 'is-copilot'}"
               title="Toca para intercambiar Piloto y Copiloto">
-              <span>${isPilotSeat ? '✈' : '✦'}</span>
+              ${isPilotSeat ? LMOD_SVG_PILOT : LMOD_SVG_COPILOT}
               <span>${isPilotSeat ? 'PILOTO' : 'COPILOTO'}</span>
             </button>
           ` : ''}
@@ -1393,7 +1399,7 @@ function renderLogTab() {
         </div>
 
         ${showTfmCorp ? `
-          <div class="mt-1.5 pl-10">
+          <div class="mt-0.5 pl-10">
             <div class="lmod-role-wrap is-tfm-wrap">
               <span class="lmod-role-pill is-tfm ${validTfmCorp ? 'is-tinted' : 'is-empty'}" style="${tfmCorpCol ? `--tag-col:${tfmCorpCol};` : ''}">
                 ${validTfmCorp ? `<span class="lmod-role-dot" aria-hidden="true"></span>` : ''}
@@ -4268,7 +4274,7 @@ function renderRoundBreakdownModalBody(model, viewMode = 'round') {
                             <td class="rbd-cell ${isComebackCell ? 'is-comeback-cell' : (c.isCumLeader ? 'is-cum-lead' : '')}">
                               <div class="rbd-cell-inner">
                                 <span class="rbd-val font-mono-num tabular-nums">
-                                  <span class="rbd-val-core">${mainVal}${c.isCumLeader ? `<span class="rbd-lead-star ${isComebackCell ? 'is-violet' : ''}" aria-hidden="true">★</span>` : ''}</span>
+                                  <span class="rbd-val-core">${mainVal}${c.isCumLeader ? `<span class="rbd-lead-star star-glyph ${isComebackCell ? 'is-violet' : ''}" aria-hidden="true">★</span>` : ''}</span>
                                 </span>
                                 ${subDelta ? `<span class="rbd-sub font-mono-num tabular-nums ${subToneCls}">${esc(subDelta)}</span>` : ''}
                               </div>
@@ -4599,7 +4605,7 @@ function renderCoopBreakdownModalBody(m, g) {
       <div class="cbd-card space-y-3">
         <div class="cbd-sec-lbl font-mono-num">
           <span>Enfermedades</span>
-          <span class="${won ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/60'}">${curesCount !== null ? `${curesCount} / 4${eradCount > 0 ? ` · ${eradCount} ✦` : ''}` : 'Sin registrar'}</span>
+          <span class="${won ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/60'}">${curesCount !== null ? `${curesCount} / 4${eradCount > 0 ? ` · ${eradCount} errad.` : ''}` : 'Sin registrar'}</span>
         </div>
         <div class="pand-vials">
           ${diseases.map((v) => {
@@ -4609,7 +4615,7 @@ function renderCoopBreakdownModalBody(m, g) {
             const subTxt = isErad ? 'Errad.' : (isCured ? 'Curada' : 'Activa');
             return `
               <div class="pand-vial ${stCls}" style="--v-col:${v.col};">
-                <span class="pand-vial-dot" style="background:${v.col};">${isErad ? '✦' : (isCured ? '✓' : '·')}</span>
+                <span class="pand-vial-dot" style="background:${v.col};">${isErad ? LMOD_SVG_ERAD : (isCured ? '✓' : '·')}</span>
                 <span class="pand-vial-name font-mono-num text-[9.5px] font-bold text-ink dark:text-white/85">${v.label}</span>
                 <span class="pand-vial-st font-mono-num text-[8.5px] font-bold text-inkMuted dark:text-white/50">${subTxt}</span>
               </div>
@@ -4708,9 +4714,9 @@ function renderCoopBreakdownModalBody(m, g) {
           const isCopilot = normName(p.tag) === 'copiloto';
           const roleChip = p.tag
             ? (isPilot
-                ? `<span class="px-1.5 py-0.5 rounded-md bg-sky-500/14 text-sky-700 dark:text-sky-300 font-mono-num text-[9.5px] font-extrabold">✈ Piloto</span>`
+                ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-sky-500/14 text-sky-700 dark:text-sky-300 font-mono-num text-[9.5px] font-extrabold">${LMOD_SVG_PILOT}<span>Piloto</span></span>`
                 : (isCopilot
-                    ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 font-mono-num text-[9.5px] font-extrabold">✦ Copiloto</span>`
+                    ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 font-mono-num text-[9.5px] font-extrabold">${LMOD_SVG_COPILOT}<span>Copiloto</span></span>`
                     : (() => {
                         const rCol = typeof getPlayerTagColor === 'function' ? getPlayerTagColor(p.tag, g.extraType) : '#0369A1';
                         return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md font-mono-num text-[9.5px] font-extrabold" style="background:${rCol}1F; color:${rCol}; border:1px solid ${rCol}40;"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${rCol};"></span>${esc(p.tag)}</span>`;
@@ -4737,7 +4743,7 @@ function renderCoopBreakdownModalBody(m, g) {
         <div class="relative z-10 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.12em] text-white/65 truncate">${esc(dStr)}${m.duration ? ` · ${m.duration}m` : ''}</span>
-            <span class="cbd-status-pill font-mono-num ${won ? 'is-win' : 'is-loss'}">${g.extraType === 'sky_team' ? (won ? '✈ Aterrizaje' : '⚠ Incidente') : (won ? '✓ Superado' : '✕ Derrota')}</span>
+            <span class="cbd-status-pill font-mono-num ${won ? 'is-win' : 'is-loss'}">${g.extraType === 'sky_team' ? (won ? `${LMOD_SVG_PILOT}<span>Aterrizaje</span>` : `${LMOD_SVG_INCIDENT}<span>Incidente</span>`) : (won ? '✓ Superado' : '✕ Derrota')}</span>
           </div>
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-white/14 border border-white/20 flex items-center justify-center shrink-0 text-white">

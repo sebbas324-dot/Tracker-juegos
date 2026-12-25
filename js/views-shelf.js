@@ -862,7 +862,8 @@ function openGameHighscoresModal(gameId) {
         kpi2 = isSky && airDoneCount > 0
           ? { lbl: 'Aeropuertos', val: `${airDoneCount}/${allOfficialAirports.length}`, sub: 'Conquistados', cls: 'text-white' }
           : { lbl: 'Conquistado', val: `${conqueredCount}/${levels.length}`, sub: isSky ? 'Niveles' : 'Dificultades', cls: 'text-white' };
-        kpi3 = { lbl: 'Máx. reto', val: hardestConquered, sub: 'Superado', cls: 'text-amber-300 text-xs truncate' };
+        const hardestKpi = hardestConquered.replace(/\s+Epidemias$/i, ' Epid.');
+        kpi3 = { lbl: 'Máx. reto', val: hardestKpi, sub: 'Superado', cls: 'text-amber-300 text-xs truncate' };
 
         const rolesList = Object.values(roleStats).sort((a, b) => b.plays - a.plays);
         const pilotsList = Object.values(pilotStats).sort((a, b) => b.plays - a.plays);
@@ -918,7 +919,7 @@ function openGameHighscoresModal(gameId) {
             ${isSky && pilotsList.length > 0 ? `
               <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center flex-wrap gap-1.5">
                 <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/45">Como Piloto:</span>
-                ${pilotsList.map((pl) => `<span class="px-2 py-0.5 rounded-lg bg-sky-500/12 text-sky-700 dark:text-sky-300 font-mono-num text-[10px] font-bold">✈ ${esc(pl.name)} ${pl.wins}/${pl.plays}</span>`).join('')}
+                ${pilotsList.map((pl) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/12 text-sky-700 dark:text-sky-300 font-mono-num text-[10px] font-bold"><svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg><span>${esc(pl.name)} ${pl.wins}/${pl.plays}</span></span>`).join('')}
               </div>
             ` : ''}
 
@@ -934,7 +935,7 @@ function openGameHighscoresModal(gameId) {
               return `
                 <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center flex-wrap gap-1.5">
                   <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/45">Erradicadas:</span>
-                  ${eradItems.map((d) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono-num text-[10px] font-extrabold text-white" style="background:${d.col};">✦ ${esc(d.label)} ×${eradByColor[d.id]}</span>`).join('')}
+                  ${eradItems.map((d) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono-num text-[10px] font-extrabold text-white" style="background:${d.col};"><svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.64 5.64 18.36 18.36"/></svg><span>${esc(d.label)} ×${eradByColor[d.id]}</span></span>`).join('')}
                 </div>
               `;
             })() : ''}
@@ -2082,7 +2083,7 @@ function ensureRulesCompactUiStyles() {
     html.dark .rg-jump-lbl{color:rgba(255,255,255,0.78)}
 
     /* Botón flotante Volver arriba (solo visible al bajar en Reglas) */
-    .rg-scroll-top-btn{position:absolute;right:14px;bottom:76px;z-index:30;width:36px;height:36px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:rgba(20,38,32,0.88);color:#FFFFFF;border:1px solid rgba(255,255,255,0.16);box-shadow:0 6px 16px rgba(0,0,0,0.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;pointer-events:none;transform:translateY(8px) scale(0.92);transition:opacity 0.18s ease,transform 0.18s ease}
+    .rg-scroll-top-btn{position:absolute;right:14px;bottom:96px;z-index:30;width:36px;height:36px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:rgba(20,38,32,0.88);color:#FFFFFF;border:1px solid rgba(255,255,255,0.16);box-shadow:0 6px 16px rgba(0,0,0,0.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;pointer-events:none;transform:translateY(8px) scale(0.92);transition:opacity 0.18s ease,transform 0.18s ease}
     .rg-scroll-top-btn.is-visible{opacity:1;pointer-events:auto;transform:translateY(0) scale(1)}
     .rg-scroll-top-btn:active{transform:scale(0.92)}
     html.dark .rg-scroll-top-btn{background:rgba(34,117,84,0.92);border-color:rgba(255,255,255,0.2)}
@@ -2832,7 +2833,7 @@ function openGameSheetModal(gameId, { initialTab = 'rules' } = {}) {
             </div>
             <button type="button" data-gs="toggle-fav"
               class="btn-tap px-2.5 py-1.5 rounded-xl bg-black/22 border border-white/18 text-xs font-extrabold inline-flex items-center gap-1 shrink-0 ${tempFav ? 'text-amber-300' : 'text-white/80'}">
-              <span>${tempFav ? '★' : '☆'}</span>
+              <span class="star-glyph">${tempFav ? '★' : '☆'}</span>
               <span>${tempFav ? 'Favorito' : 'Fav'}</span>
             </button>
           </div>
@@ -2872,7 +2873,7 @@ function openGameSheetModal(gameId, { initialTab = 'rules' } = {}) {
                     style="--chip-col:${pCol}; --chip-col-dark:${pColDark};">
                     ${renderPlayerAvatarHtml(c.name, 'w-5 h-5 text-[9px] ring-1 ring-white/25')}
                     <span>${esc(c.name)}</span>
-                    ${cRat > 0 ? `<span class="text-[10px] font-extrabold tabular-nums text-goldBrand dark:text-amber-300">★${formatStarRating(cRat)}</span>` : ''}
+                    ${cRat > 0 ? `<span class="text-[10px] font-extrabold tabular-nums text-goldBrand dark:text-amber-300"><span class="star-glyph">★</span>${formatStarRating(cRat)}</span>` : ''}
                   </button>
                 `;
               }).join('')}
@@ -2898,7 +2899,7 @@ function openGameSheetModal(gameId, { initialTab = 'rules' } = {}) {
                   class="btn-tap inline-flex items-center gap-1 font-semibold tabular-nums px-2 py-0.5 rounded-full bg-white dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
                   <span class="w-2 h-2 rounded-full" style="background:${o.color};"></span>
                   <span>${esc(o.name)}</span>
-                  ${o.rating > 0 ? `<strong class="text-goldBrand">★ ${formatStarRating(o.rating)}</strong>` : '<strong class="text-goldBrand">★ Fav</strong>'}
+                  ${o.rating > 0 ? `<strong class="text-goldBrand"><span class="star-glyph">★</span> ${formatStarRating(o.rating)}</strong>` : '<strong class="text-goldBrand"><span class="star-glyph">★</span> Fav</strong>'}
                 </button>
               `).join('')}
             </div>
