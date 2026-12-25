@@ -117,7 +117,8 @@ function ensureLogModularUiStyles() {
     .lmod-seg.is-result .lmod-seg-btn{height:35px;border-radius:10px;font-size:12.5px;font-weight:800}
 
     /* Stepper de precisión alineado a la altura del segmentado (36px total) */
-    .lmod-stepper{height:36px;padding:3px;border-radius:12px;display:inline-flex;align-items:center;gap:2px;background:#F1F5F4;border:1px solid rgba(15,23,28,0.07);flex-shrink:0}
+    .lmod-stepper{height:36px;padding:3px;border-radius:12px;display:inline-flex;align-items:center;gap:2px;background:#F1F5F4;border:1px solid rgba(15,23,28,0.07);flex-shrink:0;align-self:flex-start;width:fit-content}
+    .lmod-stepper.w-full{width:100%;align-self:stretch}
     html.dark .lmod-stepper{background:rgba(255,255,255,0.045);border-color:rgba(255,255,255,0.085)}
     .lmod-step-btn{width:28px;height:28px;border-radius:8px;background:#FFFFFF;color:#0F172A;font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(15,23,28,0.07);flex-shrink:0}
     html.dark .lmod-step-btn{background:rgba(255,255,255,0.09);color:#FFFFFF;box-shadow:none}
@@ -198,6 +199,13 @@ function ensureLogModularUiStyles() {
     .lmod-range-arrow{font-size:11px;font-weight:800;color:#94A3B8;flex-shrink:0}
     .lmod-span-badge{padding:3px 8px;border-radius:8px;font-size:10px;font-weight:800;white-space:nowrap;background:rgba(30,58,138,0.10);color:#1E3A8A}
     html.dark .lmod-span-badge{background:rgba(96,165,250,0.16);color:#93C5FD}
+    .lmod-crew-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding-top:2px;font-size:10.5px;font-weight:700;color:#475569}
+    html.dark .lmod-crew-meta{color:rgba(255,255,255,0.62)}
+    .lmod-crew-pill{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:7px;font-size:10px;font-weight:800;line-height:1.25}
+    .lmod-crew-pill.is-task{background:rgba(30,58,138,0.09);color:#1E3A8A}
+    html.dark .lmod-crew-pill.is-task{background:rgba(96,165,250,0.15);color:#93C5FD}
+    .lmod-crew-pill.is-chal{background:rgba(126,34,206,0.09);color:#7E22CE}
+    html.dark .lmod-crew-pill.is-chal{background:rgba(192,132,252,0.15);color:#D8B4FE}
 
     /* Barra de telemetría sin recortes de fecha */
     .log-telemetry-bar{gap:5px !important}
@@ -1051,6 +1059,14 @@ function renderGameExtrasHtml(game) {
     const fails = Math.max(0, Number(draft.crewFails) || 0);
     const spanCount = mTo - mFrom + 1;
     const isJarvis = (draft.players || []).length === 2;
+    const crewStats = typeof getTheCrewRangeStats === 'function'
+      ? getTheCrewRangeStats(mFrom, mTo, Boolean(draft.coopWon))
+      : { clearedMissions: draft.coopWon ? spanCount : Math.max(0, spanCount - 1), tasks: 0, challenges: 0, rangeTasks: 0, rangeChallenges: 0 };
+    const showTasks = draft.coopWon ? crewStats.tasks : (crewStats.clearedMissions > 0 ? crewStats.tasks : crewStats.rangeTasks);
+    const showChals = draft.coopWon ? crewStats.challenges : (crewStats.clearedMissions > 0 ? crewStats.challenges : crewStats.rangeChallenges);
+    const crewMetaPrefix = !draft.coopWon
+      ? (crewStats.clearedMissions > 0 ? `Superadas (M${mFrom}–M${mTo - 1}):` : `M${mTo} (sin superar):`)
+      : '';
 
     blocks.push(`
       <div class="lmod-block">
@@ -1071,6 +1087,13 @@ function renderGameExtrasHtml(game) {
             <button type="button" data-action="step-crew-to" data-delta="1" class="btn-tap lmod-step-btn">+</button>
           </div>
         </div>
+        ${(showTasks > 0 || showChals > 0) ? `
+          <div class="lmod-crew-meta">
+            ${crewMetaPrefix ? `<span class="opacity-75">${crewMetaPrefix}</span>` : ''}
+            ${showTasks > 0 ? `<span class="lmod-crew-pill is-task font-mono-num">${showTasks} ${showTasks === 1 ? 'tarea' : 'tareas'}</span>` : ''}
+            ${showChals > 0 ? `<span class="lmod-crew-pill is-chal font-mono-num">${showChals} ${showChals === 1 ? 'reto especial' : 'retos especiales'}</span>` : ''}
+          </div>
+        ` : ''}
       </div>
     `);
 
@@ -1951,9 +1974,16 @@ function buildMatchExtra(game) {
     parts.push(`${draft.coopWon ? 'Superado' : 'Derrota'} · ${rangeTxt}`);
     if (fails > 0) parts.push(`${fails} ${fails === 1 ? 'fallo' : 'fallos'}`);
     if (draft.crewDistress) parts.push('Socorro');
+    const crewStats = typeof getTheCrewRangeStats === 'function'
+      ? getTheCrewRangeStats(mFrom, mTo, Boolean(draft.coopWon))
+      : null;
     meta.coopWon = draft.coopWon;
     meta.missionFrom = mFrom;
     meta.missionTo = mTo;
+    if (crewStats) {
+      if (crewStats.tasks > 0) meta.tasksCompleted = crewStats.tasks;
+      if (crewStats.challenges > 0) meta.challengesCompleted = crewStats.challenges;
+    }
     if (fails > 0) meta.fails = fails;
     if (draft.crewDistress) meta.distress = true;
   } else if (game.extraType === 'take_time') {
@@ -4488,6 +4518,10 @@ function ensureCoopUiStyles() {
     html.dark .cbd-pill-rose{background:rgba(251,113,133,0.16);border-color:rgba(251,113,133,0.34);color:#FDA4AF}
     .cbd-txt-sky{color:#0369A1}
     html.dark .cbd-txt-sky{color:#7DD3FC}
+    .cbd-pill-crew-task{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:7px;font-size:10px;font-weight:800;background:rgba(30,58,138,0.11);border:1px solid rgba(30,58,138,0.24);color:#1E3A8A}
+    html.dark .cbd-pill-crew-task{background:rgba(96,165,250,0.16);border-color:rgba(96,165,250,0.32);color:#93C5FD}
+    .cbd-pill-crew-chal{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:7px;font-size:10px;font-weight:800;background:rgba(126,34,206,0.10);border:1px solid rgba(126,34,206,0.24);color:#7E22CE}
+    html.dark .cbd-pill-crew-chal{background:rgba(192,132,252,0.16);border-color:rgba(192,132,252,0.32);color:#D8B4FE}
   `;
   document.head.appendChild(st);
 }
@@ -4509,13 +4543,19 @@ function renderCoopBreakdownModalBody(m, g) {
     const mTo = Math.max(mFrom, Math.min(50, Number(meta.missionTo || meta.missionFrom) || mFrom));
     const fails = Math.max(0, Number(meta.fails) || 0);
     const totalInSession = mTo - mFrom + 1;
-    const clearedInSession = won ? totalInSession : Math.max(0, totalInSession - 1);
+    const crewStats = typeof getTheCrewRangeStats === 'function'
+      ? getTheCrewRangeStats(mFrom, mTo, won)
+      : { clearedMissions: won ? totalInSession : Math.max(0, totalInSession - 1), tasks: 0, challenges: 0 };
+    const clearedInSession = crewStats.clearedMissions;
     const pctDelta = Math.round((clearedInSession / 50) * 100);
     const isJarvis = players.length === 2;
+    const workCompact = typeof formatTheCrewWorkSummary === 'function'
+      ? formatTheCrewWorkSummary(crewStats.tasks, crewStats.challenges, { compact: true })
+      : '';
     heroMain = mFrom === mTo ? `Misión ${mTo}` : `Misiones ${mFrom} → ${mTo}`;
     heroSub = won
-      ? `${clearedInSession} ${clearedInSession === 1 ? 'misión superada' : 'misiones superadas'} · +${pctDelta}% campaña${fails === 0 ? ' · Sin fallos' : ` · ${fails} ${fails === 1 ? 'fallo' : 'fallos'}`}`
-      : `Detenidos en M${mTo}${clearedInSession > 0 ? ` (${clearedInSession} previas superadas)` : ''}`;
+      ? `${clearedInSession} ${clearedInSession === 1 ? 'misión' : 'misiones'}${workCompact ? ` · ${workCompact}` : ''} · +${pctDelta}% campaña`
+      : `Detenidos en M${mTo}${clearedInSession > 0 ? ` (${clearedInSession} previas${workCompact ? ` · ${workCompact}` : ''})` : ''}`;
 
     const pills = [];
     const maxRender = 20;
@@ -4523,7 +4563,9 @@ function renderCoopBreakdownModalBody(m, g) {
     for (let i = 0; i < stepCount; i++) {
       const mNum = mFrom + i;
       const isFailCell = !won && mNum === mTo;
-      pills.push(`<span class="crew-cell font-mono-num ${isFailCell ? 'is-stuck' : 'is-done'}">M${mNum}</span>`);
+      const tCnt = typeof getTheCrewMissionTaskCount === 'function' ? getTheCrewMissionTaskCount(mNum) : 0;
+      const mTip = `Misión ${mNum} · ${tCnt > 0 ? `${tCnt} ${tCnt === 1 ? 'tarea' : 'tareas'}` : 'Reto especial'}`;
+      pills.push(`<span class="crew-cell font-mono-num ${isFailCell ? 'is-stuck' : 'is-done'}" title="${esc(mTip)}">M${mNum}</span>`);
     }
     if (totalInSession > maxRender) {
       pills.push(`<span class="crew-cell font-mono-num is-done">+${totalInSession - maxRender}</span>`);
@@ -4536,7 +4578,13 @@ function renderCoopBreakdownModalBody(m, g) {
           <span class="${won ? 'text-emeraldBrand dark:text-emerald-300' : 'text-coralBrand'}">${clearedInSession}/50 (+${pctDelta}%)</span>
         </div>
         <div class="flex flex-wrap gap-1.5">${pills.join('')}</div>
-        <div class="pt-1 flex items-center justify-between gap-2 flex-wrap text-[11px] font-semibold text-inkMuted dark:text-white/60">
+        ${(crewStats.tasks > 0 || crewStats.challenges > 0) ? `
+          <div class="flex items-center flex-wrap gap-1.5 pt-0.5">
+            ${crewStats.tasks > 0 ? `<span class="cbd-pill-crew-task font-mono-num">${crewStats.tasks} ${crewStats.tasks === 1 ? 'tarea completada' : 'tareas completadas'}</span>` : ''}
+            ${crewStats.challenges > 0 ? `<span class="cbd-pill-crew-chal font-mono-num">${crewStats.challenges} ${crewStats.challenges === 1 ? 'reto especial' : 'retos especiales'}</span>` : ''}
+          </div>
+        ` : ''}
+        <div class="pt-1 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between gap-2 flex-wrap text-[11px] font-semibold text-inkMuted dark:text-white/60">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span>${fails === 0 ? '✦ Limpia · Sin fallos' : `Intentos fallidos: ${fails}`}</span>
             ${isJarvis ? `<span class="cbd-pill-jarvis font-mono-num">Jarvis 2p</span>` : ''}

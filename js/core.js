@@ -1001,6 +1001,68 @@ function getPlayerTagColor(tag, extraType = '') {
   return '#0369A1';
 }
 
+// Cuaderno oficial de La Tripulación: En busca del noveno planeta (M1–M50)
+// Número de cartas de tarea por misión; 0 = reto especial sin cartas de tarea
+const THE_CREW_MISSION_TASKS = [
+  1, 2, 2, 3, 0, 3, 3, 3, 0, 4,
+  4, 4, 0, 4, 4, 0, 2, 5, 5, 2,
+  5, 5, 5, 6, 6, 0, 3, 6, 0, 6,
+  6, 7, 0, 0, 7, 7, 4, 8, 8, 8,
+  0, 9, 9, 0, 9, 0, 10, 3, 10, 0,
+];
+const THE_CREW_TOTAL_TASKS = THE_CREW_MISSION_TASKS.reduce((s, n) => s + n, 0);
+const THE_CREW_TOTAL_CHALLENGES = THE_CREW_MISSION_TASKS.filter((n) => n === 0).length;
+
+function getTheCrewMissionTaskCount(missionNum) {
+  const n = Number(missionNum);
+  if (!Number.isFinite(n) || n < 1 || n > THE_CREW_MISSION_TASKS.length) return 0;
+  return THE_CREW_MISSION_TASKS[n - 1];
+}
+
+function getTheCrewRangeStats(mFrom, mTo, won = true) {
+  const lo = Math.max(1, Math.min(50, Number(mFrom) || 1));
+  const hi = Math.max(lo, Math.min(50, Number(mTo) || lo));
+  const totalMissions = hi - lo + 1;
+  const clearedHi = won ? hi : (hi - 1);
+  let tasks = 0;
+  let challenges = 0;
+  let clearedMissions = 0;
+  for (let n = lo; n <= clearedHi; n++) {
+    clearedMissions += 1;
+    const t = THE_CREW_MISSION_TASKS[n - 1] || 0;
+    if (t > 0) tasks += t;
+    else challenges += 1;
+  }
+  let rangeTasks = 0;
+  let rangeChallenges = 0;
+  for (let n = lo; n <= hi; n++) {
+    const t = THE_CREW_MISSION_TASKS[n - 1] || 0;
+    if (t > 0) rangeTasks += t;
+    else rangeChallenges += 1;
+  }
+  return {
+    lo,
+    hi,
+    totalMissions,
+    clearedMissions,
+    tasks,
+    challenges,
+    rangeTasks,
+    rangeChallenges,
+  };
+}
+
+function formatTheCrewWorkSummary(tasks = 0, challenges = 0, { compact = false } = {}) {
+  const parts = [];
+  if (tasks > 0) parts.push(`${tasks} ${tasks === 1 ? 'tarea' : 'tareas'}`);
+  if (challenges > 0) {
+    parts.push(compact
+      ? `${challenges} ${challenges === 1 ? 'reto' : 'retos'}`
+      : `${challenges} ${challenges === 1 ? 'reto especial' : 'retos especiales'}`);
+  }
+  return parts.join(' · ');
+}
+
 const PANDEMIC_DISEASES = [
   { id: 'blue',   label: 'Azul',     col: '#2563EB' },
   { id: 'yellow', label: 'Amarilla', col: '#D97706' },

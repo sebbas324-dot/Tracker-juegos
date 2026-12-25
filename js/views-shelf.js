@@ -642,6 +642,18 @@ function openGameHighscoresModal(gameId) {
         });
         const clearedCount = missionState.filter((s) => s === 2).length;
         const pct = Math.round((clearedCount / 50) * 100);
+        let clearedTasks = 0;
+        let clearedChals = 0;
+        for (let n = 1; n <= 50; n++) {
+          if (missionState[n] === 2) {
+            const t = typeof getTheCrewMissionTaskCount === 'function' ? getTheCrewMissionTaskCount(n) : 0;
+            if (t > 0) clearedTasks += t;
+            else clearedChals += 1;
+          }
+        }
+        const totalCampTasks = typeof THE_CREW_TOTAL_TASKS === 'number' ? THE_CREW_TOTAL_TASKS : 198;
+        const totalCampChals = typeof THE_CREW_TOTAL_CHALLENGES === 'number' ? THE_CREW_TOTAL_CHALLENGES : 12;
+
         let nextM = 0;
         for (let n = 1; n <= 50; n++) {
           if (missionState[n] !== 2) { nextM = n; break; }
@@ -664,9 +676,17 @@ function openGameHighscoresModal(gameId) {
                 const n = idx + 1;
                 const st = missionState[n];
                 const cls = st === 2 ? 'is-done' : (st === 1 ? 'is-stuck' : (n === nextM ? 'is-next' : ''));
-                return `<span class="crew-cell font-mono-num ${cls}" title="Misión ${n}${st === 2 ? ' · Superada' : (st === 1 ? ' · Fallida' : (n === nextM ? ' · Siguiente' : ''))}">${n}</span>`;
+                const tCnt = typeof getTheCrewMissionTaskCount === 'function' ? getTheCrewMissionTaskCount(n) : 0;
+                const taskMeta = tCnt > 0 ? `${tCnt} ${tCnt === 1 ? 'tarea' : 'tareas'}` : 'Reto especial';
+                return `<span class="crew-cell font-mono-num ${cls}" title="Misión ${n} · ${taskMeta}${st === 2 ? ' · Superada' : (st === 1 ? ' · Fallida' : (n === nextM ? ' · Siguiente' : ''))}">${n}</span>`;
               }).join('')}
             </div>
+            ${clearedCount > 0 ? `
+              <div class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center flex-wrap gap-1.5">
+                <span class="cbd-pill-crew-task font-mono-num">Tareas: ${clearedTasks}/${totalCampTasks}</span>
+                <span class="cbd-pill-crew-chal font-mono-num">Retos: ${clearedChals}/${totalCampChals}</span>
+              </div>
+            ` : ''}
             ${jarvisPlays > 0 ? `
               <div class="pt-1 flex items-center justify-between text-[10.5px] font-semibold text-inkMuted dark:text-white/55">
                 <span>Sesiones con Jarvis (2p): <strong class="font-mono-num text-ink dark:text-white">${jarvisPlays}</strong></span>
