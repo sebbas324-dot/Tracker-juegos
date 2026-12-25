@@ -1119,14 +1119,24 @@ function getTheCrewMissionSector(missionNum) {
   return THE_CREW_SECTORS.find((s) => n >= s.from && n <= s.to) || THE_CREW_SECTORS[0];
 }
 
+const THE_CREW_NO_RADIO_SET = new Set([6, 11, 14, 18, 19, 21, 25, 28, 29, 30, 35, 38, 39]);
+const THE_CREW_COMMANDER_SET = new Set([20, 24, 27, 32, 36, 37, 43]);
+const THE_CREW_OMEGA_SET = new Set([7, 12, 28, 48]);
+
 function getTheCrewMissionInfo(missionNum) {
   const n = Math.max(1, Math.min(50, Number(missionNum) || 1));
   const tasks = THE_CREW_MISSION_TASKS[n - 1] || 0;
   const meta = THE_CREW_MISSIONS_INFO[n - 1] || { tag: '', desc: '' };
+  const mods = [];
+  if (THE_CREW_NO_RADIO_SET.has(n)) mods.push('noradio');
+  if (THE_CREW_COMMANDER_SET.has(n)) mods.push('commander');
+  if (THE_CREW_OMEGA_SET.has(n)) mods.push('omega');
   return {
     num: n,
     tasks,
     isChallenge: tasks === 0,
+    isBoss: n === 50,
+    mods,
     tag: meta.tag,
     desc: meta.desc,
     sector: getTheCrewMissionSector(n),
