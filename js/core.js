@@ -956,10 +956,50 @@ const TFM_CORPS = [
   'UNMI', 'Saturn Systems', 'Teractor', 'Principiante', 'Otra'
 ];
 
+const TFM_CORP_COLORS = {
+  'Credicor':            '#7E22CE',
+  'Ecoline':             '#16A34A',
+  'Helion':              '#D97706',
+  'Interplanetary Cin.': '#CA8A04',
+  'Inventrix':           '#0891B2',
+  'Mining Guild':        '#B45309',
+  'Phobolog':            '#1D4ED8',
+  'Tharsis Republic':    '#DC2626',
+  'Thorgate':            '#6D28D9',
+  'UNMI':                '#2563EB',
+  'Saturn Systems':      '#475569',
+  'Teractor':            '#EA580C',
+  'Principiante':        '#64748B',
+  'Otra':                '#64748B',
+};
+
 const PANDEMIC_ROLES = [
   'Médico', 'Científica', 'Investigadora', 'Coordinador',
   'Esp. Operaciones', 'Esp. Cuarentena', 'Planificador',
 ];
+
+const PANDEMIC_ROLE_COLORS = {
+  'Médico':           '#EA580C',
+  'Científica':       '#64748B',
+  'Investigadora':    '#92400E',
+  'Coordinador':      '#C026D3',
+  'Esp. Operaciones': '#65A30D',
+  'Esp. Cuarentena':  '#15803D',
+  'Planificador':     '#0284C7',
+};
+
+function getPlayerTagColor(tag, extraType = '') {
+  const clean = String(tag || '').trim();
+  if (!clean) return '';
+  if (extraType === 'pandemic' && PANDEMIC_ROLE_COLORS[clean]) return PANDEMIC_ROLE_COLORS[clean];
+  if (extraType === 'tfm' && TFM_CORP_COLORS[clean]) return TFM_CORP_COLORS[clean];
+  if (PANDEMIC_ROLE_COLORS[clean]) return PANDEMIC_ROLE_COLORS[clean];
+  if (TFM_CORP_COLORS[clean]) return TFM_CORP_COLORS[clean];
+  const nk = normName(clean);
+  if (nk === 'piloto') return '#0284C7';
+  if (nk === 'copiloto') return '#D97706';
+  return '#0369A1';
+}
 
 const PANDEMIC_DISEASES = [
   { id: 'blue',   label: 'Azul',     col: '#2563EB' },
@@ -4454,7 +4494,7 @@ function updateTimerDisplays() {
   if (applyBtn) applyBtn.textContent = `Aplicar (${minsRounded} min)`;
 
   const pillTimerTxt = document.getElementById('log-pill-timer-text');
-  if (pillTimerTxt) pillTimerTxt.textContent = formatted;
+  if (pillTimerTxt) pillTimerTxt.textContent = (matchTimer.running || ms >= 1000) ? formatted : 'Crono';
 
   const hdrBtn = document.getElementById('btn-header-timer');
   const hdrTxt = document.getElementById('header-timer-text');

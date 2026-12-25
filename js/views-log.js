@@ -161,6 +161,14 @@ function ensureLogModularUiStyles() {
     html.dark .lmod-role-pill.is-empty{border-color:rgba(255,255,255,0.18);color:rgba(255,255,255,0.52)}
     .lmod-swap-btn{height:24px;padding:0 8px;border-radius:8px;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;gap:4px;background:rgba(2,132,199,0.10);color:#0369A1;border:1px solid rgba(2,132,199,0.22)}
     html.dark .lmod-swap-btn{background:rgba(56,189,248,0.14);color:#7DD3FC;border-color:rgba(56,189,248,0.28)}
+    .lmod-role-wrap{position:relative;display:inline-flex;align-items:center;flex-shrink:0;max-width:146px}
+    .lmod-role-wrap.is-tfm-wrap{max-width:215px}
+    .lmod-role-wrap .lmod-role-pill{max-width:100%}
+    .lmod-tag-select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;-webkit-appearance:none;appearance:none}
+    .lmod-role-pill.is-tinted{background:color-mix(in srgb,var(--tag-col,#0369A1) 13%,#FFFFFF);border:1px solid color-mix(in srgb,var(--tag-col,#0369A1) 36%,transparent);color:var(--tag-col,#0369A1)}
+    html.dark .lmod-role-pill.is-tinted{background:color-mix(in srgb,var(--tag-col,#38BDF8) 22%,#15201D);border:1px solid color-mix(in srgb,var(--tag-col,#38BDF8) 46%,transparent);color:color-mix(in srgb,var(--tag-col,#38BDF8) 52%,#FFFFFF)}
+    .lmod-role-dot{width:7px;height:7px;border-radius:999px;background:var(--tag-col,#0369A1);flex-shrink:0}
+    .lmod-vial-btn.is-locked{opacity:0.35}
 
     /* Tira de tramo (The Crew M1->M9 / Take Time C1·R1->C1·R4) */
     .lmod-range-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -270,6 +278,13 @@ function selectDraftGame(gameId, { cancelEdit = false } = {}) {
       draft.calcSnapshot = null;
       draft.scoreBreakdown = null;
       draft.harmoniesBreakdown = null;
+      if (Array.isArray(draft.players)) {
+        draft.players.forEach((p) => {
+          p.tag = '';
+          p.score = '';
+          p.winner = false;
+        });
+      }
     }
     draft.gameId = g.id;
     draft.duration = g.defaultDuration || 30;
@@ -915,8 +930,8 @@ function renderGameExtrasHtml(game) {
     }
   } else if (game.extraType === 'pandemic') {
     const activeDiff = getEffectivePlayMode(game) || '4 Epidemias';
-    const outbreaksVal = draft.pandemicOutbreaks !== null && draft.pandemicOutbreaks !== undefined && draft.pandemicOutbreaks !== '' ? Number(draft.pandemicOutbreaks) : null;
-    const curedCols = Array.isArray(draft.pandemicCuredColors) ? draft.pandemicCuredColors : [];
+    const outbreaksVal = draft.pandemicOutbreaks !== null && draft.pandemicOutbreaks !== undefined && draft.pandemicOutbreaks !== '' ? Math.min(7, Math.max(0, Number(draft.pandemicOutbreaks))) : null;
+    const curedCols = (Array.isArray(draft.pandemicCuredColors) ? draft.pandemicCuredColors : []).slice(0, 3);
     const reason = String(draft.coopLossReason || '');
     const diseases = typeof PANDEMIC_DISEASES !== 'undefined' ? PANDEMIC_DISEASES : [
       { id: 'blue', label: 'Azul', col: '#2563EB' },
@@ -944,11 +959,11 @@ function renderGameExtrasHtml(game) {
         </div>
         ${draft.coopWon ? `
           <div class="lmod-block">
-            <span class="lmod-lbl">Brotes (opc.)</span>
+            <span class="lmod-lbl">Brotes (0–7)</span>
             <div class="lmod-stepper">
-              <button type="button" data-action="step-coop-opt" data-field="pandemicOutbreaks" data-delta="-1" data-max="7" class="btn-tap lmod-step-btn">−</button>
-              <span class="lmod-step-val font-mono-num">${outbreaksVal !== null ? `${outbreaksVal}/8` : '—'}</span>
-              <button type="button" data-action="step-coop-opt" data-field="pandemicOutbreaks" data-delta="1" data-max="7" class="btn-tap lmod-step-btn">+</button>
+              <button type="button" data-action="step-coop-opt" data-field="pandemicOutbreaks" data-delta="-1" data-start="0" data-max="7" class="btn-tap lmod-step-btn">−</button>
+              <span class="lmod-step-val font-mono-num">${outbreaksVal !== null ? outbreaksVal : '—'}</span>
+              <button type="button" data-action="step-coop-opt" data-field="pandemicOutbreaks" data-delta="1" data-start="0" data-max="7" class="btn-tap lmod-step-btn">+</button>
             </div>
           </div>
         ` : ''}
@@ -958,15 +973,17 @@ function renderGameExtrasHtml(game) {
     blocks.push(renderCoopResultToggleHtml());
 
     if (!draft.coopWon) {
+      const reachedMaxDefeatCures = curedCols.length >= 3;
       blocks.push(`
         <div class="lmod-block">
-          <span class="lmod-lbl"><span>Curas logradas</span><span class="font-mono-num">${curedCols.length}/4</span></span>
+          <span class="lmod-lbl"><span>Curas logradas</span><span class="font-mono-num">${curedCols.length}/4 · máx. 3</span></span>
           <div class="lmod-vial-grid">
             ${diseases.map((d) => {
               const isOn = curedCols.includes(d.id);
+              const isLocked = !isOn && reachedMaxDefeatCures;
               return `
                 <button type="button" data-action="toggle-pandemic-cure" data-val="${d.id}"
-                  class="btn-tap lmod-vial-btn ${isOn ? 'is-on' : ''}" style="--v-col:${d.col};">
+                  class="btn-tap lmod-vial-btn ${isOn ? 'is-on' : (isLocked ? 'is-locked' : '')}" style="--v-col:${d.col};">
                   <span class="lmod-vial-dot">${isOn ? '✓' : ''}</span>
                   <span class="truncate">${d.label}</span>
                 </button>
@@ -1279,12 +1296,25 @@ function renderLogTab() {
   const showPandemicRole = game.extraType === 'pandemic';
   const isSkyTeam = game.extraType === 'sky_team';
   const pilotIdx = Number(draft.skyPilotIdx) === 1 ? 1 : 0;
+  const pandRolesCatalog = typeof PANDEMIC_ROLES !== 'undefined' ? PANDEMIC_ROLES : [];
+  const tfmCorpsCatalog = typeof TFM_CORPS !== 'undefined' ? TFM_CORPS : [];
 
   const playerRowsHtml = draft.players.map((pl, idx) => {
     const hasFilledName = Boolean((pl.name || '').trim());
     const plAccentCol = hasFilledName ? getPlayerColor(pl.name) : '';
     const isWinRow = Boolean(pl.winner && !isCoop);
     const isPilotSeat = isSkyTeam && idx === pilotIdx;
+
+    const otherTags = new Set(
+      draft.players
+        .map((o, j) => (j !== idx ? String(o.tag || '').trim() : ''))
+        .filter(Boolean)
+    );
+    const validPandRole = showPandemicRole && pandRolesCatalog.includes(pl.tag) ? pl.tag : '';
+    const pandRoleCol = validPandRole && typeof getPlayerTagColor === 'function' ? getPlayerTagColor(validPandRole, 'pandemic') : '';
+    const validTfmCorp = showTfmCorp && tfmCorpsCatalog.includes(pl.tag) ? pl.tag : '';
+    const tfmCorpCol = validTfmCorp && typeof getPlayerTagColor === 'function' ? getPlayerTagColor(validTfmCorp, 'tfm') : '';
+
     return `
       <div class="log-ledger-row ${isWinRow ? 'is-winner' : ''} ${hasFilledName ? 'has-player' : ''}"
         data-ledger-row="${idx}" style="${hasFilledName ? `--pl-accent:${plAccentCol};` : ''}">
@@ -1319,11 +1349,20 @@ function renderLogTab() {
           ` : ''}
 
           ${showPandemicRole ? `
-            <button type="button" data-action="toggle-corp-picker" data-idx="${idx}"
-              class="btn-tap lmod-role-pill ${pl.tag ? 'is-pand' : 'is-empty'}"
-              title="Asignar rol de Pandemic">
-              <span class="truncate">${pl.tag ? esc(pl.tag) : '+ Rol'}</span>
-            </button>
+            <div class="lmod-role-wrap">
+              <span class="lmod-role-pill ${validPandRole ? 'is-tinted' : 'is-empty'}" style="${pandRoleCol ? `--tag-col:${pandRoleCol};` : ''}">
+                ${validPandRole ? `<span class="lmod-role-dot" aria-hidden="true"></span>` : ''}
+                <span class="truncate">${validPandRole ? esc(validPandRole) : '+ Rol'}</span>
+                <svg class="w-2.5 h-2.5 shrink-0 opacity-65" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+              <select data-player-tag-select="${idx}" class="lmod-tag-select" aria-label="Rol de ${esc(pl.name || `Jugador ${idx + 1}`)}">
+                <option value="" ${!validPandRole ? 'selected' : ''}>Sin rol</option>
+                ${pandRolesCatalog.map((role) => {
+                  const taken = otherTags.has(role);
+                  return `<option value="${esc(role)}" ${validPandRole === role ? 'selected' : ''} ${taken ? 'disabled' : ''}>${esc(role)}${taken ? ' (en uso)' : ''}</option>`;
+                }).join('')}
+              </select>
+            </div>
           ` : ''}
 
           ${draft.players.length > 1 ? `
@@ -1335,47 +1374,22 @@ function renderLogTab() {
         </div>
 
         ${showTfmCorp ? `
-          <div class="mt-1.5 pl-10 space-y-1.5">
-            <div class="flex items-center gap-1.5">
-              <button type="button" data-action="toggle-corp-picker" data-idx="${idx}"
-                class="btn-tap lmod-role-pill is-tfm ${pl.tag ? '' : 'is-empty'}">
-                <span class="truncate">${pl.tag ? esc(pl.tag) : '+ Corporación'}</span>
-                <svg class="w-2.5 h-2.5 shrink-0 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${uiState.openCorpPickerIdx === idx ? 'm18 15-6-6-6 6' : 'm6 9 6 6 6-6'}"/></svg>
-              </button>
-              ${pl.tag ? `
-                <button type="button" data-action="pick-player-tag" data-idx="${idx}" data-val=""
-                  class="btn-tap w-6 h-6 rounded-md text-[10px] font-bold text-inkMuted hover:text-coralBrand inline-flex items-center justify-center" aria-label="Quitar corporación">✕</button>
-              ` : ''}
+          <div class="mt-1.5 pl-10">
+            <div class="lmod-role-wrap is-tfm-wrap">
+              <span class="lmod-role-pill is-tfm ${validTfmCorp ? 'is-tinted' : 'is-empty'}" style="${tfmCorpCol ? `--tag-col:${tfmCorpCol};` : ''}">
+                ${validTfmCorp ? `<span class="lmod-role-dot" aria-hidden="true"></span>` : ''}
+                <span class="truncate">${validTfmCorp ? esc(validTfmCorp) : '+ Corporación'}</span>
+                <svg class="w-2.5 h-2.5 shrink-0 opacity-65" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+              <select data-player-tag-select="${idx}" class="lmod-tag-select" aria-label="Corporación de ${esc(pl.name || `Jugador ${idx + 1}`)}">
+                <option value="" ${!validTfmCorp ? 'selected' : ''}>Sin corporación</option>
+                ${tfmCorpsCatalog.map((c) => {
+                  const repeatable = c === 'Principiante' || c === 'Otra';
+                  const taken = !repeatable && otherTags.has(c);
+                  return `<option value="${esc(c)}" ${validTfmCorp === c ? 'selected' : ''} ${taken ? 'disabled' : ''}>${esc(c)}${taken ? ' (en uso)' : ''}</option>`;
+                }).join('')}
+              </select>
             </div>
-            ${uiState.openCorpPickerIdx === idx ? `
-              <div class="flex flex-wrap gap-1 pt-0.5">
-                ${TFM_CORPS.map((c) => `
-                  <button type="button" data-action="pick-player-tag" data-idx="${idx}" data-val="${esc(c)}"
-                    class="btn-tap px-2 py-1 rounded-lg text-[10.5px] font-bold border ${
-                      pl.tag === c
-                        ? 'bg-[#C84B31] text-white border-[#C84B31]'
-                        : 'bg-white dark:bg-surfaceDark text-ink dark:text-white/80 border-black/[0.08] dark:border-white/12'
-                    }">${esc(c)}</button>
-                `).join('')}
-              </div>
-            ` : ''}
-          </div>
-        ` : ''}
-
-        ${showPandemicRole && uiState.openCorpPickerIdx === idx ? `
-          <div class="mt-2 pl-9 flex flex-wrap gap-1">
-            ${(typeof PANDEMIC_ROLES !== 'undefined' ? PANDEMIC_ROLES : []).map((role) => `
-              <button type="button" data-action="pick-player-tag" data-idx="${idx}" data-val="${esc(role)}"
-                class="btn-tap px-2 py-1 rounded-lg text-[10.5px] font-bold border ${
-                  pl.tag === role
-                    ? 'bg-[#0369A1] text-white border-[#0369A1]'
-                    : 'bg-white dark:bg-surfaceDark text-ink dark:text-white/80 border-black/[0.08] dark:border-white/12'
-                }">${esc(role)}</button>
-            `).join('')}
-            ${pl.tag ? `
-              <button type="button" data-action="pick-player-tag" data-idx="${idx}" data-val=""
-                class="btn-tap px-2 py-1 rounded-lg text-[10.5px] font-bold text-coralBrand border border-coralBrand/25 bg-coralBrand/8">Quitar</button>
-            ` : ''}
           </div>
         ` : ''}
       </div>
@@ -1847,6 +1861,18 @@ function bindLogInputs() {
       saveDraftLocal();
     });
   }
+
+  document.querySelectorAll('[data-player-tag-select]').forEach((sel) => {
+    sel.addEventListener('change', (e) => {
+      const idx = Number(e.target.dataset.playerTagSelect);
+      if (draft.players[idx]) {
+        draft.players[idx].tag = e.target.value || '';
+        try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+        saveDraftLocal();
+        renderLogTab();
+      }
+    });
+  });
 }
 
 function updateLogCarouselOnly() {
@@ -1925,7 +1951,7 @@ function buildMatchExtra(game) {
         parts.push(`${meta.outbreaks} ${meta.outbreaks === 1 ? 'brote' : 'brotes'}`);
       }
     } else {
-      const cols = Array.isArray(draft.pandemicCuredColors) ? [...new Set(draft.pandemicCuredColors)] : [];
+      const cols = (Array.isArray(draft.pandemicCuredColors) ? [...new Set(draft.pandemicCuredColors)] : []).slice(0, 3);
       if (cols.length > 0) {
         meta.curedColors = cols;
         meta.cures = cols.length;
@@ -2025,7 +2051,13 @@ async function saveDraftMatch() {
       name: p.name.trim() || `Jugador ${i + 1}`,
       score: effScoring === 'points' && p.score !== '' && p.score !== null ? Number(p.score) : null,
       winner: Boolean(p.winner),
-      tag: (p.tag || '').trim(),
+      tag: (() => {
+        const t = (p.tag || '').trim();
+        if (!t) return '';
+        if (game.extraType === 'pandemic' && typeof PANDEMIC_ROLES !== 'undefined' && !PANDEMIC_ROLES.includes(t)) return '';
+        if (game.extraType === 'tfm' && typeof TFM_CORPS !== 'undefined' && !TFM_CORPS.includes(t)) return '';
+        return t;
+      })(),
     }));
 
   if (cleanedPlayers.length === 0) {
@@ -4543,7 +4575,7 @@ function renderCoopBreakdownModalBody(m, g) {
         ${(outbreaks !== null || reason) ? `
           <div class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between text-[11px] font-bold">
             <span class="text-inkMuted dark:text-white/55">${won ? 'Brotes sufridos' : 'Causa de derrota'}</span>
-            <span class="font-mono-num ${won ? 'text-sky-700 dark:text-sky-300' : 'text-coralBrand'}">${won ? `${outbreaks} / 8` : esc(reason)}</span>
+            <span class="font-mono-num ${won ? 'text-sky-700 dark:text-sky-300' : 'text-coralBrand'}">${won ? `${outbreaks} ${outbreaks === 1 ? 'brote' : 'brotes'}` : esc(reason)}</span>
           </div>
         ` : ''}
       </div>
@@ -4635,7 +4667,10 @@ function renderCoopBreakdownModalBody(m, g) {
                 ? `<span class="px-1.5 py-0.5 rounded-md bg-sky-500/14 text-sky-700 dark:text-sky-300 font-mono-num text-[9.5px] font-extrabold">✈ Piloto</span>`
                 : (isCopilot
                     ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 font-mono-num text-[9.5px] font-extrabold">✦ Copiloto</span>`
-                    : `<span class="font-mono-num text-[10px] font-extrabold text-sky-700 dark:text-sky-300">· ${esc(p.tag)}</span>`))
+                    : (() => {
+                        const rCol = typeof getPlayerTagColor === 'function' ? getPlayerTagColor(p.tag, g.extraType) : '#0369A1';
+                        return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md font-mono-num text-[9.5px] font-extrabold" style="background:${rCol}1F; color:${rCol}; border:1px solid ${rCol}40;"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${rCol};"></span>${esc(p.tag)}</span>`;
+                      })()))
             : '';
           return `
             <span class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.06] dark:border-white/[0.08] text-xs font-bold text-ink dark:text-white">

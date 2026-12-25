@@ -919,7 +919,10 @@ function openGameHighscoresModal(gameId) {
             ${!isSky && rolesList.length > 0 ? `
               <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center flex-wrap gap-1.5">
                 <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/45">Roles:</span>
-                ${rolesList.map((rl) => `<span class="px-2 py-0.5 rounded-lg bg-sky-500/12 text-sky-700 dark:text-sky-300 font-mono-num text-[10px] font-bold">${esc(rl.name)} ${rl.wins}/${rl.plays}</span>`).join('')}
+                ${rolesList.map((rl) => {
+                  const rCol = typeof getPlayerTagColor === 'function' ? getPlayerTagColor(rl.name, 'pandemic') : '#0369A1';
+                  return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono-num text-[10px] font-bold" style="background:${rCol}1C; color:${rCol}; border:1px solid ${rCol}3B;"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${rCol};"></span>${esc(rl.name)} ${rl.wins}/${rl.plays}</span>`;
+                }).join('')}
               </div>
             ` : ''}
 

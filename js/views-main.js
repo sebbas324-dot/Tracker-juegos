@@ -52,10 +52,12 @@ function startEditingMatch(matchId) {
   if (m.meta?.fails) draft.crewFails = Number(m.meta.fails) || 0;
   if (m.meta?.distress) draft.crewDistress = true;
   if (Array.isArray(m.meta?.curedColors) && m.meta.curedColors.length > 0) {
-    draft.pandemicCuredColors = [...m.meta.curedColors];
+    const rawCols = [...m.meta.curedColors];
+    draft.pandemicCuredColors = draft.coopWon ? rawCols : rawCols.slice(0, 3);
     draft.pandemicCures = draft.pandemicCuredColors.length;
   } else if (m.meta?.cures !== undefined && m.meta?.cures !== null) {
-    const cnt = Math.max(0, Math.min(4, Number(m.meta.cures) || 0));
+    const maxC = draft.coopWon ? 4 : 3;
+    const cnt = Math.max(0, Math.min(maxC, Number(m.meta.cures) || 0));
     draft.pandemicCures = cnt;
     draft.pandemicCuredColors = ['blue', 'yellow', 'black', 'red'].slice(0, cnt);
   }
@@ -710,6 +712,9 @@ function bindGlobalEvents() {
             if (gNow?.extraType === 'themind' && typeof getTheMindTargetLevel === 'function') {
               draft.coopLevel = getTheMindTargetLevel(draft.players?.length || 2);
             }
+          } else if (gNow?.extraType === 'pandemic' && Array.isArray(draft.pandemicCuredColors) && draft.pandemicCuredColors.length >= 4) {
+            draft.pandemicCuredColors = [];
+            draft.pandemicCures = 0;
           }
         }
         saveDraftLocal();
@@ -784,8 +789,15 @@ function bindGlobalEvents() {
         if (cid) {
           if (!Array.isArray(draft.pandemicCuredColors)) draft.pandemicCuredColors = [];
           const i = draft.pandemicCuredColors.indexOf(cid);
-          if (i >= 0) draft.pandemicCuredColors.splice(i, 1);
-          else draft.pandemicCuredColors.push(cid);
+          if (i >= 0) {
+            draft.pandemicCuredColors.splice(i, 1);
+          } else {
+            if (draft.pandemicCuredColors.length >= 3) {
+              showToast('Con 4 curas es victoria · cambia a Superado', 'neutral');
+              break;
+            }
+            draft.pandemicCuredColors.push(cid);
+          }
           draft.pandemicCures = draft.pandemicCuredColors.length;
           saveDraftLocal();
           renderLogTab();
@@ -831,9 +843,10 @@ function bindGlobalEvents() {
         const fld = el.dataset.field;
         const d = Number(el.dataset.delta) || 0;
         const maxV = Number(el.dataset.max) || 5;
+        const startV = el.dataset.start !== undefined ? Number(el.dataset.start) : 1;
         const cur = draft[fld];
         if (cur === null || cur === undefined || cur === '') {
-          draft[fld] = d > 0 ? 1 : null;
+          draft[fld] = d > 0 ? startV : null;
         } else {
           const next = Number(cur) + d;
           draft[fld] = next < 0 ? null : Math.min(maxV, next);
