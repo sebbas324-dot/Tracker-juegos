@@ -245,127 +245,158 @@ function renderPandemicCdcHeroBgSvg(roleNames = [], tier = 'win', { isBitacora =
   `;
 }
 
-// Coordenadas geográficas reales proyectadas suavemente (360 × 168) para el Mapamundi CDC
+// Coordenadas geográficas de alta precisión (380 × 186) calibradas para que las 36 ciudades y 7 especialistas encajen sin solapes
 const PAND_WORLD_PATHS = {
-  namerica: 'M10.5,20.1 Q12.0,16.7 25.6,16.1 Q39.2,15.6 59.3,17.3 Q79.4,19.0 88.0,22.4 Q96.5,25.7 104.5,27.9 Q112.6,30.2 117.2,36.4 Q121.7,42.5 115.2,45.3 Q108.6,48.1 104.5,49.2 Q100.5,50.4 100.0,53.2 Q99.5,56.0 97.0,61.6 Q94.5,67.2 92.5,65.0 Q90.5,62.7 85.0,62.7 Q79.4,62.7 78.4,67.2 Q77.4,71.7 82.5,71.7 Q87.5,71.7 89.0,75.1 Q90.5,78.4 93.0,81.8 Q95.5,85.1 93.5,85.7 Q91.5,86.2 86.5,82.3 Q81.4,78.4 75.4,75.6 Q69.4,72.8 63.4,66.0 Q57.3,59.3 53.8,54.8 Q50.3,50.4 49.8,45.3 Q49.2,40.3 43.2,35.2 Q37.2,30.2 30.7,28.5 Q24.1,26.8 16.6,25.1 Q9.0,23.5 10.5,20.1 Z',
-  greenland: 'M117.2,16.1 Q112.6,11.1 127.7,9.4 Q142.8,7.8 148.9,10.6 Q154.9,13.4 146.9,17.9 Q138.8,22.3 134.8,24.6 Q130.7,26.8 126.2,24.0 Q121.7,21.2 117.2,16.1 Z',
-  samerica: 'M98.0,86.2 Q99.5,82.9 106.0,83.5 Q112.6,84.0 117.7,86.8 Q122.7,89.6 131.2,95.2 Q139.8,100.8 137.8,106.4 Q135.7,112.0 133.7,116.5 Q131.7,121.0 126.7,127.2 Q121.7,133.3 116.2,137.8 Q110.6,142.3 108.6,149.1 Q106.6,155.8 104.0,155.2 Q101.5,154.6 101.5,146.2 Q101.5,137.8 102.5,126.6 Q103.6,115.4 98.5,108.1 Q93.5,100.8 95.0,95.2 Q96.5,89.6 98.0,86.2 Z',
-  europe: 'M169.4,54.2 Q165.9,54.8 165.9,50.9 Q165.9,47.0 169.4,46.5 Q173.0,45.9 171.9,43.6 Q170.9,41.4 173.9,39.7 Q177.0,38.0 180.0,36.4 Q183.0,34.7 182.0,32.5 Q181.0,30.2 183.0,26.9 Q185.0,23.5 190.1,20.1 Q195.1,16.7 201.1,17.2 Q207.2,17.8 211.2,20.1 Q215.2,22.3 216.2,27.9 Q217.2,33.5 215.2,38.5 Q213.2,43.6 208.6,44.2 Q204.1,44.8 202.6,47.0 Q201.1,49.2 199.6,50.9 Q198.1,52.6 195.6,51.5 Q193.1,50.4 190.6,47.6 Q188.0,44.8 185.5,45.9 Q183.0,47.0 178.0,50.4 Q173.0,53.7 169.4,54.2 Z',
-  uk: 'M169.4,31.9 Q169.9,30.2 171.4,30.8 Q173.0,31.3 174.5,34.6 Q176.0,38.0 172.9,38.6 Q169.9,39.2 169.4,36.4 Q168.9,33.5 169.4,31.9 Z',
-  africa: 'M164.9,60.4 Q168.9,54.8 176.9,54.2 Q185.0,53.7 187.6,56.5 Q190.1,59.3 198.6,59.9 Q207.2,60.5 209.7,65.5 Q212.2,70.5 215.7,76.2 Q219.2,81.8 222.8,82.3 Q226.3,82.9 223.2,88.0 Q220.2,93.0 217.7,99.7 Q215.2,106.4 211.7,114.8 Q208.2,123.2 201.6,128.2 Q195.1,133.3 192.6,129.9 Q190.1,126.6 188.6,119.9 Q187.0,113.2 186.5,107.0 Q186.0,100.8 185.0,95.8 Q184.0,90.7 175.4,90.2 Q166.9,89.6 162.4,84.5 Q157.9,79.5 159.4,72.8 Q160.9,66.1 164.9,60.4 Z',
-  madagascar: 'M222.2,111.5 Q224.3,109.8 224.8,112.6 Q225.3,115.4 223.2,119.3 Q221.2,123.2 220.2,122.1 Q219.2,121.0 219.7,117.1 Q220.2,113.2 222.2,111.5 Z',
-  mideast_india: 'M207.1,52.0 Q204.1,49.2 210.6,48.7 Q217.2,48.1 222.2,45.9 Q227.3,43.6 235.4,45.9 Q243.4,48.1 247.4,52.0 Q251.4,56.0 257.9,60.5 Q264.5,64.9 265.5,67.7 Q266.5,70.5 261.4,73.9 Q256.4,77.3 254.4,81.8 Q252.4,86.2 249.9,80.1 Q247.4,73.9 244.9,71.1 Q242.4,68.3 236.9,67.2 Q231.3,66.1 232.8,68.3 Q234.3,70.5 226.8,75.5 Q219.2,80.6 214.2,71.7 Q209.2,62.7 209.7,58.8 Q210.2,54.8 207.1,52.0 Z',
-  asia_east: 'M218.7,26.2 Q219.2,19.0 239.8,16.8 Q260.5,14.5 287.1,15.1 Q313.8,15.6 330.9,18.9 Q348.0,22.3 341.9,27.4 Q335.9,32.4 325.9,38.0 Q315.8,43.6 309.8,47.5 Q303.7,51.5 304.2,53.8 Q304.7,56.0 300.7,54.3 Q296.7,52.6 297.2,56.5 Q297.7,60.5 293.6,65.5 Q289.6,70.5 285.6,71.7 Q281.6,72.8 281.6,78.4 Q281.6,84.0 278.6,82.3 Q275.5,80.6 276.1,84.5 Q276.6,88.5 274.6,82.9 Q272.5,77.3 269.5,73.9 Q266.5,70.5 265.0,67.2 Q263.5,63.8 257.4,59.3 Q251.4,54.8 247.4,50.9 Q243.4,47.0 235.4,44.8 Q227.3,42.5 222.8,38.0 Q218.2,33.5 218.7,26.2 Z',
-  japan: 'M318.8,48.1 Q320.8,47.0 318.8,50.9 Q316.8,54.8 311.8,57.0 Q306.7,59.3 309.2,57.0 Q311.8,54.8 314.3,52.0 Q316.8,49.2 318.8,48.1 Z',
-  indonesia: 'M274.6,90.7 Q271.5,90.7 276.6,96.3 Q281.6,101.9 287.6,103.1 Q293.7,104.2 299.7,103.1 Q305.7,101.9 303.7,99.7 Q301.7,97.5 296.1,95.8 Q290.6,94.1 284.1,92.4 Q277.6,90.7 274.6,90.7 Z',
-  australia: 'M303.2,111.0 Q306.7,108.7 312.2,108.7 Q317.8,108.7 321.3,113.2 Q324.8,117.6 326.9,122.1 Q328.9,126.6 327.4,131.6 Q325.8,136.7 321.3,137.2 Q316.8,137.8 313.2,135.0 Q309.7,132.2 300.6,132.8 Q291.6,133.3 290.6,126.6 Q289.6,119.9 294.6,116.6 Q299.7,113.2 303.2,111.0 Z',
-  nz: 'M348.0,138.4 Q349.0,134.5 350.5,137.8 Q352.0,141.2 347.9,144.0 Q343.9,146.8 345.4,144.6 Q347.0,142.3 348.0,138.4 Z',
+  namerica: 'M13.5,21.2 Q13.5,17.3 26.2,15.9 Q39.0,14.6 55.2,16.6 Q71.5,18.6 80.8,21.9 Q90.1,25.2 99.4,28.5 Q108.7,31.8 112.8,38.4 Q116.8,44.9 109.8,48.2 Q102.9,51.5 98.8,52.8 Q94.8,54.1 93.0,58.0 Q91.3,62.0 88.9,68.0 Q86.6,73.9 84.3,71.9 Q82.0,69.9 75.6,69.9 Q69.2,69.9 68.1,74.5 Q66.9,79.1 72.7,79.8 Q78.5,80.5 80.2,84.5 Q82.0,88.4 84.9,91.7 Q87.8,95.0 84.9,95.7 Q82.0,96.3 76.2,92.3 Q70.4,88.4 64.0,85.8 Q57.6,83.1 55.3,79.2 Q53.0,75.2 47.2,70.0 Q41.4,64.7 37.9,60.8 Q34.4,56.8 33.8,50.2 Q33.2,43.6 26.9,37.0 Q20.5,30.4 17.0,27.8 Q13.5,25.2 13.5,21.2 Z',
+  greenland: 'M114.5,16.6 Q111.0,12.0 127.2,10.7 Q143.5,9.4 149.9,12.0 Q156.3,14.6 146.4,19.2 Q136.6,23.9 131.9,25.9 Q127.3,27.8 122.7,24.5 Q118.0,21.2 114.5,16.6 Z',
+  samerica: 'M88.3,95.6 Q90.1,91.0 98.8,91.7 Q107.5,92.3 113.3,96.2 Q119.2,100.2 129.1,106.8 Q138.9,113.4 136.6,120.7 Q134.3,127.9 131.9,133.2 Q129.6,138.4 123.8,145.7 Q118.0,152.9 111.6,158.8 Q105.2,164.7 102.3,168.6 Q99.4,172.6 96.0,171.9 Q92.5,171.3 92.5,162.8 Q92.5,154.2 89.5,141.1 Q86.6,127.9 84.9,120.7 Q83.2,113.4 84.9,106.8 Q86.6,100.2 88.3,95.6 Z',
+  europe: 'M172.0,58.8 Q166.8,59.4 166.8,54.8 Q166.8,50.2 171.4,49.5 Q176.1,48.9 174.3,46.2 Q172.6,43.6 176.6,41.0 Q180.7,38.3 184.2,36.3 Q187.7,34.4 186.6,31.8 Q185.4,29.1 188.3,25.1 Q191.2,21.2 197.6,17.9 Q203.9,14.6 210.9,15.2 Q217.9,15.9 222.6,19.2 Q227.2,22.5 228.3,28.4 Q229.5,34.4 226.6,40.3 Q223.7,46.2 218.4,47.5 Q213.2,48.9 210.9,51.5 Q208.6,54.1 206.8,56.1 Q205.1,58.1 202.2,56.8 Q199.3,55.5 196.4,52.2 Q193.5,48.9 190.0,49.5 Q186.5,50.2 181.8,54.2 Q177.2,58.1 172.0,58.8 Z',
+  uk: 'M170.9,31.8 Q171.4,29.1 174.3,30.5 Q177.2,31.8 178.9,35.7 Q180.7,39.6 176.1,40.3 Q171.4,41.0 170.9,37.7 Q170.3,34.4 170.9,31.8 Z',
+  africa: 'M165.7,64.7 Q170.3,58.1 180.2,57.5 Q190.0,56.8 193.5,60.1 Q197.0,63.4 206.8,64.0 Q216.7,64.7 219.6,71.2 Q222.5,77.8 226.6,84.4 Q230.6,91.0 234.7,91.7 Q238.8,92.3 234.7,98.9 Q230.6,105.5 228.3,113.4 Q226.0,121.3 221.9,131.2 Q217.9,141.0 209.8,146.9 Q201.6,152.9 198.1,148.9 Q194.6,145.0 192.9,136.4 Q191.2,127.9 190.6,120.7 Q190.0,113.4 188.8,107.5 Q187.7,101.5 178.4,100.8 Q169.1,100.2 163.3,94.3 Q157.5,88.4 159.2,79.8 Q161.0,71.2 165.7,64.7 Z',
+  madagascar: 'M232.4,125.9 Q235.3,123.9 236.4,127.2 Q237.6,130.5 234.7,135.1 Q231.8,139.7 230.1,138.4 Q228.3,137.1 228.9,132.5 Q229.5,127.9 232.4,125.9 Z',
+  mideast_india: 'M213.8,55.5 Q209.7,51.5 218.4,50.9 Q227.2,50.2 233.6,48.2 Q239.9,46.2 249.2,48.9 Q258.5,51.5 263.1,55.5 Q267.8,59.4 275.4,64.7 Q282.9,69.9 284.0,74.5 Q285.2,79.1 279.4,83.0 Q273.6,87.0 270.7,92.3 Q267.8,97.6 264.3,90.3 Q260.8,83.1 257.9,79.2 Q255.0,75.2 249.2,73.9 Q243.4,72.6 245.8,75.8 Q248.1,79.1 238.8,85.0 Q229.5,91.0 223.7,79.8 Q217.9,68.6 217.9,64.0 Q217.9,59.4 213.8,55.5 Z',
+  asia_east: 'M228.9,27.1 Q229.5,19.9 253.9,17.2 Q278.3,14.6 307.3,15.2 Q336.3,15.9 350.2,19.9 Q364.2,23.9 359.5,29.8 Q354.9,35.7 347.9,41.0 Q341.0,46.2 334.6,50.9 Q328.2,55.5 328.2,58.8 Q328.2,62.0 323.5,59.4 Q318.9,56.8 320.0,62.0 Q321.2,67.3 317.1,73.2 Q313.1,79.1 307.9,80.4 Q302.6,81.8 302.1,88.4 Q301.5,95.0 297.4,92.3 Q293.4,89.7 294.5,95.0 Q295.7,100.2 292.8,93.6 Q289.9,87.0 287.0,83.0 Q284.1,79.1 282.4,74.5 Q280.6,69.9 273.6,64.7 Q266.6,59.4 262.0,54.8 Q257.4,50.2 248.1,47.5 Q238.8,44.9 233.6,39.6 Q228.3,34.4 228.9,27.1 Z',
+  japan: 'M344.5,50.8 Q346.8,48.9 345.1,54.1 Q343.3,59.4 336.4,62.7 Q329.4,66.0 332.3,62.7 Q335.2,59.4 338.6,56.1 Q342.1,52.8 344.5,50.8 Z',
+  indonesia: 'M293.4,100.2 Q288.7,100.2 294.5,108.1 Q300.3,116.0 308.5,117.3 Q316.6,118.7 323.6,117.3 Q330.5,116.0 328.2,112.0 Q325.9,108.1 319.5,106.2 Q313.1,104.2 305.6,102.2 Q298.0,100.2 293.4,100.2 Z',
+  philippines: 'M317.8,84.4 Q318.9,81.8 320.6,84.4 Q322.4,87.0 323.5,91.7 Q324.7,96.3 322.4,95.7 Q320.1,95.0 318.4,91.0 Q316.6,87.0 317.8,84.4 Z',
+  australia: 'M325.3,123.9 Q329.4,121.3 336.9,121.9 Q344.5,122.6 348.6,127.8 Q352.6,133.1 355.5,138.4 Q358.4,143.7 356.0,150.2 Q353.7,156.8 347.4,157.5 Q341.0,158.2 336.9,154.2 Q332.8,150.2 322.4,151.6 Q311.9,152.9 310.8,144.4 Q309.6,135.8 315.4,131.2 Q321.2,126.5 325.3,123.9 Z',
+  nz: 'M365.4,156.2 Q366.5,152.9 367.6,156.9 Q368.8,160.8 365.9,163.4 Q363.0,166.0 363.6,162.8 Q364.2,159.5 365.4,156.2 Z',
 };
 
 const PAND_STRAIN_REGIONS = [
   {
-    id: 'blue', label: 'Azul', region: 'Norteamérica · Europa', col: '#3B82F6', soft: '#93C5FD',
-    badgePos: [137, 42],
-    cities: [[51.9,52.8],[86.9,48.2],[90.1,57.4],[100.5,49.6],[174.9,37.5],[171.2,49.9],[177.4,40.4],[184.5,37.5],[205.4,28.1]],
+    id: 'blue', label: 'Azul', region: 'América · Europa', col: '#3B82F6', soft: '#93C5FD',
+    badgePos: [134, 42],
+    cities: [[37.9,57.0],[75.0,50.8],[80.4,62.3],[91.9,53.1],[176.6,37.0],[173.7,53.6],[181.6,42.5],[190.6,38.3],[214.4,27.1]],
     links: [[0,1],[1,2],[1,3],[2,3],[3,4],[3,5],[4,5],[4,6],[5,6],[6,7],[7,8]],
   },
   {
     id: 'yellow', label: 'Amarilla', region: 'Latam · África', col: '#F59E0B', soft: '#FDE68A',
-    badgePos: [152, 114],
-    cities: [[75.3,73.5],[94.3,66.3],[100.4,89.9],[97.5,108.7],[128.1,121.6],[116.2,134.0],[178.4,87.9],[190.4,100.0],[203.1,124.6]],
+    badgePos: [158, 122],
+    cities: [[63.4,79.8],[84.9,71.9],[92.5,99.6],[90.7,121.9],[124.4,136.4],[110.5,151.6],[182.5,96.9],[197.0,112.7],[209.7,140.4]],
     links: [[0,1],[0,2],[0,3],[1,2],[2,3],[2,4],[3,4],[4,5],[4,6],[6,7],[7,8]],
   },
   {
     id: 'black', label: 'Negra', region: 'Oriente · India', col: '#94A3B8', soft: '#E2E8F0',
-    badgePos: [232, 52],
-    cities: [[178.1,54.0],[206.4,61.6],[204.1,49.2],[212.8,32.6],[221.9,67.5],[242.4,67.3],[252.6,63.1],[248.3,73.8],[263.9,69.9]],
+    badgePos: [230, 46],
+    cities: [[181.9,61.4],[214.4,68.0],[213.2,53.5],[221.9,33.3],[231.8,74.5],[256.8,73.2],[268.4,68.0],[263.7,81.1],[280.0,76.5]],
     links: [[0,1],[0,2],[1,2],[2,3],[1,4],[4,5],[5,6],[5,7],[6,7],[6,8]],
   },
   {
     id: 'red', label: 'Roja', region: 'Asia · Oceanía', col: '#EF4444', soft: '#FCA5A5',
-    badgePos: [305, 86],
-    cities: [[292.0,50.5],[302.7,53.1],[315.5,55.2],[297.2,60.2],[276.1,79.7],[289.8,70.2],[296.7,78.8],[282.4,102.2],[327.0,133.2]],
+    badgePos: [326, 118],
+    cities: [[313.1,53.5],[325.9,57.0],[339.8,59.4],[318.3,65.7],[295.7,87.7],[310.2,76.8],[319.5,87.7],[302.6,114.0],[352.0,150.2]],
     links: [[0,1],[0,3],[1,2],[1,3],[2,3],[3,5],[4,5],[4,7],[5,6],[6,8],[7,8]],
   },
 ];
 
-function renderPandemicWorldMapSvg({ won = false, curedSet = new Set(), eradSet = new Set(), roleNames = [], outbreaks = null, lossReason = '', tier = 'win' } = {}) {
-  const roleIds = new Set(
-    (Array.isArray(roleNames) ? roleNames : [])
-      .map((r) => (typeof getPandemicRoleMeta === 'function' ? getPandemicRoleMeta(r)?.id : null))
-      .filter(Boolean)
-  );
+// Hubs de despliegue únicos para los 7 roles (separación mínima garantizada >42px entre roles y >36px a sellos)
+const PAND_ROLE_HUBS = {
+  scientist:  { x: 80.4,  y: 62.3,  city: 'Atlanta' },
+  dispatcher: { x: 37.9,  y: 57.0,  city: 'S. Francisco' },
+  planner:    { x: 124.4, y: 136.4, city: 'São Paulo' },
+  researcher: { x: 181.6, y: 42.5,  city: 'París' },
+  medic:      { x: 197.0, y: 112.7, city: 'Kinshasa' },
+  quarantine: { x: 268.4, y: 68.0,  city: 'Delhi' },
+  ops:        { x: 339.8, y: 59.4,  city: 'Tokio' },
+};
 
-  // Continentes reales en silueta cartográfica oscura con relieve suave
-  const landBaseFill = tier === 'omega'
-    ? 'rgba(52,211,153,0.14)'
-    : (tier === 'collapse' ? 'rgba(244,63,94,0.12)' : 'rgba(148,163,184,0.13)');
-  const landBaseStroke = tier === 'omega'
-    ? 'rgba(110,231,183,0.28)'
-    : (tier === 'collapse' ? 'rgba(251,113,133,0.24)' : 'rgba(148,163,184,0.24)');
+function renderPandemicWorldMapSvg({ won = false, curedSet = new Set(), eradSet = new Set(), deployedPlayers = [], outbreaks = null, lossReason = '', tier = 'win' } = {}) {
+  const uid = `pm_${Math.random().toString(36).slice(2, 7)}`;
+
+  // Normaliza lista de jugadores con rol válido desplegados en el mapa
+  const deployed = [];
+  const seenRoleIds = new Set();
+  (Array.isArray(deployedPlayers) ? deployedPlayers : []).forEach((pl) => {
+    const tag = String(pl?.tag || '').trim();
+    const meta = tag && typeof getPandemicRoleMeta === 'function' ? getPandemicRoleMeta(tag) : null;
+    if (meta && !seenRoleIds.has(meta.id) && PAND_ROLE_HUBS[meta.id]) {
+      seenRoleIds.add(meta.id);
+      const shortNm = String(pl?.name || meta.short).trim().split(/\s+/)[0].slice(0, 8).toUpperCase();
+      deployed.push({
+        name: pl?.name || meta.short,
+        shortNm,
+        roleTag: tag,
+        meta,
+        hub: PAND_ROLE_HUBS[meta.id],
+      });
+    }
+  });
+
+  // Paleta de continentes según el escenario de la partida
+  const landFill = tier === 'omega'
+    ? 'rgba(52,211,153,0.18)'
+    : (tier === 'collapse'
+        ? 'rgba(244,63,94,0.16)'
+        : (tier === 'near' ? 'rgba(251,146,60,0.15)' : 'rgba(148,163,184,0.18)'));
+  const landStroke = tier === 'omega'
+    ? 'rgba(110,231,183,0.42)'
+    : (tier === 'collapse'
+        ? 'rgba(251,113,133,0.34)'
+        : (tier === 'near' ? 'rgba(253,186,116,0.32)' : 'rgba(148,163,184,0.34)'));
 
   const continentsSvg = Object.values(PAND_WORLD_PATHS).map((d) =>
-    `<path d="${d}" fill="${landBaseFill}" stroke="${landBaseStroke}" stroke-width="0.7" stroke-linejoin="round"/>`
+    `<path d="${d}" fill="${landFill}" stroke="${landStroke}" stroke-width="0.8" stroke-linejoin="round"/>`
   ).join('');
 
-  // Enlaces intercontinentales suaves del tablero real de Pandemic
+  // Enlaces transoceánicos e intercontinentales base
   const bridgeRoutes = `
-    <path d="M51.9 52.8 Q22 44 6 52 M354 55 Q336 53 315.5 55.2" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="0.9" stroke-dasharray="2 3"/>
-    <path d="M90.1 57.4 L94.3 66.3 M171.2 49.9 L178.1 54.0 M177.4 40.4 L178.1 54.0 M184.5 37.5 L204.1 49.2 M205.4 28.1 L212.8 32.6 M206.4 61.6 L190.4 100.0 M263.9 69.9 L276.1 79.7 M263.9 69.9 L289.8 70.2"
-      fill="none" stroke="rgba(148,163,184,0.15)" stroke-width="0.8"/>
+    <path d="M37.9 57.0 Q18 52 4 56 M376 58 Q358 56 339.8 59.4" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="0.9" stroke-dasharray="2.5 3"/>
+    <path d="M80.4 62.3 L84.9 71.9 M173.7 53.6 L181.9 61.4 M181.6 42.5 L181.9 61.4 M190.6 38.3 L213.2 53.5 M214.4 27.1 L221.9 33.3 M214.4 68.0 L197.0 112.7 M280.0 76.5 L295.7 87.7 M280.0 76.5 L310.2 76.8"
+      fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="0.85"/>
   `;
 
-  // Redes por cepa (con halo difuso, conexiones, nodos y sellos de estado)
+  // Redes por cepa (Azul, Amarilla, Negra, Roja) con halo ambiental + estado
   const strainsSvg = PAND_STRAIN_REGIONS.map((st) => {
     const isErad = eradSet.has(st.id);
     const isCured = won || curedSet.has(st.id);
     const isActive = !isCured && !isErad;
 
-    const lineCol = isErad ? 'rgba(52,211,153,0.52)' : (isCured ? `${st.soft}55` : `${st.col}99`);
+    const lineCol = isErad ? 'rgba(52,211,153,0.62)' : (isCured ? `${st.soft}66` : `${st.col}B8`);
     const glowCol = isErad ? '#10B981' : st.col;
 
     const linksHtml = st.links.map(([a, b]) => {
       const pa = st.cities[a];
       const pb = st.cities[b];
-      return `<line x1="${pa[0]}" y1="${pa[1]}" x2="${pb[0]}" y2="${pb[1]}" stroke="${lineCol}" stroke-width="${isActive ? 1.25 : 0.95}" ${isActive ? 'stroke-dasharray="2.5 2"' : ''}/>`;
+      return `<line x1="${pa[0]}" y1="${pa[1]}" x2="${pb[0]}" y2="${pb[1]}" stroke="${lineCol}" stroke-width="${isActive ? 1.35 : 1.0}" ${isActive ? 'stroke-dasharray="3 2"' : ''}/>`;
     }).join('');
 
     const citiesHtml = st.cities.map(([x, y], idx) => {
       const isAtlanta = st.id === 'blue' && idx === 2;
       if (isActive) {
-        const pulse = (idx === 1 || idx === 4 || idx === 6)
-          ? `<circle cx="${x}" cy="${y}" r="8.5" fill="none" stroke="${st.col}" stroke-width="1.3" opacity="0.72" class="pand-map-pulse"/>`
+        const pulse = (idx === 1 || idx === 4 || idx === 7)
+          ? `<circle cx="${x}" cy="${y}" r="10" fill="none" stroke="${st.col}" stroke-width="1.35" opacity="0.78" class="pand-map-pulse"/>`
           : '';
-        return `${pulse}<circle cx="${x}" cy="${y}" r="${isAtlanta ? 3.2 : 2.5}" fill="${st.col}" stroke="#FFFFFF" stroke-width="0.9"/>`;
+        return `${pulse}<circle cx="${x}" cy="${y}" r="${isAtlanta ? 3.2 : 2.6}" fill="${st.col}" stroke="#FFFFFF" stroke-width="0.95"/>`;
       }
       if (isErad) {
-        return `<circle cx="${x}" cy="${y}" r="${isAtlanta ? 3 : 2.1}" fill="#6EE7B7" stroke="#064E3B" stroke-width="0.7"/>`;
+        return `<circle cx="${x}" cy="${y}" r="${isAtlanta ? 3 : 2.2}" fill="#6EE7B7" stroke="#064E3B" stroke-width="0.75"/>`;
       }
-      return `<circle cx="${x}" cy="${y}" r="${isAtlanta ? 3 : 2.2}" fill="${st.soft}" stroke="${st.col}" stroke-width="0.85"/>`;
+      return `<circle cx="${x}" cy="${y}" r="${isAtlanta ? 3 : 2.3}" fill="${st.soft}" stroke="${st.col}" stroke-width="0.85"/>`;
     }).join('');
 
     const [bx, by] = st.badgePos;
     const badgeHtml = isErad
       ? `<g transform="translate(${bx},${by})">
-          <circle r="9.5" fill="#064E3B" stroke="#34D399" stroke-width="1.4"/>
-          <circle r="4.4" fill="none" stroke="#A7F3D0" stroke-width="1.5"/>
-          <line x1="-3.1" y1="-3.1" x2="3.1" y2="3.1" stroke="#A7F3D0" stroke-width="1.5"/>
+          <circle r="10" fill="#064E3B" stroke="#34D399" stroke-width="1.5"/>
+          <circle r="4.6" fill="none" stroke="#A7F3D0" stroke-width="1.6"/>
+          <line x1="-3.2" y1="-3.2" x2="3.2" y2="3.2" stroke="#A7F3D0" stroke-width="1.6"/>
         </g>`
       : (isCured
           ? `<g transform="translate(${bx},${by})">
-              <circle r="8.5" fill="rgba(7,15,28,0.86)" stroke="${st.soft}" stroke-width="1.3"/>
-              <polyline points="-3.4,0.2 -1,2.7 3.8,-2.4" fill="none" stroke="${st.soft}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle r="9" fill="rgba(7,15,28,0.88)" stroke="${st.soft}" stroke-width="1.4"/>
+              <polyline points="-3.6,0.2 -1,2.9 4,-2.5" fill="none" stroke="${st.soft}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
             </g>`
           : `<g transform="translate(${bx},${by})">
-              <circle r="11" fill="none" stroke="${st.col}" stroke-width="1.1" opacity="0.55" class="pand-map-pulse"/>
-              <circle r="9.2" fill="rgba(127,29,29,0.92)" stroke="#FDA4AF" stroke-width="1.3"/>
-              <line x1="0" y1="-4" x2="0" y2="0.8" stroke="#FFE4E6" stroke-width="1.9" stroke-linecap="round"/>
-              <circle cx="0" cy="3.8" r="1.1" fill="#FFE4E6"/>
+              <circle r="13" fill="none" stroke="${st.col}" stroke-width="1.25" opacity="0.65" class="pand-map-pulse"/>
+              <circle r="9.6" fill="rgba(127,29,29,0.95)" stroke="#FDA4AF" stroke-width="1.4"/>
+              <line x1="0" y1="-4.2" x2="0" y2="1" stroke="#FFE4E6" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="0" cy="4" r="1.2" fill="#FFE4E6"/>
             </g>`);
 
     return `
       <g class="pand-map-zone" data-pand-zone="${st.id}">
-        <circle cx="${bx}" cy="${by}" r="26" fill="${glowCol}" fill-opacity="${isActive ? '0.16' : (isErad ? '0.11' : '0.07')}"/>
+        <circle cx="${bx}" cy="${by}" r="${isActive ? 34 : 26}" fill="${glowCol}" fill-opacity="${isActive ? '0.18' : (isErad ? '0.12' : '0.07')}"/>
         ${linksHtml}
         ${citiesHtml}
         ${badgeHtml}
@@ -373,140 +404,160 @@ function renderPandemicWorldMapSvg({ won = false, curedSet = new Set(), eradSet 
     `;
   }).join('');
 
-  // Capas tácticas exclusivas según los ROLES elegidos en la partida
-  const overlays = [];
+  // Capas tácticas exclusivas + Medallón de Personaje desplegado por CADA especialista en mesa
+  const clipDefs = [];
+  const roleLayersSvg = deployed.map((dp, idx) => {
+    const rid = dp.meta.id;
+    const col = dp.meta.col;
+    const glow = dp.meta.glow || col;
+    const { x, y } = dp.hub;
+    const clipId = `${uid}_c_${idx}`;
+    clipDefs.push(`<clipPath id="${clipId}"><circle cx="${x}" cy="${y}" r="10.2"/></clipPath>`);
 
-  // Coordinador: arcos transoceánicos animados en magenta
-  if (roleIds.has('dispatcher')) {
-    overlays.push(`
-      <g>
-        <path d="M90.1 57.4 Q134 16 174.9 37.5" fill="none" stroke="#E879F9" stroke-width="1.55" stroke-dasharray="4 3" class="pand-air-arc"/>
-        <path d="M184.5 37.5 Q256 12 315.5 55.2" fill="none" stroke="#E879F9" stroke-width="1.45" stroke-dasharray="4 3" class="pand-air-arc"/>
-        <path d="M128.1 121.6 Q204 148 276.1 79.7" fill="none" stroke="#E879F9" stroke-width="1.25" stroke-dasharray="3 4" opacity="0.72"/>
-      </g>
-    `);
-  }
-
-  // Esp. Operaciones: red de bases de investigación en verde lima (Atlanta, París, El Cairo, Tokio)
-  if (roleIds.has('ops')) {
-    const stations = [[90.1, 57.4], [177.4, 40.4], [206.4, 61.6], [315.5, 55.2]];
-    overlays.push(`
-      <g>
-        <path d="M90.1 57.4 Q134 44 177.4 40.4 L206.4 61.6 Q262 50 315.5 55.2" fill="none" stroke="rgba(163,230,53,0.44)" stroke-width="1.15" stroke-dasharray="2 3"/>
-        ${stations.map(([x, y]) => `
-          <g transform="translate(${x},${y})">
-            <rect x="-4.5" y="-4.5" width="9" height="9" rx="2.2" fill="#1A2E05" stroke="#A3E635" stroke-width="1.2"/>
-            <path d="M0 -2.2v4.4M-2.2 0h4.4" stroke="#D9F99D" stroke-width="1.3" stroke-linecap="round"/>
+    let effectSvg = '';
+    if (rid === 'scientist') {
+      // Científica: doble anillo orbital de síntesis en Atlanta + ondas hacia cepas curadas
+      effectSvg = `
+        <circle cx="${x}" cy="${y}" r="18" fill="none" stroke="${glow}" stroke-width="1.15" stroke-dasharray="3.5 3" opacity="0.72"/>
+        <circle cx="${x}" cy="${y}" r="25" fill="none" stroke="#38BDF8" stroke-width="0.9" stroke-dasharray="2 5" opacity="0.45"/>
+        <path d="M${x} ${y} Q132 22 181.6 42.5" fill="none" stroke="#7DD3FC" stroke-width="1.1" stroke-dasharray="2.5 3" opacity="0.58"/>
+      `;
+    } else if (rid === 'researcher') {
+      // Investigadora: haz transatlántico de datos entre Europa y Atlanta + red de muestreo
+      effectSvg = `
+        <path d="M${x} ${y} Q130 14 80.4 62.3" fill="none" stroke="${glow}" stroke-width="1.6" stroke-dasharray="4 3" class="pand-air-arc"/>
+        <path d="M${x} ${y} Q224 44 268.4 68.0" fill="none" stroke="${glow}" stroke-width="1.15" stroke-dasharray="2.5 3" opacity="0.65"/>
+        <circle cx="${x}" cy="${y}" r="17" fill="none" stroke="${glow}" stroke-width="1.1" stroke-dasharray="3 3" opacity="0.65"/>
+      `;
+    } else if (rid === 'medic') {
+      // Médico: barrido sanitario circular amplio en África/Oriente + pulso curativo
+      effectSvg = `
+        <circle cx="${x}" cy="${y}" r="22" fill="${col}" fill-opacity="0.12" stroke="${glow}" stroke-width="1.2" stroke-dasharray="4 2.5"/>
+        <circle cx="${x}" cy="${y}" r="16" fill="none" stroke="${glow}" stroke-width="1.1" opacity="0.65" class="pand-map-pulse"/>
+        <path d="M${x} ${y} L214.4 68.0 M${x} ${y} L209.7 140.4" fill="none" stroke="${glow}" stroke-width="1.15" stroke-dasharray="2.5 2.5" opacity="0.68"/>
+      `;
+    } else if (rid === 'ops') {
+      // Esp. Operaciones: red troncal de 3 bases CDC (Atlanta, El Cairo, Tokio)
+      const bases = [[80.4, 62.3], [214.4, 68.0], [339.8, 59.4]];
+      effectSvg = `
+        <path d="M80.4 62.3 Q148 76 214.4 68.0 Q278 44 339.8 59.4" fill="none" stroke="${glow}" stroke-width="1.5" stroke-dasharray="4 3" class="pand-air-arc" opacity="0.82"/>
+        ${bases.slice(0, 2).map(([bx, by]) => `
+          <g transform="translate(${bx},${by})">
+            <rect x="-5.2" y="-5.2" width="10.4" height="10.4" rx="2.6" fill="#1A2E05" stroke="#A3E635" stroke-width="1.3"/>
+            <path d="M0 -2.5v5M-2.5 0h5" stroke="#ECFCCB" stroke-width="1.45" stroke-linecap="round"/>
           </g>
         `).join('')}
-      </g>
-    `);
-  }
+      `;
+    } else if (rid === 'quarantine') {
+      // Esp. Cuarentena: doble escudo hexagonal blindado sobre Asia central
+      effectSvg = `
+        <polygon points="${x},${y - 23} ${x + 20},${y - 11.5} ${x + 20},${y + 11.5} ${x},${y + 23} ${x - 20},${y + 11.5} ${x - 20},${y - 11.5}"
+          fill="rgba(34,197,94,0.12)" stroke="#4ADE80" stroke-width="1.4" stroke-dasharray="4 2.5"/>
+        <polygon points="${x},${y - 16} ${x + 14},${y - 8} ${x + 14},${y + 8} ${x},${y + 16} ${x - 14},${y + 8} ${x - 14},${y - 8}"
+          fill="none" stroke="#86EFAC" stroke-width="1" opacity="0.7"/>
+      `;
+    } else if (rid === 'dispatcher') {
+      // Coordinador: arcos de puente aéreo global en magenta
+      effectSvg = `
+        <path d="M${x} ${y} Q112 10 181.6 42.5" fill="none" stroke="#E879F9" stroke-width="1.65" stroke-dasharray="4.5 3" class="pand-air-arc"/>
+        <path d="M181.6 42.5 Q262 8 339.8 59.4" fill="none" stroke="#E879F9" stroke-width="1.5" stroke-dasharray="4.5 3" class="pand-air-arc"/>
+        <path d="M${x} ${y} Q72 110 124.4 136.4" fill="none" stroke="#E879F9" stroke-width="1.25" stroke-dasharray="3 3.5" opacity="0.72"/>
+      `;
+    } else if (rid === 'planner') {
+      // Planificador: retícula táctica cian y arco de contingencia al HQ
+      effectSvg = `
+        <circle cx="${x}" cy="${y}" r="20" fill="rgba(56,189,248,0.10)" stroke="#38BDF8" stroke-width="1.2" stroke-dasharray="3 3"/>
+        <path d="M${x} ${y} Q94 106 80.4 62.3" fill="none" stroke="#38BDF8" stroke-width="1.35" stroke-dasharray="3 3" class="pand-air-arc"/>
+      `;
+    }
 
-  // Esp. Cuarentena: hexágonos protectores esmeralda sobre nodos clave
-  if (roleIds.has('quarantine')) {
-    const shields = [[177.4, 40.4], [206.4, 61.6], [289.8, 70.2]];
-    overlays.push(`
-      <g>
-        ${shields.map(([x, y]) => `
-          <polygon points="${x},${y - 12} ${x + 10.4},${y - 6} ${x + 10.4},${y + 6} ${x},${y + 12} ${x - 10.4},${y + 6} ${x - 10.4},${y - 6}"
-            fill="rgba(34,197,94,0.11)" stroke="#4ADE80" stroke-width="1.25" stroke-dasharray="3 2"/>
-        `).join('')}
-      </g>
-    `);
-  }
+    // Miniatura real del busto humano del rol dentro de un medallón brillante en el mapa
+    const rawBust = renderPandemicRoleSvg(dp.roleTag, 18);
+    const bustInner = rawBust.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+    const pillW = Math.max(30, dp.shortNm.length * 4.4 + 10);
+    // Si el nodo está muy abajo (São Paulo), pone la etiqueta arriba en lugar de abajo
+    const lblY = y > 130 ? (y - 19) : (y + 15.5);
 
-  // Médico: balizas sanitarias naranjas de respuesta rápida
-  if (roleIds.has('medic')) {
-    const beacons = [[100.5, 49.6], [190.4, 100.0], [252.6, 63.1]];
-    overlays.push(`
-      <g>
-        ${beacons.map(([x, y]) => `
-          <g transform="translate(${x},${y})">
-            <circle r="6.8" fill="rgba(234,88,12,0.22)" stroke="#FB923C" stroke-width="1.1"/>
-            <path d="M0 -2.8v5.6M-2.8 0h5.6" stroke="#FED7AA" stroke-width="1.5" stroke-linecap="round"/>
+    return `
+      <g class="pand-map-role-layer" data-pand-role-layer="${rid}">
+        ${effectSvg}
+        <g class="pand-map-pawn" data-pand-role-pin="${rid}" style="cursor:pointer;">
+          <circle cx="${x}" cy="${y}" r="13.5" fill="${glow}" fill-opacity="0.22"/>
+          <circle cx="${x}" cy="${y}" r="10.8" fill="${col}" stroke="#FFFFFF" stroke-width="1.5"/>
+          <g clip-path="url(#${clipId})" color="rgba(9,16,28,0.82)">
+            <svg x="${(x - 9.2).toFixed(1)}" y="${(y - 8.8).toFixed(1)}" width="18.4" height="18.4" viewBox="0 0 64 64">${bustInner}</svg>
           </g>
-        `).join('')}
+          <rect x="${(x - pillW / 2).toFixed(1)}" y="${(lblY - 5).toFixed(1)}" width="${pillW.toFixed(1)}" height="10" rx="3.5" fill="rgba(5,11,22,0.88)" stroke="${glow}" stroke-width="0.8"/>
+          <text x="${x}" y="${(lblY + 2.3).toFixed(1)}" text-anchor="middle" fill="#F8FAFC" font-size="6.1" font-weight="800" font-family="IBM Plex Mono, monospace">${esc(dp.shortNm)}</text>
+        </g>
       </g>
-    `);
-  }
+    `;
+  }).join('');
 
-  // Científica / Investigadora: red de enlace de muestras convergiendo en Atlanta HQ
-  if (roleIds.has('scientist') || roleIds.has('researcher')) {
-    const linkCol = roleIds.has('scientist') ? '#7DD3FC' : '#FBBF24';
-    overlays.push(`
-      <g opacity="0.82">
-        <path d="M90.1 57.4 Q158 88 221.9 67.5" fill="none" stroke="${linkCol}" stroke-width="1.3" stroke-dasharray="2.5 3"/>
-        <circle cx="90.1" cy="57.4" r="9" fill="none" stroke="${linkCol}" stroke-width="1.2" stroke-dasharray="3 2"/>
-      </g>
-    `);
-  }
+  // Halo dorado orbital exclusivo del Protocolo Omega (4/4 erradicadas)
+  const omegaHaloSvg = tier === 'omega'
+    ? `<ellipse cx="190" cy="92" rx="176" ry="74" fill="none" stroke="rgba(253,224,71,0.22)" stroke-width="1.1" stroke-dasharray="5 6"/>`
+    : '';
 
-  // Etiqueta de escenario en esquina inferior derecha (brotes / protocolo / crisis)
+  // Etiqueta HUD inferior derecha adaptada a cada escenario
   const hudStampTxt = won
-    ? (tier === 'omega' ? 'OMEGA · 0 CEPAS ACTIVAS' : (outbreaks !== null && outbreaks >= 5 ? `RESCATE · ${outbreaks}/8 BROTES` : 'RED ESTABILIZADA'))
-    : (/8\s*brote/i.test(lossReason) ? 'ALERTA · 8/8 BROTES' : (/cubo/i.test(lossReason) ? 'SATURACIÓN DE CUBOS' : (/mazo/i.test(lossReason) ? 'TIEMPO AGOTADO' : 'EMERGENCIA GLOBAL')));
+    ? (tier === 'omega'
+        ? 'OMEGA · 0 CEPAS ACTIVAS'
+        : (tier === 'surgical'
+            ? 'OPERACIÓN QUIRÚRGICA'
+            : (tier === 'clutch' ? `RESCATE · ${outbreaks}/8 BROTES` : 'RED ESTABILIZADA')))
+    : (/8\s*brote/i.test(lossReason)
+        ? 'COLAPSO · 8/8 BROTES'
+        : (/cubo/i.test(lossReason)
+            ? 'SATURACIÓN DE CUBOS'
+            : (/mazo/i.test(lossReason) ? 'TIEMPO AGOTADO' : 'EMERGENCIA GLOBAL')));
   const hudStampCol = won
-    ? (tier === 'omega' ? '#FDE68A' : '#6EE7B7')
+    ? (tier === 'omega' ? '#FDE68A' : (tier === 'clutch' ? '#FCD34D' : '#6EE7B7'))
     : '#FDA4AF';
   const hudStampBg = won
-    ? (tier === 'omega' ? 'rgba(120,53,15,0.58)' : 'rgba(6,78,59,0.58)')
-    : 'rgba(136,19,55,0.68)';
-
-  // Píldoras compactas de capas activas de rol
-  const activeRoleLayers = [];
-  const seenLayer = new Set();
-  (Array.isArray(roleNames) ? roleNames : []).forEach((r) => {
-    const rm = typeof getPandemicRoleMeta === 'function' ? getPandemicRoleMeta(r) : null;
-    if (rm && rm.layer && !seenLayer.has(rm.id)) {
-      seenLayer.add(rm.id);
-      activeRoleLayers.push(rm);
-    }
-  });
+    ? (tier === 'omega' ? 'rgba(120,53,15,0.68)' : (tier === 'clutch' ? 'rgba(146,64,14,0.64)' : 'rgba(6,78,59,0.68)'))
+    : 'rgba(136,19,55,0.74)';
 
   return `
     <div class="pand-map-box is-tier-${tier}">
-      <svg class="w-full block" viewBox="0 0 360 168" fill="none" aria-label="Mapa epidemiológico global">
+      <svg class="w-full block" viewBox="0 0 380 186" fill="none" aria-label="Mapa epidemiológico global CDC">
+        <defs>${clipDefs.join('')}</defs>
         <!-- Rejilla cartográfica fina -->
-        <line x1="0" y1="42" x2="360" y2="42" stroke="rgba(148,163,184,0.06)" stroke-width="0.7"/>
-        <line x1="0" y1="84" x2="360" y2="84" stroke="rgba(148,163,184,0.10)" stroke-width="0.7" stroke-dasharray="2 4"/>
-        <line x1="0" y1="126" x2="360" y2="126" stroke="rgba(148,163,184,0.06)" stroke-width="0.7"/>
-        <line x1="90" y1="0" x2="90" y2="168" stroke="rgba(148,163,184,0.06)" stroke-width="0.7"/>
-        <line x1="180" y1="0" x2="180" y2="168" stroke="rgba(148,163,184,0.09)" stroke-width="0.7"/>
-        <line x1="270" y1="0" x2="270" y2="168" stroke="rgba(148,163,184,0.06)" stroke-width="0.7"/>
+        <line x1="0" y1="46" x2="380" y2="46" stroke="rgba(148,163,184,0.06)" stroke-width="0.7"/>
+        <line x1="0" y1="93" x2="380" y2="93" stroke="rgba(148,163,184,0.10)" stroke-width="0.7" stroke-dasharray="2 4"/>
+        <line x1="0" y1="140" x2="380" y2="140" stroke="rgba(148,163,184,0.06)" stroke-width="0.7"/>
+        <line x1="95" y1="0" x2="95" y2="186" stroke="rgba(148,163,184,0.06)" stroke-width="0.7"/>
+        <line x1="190" y1="0" x2="190" y2="186" stroke="rgba(148,163,184,0.09)" stroke-width="0.7"/>
+        <line x1="285" y1="0" x2="285" y2="186" stroke="rgba(148,163,184,0.06)" stroke-width="0.7"/>
+        ${omegaHaloSvg}
         ${continentsSvg}
         ${bridgeRoutes}
         ${strainsSvg}
-        ${overlays.join('')}
-        <!-- Atlanta HQ Marker -->
-        <circle cx="90.1" cy="57.4" r="4.8" fill="none" stroke="#FFFFFF" stroke-width="1.1" opacity="0.85"/>
+        <!-- Atlanta HQ ring -->
+        <circle cx="80.4" cy="62.3" r="5.2" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1"/>
+        ${roleLayersSvg}
         <!-- HUD Top-Left: CDC HQ -->
         <g transform="translate(8,7)">
-          <rect x="0" y="0" width="76" height="14" rx="4" fill="rgba(7,15,28,0.78)" stroke="rgba(148,163,184,0.26)" stroke-width="0.7"/>
+          <rect x="0" y="0" width="76" height="14" rx="4" fill="rgba(5,11,22,0.82)" stroke="rgba(148,163,184,0.28)" stroke-width="0.75"/>
           <circle cx="8" cy="7" r="2.3" fill="${won ? '#34D399' : '#FB7185'}"/>
-          <text x="14.5" y="9.7" fill="#E2E8F0" font-size="6.8" font-weight="800" font-family="IBM Plex Mono, monospace">CDC · ATLANTA</text>
+          <text x="14.5" y="9.6" fill="#E2E8F0" font-size="6.8" font-weight="800" font-family="IBM Plex Mono, monospace">CDC · ATLANTA</text>
         </g>
-        <!-- HUD Bottom-Left: Planificador si aplica -->
-        ${roleIds.has('planner') ? `
-          <g transform="translate(8,147)">
-            <rect x="0" y="0" width="84" height="14" rx="4" fill="rgba(2,132,199,0.42)" stroke="rgba(125,211,252,0.48)" stroke-width="0.7"/>
-            <text x="42" y="9.7" text-anchor="middle" fill="#E0F2FE" font-size="6.7" font-weight="800" font-family="IBM Plex Mono, monospace">CONTINGENCIA</text>
-          </g>
-        ` : ''}
-        <!-- HUD Bottom-Right: Veredicto de telemetría -->
-        <g transform="translate(230,147)">
-          <rect x="0" y="0" width="122" height="14" rx="4" fill="${hudStampBg}" stroke="${hudStampCol}" stroke-opacity="0.45" stroke-width="0.7"/>
-          <text x="61" y="9.7" text-anchor="middle" fill="${hudStampCol}" font-size="6.6" font-weight="800" font-family="IBM Plex Mono, monospace">${esc(hudStampTxt)}</text>
+        <!-- HUD Bottom-Right: Veredicto -->
+        <g transform="translate(242,165)">
+          <rect x="0" y="0" width="130" height="14" rx="4" fill="${hudStampBg}" stroke="${hudStampCol}" stroke-opacity="0.52" stroke-width="0.75"/>
+          <text x="65" y="9.6" text-anchor="middle" fill="${hudStampCol}" font-size="6.7" font-weight="800" font-family="IBM Plex Mono, monospace">${esc(hudStampTxt)}</text>
         </g>
       </svg>
-      ${activeRoleLayers.length > 0 ? `
+      ${deployed.length > 0 ? `
         <div class="pand-map-legend">
-          ${activeRoleLayers.map((rm) => `
-            <span class="pand-layer-chip font-mono-num">
-              <span class="pand-layer-dot" style="background:${rm.glow || rm.col};"></span>
-              <span>${esc(rm.layer)}</span>
-            </span>
-          `).join('')}
+          <div class="flex items-center gap-2 flex-wrap min-w-0 flex-1">
+            ${deployed.map((dp) => `
+              <button type="button" data-pand-role="${dp.meta.id}" class="pand-layer-chip font-mono-num">
+                <span class="pand-layer-dot" style="background:${dp.meta.glow || dp.meta.col};"></span>
+                <span>${esc(dp.meta.short)} · ${esc(dp.meta.layer)}</span>
+              </button>
+            `).join('')}
+          </div>
         </div>
       ` : ''}
     </div>
@@ -5165,11 +5216,12 @@ function ensureCoopUiStyles() {
     .pand-map-box{border-radius:15px;overflow:hidden;background:radial-gradient(circle at 50% 42%,#0D2034 0%,#050C16 100%);border:1px solid rgba(148,163,184,0.22);box-shadow:inset 0 0 32px rgba(0,0,0,0.48)}
     .pand-map-box.is-tier-omega{background:radial-gradient(circle at 50% 42%,#09261F 0%,#04110E 100%);border-color:rgba(52,211,153,0.34)}
     .pand-map-box.is-tier-near,.pand-map-box.is-tier-collapse{background:radial-gradient(circle at 50% 42%,#240E16 0%,#0D0508 100%);border-color:rgba(244,63,94,0.30)}
-    .pand-map-zone{transition:opacity 0.18s ease}
-    .pand-map-box.has-focus .pand-map-zone{opacity:0.22}
-    .pand-map-box.has-focus .pand-map-zone.is-focused{opacity:1}
-    .pand-map-legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 9px;background:rgba(5,11,20,0.72);border-top:1px solid rgba(255,255,255,0.07)}
-    .pand-layer-chip{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;color:rgba(226,232,240,0.82);white-space:nowrap}
+    .pand-map-zone,.pand-map-role-layer{transition:opacity 0.18s ease}
+    .pand-map-box.has-focus .pand-map-zone,.pand-map-box.has-focus .pand-map-role-layer{opacity:0.20}
+    .pand-map-box.has-focus .pand-map-zone.is-focused,.pand-map-box.has-focus .pand-map-role-layer.is-focused{opacity:1}
+    .pand-map-legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 9px;background:rgba(5,11,20,0.78);border-top:1px solid rgba(255,255,255,0.08)}
+    .pand-layer-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:6px;font-size:9px;font-weight:700;color:rgba(226,232,240,0.86);background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);white-space:nowrap;cursor:pointer;transition:background 0.14s ease,border-color 0.14s ease}
+    .pand-layer-chip.is-selected{background:rgba(56,189,248,0.22);border-color:rgba(125,211,252,0.55);color:#FFFFFF}
     .pand-layer-dot{width:6px;height:6px;border-radius:999px;flex-shrink:0}
 
     /* Cápsulas compactas de cepas (2×2 elegantes en Expediente y 4-col compactas en Bitácora) */
@@ -5204,19 +5256,26 @@ function ensureCoopUiStyles() {
     .pand-erad-dot{width:18px;height:18px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;background:var(--v-col);color:#FFFFFF}
     .pand-erad-tile:not(.has-cnt) .pand-erad-dot{opacity:0.35}
 
-    /* Medidor de brotes 0 -> 8 */
+    /* Medidor de brotes 0 -> 8 con números */
     .pand-outbreak-meter{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
-    .pand-ob-pip{height:7px;border-radius:999px;background:rgba(15,23,42,0.08)}
-    html.dark .pand-ob-pip{background:rgba(255,255,255,0.09)}
-    .pand-ob-pip.is-low{background:#10B981}
-    .pand-ob-pip.is-mid{background:#F59E0B}
-    .pand-ob-pip.is-high{background:#F97316}
-    .pand-ob-pip.is-crit{background:#E11D48;box-shadow:0 0 8px rgba(225,29,72,0.52)}
+    .pand-ob-pip{height:18px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#94A3B8;background:rgba(15,23,42,0.055);border:1px solid rgba(15,23,42,0.06)}
+    html.dark .pand-ob-pip{background:rgba(255,255,255,0.05);border-color:rgba(255,255,255,0.07);color:rgba(255,255,255,0.34)}
+    .pand-ob-pip.is-low{background:rgba(16,185,129,0.18);border-color:rgba(16,185,129,0.40);color:#047857}
+    html.dark .pand-ob-pip.is-low{background:rgba(16,185,129,0.26);color:#6EE7B7}
+    .pand-ob-pip.is-mid{background:rgba(245,158,11,0.20);border-color:rgba(245,158,11,0.42);color:#B45309}
+    html.dark .pand-ob-pip.is-mid{background:rgba(245,158,11,0.26);color:#FCD34D}
+    .pand-ob-pip.is-high{background:rgba(249,115,22,0.22);border-color:rgba(249,115,22,0.45);color:#C2410C}
+    html.dark .pand-ob-pip.is-high{background:rgba(249,115,22,0.30);color:#FDBA74}
+    .pand-ob-pip.is-crit{background:#E11D48;border-color:#FB7185;color:#FFFFFF;box-shadow:0 2px 8px rgba(225,29,72,0.42)}
+    .pand-ob-pip.is-skull:not(.is-crit){border-style:dashed;border-color:rgba(225,29,72,0.28);color:rgba(225,29,72,0.55)}
 
     /* Tarjetas de Especialistas CDC (presencia real del personaje + rasgo) */
     .pand-dossier-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
     .pand-dossier-grid.is-single{grid-template-columns:1fr}
-    .pand-dossier-card{display:flex;align-items:center;gap:8px;padding:7px 9px 7px 7px;border-radius:13px;background:linear-gradient(135deg,color-mix(in srgb,var(--r-col,#0369A1) 9%,#FFFFFF) 0%,#FFFFFF 100%);border:1px solid color-mix(in srgb,var(--r-col,#0369A1) 28%,transparent);min-width:0}
+    .pand-dossier-card{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 7px;border-radius:13px;text-align:left;background:linear-gradient(135deg,color-mix(in srgb,var(--r-col,#0369A1) 9%,#FFFFFF) 0%,#FFFFFF 100%);border:1px solid color-mix(in srgb,var(--r-col,#0369A1) 28%,transparent);min-width:0;transition:transform 0.12s ease,box-shadow 0.15s ease}
+    button.pand-dossier-card{cursor:pointer}
+    button.pand-dossier-card:active{transform:scale(0.97)}
+    .pand-dossier-card.is-selected{box-shadow:0 0 0 2px var(--r-col,#0EA5E9)}
     html.dark .pand-dossier-card{background:linear-gradient(135deg,color-mix(in srgb,var(--r-col,#0369A1) 18%,#14201D) 0%,#16221F 100%);border-color:color-mix(in srgb,var(--r-col,#0369A1) 36%,transparent)}
     .pand-portrait{width:40px;height:40px;border-radius:11px;background:radial-gradient(circle at 50% 25%,color-mix(in srgb,var(--r-col,#0369A1) 88%,#FFFFFF) 0%,var(--r-col,#0369A1) 60%,color-mix(in srgb,var(--r-col,#0369A1) 62%,#000000) 100%);color:rgba(15,23,42,0.78);display:inline-flex;align-items:flex-end;justify-content:center;overflow:hidden;flex-shrink:0;box-shadow:0 3px 8px color-mix(in srgb,var(--r-col,#0369A1) 30%,transparent),inset 0 1px 2px rgba(255,255,255,0.35)}
     .pand-syn-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;background:color-mix(in srgb,var(--syn-col,#0EA5E9) 14%,transparent);border:1px solid color-mix(in srgb,var(--syn-col,#0EA5E9) 34%,transparent);color:var(--syn-col,#0284C7);white-space:nowrap}
@@ -5500,7 +5559,7 @@ function renderCoopBreakdownModalBody(m, g) {
       won,
       curedSet,
       eradSet,
-      roleNames: assignedRoles,
+      deployedPlayers: players,
       outbreaks,
       lossReason: reason,
       tier: outcome.tier,
@@ -5516,8 +5575,8 @@ function renderCoopBreakdownModalBody(m, g) {
           ${Array.from({ length: 8 }, (_, idx) => {
             const step = idx + 1;
             const on = step <= effectiveOb;
-            const cls = !on ? '' : (step >= 7 ? 'is-crit' : (step >= 5 ? 'is-high' : (step >= 3 ? 'is-mid' : 'is-low')));
-            return `<span class="pand-ob-pip ${cls}"></span>`;
+            const cls = !on ? (step === 8 ? 'is-skull' : '') : (step >= 7 ? 'is-crit' : (step >= 5 ? 'is-high' : (step >= 3 ? 'is-mid' : 'is-low')));
+            return `<span class="pand-ob-pip font-mono-num ${cls}">${step === 8 ? '8!' : step}</span>`;
           }).join('')}
         </div>
       </div>
@@ -5546,10 +5605,12 @@ function renderCoopBreakdownModalBody(m, g) {
               <button type="button" data-pand-focus="${v.id}" class="pand-cap ${stCls}" style="--v-col:${v.col};">
                 <span class="pand-cap-ico" aria-hidden="true">${isErad ? LMOD_SVG_ERAD : (isCured ? LMOD_SVG_CHECK : LMOD_SVG_CROSS)}</span>
                 <span class="min-w-0 flex-1">
-                  <span class="block text-xs font-extrabold text-ink dark:text-white leading-tight truncate">${v.label}</span>
-                  <span class="block text-[9px] font-semibold text-inkMuted dark:text-white/50 leading-tight truncate mt-0.5">${regionSubMap[v.id] || ''}</span>
+                  <span class="flex items-center justify-between gap-1">
+                    <span class="text-xs font-extrabold text-ink dark:text-white leading-tight">${v.label}</span>
+                    <span class="pand-cap-st font-mono-num ${stTagCls}">${stTxt}</span>
+                  </span>
+                  <span class="block text-[9.5px] font-semibold text-inkMuted dark:text-white/55 leading-tight mt-0.5 whitespace-nowrap">${regionSubMap[v.id] || ''}</span>
                 </span>
-                <span class="pand-cap-st font-mono-num ${stTagCls}">${stTxt}</span>
               </button>
             `;
           }).join('')}
@@ -5644,14 +5705,14 @@ function renderCoopBreakdownModalBody(m, g) {
           const rMeta = p.tag && typeof getPandemicRoleMeta === 'function' ? getPandemicRoleMeta(p.tag) : null;
           const rCol = rMeta ? rMeta.col : (p.tag && typeof getPlayerTagColor === 'function' ? getPlayerTagColor(p.tag, 'pandemic') : '#0369A1');
           return `
-            <div class="pand-dossier-card" style="--r-col:${rCol};">
+            <button type="button" ${rMeta ? `data-pand-role="${rMeta.id}"` : ''} class="pand-dossier-card" style="--r-col:${rCol};">
               <span class="pand-portrait" aria-hidden="true">${p.tag ? renderPandemicRoleSvg(p.tag, 38) : renderPlayerAvatarHtml(p.name, 'w-10 h-10 text-xs')}</span>
-              <div class="min-w-0 flex-1">
-                <div class="text-xs font-extrabold text-ink dark:text-white leading-tight truncate">${esc(p.name)}</div>
-                <div class="font-mono-num text-[9.5px] font-extrabold leading-tight truncate mt-0.5" style="color:${rCol};">${esc(rMeta ? rMeta.short : (p.tag || 'Sin rol'))}</div>
-                ${rMeta ? `<div class="text-[9px] font-semibold text-inkMuted dark:text-white/55 leading-tight truncate mt-0.5">${esc(rMeta.trait)}</div>` : ''}
-              </div>
-            </div>
+              <span class="min-w-0 flex-1">
+                <span class="block text-xs font-extrabold text-ink dark:text-white leading-tight truncate">${esc(p.name)}</span>
+                <span class="block font-mono-num text-[9.5px] font-extrabold leading-tight mt-0.5" style="color:${rCol};">${esc(rMeta ? rMeta.short : (p.tag || 'Sin rol'))}</span>
+                ${rMeta ? `<span class="block text-[9px] font-semibold text-inkMuted dark:text-white/60 leading-tight mt-0.5">${esc(rMeta.trait)}</span>` : ''}
+              </span>
+            </button>
           `;
         }).join('')}
       </div>
@@ -5780,22 +5841,42 @@ function openHarmoniesBreakdownModal(matchId, initialViewMode = 'round') {
           openTheCrewOrbitalMapModal({ gameId: m.gameId, focusMission: fm });
           return;
         }
+        const clearPandFocus = () => {
+          bEl.querySelectorAll('[data-pand-focus].is-selected, [data-pand-role].is-selected').forEach((el) => el.classList.remove('is-selected'));
+          const mb = bEl.querySelector('.pand-map-box');
+          if (mb) {
+            mb.classList.remove('has-focus');
+            mb.querySelectorAll('.is-focused').forEach((z) => z.classList.remove('is-focused'));
+          }
+        };
         const strainBtn = e.target.closest('[data-pand-focus]');
         if (strainBtn) {
           const sid = strainBtn.dataset.pandFocus;
           const wasSel = strainBtn.classList.contains('is-selected');
-          bEl.querySelectorAll('[data-pand-focus].is-selected').forEach((el) => el.classList.remove('is-selected'));
+          clearPandFocus();
           const mapBox = bEl.querySelector('.pand-map-box');
-          if (mapBox) {
-            mapBox.querySelectorAll('.pand-map-zone.is-focused').forEach((z) => z.classList.remove('is-focused'));
-            if (wasSel) {
-              mapBox.classList.remove('has-focus');
-            } else {
-              strainBtn.classList.add('is-selected');
-              mapBox.classList.add('has-focus');
-              const zEl = mapBox.querySelector(`.pand-map-zone[data-pand-zone="${sid}"]`);
-              if (zEl) zEl.classList.add('is-focused');
-            }
+          if (!wasSel && mapBox) {
+            strainBtn.classList.add('is-selected');
+            mapBox.classList.add('has-focus');
+            const zEl = mapBox.querySelector(`.pand-map-zone[data-pand-zone="${sid}"]`);
+            if (zEl) zEl.classList.add('is-focused');
+          }
+          rbdHaptic(5);
+          return;
+        }
+        const roleBtn = e.target.closest('[data-pand-role], [data-pand-role-pin]');
+        if (roleBtn) {
+          const rid = roleBtn.dataset.pandRole || roleBtn.dataset.pandRolePin;
+          if (!rid) return;
+          const matchingBtns = bEl.querySelectorAll(`[data-pand-role="${rid}"]`);
+          const wasSel = Array.from(matchingBtns).some((el) => el.classList.contains('is-selected'));
+          clearPandFocus();
+          const mapBox = bEl.querySelector('.pand-map-box');
+          if (!wasSel && mapBox) {
+            matchingBtns.forEach((el) => el.classList.add('is-selected'));
+            mapBox.classList.add('has-focus');
+            const rLayer = mapBox.querySelector(`.pand-map-role-layer[data-pand-role-layer="${rid}"]`);
+            if (rLayer) rLayer.classList.add('is-focused');
           }
           rbdHaptic(5);
         }

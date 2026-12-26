@@ -1129,12 +1129,17 @@ function openGameHighscoresModal(gameId) {
                         ${won ? 'Victoria' : 'Derrota'}
                       </span>
                       <div class="min-w-0 flex-1">
-                        <div class="text-xs font-extrabold text-ink dark:text-white truncate">
-                          ${(m.players || []).map((p) => esc(p.name)).join(' · ')}
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-xs font-extrabold text-ink dark:text-white truncate">
+                            ${(m.players || []).map((p) => esc(p.name)).join(' · ')}
+                          </span>
+                          <span class="font-mono-num text-[9.5px] font-bold text-inkMuted/70 dark:text-white/45 shrink-0">${esc(dStr)}</span>
                         </div>
-                        <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 truncate mt-0.5">
-                          ${esc(dStr)}${detailTxt ? ` · ${esc(detailTxt)}` : ''}
-                        </div>
+                        ${detailTxt ? `
+                          <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/60 leading-snug mt-0.5">
+                            ${esc(detailTxt)}
+                          </div>
+                        ` : ''}
                       </div>
                     </div>
                     <svg class="w-3.5 h-3.5 text-inkMuted/50 dark:text-white/35 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
