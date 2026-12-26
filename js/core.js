@@ -1019,25 +1019,34 @@ function getPandemicUnitSynergy(roleNames = []) {
     return { name: 'Muro Sanitario', desc: 'Limpieza activa y escudo perimetral contra brotes', col: '#10B981' };
   }
   if (ids.has('scientist') && ids.has('researcher')) {
-    return { name: 'Protocolo Acelerado', desc: 'Intercambio libre de muestras y síntesis en 4 cartas', col: '#38BDF8' };
+    return { name: 'Protocolo Acelerado', desc: 'Intercambio de muestras y síntesis en 4 cartas', col: '#38BDF8' };
+  }
+  if (ids.has('medic') && ids.has('ops')) {
+    return { name: 'Hospital de Campaña', desc: 'Estaciones CDC y erradicación sanitaria al paso', col: '#84CC16' };
   }
   if (ids.has('dispatcher') && ids.has('ops')) {
-    return { name: 'Puente Logístico', desc: 'Red de bases de campo y despliegue aéreo inmediato', col: '#C084FC' };
+    return { name: 'Puente Logístico', desc: 'Bases de campo y despliegue aéreo inmediato', col: '#C084FC' };
   }
   if (ids.has('medic') && ids.has('dispatcher')) {
-    return { name: 'Respuesta Relámpago', desc: 'Intervención sanitaria dirigida sobre focos críticos', col: '#FB923C' };
+    return { name: 'Respuesta Relámpago', desc: 'Intervención médica dirigida sobre focos críticos', col: '#FB923C' };
   }
   if (ids.has('ops') && ids.has('quarantine')) {
     return { name: 'Red Blindada', desc: 'Centros fortificados y contención territorial', col: '#84CC16' };
   }
   if (ids.has('scientist') && ids.has('planner')) {
-    return { name: 'Laboratorio Táctico', desc: 'Doble uso de eventos e investigación acelerada', col: '#0EA5E9' };
+    return { name: 'Laboratorio Táctico', desc: 'Eventos reciclados e investigación acelerada', col: '#0EA5E9' };
   }
   if (ids.has('medic') && ids.has('scientist')) {
-    return { name: 'Frente Clínico', desc: 'Estabilización de focos mientras se sintetizan vacunas', col: '#34D399' };
+    return { name: 'Frente Clínico', desc: 'Estabilización de focos y síntesis de vacunas', col: '#34D399' };
+  }
+  if (ids.has('medic') && ids.has('researcher')) {
+    return { name: 'Triaje Científico', desc: 'Datos de campo y control sanitario simultáneo', col: '#F59E0B' };
+  }
+  if (ids.has('ops') && ids.has('scientist')) {
+    return { name: 'Red de Laboratorios', desc: 'Estaciones globales para curar en 4 cartas', col: '#38BDF8' };
   }
   if (ids.size >= 2) {
-    return { name: 'Unidad CDC Desplegada', desc: `Operativo coordinado de ${ids.size} especialistas`, col: '#38BDF8' };
+    return { name: 'Operativo CDC', desc: `Despliegue coordinado de ${ids.size} especialistas`, col: '#38BDF8' };
   }
   const onlyRole = (Array.isArray(roleNames) ? roleNames : []).map((r) => getPandemicRoleMeta(r)).find(Boolean);
   return onlyRole ? { name: `Unidad ${onlyRole.short}`, desc: onlyRole.trait, col: onlyRole.col } : null;
@@ -1051,7 +1060,7 @@ function getPandemicOutcomeProfile({ won = false, curesCount = null, eradCount =
         tier: 'omega',
         code: 'Protocolo Omega',
         title: 'Erradicación Total',
-        sub: '4/4 cepas borradas del planeta',
+        sub: '4/4 cepas erradicadas',
         rail: 'linear-gradient(90deg,#10B981,#34D399,#FBBF24)',
         badgeCls: 'is-omega',
       };
@@ -1061,7 +1070,7 @@ function getPandemicOutcomeProfile({ won = false, curesCount = null, eradCount =
         tier: 'clean',
         code: `${eradCount} Erradicadas`,
         title: 'Contención Ejemplar',
-        sub: `4 curas · ${eradCount} cepas erradicadas`,
+        sub: `4 curas · ${eradCount} erradicadas`,
         rail: 'linear-gradient(90deg,#0EA5E9,#10B981,#34D399)',
         badgeCls: 'is-win',
       };
@@ -1071,7 +1080,7 @@ function getPandemicOutcomeProfile({ won = false, curesCount = null, eradCount =
         tier: 'clean',
         code: '1 Erradicada',
         title: 'Contención Avanzada',
-        sub: '4 curas sintetizadas · 1 cepa erradicada',
+        sub: '4 curas · 1 erradicada',
         rail: 'linear-gradient(90deg,#0EA5E9,#10B981)',
         badgeCls: 'is-win',
       };
@@ -1100,7 +1109,7 @@ function getPandemicOutcomeProfile({ won = false, curesCount = null, eradCount =
       tier: 'win',
       code: 'Cura Global',
       title: 'Pandemia Contenida',
-      sub: 'Las 4 vacunas sintetizadas a tiempo',
+      sub: '4/4 vacunas completadas',
       rail: 'linear-gradient(90deg,#0284C7,#10B981)',
       badgeCls: 'is-win',
     };
