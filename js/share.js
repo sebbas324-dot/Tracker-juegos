@@ -6413,9 +6413,6 @@ function buildActaDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark') {
   ctx.font = '800 12px "IBM Plex Mono", monospace';
   ctx.fillStyle = lp.tblHeadInk;
   ctx.fillText('CRÓNICA DE LA JORNADA', padX + 22, ledgerTopY + ledgerHdrH / 2);
-  ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(245, 231, 198, 0.72)';
-  ctx.fillText('SELLO DE NOTA · S⁺–F', padX + innerW - 22, ledgerTopY + ledgerHdrH / 2);
   ctx.restore();
 
   const drawActaSingleMatch = (it, rx, ry, rw, rh) => {
@@ -9249,24 +9246,21 @@ function buildActaBreakdownCardCanvas(match, { viewMode = 'round', iconImg = nul
     });
 
     endLabelPos.sort((a, b) => a.y - b.y);
-    const minGapY = 22;
+    const minGapY = 15;
     for (let i = 1; i < endLabelPos.length; i++) {
       if (endLabelPos[i].y - endLabelPos[i - 1].y < minGapY) endLabelPos[i].y = endLabelPos[i - 1].y + minGapY;
     }
-    const maxBotY = gB + 4;
+    const maxBotY = gB + 2;
     if (endLabelPos.length > 0 && endLabelPos[endLabelPos.length - 1].y > maxBotY) {
       const shift = endLabelPos[endLabelPos.length - 1].y - maxBotY;
       endLabelPos.forEach((lb) => { lb.y -= shift; });
     }
     endLabelPos.forEach((lb) => {
-      ctx.font = `800 ${lb.isWinner ? 13 : 12}px "IBM Plex Mono", monospace`;
-      const twP = Math.ceil(ctx.measureText(lb.text).width) + 12;
-      canvasRoundRect(ctx, lb.x, lb.y - 9.5, twP, 19, 5);
-      ctx.fillStyle = lb.color + (isDark ? '26' : '18');
-      ctx.fill();
+      ctx.font = `800 ${lb.isWinner ? 14.5 : 13}px "IBM Plex Mono", monospace`;
       ctx.fillStyle = lb.color;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(lb.text, lb.x + twP / 2, lb.y + 0.5);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lb.text, lb.x, lb.y + 0.5);
     });
 
     if (turnStep > 0) {
@@ -9350,8 +9344,6 @@ function buildActaBreakdownCardCanvas(match, { viewMode = 'round', iconImg = nul
         ctx.fillRect(padX, ry, innerW, rowH);
       }
       if (isTurning) {
-        ctx.fillStyle = lp.vioBg;
-        ctx.fillRect(padX, ry, leftColW, rowH);
         ctx.fillStyle = lp.vioText;
         ctx.fillRect(padX, ry, 5.5, rowH);
       }
@@ -9991,8 +9983,6 @@ function buildEditorialBreakdownCardCanvas(match, { viewMode = 'round', iconImg 
         ctx.fillRect(padX, ry, innerW, rowH);
       }
       if (isTurning) {
-        ctx.fillStyle = isDark ? 'rgba(192,132,252,0.12)' : 'rgba(126,34,206,0.07)';
-        ctx.fillRect(padX, ry, leftColW, rowH);
         ctx.fillStyle = isDark ? '#C084FC' : '#7E22CE';
         ctx.fillRect(padX, ry, 5.5, rowH);
       }
