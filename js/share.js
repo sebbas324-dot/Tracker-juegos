@@ -3765,15 +3765,19 @@ function buildPandemicNewspaperCanvas(match, iconWhiteImg = null, theme = 'dark'
   ctx.fillStyle = ruleHard;
   ctx.fillRect(padX, topFolioY + 16, innerW, 1);
 
-  const earW = 128;
+  const earW = 132;
   const earH = 74;
   const earY = mastheadY + 10;
 
+  // Orejilla izquierda: doble filete clásico de prensa
   ctx.fillStyle = cardTint;
   ctx.fillRect(padX, earY, earW, earH);
-  ctx.strokeStyle = ruleSoft;
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = ruleHard;
+  ctx.lineWidth = 1.25;
   ctx.strokeRect(padX, earY, earW, earH);
+  ctx.strokeStyle = ruleSoft;
+  ctx.lineWidth = 0.85;
+  ctx.strokeRect(padX + 3.5, earY + 3.5, earW - 7, earH - 7);
   ctx.save();
   ctx.textAlign = 'center';
   ctx.font = '800 10.5px "IBM Plex Mono", monospace';
@@ -3781,24 +3785,77 @@ function buildPandemicNewspaperCanvas(match, iconWhiteImg = null, theme = 'dark'
   ctx.fillText('PANDEMIC', padX + earW / 2, earY + 21);
   ctx.font = '800 13.5px "IBM Plex Mono", monospace';
   ctx.fillStyle = ink;
-  ctx.fillText(`${curesCount}/4 CURAS`, padX + earW / 2, earY + 41);
+  ctx.fillText(`${curesCount}/4 CURAS`, padX + earW / 2, earY + 42);
   ctx.fillStyle = inkMuted;
   ctx.font = '600 10.5px "IBM Plex Mono", monospace';
-  ctx.fillText(eradCount > 0 ? `${eradCount} ERRAD.` : (effectiveOb !== null ? `${effectiveOb}/8 BROTES` : 'CDC HQ'), padX + earW / 2, earY + 57);
+  ctx.fillText(eradCount > 0 ? `${eradCount} ERRAD.` : (effectiveOb !== null ? `${effectiveOb}/8 BROTES` : 'CDC HQ'), padX + earW / 2, earY + 59);
   ctx.restore();
 
+  // Orejilla derecha: Crítica Editorial de Prensa (Tipografía Serif + filetes + 5 estrellas)
   const rEarX = W - padX - earW;
+  const rEarCx = rEarX + earW / 2;
+  const gradeSpec = INK_GRADE_STAMP_PALETTE[perf.teamGrade] || INK_GRADE_STAMP_PALETTE.A;
+  const gradeInk = isDark ? gradeSpec.dark : gradeSpec.light;
+  const starScoreMap = { 'S+': 5, 'S': 5, 'A': 4, 'B': 3, 'C': 2, 'D': 1, 'F': 0 };
+  const filledStars = starScoreMap[perf.teamGrade] ?? (won ? 4 : 0);
+
   ctx.fillStyle = cardTint;
   ctx.fillRect(rEarX, earY, earW, earH);
-  ctx.strokeStyle = ruleSoft;
+  ctx.strokeStyle = ruleHard;
+  ctx.lineWidth = 1.25;
   ctx.strokeRect(rEarX, earY, earW, earH);
+  ctx.strokeStyle = ruleSoft;
+  ctx.lineWidth = 0.85;
+  ctx.strokeRect(rEarX + 3.5, earY + 3.5, earW - 7, earH - 7);
+
   ctx.save();
   ctx.textAlign = 'center';
-  ctx.font = '700 9.5px "IBM Plex Mono", monospace';
+  ctx.font = '800 9.5px "IBM Plex Mono", monospace';
   ctx.fillStyle = inkMuted;
-  ctx.fillText('CALIFICACIÓN', rEarX + earW / 2, earY + 15);
+  ctx.fillText('ÍNDICE CDC', rEarCx, earY + 17);
+
+  // Nota tipográfica monumental en Georgia Serif flanqueada por filetes de imprenta
+  const gText = String(perf.teamGrade || 'A');
+  const hasPlusG = gText.endsWith('+');
+  ctx.font = `900 ${hasPlusG ? 27 : 29}px Georgia, "Times New Roman", serif`;
+  const gW = ctx.measureText(gText).width;
+  ctx.fillStyle = gradeInk;
+  ctx.fillText(gText, rEarCx, earY + 46);
+
+  const fRuleY = earY + 37;
+  const fInnerGap = Math.max(18, gW / 2 + 8);
+  const fOuterLim = earW / 2 - 12;
+  if (fOuterLim > fInnerGap + 4) {
+    ctx.strokeStyle = ruleHard;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(rEarCx - fOuterLim, fRuleY); ctx.lineTo(rEarCx - fInnerGap, fRuleY);
+    ctx.moveTo(rEarCx + fInnerGap, fRuleY); ctx.lineTo(rEarCx + fOuterLim, fRuleY);
+    ctx.stroke();
+  }
+
+  // Fila inferior: 5 estrellas editoriales (o "CÓDIGO ROJO" en F)
+  if (filledStars > 0) {
+    const sStep = 15.5;
+    const sStartX = rEarCx - sStep * 2;
+    const sY = earY + 59;
+    for (let si = 0; si < 5; si++) {
+      const sx = sStartX + si * sStep;
+      if (si < filledStars) {
+        canvasDrawRoundedStar(ctx, sx, sY, 10.5, gradeInk);
+      } else {
+        ctx.save();
+        ctx.globalAlpha = 0.24;
+        canvasDrawRoundedStar(ctx, sx, sY, 10.5, inkMuted);
+        ctx.restore();
+      }
+    }
+  } else {
+    ctx.font = '800 9.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = gradeInk;
+    ctx.fillText('CÓDIGO ROJO', rEarCx, earY + 61);
+  }
   ctx.restore();
-  canvasDrawInkGradeStamp(ctx, rEarX + earW / 2, earY + 46, perf.teamGrade, { radius: 23.5, isLight: !isDark, seedKey: 'pand_news' });
 
   ctx.save();
   ctx.textAlign = 'center';
@@ -4532,7 +4589,7 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
   // Alturas exactas de cada bloque impreso en el expediente
   const agencyBarY = fTopY + 26;
   const formTopY = agencyBarY + 34;
-  const formMainH = 228;
+  const formMainH = 216;
   const formTeleH = 88;
   const formTotalH = formMainH + formTeleH;
 
@@ -4668,17 +4725,25 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
   ctx.lineWidth = 1.8;
   ctx.strokeRect(ix, formTopY, iw, formTotalH);
 
-  // División vertical: Izquierda (info misión, 686px) | Derecha (Parche de misión, 250px)
-  const patchColW = 250;
-  const infoColW = iw - patchColW;
+  // División vertical alineada al píxel con la cuadrícula de 4 columnas (234px × 4 = 936px):
+  // Izq: Título (542px) | Centro: Sello de Evaluación grande (160px) | Der: Parche NASA (234px)
+  const patchColW = iw / 4; // 234px exactos -> alineado con columna 04 debajo!
+  const infoColW = iw - patchColW; // 702px
+  const gradeColW = 160;
+  const titleColW = infoColW - gradeColW; // 542px
+  const upperH = 156;
+  const subRowY = formTopY + upperH;
+  const subRowH = formMainH - upperH; // 60px estilizados sin espacio vacío!
+
   ctx.fillStyle = ruleHard;
   ctx.fillRect(ix + infoColW, formTopY, 1.5, formMainH);
 
-  // Sub-barra superior del campo izquierdo
+  // Sub-barra superior del bloque izquierdo + cabecera de EVALUACIÓN
   ctx.fillStyle = folderAlt;
   ctx.fillRect(ix + 1, formTopY + 1, infoColW - 1, 30);
   ctx.fillStyle = ruleSoft;
   ctx.fillRect(ix, formTopY + 31, infoColW, 1);
+  ctx.fillRect(ix + titleColW, formTopY + 1, 1.2, upperH - 1);
 
   ctx.save();
   ctx.textBaseline = 'middle';
@@ -4687,68 +4752,72 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
   ctx.fillText(`SECTOR ${sector.roman} — ${sector.name.toUpperCase()}`, ix + 18, formTopY + 16.5);
   ctx.textAlign = 'right';
   ctx.fillStyle = accent;
-  ctx.fillText(`REF: ${docCode}`, ix + infoColW - 18, formTopY + 16.5);
+  ctx.fillText(`REF: ${docCode}`, ix + titleColW - 16, formTopY + 16.5);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText('EVALUACIÓN', ix + titleColW + gradeColW / 2, formTopY + 16.5);
   ctx.restore();
 
-  // Titular monumental de expediente + subtítulo técnico
+  // Titular monumental de expediente con ajuste automático de tamaño
   const heroMain = mFrom === mTo ? `MISIÓN ${mTo}` : `MISIONES ${mFrom} → ${mTo}`;
   ctx.save();
-  ctx.font = '800 60px "Space Grotesk", "IBM Plex Mono", sans-serif';
+  let heroFontSz = 58;
+  ctx.font = `800 ${heroFontSz}px "Space Grotesk", "IBM Plex Mono", sans-serif`;
+  while (heroFontSz > 44 && ctx.measureText(heroMain).width > titleColW - 36) {
+    heroFontSz -= 2;
+    ctx.font = `800 ${heroFontSz}px "Space Grotesk", "IBM Plex Mono", sans-serif`;
+  }
   ctx.fillStyle = ink;
-  ctx.fillText(canvasTruncateText(ctx, heroMain, infoColW - 36), ix + 18, formTopY + 102);
+  ctx.fillText(canvasTruncateText(ctx, heroMain, titleColW - 36), ix + 18, formTopY + 100);
 
-  ctx.font = '600 16.5px "IBM Plex Mono", monospace';
+  ctx.font = '600 15.5px "IBM Plex Mono", monospace';
   ctx.fillStyle = inkMuted;
   const subTxt = won
     ? `${sector.sub || 'Expedición al Noveno Planeta'}`
     : `Operación interrumpida en Misión ${mTo} · ${clearedInSession} previas completadas`;
-  ctx.fillText(canvasTruncateText(ctx, subTxt, infoColW - 36), ix + 18, formTopY + 134);
+  ctx.fillText(canvasTruncateText(ctx, subTxt, titleColW - 36), ix + 18, formTopY + 132);
   ctx.restore();
 
-  // Sub-fila inferior dentro del bloque izquierdo: [ ESTADO DE VUELO | EVALUACIÓN | INTEGRIDAD ]
-  const subRowY = formTopY + 154;
-  const subRowH = formMainH - 154;
+  // Celda dedicada de EVALUACIÓN junto a MISIONES -> Sello de tinta circular GRANDE (r=42px!)
+  canvasDrawInkGradeStamp(
+    ctx,
+    ix + titleColW + gradeColW / 2,
+    formTopY + 31 + (upperH - 31) / 2,
+    perf.teamGrade,
+    { radius: 42, isLight: !isDark, seedKey: 'crew_arc' }
+  );
+
+  // Sub-fila inferior estilizada (60px): [ ESTADO DE VUELO (351px) | INTEGRIDAD (351px) ]
   ctx.fillStyle = ruleSoft;
   ctx.fillRect(ix, subRowY, infoColW, 1.2);
+  const halfInfoW = infoColW / 2;
+  ctx.fillRect(ix + halfInfoW, subRowY, 1.2, subRowH);
 
-  const sr1W = 290, sr2W = 148, sr3W = infoColW - sr1W - sr2W;
-  ctx.fillRect(ix + sr1W, subRowY, 1.2, subRowH);
-  ctx.fillRect(ix + sr1W + sr2W, subRowY, 1.2, subRowH);
-
-  // Subcelda 1: Estado
+  // Subcelda 1: Estado de Vuelo
   ctx.save();
   ctx.font = '800 10.5px "IBM Plex Mono", monospace';
   ctx.fillStyle = inkMuted;
   ctx.fillText('ESTADO DE VUELO', ix + 18, subRowY + 20);
   ctx.font = '800 17px "IBM Plex Mono", monospace';
   ctx.fillStyle = won ? emCol : rsCol;
-  ctx.fillText(won ? (fails === 0 ? '✓ VUELO LIMPIO' : '✓ CUMPLIDA') : `✕ REINTENTAR M${mTo}`, ix + 18, subRowY + 48);
+  ctx.fillText(won ? (fails === 0 ? '✓ VUELO LIMPIO' : '✓ CUMPLIDA') : `✕ REINTENTAR M${mTo}`, ix + 18, subRowY + 45);
   ctx.restore();
 
-  // Subcelda 2: Evaluación (Sello circular de tinta)
-  ctx.save();
-  ctx.textAlign = 'center';
-  ctx.font = '800 10px "IBM Plex Mono", monospace';
-  ctx.fillStyle = inkMuted;
-  ctx.fillText('EVALUACIÓN', ix + sr1W + sr2W / 2, subRowY + 15);
-  ctx.restore();
-  canvasDrawInkGradeStamp(ctx, ix + sr1W + sr2W / 2, subRowY + 46, perf.teamGrade, { radius: 23.5, isLight: !isDark, seedKey: 'crew_arc' });
-
-  // Subcelda 3: Integridad
+  // Subcelda 2: Integridad
   ctx.save();
   ctx.font = '800 10.5px "IBM Plex Mono", monospace';
   ctx.fillStyle = inkMuted;
-  ctx.fillText('INTEGRIDAD', ix + sr1W + sr2W + 18, subRowY + 20);
-  ctx.font = '800 16.5px "IBM Plex Mono", monospace';
+  ctx.fillText('INTEGRIDAD', ix + halfInfoW + 18, subRowY + 20);
+  ctx.font = '800 17px "IBM Plex Mono", monospace';
   ctx.fillStyle = fails === 0 ? gdCol : rsCol;
-  ctx.fillText(fails === 0 ? (meta.distress ? '0 FALLOS · SOS' : '0 FALLOS · OK') : `${fails} ${fails === 1 ? 'FALLO' : 'FALLOS'}`, ix + sr1W + sr2W + 18, subRowY + 48);
+  ctx.fillText(fails === 0 ? (meta.distress ? '0 FALLOS · SOS' : '0 FALLOS · OK') : `${fails} ${fails === 1 ? 'FALLO' : 'FALLOS'}`, ix + halfInfoW + 18, subRowY + 45);
   ctx.restore();
 
-  // Celda Derecha del Formulario: PARCHE OFICIAL DE MISIÓN (con cohete visible!)
+  // Celda Derecha del Formulario: PARCHE OFICIAL DE MISIÓN (234px, alineado con col 04)
   const pBoxX = ix + infoColW;
   const pCx = pBoxX + patchColW / 2;
-  const pCy = formTopY + 104;
-  const pR = 82;
+  const pCy = formTopY + 98;
+  const pR = 78;
 
   // Marcas de montaje "+" en las 4 esquinas de la celda del parche
   ctx.save();
@@ -4801,12 +4870,12 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
   if (iconWhiteImg) canvasSafeDrawImage(ctx, iconWhiteImg, pCx - 22, pCy - 24, 44, 44);
 
   ctx.textAlign = 'center';
-  ctx.font = '800 10.5px "IBM Plex Mono", monospace';
+  ctx.font = '800 10px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#FDE68A';
-  ctx.fillText(`SECTOR ${sector.roman}`, pCx, pCy - 49);
-  ctx.font = '800 13px "IBM Plex Mono", monospace';
+  ctx.fillText(`SECTOR ${sector.roman}`, pCx, pCy - 46);
+  ctx.font = '800 12.5px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText(mFrom === mTo ? `M${mTo}` : `M${mFrom} → M${mTo}`, pCx, pCy + 56);
+  ctx.fillText(mFrom === mTo ? `M${mTo}` : `M${mFrom} → M${mTo}`, pCx, pCy + 53);
   ctx.restore();
 
   ctx.save();
