@@ -6069,8 +6069,8 @@ async function loadActaPlayerAvatars(playerNames = []) {
     try {
       const prof = getPlayerProfile(name);
       const pCol = typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(name) : (prof.color || '#38BDF8');
-      const svg = renderPlayerAvatarSvg(prof.avatar || name, { size: 280, profileColor: pCol });
-      map[key] = await loadRawSvgImage(svg, 280, 280, { colorReplace: pCol });
+      const svg = renderPlayerAvatarSvg(prof.avatar || name, { size: 320, profileColor: pCol });
+      map[key] = await loadRawSvgImage(svg, 320, 320, { colorReplace: pCol });
     } catch (e) {
       map[key] = null;
     }
@@ -6078,17 +6078,17 @@ async function loadActaPlayerAvatars(playerNames = []) {
   return map;
 }
 
-// Escuadrón de siluetas monocromas temáticas integradas directamente en la cabecera oscura del Acta
-function drawActaHeaderCharacterSquad(ctx, rightEdgeX, bottomLineY, entries = [], avatarMap = {}, { maxCount = 5, maxHeight = 112 } = {}) {
+// Escuadrón atmosférico de siluetas temáticas con fundido inferior suave (estilo Pandemic / The Crew)
+function drawActaHeaderCharacterSquad(ctx, rightEdgeX, bottomLineY, entries = [], avatarMap = {}, { maxCount = 5, maxHeight = 122 } = {}) {
   const list = (Array.isArray(entries) ? entries : []).slice(0, maxCount);
   if (list.length === 0) return 0;
 
   const n = list.length;
-  const sz = Math.min(maxHeight, n <= 3 ? 114 : (n === 4 ? 104 : (n === 5 ? 96 : 86)));
+  const sz = Math.min(maxHeight, n <= 3 ? 124 : (n === 4 ? 112 : (n === 5 ? 102 : 90)));
   const stepX = Math.round(sz * (n <= 3 ? 0.80 : (n === 4 ? 0.76 : 0.72)));
   const totalW = sz + (n - 1) * stepX;
-  const startX = rightEdgeX - totalW + 6;
-  const drawY = bottomLineY - Math.round(sz * (58 / 64));
+  const startX = rightEdgeX - totalW + 8;
+  const drawY = bottomLineY - Math.round(sz * (57 / 64));
 
   const ordered = list.map((e, i) => ({ ...e, origIdx: i }));
   ordered.sort((a, b) => (a.isWinner ? 1 : 0) - (b.isWinner ? 1 : 0));
@@ -6097,26 +6097,45 @@ function drawActaHeaderCharacterSquad(ctx, rightEdgeX, bottomLineY, entries = []
     const idx = entry.origIdx;
     const dx = startX + idx * stepX;
     const cx = dx + sz / 2;
-    const cy = drawY + sz * 0.52;
+    const cy = drawY + sz * 0.50;
     const key = normName(entry.name);
     const pCol = typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(entry.name) : getPlayerColor(entry.name);
     const img = avatarMap && avatarMap[key];
     const isChamp = Boolean(entry.isWinner);
 
     ctx.save();
-    const glow = ctx.createRadialGradient(cx, cy, sz * 0.08, cx, cy, sz * 0.58);
-    glow.addColorStop(0, pCol + (isChamp ? '42' : '2A'));
+    const glow = ctx.createRadialGradient(cx, cy, sz * 0.08, cx, cy, sz * 0.62);
+    glow.addColorStop(0, pCol + (isChamp ? '46' : '2E'));
     glow.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(cx, cy, sz * 0.58, 0, Math.PI * 2);
+    ctx.arc(cx, cy, sz * 0.62, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
     if (img) {
+      const dpr = 2;
+      const off = document.createElement('canvas');
+      off.width = Math.round(sz * dpr);
+      off.height = Math.round(sz * dpr);
+      const octx = off.getContext('2d');
+      octx.scale(dpr, dpr);
+      canvasSafeDrawImage(octx, img, 0, 0, sz, sz);
+
+      octx.save();
+      octx.globalCompositeOperation = 'destination-in';
+      const fadeG = octx.createLinearGradient(0, 0, 0, sz);
+      fadeG.addColorStop(0, 'rgba(0,0,0,1)');
+      fadeG.addColorStop(0.74, 'rgba(0,0,0,1)');
+      fadeG.addColorStop(0.93, 'rgba(0,0,0,0.38)');
+      fadeG.addColorStop(1, 'rgba(0,0,0,0)');
+      octx.fillStyle = fadeG;
+      octx.fillRect(0, 0, sz, sz);
+      octx.restore();
+
       ctx.save();
-      ctx.globalAlpha = isChamp ? 0.62 : 0.44;
-      canvasSafeDrawImage(ctx, img, dx, drawY, sz, sz);
+      ctx.globalAlpha = isChamp ? 0.80 : 0.62;
+      canvasSafeDrawImage(ctx, off, dx, drawY, sz, sz);
       ctx.restore();
     }
   });
@@ -6434,7 +6453,7 @@ function buildActaDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark', p
     return list.slice(0, 5);
   })();
 
-  const squadW = drawActaHeaderCharacterSquad(ctx, W - padX, 172, daySquadEntries, playerAvatars, { maxCount: 5, maxHeight: 112 });
+  const squadW = drawActaHeaderCharacterSquad(ctx, W - padX, 172, daySquadEntries, playerAvatars, { maxCount: 5, maxHeight: 122 });
 
   // Título en Space Grotesk 800 a la izquierda, respetando el ancho del escuadrón
   ctx.save();
@@ -9104,7 +9123,7 @@ function buildActaBreakdownCardCanvas(match, { viewMode = 'round', iconImg = nul
 
   // Personajes personalizados de los jugadores en la zona derecha de la cabecera del Acta
   const bdSquadEntries = players.slice(0, 6).map((p) => ({ name: p.name, isWinner: Boolean(p.isWinner) }));
-  const bdSquadW = drawActaHeaderCharacterSquad(ctx, W - padX, showStory ? 174 : 186, bdSquadEntries, playerAvatars, { maxCount: 6, maxHeight: 112 });
+  const bdSquadW = drawActaHeaderCharacterSquad(ctx, W - padX, showStory ? 176 : 188, bdSquadEntries, playerAvatars, { maxCount: 6, maxHeight: 122 });
 
   ctx.save();
   const maxTitleW = Math.max(220, W - padX - titleX - bdSquadW - 24);

@@ -4049,11 +4049,12 @@ function computeDefaultInitials(name) {
 }
 
 // =========================================================================
-// 7B. ESTUDIO DE SILUETAS TEMÁTICAS PERSONALIZABLES (MODO ACTA PNG)
-//     Estilo busto minimalista monocromo (currentColor) · Cabeza + Cuerpo + Aura
+// 7B. ESTUDIO DE SILUETAS TEMÁTICAS v2 (MODO ACTA PNG)
+//     64 Cabezas × 64 Cuerpos × 10 Auras · Base color jugador + accesorios fieles
 // =========================================================================
 const PLAYER_AVATAR_CATEGORIES = [
   { id: 'common',   label: 'Comunes' },
+  { id: 'music',    label: 'Música' },
   { id: 'jojo',     label: "JoJo's" },
   { id: 'onepiece', label: 'One Piece' },
   { id: 'anime',    label: 'Anime' },
@@ -4062,49 +4063,89 @@ const PLAYER_AVATAR_CATEGORIES = [
 ];
 
 const PLAYER_AVATAR_THEMES = [
-  // --- COMUNES (6) ---
-  { id: 'meeple',     cat: 'common',   label: 'Meeple',        aura: 'stars' },
-  { id: 'pirate',     cat: 'common',   label: 'Pirata',        aura: 'none' },
-  { id: 'knight',     cat: 'common',   label: 'Caballero',     aura: 'none' },
-  { id: 'wizard',     cat: 'common',   label: 'Mago',          aura: 'arcane' },
-  { id: 'monarch',    cat: 'common',   label: 'Monarca',       aura: 'stars' },
-  { id: 'detective',  cat: 'common',   label: 'Detective',     aura: 'none' },
-  // --- JOJO'S (4) ---
-  { id: 'jotaro',     cat: 'jojo',     label: 'Jotaro',        aura: 'menacing' },
-  { id: 'dio',        cat: 'jojo',     label: 'DIO',           aura: 'menacing' },
-  { id: 'giorno',     cat: 'jojo',     label: 'Giorno',        aura: 'stars' },
-  { id: 'stone_mask', cat: 'jojo',     label: 'Máscara/Stand', aura: 'menacing' },
-  // --- ONE PIECE (5) ---
-  { id: 'luffy',      cat: 'onepiece', label: 'Luffy',         aura: 'sparks' },
-  { id: 'zoro',       cat: 'onepiece', label: 'Zoro',          aura: 'sparks' },
-  { id: 'law',        cat: 'onepiece', label: 'Law',           aura: 'arcane' },
-  { id: 'ace',        cat: 'onepiece', label: 'Ace',           aura: 'flames' },
-  { id: 'chopper',    cat: 'onepiece', label: 'Chopper',       aura: 'stars' },
-  // --- ANIME (6) ---
-  { id: 'aot',        cat: 'anime',    label: 'Legión AoT',    aura: 'wings' },
-  { id: 'goku',       cat: 'anime',    label: 'Saiyajin',      aura: 'sparks' },
-  { id: 'naruto',     cat: 'anime',    label: 'Shinobi',       aura: 'flames' },
-  { id: 'gojo',       cat: 'anime',    label: 'Gojo',          aura: 'arcane' },
-  { id: 'tanjiro',    cat: 'anime',    label: 'Cazador',       aura: 'flames' },
-  { id: 'saitama',    cat: 'anime',    label: 'One Punch',     aura: 'sparks' },
-  // --- MARVEL & DC (6) ---
-  { id: 'spiderman',  cat: 'comics',   label: 'Spider-Man',    aura: 'web' },
-  { id: 'ironman',    cat: 'comics',   label: 'Iron Man',      aura: 'orbit' },
-  { id: 'batman',     cat: 'comics',   label: 'Batman',        aura: 'wings' },
-  { id: 'deadpool',   cat: 'comics',   label: 'Deadpool',      aura: 'none' },
-  { id: 'cap',        cat: 'comics',   label: 'Cap. América',  aura: 'stars' },
-  { id: 'wolverine',  cat: 'comics',   label: 'Wolverine',     aura: 'sparks' },
-  // --- CINE & SERIES (5) ---
-  { id: 'vader',      cat: 'screen',   label: 'Darth Vader',   aura: 'orbit' },
-  { id: 'mando',      cat: 'screen',   label: 'Mandaloriano',  aura: 'orbit' },
-  { id: 'heisenberg', cat: 'screen',   label: 'Heisenberg',    aura: 'none' },
-  { id: 'hogwarts',   cat: 'screen',   label: 'Mago Escolar',  aura: 'stars' },
-  { id: 'squid',      cat: 'screen',   label: 'Guardia △',     aura: 'none' },
+  // === COMUNES (10) ===
+  { id: 'meeple',          cat: 'common',   label: 'Meeple',        aura: 'stars' },
+  { id: 'pirate',          cat: 'common',   label: 'Pirata',        aura: 'none' },
+  { id: 'mermaid',         cat: 'common',   label: 'Sirena',        aura: 'stars' },
+  { id: 'knight',          cat: 'common',   label: 'Caballero',     aura: 'none' },
+  { id: 'wizard',          cat: 'common',   label: 'Mago',          aura: 'arcane' },
+  { id: 'monarch',         cat: 'common',   label: 'Monarca',       aura: 'stars' },
+  { id: 'detective',       cat: 'common',   label: 'Detective',     aura: 'none' },
+  { id: 'ninja',           cat: 'common',   label: 'Ninja',         aura: 'sparks' },
+  { id: 'samurai',         cat: 'common',   label: 'Samurái',       aura: 'flames' },
+  { id: 'vampire',         cat: 'common',   label: 'Vampiro',       aura: 'wings' },
+
+  // === MÚSICA (10) ===
+  { id: 'newjeans',        cat: 'music',    label: 'NewJeans',      aura: 'music' },
+  { id: 'bts',             cat: 'music',    label: 'BTS',           aura: 'stars' },
+  { id: 'weeknd',          cat: 'music',    label: 'The Weeknd',    aura: 'music' },
+  { id: 'daftpunk',        cat: 'music',    label: 'Daft Punk Oro', aura: 'orbit' },
+  { id: 'daftpunk_silver', cat: 'music',    label: 'Daft Punk Ag',  aura: 'orbit' },
+  { id: 'michael',         cat: 'music',    label: 'M. Jackson',    aura: 'stars' },
+  { id: 'freddie',         cat: 'music',    label: 'Freddie M.',    aura: 'music' },
+  { id: 'billie',          cat: 'music',    label: 'Billie E.',     aura: 'music' },
+  { id: 'badbunny',        cat: 'music',    label: 'Bad Bunny',     aura: 'music' },
+  { id: 'dj',              cat: 'music',    label: 'DJ / Rock',     aura: 'music' },
+
+  // === JOJO'S (6) ===
+  { id: 'jotaro',          cat: 'jojo',     label: 'Jotaro',        aura: 'menacing' },
+  { id: 'dio',             cat: 'jojo',     label: 'DIO',           aura: 'menacing' },
+  { id: 'giorno',          cat: 'jojo',     label: 'Giorno',        aura: 'stars' },
+  { id: 'josuke',          cat: 'jojo',     label: 'Josuke',        aura: 'menacing' },
+  { id: 'jolyne',          cat: 'jojo',     label: 'Jolyne',        aura: 'web' },
+  { id: 'stone_mask',      cat: 'jojo',     label: 'Máscara',       aura: 'menacing' },
+
+  // === ONE PIECE (8) ===
+  { id: 'luffy',           cat: 'onepiece', label: 'Luffy',         aura: 'sparks' },
+  { id: 'zoro',            cat: 'onepiece', label: 'Zoro',          aura: 'sparks' },
+  { id: 'law',             cat: 'onepiece', label: 'Law',           aura: 'arcane' },
+  { id: 'ace',             cat: 'onepiece', label: 'Ace',           aura: 'flames' },
+  { id: 'chopper',         cat: 'onepiece', label: 'Chopper',       aura: 'stars' },
+  { id: 'sanji',           cat: 'onepiece', label: 'Sanji',         aura: 'flames' },
+  { id: 'shanks',          cat: 'onepiece', label: 'Shanks',        aura: 'sparks' },
+  { id: 'nami',            cat: 'onepiece', label: 'Nami',          aura: 'sparks' },
+
+  // === ANIME (10) ===
+  { id: 'aot',             cat: 'anime',    label: 'Legión AoT',    aura: 'wings' },
+  { id: 'goku',            cat: 'anime',    label: 'Goku SSJ',      aura: 'sparks' },
+  { id: 'naruto',          cat: 'anime',    label: 'Naruto',        aura: 'flames' },
+  { id: 'gojo',            cat: 'anime',    label: 'Gojo',          aura: 'arcane' },
+  { id: 'tanjiro',         cat: 'anime',    label: 'Tanjiro',       aura: 'flames' },
+  { id: 'saitama',         cat: 'anime',    label: 'Saitama',       aura: 'sparks' },
+  { id: 'pikachu',         cat: 'anime',    label: 'Pikachu',       aura: 'sparks' },
+  { id: 'ichigo',          cat: 'anime',    label: 'Hollow',        aura: 'sparks' },
+  { id: 'edward',          cat: 'anime',    label: 'Alquimista',    aura: 'arcane' },
+  { id: 'anya',            cat: 'anime',    label: 'Anya',          aura: 'stars' },
+
+  // === MARVEL & DC (10) ===
+  { id: 'spiderman',       cat: 'comics',   label: 'Spider-Man',    aura: 'web' },
+  { id: 'ironman',         cat: 'comics',   label: 'Iron Man',      aura: 'orbit' },
+  { id: 'batman',          cat: 'comics',   label: 'Batman',        aura: 'wings' },
+  { id: 'deadpool',        cat: 'comics',   label: 'Deadpool',      aura: 'none' },
+  { id: 'cap',             cat: 'comics',   label: 'Cap. América',  aura: 'stars' },
+  { id: 'wolverine',       cat: 'comics',   label: 'Wolverine',     aura: 'sparks' },
+  { id: 'venom',           cat: 'comics',   label: 'Venom',         aura: 'web' },
+  { id: 'thor',            cat: 'comics',   label: 'Thor',          aura: 'sparks' },
+  { id: 'joker',           cat: 'comics',   label: 'Joker',         aura: 'none' },
+  { id: 'blackpanther',    cat: 'comics',   label: 'B. Panther',    aura: 'arcane' },
+
+  // === CINE & SERIES (10) ===
+  { id: 'vader',           cat: 'screen',   label: 'Darth Vader',   aura: 'orbit' },
+  { id: 'mando',           cat: 'screen',   label: 'Mandaloriano',  aura: 'orbit' },
+  { id: 'trooper',         cat: 'screen',   label: 'Trooper',       aura: 'orbit' },
+  { id: 'heisenberg',      cat: 'screen',   label: 'Heisenberg',    aura: 'none' },
+  { id: 'hogwarts',        cat: 'screen',   label: 'Hogwarts',      aura: 'stars' },
+  { id: 'squid',           cat: 'screen',   label: 'Guardia △',     aura: 'none' },
+  { id: 'wednesday',       cat: 'screen',   label: 'Miércoles',     aura: 'web' },
+  { id: 'matrix',          cat: 'screen',   label: 'Neo / Matrix',  aura: 'arcane' },
+  { id: 'ghostface',       cat: 'screen',   label: 'Ghostface',     aura: 'none' },
+  { id: 'mario',           cat: 'screen',   label: 'Mario',         aura: 'stars' },
 ];
 
 const PLAYER_AVATAR_AURAS = [
   { id: 'none',     label: 'Sin aura' },
   { id: 'menacing', label: 'Menacing ゴ' },
+  { id: 'music',    label: 'Música ♪' },
   { id: 'sparks',   label: 'Rayos / Haki' },
   { id: 'web',      label: 'Telaraña' },
   { id: 'wings',    label: 'Alas' },
@@ -4115,489 +4156,855 @@ const PLAYER_AVATAR_AURAS = [
 ];
 
 const PLAYER_AVATAR_HEADS_SVG = {
-  // === COMUNES ===
+  // --- COMUNES (10) ---
   meeple: `
-    <circle cx="32" cy="21" r="11.2" fill="currentColor"/>
-    <path d="M27.5 19.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM36.5 19.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="32" cy="21.5" r="11" fill="currentColor"/>
+    <path d="M26 15.2a8 8 0 0 1 8-2.6" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.28"/>
   `,
   pirate: `
-    <path d="M12 18.5c5.5-10 13-13.5 20-13.5s14.5 3.5 20 13.5c-6.5-2.4-13.2-3.4-20-3.4s-13.5 1-20 3.4Z" fill="currentColor"/>
-    <circle cx="32" cy="22.5" r="10.2" fill="currentColor"/>
-    <circle cx="32" cy="10.8" r="2.2" fill="#FDE68A" opacity="0.92"/>
-    <path d="M29.2 13.2 34.8 8.4M34.8 13.2 29.2 8.4" stroke="#FDE68A" stroke-width="1.3" stroke-linecap="round" opacity="0.88"/>
-    <line x1="22.5" y1="19.5" x2="41.5" y2="23.5" stroke="#FFFFFF" stroke-width="1.6" opacity="0.85"/>
-    <rect x="33.5" y="19.5" width="5.5" height="4.8" rx="1.8" fill="#FFFFFF" opacity="0.94"/>
-    <circle cx="27.2" cy="21.8" r="1.4" fill="#FFFFFF" opacity="0.82"/>
+    <circle cx="32" cy="23.5" r="10.2" fill="currentColor"/>
+    <path d="M11 19.5c5.2-10 13.5-13.5 21-13.5s15.8 3.5 21 13.5c-6.8-2.4-13.8-3.4-21-3.4s-14.2 1-21 3.4Z" fill="#181B22" stroke="#D9B36C" stroke-width="1.2" stroke-linejoin="round"/>
+    <circle cx="32" cy="11.8" r="2.2" fill="#F8FAFC"/>
+    <path d="M29.2 14.2 34.8 9.4M34.8 14.2 29.2 9.4" stroke="#F8FAFC" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="22.2" y1="20.2" x2="41.8" y2="24.2" stroke="#181B22" stroke-width="1.8"/>
+    <rect x="33.2" y="19.8" width="6.2" height="5.2" rx="2" fill="#181B22" stroke="#D9B36C" stroke-width="0.9"/>
+  `,
+  mermaid: `
+    <path d="M19.5 24c0-9 5-14 12.5-14s12.5 5 12.5 14c1 6 3 10 5 13H14.5c2-3 4-7 5-13Z" fill="#0EA5E9" opacity="0.9"/>
+    <circle cx="32" cy="23.2" r="9.8" fill="currentColor"/>
+    <path d="M23.5 15.8l2.5-6.2 3.2 4.2L32 7.5l2.8 6.3 3.2-4.2 2.5 6.2Z" fill="#FB7185" stroke="#FDE68A" stroke-width="1.1" stroke-linejoin="round"/>
+    <circle cx="32" cy="13.5" r="1.8" fill="#FEF08A"/>
+    <circle cx="26.5" cy="14.5" r="1.2" fill="#E0F2FE"/>
+    <circle cx="37.5" cy="14.5" r="1.2" fill="#E0F2FE"/>
   `,
   knight: `
-    <path d="M32 4.5c4.5 0 7.5 2.4 8.5 6.2H23.5c1-3.8 4-6.2 8.5-6.2Z" fill="#FDE68A" opacity="0.88"/>
-    <path d="M20.5 20c0-6.8 5.2-11.2 11.5-11.2S43.5 13.2 43.5 20v7.5c0 3.6-5.2 6.5-11.5 6.5s-11.5-2.9-11.5-6.5V20Z" fill="currentColor"/>
-    <path d="M23.5 20.5h17v3.2h-17Z" fill="#FFFFFF" opacity="0.94"/>
-    <path d="M32 16v14M26 27.5h12" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.72"/>
+    <path d="M28 4.2c5.5-.5 10.5 2 11.5 6.8H24.5c-.5-3.4 1-6.5 3.5-6.8Z" fill="#DC2626"/>
+    <path d="M20.5 20.5c0-6.8 5.2-11.2 11.5-11.2S43.5 13.7 43.5 20.5v7.2c0 3.6-5.2 6.5-11.5 6.5s-11.5-2.9-11.5-6.5v-7.2Z" fill="#94A3B8" stroke="#E2E8F0" stroke-width="1.1"/>
+    <rect x="23" y="20.2" width="18" height="3.6" rx="1.2" fill="#0F172A"/>
+    <path d="M32 14.5v16.5M26.5 27.5h11" stroke="#F59E0B" stroke-width="1.5" stroke-linecap="round"/>
   `,
   wizard: `
-    <path d="M13.5 19.5c5.5-2 11.5-3 18.5-3s13 1 18.5 3c-5 2.4-11.5 3.4-18.5 3.4s-13.5-1-18.5-3.4Z" fill="currentColor"/>
-    <path d="M21.5 18 33.5 2.8 42.5 18Z" fill="currentColor"/>
-    <path d="M22.5 17.5h19" stroke="#FDE68A" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
-    <circle cx="32" cy="24.5" r="9.6" fill="currentColor"/>
-    <path d="M32.5 8.5l.8 1.8 1.9.3-1.4 1.3.3 1.9-1.6-.9-1.6.9.3-1.9-1.4-1.3 1.9-.3.8-1.8Z" fill="#FDE68A"/>
-    <circle cx="28.2" cy="24.5" r="1.4" fill="#FFFFFF" opacity="0.9"/>
-    <circle cx="35.8" cy="24.5" r="1.4" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="32" cy="24.5" r="9.8" fill="currentColor"/>
+    <ellipse cx="32" cy="19.5" rx="19" ry="3.8" fill="#1E3A8A" stroke="#FBBF24" stroke-width="1.1"/>
+    <path d="M21 19 34 3 43 19Z" fill="#1E3A8A" stroke="#FBBF24" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M22.2 18.2h19.6" stroke="#FBBF24" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M33 9.5l.8 1.9 2 .3-1.5 1.3.4 2-1.7-1-1.7 1 .4-2-1.5-1.3 2-.3.8-1.9Z" fill="#FDE047"/>
   `,
   monarch: `
-    <path d="M21 15 23.5 5.5 28.5 10.5 32 4.5 35.5 10.5 40.5 5.5 43 15Z" fill="#FDE68A" opacity="0.95"/>
-    <rect x="21" y="13.5" width="22" height="3.2" rx="1.2" fill="#FFFFFF" opacity="0.88"/>
     <circle cx="32" cy="24" r="10.2" fill="currentColor"/>
-    <circle cx="28" cy="23.2" r="1.4" fill="#FFFFFF" opacity="0.9"/>
-    <circle cx="36" cy="23.2" r="1.4" fill="#FFFFFF" opacity="0.9"/>
-    <path d="M28.5 28.5q3.5 2.2 7 0" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.72"/>
+    <path d="M20.5 16.5 23 6.2 28.2 11.2 32 4.8 35.8 11.2 41 6.2 43.5 16.5Z" fill="#F59E0B" stroke="#FEF08A" stroke-width="1.1" stroke-linejoin="round"/>
+    <rect x="20.5" y="14.5" width="23" height="3.4" rx="1.2" fill="#D97706"/>
+    <circle cx="32" cy="13.5" r="1.9" fill="#E11D48"/>
+    <circle cx="25.8" cy="14.2" r="1.3" fill="#38BDF8"/>
+    <circle cx="38.2" cy="14.2" r="1.3" fill="#38BDF8"/>
   `,
   detective: `
-    <ellipse cx="32" cy="15.5" rx="17.5" ry="3.4" fill="currentColor"/>
-    <path d="M21.5 15 24 6.8c2.6-1.2 13.4-1.2 16 0L42.5 15Z" fill="currentColor"/>
-    <path d="M22.2 13.4h19.6" stroke="#FDE68A" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
     <circle cx="32" cy="24.2" r="10" fill="currentColor"/>
-    <circle cx="36.2" cy="23.2" r="3.4" fill="#FFFFFF" fill-opacity="0.22" stroke="#FDE68A" stroke-width="1.6"/>
-    <line x1="39.4" y1="25.5" x2="41.5" y2="33" stroke="#FDE68A" stroke-width="1.2" stroke-dasharray="1.8 1.5"/>
-    <circle cx="27.5" cy="23.2" r="1.4" fill="#FFFFFF" opacity="0.85"/>
+    <ellipse cx="32" cy="16.2" rx="17.5" ry="3.4" fill="#57534E"/>
+    <path d="M21.2 15.8 23.8 7.5c2.8-1.2 13.6-1.2 16.4 0l2.6 8.3Z" fill="#78716C"/>
+    <path d="M22 14.2h20" stroke="#1C1917" stroke-width="2.4"/>
+    <circle cx="36.5" cy="23.5" r="3.6" fill="#E0F2FE" fill-opacity="0.28" stroke="#F59E0B" stroke-width="1.7"/>
+    <line x1="39.8" y1="26" x2="41.8" y2="34" stroke="#F59E0B" stroke-width="1.2" stroke-dasharray="1.8 1.5"/>
+  `,
+  ninja: `
+    <circle cx="32" cy="22" r="11" fill="#18181B"/>
+    <rect x="23.2" y="18.2" width="17.6" height="5.4" rx="2.5" fill="currentColor"/>
+    <path d="M21 15.5h22" stroke="#DC2626" stroke-width="2.6"/>
+    <path d="M43 15.2l7-2.2M43 16.8l6.2 2.4" stroke="#DC2626" stroke-width="2.2" stroke-linecap="round"/>
+  `,
+  samurai: `
+    <circle cx="32" cy="23.8" r="9.8" fill="currentColor"/>
+    <path d="M18 22c0-7.8 6-12.5 14-12.5S46 14.2 46 22l3 4.5H15Z" fill="#1E293B" stroke="#94A3B8" stroke-width="0.9"/>
+    <path d="M21.5 12.2 32 16.5 42.5 12.2 32 13.5Z" fill="#FBBF24" stroke="#FDE68A" stroke-width="0.9" stroke-linejoin="round"/>
+    <circle cx="32" cy="14" r="2.2" fill="#DC2626"/>
+  `,
+  vampire: `
+    <circle cx="32" cy="22.8" r="10.2" fill="currentColor"/>
+    <path d="M21.5 21.5C21.5 13 26 9.8 32 9.8S42.5 13 42.5 21.5c-2.8-4.5-6.5-6-10.5-2.5-4-3.5-7.7-2-10.5 2.5Z" fill="#18181B"/>
+    <circle cx="28" cy="22.8" r="1.4" fill="#EF4444"/>
+    <circle cx="36" cy="22.8" r="1.4" fill="#EF4444"/>
+    <path d="M29 28.5l1.1 2.4 1.1-2.4M32.8 28.5l1.1 2.4 1.1-2.4" fill="#FFFFFF"/>
   `,
 
-  // === JOJO'S ===
+  // --- MÚSICA (10) ---
+  newjeans: `
+    <path d="M25.5 17C22 10 20 3.2 23.5 2.4c3.2-.7 6.2 5.2 6.8 13.2Z" fill="#F8FAFC" stroke="#60A5FA" stroke-width="1.2"/>
+    <path d="M25.2 13.5c-1.8-4.5-2.2-8.2-.8-8.6 1.2-.3 2.8 3 3.4 8Z" fill="#BFDBFE"/>
+    <path d="M38.5 17C42 10 44 3.2 40.5 2.4c-3.2-.7-6.2 5.2-6.8 13.2Z" fill="#F8FAFC" stroke="#60A5FA" stroke-width="1.2"/>
+    <path d="M38.8 13.5c1.8-4.5 2.2-8.2.8-8.6-1.2-.3-2.8 3-3.4 8Z" fill="#BFDBFE"/>
+    <circle cx="32" cy="24" r="10.2" fill="currentColor"/>
+    <path d="M21.2 22.5c0-6.8 4.8-10.5 10.8-10.5s10.8 3.7 10.8 10.5c-3.4-2.8-7-4-10.8-4s-7.4 1.2-10.8 4Z" fill="#F8FAFC"/>
+    <path d="M32 14.8l-3.6-2.2v4.4Z M32 14.8l3.6-2.2v4.4Z" fill="#3B82F6"/>
+    <circle cx="32" cy="14.8" r="1.4" fill="#60A5FA"/>
+  `,
+  bts: `
+    <circle cx="32" cy="22.8" r="10.2" fill="currentColor"/>
+    <path d="M21 22.5c0-7.8 4.8-12.2 11-12.2s11 4.4 11 12.2c-2.8-4.8-6.4-7-11-4.8-4.6-2.2-8.2 0-11 4.8Z" fill="#1E1B4B"/>
+    <path d="M41.5 24.5c2 3.2-1 6.2-6.5 6.8" fill="none" stroke="#E2E8F0" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="34.2" cy="31.2" r="1.7" fill="#A855F7" stroke="#FFFFFF" stroke-width="0.8"/>
+    <circle cx="21" cy="26.5" r="1.3" fill="#C084FC"/>
+  `,
+  weeknd: `
+    <path d="M20.5 21.5c-1.5-6.2 2.8-12 11.5-12s13 5.8 11.5 12c-2.5-3.8-6.5-5.2-11.5-5.2s-9 1.4-11.5 5.2Z" fill="#18181B"/>
+    <circle cx="32" cy="24" r="10" fill="currentColor"/>
+    <rect x="23.2" y="19.8" width="7.6" height="5.2" rx="1.8" fill="#0F172A" stroke="#F59E0B" stroke-width="1.1"/>
+    <rect x="33.2" y="19.8" width="7.6" height="5.2" rx="1.8" fill="#0F172A" stroke="#F59E0B" stroke-width="1.1"/>
+    <line x1="30.8" y1="21.8" x2="33.2" y2="21.8" stroke="#F59E0B" stroke-width="1.3"/>
+    <rect x="28.6" y="25.6" width="6.8" height="2.6" rx="1" fill="#F8FAFC"/>
+  `,
+  daftpunk: `
+    <path d="M20.5 21.5c0-7.8 5-12.5 11.5-12.5s11.5 4.7 11.5 12.5v3.5c0 5-5 8.8-11.5 8.8s-11.5-3.8-11.5-8.8v-3.5Z" fill="#F59E0B" stroke="#FEF08A" stroke-width="1.2"/>
+    <rect x="23" y="15.2" width="18" height="12.5" rx="6.2" fill="#090D16" stroke="#FDE68A" stroke-width="1"/>
+    <path d="M25.5 18.8c1.8-1.5 4.5-2 7.5-1.2" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" opacity="0.45"/>
+    <line x1="25.2" y1="23.2" x2="28.8" y2="23.2" stroke="#EF4444" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="30.2" y1="23.2" x2="33.8" y2="23.2" stroke="#34D399" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="35.2" y1="23.2" x2="38.8" y2="23.2" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+  `,
+  daftpunk_silver: `
+    <path d="M20.5 20.5c0-7.5 5-11.8 11.5-11.8s11.5 4.3 11.5 11.8v5.8c0 4.2-5 7.4-11.5 7.4s-11.5-3.2-11.5-7.4v-5.8Z" fill="#CBD5E1" stroke="#F8FAFC" stroke-width="1.2"/>
+    <rect x="22.2" y="17.2" width="19.6" height="6.2" rx="2.6" fill="#090D16" stroke="#94A3B8" stroke-width="1"/>
+    <line x1="25.5" y1="20.3" x2="38.5" y2="20.3" stroke="#EF4444" stroke-width="1.8" stroke-dasharray="2.6 1.8" stroke-linecap="round"/>
+    <rect x="27.5" y="27.5" width="9" height="2.4" rx="1" fill="#475569"/>
+  `,
+  michael: `
+    <circle cx="32" cy="24.2" r="9.8" fill="currentColor"/>
+    <ellipse cx="32" cy="16.2" rx="18" ry="3.2" transform="rotate(-7 32 16.2)" fill="#18181B"/>
+    <path d="M21 16.5 23.5 7.5c3-1.2 13.5-1.2 16.5 0l2.5 8.2Z" transform="rotate(-7 32 13)" fill="#18181B"/>
+    <path d="M22.2 14.5 41.8 12.2" stroke="#F8FAFC" stroke-width="2.2"/>
+    <path d="M35.5 16.5c2 3.5.5 6.8-2 8.2" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round"/>
+  `,
+  freddie: `
+    <circle cx="32" cy="22.5" r="10.2" fill="currentColor"/>
+    <path d="M21.8 20.5c0-6.8 4.4-10.2 10.2-10.2s10.2 3.4 10.2 10.2c-2.5-3.4-5.5-4.6-10.2-4.6s-7.7 1.2-10.2 4.6Z" fill="#18181B"/>
+    <path d="M23.5 19.2h7.2l-.8 4.6c-1.8 1-4.8 1-6.4-.8Z M40.5 19.2h-7.2l.8 4.6c1.8 1 4.8 1 6.4-.8Z" fill="#0F172A" stroke="#FBBF24" stroke-width="1.1"/>
+    <line x1="30.7" y1="20.4" x2="33.3" y2="20.4" stroke="#FBBF24" stroke-width="1.2"/>
+    <path d="M26.5 28.2q5.5-2.8 11 0-5.5 1.8-11 0Z" fill="#18181B"/>
+  `,
+  billie: `
+    <circle cx="32" cy="24" r="10" fill="currentColor"/>
+    <path d="M21 19c1-7 5-10.5 11-10.5S42 12 43 19Z" fill="#18181B"/>
+    <rect x="20.2" y="15.8" width="23.6" height="4.8" rx="2.4" fill="#27272A"/>
+    <path d="M21.5 20.5c-1.5 5-1 10 .8 13.5M42.5 20.5c1.5 5 1 10-.8 13.5" fill="none" stroke="#84CC16" stroke-width="3.2" stroke-linecap="round"/>
+    <rect x="24" y="21.5" width="6.8" height="3.8" rx="1.6" fill="#090D16" stroke="#84CC16" stroke-width="1"/>
+    <rect x="33.2" y="21.5" width="6.8" height="3.8" rx="1.6" fill="#090D16" stroke="#84CC16" stroke-width="1"/>
+  `,
+  badbunny: `
+    <circle cx="32" cy="24.2" r="9.8" fill="currentColor"/>
+    <path d="M16.5 18.8c3.2-2.6 8.5-3.6 15.5-3.6s12.3 1 15.5 3.6c-4 1.6-9.2 2.2-15.5 2.2s-11.5-.6-15.5-2.2Z" fill="#FEF3C7"/>
+    <path d="M21.5 17 23.2 9.2c3-1.4 14.6-1.4 17.6 0l1.7 7.8Z" fill="#FDE68A"/>
+    <rect x="23" y="20.8" width="7.8" height="4.8" rx="2.4" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.8"/>
+    <rect x="33.2" y="20.8" width="7.8" height="4.8" rx="2.4" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.8"/>
+    <line x1="30.8" y1="23.2" x2="33.2" y2="23.2" stroke="#FFFFFF" stroke-width="1.6"/>
+  `,
+  dj: `
+    <circle cx="32" cy="23" r="10.2" fill="currentColor"/>
+    <path d="M18.5 24c0-9.5 6-14.5 13.5-14.5S45.5 14.5 45.5 24" fill="none" stroke="#18181B" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M23.5 12.2c4.5-2.2 12.5-2.2 17 0" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/>
+    <rect x="16" y="19.2" width="5.2" height="10.2" rx="2.6" fill="#18181B" stroke="#F59E0B" stroke-width="1.3"/>
+    <rect x="42.8" y="19.2" width="5.2" height="10.2" rx="2.6" fill="#18181B" stroke="#F59E0B" stroke-width="1.3"/>
+    <rect x="23.2" y="20.2" width="17.6" height="4.4" rx="2.2" fill="#0F172A" stroke="#38BDF8" stroke-width="1.1"/>
+  `,
+
+  // --- JOJO'S (6) ---
   jotaro: `
-    <path d="M19.5 16.5V8.5c0-1.6 1.5-2.6 3.5-2.6h18c2 0 3.5 1 3.5 2.6v5l4.5 2-3.5 2.5-3-1.5Z" fill="currentColor"/>
-    <path d="M14.5 16.5h23c1.6 0 2.5 1.1 2.2 2.4l-24 .6c-1.8-.4-2.2-1.8-1.2-3Z" fill="currentColor"/>
-    <circle cx="32" cy="23.8" r="10.2" fill="currentColor"/>
-    <rect x="24" y="10.2" width="5.2" height="4.2" rx="1" fill="#FDE68A" opacity="0.95"/>
-    <circle cx="33" cy="12.2" r="2.1" fill="#FDE68A" opacity="0.92"/>
-    <path d="M25.5 21.8l5 1.4M38.5 21.8l-5 1.4" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.92"/>
-    <path d="M28.5 28.5h7" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" opacity="0.72"/>
+    <circle cx="32" cy="24" r="10.2" fill="currentColor"/>
+    <path d="M19.5 17.5V9.2c0-1.6 1.5-2.6 3.5-2.6h18c2 0 3.5 1 3.5 2.6v4.6l4.6 2-3.4 2.8-2.8-1.4Z" fill="#14161D" stroke="#334155" stroke-width="0.8"/>
+    <path d="M14 17.5h23.5c1.6 0 2.6 1.1 2.2 2.4l-24.2.5c-1.8-.4-2.4-1.7-1.5-2.9Z" fill="#14161D"/>
+    <rect x="24.2" y="10.6" width="5.2" height="4.4" rx="1" fill="#FBBF24"/>
+    <circle cx="33.2" cy="12.8" r="2.2" fill="#FBBF24"/>
+    <line x1="20.5" y1="16.4" x2="43.5" y2="16.4" stroke="#FBBF24" stroke-width="1.1" opacity="0.65"/>
   `,
   dio: `
-    <path d="M18.5 18 22 6.5 27.5 11.5 32 4 36.5 11.5 42 6.5 45.5 18 42.5 26 21.5 26Z" fill="currentColor"/>
-    <circle cx="32" cy="23.5" r="10.2" fill="currentColor"/>
-    <path d="M22.2 16.2h19.6" stroke="#FDE68A" stroke-width="2.2" stroke-linecap="round"/>
-    <path d="M32 19.6c-2.6-2.4-4-4.2-2.6-5.5 1.1-1 2.6-.1 2.6 1 0-1.1 1.5-2 2.6-1 1.4 1.3 0 3.1-2.6 5.5Z" fill="#FDE68A"/>
-    <path d="M26 22.8l4.5 1.2M38 22.8l-4.5 1.2" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" opacity="0.92"/>
-    <path d="M27.5 28.6q4.5 2.4 9-.8" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.88"/>
+    <circle cx="32" cy="24" r="10" fill="currentColor"/>
+    <path d="M18.5 20.5 21.5 7.5 27.2 12 32 4.5 36.8 12 42.5 7.5 45.5 20.5c-3.5-3.8-8-5.5-13.5-5.5s-10 1.7-13.5 5.5Z" fill="#FACC15"/>
+    <path d="M21.8 17.2h20.4" stroke="#16A34A" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M32 21.2c-2.6-2.4-4-4.2-2.6-5.6 1.1-1 2.6-.1 2.6 1 0-1.1 1.5-2 2.6-1 1.4 1.4 0 3.2-2.6 5.6Z" fill="#16A34A" stroke="#FDE047" stroke-width="0.9"/>
   `,
   giorno: `
-    <circle cx="24.5" cy="12.5" r="5.2" fill="currentColor" stroke="#FDE68A" stroke-width="1.9"/>
-    <circle cx="32" cy="10.2" r="5.5" fill="currentColor" stroke="#FDE68A" stroke-width="1.9"/>
-    <circle cx="39.5" cy="12.5" r="5.2" fill="currentColor" stroke="#FDE68A" stroke-width="1.9"/>
-    <circle cx="24.5" cy="12.5" r="2" fill="#FDE68A" opacity="0.7"/>
-    <circle cx="32" cy="10.2" r="2.2" fill="#FDE68A" opacity="0.7"/>
-    <circle cx="39.5" cy="12.5" r="2" fill="#FDE68A" opacity="0.7"/>
-    <circle cx="32" cy="24" r="10.2" fill="currentColor"/>
-    <circle cx="28" cy="23.2" r="1.4" fill="#FFFFFF" opacity="0.92"/>
-    <circle cx="36" cy="23.2" r="1.4" fill="#FFFFFF" opacity="0.92"/>
-    <path d="M29 28.6h6" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" opacity="0.78"/>
+    <circle cx="32" cy="24.2" r="10" fill="currentColor"/>
+    <circle cx="24.2" cy="13.5" r="5.2" fill="#FACC15" stroke="#B45309" stroke-width="1.2"/>
+    <circle cx="32" cy="11.2" r="5.5" fill="#FACC15" stroke="#B45309" stroke-width="1.2"/>
+    <circle cx="39.8" cy="13.5" r="5.2" fill="#FACC15" stroke="#B45309" stroke-width="1.2"/>
+    <circle cx="24.2" cy="13.5" r="2.1" fill="#A16207"/>
+    <circle cx="32" cy="11.2" r="2.2" fill="#A16207"/>
+    <circle cx="39.8" cy="13.5" r="2.1" fill="#A16207"/>
+  `,
+  josuke: `
+    <circle cx="32" cy="25" r="9.6" fill="currentColor"/>
+    <path d="M20.5 22c-3-6.5-1.5-14.5 5.5-17.2 6-2.2 15.5-1.5 18.8 3.2 2.2 3.2 1.2 9.2-2.5 13-3.5-3.4-7-4.5-10.3-4.5-4.5 0-8.5 1.8-11.5 5.5Z" fill="#1E293B" stroke="#38BDF8" stroke-width="1.1"/>
+    <path d="M25.5 8.5q7-2.2 13.5 0.5" fill="none" stroke="#60A5FA" stroke-width="1.5" stroke-linecap="round" opacity="0.65"/>
+  `,
+  jolyne: `
+    <circle cx="21.5" cy="12" r="5.4" fill="#18181B" stroke="#84CC16" stroke-width="1.4"/>
+    <circle cx="42.5" cy="12" r="5.4" fill="#18181B" stroke="#84CC16" stroke-width="1.4"/>
+    <circle cx="32" cy="24" r="10" fill="currentColor"/>
+    <path d="M21.5 22.5c0-6.8 4.8-10.2 10.5-10.2s10.5 3.4 10.5 10.2c-3-3.8-6.5-5.2-10.5-5.2s-7.5 1.4-10.5 5.2Z" fill="#18181B"/>
+    <path d="M22 18.5q10-4.2 20 0" fill="none" stroke="#84CC16" stroke-width="2.4" stroke-linecap="round"/>
   `,
   stone_mask: `
-    <path d="M21 15c0-6.5 4.8-10.2 11-10.2S43 8.5 43 15v9c0 6.2-4.8 10.5-11 10.5S21 30.2 21 24v-9Z" fill="currentColor"/>
-    <path d="M24.5 18.5 30 20.5 24.5 22Z M39.5 18.5 34 20.5 39.5 22Z" fill="#FFFFFF" opacity="0.95"/>
-    <path d="M32 6.8v9.5M26.5 11.2h11M25 27.5l2.2 3.2 2.4-2.4 2.4 2.8 2.4-2.8 2.4 2.4 2.2-3.2" fill="none" stroke="#FDE68A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+    <path d="M21 15.5c0-6.5 4.8-10.2 11-10.2S43 9 43 15.5v8.8c0 6.2-4.8 10.4-11 10.4S21 30.5 21 24.3v-8.8Z" fill="#94A3B8" stroke="#E2E8F0" stroke-width="1.1"/>
+    <path d="M24.2 19 30 21 24.2 22.4Z M39.8 19 34 21 39.8 22.4Z" fill="#0F172A"/>
+    <polygon points="32,8.5 34.8,12.5 32,16.5 29.2,12.5" fill="#DC2626" stroke="#FCA5A5" stroke-width="0.9"/>
+    <path d="M25.5 27.5l2.2 3 2.1-2.2 2.2 2.6 2.2-2.6 2.1 2.2 2.2-3" fill="none" stroke="#334155" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
   `,
 
-  // === ONE PIECE ===
+  // --- ONE PIECE (8) ---
   luffy: `
-    <ellipse cx="32" cy="16.5" rx="19.5" ry="4.2" fill="#FDE68A" opacity="0.94"/>
-    <path d="M20.5 16.2C21 8.5 26 5.5 32 5.5s11 3 11.5 10.7Z" fill="#FDE68A" opacity="0.94"/>
-    <path d="M21 14.5q11 2.2 22 0" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
     <circle cx="32" cy="24.5" r="9.8" fill="currentColor"/>
-    <circle cx="28" cy="23.2" r="1.4" fill="#FFFFFF" opacity="0.94"/>
-    <circle cx="36" cy="23.2" r="1.4" fill="#FFFFFF" opacity="0.94"/>
-    <path d="M25.5 26.5h4.2" stroke="#FFFFFF" stroke-width="1.15" stroke-linecap="round" opacity="0.82"/>
-    <path d="M27.2 29.2q4.8 3.6 9.6 0Z" fill="#FFFFFF" opacity="0.92"/>
+    <ellipse cx="32" cy="17.2" rx="19.5" ry="4.4" fill="#FACC15" stroke="#CA8A04" stroke-width="1.1"/>
+    <path d="M20.5 16.8C21 9 25.8 6 32 6s11 3 11.5 10.8Z" fill="#FACC15" stroke="#CA8A04" stroke-width="1"/>
+    <path d="M21 15.2q11 2.4 22 0" stroke="#DC2626" stroke-width="3.6" stroke-linecap="round"/>
   `,
   zoro: `
-    <path d="M21.5 19.5C21.5 11.2 26 8 32 8s10.5 3.2 10.5 11.5v5.5c0 5.5-4.7 9.5-10.5 9.5S21.5 30.5 21.5 25v-5.5Z" fill="currentColor"/>
-    <path d="M21.5 16.5q10.5-2.5 21 0v4q-10.5-2.2-21 0Z" fill="#FFFFFF" opacity="0.26"/>
-    <path d="M42.5 16l6.2-2.2M42.5 18.8l5.5 1.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-    <path d="M26 21l3.6 5.5M25.5 23.2h4.2" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" opacity="0.92"/>
-    <circle cx="35.8" cy="23.5" r="1.5" fill="#FFFFFF" opacity="0.94"/>
-    <circle cx="20.2" cy="26.5" r="1.2" fill="#FDE68A"/><circle cx="20.2" cy="29.5" r="1.2" fill="#FDE68A"/><circle cx="20.2" cy="32.5" r="1.2" fill="#FDE68A"/>
+    <circle cx="32" cy="23.5" r="10.2" fill="currentColor"/>
+    <path d="M21.5 20.5c0-6.8 4.6-10.2 10.5-10.2s10.5 3.4 10.5 10.2q-10.5-2.6-21 0Z" fill="#14532D" stroke="#22C55E" stroke-width="0.9"/>
+    <path d="M42.2 16.5l6.8-2.4M42.2 19l6 2" stroke="#14532D" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="20.4" cy="25.5" r="1.2" fill="#FBBF24"/><circle cx="20.4" cy="28.3" r="1.2" fill="#FBBF24"/><circle cx="20.4" cy="31.1" r="1.2" fill="#FBBF24"/>
   `,
   law: `
-    <path d="M18.5 17.5C18.5 9.2 24.5 5.5 32 5.5s13.5 3.7 13.5 12c0 2.8-2 4.5-4 4.5h-19c-2 0-4-1.7-4-4.5Z" fill="#FFFFFF" opacity="0.92"/>
-    <circle cx="25" cy="11.5" r="2.2" fill="currentColor"/><circle cx="33.5" cy="9.5" r="2.4" fill="currentColor"/><circle cx="40.5" cy="14" r="2" fill="currentColor"/><circle cx="22.5" cy="17.5" r="1.8" fill="currentColor"/><circle cx="32" cy="16.8" r="2.1" fill="currentColor"/>
-    <circle cx="32" cy="25.5" r="9.4" fill="currentColor"/>
-    <path d="M26.5 24h4M33.5 24h4" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity="0.9"/>
-    <path d="M29.2 31.2 32 33.8 34.8 31.2" fill="none" stroke="#FDE68A" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="32" cy="25.2" r="9.5" fill="currentColor"/>
+    <path d="M18.2 18.2C18.2 9.5 24.4 5.8 32 5.8s13.8 3.7 13.8 12.4c0 2.6-1.8 4.2-3.8 4.2H22c-2 0-3.8-1.6-3.8-4.2Z" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <circle cx="24.5" cy="12" r="2.3" fill="#18181B"/><circle cx="33" cy="9.8" r="2.4" fill="#18181B"/><circle cx="40.5" cy="14.2" r="2.1" fill="#18181B"/>
+    <circle cx="22.5" cy="18.2" r="1.9" fill="#18181B"/><circle cx="31.8" cy="17.2" r="2.2" fill="#18181B"/><circle cx="39.5" cy="19.8" r="1.6" fill="#18181B"/>
   `,
   ace: `
-    <path d="M12.5 17.5q19.5-5.5 39 0-19.5 4.2-39 0Z" fill="currentColor"/>
-    <path d="M21 15.8c1-7 4.5-10.2 11-10.2s10 3.2 11 10.2Z" fill="currentColor"/>
-    <circle cx="27.5" cy="13.5" r="2.8" fill="#FDE68A" opacity="0.94"/>
-    <circle cx="36.5" cy="13.5" r="2.8" fill="#FDE68A" opacity="0.94"/>
     <circle cx="32" cy="24.5" r="9.8" fill="currentColor"/>
-    <circle cx="28" cy="23.5" r="1.4" fill="#FFFFFF" opacity="0.92"/>
-    <circle cx="36" cy="23.5" r="1.4" fill="#FFFFFF" opacity="0.92"/>
-    <path d="M28.2 28.8q3.8 2.6 7.6 0" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" opacity="0.88"/>
+    <path d="M12.5 18q19.5-5.6 39 0-19.5 4.4-39 0Z" fill="#EA580C" stroke="#C2410C" stroke-width="1"/>
+    <path d="M21 16.5c1-7 4.5-10.2 11-10.2s10 3.2 11 10.2Z" fill="#F97316"/>
+    <path d="M21.4 15.2h21.2" stroke="#2563EB" stroke-width="2.6"/>
+    <circle cx="27.8" cy="13.5" r="2.8" fill="#EF4444" stroke="#FDE68A" stroke-width="0.9"/>
+    <circle cx="36.2" cy="13.5" r="2.8" fill="#EF4444" stroke="#FDE68A" stroke-width="0.9"/>
   `,
   chopper: `
-    <path d="M18.5 15.5l-4.5-6.5M16 12l-3.5 1.5M18 14.5l-1.5-5.5M45.5 15.5l4.5-6.5M48 12l3.5 1.5M46 14.5l1.5-5.5" stroke="#FDE68A" stroke-width="2.2" stroke-linecap="round"/>
-    <ellipse cx="32" cy="17.5" rx="16.5" ry="3.4" fill="currentColor"/>
-    <rect x="21" y="5.5" width="22" height="12" rx="4.5" fill="currentColor"/>
-    <path d="M29 9.5l6 5M35 9.5l-6 5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity="0.94"/>
+    <path d="M18.5 15.5l-4.8-6.8M15.8 11.8l-3.6 1.5M18 14.2l-1.5-5.5M45.5 15.5l4.8-6.8M48.2 11.8l3.6 1.5M46 14.2l1.5-5.5" stroke="#92400E" stroke-width="2.4" stroke-linecap="round"/>
     <circle cx="32" cy="25.5" r="9.2" fill="currentColor"/>
-    <circle cx="28" cy="24.5" r="1.4" fill="#FFFFFF" opacity="0.92"/>
-    <circle cx="36" cy="24.5" r="1.4" fill="#FFFFFF" opacity="0.92"/>
-    <ellipse cx="32" cy="27.2" rx="2.2" ry="1.5" fill="#7DD3FC"/>
+    <ellipse cx="32" cy="18" rx="16.5" ry="3.4" fill="#EC4899"/>
+    <rect x="21" y="6" width="22" height="12.2" rx="4.6" fill="#F472B6"/>
+    <path d="M29 9.8l6 5M35 9.8l-6 5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+  `,
+  sanji: `
+    <circle cx="32" cy="23.5" r="10.2" fill="currentColor"/>
+    <path d="M21.2 22c0-7.8 4.8-12 10.8-12s10.8 4.2 10.8 12c-1.2-3.5-3.6-5.2-6.8-5.5l-9.5 10.5c-3.5-1-5.3-3-5.3-5Z" fill="#FACC15"/>
+    <path d="M36 29.2l7.5 1.5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="44" cy="30.8" r="1.2" fill="#F97316"/>
+  `,
+  shanks: `
+    <circle cx="32" cy="23.5" r="10.2" fill="currentColor"/>
+    <path d="M20.5 22.5c0-8 4.8-12.5 11.5-12.5s11.5 4.5 11.5 12.5c-2.8-4.5-6-6.2-11.5-4.5-5.5-1.7-8.7 0-11.5 4.5Z" fill="#DC2626"/>
+    <path d="M34 19.5l1.5 7.5M36.5 19.2l1.5 7.5M39 19.8l1.2 6.8" stroke="#7F1D1D" stroke-width="1.3" stroke-linecap="round"/>
+  `,
+  nami: `
+    <path d="M19.5 25c0-9.5 5-14.5 12.5-14.5s12.5 5 12.5 14.5c1 4.5 2 8.5 3.2 11H16.3c1.2-2.5 2.2-6.5 3.2-11Z" fill="#F97316"/>
+    <circle cx="32" cy="24" r="9.8" fill="currentColor"/>
+    <path d="M22.2 21.5c1.5-4.5 5-6.5 9.8-6.5s8.3 2 9.8 6.5c-2.5-2.2-6-3.2-9.8-3.2s-7.3 1-9.8 3.2Z" fill="#EA580C"/>
+    <rect x="24.2" y="13.2" width="6.5" height="4.2" rx="1.8" fill="#0EA5E9" stroke="#F8FAFC" stroke-width="1.1"/>
+    <rect x="33.3" y="13.2" width="6.5" height="4.2" rx="1.8" fill="#0EA5E9" stroke="#F8FAFC" stroke-width="1.1"/>
   `,
 
-  // === ANIME ===
+  // --- ANIME (10) ---
   aot: `
-    <path d="M19.5 22.5c0-8.5 5.2-14 12.5-14s12.5 5.5 12.5 14v3.5l-3.5-4.5-4.5 2.5-4.5-3.5-4.5 3.5-4.5-2.5-3.5 4.5Z" fill="currentColor"/>
-    <circle cx="32" cy="23.5" r="10.2" fill="currentColor"/>
-    <path d="M25.5 21.5l5 1.4M38.5 21.5l-5 1.4" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.94"/>
-    <circle cx="27.8" cy="24.2" r="1.2" fill="#FFFFFF" opacity="0.88"/>
-    <circle cx="36.2" cy="24.2" r="1.2" fill="#FFFFFF" opacity="0.88"/>
-    <path d="M29 29.2h6" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/>
+    <path d="M17.5 24c0-9.5 6.2-15.5 14.5-15.5S46.5 14.5 46.5 24l-2.8 10.5H20.3Z" fill="#14532D" stroke="#22C55E" stroke-opacity="0.5" stroke-width="1"/>
+    <circle cx="32" cy="24" r="9.6" fill="currentColor"/>
+    <path d="M22.2 20.5c2.2-4.2 5.8-6 9.8-6s7.6 1.8 9.8 6c-3-1.8-6.5-2.5-9.8-2.5s-6.8.7-9.8 2.5Z" fill="#0F172A" opacity="0.55"/>
   `,
   goku: `
-    <path d="M32 3.2 35.8 11.2 44.5 7 41.5 14.8 49.5 16.5 43.2 21.5 47 26.2 41.5 26 22.5 26 17 26.2 20.8 21.5 14.5 16.5 22.5 14.8 19.5 7 28.2 11.2Z" fill="currentColor"/>
-    <circle cx="32" cy="24.2" r="9.6" fill="currentColor"/>
-    <path d="M25.8 22.2l4.8 1.5M38.2 22.2l-4.8 1.5" stroke="#FDE68A" stroke-width="2" stroke-linecap="round"/>
-    <path d="M28.5 28.8q3.5 2.4 7 0" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" opacity="0.88"/>
+    <circle cx="32" cy="24.5" r="9.6" fill="currentColor"/>
+    <path d="M32 3 36.2 11.2 45 7 41.8 14.8 50 16.8 43.2 21.8 46.5 26 41.5 23.5c-2.5-4.5-5.5-6.5-9.5-6.5s-7 2-9.5 6.5L17.5 26l3.3-4.2L14 16.8l8.2-2L19 7l8.8 4.2Z" fill="#FACC15" stroke="#CA8A04" stroke-width="0.9" stroke-linejoin="round"/>
   `,
   naruto: `
-    <path d="M20.5 18 22.5 8.5 27.5 12 32 5.5 36.5 12 41.5 8.5 43.5 18Z" fill="currentColor"/>
-    <circle cx="32" cy="23.5" r="10.5" fill="currentColor"/>
-    <rect x="24" y="14.5" width="16" height="5.2" rx="1.6" fill="#FFFFFF" opacity="0.92"/>
-    <path d="M29.8 17.1c0-1.2 1.1-1.9 2.2-1.9s2.2.8 2.2 1.9-1 1.8-2 1.8c-.8 0-1.2-.5-1.2-1" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
-    <path d="M24 25.5h3M24.2 27.8h2.6M37 25.5h3M37.2 27.8h2.6" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity="0.72"/>
-    <circle cx="28.2" cy="23.2" r="1.4" fill="#FFFFFF" opacity="0.92"/>
-    <circle cx="35.8" cy="23.2" r="1.4" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="32" cy="24" r="10" fill="currentColor"/>
+    <path d="M20.2 18.2 22.5 8 27.5 12 32 5.2 36.5 12 41.5 8 43.8 18.2Z" fill="#FACC15"/>
+    <rect x="21.5" y="15.5" width="21" height="4.8" rx="1.6" fill="#1E3A8A"/>
+    <rect x="25.5" y="15.8" width="13" height="4.2" rx="1" fill="#CBD5E1"/>
+    <path d="M30.4 17.9c0-.9.8-1.4 1.6-1.4s1.6.6 1.6 1.4-.7 1.3-1.4 1.3" fill="none" stroke="#1E293B" stroke-width="1.2" stroke-linecap="round"/>
   `,
   gojo: `
-    <path d="M20.5 18 23 7.5 27.5 11.5 32 5 36.5 11.5 41 7.5 43.5 18Z" fill="#FFFFFF" opacity="0.92"/>
-    <circle cx="32" cy="23.8" r="10.2" fill="currentColor"/>
-    <rect x="21" y="18.2" width="22" height="7.4" rx="2.8" fill="#0B1218" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1.1"/>
-    <path d="M28.2 29.2q3.8 2.5 7.8-.4" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="32" cy="24" r="10" fill="currentColor"/>
+    <path d="M20 18.8 22.8 7 27.5 11.5 32 4.5 36.5 11.5 41.2 7 44 18.8Z" fill="#F8FAFC"/>
+    <rect x="20.8" y="18.2" width="22.4" height="7.4" rx="2.8" fill="#0F172A" stroke="#334155" stroke-width="1"/>
   `,
   tanjiro: `
-    <path d="M20.5 19.5c0-7.5 4.8-12 11.5-12s11.5 4.5 11.5 12l-2.8-2-2.2 2.4-6.5-3.4-6.5 3.4-2.2-2.4Z" fill="currentColor"/>
-    <circle cx="32" cy="23.8" r="10.2" fill="currentColor"/>
-    <path d="M24.5 17.8l2-1.8 1.5 2.4 1.5-1.4" fill="none" stroke="#FDE68A" stroke-width="1.6" stroke-linecap="round"/>
-    <circle cx="28" cy="23.5" r="1.4" fill="#FFFFFF" opacity="0.92"/>
-    <circle cx="36" cy="23.5" r="1.4" fill="#FFFFFF" opacity="0.92"/>
-    <rect x="19" y="25.8" width="3.4" height="6.2" rx="0.8" fill="#FFFFFF" opacity="0.92"/>
-    <rect x="41.6" y="25.8" width="3.4" height="6.2" rx="0.8" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="32" cy="24" r="10" fill="currentColor"/>
+    <path d="M20.2 20.5c0-7.8 4.8-12.5 11.8-12.5s11.8 4.7 11.8 12.5l-3-2.4-2.4 2.4-6.4-3.6-6.4 3.6-2.4-2.4Z" fill="#7F1D1D"/>
+    <rect x="18.5" y="25.2" width="4" height="7.2" rx="0.8" fill="#F8FAFC"/>
+    <circle cx="20.5" cy="27.6" r="1.3" fill="#DC2626"/>
+    <rect x="41.5" y="25.2" width="4" height="7.2" rx="0.8" fill="#F8FAFC"/>
+    <circle cx="43.5" cy="27.6" r="1.3" fill="#DC2626"/>
   `,
   saitama: `
-    <circle cx="32" cy="21.5" r="11.6" fill="currentColor"/>
-    <path d="M25.5 14.2q3.5-2.6 7.5-1.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
-    <ellipse cx="27.5" cy="21.5" rx="2.6" ry="1.8" fill="#FFFFFF" opacity="0.94"/>
-    <ellipse cx="36.5" cy="21.5" rx="2.6" ry="1.8" fill="#FFFFFF" opacity="0.94"/>
-    <circle cx="27.5" cy="21.5" r="0.95" fill="currentColor"/>
-    <circle cx="36.5" cy="21.5" r="0.95" fill="currentColor"/>
-    <path d="M29.2 27.6h5.6" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.82"/>
+    <circle cx="32" cy="21.8" r="11.4" fill="currentColor"/>
+    <path d="M25 14.5q3.6-2.8 7.8-1.6" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity="0.88"/>
+    <circle cx="36.2" cy="14.5" r="1.2" fill="#FFFFFF" opacity="0.85"/>
+  `,
+  pikachu: `
+    <path d="M22.5 16.5 15 3.5l10.2 8Z" fill="#FACC15"/>
+    <path d="M15 3.5l5.4 4.2-2.6 2.2Z" fill="#18181B"/>
+    <path d="M41.5 16.5 49 3.5l-10.2 8Z" fill="#FACC15"/>
+    <path d="M49 3.5l-5.4 4.2 2.6 2.2Z" fill="#18181B"/>
+    <circle cx="32" cy="23.5" r="10.4" fill="currentColor"/>
+    <circle cx="24.5" cy="26.2" r="2.4" fill="#EF4444"/>
+    <circle cx="39.5" cy="26.2" r="2.4" fill="#EF4444"/>
+  `,
+  ichigo: `
+    <circle cx="32" cy="22.8" r="10.5" fill="currentColor"/>
+    <path d="M32 12.3c5.8 0 10.5 4.7 10.5 10.5S37.8 33.3 32 33.3Z" fill="#F8FAFC"/>
+    <path d="M34.5 20.2l5.2-1.2-1.8 3.2Z" fill="#0F172A"/>
+    <circle cx="37.2" cy="20.6" r="0.9" fill="#FACC15"/>
+    <path d="M33.2 14.5l4 2M33.2 26.5l5.2-1.2M33.2 29.5l4-1" stroke="#DC2626" stroke-width="1.5" stroke-linecap="round"/>
+  `,
+  edward: `
+    <circle cx="32" cy="24" r="10" fill="currentColor"/>
+    <path d="M32 11.5c-1-4.5 2.5-7 5-5.5-2.5 1.2-2.2 3.8-1.5 5.8" fill="none" stroke="#FACC15" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M20.8 22.5c0-7.5 4.8-11.8 11.2-11.8s11.2 4.3 11.2 11.8c-2.8-4-6.4-5.6-11.2-3.8-4.8-1.8-8.4-.2-11.2 3.8Z" fill="#FACC15"/>
+  `,
+  anya: `
+    <path d="M20 23.5c0-8 5-12.5 12-12.5s12 4.5 12 12.5l2 8H18Z" fill="#F9A8D4"/>
+    <circle cx="32" cy="24.2" r="9.6" fill="currentColor"/>
+    <path d="M22.2 21.5c1.8-4.5 5.2-6.5 9.8-6.5s8 2 9.8 6.5c-2.8-2.2-6-3-9.8-3s-7 .8-9.8 3Z" fill="#F472B6"/>
+    <polygon points="21.5,14.5 18,6.5 26.5,11" fill="#18181B" stroke="#FBBF24" stroke-width="1.2" stroke-linejoin="round"/>
+    <polygon points="42.5,14.5 46,6.5 37.5,11" fill="#18181B" stroke="#FBBF24" stroke-width="1.2" stroke-linejoin="round"/>
   `,
 
-  // === MARVEL & DC ===
+  // --- MARVEL & DC (10) ---
   spiderman: `
-    <path d="M21 20.5c0-7.2 4.8-12 11-12s11 4.8 11 12c0 6.8-4.5 12.5-11 13.5-6.5-1-11-6.7-11-13.5Z" fill="currentColor"/>
-    <path d="M32 8.8v25M21.8 18.5l20.4 0M24 12.5l16 14M40 12.5l-16 14" stroke="#FFFFFF" stroke-width="0.9" opacity="0.28"/>
-    <path d="M23.5 18.5c2.2 0 5.5 2.2 6.8 5.4-2.8 1-6.2-.2-6.8-5.4Z" fill="#FFFFFF" stroke="#0B1218" stroke-width="1.4" stroke-linejoin="round"/>
-    <path d="M40.5 18.5c-2.2 0-5.5 2.2-6.8 5.4 2.8 1 6.2-.2 6.8-5.4Z" fill="#FFFFFF" stroke="#0B1218" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M21 20.5c0-7.2 4.8-12 11-12s11 4.8 11 12c0 6.8-4.5 12.5-11 13.5-6.5-1-11-6.7-11-13.5Z" fill="#DC2626"/>
+    <path d="M32 8.8v25M21.8 18.5h20.4M24 12.5l16 14M40 12.5l-16 14" stroke="#18181B" stroke-width="0.95" opacity="0.45"/>
+    <path d="M23.5 18.5c2.2 0 5.5 2.2 6.8 5.4-2.8 1-6.2-.2-6.8-5.4Z" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M40.5 18.5c-2.2 0-5.5 2.2-6.8 5.4 2.8 1 6.2-.2 6.8-5.4Z" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.6" stroke-linejoin="round"/>
   `,
   ironman: `
-    <path d="M21 18c0-6.5 4.8-10.2 11-10.2S43 11.5 43 18v7.5L39 33H25l-4-7.5V18Z" fill="currentColor"/>
-    <path d="M24.2 14.5h15.6l-1.5 14.5H25.7Z" fill="#FDE68A" opacity="0.88"/>
-    <path d="M25.5 20.2h5.2l-1.2 2.4h-4Z M38.5 20.2h-5.2l1.2 2.4h4Z" fill="#FFFFFF"/>
-    <path d="M27.8 27.6h8.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M21 18c0-6.5 4.8-10.2 11-10.2S43 11.5 43 18v7.5L39 33H25l-4-7.5V18Z" fill="#DC2626"/>
+    <path d="M24.2 14.2h15.6l-1.5 14.8H25.7Z" fill="#FACC15"/>
+    <path d="M25.5 20.2h5.2l-1.2 2.4h-4Z M38.5 20.2h-5.2l1.2 2.4h4Z" fill="#E0F2FE"/>
+    <path d="M27.8 27.6h8.4" stroke="#991B1B" stroke-width="1.5" stroke-linecap="round"/>
   `,
   batman: `
-    <path d="M21 20V5.2l4.6 6.8c2-.9 4.2-1.4 6.4-1.4s4.4.5 6.4 1.4L43 5.2V20c0 7.2-4.8 13-11 13.8-6.2-.8-11-6.6-11-13.8Z" fill="currentColor"/>
+    <path d="M21 20V5.2l4.6 6.8c2-.9 4.2-1.4 6.4-1.4s4.4.5 6.4 1.4L43 5.2V20c0 7.2-4.8 13-11 13.8-6.2-.8-11-6.6-11-13.8Z" fill="#18181B" stroke="#475569" stroke-width="0.9"/>
     <path d="M24.8 19.5l5.4 1.8-4.2 1.2Z M39.2 19.5l-5.4 1.8 4.2 1.2Z" fill="#FFFFFF"/>
-    <path d="M26 26.8c2.2 3.4 9.8 3.4 12 0v3.2c-2.6 2.8-9.4 2.8-12 0Z" fill="#FFFFFF" opacity="0.22"/>
+    <path d="M25.5 26.8c2.4 3.4 10.6 3.4 13 0v2.8c-2.6 2.8-10.4 2.8-13 0Z" fill="currentColor" opacity="0.88"/>
   `,
   deadpool: `
-    <path d="M21 20.5c0-7.2 4.8-12 11-12s11 4.8 11 12c0 6.8-4.5 12.5-11 13.5-6.5-1-11-6.7-11-13.5Z" fill="currentColor"/>
-    <path d="M23.2 17.2c3.2-.5 6.2 1.5 7 5.2-.8 2.4-3.8 3.2-6.5 1.8-1.4-2.2-1.4-5-.5-7Z" fill="#0B1218" opacity="0.82"/>
-    <path d="M40.8 17.2c-3.2-.5-6.2 1.5-7 5.2.8 2.4 3.8 3.2 6.5 1.8 1.4-2.2 1.4-5 .5-7Z" fill="#0B1218" opacity="0.82"/>
+    <path d="M21 20.5c0-7.2 4.8-12 11-12s11 4.8 11 12c0 6.8-4.5 12.5-11 13.5-6.5-1-11-6.7-11-13.5Z" fill="#DC2626"/>
+    <path d="M23.2 17.2c3.2-.5 6.2 1.5 7 5.2-.8 2.4-3.8 3.2-6.5 1.8-1.4-2.2-1.4-5-.5-7Z" fill="#18181B"/>
+    <path d="M40.8 17.2c-3.2-.5-6.2 1.5-7 5.2.8 2.4 3.8 3.2 6.5 1.8 1.4-2.2 1.4-5 .5-7Z" fill="#18181B"/>
     <path d="M25.2 20.6l3.4 1.2-2.6 1.2Z M38.8 20.6l-3.4 1.2 2.6 1.2Z" fill="#FFFFFF"/>
   `,
   cap: `
-    <circle cx="32" cy="21.5" r="11.5" fill="currentColor"/>
-    <path d="M20.8 19.5l-3.6-2.5 2.5 4.8M43.2 19.5l3.6-2.5-2.5 4.8" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
-    <path d="M29.4 17.2 32 11.4l2.6 5.8M30.2 15.6h3.6" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="27.8" cy="22.8" r="1.4" fill="#FFFFFF" opacity="0.92"/>
-    <circle cx="36.2" cy="22.8" r="1.4" fill="#FFFFFF" opacity="0.92"/>
-    <path d="M24.2 26.5q7.8 5.2 15.6 0v2.5q-7.8 4.2-15.6 0Z" fill="#FFFFFF" opacity="0.22"/>
+    <circle cx="32" cy="21.8" r="11.2" fill="#1D4ED8"/>
+    <path d="M24.5 26.5q7.5 5 15 0v2.5q-7.5 4.2-15 0Z" fill="currentColor"/>
+    <path d="M21 19.2l-3.6-2.5 2.4 4.8M43 19.2l3.6-2.5-2.4 4.8" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M29.4 17.6 32 11.8l2.6 5.8M30.2 16h3.6" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   `,
   wolverine: `
-    <path d="M21.5 22c0-7 4.6-11.8 10.5-11.8S42.5 15 42.5 22c0 6.2-4.6 11.4-10.5 12S21.5 28.2 21.5 22Z" fill="currentColor"/>
-    <path d="M23.5 22.5 14 10.5 22.5 14.5 28 21.5Z M40.5 22.5 50 10.5 41.5 14.5 36 21.5Z" fill="#0B1218" opacity="0.72" stroke="#FDE68A" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M21.5 22c0-7 4.6-11.8 10.5-11.8S42.5 15 42.5 22c0 6.2-4.6 11.4-10.5 12S21.5 28.2 21.5 22Z" fill="#FACC15"/>
+    <path d="M23.5 22.8 13.5 10 22.5 14.5 28 21.8Z M40.5 22.8 50.5 10 41.5 14.5 36 21.8Z" fill="#18181B"/>
     <path d="M25.5 20.5l4.4 1.6-3.6 1Z M38.5 20.5l-4.4 1.6 3.6 1Z" fill="#FFFFFF"/>
-    <path d="M28.5 28.2h7" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" opacity="0.88"/>
+    <path d="M25.8 27.5c2.2 3 10.2 3 12.4 0v2.5c-2.4 2.5-10 2.5-12.4 0Z" fill="currentColor"/>
+  `,
+  venom: `
+    <path d="M20.5 20.5c0-7.5 5-12.2 11.5-12.2s11.5 4.7 11.5 12.2c0 7-4.8 12.8-11.5 13.8-6.7-1-11.5-6.8-11.5-13.8Z" fill="#0F172A" stroke="#475569" stroke-width="0.9"/>
+    <path d="M22.5 15.8c3.8 1 6.5 3.6 7.4 7.4-3.8-.2-7.2-2.6-7.4-7.4Z M41.5 15.8c-3.8 1-6.5 3.6-7.4 7.4 3.8-.2 7.2-2.6 7.4-7.4Z" fill="#FFFFFF"/>
+    <path d="M24.5 27.8l2 2.6 1.8-2.2 1.8 2.6 1.9-2.4 1.9 2.4 1.8-2.6 1.8 2.2 2-2.6" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  `,
+  thor: `
+    <circle cx="32" cy="23.8" r="9.8" fill="currentColor"/>
+    <path d="M21 21c0-7 4.8-11.2 11-11.2S43 14 43 21Z" fill="#94A3B8" stroke="#E2E8F0" stroke-width="1"/>
+    <path d="M21 19 12.5 9.5 18 19.5 15 21.5Z M43 19 51.5 9.5 46 19.5 49 21.5Z" fill="#F8FAFC"/>
+    <line x1="32" y1="10" x2="32" y2="21" stroke="#E2E8F0" stroke-width="1.8"/>
+  `,
+  joker: `
+    <circle cx="32" cy="24" r="10" fill="currentColor"/>
+    <path d="M20.2 21.5c-1-6.5 4-12.2 11.8-12.2s12.8 5.7 11.8 12.2c-2.6-4.4-6.4-6-11.8-6s-9.2 1.6-11.8 6Z" fill="#16A34A"/>
+    <path d="M26 28.2q6 4.4 12 0" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-linecap="round"/>
+  `,
+  blackpanther: `
+    <path d="M21 20.5 23 8.8l4.2 3.8c1.5-.6 3.2-.9 4.8-.9s3.3.3 4.8.9l4.2-3.8 2 11.7c0 6.8-4.8 12.2-11 13-6.2-.8-11-6.2-11-13Z" fill="#111827" stroke="#64748B" stroke-width="1"/>
+    <path d="M24.8 19.5l5 1.5-3.8 1.2Z M39.2 19.5l-5 1.5 3.8 1.2Z" fill="#E2E8F0"/>
+    <path d="M28 13.5l4 2.5 4-2.5M26 26.8l6 2.2 6-2.2" fill="none" stroke="#A855F7" stroke-width="1.2" opacity="0.85"/>
   `,
 
-  // === CINE & SERIES ===
+  // --- CINE & SERIES (10) ---
   vader: `
-    <path d="M22.5 16c0-6.5 4.2-10.5 9.5-10.5S41.5 9.5 41.5 16l4.8 13.5c-4.2 2.8-9.5 4-14.3 4s-10.1-1.2-14.3-4L22.5 16Z" fill="currentColor"/>
-    <line x1="32" y1="6" x2="32" y2="17" stroke="#FFFFFF" stroke-width="1.5" opacity="0.45"/>
-    <ellipse cx="27.2" cy="19.5" rx="3.4" ry="2.2" fill="#FFFFFF" opacity="0.85"/>
-    <ellipse cx="36.8" cy="19.5" rx="3.4" ry="2.2" fill="#FFFFFF" opacity="0.85"/>
-    <polygon points="32,22.2 26.8,29.5 37.2,29.5" fill="#FFFFFF" fill-opacity="0.22" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
-    <path d="M30 25.5v3.5M32 24.5v4.5M34 25.5v3.5" stroke="#FFFFFF" stroke-width="1.2" opacity="0.8"/>
+    <path d="M22.5 16c0-6.5 4.2-10.5 9.5-10.5S41.5 9.5 41.5 16l4.8 13.5c-4.2 2.8-9.5 4-14.3 4s-10.1-1.2-14.3-4L22.5 16Z" fill="#111827" stroke="#475569" stroke-width="1"/>
+    <line x1="32" y1="6" x2="32" y2="17" stroke="#94A3B8" stroke-width="1.5"/>
+    <ellipse cx="27.2" cy="19.5" rx="3.3" ry="2.1" fill="#334155" stroke="#94A3B8" stroke-width="0.9"/>
+    <ellipse cx="36.8" cy="19.5" rx="3.3" ry="2.1" fill="#334155" stroke="#94A3B8" stroke-width="0.9"/>
+    <polygon points="32,22.2 26.8,29.5 37.2,29.5" fill="#1E293B" stroke="#CBD5E1" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M30 25.5v3.5M32 24.5v4.5M34 25.5v3.5" stroke="#CBD5E1" stroke-width="1.1"/>
   `,
   mando: `
-    <line x1="43.5" y1="18" x2="43.5" y2="6.5" stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round"/>
-    <rect x="41.5" y="5.5" width="5.5" height="2.6" rx="1" fill="#FDE68A"/>
-    <path d="M20.5 20c0-7.2 5-11.8 11.5-11.8S43.5 12.8 43.5 20v8.5c0 3.2-5 5.8-11.5 5.8s-11.5-2.6-11.5-5.8V20Z" fill="currentColor"/>
-    <path d="M23 17.5h18v3.6h-7.2v11.5h-3.6V21.1H23Z" fill="#0B1218" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="1.1" stroke-linejoin="round"/>
+    <line x1="43.5" y1="18" x2="43.5" y2="6.5" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round"/>
+    <rect x="41.2" y="5.2" width="5.6" height="2.6" rx="1" fill="#CBD5E1"/>
+    <path d="M20.5 20c0-7.2 5-11.8 11.5-11.8S43.5 12.8 43.5 20v8.5c0 3.2-5 5.8-11.5 5.8s-11.5-2.6-11.5-5.8V20Z" fill="#94A3B8" stroke="#E2E8F0" stroke-width="1.1"/>
+    <path d="M23 17.5h18v3.6h-7.2v11.5h-3.6V21.1H23Z" fill="#090D16"/>
+  `,
+  trooper: `
+    <path d="M21 19.5c0-7 4.8-11.2 11-11.2S43 12.5 43 19.5l2 8.2c-3.5 3.6-8.2 5.4-13 5.4s-9.5-1.8-13-5.4Z" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <rect x="21.5" y="16.2" width="21" height="2.2" fill="#0F172A"/>
+    <path d="M24 19.2h6.8l-1.2 3.2h-4.4Z M40 19.2h-6.8l1.2 3.2h4.4Z" fill="#0F172A"/>
+    <path d="M26.5 28.5q5.5-3.2 11 0" fill="none" stroke="#0F172A" stroke-width="2.4" stroke-linecap="round"/>
   `,
   heisenberg: `
-    <ellipse cx="32" cy="14.5" rx="16.5" ry="3.2" fill="currentColor"/>
-    <rect x="21.5" y="6.8" width="21" height="7.5" rx="2.4" fill="currentColor"/>
-    <line x1="22" y1="12.5" x2="42" y2="12.5" stroke="#FDE68A" stroke-width="1.8"/>
     <circle cx="32" cy="24.5" r="9.8" fill="currentColor"/>
-    <rect x="24" y="19.8" width="6.4" height="4.8" rx="1.4" fill="#FFFFFF" fill-opacity="0.25" stroke="#FFFFFF" stroke-width="1.6"/>
-    <rect x="33.6" y="19.8" width="6.4" height="4.8" rx="1.4" fill="#FFFFFF" fill-opacity="0.25" stroke="#FFFFFF" stroke-width="1.6"/>
-    <line x1="30.4" y1="22" x2="33.6" y2="22" stroke="#FFFFFF" stroke-width="1.6"/>
-    <path d="M28.2 29c1.2-1.8 6.4-1.8 7.6 0 0 3.2-1.6 4.8-3.8 4.8s-3.8-1.6-3.8-4.8Z" fill="#FFFFFF" opacity="0.32"/>
+    <ellipse cx="32" cy="14.8" rx="16.5" ry="3.2" fill="#18181B"/>
+    <rect x="21.5" y="7" width="21" height="7.6" rx="2.4" fill="#18181B"/>
+    <line x1="22" y1="12.6" x2="42" y2="12.6" stroke="#64748B" stroke-width="1.6"/>
+    <rect x="23.8" y="20" width="6.6" height="4.8" rx="1.4" fill="#0F172A" stroke="#CBD5E1" stroke-width="1.2"/>
+    <rect x="33.6" y="20" width="6.6" height="4.8" rx="1.4" fill="#0F172A" stroke="#CBD5E1" stroke-width="1.2"/>
+    <line x1="30.4" y1="22" x2="33.6" y2="22" stroke="#CBD5E1" stroke-width="1.4"/>
+    <path d="M28.2 29.2c1.2-1.8 6.4-1.8 7.6 0 0 3.2-1.6 4.8-3.8 4.8s-3.8-1.6-3.8-4.8Z" fill="#3F2718"/>
   `,
   hogwarts: `
-    <path d="M20.5 21c0-8 5-12.5 11.5-12.5S43.5 13 43.5 21l-2.5-3.2-4.5 1.8-5-3-5.5 2.8-3-1.4Z" fill="currentColor"/>
     <circle cx="32" cy="23.5" r="10.2" fill="currentColor"/>
-    <path d="M35.5 13.8l-1.8 3 1.8.4-1.6 2.8" fill="none" stroke="#FDE68A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="27.2" cy="23.8" r="3.4" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-width="1.7"/>
-    <circle cx="36.8" cy="23.8" r="3.4" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-width="1.7"/>
-    <line x1="30.6" y1="23.8" x2="33.4" y2="23.8" stroke="#FFFFFF" stroke-width="1.6"/>
+    <path d="M20.8 20.5c0-7.5 4.8-11.8 11.2-11.8s11.2 4.3 11.2 11.8l-2.6-3-4.2 1.8-4.8-2.8-5.2 2.6-3-1.2Z" fill="#18181B"/>
+    <path d="M35.8 14l-1.8 3 1.8.4-1.6 2.8" fill="none" stroke="#FBBF24" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="27.2" cy="23.8" r="3.4" fill="#FFFFFF" fill-opacity="0.16" stroke="#18181B" stroke-width="1.7"/>
+    <circle cx="36.8" cy="23.8" r="3.4" fill="#FFFFFF" fill-opacity="0.16" stroke="#18181B" stroke-width="1.7"/>
+    <line x1="30.6" y1="23.8" x2="33.4" y2="23.8" stroke="#18181B" stroke-width="1.6"/>
   `,
   squid: `
-    <path d="M21 19.5c0-6.8 4.8-11.2 11-11.2S43 12.7 43 19.5v6.5c0 4.6-4.8 8.2-11 8.2S21 30.6 21 26v-6.5Z" fill="currentColor"/>
-    <path d="M22.5 21.5h19" stroke="#FFFFFF" stroke-width="1.1" opacity="0.45"/>
-    <polygon points="32,14.2 26.2,24.8 37.8,24.8" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linejoin="round"/>
+    <path d="M18.5 22c0-9 5.8-14.5 13.5-14.5S45.5 13 45.5 22l-2 11.5h-23Z" fill="#E11D48"/>
+    <path d="M22.2 20c0-5.8 4.2-9.5 9.8-9.5s9.8 3.7 9.8 9.5v5.8c0 4-4.2 7-9.8 7s-9.8-3-9.8-7V20Z" fill="#18181B"/>
+    <polygon points="32,14.8 26.8,24.5 37.2,24.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>
+  `,
+  wednesday: `
+    <circle cx="32" cy="23.2" r="10" fill="currentColor"/>
+    <path d="M21.2 22c0-7.6 4.8-11.8 10.8-11.8S42.8 14.4 42.8 22c-3-4-6.4-6.2-10.8-6.2S24.2 18 21.2 22Z" fill="#18181B"/>
+    <line x1="32" y1="10.2" x2="32" y2="16.2" stroke="#F8FAFC" stroke-width="1" opacity="0.5"/>
+    <path d="M21.8 24.5l-2.6 15M42.2 24.5l2.6 15" stroke="#18181B" stroke-width="4.4" stroke-linecap="round"/>
+  `,
+  matrix: `
+    <circle cx="32" cy="23.2" r="10.2" fill="currentColor"/>
+    <path d="M21.8 20.5c0-6.8 4.5-10.5 10.2-10.5s10.2 3.7 10.2 10.5c-2.5-3.4-6-4.8-10.2-4.8s-7.7 1.4-10.2 4.8Z" fill="#18181B"/>
+    <path d="M22.8 20.5h7.8v3.6c0 1.2-1.5 2-3.9 2s-3.9-.8-3.9-2ZM33.4 20.5h7.8v3.6c0 1.2-1.5 2-3.9 2s-3.9-.8-3.9-2Z" fill="#090D16" stroke="#22C55E" stroke-width="1.1"/>
+    <line x1="30.6" y1="21.5" x2="33.4" y2="21.5" stroke="#22C55E" stroke-width="1.2"/>
+  `,
+  ghostface: `
+    <path d="M17.5 23c0-10 6-15.5 14.5-15.5S46.5 13 46.5 23l-2.5 12H20Z" fill="#111827"/>
+    <path d="M23.5 19.5c0-5.4 3.8-8.8 8.5-8.8s8.5 3.4 8.5 8.8c0 5.5-3 13.5-8.5 14.5-5.5-1-8.5-9-8.5-14.5Z" fill="#F8FAFC"/>
+    <ellipse cx="28" cy="19.8" rx="2.3" ry="3.2" transform="rotate(14 28 19.8)" fill="#090D16"/>
+    <ellipse cx="36" cy="19.8" rx="2.3" ry="3.2" transform="rotate(-14 36 19.8)" fill="#090D16"/>
+    <ellipse cx="32" cy="28.2" rx="2.4" ry="4.4" fill="#090D16"/>
+  `,
+  mario: `
+    <circle cx="32" cy="24.2" r="9.8" fill="currentColor"/>
+    <path d="M18.5 18.2c0-7.2 5.8-11.5 13.5-11.5s13.5 4.3 13.5 11.5Z" fill="#DC2626"/>
+    <path d="M17.5 18q14.5-3.2 29 0-14.5 2.4-29 0Z" fill="#B91C1C"/>
+    <circle cx="32" cy="12.5" r="3.8" fill="#FFFFFF"/>
+    <path d="M30 14.2v-3.2l2 2 2-2v3.2" fill="none" stroke="#DC2626" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M25.5 28.2q6.5-2.6 13 0-6.5 2.4-13 0Z" fill="#451A03"/>
   `,
 };
 
 const PLAYER_AVATAR_BODIES_SVG = {
-  // === COMUNES ===
+  // --- COMUNES (10) ---
   meeple: `
     <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M32 43.2l1.6 3.2 3.5.5-2.5 2.5.6 3.5-3.2-1.7-3.2 1.7.6-3.5-2.5-2.5 3.5-.5L32 43.2Z" fill="#FDE68A" opacity="0.92"/>
+    <path d="M32 43.2l1.6 3.2 3.5.5-2.5 2.5.6 3.5-3.2-1.7-3.2 1.7.6-3.5-2.5-2.5 3.5-.5L32 43.2Z" fill="#FDE68A"/>
   `,
   pirate: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#181B22"/>
+    <polygon points="24,38 32,50 40,38" fill="#F8FAFC" opacity="0.9"/>
+    <line x1="17" y1="54.5" x2="43.5" y2="39.5" stroke="#92400E" stroke-width="3.6" stroke-linecap="round"/>
+    <rect x="28.5" y="45" width="5" height="4.2" rx="0.8" fill="#FBBF24"/>
+  `,
+  mermaid: `
     <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M22 38.5l10 11 10-11" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" opacity="0.88"/>
-    <line x1="17" y1="54" x2="43" y2="39.5" stroke="#FDE68A" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>
-    <circle cx="24" cy="48" r="1.4" fill="#FFFFFF"/><circle cx="39" cy="48" r="1.4" fill="#FFFFFF"/>
+    <path d="M22 48.5c2.2-3.5 6.8-3.5 8.8 0-2.2 2.2-6.6 2.2-8.8 0ZM33.2 48.5c2.2-3.5 6.8-3.5 8.8 0-2.2 2.2-6.6 2.2-8.8 0Z" fill="#FB7185" stroke="#FDE68A" stroke-width="1"/>
+    <path d="M24 39.2q8 4.2 16 0" fill="none" stroke="#E0F2FE" stroke-width="1.8" stroke-dasharray="2.2 2.4" stroke-linecap="round"/>
   `,
   knight: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M14 45.5q5-6 10-7.5M50 45.5q-5-6-10-7.5" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity="0.82"/>
-    <path d="M32 41.5v13M26 47h12" stroke="#FDE68A" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#64748B"/>
+    <path d="M13 46q5-6.5 10.5-8M51 46q-5-6.5-10.5-8" fill="none" stroke="#CBD5E1" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M32 41.5v13.5M25.8 47.5h12.4" stroke="#FBBF24" stroke-width="2.8" stroke-linecap="round"/>
   `,
   wizard: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M23 38.2 32 51l9-12.8" fill="none" stroke="#FDE68A" stroke-width="2" stroke-linejoin="round"/>
-    <circle cx="32" cy="51" r="2.6" fill="#FDE68A"/>
-    <circle cx="21" cy="51" r="1.3" fill="#FFFFFF" opacity="0.72"/><circle cx="43" cy="51" r="1.3" fill="#FFFFFF" opacity="0.72"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#1E3A8A"/>
+    <path d="M23 38.2 32 51.5l9-13.3" fill="none" stroke="#FBBF24" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="32" cy="51.5" r="2.8" fill="#38BDF8" stroke="#FDE047" stroke-width="1.2"/>
   `,
   monarch: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M17.5 42.5q14.5 6 29 0" fill="none" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" opacity="0.9"/>
-    <circle cx="24" cy="43.5" r="1" fill="currentColor"/><circle cx="32" cy="45" r="1" fill="currentColor"/><circle cx="40" cy="43.5" r="1" fill="currentColor"/>
-    <circle cx="32" cy="52" r="3" fill="#FDE68A"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#991B1B"/>
+    <path d="M16.5 42.2q15.5 6.4 31 0" fill="none" stroke="#F8FAFC" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="24" cy="43.5" r="1.1" fill="#18181B"/><circle cx="32" cy="45.2" r="1.1" fill="#18181B"/><circle cx="40" cy="43.5" r="1.1" fill="#18181B"/>
+    <circle cx="32" cy="52.5" r="3.2" fill="#FBBF24"/>
   `,
   detective: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M23.5 38.5 32 51l8.5-12.5M23.5 38.5 19.5 46l5 3M40.5 38.5 44.5 46l-5 3" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linejoin="round" opacity="0.88"/>
-    <polygon points="32,42 28.2,40 28.2,44" fill="#FDE68A"/><polygon points="32,42 35.8,40 35.8,44" fill="#FDE68A"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#78716C"/>
+    <polygon points="24,38 32,51 40,38" fill="#F8FAFC"/>
+    <path d="M24 38 19.5 46l5.5 3M40 38 44.5 46l-5.5 3" fill="none" stroke="#44403C" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="32,42 28.2,40 28.2,44" fill="#991B1B"/><polygon points="32,42 35.8,40 35.8,44" fill="#991B1B"/>
+  `,
+  ninja: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#18181B"/>
+    <path d="M43 37l7-6" stroke="#CBD5E1" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M18 42l28 13M46 42 18 55" stroke="#DC2626" stroke-width="2.2" opacity="0.88"/>
+  `,
+  samurai: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#991B1B"/>
+    <path d="M16 45h32M14 50.5h36M12.5 56h39" stroke="#18181B" stroke-width="2.4"/>
+    <path d="M24 38.5 32 48l8-9.5" fill="none" stroke="#FBBF24" stroke-width="2"/>
+  `,
+  vampire: `
+    <path d="M15 38 19 29l7 10M49 38 45 29l-7 10" fill="#7F1D1D" stroke="#18181B" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#18181B"/>
+    <polygon points="26,38.5 32,52 38,38.5" fill="#F8FAFC"/>
+    <circle cx="32" cy="44.5" r="2.8" fill="#DC2626" stroke="#FBBF24" stroke-width="1.1"/>
   `,
 
-  // === JOJO'S ===
+  // --- MÚSICA (10) ---
+  newjeans: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#3B82F6"/>
+    <path d="M22 39q10 5 20 0" fill="none" stroke="#F8FAFC" stroke-width="2.8" stroke-linecap="round"/>
+    <ellipse cx="32" cy="50.5" rx="4.2" ry="3.2" fill="#F8FAFC"/>
+    <ellipse cx="30" cy="45.5" rx="1.2" ry="3" fill="#F8FAFC"/><ellipse cx="34" cy="45.5" rx="1.2" ry="3" fill="#F8FAFC"/>
+  `,
+  bts: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#1E1B4B"/>
+    <polygon points="25.5,38 32,52.5 38.5,38" fill="#F8FAFC"/>
+    <polygon points="31,41 33,41 33.6,52 32,54 30.4,52" fill="#9333EA"/>
+    <polygon points="39,46 41.5,47.2 41.5,51.2 39,50" fill="#C084FC"/>
+    <polygon points="44.5,46 42,47.2 42,51.2 44.5,50" fill="#C084FC"/>
+  `,
+  weeknd: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#DC2626"/>
+    <polygon points="24.5,38 32,55 39.5,38" fill="#18181B"/>
+    <path d="M24.5 38 28 52M39.5 38 36 52" stroke="#991B1B" stroke-width="2.2"/>
+    <rect x="38.5" y="48.5" width="6.5" height="2" rx="0.8" fill="#F8FAFC"/>
+  `,
+  daftpunk: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#18181B"/>
+    <path d="M22 38.5 32 50l10-11.5" fill="none" stroke="#F59E0B" stroke-width="2.2" stroke-linejoin="round"/>
+    <line x1="32" y1="50" x2="32" y2="58" stroke="#F59E0B" stroke-width="1.8"/>
+    <line x1="20" y1="47.5" x2="25" y2="47.5" stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="39" y1="47.5" x2="44" y2="47.5" stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round"/>
+  `,
+  daftpunk_silver: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#18181B"/>
+    <path d="M22 38.5 32 50l10-11.5" fill="none" stroke="#CBD5E1" stroke-width="2.2" stroke-linejoin="round"/>
+    <line x1="32" y1="50" x2="32" y2="58" stroke="#CBD5E1" stroke-width="1.8"/>
+    <circle cx="22.5" cy="48" r="1.6" fill="#EF4444"/><circle cx="41.5" cy="48" r="1.6" fill="#EF4444"/>
+  `,
+  michael: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#DC2626"/>
+    <path d="M19 40 32 54 45 40" fill="none" stroke="#18181B" stroke-width="4.2" stroke-linejoin="round"/>
+    <line x1="32" y1="38" x2="32" y2="58" stroke="#FBBF24" stroke-width="1.4"/>
+  `,
+  freddie: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#FACC15"/>
+    <path d="M22 43h20M20 48.5h24M19 54h26" stroke="#F8FAFC" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="30" y="41.8" width="4" height="2.4" fill="#92400E"/>
+    <rect x="30" y="47.3" width="4" height="2.4" fill="#92400E"/>
+    <rect x="30" y="52.8" width="4" height="2.4" fill="#92400E"/>
+  `,
+  billie: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#18181B"/>
+    <path d="M22 39.5q10 5 20 0" fill="none" stroke="#84CC16" stroke-width="3" stroke-linecap="round"/>
+    <path d="M26 49.5 32 45l6 4.5-6 4.5Z" fill="#84CC16"/>
+  `,
+  badbunny: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#F97316"/>
+    <path d="M32 54c-4.5-3.4-6.8-6-4.4-8.4 1.8-1.8 4.4-.2 4.4 1.8 0-2 2.6-3.6 4.4-1.8 2.4 2.4 0 5-4.4 8.4Z" fill="#EF4444" stroke="#F8FAFC" stroke-width="1.2"/>
+    <circle cx="30.2" cy="48.2" r="0.8" fill="#FFFFFF"/><circle cx="33.8" cy="48.2" r="0.8" fill="#FFFFFF"/>
+  `,
+  dj: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#18181B"/>
+    <path d="M23 38.5 34 55" stroke="#CBD5E1" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M26 48h12M28 52h8" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"/>
+  `,
+
+  // --- JOJO'S (6) ---
   jotaro: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M23.5 37.8 21 33.5h5.5l2.5 5.5M40.5 37.8 43 33.5h-5.5L35 39" fill="currentColor" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round" opacity="0.85"/>
-    <path d="M24 39.2c4.5 3.6 11.5 3.6 16 0" fill="none" stroke="#FDE68A" stroke-width="2.6" stroke-dasharray="3.2 2" stroke-linecap="round"/>
-    <line x1="32" y1="42" x2="32" y2="58" stroke="#FFFFFF" stroke-width="1.8" opacity="0.72"/>
-    <circle cx="28" cy="48.5" r="1.4" fill="#FDE68A"/><circle cx="36" cy="48.5" r="1.4" fill="#FDE68A"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#14161D"/>
+    <path d="M23.5 37.8 21 33.2h5.5l2.5 5.6M40.5 37.8 43 33.2h-5.5L35 38.8" fill="#14161D" stroke="#475569" stroke-width="1"/>
+    <path d="M23.5 39.2c4.5 4.2 12.5 4.2 17 0" fill="none" stroke="#FBBF24" stroke-width="3" stroke-dasharray="3.4 2" stroke-linecap="round"/>
+    <line x1="32" y1="42.5" x2="32" y2="58" stroke="#334155" stroke-width="1.6"/>
+    <circle cx="28" cy="48.5" r="1.5" fill="#FBBF24"/><circle cx="36" cy="48.5" r="1.5" fill="#FBBF24"/>
   `,
   dio: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M25.5 37.8 28 58M38.5 37.8 36 58" stroke="#FDE68A" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M32 52.8c-4.2-3.4-6.4-6-4.2-8.2 1.7-1.7 4.2-.2 4.2 1.7 0-1.9 2.5-3.4 4.2-1.7 2.2 2.2 0 4.8-4.2 8.2Z" fill="#FFFFFF" opacity="0.22" stroke="#FDE68A" stroke-width="1.6"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#EAB308"/>
+    <polygon points="25.5,38 38.5,38 36,58 28,58" fill="#18181B"/>
+    <path d="M32 52.8c-3.8-3.2-5.8-5.6-3.8-7.6 1.5-1.5 3.8-.2 3.8 1.6 0-1.8 2.3-3.1 3.8-1.6 2 2 0 4.4-3.8 7.6Z" fill="#16A34A"/>
   `,
   giorno: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M32 51.8c-4.2-3.4-6.4-6-4.2-8.2 1.7-1.7 4.2-.2 4.2 1.7 0-1.9 2.5-3.4 4.2-1.7 2.2 2.2 0 4.8-4.2 8.2Z" fill="#FFFFFF" opacity="0.92"/>
-    <circle cx="21.5" cy="48" r="2.8" fill="#FDE68A"/><circle cx="42.5" cy="48" r="2.8" fill="#FDE68A"/>
-    <path d="M23 38.5q9 3.5 18 0" fill="none" stroke="#FDE68A" stroke-width="2" stroke-linecap="round"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#BE185D"/>
+    <path d="M32 51.8c-4-3.2-6-5.6-4-7.8 1.6-1.6 4-.2 4 1.6 0-1.8 2.4-3.2 4-1.6 2 2.2 0 4.6-4 7.8Z" fill="currentColor" stroke="#FBBF24" stroke-width="1.3"/>
+    <circle cx="21.5" cy="48" r="2.8" fill="#FBBF24"/><circle cx="42.5" cy="48" r="2.8" fill="#FBBF24"/>
+  `,
+  josuke: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#1E3A8A"/>
+    <path d="M23 38.5l9 8.5 9-8.5" fill="none" stroke="#FBBF24" stroke-width="2"/>
+    <circle cx="24" cy="46.5" r="2.2" fill="#FBBF24"/><circle cx="40" cy="46.5" r="2.2" fill="#FBBF24"/>
+    <line x1="32" y1="47" x2="32" y2="58" stroke="#FBBF24" stroke-width="1.6"/>
+  `,
+  jolyne: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#1E293B"/>
+    <path d="M20 42q12 4 24 0M18 48q14 4 28 0" fill="none" stroke="#84CC16" stroke-width="1.5" opacity="0.78"/>
+    <path d="M32 49c-3-3-6.5-2-5.5 1 .8 2.5 3.8 2 5.5 0 1.7 2 4.7 2.5 5.5 0 1-3-2.5-4-5.5-1Z" fill="#84CC16"/>
   `,
   stone_mask: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M11 46c3-4.5 7-7.5 11.5-8.5M53 46c-3-4.5-7-7.5-11.5-8.5" stroke="#FDE68A" stroke-width="2.4" stroke-linecap="round"/>
-    <path d="M22 39q10 5 20 0" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity="0.9"/>
-    <path d="M32 44.5l1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5L32 44.5Z" fill="#FDE68A"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#4C1D95"/>
+    <path d="M22 39q10 5 20 0" fill="none" stroke="#FBBF24" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M32 44.5l1.6 3.2 3.5.5-2.5 2.5.6 3.5-3.2-1.7-3.2 1.7.6-3.5-2.5-2.5 3.5-.5L32 44.5Z" fill="#FDE047"/>
   `,
 
-  // === ONE PIECE ===
+  // --- ONE PIECE (8) ---
   luffy: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M26 38v20M38 38v20" stroke="#FDE68A" stroke-width="1.8" opacity="0.88"/>
-    <path d="M28.2 44.5 35.8 52.5M35.8 44.5 28.2 52.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity="0.94"/>
-    <circle cx="23.5" cy="45.5" r="1.3" fill="#FDE68A"/><circle cx="23.5" cy="51.5" r="1.3" fill="#FDE68A"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#DC2626"/>
+    <rect x="25.5" y="38" width="13" height="20" fill="currentColor"/>
+    <path d="M28.5 44.5 35.5 51.5M35.5 44.5 28.5 51.5" stroke="#7F1D1D" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+    <rect x="18" y="54" width="28" height="4" fill="#FACC15"/>
+    <circle cx="23.5" cy="45.5" r="1.4" fill="#FDE047"/><circle cx="23.5" cy="50.5" r="1.4" fill="#FDE047"/>
   `,
   zoro: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M24 38.5 38 56M40 38.5 30 51" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.88"/>
-    <rect x="18.5" y="51.5" width="27" height="5.5" rx="2" fill="#FFFFFF" fill-opacity="0.22" stroke="#FDE68A" stroke-width="1.4"/>
-    <path d="M44 48l7-5M45 52l7-4M46 56l6-3" stroke="#FDE68A" stroke-width="1.9" stroke-linecap="round"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#14532D"/>
+    <path d="M24 38.5 38 56M40 38.5 30 51" fill="none" stroke="#052E16" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="18.5" y="51.5" width="27" height="5.5" rx="1.8" fill="#84CC16" opacity="0.85"/>
+    <path d="M44 47.5l7.5-5M45 51.5l7.5-4M46 55.5l6.5-3" stroke="#FBBF24" stroke-width="2" stroke-linecap="round"/>
   `,
   law: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M22 39.2c4.5 3.5 15.5 3.5 20 0" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" opacity="0.85"/>
-    <circle cx="32" cy="49.5" r="5" fill="#FDE68A" opacity="0.92"/>
-    <path d="M29.8 50.2q2.2 2 4.4 0" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-    <circle cx="30.4" cy="48.4" r="0.8" fill="currentColor"/><circle cx="33.6" cy="48.4" r="0.8" fill="currentColor"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#18181B"/>
+    <path d="M18 41q14 5.5 28 0v6q-14 5-28 0Z" fill="#EAB308"/>
+    <circle cx="32" cy="49.5" r="4.8" fill="#18181B" stroke="#FACC15" stroke-width="1.2"/>
+    <path d="M29.8 50.4q2.2 1.8 4.4 0" fill="none" stroke="#FACC15" stroke-width="1.2" stroke-linecap="round"/>
   `,
   ace: `
     <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <circle cx="24" cy="40.5" r="2.1" fill="#FDE68A"/><circle cx="28" cy="42.5" r="2.2" fill="#FDE68A"/><circle cx="32" cy="43.2" r="2.3" fill="#FDE68A"/><circle cx="36" cy="42.5" r="2.2" fill="#FDE68A"/><circle cx="40" cy="40.5" r="2.1" fill="#FDE68A"/>
-    <path d="M32 55.5c-2.6 0-4.2-1.8-4.2-4.2 0-1.8 1-3.2 2.4-4.4.4 1.2 1 1.8 1.8 2-.2-1.8.9-3.2 2.2-4.2.5 1.8 2 3.2 2 6.6 0 2.4-1.6 4.2-4.2 4.2Z" fill="#FFFFFF" opacity="0.85"/>
+    <circle cx="23.5" cy="40.5" r="2.2" fill="#DC2626"/><circle cx="27.8" cy="42.5" r="2.3" fill="#DC2626"/><circle cx="32" cy="43.2" r="2.4" fill="#DC2626"/><circle cx="36.2" cy="42.5" r="2.3" fill="#DC2626"/><circle cx="40.5" cy="40.5" r="2.2" fill="#DC2626"/>
+    <path d="M32 56c-2.8 0-4.5-2-4.5-4.5 0-2 1-3.4 2.5-4.8.4 1.2 1 1.8 1.8 2-.2-1.8 1-3.4 2.4-4.4.5 1.8 2.2 3.4 2.2 7.2 0 2.5-1.6 4.5-4.4 4.5Z" fill="#F97316"/>
   `,
   chopper: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M21 40.5v17.5M43 40.5v17.5" stroke="#FFFFFF" stroke-width="3" opacity="0.85"/>
-    <path d="M21 48.5h22" stroke="#FDE68A" stroke-width="2.2"/>
-    <rect x="29" y="45.8" width="6" height="5.4" rx="1.2" fill="#FDE68A"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#92400E"/>
+    <path d="M21 40.5v17.5M43 40.5v17.5" stroke="#2563EB" stroke-width="3.4"/>
+    <path d="M21 48.5h22" stroke="#2563EB" stroke-width="2.4"/>
+    <rect x="29" y="45.8" width="6" height="5.4" rx="1.2" fill="#FACC15"/>
+  `,
+  sanji: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#18181B"/>
+    <polygon points="25.5,38 32,52 38.5,38" fill="#38BDF8"/>
+    <polygon points="31,40.5 33,40.5 33.6,51.5 32,53.5 30.4,51.5" fill="#18181B"/>
+    <circle cx="26.5" cy="52" r="1.2" fill="#FBBF24"/><circle cx="37.5" cy="52" r="1.2" fill="#FBBF24"/>
+  `,
+  shanks: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#18181B"/>
+    <polygon points="24,38 32,55 40,38" fill="#F8FAFC"/>
+    <path d="M23 39 27 57M41 39 37 57" stroke="#DC2626" stroke-width="2"/>
+  `,
+  nami: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#F8FAFC"/>
+    <path d="M16 44.5h32M13.5 49.5h37M12 54.5h40" stroke="#0284C7" stroke-width="2.5"/>
+    <line x1="45" y1="36" x2="52" y2="54" stroke="#38BDF8" stroke-width="2.8" stroke-linecap="round"/>
   `,
 
-  // === ANIME ===
+  // --- ANIME (10) ---
   aot: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M20 39.5q12 4.8 24 0" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.85"/>
-    <path d="M24 41.5 19.5 58M40 41.5 44.5 58" stroke="#FDE68A" stroke-width="2" opacity="0.9"/>
-    <path d="M32 53.5c-3.5-1.5-6.2-4.5-6.2-8.2 2.4.8 4.4 2.2 6.2 4.2 1.8-2 3.8-3.4 6.2-4.2 0 3.7-2.7 6.7-6.2 8.2Z" fill="#FFFFFF" opacity="0.94"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#14532D"/>
+    <path d="M24 40 19.5 58M40 40 44.5 58" stroke="#92400E" stroke-width="2.2"/>
+    <path d="M32 53.5c-3.5-1.5-6.2-4.5-6.2-8.2 2.4.8 4.4 2.2 6.2 4.2Z" fill="#F8FAFC"/>
+    <path d="M32 53.5c3.5-1.5 6.2-4.5 6.2-8.2-2.4.8-4.4 2.2-6.2 4.2Z" fill="#38BDF8"/>
   `,
   goku: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M24 38 32 49l8-11" fill="#FFFFFF" fill-opacity="0.22" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
-    <circle cx="39.5" cy="49.5" r="4.2" fill="#FFFFFF" opacity="0.92"/>
-    <path d="M37.8 49.5h3.4M39.5 47.8v3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#EA580C"/>
+    <polygon points="24,38 32,48.5 40,38" fill="#1E3A8A"/>
+    <circle cx="39.5" cy="49.5" r="4.2" fill="#F8FAFC"/>
+    <path d="M37.8 49.5h3.4M39.5 47.8v3.4" stroke="#18181B" stroke-width="1.3" stroke-linecap="round"/>
   `,
   naruto: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M22.5 38.2h19v4.5h-19Z" fill="#FFFFFF" opacity="0.26"/>
-    <line x1="32" y1="42.5" x2="32" y2="58" stroke="#FFFFFF" stroke-width="2.2" opacity="0.9"/>
-    <circle cx="22.5" cy="49.5" r="3.4" fill="none" stroke="#FDE68A" stroke-width="1.6"/>
-    <circle cx="22.5" cy="49.5" r="1.2" fill="#FDE68A"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#F97316"/>
+    <path d="M16 40.5c4-2.5 9.5-3.3 16-3.3s12 .8 16 3.3l-2.5 5H18.5Z" fill="#18181B"/>
+    <line x1="32" y1="38" x2="32" y2="58" stroke="#F8FAFC" stroke-width="2"/>
+    <circle cx="22.5" cy="50" r="3" fill="none" stroke="#DC2626" stroke-width="1.6"/>
   `,
   gojo: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <rect x="24" y="36.5" width="16" height="6.5" rx="2.5" fill="currentColor" stroke="#FFFFFF" stroke-width="1.5" opacity="0.9"/>
-    <circle cx="32" cy="46.5" r="2.2" fill="#FDE68A"/>
-    <line x1="32" y1="49" x2="32" y2="58" stroke="#FFFFFF" stroke-width="1.4" opacity="0.55"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#172554"/>
+    <rect x="24" y="36.5" width="16" height="6.5" rx="2.4" fill="#1E3A8A"/>
+    <circle cx="32" cy="46.2" r="2.2" fill="#FBBF24"/>
   `,
   tanjiro: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <rect x="19" y="43" width="6.5" height="6.5" fill="#FFFFFF" opacity="0.28"/>
-    <rect x="38.5" y="43" width="6.5" height="6.5" fill="#FFFFFF" opacity="0.28"/>
-    <rect x="12.5" y="49.5" width="6.5" height="6.5" fill="#FFFFFF" opacity="0.28"/>
-    <rect x="45" y="49.5" width="6.5" height="6.5" fill="#FFFFFF" opacity="0.28"/>
-    <rect x="27" y="38.5" width="10" height="19.5" fill="#0B1218" opacity="0.45"/>
-    <circle cx="32" cy="44" r="1.3" fill="#FDE68A"/><circle cx="32" cy="50" r="1.3" fill="#FDE68A"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#10B981"/>
+    <rect x="19" y="42.5" width="6.5" height="6.5" fill="#18181B"/>
+    <rect x="38.5" y="42.5" width="6.5" height="6.5" fill="#18181B"/>
+    <rect x="12.5" y="49" width="6.5" height="6.5" fill="#18181B"/>
+    <rect x="45" y="49" width="6.5" height="6.5" fill="#18181B"/>
+    <rect x="27" y="38.5" width="10" height="19.5" fill="#18181B"/>
+    <circle cx="32" cy="44" r="1.3" fill="#FBBF24"/><circle cx="32" cy="50" r="1.3" fill="#FBBF24"/>
   `,
   saitama: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M20 40.5q12 4.5 24 0" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" opacity="0.92"/>
-    <circle cx="22.5" cy="41.5" r="2.6" fill="#0B1218" stroke="#FFFFFF" stroke-width="1.2"/>
-    <circle cx="41.5" cy="41.5" r="2.6" fill="#0B1218" stroke="#FFFFFF" stroke-width="1.2"/>
-    <line x1="32" y1="43.5" x2="32" y2="58" stroke="#FFFFFF" stroke-width="1.8" opacity="0.8"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#FACC15"/>
+    <path d="M19 40.5q13 4.8 26 0" fill="none" stroke="#F8FAFC" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="22.5" cy="41.8" r="2.6" fill="#18181B"/><circle cx="41.5" cy="41.8" r="2.6" fill="#18181B"/>
+    <line x1="32" y1="43.5" x2="32" y2="58" stroke="#18181B" stroke-width="1.6"/>
+  `,
+  pikachu: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#FACC15"/>
+    <path d="M35 42l-5.5 6.8h4.2L30.5 56l7-7.8h-4.2Z" fill="#EA580C" stroke="#FEF08A" stroke-width="0.8" stroke-linejoin="round"/>
+  `,
+  ichigo: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#18181B"/>
+    <path d="M23.5 38.2 32 49l8.5-10.8" fill="none" stroke="#F8FAFC" stroke-width="2.4" stroke-linejoin="round"/>
+    <line x1="17" y1="54.5" x2="43.5" y2="39.5" stroke="#DC2626" stroke-width="3.2" stroke-linecap="round"/>
+  `,
+  edward: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#DC2626"/>
+    <polygon points="26,38 38,38 35,58 29,58" fill="#18181B"/>
+    <path d="M25.5 38 28.5 58M38.5 38 35.5 58" stroke="#F8FAFC" stroke-width="1.4"/>
+  `,
+  anya: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#18181B"/>
+    <path d="M23 39 32 48l9-9" fill="none" stroke="#FBBF24" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M28.5 47.5l3.5-2 3.5 2-3.5 3.5Z" fill="#DC2626"/>
   `,
 
-  // === MARVEL & DC ===
+  // --- MARVEL & DC (10) ---
   spiderman: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <ellipse cx="32" cy="48.5" rx="2.6" ry="3.8" fill="#FFFFFF" opacity="0.95"/>
-    <circle cx="32" cy="44" r="1.6" fill="#FFFFFF" opacity="0.95"/>
-    <path d="M29.8 46.5l-5-3.2M29.4 48.8l-5.6-.2M29.8 51.2l-4.8 3.2M34.2 46.5l5-3.2M34.6 48.8l5.6-.2M34.2 51.2l4.8 3.2" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" opacity="0.92"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#1D4ED8"/>
+    <path d="M18 41c4-2.5 9-3.8 14-3.8s10 1.3 14 3.8l-5 17H23Z" fill="#DC2626"/>
+    <ellipse cx="32" cy="48.5" rx="2.5" ry="3.6" fill="#0F172A"/>
+    <circle cx="32" cy="44.2" r="1.5" fill="#0F172A"/>
+    <path d="M29.8 46.5l-4.8-3M29.4 48.8l-5.4-.2M29.8 51.2l-4.6 3M34.2 46.5l4.8-3M34.6 48.8l5.4-.2M34.2 51.2l4.6 3" stroke="#0F172A" stroke-width="1.4" stroke-linecap="round"/>
   `,
   ironman: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M17 44.5 26 42M47 44.5 38 42" stroke="#FDE68A" stroke-width="2" stroke-linecap="round" opacity="0.88"/>
-    <circle cx="32" cy="48.2" r="5.6" fill="#FFFFFF" fill-opacity="0.24" stroke="#FFFFFF" stroke-width="2"/>
-    <circle cx="32" cy="48.2" r="2.6" fill="#FFFFFF"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#DC2626"/>
+    <path d="M16.5 44.5 26 42M47.5 44.5 38 42" stroke="#FACC15" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="32" cy="48.2" r="5.6" fill="#0EA5E9" fill-opacity="0.35" stroke="#7DD3FC" stroke-width="2"/>
+    <circle cx="32" cy="48.2" r="2.8" fill="#E0F2FE"/>
   `,
   batman: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <ellipse cx="32" cy="48.5" rx="8.8" ry="4.6" fill="#FDE68A" opacity="0.92"/>
-    <path d="M25.5 47.2c2.2 0 3.2 1.2 4.2 1.2.6 0 1.3-1.4 1.5-2.2l.8 1.2.8-1.2c.2.8.9 2.2 1.5 2.2 1 0 2-1.2 4.2-1.2-1.5 2.4-3.8 3.2-6.5 4.4-2.7-1.2-5-2-6.5-4.4Z" fill="currentColor"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#334155"/>
+    <path d="M11 58c1-8 5-15 11-19.5l-3 19.5Z M53 58c-1-8-5-15-11-19.5l3 19.5Z" fill="#0F172A"/>
+    <ellipse cx="32" cy="48.5" rx="8.8" ry="4.6" fill="#FACC15"/>
+    <path d="M25.5 47.2c2.2 0 3.2 1.2 4.2 1.2.6 0 1.3-1.4 1.5-2.2l.8 1.2.8-1.2c.2.8.9 2.2 1.5 2.2 1 0 2-1.2 4.2-1.2-1.5 2.4-3.8 3.2-6.5 4.4-2.7-1.2-5-2-6.5-4.4Z" fill="#0F172A"/>
   `,
   deadpool: `
-    <path d="M17 37.5 23 44M47 37.5 41 44" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" opacity="0.88"/>
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M19.5 40.5 42.5 57.5M44.5 40.5 21.5 57.5" stroke="#0B1218" stroke-width="3.2" opacity="0.72"/>
-    <circle cx="32" cy="49.5" r="3.4" fill="#FFFFFF" opacity="0.9"/>
-    <circle cx="32" cy="49.5" r="1.4" fill="currentColor"/>
+    <path d="M17 37.5 23 44M47 37.5 41 44" stroke="#94A3B8" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#DC2626"/>
+    <path d="M19.5 40.5 42.5 57.5M44.5 40.5 21.5 57.5" stroke="#18181B" stroke-width="3.6"/>
+    <circle cx="32" cy="49.5" r="3.6" fill="#DC2626" stroke="#18181B" stroke-width="1.4"/>
+    <circle cx="30.6" cy="49.5" r="0.8" fill="#FFFFFF"/><circle cx="33.4" cy="49.5" r="0.8" fill="#FFFFFF"/>
   `,
   cap: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M32 42.2l1.6 3.2 3.5.5-2.5 2.5.6 3.5-3.2-1.7-3.2 1.7.6-3.5-2.5-2.5 3.5-.5L32 42.2Z" fill="#FFFFFF" opacity="0.96"/>
-    <path d="M22 54.5h20" stroke="#FFFFFF" stroke-width="2.2" stroke-dasharray="4 3" opacity="0.78"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#1D4ED8"/>
+    <path d="M32 41.5l1.6 3.2 3.5.5-2.5 2.5.6 3.5-3.2-1.7-3.2 1.7.6-3.5-2.5-2.5 3.5-.5L32 41.5Z" fill="#FFFFFF"/>
+    <rect x="20" y="53.5" width="5" height="4.5" fill="#DC2626"/><rect x="25" y="53.5" width="4.5" height="4.5" fill="#F8FAFC"/>
+    <rect x="29.5" y="53.5" width="5" height="4.5" fill="#DC2626"/><rect x="34.5" y="53.5" width="4.5" height="4.5" fill="#F8FAFC"/>
+    <rect x="39" y="53.5" width="5" height="4.5" fill="#DC2626"/>
   `,
   wolverine: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M15 47l7 2M13.5 52l8.5 1.5M49 47l-7 2M50.5 52l-8.5 1.5" stroke="#0B1218" stroke-width="2.4" stroke-linecap="round" opacity="0.72"/>
-    <path d="M28 44v10M32 43v11M36 44v10" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" opacity="0.88"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#FACC15"/>
+    <path d="M11.5 54c1.2-6 4.5-11 9.5-14.2l1.5 18.2H11.5Z M52.5 54c-1.2-6-4.5-11-9.5-14.2l-1.5 18.2h11Z" fill="#1D4ED8"/>
+    <path d="M27.5 44v10.5M32 43v11.5M36.5 44v10.5" stroke="#CBD5E1" stroke-width="2" stroke-linecap="round"/>
+  `,
+  venom: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#0F172A"/>
+    <ellipse cx="32" cy="48.5" rx="3" ry="4.4" fill="#FFFFFF"/>
+    <path d="M29.2 46l-6.5-4.5M28.8 48.5l-7.5-.5M29.2 51l-6.2 4M34.8 46l6.5-4.5M35.2 48.5l7.5-.5M34.8 51l6.2 4" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+  `,
+  thor: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#1E293B"/>
+    <path d="M12 58c1-7 4-13 9-17.5l-2 17.5Z M52 58c-1-7-4-13-9-17.5l2 17.5Z" fill="#DC2626"/>
+    <circle cx="25.5" cy="45.5" r="3" fill="#CBD5E1"/><circle cx="38.5" cy="45.5" r="3" fill="#CBD5E1"/>
+    <circle cx="26.5" cy="53" r="2.4" fill="#94A3B8"/><circle cx="37.5" cy="53" r="2.4" fill="#94A3B8"/>
+  `,
+  joker: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#7E22CE"/>
+    <polygon points="25,38 32,54 39,38" fill="#16A34A"/>
+    <polygon points="32,42 28.5,40.2 28.5,43.8" fill="#F97316"/><polygon points="32,42 35.5,40.2 35.5,43.8" fill="#F97316"/>
+    <circle cx="40.5" cy="46.5" r="2.2" fill="#FACC15"/>
+  `,
+  blackpanther: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#111827"/>
+    <path d="M21.5 39.5q10.5 6.8 21 0" fill="none" stroke="#E2E8F0" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M25.5 42.5l-1 3.5M29 44l-.5 3.8M32 44.5v4M35 44l.5 3.8M38.5 42.5l1 3.5" stroke="#E2E8F0" stroke-width="1.6" stroke-linecap="round"/>
   `,
 
-  // === CINE & SERIES ===
+  // --- CINE & SERIES (10) ---
   vader: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <rect x="24.5" y="43" width="15" height="11" rx="2" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-width="1.6"/>
-    <rect x="27" y="45.5" width="3.2" height="2.4" rx="0.5" fill="#FB7185"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#111827"/>
+    <rect x="24.5" y="43" width="15" height="11" rx="2" fill="#1E293B" stroke="#94A3B8" stroke-width="1.4"/>
+    <rect x="27" y="45.5" width="3.2" height="2.4" rx="0.5" fill="#EF4444"/>
     <rect x="33.8" y="45.5" width="3.2" height="2.4" rx="0.5" fill="#38BDF8"/>
-    <line x1="27" y1="51" x2="37" y2="51" stroke="#FFFFFF" stroke-width="1.5" opacity="0.85"/>
+    <line x1="27" y1="51" x2="37" y2="51" stroke="#CBD5E1" stroke-width="1.4"/>
   `,
   mando: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M20 43.5h10v6.5h-8.5Z M44 43.5H34v6.5h8.5Z" fill="#FFFFFF" fill-opacity="0.22" stroke="#FFFFFF" stroke-width="1.3" stroke-linejoin="round"/>
-    <polygon points="32,44.5 34,47 32,49.5 30,47" fill="#FDE68A"/>
-    <line x1="17" y1="54.5" x2="45" y2="39.5" stroke="#FDE68A" stroke-width="2.2" stroke-dasharray="3 2.5"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#64748B"/>
+    <path d="M20 43.5h10v6.5h-8.5Z M44 43.5H34v6.5h8.5Z" fill="#CBD5E1"/>
+    <polygon points="32,44.5 34,47 32,49.5 30,47" fill="#E2E8F0"/>
+    <line x1="17" y1="54.5" x2="45" y2="39.5" stroke="#92400E" stroke-width="2.6" stroke-dasharray="3.2 2"/>
+  `,
+  trooper: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#F8FAFC"/>
+    <path d="M21 43h10v7h-9Z M43 43H33v7h9Z" fill="#E2E8F0" stroke="#18181B" stroke-width="1.1"/>
+    <rect x="25" y="53" width="14" height="3.2" rx="1" fill="#18181B"/>
   `,
   heisenberg: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M23 38.5 32 48l9-9.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" opacity="0.88"/>
-    <line x1="32" y1="48" x2="32" y2="58" stroke="#FFFFFF" stroke-width="1.8" opacity="0.72"/>
-    <path d="M40.5 46v3l-2.6 4.6h6.4L41.7 49v-3Z" fill="#7DD3FC" opacity="0.85"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#EAB308"/>
+    <line x1="32" y1="38" x2="32" y2="58" stroke="#A16207" stroke-width="2"/>
+    <path d="M40.5 46v3l-2.6 4.6h6.4L41.7 49v-3Z" fill="#38BDF8" stroke="#E0F2FE" stroke-width="0.9"/>
   `,
   hogwarts: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <path d="M21 39.2q11 4.8 22 0" fill="none" stroke="#FDE68A" stroke-width="4.4" stroke-linecap="round"/>
-    <path d="M21 39.2q11 4.8 22 0" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-dasharray="3.5 4" opacity="0.65"/>
-    <rect x="36.5" y="42" width="5.2" height="15" rx="1.8" fill="#FDE68A" opacity="0.92"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#18181B"/>
+    <path d="M21 39.2q11 4.8 22 0" fill="none" stroke="#991B1B" stroke-width="4.6" stroke-linecap="round"/>
+    <path d="M21 39.2q11 4.8 22 0" fill="none" stroke="#FBBF24" stroke-width="4.6" stroke-dasharray="3.2 4.2"/>
+    <rect x="36" y="42" width="5.4" height="15" rx="1.6" fill="#991B1B"/>
+    <line x1="36" y1="47" x2="41.4" y2="47" stroke="#FBBF24" stroke-width="2"/>
+    <line x1="36" y1="52.5" x2="41.4" y2="52.5" stroke="#FBBF24" stroke-width="2"/>
   `,
   squid: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
-    <line x1="32" y1="37.5" x2="32" y2="58" stroke="#FFFFFF" stroke-width="2" opacity="0.92"/>
-    <line x1="16" y1="53.5" x2="48" y2="53.5" stroke="#0B1218" stroke-width="3.2" opacity="0.65"/>
-    <rect x="29.5" y="51.4" width="5" height="4.2" rx="1" fill="#FFFFFF" opacity="0.9"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#E11D48"/>
+    <line x1="32" y1="37.5" x2="32" y2="58" stroke="#18181B" stroke-width="2.2"/>
+    <line x1="16" y1="53.5" x2="48" y2="53.5" stroke="#18181B" stroke-width="3.6"/>
+    <rect x="29.5" y="51.4" width="5" height="4.2" rx="1" fill="#CBD5E1"/>
+  `,
+  wednesday: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#18181B"/>
+    <polygon points="24,38 32,44.5 27,48.5" fill="#F8FAFC"/>
+    <polygon points="40,38 32,44.5 37,48.5" fill="#F8FAFC"/>
+    <circle cx="32" cy="51.5" r="1.3" fill="#F8FAFC"/>
+  `,
+  matrix: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#090D16"/>
+    <rect x="24" y="36.5" width="16" height="5.5" rx="2" fill="#18181B" stroke="#22C55E" stroke-opacity="0.55" stroke-width="1"/>
+    <path d="M26 45v9M32 43v13M38 45v9" stroke="#22C55E" stroke-width="1.3" stroke-dasharray="2.5 2.5" opacity="0.65"/>
+  `,
+  ghostface: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#111827"/>
+    <path d="M22 40 28 58M42 40 36 58" stroke="#334155" stroke-width="1.6"/>
+  `,
+  mario: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#DC2626"/>
+    <rect x="22" y="39" width="4.8" height="19" fill="#2563EB"/>
+    <rect x="37.2" y="39" width="4.8" height="19" fill="#2563EB"/>
+    <rect x="22" y="48.5" width="20" height="9.5" fill="#2563EB"/>
+    <circle cx="24.4" cy="51" r="2" fill="#FACC15"/><circle cx="39.6" cy="51" r="2" fill="#FACC15"/>
   `,
 };
 
 const PLAYER_AVATAR_AURAS_SVG = {
   none: ``,
   menacing: `
-    <g stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.78">
-      <path d="M7.5 15.5h6.5v5.5h-6M15.5 13.5v2M17.8 13.5v2"/>
-      <path d="M49 23h5.5v4.8h-5M55.8 21.2v1.8M57.8 21.2v1.8"/>
+    <g stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.82">
+      <path d="M7 15h6.5v5.5h-6M15 13v2M17.2 13v2"/>
+      <path d="M49.5 22.5H55v4.8h-5M56.2 20.8v1.8M58.2 20.8v1.8"/>
       <path d="M6.5 34.5h4.8v4.2h-4.4"/>
     </g>
   `,
+  music: `
+    <g fill="#FDE68A" stroke="#FDE68A" stroke-width="1.5" stroke-linecap="round" opacity="0.84">
+      <circle cx="9.5" cy="24" r="2"/><path d="M11.5 24V14l5-1.5v2" fill="none"/>
+      <circle cx="52.5" cy="21" r="2"/><path d="M54.5 21V11.5l4-1.2" fill="none"/>
+      <path d="M8 34c2-1.5 4-1.5 6 0M50 35c2-1.5 4-1.5 6 0" fill="none" opacity="0.65"/>
+    </g>
+  `,
   sparks: `
-    <g stroke="#FDE68A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.82">
-      <path d="M12 12 8.5 19h4l-2.5 7"/>
-      <path d="M52 10 55.5 17h-4l2.5 7"/>
-      <path d="M9 36 13.5 39l-3 5"/>
-      <path d="M55 36 50.5 39l3 5"/>
+    <g stroke="#FDE68A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.84">
+      <path d="M11.5 11.5 8 18.5h4l-2.5 7"/>
+      <path d="M52.5 10 56 17h-4l2.5 7"/>
+      <path d="M8.5 36 13 39l-3 5"/>
+      <path d="M55.5 36 51 39l3 5"/>
     </g>
   `,
   web: `
-    <g stroke="#FFFFFF" stroke-width="1" opacity="0.34">
+    <g stroke="#FFFFFF" stroke-width="1" opacity="0.36">
       <circle cx="32" cy="28" r="24" stroke-dasharray="3 3"/>
       <circle cx="32" cy="28" r="16"/>
       <line x1="8" y1="14" x2="56" y2="42"/><line x1="56" y1="14" x2="8" y2="42"/>
@@ -4611,27 +5018,27 @@ const PLAYER_AVATAR_AURAS_SVG = {
     </g>
   `,
   flames: `
-    <g fill="#FDE68A" opacity="0.45">
+    <g fill="#F97316" opacity="0.58">
       <path d="M10 46c-3-4-2-10 2-14-.2 3 1.2 4.5 2.4 5-.4-3 1.2-6 3.5-8-.2 3.5 1.5 6 1.5 10.5 0 3.8-2.2 6.5-5.4 6.5Z"/>
       <path d="M54 46c3-4 2-10-2-14 .2 3-1.2 4.5-2.4 5 .4-3-1.2-6-3.5-8 .2 3.5-1.5 6-1.5 10.5 0 3.8 2.2 6.5 5.4 6.5Z"/>
     </g>
   `,
   orbit: `
-    <g fill="none" stroke="#FDE68A" stroke-width="1.3" opacity="0.62">
+    <g fill="none" stroke="#FDE68A" stroke-width="1.3" opacity="0.64">
       <ellipse cx="32" cy="28" rx="27" ry="9.5" transform="rotate(-20 32 28)" stroke-dasharray="4 3"/>
       <circle cx="54" cy="18" r="2.2" fill="#FDE68A"/>
       <circle cx="10" cy="37" r="1.6" fill="#FFFFFF"/>
     </g>
   `,
   arcane: `
-    <g fill="none" stroke="#FDE68A" stroke-width="1.2" opacity="0.56">
+    <g fill="none" stroke="#FDE68A" stroke-width="1.2" opacity="0.58">
       <circle cx="32" cy="28" r="25" stroke-dasharray="2.5 3.5"/>
       <circle cx="32" cy="28" r="20"/>
       <polygon points="32,5 52,40 12,40" opacity="0.45"/>
     </g>
   `,
   stars: `
-    <g fill="#FDE68A" opacity="0.82">
+    <g fill="#FDE68A" opacity="0.84">
       <path d="M11 14l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1 1-2.4Z"/>
       <path d="M53 16l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z"/>
       <circle cx="13" cy="36" r="1.5" fill="#FFFFFF" opacity="0.72"/>
@@ -4644,11 +5051,7 @@ function getDefaultPlayerAvatar(name = '') {
   const key = normName(name) || 'player';
   const commonList = PLAYER_AVATAR_THEMES.filter((t) => t.cat === 'common');
   const chosen = commonList[hashStringIndex(`${key}:theme`, commonList.length)] || PLAYER_AVATAR_THEMES[0];
-  return {
-    head: chosen.id,
-    body: chosen.id,
-    aura: 'none',
-  };
+  return { head: chosen.id, body: chosen.id, aura: 'none' };
 }
 
 function normalizePlayerAvatar(raw, name = '') {
@@ -4678,8 +5081,12 @@ function renderPlayerAvatarSvg(avatarOrName, { size = 64, profileColor = '', cla
   const clsAttr = className ? ` class="${className}"` : '';
 
   const auraSvg = previewPart === 'head' || previewPart === 'body' ? '' : (PLAYER_AVATAR_AURAS_SVG[av.aura] || '');
-  const bodySvg = previewPart === 'head' ? `<path d="M16 58c1.5-8 6.5-13.5 16-13.5s14.5 5.5 16 13.5H16Z" fill="currentColor" opacity="0.22"/>` : (PLAYER_AVATAR_BODIES_SVG[av.body] || PLAYER_AVATAR_BODIES_SVG.meeple);
-  const headSvg = previewPart === 'body' ? `<circle cx="32" cy="22" r="9.5" fill="currentColor" opacity="0.22"/>` : (PLAYER_AVATAR_HEADS_SVG[av.head] || PLAYER_AVATAR_HEADS_SVG.meeple);
+  const bodySvg = previewPart === 'head'
+    ? `<path d="M16 58c1.5-8 6.5-13.5 16-13.5s14.5 5.5 16 13.5H16Z" fill="currentColor" opacity="0.24"/>`
+    : (PLAYER_AVATAR_BODIES_SVG[av.body] || PLAYER_AVATAR_BODIES_SVG.meeple);
+  const headSvg = previewPart === 'body'
+    ? `<circle cx="32" cy="22" r="9.5" fill="currentColor" opacity="0.24"/>`
+    : (PLAYER_AVATAR_HEADS_SVG[av.head] || PLAYER_AVATAR_HEADS_SVG.meeple);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" style="color:${col};"${clsAttr} aria-hidden="true">${auraSvg}${bodySvg}${headSvg}</svg>`;
 }
@@ -4989,32 +5396,37 @@ function openPlayerProfilesModal() {
 
       const categoryStripHtml = avatarSlot !== 'aura' ? `
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          ${PLAYER_AVATAR_CATEGORIES.map((c) => `
-            <button type="button" data-pp="av-cat" data-val="${c.id}"
-              class="btn-tap shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition-all ${
-                avatarCat === c.id
-                  ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent shadow-2xs'
-                  : 'bg-canvas dark:bg-surfaceDark text-inkMuted dark:text-white/65 border-black/[0.08] dark:border-white/10'
-              }">
-              ${esc(c.label)}
-            </button>
-          `).join('')}
+          ${PLAYER_AVATAR_CATEGORIES.map((c) => {
+            const cnt = PLAYER_AVATAR_THEMES.filter((t) => t.cat === c.id).length;
+            const active = avatarCat === c.id;
+            return `
+              <button type="button" data-pp="av-cat" data-val="${c.id}"
+                class="btn-tap shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition-all ${
+                  active
+                    ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent shadow-2xs'
+                    : 'bg-canvas dark:bg-surfaceDark text-inkMuted dark:text-white/65 border-black/[0.08] dark:border-white/10'
+                }">
+                ${esc(c.label)} <span class="opacity-65 font-mono-num text-[9.5px]">${cnt}</span>
+              </button>
+            `;
+          }).join('')}
         </div>
       ` : '';
 
+      const tileStyle = (active) => active
+        ? `background:linear-gradient(155deg,#133025 0%,#0C1E17 100%); border:1.5px solid #D9B36C; color:#FFFFFF; box-shadow:0 4px 12px rgba(0,0,0,0.22), inset 0 0 0 1px rgba(217,179,108,0.28);`
+        : `background:#0E1B16; border:1px solid rgba(255,255,255,0.10); color:rgba(241,245,249,0.88);`;
+
       const studioGridHtml = avatarSlot === 'aura' ? `
-        <div class="grid grid-cols-3 gap-1.5">
+        <div class="grid grid-cols-3 gap-1.5 max-h-[264px] overflow-y-auto pr-0.5">
           ${PLAYER_AVATAR_AURAS.map((au) => {
             const active = tempAvatar.aura === au.id;
             return `
               <button type="button" data-pp="av-set-aura" data-val="${au.id}"
-                class="btn-tap p-2 rounded-xl border flex flex-col items-center gap-1 transition-all ${
-                  active
-                    ? 'bg-[#0E211A] border-[#C9A45C] text-white shadow-xs'
-                    : 'bg-[#0C1915]/90 dark:bg-surfaceDark border-white/10 text-white/75'
-                }">
-                <span class="w-10 h-10 flex items-center justify-center">
-                  ${renderPlayerAvatarSvg({ head: tempAvatar.head, body: tempAvatar.body, aura: au.id }, { size: 38, profileColor: previewInkCol })}
+                class="btn-tap p-2 rounded-xl flex flex-col items-center gap-1 transition-all"
+                style="${tileStyle(active)}">
+                <span class="w-11 h-11 flex items-center justify-center">
+                  ${renderPlayerAvatarSvg({ head: tempAvatar.head, body: tempAvatar.body, aura: au.id }, { size: 42, profileColor: previewInkCol })}
                 </span>
                 <span class="text-[10px] font-extrabold leading-tight truncate max-w-full">${esc(au.label)}</span>
               </button>
@@ -5022,7 +5434,7 @@ function openPlayerProfilesModal() {
           }).join('')}
         </div>
       ` : `
-        <div class="grid grid-cols-3 gap-1.5">
+        <div class="grid grid-cols-3 gap-1.5 max-h-[264px] overflow-y-auto pr-0.5">
           ${filteredThemes.map((th) => {
             const isAct = avatarSlot === 'full'
               ? (tempAvatar.head === th.id && tempAvatar.body === th.id)
@@ -5036,13 +5448,10 @@ function openPlayerProfilesModal() {
             const actName = avatarSlot === 'full' ? 'av-set-full' : (avatarSlot === 'head' ? 'av-set-head' : 'av-set-body');
             return `
               <button type="button" data-pp="${actName}" data-val="${th.id}"
-                class="btn-tap p-2 rounded-xl border flex flex-col items-center gap-1 transition-all ${
-                  isAct
-                    ? 'bg-[#0F261E] border-[#C9A45C] text-white shadow-xs ring-1 ring-[#C9A45C]/50'
-                    : 'bg-[#0B1713]/92 dark:bg-surfaceDark border-white/10 text-white/75'
-                }">
+                class="btn-tap p-2 rounded-xl flex flex-col items-center gap-1 transition-all"
+                style="${tileStyle(isAct)}">
                 <span class="w-11 h-11 flex items-center justify-center">
-                  ${renderPlayerAvatarSvg(prevAv, { size: 42, profileColor: previewInkCol, previewPart: pPart })}
+                  ${renderPlayerAvatarSvg(prevAv, { size: 44, profileColor: previewInkCol, previewPart: pPart })}
                 </span>
                 <span class="text-[10px] font-extrabold leading-tight truncate max-w-full">${esc(th.label)}</span>
               </button>
@@ -5070,24 +5479,25 @@ function openPlayerProfilesModal() {
             </button>
           </div>
 
-          <!-- Estudio de Silueta Temática (exclusivo para cabeceras Acta PNG) -->
+          <!-- Estudio de Silueta Temática (64 diseños × Cabeza / Cuerpo / Aura) -->
           <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 space-y-3">
-            <!-- Vista previa real sobre fondo de cabecera Acta -->
+            <!-- Vista previa real sobre cabecera Acta -->
             <div class="p-3 rounded-2xl flex items-center gap-3.5 relative overflow-hidden"
               style="background:linear-gradient(135deg,#0B1A15 0%,#142F25 60%,#091410 100%); border:1.2px solid rgba(226,192,120,0.34);">
-              <div class="w-[74px] h-[74px] rounded-xl shrink-0 flex items-center justify-center"
-                style="background:radial-gradient(circle at 50% 55%, ${previewInkCol}38, transparent 74%);">
-                ${renderPlayerAvatarSvg(tempAvatar, { size: 70, profileColor: previewInkCol })}
+              <div class="w-[78px] h-[78px] rounded-xl shrink-0 flex items-center justify-center"
+                style="background:radial-gradient(circle at 50% 55%, ${previewInkCol}3A, transparent 74%);">
+                ${renderPlayerAvatarSvg(tempAvatar, { size: 74, profileColor: previewInkCol })}
               </div>
               <div class="min-w-0 flex-1">
                 <div class="text-xs font-extrabold text-white">Silueta en Acta PNG</div>
-                <div class="text-[10.5px] font-bold text-amber-200/90 truncate mt-0.5">${esc(comboCaption)}</div>
-                <p class="text-[10px] text-white/55 leading-snug mt-0.5">
-                  Combina cualquier cabeza, cuerpo y aura con tu color.
+                <div class="text-[10.5px] font-bold text-amber-200/95 truncate mt-0.5">${esc(comboCaption)}</div>
+                <p class="text-[10px] text-white/60 leading-snug mt-0.5">
+                  64 personajes · mezcla cualquier cabeza, cuerpo y aura.
                 </p>
                 <div class="flex items-center gap-1.5 mt-2">
                   <button type="button" data-pp="av-random"
-                    class="btn-tap px-2.5 py-1 rounded-lg bg-white/12 hover:bg-white/18 border border-white/15 text-[10.5px] font-extrabold text-white">
+                    class="btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold text-white"
+                    style="background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.18);">
                     Mezclar al azar
                   </button>
                   <button type="button" data-pp="av-reset"
