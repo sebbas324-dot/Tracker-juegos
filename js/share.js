@@ -639,11 +639,54 @@ function computeMatchPerformanceGrades(match) {
 
   if (scoringType === 'coop') {
     const won = Boolean(match.meta?.coopWon);
-    const pm = String(match.meta?.playMode || match.extraLabel || '').toLowerCase();
-    const lvl = Number(match.meta?.level) || 0;
-    const chap = Number(match.meta?.chapter) || 0;
-    const isHard = won && (/rojo|negro|6 epidemias|difícil|experto/i.test(pm) || lvl >= 8 || chap >= 7);
-    const teamGrade = won ? (isHard ? 'S' : 'A') : 'F';
+    const meta = match.meta || {};
+    const pm = String(meta.playMode || match.extraLabel || '').toLowerCase();
+    const lvl = Number(meta.level) || 0;
+    const chap = Number(meta.chapter) || 0;
+    let teamGrade = won ? 'A' : 'F';
+    let verdict = won ? 'MISIÓN SUPERADA' : 'DERROTA EN EQUIPO';
+    let verdictTone = won ? 'emerald' : 'rose';
+
+    if (g.extraType === 'the_crew') {
+      const mFrom = Math.max(1, Math.min(50, Number(meta.missionFrom || meta.missionTo) || 1));
+      const mTo = Math.max(mFrom, Math.min(50, Number(meta.missionTo || meta.missionFrom) || mFrom));
+      const fails = Math.max(0, Number(meta.fails) || 0);
+      const cleared = won ? (mTo - mFrom + 1) : Math.max(0, mTo - mFrom);
+      if (won) {
+        if ((fails === 0 && cleared >= 5) || mTo >= 50) { teamGrade = 'S+'; verdict = 'VUELO LEGENDARIO'; verdictTone = 'gold'; }
+        else if (fails === 0 || cleared >= 3) { teamGrade = 'S'; verdict = 'VUELO LIMPIO'; verdictTone = 'emerald'; }
+        else { teamGrade = 'A'; verdict = 'MISIÓN SUPERADA'; verdictTone = 'emerald'; }
+      } else {
+        teamGrade = cleared >= 3 ? 'C' : (cleared >= 1 ? 'D' : 'F');
+        verdict = cleared > 0 ? `DETENIDOS EN M${mTo}` : 'MISIÓN FALLIDA';
+      }
+    } else if (g.extraType === 'pandemic') {
+      const eradCnt = Array.isArray(meta.eradicatedColors) ? meta.eradicatedColors.length : 0;
+      const curesCnt = won ? 4 : (Array.isArray(meta.curedColors) ? meta.curedColors.length : (Number(meta.cures) || 0));
+      const ob = meta.outbreaks !== undefined && meta.outbreaks !== null ? Number(meta.outbreaks) : null;
+      if (won) {
+        if (eradCnt >= 4) { teamGrade = 'S+'; verdict = 'PROTOCOLO OMEGA'; verdictTone = 'gold'; }
+        else if (eradCnt >= 2 || /6 epidemias/i.test(pm) || (ob !== null && ob <= 1)) { teamGrade = 'S'; verdict = 'CONTENCIÓN EJEMPLAR'; verdictTone = 'emerald'; }
+        else { teamGrade = 'A'; verdict = 'PANDEMIA CONTENIDA'; verdictTone = 'emerald'; }
+      } else {
+        teamGrade = curesCnt >= 3 ? 'C' : (curesCnt >= 2 ? 'D' : 'F');
+        verdict = curesCnt >= 3 ? 'A UN PASO DE LA CURA' : 'CÓDIGO ROJO';
+      }
+    } else if (g.extraType === 'sky_team') {
+      if (won) {
+        if (/negro/i.test(pm)) { teamGrade = 'S+'; verdict = 'ATERRIZAJE LEGENDARIO'; verdictTone = 'gold'; }
+        else if (/rojo/i.test(pm)) { teamGrade = 'S'; verdict = 'TOMA DE PRECISIÓN'; verdictTone = 'emerald'; }
+        else { teamGrade = 'A'; verdict = 'ATERRIZAJE SEGURO'; verdictTone = 'emerald'; }
+      } else {
+        teamGrade = 'F';
+        verdict = 'APROXIMACIÓN ABORTADA';
+      }
+    } else {
+      const isHard = won && (/rojo|negro|6 epidemias|difícil|experto/i.test(pm) || lvl >= 8 || chap >= 7);
+      teamGrade = won ? (isHard ? 'S' : 'A') : 'F';
+      verdict = won ? (isHard ? 'HAZAÑA EN EQUIPO' : 'MISIÓN SUPERADA') : 'DERROTA EN EQUIPO';
+    }
+
     players.forEach((p) => {
       const k = normName(p.name);
       if (k) byKey[k] = { grade: teamGrade, marginTxt: won ? 'Equipo ✓' : 'Derrota', barPct: won ? 1 : 0.25 };
@@ -651,8 +694,8 @@ function computeMatchPerformanceGrades(match) {
     return {
       byKey,
       teamGrade,
-      verdict: won ? (isHard ? 'HAZAÑA EN EQUIPO' : 'MISIÓN SUPERADA') : 'DERROTA EN EQUIPO',
-      verdictTone: won ? 'emerald' : 'rose',
+      verdict,
+      verdictTone,
       isNewRecord: false,
       winnerGrade: teamGrade,
     };
@@ -883,7 +926,1841 @@ function drawCanvasBackground(ctx, W, H, pal, accentHex1 = '#10B981', accentHex2
 // =========================================================================
 // 1. TARJETA DE PARTIDA (PNG) — NOTAS S+..F, MARGEN REAL, CORONA A LA DERECHA
 // =========================================================================
-function buildMatchCardCanvas(match, iconImg = null, theme = 'dark', style = 'editorial') {
+// =========================================================================
+// 1C. PÓSTERES TEMÁTICOS COOPERATIVOS (2× RETINA 2160px)
+//     THE CREW (Orbital) · PANDEMIC (CDC Global) · SKY TEAM (Cabina EFIS)
+// =========================================================================
+function isThemedCoopShareGame(g) {
+  return Boolean(g && (g.extraType === 'the_crew' || g.extraType === 'pandemic' || g.extraType === 'sky_team'));
+}
+
+function extractFirstRootSvgMarkup(markup) {
+  const src = String(markup || '');
+  const openRe = /<svg\b[^>]*>|<\/svg>/gi;
+  let startIdx = -1;
+  let depth = 0;
+  let m;
+  while ((m = openRe.exec(src)) !== null) {
+    const tok = m[0].toLowerCase();
+    if (tok.startsWith('</svg')) {
+      if (depth > 0) {
+        depth -= 1;
+        if (depth === 0 && startIdx >= 0) {
+          return src.slice(startIdx, openRe.lastIndex);
+        }
+      }
+    } else {
+      if (startIdx < 0) startIdx = m.index;
+      if (!/\/\s*>$/.test(tok)) depth += 1;
+      else if (depth === 0) return src.slice(startIdx, openRe.lastIndex);
+    }
+  }
+  return '';
+}
+
+function loadRawSvgImage(svgMarkup, width = 1200, height = 600, { inlineCss = '', colorReplace = '' } = {}) {
+  return new Promise((resolve) => {
+    try {
+      let s = extractFirstRootSvgMarkup(svgMarkup).trim();
+      if (!s) { resolve(null); return; }
+
+      // Garantiza xmlns, width y height explícitos para render 2× Retina en Safari iOS
+      s = s.replace(/<svg\b([^>]*)>/i, (full, attrs) => {
+        let a = attrs
+          .replace(/\sclass="[^"]*"/gi, '')
+          .replace(/\swidth="[^"]*"/gi, '')
+          .replace(/\sheight="[^"]*"/gi, '');
+        if (!/xmlns=/i.test(a)) a += ' xmlns="http://www.w3.org/2000/svg"';
+        return `<svg${a} width="${Math.round(width)}" height="${Math.round(height)}">`;
+      });
+
+      if (colorReplace) {
+        s = s.replace(/currentColor/g, colorReplace);
+      }
+      // Resuelve nested SVG currentColor dentro de medallones Pandemic (color="rgba(9,16,28,0.82)")
+      s = s.replace(/color="rgba\(9,16,28,0\.82\)">([\s\S]*?)<\/g>/g, (full, inner) =>
+        `color="rgba(9,16,28,0.84)">${inner.replace(/currentColor/g, 'rgba(9,16,28,0.84)')}</g>`
+      );
+      // En <img> SVG, Safari no carga Google Fonts: usa pila monospace nativa nítida
+      s = s.replace(/IBM Plex Mono,\s*monospace/g, 'ui-monospace, SFMono-Regular, Menlo, Monaco, monospace');
+
+      if (inlineCss) {
+        s = s.replace(/<svg\b[^>]*>/i, (openTag) => `${openTag}<style><![CDATA[${inlineCss}]]></style>`);
+      }
+
+      const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+      const img = new Image();
+      let settled = false;
+      const done = (val) => { if (!settled) { settled = true; resolve(val); } };
+      img.onload = () => done(img);
+      img.onerror = () => done(null);
+      setTimeout(() => done(null), 900);
+      img.src = dataUrl;
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+async function loadThemedCoopShareAssets(match, g) {
+  if (!isThemedCoopShareGame(g)) return null;
+  const meta = match.meta || {};
+  const players = Array.isArray(match.players) ? match.players : [];
+  const won = Boolean(meta.coopWon || players.some((p) => p.winner));
+
+  if (g.extraType === 'pandemic') {
+    const diseases = typeof PANDEMIC_DISEASES !== 'undefined' ? PANDEMIC_DISEASES : [
+      { id: 'blue', label: 'Azul', col: '#2563EB' },
+      { id: 'yellow', label: 'Amarilla', col: '#D97706' },
+      { id: 'black', label: 'Negra', col: '#334155' },
+      { id: 'red', label: 'Roja', col: '#DC2626' },
+    ];
+    const hasExactColors = Array.isArray(meta.curedColors) && meta.curedColors.length > 0;
+    const curedSet = won
+      ? new Set(['blue', 'yellow', 'black', 'red'])
+      : (hasExactColors
+          ? new Set(meta.curedColors)
+          : new Set(diseases.slice(0, Math.max(0, Number(meta.cures) || 0)).map((d) => d.id)));
+    const eradSet = new Set(
+      (Array.isArray(meta.eradicatedColors) ? meta.eradicatedColors : []).filter((c) => curedSet.has(c))
+    );
+    const curesCount = won ? 4 : (hasExactColors ? curedSet.size : (meta.cures !== undefined && meta.cures !== null ? Number(meta.cures) : null));
+    const outbreaks = meta.outbreaks !== undefined && meta.outbreaks !== null ? Number(meta.outbreaks) : null;
+    const reason = String(meta.lossReason || '');
+    const assignedRoles = players.map((p) => String(p.tag || '').trim()).filter(Boolean);
+    const outcome = typeof getPandemicOutcomeProfile === 'function'
+      ? getPandemicOutcomeProfile({ won, curesCount, eradCount: eradSet.size, outbreaks, lossReason: reason })
+      : { tier: won ? 'win' : 'collapse' };
+    const synergy = typeof getPandemicUnitSynergy === 'function' ? getPandemicUnitSynergy(assignedRoles) : null;
+
+    const mapCss = `
+      .pand-role-arc-glow{opacity:0.16}
+      .pand-role-arc-line{opacity:0.74}
+      .pand-role-extra-arc{opacity:0.86}
+      .pand-role-marker{opacity:0.95}
+      .pand-map-pulse{opacity:0.62}
+    `;
+    let mapSvgHtml = '';
+    if (typeof renderPandemicWorldMapSvg === 'function') {
+      mapSvgHtml = renderPandemicWorldMapSvg({
+        won,
+        curedSet,
+        eradSet,
+        deployedPlayers: players,
+        outbreaks,
+        lossReason: reason,
+        tier: outcome.tier,
+        curesCount,
+        synergy,
+      });
+    }
+
+    const uniqueRoles = [...new Set(assignedRoles)];
+    const rolePortraits = {};
+    const roleSilhouettes = {};
+    const [worldMapImg] = await Promise.all([
+      mapSvgHtml ? loadRawSvgImage(mapSvgHtml, 1900, 930, { inlineCss: mapCss }) : Promise.resolve(null),
+      ...uniqueRoles.map(async (rTag) => {
+        if (typeof renderPandemicRoleSvg !== 'function') return;
+        const rMeta = typeof getPandemicRoleMeta === 'function' ? getPandemicRoleMeta(rTag) : null;
+        const raw = renderPandemicRoleSvg(rTag, 160);
+        const [portImg, silImg] = await Promise.all([
+          loadRawSvgImage(raw, 160, 160, { colorReplace: 'rgba(11,20,32,0.84)' }),
+          loadRawSvgImage(raw, 200, 200, { colorReplace: rMeta?.glow || rMeta?.col || '#BAE6FD' }),
+        ]);
+        rolePortraits[rTag] = portImg;
+        roleSilhouettes[rTag] = silImg;
+      }),
+    ]);
+
+    return { kind: 'pandemic', worldMapImg, rolePortraits, roleSilhouettes };
+  }
+
+  if (g.extraType === 'sky_team') {
+    const track = meta.playMode || 'Verde';
+    const air = String(meta.airport || '').trim();
+    const incidents = Array.isArray(meta.incidents) && meta.incidents.length > 0
+      ? meta.incidents
+      : (meta.lossReason ? String(meta.lossReason).split(',').map((s) => s.trim()).filter(Boolean) : []);
+    const incSet = new Set(incidents.map((s) => normName(s)));
+    const apMeta = typeof getSkyTeamAirportMeta === 'function' ? getSkyTeamAirportMeta(air, track) : null;
+    const systems = typeof SKY_TEAM_INCIDENTS !== 'undefined' ? SKY_TEAM_INCIDENTS : ['Inclinación', 'Colisión', 'Tren', 'Flaps', 'Frenos', 'Pista'];
+
+    let efisHtml = '';
+    if (typeof renderSkyTeamCockpitSvg === 'function') {
+      efisHtml = renderSkyTeamCockpitSvg({ won, track, airportMeta: apMeta, incidents, focusSys: '' });
+    }
+    const efisCss = `.pand-map-pulse{opacity:0.65}`;
+
+    const sysIconsOk = {};
+    const sysIconsFail = {};
+    const sysIconsNom = {};
+    const [cockpitImg, pilotPortrait, copilotPortrait, pilotSil, copilotSil] = await Promise.all([
+      efisHtml ? loadRawSvgImage(efisHtml, 1900, 800, { inlineCss: efisCss }) : Promise.resolve(null),
+      typeof renderSkyTeamRoleSvg === 'function' ? loadRawSvgImage(renderSkyTeamRoleSvg('Piloto', 160), 160, 160, { colorReplace: 'rgba(11,20,32,0.84)' }) : Promise.resolve(null),
+      typeof renderSkyTeamRoleSvg === 'function' ? loadRawSvgImage(renderSkyTeamRoleSvg('Copiloto', 160), 160, 160, { colorReplace: 'rgba(11,20,32,0.84)' }) : Promise.resolve(null),
+      typeof renderSkyTeamRoleSvg === 'function' ? loadRawSvgImage(renderSkyTeamRoleSvg('Piloto', 200), 200, 200, { colorReplace: '#7DD3FC' }) : Promise.resolve(null),
+      typeof renderSkyTeamRoleSvg === 'function' ? loadRawSvgImage(renderSkyTeamRoleSvg('Copiloto', 200), 200, 200, { colorReplace: '#FCD34D' }) : Promise.resolve(null),
+      ...systems.map(async (sys) => {
+        if (typeof renderSkyTeamSystemSvg !== 'function') return;
+        const raw = renderSkyTeamSystemSvg(sys, 64);
+        const [iOk, iFail, iNom] = await Promise.all([
+          loadRawSvgImage(raw, 64, 64, { colorReplace: '#059669' }),
+          loadRawSvgImage(raw, 64, 64, { colorReplace: '#E11D48' }),
+          loadRawSvgImage(raw, 64, 64, { colorReplace: '#64748B' }),
+        ]);
+        sysIconsOk[sys] = iOk;
+        sysIconsFail[sys] = iFail;
+        sysIconsNom[sys] = iNom;
+      }),
+    ]);
+
+    return {
+      kind: 'sky_team',
+      cockpitImg,
+      pilotPortrait,
+      copilotPortrait,
+      pilotSil,
+      copilotSil,
+      sysIconsOk,
+      sysIconsFail,
+      sysIconsNom,
+    };
+  }
+
+  return { kind: 'the_crew' };
+}
+
+function canvasDrawCheckMark(ctx, cx, cy, size = 14, color = '#FFFFFF', lw = 2.6) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const r = size * 0.44;
+  ctx.beginPath();
+  ctx.moveTo(cx - r, cy + r * 0.08);
+  ctx.lineTo(cx - r * 0.2, cy + r * 0.82);
+  ctx.lineTo(cx + r, cy - r * 0.68);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function canvasDrawCrossMark(ctx, cx, cy, size = 13, color = '#FFFFFF', lw = 2.6) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.lineCap = 'round';
+  const r = size * 0.38;
+  ctx.beginPath();
+  ctx.moveTo(cx - r, cy - r);
+  ctx.lineTo(cx + r, cy + r);
+  ctx.moveTo(cx + r, cy - r);
+  ctx.lineTo(cx - r, cy + r);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function canvasDrawEradMark(ctx, cx, cy, size = 15, color = '#FFFFFF', lw = 2.2) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.lineCap = 'round';
+  const r = size * 0.42;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  const d = r * 0.7;
+  ctx.beginPath();
+  ctx.moveTo(cx - d, cy - d);
+  ctx.lineTo(cx + d, cy + d);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function canvasDrawBotIcon(ctx, cx, cy, size = 22, color = '#FFFFFF') {
+  ctx.save();
+  ctx.translate(cx, cy);
+  const sc = size / 24;
+  ctx.scale(sc, sc);
+  ctx.translate(-12, -12);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  canvasRoundRect(ctx, 3, 10, 18, 10, 3);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(12, 5, 2, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(12, 7);
+  ctx.lineTo(12, 10);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(8.5, 15, 1.3, 0, Math.PI * 2);
+  ctx.arc(15.5, 15, 1.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function canvasDrawShieldCheck(ctx, cx, cy, size = 16, color = '#047857') {
+  ctx.save();
+  ctx.translate(cx, cy);
+  const sc = size / 24;
+  ctx.scale(sc, sc);
+  ctx.translate(-12, -12);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.3;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(12, 2.5);
+  ctx.lineTo(20, 5.5);
+  ctx.lineTo(20, 12);
+  ctx.bezierCurveTo(20, 17, 16, 20.5, 12, 22);
+  ctx.bezierCurveTo(8, 20.5, 4, 17, 4, 12);
+  ctx.lineTo(4, 5.5);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(8.8, 12.2);
+  ctx.lineTo(11.1, 14.5);
+  ctx.lineTo(15.5, 9.8);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawThemedCoopHeroKpis(ctx, x, y, w, kpis = []) {
+  const gap = 16;
+  const kw = (w - gap * (kpis.length - 1)) / Math.max(1, kpis.length);
+  const kh = 114;
+  kpis.forEach((k, i) => {
+    const kx = x + i * (kw + gap);
+    canvasRoundRect(ctx, kx, y, kw, kh, 18);
+    ctx.fillStyle = 'rgba(255,255,255,0.072)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.font = '800 13.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = 'rgba(203,213,225,0.72)';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(String(k.lbl || '').toUpperCase(), kx + 20, y + 32);
+
+    ctx.font = '800 36px "Space Grotesk", "Manrope", sans-serif';
+    ctx.fillStyle = k.col || '#FFFFFF';
+    ctx.fillText(canvasTruncateText(ctx, String(k.val ?? '—'), kw - 36), kx + 20, y + 74);
+
+    ctx.font = '600 15.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = 'rgba(226,232,240,0.72)';
+    ctx.fillText(canvasTruncateText(ctx, String(k.sub || ''), kw - 36), kx + 20, y + 100);
+    ctx.restore();
+  });
+  return kh;
+}
+
+function drawThemedStatusPill(ctx, rightX, cy, text, { bg, stroke, textCol, isWin = true } = {}) {
+  ctx.save();
+  ctx.font = '800 15.5px "IBM Plex Mono", monospace';
+  const tw = Math.ceil(ctx.measureText(text).width);
+  const pw = tw + 46;
+  const ph = 34;
+  const px = rightX - pw;
+  const py = cy - ph / 2;
+  canvasRoundRect(ctx, px, py, pw, ph, 17);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  if (isWin) canvasDrawCheckMark(ctx, px + 18, cy, 14, textCol, 2.5);
+  else canvasDrawCrossMark(ctx, px + 18, cy, 13, textCol, 2.5);
+  ctx.fillStyle = textCol;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText(text, px + 32, cy + 0.5);
+  ctx.restore();
+  return pw;
+}
+
+function getThemedCoopShellColors(theme = 'dark', style = 'editorial') {
+  const isDark = theme !== 'light';
+  const isEd = style !== 'classic';
+  if (isDark) {
+    return {
+      isDark: true,
+      isEd,
+      pageBg: isEd ? '#070B10' : '#080C0E',
+      cardBg: isEd ? '#0E151D' : '#11191D',
+      cardBgSoft: 'rgba(255,255,255,0.045)',
+      cardStroke: 'rgba(255,255,255,0.10)',
+      inkStrong: '#F8FAFC',
+      inkBody: '#CBD5E1',
+      inkMuted: '#94A3B8',
+      inkDim: '#64748B',
+      rule: 'rgba(255,255,255,0.09)',
+      emText: '#6EE7B7',
+      rsText: '#FDA4AF',
+      gdText: '#FDE68A',
+      shadow: 'rgba(0,0,0,0.42)',
+    };
+  }
+  return {
+    isDark: false,
+    isEd,
+    pageBg: isEd ? '#F4F1EA' : '#E8EEF2',
+    cardBg: '#FFFFFF',
+    cardBgSoft: '#F6F8FA',
+    cardStroke: 'rgba(15,23,28,0.095)',
+    inkStrong: '#101615',
+    inkBody: '#27302E',
+    inkMuted: '#5B6470',
+    inkDim: '#808A96',
+    rule: 'rgba(15,23,28,0.085)',
+    emText: '#047857',
+    rsText: '#BE123C',
+    gdText: '#B45309',
+    shadow: 'rgba(15,23,28,0.09)',
+  };
+}
+
+function drawThemedCoopCardBox(ctx, x, y, w, h, r, sh) {
+  ctx.save();
+  ctx.shadowColor = sh.shadow;
+  ctx.shadowBlur = sh.isDark ? 26 : 22;
+  ctx.shadowOffsetY = sh.isDark ? 10 : 8;
+  canvasRoundRect(ctx, x, y, w, h, r);
+  ctx.fillStyle = sh.cardBg;
+  ctx.fill();
+  ctx.restore();
+
+  canvasRoundRect(ctx, x, y, w, h, r);
+  ctx.strokeStyle = sh.cardStroke;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+// -------------------------------------------------------------------------
+// POSTER 1: THE CREW — EXPEDIENTE ORBITAL (2160px)
+// -------------------------------------------------------------------------
+function buildTheCrewShareCanvas(match, iconWhiteImg = null, theme = 'dark', style = 'editorial') {
+  const g = getGameById(match.gameId);
+  const sh = getThemedCoopShellColors(theme, style);
+  const meta = match.meta || {};
+  const players = Array.isArray(match.players) ? match.players : [];
+  const won = Boolean(meta.coopWon || players.some((p) => p.winner));
+  const perf = computeMatchPerformanceGrades(match);
+
+  const mFrom = Math.max(1, Math.min(50, Number(meta.missionFrom || meta.missionTo) || 1));
+  const mTo = Math.max(mFrom, Math.min(50, Number(meta.missionTo || meta.missionFrom) || mFrom));
+  const fails = Math.max(0, Number(meta.fails) || 0);
+  const totalInSession = mTo - mFrom + 1;
+  const crewStats = typeof getTheCrewRangeStats === 'function'
+    ? getTheCrewRangeStats(mFrom, mTo, won)
+    : { clearedMissions: won ? totalInSession : Math.max(0, totalInSession - 1), tasks: 0, challenges: 0 };
+  const clearedInSession = crewStats.clearedMissions;
+  const pctDelta = Math.round((clearedInSession / 50) * 100);
+  const isJarvis = players.length === 2;
+  const sector = typeof getTheCrewMissionSector === 'function' ? getTheCrewMissionSector(mTo) : { roman: 'I', name: 'Órbita Terrestre', col: '#38BDF8' };
+
+  const W = 1080;
+  const padX = sh.isEd ? 56 : 64;
+  const cardW = W - padX * 2;
+  const heroTop = sh.isEd ? 0 : 62;
+  const heroH = sh.isEd ? 378 : 372;
+
+  const maxNodes = Math.min(totalInSession, 20);
+  const showShortTag = maxNodes <= 10;
+  const nodeRows = Math.max(1, Math.ceil(Math.min(totalInSession, 21) / 5));
+  const nodeH = showShortTag ? 86 : 68;
+  const nodeGap = 12;
+  const gridH = nodeRows * nodeH + (nodeRows - 1) * nodeGap;
+
+  const trajTop = heroTop + heroH + 26;
+  const trajH = 152 + gridH + 74;
+
+  const crewTop = trajTop + trajH + 22;
+  const hasNote = Boolean((match.notes || '').trim());
+  const crewMembersCount = players.length + (isJarvis ? 1 : 0);
+  const crewCols = crewMembersCount <= 3 ? crewMembersCount : Math.ceil(crewMembersCount / 2);
+  const crewRows = crewMembersCount <= 3 ? 1 : 2;
+  const crewH = 62 + crewRows * 74 + (crewRows > 1 ? 12 : 0) + (hasNote ? 58 : 0) + 22;
+
+  const contentBottom = crewTop + crewH;
+  const footerY = contentBottom + 54;
+  const H = footerY + 46;
+
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
+
+  // Fondo base
+  ctx.fillStyle = sh.pageBg;
+  ctx.fillRect(0, 0, W, H);
+  if (sh.isEd) {
+    drawEditorialPaperGrain(ctx, 0, 0, W, H, sh.isDark);
+  } else {
+    drawCanvasBackground(ctx, W, H, getShareThemePalette(theme), '#1E3A8A', '#38BDF8');
+  }
+
+  // ===== 1. CABECERA ORBITAL =====
+  const hx = sh.isEd ? 0 : padX;
+  const hw = sh.isEd ? W : cardW;
+  const hr = sh.isEd ? 0 : 32;
+
+  ctx.save();
+  if (!sh.isEd) {
+    ctx.shadowColor = sh.shadow;
+    ctx.shadowBlur = 32;
+    ctx.shadowOffsetY = 12;
+  }
+  canvasRoundRect(ctx, hx, heroTop, hw, heroH, hr);
+  const spGrad = ctx.createLinearGradient(hx, heroTop, hx + hw, heroTop + heroH);
+  spGrad.addColorStop(0, '#050A15');
+  spGrad.addColorStop(0.55, '#0D1B36');
+  spGrad.addColorStop(1, '#152548');
+  ctx.fillStyle = spGrad;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  canvasRoundRect(ctx, hx, heroTop, hw, heroH, hr);
+  ctx.clip();
+
+  // Nebulosas espaciales
+  const neb1 = ctx.createRadialGradient(hx + hw * 0.85, heroTop + 60, 10, hx + hw * 0.85, heroTop + 60, 400);
+  neb1.addColorStop(0, 'rgba(56,189,248,0.28)');
+  neb1.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = neb1;
+  ctx.fillRect(hx, heroTop, hw, heroH);
+
+  const neb2 = ctx.createRadialGradient(hx + hw * 0.14, heroTop + heroH - 20, 10, hx + hw * 0.14, heroTop + heroH - 20, 380);
+  neb2.addColorStop(0, 'rgba(139,92,246,0.24)');
+  neb2.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = neb2;
+  ctx.fillRect(hx, heroTop, hw, heroH);
+
+  // Campo de estrellas determinista
+  let seed = 48271;
+  for (let i = 0; i < 65; i++) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const sx = hx + 20 + ((seed >>> 16) % (hw - 40));
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const sy = heroTop + 18 + ((seed >>> 16) % (heroH - 36));
+    const r = i % 9 === 0 ? 2.1 : (i % 3 === 0 ? 1.4 : 0.9);
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fillStyle = i % 7 === 0 ? 'rgba(125,211,252,0.72)' : (i % 11 === 0 ? 'rgba(216,180,254,0.65)' : 'rgba(255,255,255,0.48)');
+    ctx.fill();
+  }
+
+  // Planeta anillado en la esquina derecha
+  const px = hx + hw - 132;
+  const py = heroTop + 114;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(147,197,253,0.16)';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([6, 8]);
+  ctx.beginPath();
+  ctx.arc(px, py, 96, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.beginPath();
+  ctx.arc(px, py, 46, 0, Math.PI * 2);
+  const plGrad = ctx.createRadialGradient(px - 14, py - 14, 4, px, py, 46);
+  plGrad.addColorStop(0, 'rgba(125,211,252,0.28)');
+  plGrad.addColorStop(1, 'rgba(30,58,138,0.16)');
+  ctx.fillStyle = plGrad;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(125,211,252,0.28)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  ctx.translate(px, py);
+  ctx.rotate(-19 * Math.PI / 180);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 78, 20, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(192,132,252,0.34)';
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+  ctx.restore();
+
+  // Riel superior degradado espacial
+  const rail = ctx.createLinearGradient(hx, heroTop, hx + hw, heroTop);
+  rail.addColorStop(0, '#38BDF8');
+  rail.addColorStop(0.5, '#6366F1');
+  rail.addColorStop(1, '#34D399');
+  ctx.fillStyle = rail;
+  ctx.fillRect(hx, heroTop, hw, 8);
+  if (sh.isEd) ctx.fillRect(hx, heroTop + heroH - 4, hw, 4);
+  ctx.restore();
+
+  if (!sh.isEd) {
+    canvasRoundRect(ctx, hx, heroTop, hw, heroH, hr);
+    ctx.strokeStyle = 'rgba(148,163,184,0.24)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  }
+
+  const hix = sh.isEd ? padX : (padX + 34);
+  const hiw = sh.isEd ? cardW : (cardW - 68);
+  const hTopBarY = heroTop + 44;
+
+  // Top bar: Fecha · Duración + Pill estado + Nota Suiza
+  const dStr = formatDisplayDate(match.date, match.createdAtMs);
+  ctx.save();
+  ctx.font = '700 16px "IBM Plex Mono", monospace';
+  ctx.fillStyle = 'rgba(186,230,253,0.80)';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`${dStr}${match.duration ? ` · ${match.duration}m` : ''} · THE CREW`.toUpperCase(), hix, hTopBarY);
+  ctx.restore();
+
+  canvasDrawSwissGrade(ctx, hix + hiw, hTopBarY, perf.teamGrade, { fontSize: 24, barH: 26, barW: 4, isLight: false });
+  drawThemedStatusPill(ctx, hix + hiw - 64, hTopBarY, won ? 'SUPERADO' : 'DERROTA', {
+    bg: won ? 'rgba(16,185,129,0.24)' : 'rgba(244,63,94,0.24)',
+    stroke: won ? 'rgba(52,211,153,0.52)' : 'rgba(251,113,133,0.50)',
+    textCol: won ? '#6EE7B7' : '#FDA4AF',
+    isWin: won,
+  });
+
+  // Icono Cohete + Título Misiones
+  const tRowY = heroTop + 86;
+  canvasRoundRect(ctx, hix, tRowY, 82, 82, 22);
+  ctx.fillStyle = 'rgba(56,189,248,0.16)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(125,211,252,0.38)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  if (iconWhiteImg) ctx.drawImage(iconWhiteImg, hix + 17, tRowY + 17, 48, 48);
+
+  const heroMain = mFrom === mTo ? `Misión ${mTo}` : `Misiones ${mFrom} → ${mTo}`;
+  const heroSub = won
+    ? `Sector ${sector.roman} · ${sector.name} · Noveno Planeta`
+    : `Detenidos en Misión ${mTo} · Sector ${sector.roman} · ${sector.name}`;
+  ctx.save();
+  ctx.font = '800 46px "Space Grotesk", "Manrope", sans-serif';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(canvasTruncateText(ctx, heroMain, hiw - 110), hix + 102, tRowY + 42);
+  ctx.font = '600 18px "IBM Plex Mono", "Manrope", monospace';
+  ctx.fillStyle = 'rgba(224,242,254,0.76)';
+  ctx.fillText(canvasTruncateText(ctx, heroSub, hiw - 110), hix + 102, tRowY + 72);
+  ctx.restore();
+
+  // 3 KPIs de Cabecera (misma fuente y presencia que la Bitácora)
+  drawThemedCoopHeroKpis(ctx, hix, heroTop + 196, hiw, [
+    {
+      lbl: 'Tramo',
+      val: `+${pctDelta}%`,
+      sub: `${clearedInSession} ${clearedInSession === 1 ? 'misión' : 'misiones'}`,
+      col: '#6EE7B7',
+    },
+    {
+      lbl: 'Objetivos',
+      val: crewStats.tasks > 0 ? `${crewStats.tasks}T` : (crewStats.challenges > 0 ? `${crewStats.challenges}R` : '0'),
+      sub: crewStats.tasks > 0
+        ? (crewStats.challenges > 0 ? `+${crewStats.challenges} ${crewStats.challenges === 1 ? 'reto' : 'retos'}` : (crewStats.tasks === 1 ? '1 tarea' : `${crewStats.tasks} tareas`))
+        : (crewStats.challenges > 0 ? 'retos especiales' : 'sin tareas'),
+      col: '#FFFFFF',
+    },
+    {
+      lbl: 'Vuelo',
+      val: fails === 0 ? 'Limpio' : `${fails}F`,
+      sub: meta.distress ? 'Con socorro' : (fails === 0 ? '0 fallos' : `${fails} ${fails === 1 ? 'fallo' : 'fallos'}`),
+      col: fails === 0 ? '#FCD34D' : '#FDA4AF',
+    },
+  ]);
+
+  // ===== 2. TARJETA TRAYECTORIA ORBITAL + REJILLA DE MISIONES =====
+  drawThemedCoopCardBox(ctx, padX, trajTop, cardW, trajH, 28, sh);
+  const tx = padX + 32;
+  const tw = cardW - 64;
+  let cy = trajTop + 36;
+
+  ctx.save();
+  ctx.font = '800 15px "IBM Plex Mono", monospace';
+  ctx.fillStyle = sh.inkMuted;
+  ctx.fillText('TRAYECTORIA ORBITAL · CAMPAÑA 1 → 50', tx, cy);
+  ctx.textAlign = 'right';
+  const nextLbl = won && mTo < 50 ? `PRÓXIMA: M${mTo + 1}` : (!won ? `REINTENTAR: M${mTo}` : '50/50 COMPLETA ★');
+  ctx.fillStyle = won ? sh.emText : sh.rsText;
+  ctx.fillText(nextLbl, tx + tw, cy);
+  ctx.restore();
+
+  // Barra orbital 1..50 con segmento iluminado
+  cy += 22;
+  canvasRoundRect(ctx, tx, cy, tw, 12, 6);
+  ctx.fillStyle = sh.isDark ? 'rgba(255,255,255,0.09)' : 'rgba(15,23,42,0.08)';
+  ctx.fill();
+
+  const segLeft = ((mFrom - 1) / 50) * tw;
+  const segW = Math.max(24, (totalInSession / 50) * tw);
+  const segGrad = ctx.createLinearGradient(tx + segLeft, cy, tx + segLeft + segW, cy);
+  if (won) {
+    segGrad.addColorStop(0, '#2563EB');
+    segGrad.addColorStop(0.55, '#06B6D4');
+    segGrad.addColorStop(1, '#10B981');
+  } else {
+    segGrad.addColorStop(0, '#2563EB');
+    segGrad.addColorStop(1, '#F43F5E');
+  }
+  canvasRoundRect(ctx, tx + segLeft, cy, Math.min(segW, tw - segLeft), 12, 6);
+  ctx.fillStyle = segGrad;
+  ctx.fill();
+
+  cy += 30;
+  ctx.save();
+  ctx.font = '700 13.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = sh.inkDim;
+  ctx.fillText('M1', tx, cy);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = sh.inkStrong;
+  ctx.fillText(mFrom === mTo ? `Misión ${mTo}` : `M${mFrom} → M${mTo}`, tx + tw / 2, cy);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = sh.inkDim;
+  ctx.fillText('M50', tx + tw, cy);
+  ctx.restore();
+
+  // Rejilla de 5 columnas de nodos con carga (T / RETO) + modificador oficial
+  cy += 26;
+  const nodeW = (tw - 4 * nodeGap) / 5;
+  const renderCount = Math.min(totalInSession, 20);
+  for (let i = 0; i < renderCount; i++) {
+    const mNum = mFrom + i;
+    const col = i % 5;
+    const row = Math.floor(i / 5);
+    const nx = tx + col * (nodeW + nodeGap);
+    const ny = cy + row * (nodeH + nodeGap);
+    const isFailCell = !won && mNum === mTo;
+    const info = typeof getTheCrewMissionInfo === 'function'
+      ? getTheCrewMissionInfo(mNum)
+      : { tasks: typeof getTheCrewMissionTaskCount === 'function' ? getTheCrewMissionTaskCount(mNum) : 0, tag: '' };
+    const isChal = info.tasks === 0;
+
+    canvasRoundRect(ctx, nx, ny, nodeW, nodeH, 16);
+    if (isFailCell) {
+      ctx.fillStyle = sh.isDark ? 'rgba(244,63,94,0.20)' : 'rgba(244,63,94,0.11)';
+      ctx.strokeStyle = sh.isDark ? 'rgba(251,113,133,0.46)' : 'rgba(244,63,94,0.38)';
+    } else if (isChal) {
+      ctx.fillStyle = sh.isDark ? 'rgba(167,139,250,0.20)' : 'rgba(139,92,246,0.11)';
+      ctx.strokeStyle = sh.isDark ? 'rgba(192,132,252,0.44)' : 'rgba(139,92,246,0.36)';
+    } else {
+      ctx.fillStyle = sh.isDark ? 'rgba(16,185,129,0.17)' : 'rgba(16,185,129,0.10)';
+      ctx.strokeStyle = sh.isDark ? 'rgba(52,211,153,0.38)' : 'rgba(16,185,129,0.32)';
+    }
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = '800 22px "Space Grotesk", "IBM Plex Mono", sans-serif';
+    ctx.fillStyle = isFailCell ? sh.rsText : sh.inkStrong;
+    ctx.fillText(`M${mNum}`, nx + nodeW / 2, ny + (showShortTag ? 31 : 33));
+
+    const badgeTxt = isFailCell ? 'FALLO' : (isChal ? 'RETO' : `${info.tasks}T`);
+    ctx.font = '800 13.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = isFailCell ? sh.rsText : (isChal ? (sh.isDark ? '#D8B4FE' : '#7E22CE') : sh.emText);
+    ctx.fillText(badgeTxt, nx + nodeW / 2, ny + (showShortTag ? 52 : 54));
+
+    if (showShortTag && info.tag) {
+      ctx.font = '600 12px "Manrope", sans-serif';
+      ctx.fillStyle = sh.inkMuted;
+      ctx.fillText(canvasTruncateText(ctx, info.tag, nodeW - 16), nx + nodeW / 2, ny + 73);
+    }
+    ctx.restore();
+  }
+  if (totalInSession > 20) {
+    const idxExtra = 20;
+    const nx = tx + (idxExtra % 5) * (nodeW + nodeGap);
+    const ny = cy + Math.floor(idxExtra / 5) * (nodeH + nodeGap);
+    canvasRoundRect(ctx, nx, ny, nodeW, nodeH, 16);
+    ctx.fillStyle = sh.cardBgSoft;
+    ctx.fill();
+    ctx.strokeStyle = sh.cardStroke;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = '800 20px "IBM Plex Mono", monospace';
+    ctx.fillStyle = sh.inkStrong;
+    ctx.fillText(`+${totalInSession - 20}`, nx + nodeW / 2, ny + nodeH / 2 + 6);
+    ctx.restore();
+  }
+
+  // Pie de tarjeta Trayectoria: Vuelo limpio + Señal socorro + Tareas/Retos
+  const trajFootY = cy + gridH + 22;
+  ctx.fillStyle = sh.rule;
+  ctx.fillRect(tx, trajFootY, tw, 1.2);
+
+  let pillX = tx;
+  const pillY = trajFootY + 14;
+  const pillH = 34;
+
+  if (fails === 0) {
+    const lbl = 'Vuelo limpio';
+    ctx.save();
+    ctx.font = '800 14.5px "IBM Plex Mono", monospace';
+    const pw = Math.ceil(ctx.measureText(lbl).width) + 42;
+    canvasRoundRect(ctx, pillX, pillY, pw, pillH, 10);
+    ctx.fillStyle = sh.isDark ? 'rgba(16,185,129,0.20)' : 'rgba(16,185,129,0.12)';
+    ctx.fill();
+    ctx.strokeStyle = sh.isDark ? 'rgba(52,211,153,0.36)' : 'rgba(16,185,129,0.28)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    canvasDrawShieldCheck(ctx, pillX + 17, pillY + pillH / 2, 16, sh.emText);
+    ctx.fillStyle = sh.emText;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(lbl, pillX + 31, pillY + pillH / 2 + 0.5);
+    ctx.restore();
+    pillX += pw + 10;
+  } else {
+    const lbl = `${fails} ${fails === 1 ? 'fallo' : 'fallos'}`;
+    ctx.save();
+    ctx.font = '800 14.5px "IBM Plex Mono", monospace';
+    const pw = Math.ceil(ctx.measureText(lbl).width) + 28;
+    canvasRoundRect(ctx, pillX, pillY, pw, pillH, 10);
+    ctx.fillStyle = sh.isDark ? 'rgba(244,63,94,0.20)' : 'rgba(225,29,72,0.11)';
+    ctx.fill();
+    ctx.fillStyle = sh.rsText;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(lbl, pillX + 14, pillY + pillH / 2 + 0.5);
+    ctx.restore();
+    pillX += pw + 10;
+  }
+
+  if (meta.distress) {
+    const lbl = 'Señal socorro';
+    ctx.save();
+    ctx.font = '800 14.5px "IBM Plex Mono", monospace';
+    const pw = Math.ceil(ctx.measureText(lbl).width) + 28;
+    canvasRoundRect(ctx, pillX, pillY, pw, pillH, 10);
+    ctx.fillStyle = sh.isDark ? 'rgba(251,191,36,0.18)' : 'rgba(245,158,11,0.14)';
+    ctx.fill();
+    ctx.fillStyle = sh.gdText;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(lbl, pillX + 14, pillY + pillH / 2 + 0.5);
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 14px "IBM Plex Mono", monospace';
+  ctx.fillStyle = sh.inkMuted;
+  ctx.fillText('T = cartas de tarea · RETO = misión especial', tx + tw, pillY + pillH / 2 + 0.5);
+  ctx.restore();
+
+  // ===== 3. TARJETA TRIPULACIÓN DE VUELO (+ JARVIS IA) =====
+  drawThemedCoopCardBox(ctx, padX, crewTop, cardW, crewH, 26, sh);
+  ctx.save();
+  ctx.font = '800 15px "IBM Plex Mono", monospace';
+  ctx.fillStyle = sh.inkMuted;
+  ctx.fillText('TRIPULACIÓN DE VUELO', tx, crewTop + 36);
+  ctx.textAlign = 'right';
+  ctx.fillText(isJarvis ? '2 + JARVIS IA' : `${players.length} ASTRONAUTAS`, tx + tw, crewTop + 36);
+  ctx.restore();
+
+  const allCrew = [
+    ...players.map((p, idx) => ({ kind: 'human', name: p.name, sub: idx === 0 ? 'Comandante' : 'Astronauta' })),
+    ...(isJarvis ? [{ kind: 'jarvis', name: 'Jarvis', sub: 'Copiloto IA · 2p' }] : []),
+  ];
+  const cGap = 14;
+  const cW = (tw - (crewCols - 1) * cGap) / crewCols;
+  const cStartY = crewTop + 58;
+
+  allCrew.forEach((mObj, idx) => {
+    const col = idx % crewCols;
+    const row = Math.floor(idx / crewCols);
+    const cx = tx + col * (cW + cGap);
+    const cyC = cStartY + row * (74 + 12);
+    const isJ = mObj.kind === 'jarvis';
+
+    canvasRoundRect(ctx, cx, cyC, cW, 74, 18);
+    ctx.fillStyle = isJ ? (sh.isDark ? 'rgba(56,189,248,0.12)' : 'rgba(37,99,235,0.07)') : sh.cardBgSoft;
+    ctx.fill();
+    ctx.save();
+    if (isJ) ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = isJ ? (sh.isDark ? 'rgba(125,211,252,0.42)' : 'rgba(37,99,235,0.34)') : sh.cardStroke;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.restore();
+
+    if (isJ) {
+      ctx.beginPath();
+      ctx.arc(cx + 34, cyC + 37, 21, 0, Math.PI * 2);
+      const jg = ctx.createLinearGradient(cx + 13, cyC + 16, cx + 55, cyC + 58);
+      jg.addColorStop(0, '#1E3A8A');
+      jg.addColorStop(1, '#0284C7');
+      ctx.fillStyle = jg;
+      ctx.fill();
+      canvasDrawBotIcon(ctx, cx + 34, cyC + 37, 22, '#FFFFFF');
+    } else {
+      const prof = getPlayerProfile(mObj.name);
+      ctx.beginPath();
+      ctx.arc(cx + 34, cyC + 37, 21, 0, Math.PI * 2);
+      ctx.fillStyle = prof.color;
+      ctx.fill();
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = '800 16px "Space Grotesk", sans-serif';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(prof.initials, cx + 34, cyC + 43);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.font = '800 22px "Space Grotesk", "Manrope", sans-serif';
+    ctx.fillStyle = isJ ? (sh.isDark ? '#93C5FD' : '#1D4ED8') : sh.inkStrong;
+    ctx.fillText(canvasTruncateText(ctx, mObj.name, cW - 80), cx + 66, cyC + 34);
+    ctx.font = '700 13.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = sh.inkMuted;
+    ctx.fillText(mObj.sub, cx + 66, cyC + 55);
+    ctx.restore();
+  });
+
+  if (hasNote) {
+    const ny = cStartY + crewRows * 74 + (crewRows > 1 ? 12 : 0) + 16;
+    ctx.fillStyle = sh.rule;
+    ctx.fillRect(tx, ny, tw, 1.2);
+    ctx.save();
+    ctx.font = 'italic 600 17.5px "Manrope", sans-serif';
+    ctx.fillStyle = sh.inkBody;
+    ctx.fillText(canvasTruncateText(ctx, `“${match.notes.trim()}”`, tw), tx, ny + 32);
+    ctx.restore();
+  }
+
+  // Footer
+  if (sh.isEd) {
+    drawEditorialBrandFooter(ctx, W, footerY, `The Crew · ${dStr}`, sh.isDark, false);
+  } else {
+    drawCenteredBrandFooter(ctx, W, H, getShareThemePalette(theme), contentBottom);
+  }
+  return canvas;
+}
+
+// -------------------------------------------------------------------------
+// POSTER 2: PANDEMIC — INFORME GLOBAL CDC (2160px)
+// -------------------------------------------------------------------------
+function buildPandemicShareCanvas(match, iconWhiteImg = null, theme = 'dark', style = 'editorial', assets = null) {
+  const g = getGameById(match.gameId);
+  const sh = getThemedCoopShellColors(theme, style);
+  const meta = match.meta || {};
+  const players = Array.isArray(match.players) ? match.players : [];
+  const won = Boolean(meta.coopWon || players.some((p) => p.winner));
+  const perf = computeMatchPerformanceGrades(match);
+
+  const diff = meta.playMode || 'Estándar';
+  const diffShortNum = diff.match(/\d+/) ? diff.match(/\d+/)[0] : diff;
+  const diffTierLbl = /4/.test(diff) ? 'Iniciación' : (/5/.test(diff) ? 'Estándar' : (/6/.test(diff) ? 'Heroico' : 'Dificultad'));
+  const diseases = typeof PANDEMIC_DISEASES !== 'undefined' ? PANDEMIC_DISEASES : [
+    { id: 'blue', label: 'Azul', col: '#2563EB' },
+    { id: 'yellow', label: 'Amarilla', col: '#D97706' },
+    { id: 'black', label: 'Negra', col: '#334155' },
+    { id: 'red', label: 'Roja', col: '#DC2626' },
+  ];
+  const regionSubMap = { blue: 'América · Europa', yellow: 'Latam · África', black: 'Oriente · India', red: 'Asia · Oceanía' };
+  const hasExactColors = Array.isArray(meta.curedColors) && meta.curedColors.length > 0;
+  const curedSet = won
+    ? new Set(['blue', 'yellow', 'black', 'red'])
+    : (hasExactColors
+        ? new Set(meta.curedColors)
+        : new Set(diseases.slice(0, Math.max(0, Number(meta.cures) || 0)).map((d) => d.id)));
+  const eradSet = new Set(
+    (Array.isArray(meta.eradicatedColors) ? meta.eradicatedColors : []).filter((c) => curedSet.has(c))
+  );
+  const curesCount = won ? 4 : (hasExactColors ? curedSet.size : (meta.cures !== undefined && meta.cures !== null ? Number(meta.cures) : null));
+  const eradCount = eradSet.size;
+  const outbreaks = meta.outbreaks !== undefined && meta.outbreaks !== null ? Number(meta.outbreaks) : null;
+  const reason = String(meta.lossReason || '');
+  const effectiveOb = !won && /8\s*brote/i.test(reason) ? 8 : outbreaks;
+  const assignedRoles = players.map((p) => String(p.tag || '').trim()).filter(Boolean);
+  const outcome = typeof getPandemicOutcomeProfile === 'function'
+    ? getPandemicOutcomeProfile({ won, curesCount, eradCount, outbreaks, lossReason: reason })
+    : { tier: won ? 'win' : 'collapse', code: won ? 'Cura Global' : 'Código Rojo', title: won ? 'Pandemia Contenida' : 'Colapso Global', sub: diff };
+  const synergy = typeof getPandemicUnitSynergy === 'function' ? getPandemicUnitSynergy(assignedRoles) : null;
+
+  const W = 1080;
+  const padX = sh.isEd ? 56 : 64;
+  const cardW = W - padX * 2;
+  const tw = cardW - 64;
+  const heroTop = sh.isEd ? 0 : 62;
+  const heroH = sh.isEd ? 378 : 372;
+
+  const mapW = tw;
+  const mapImgH = Math.round(mapW * (186 / 380)); // ~443px
+  const mapStripH = assignedRoles.length > 0 ? 52 : 0;
+  const mapBoxH = mapImgH + mapStripH;
+  const strainsH = 166;
+  const obH = (effectiveOb !== null || reason) ? 74 : 0;
+
+  const mainCardTop = heroTop + heroH + 24;
+  const mainCardH = 56 + mapBoxH + 20 + strainsH + (obH ? 20 + obH : 0) + 26;
+
+  const crewTop = mainCardTop + mainCardH + 22;
+  const hasNote = Boolean((match.notes || '').trim());
+  const crewRows = Math.max(1, Math.ceil(players.length / 2));
+  const crewH = 62 + crewRows * 96 + (crewRows > 1 ? 14 : 0) + (hasNote ? 58 : 0) + 24;
+
+  const contentBottom = crewTop + crewH;
+  const footerY = contentBottom + 54;
+  const H = footerY + 46;
+
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
+
+  ctx.fillStyle = sh.pageBg;
+  ctx.fillRect(0, 0, W, H);
+  if (sh.isEd) drawEditorialPaperGrain(ctx, 0, 0, W, H, sh.isDark);
+  else drawCanvasBackground(ctx, W, H, getShareThemePalette(theme), won ? '#0EA5E9' : '#DC2626', '#10B981');
+
+  // ===== 1. CABECERA CDC DINÁMICA =====
+  const hx = sh.isEd ? 0 : padX;
+  const hw = sh.isEd ? W : cardW;
+  const hr = sh.isEd ? 0 : 32;
+
+  const tierPal = {
+    omega:    { c0: '#051613', c1: '#0A2922', c2: '#133329', g1: 'rgba(251,191,36,0.26)', g2: 'rgba(16,185,129,0.24)', r0: '#10B981', r1: '#FBBF24' },
+    near:     { c0: '#1D0D0F', c1: '#2E1418', c2: '#361A14', g1: 'rgba(251,146,60,0.26)', g2: 'rgba(225,29,72,0.24)',  r0: '#F59E0B', r1: '#E11D48' },
+    collapse: { c0: '#1A070B', c1: '#2D0B14', c2: '#3B0F1A', g1: 'rgba(244,63,94,0.28)',  g2: 'rgba(159,18,57,0.24)',  r0: '#DC2626', r1: '#9F1239' },
+    default:  { c0: '#06111B', c1: '#0A1E2E', c2: '#0E2836', g1: 'rgba(14,165,233,0.26)', g2: 'rgba(16,185,129,0.20)', r0: '#0EA5E9', r1: '#10B981' },
+  };
+  const tp = tierPal[outcome.tier] || tierPal.default;
+
+  ctx.save();
+  if (!sh.isEd) { ctx.shadowColor = sh.shadow; ctx.shadowBlur = 32; ctx.shadowOffsetY = 12; }
+  canvasRoundRect(ctx, hx, heroTop, hw, heroH, hr);
+  const hBg = ctx.createLinearGradient(hx, heroTop, hx + hw, heroTop + heroH);
+  hBg.addColorStop(0, tp.c0);
+  hBg.addColorStop(0.55, tp.c1);
+  hBg.addColorStop(1, tp.c2);
+  ctx.fillStyle = hBg;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  canvasRoundRect(ctx, hx, heroTop, hw, heroH, hr);
+  ctx.clip();
+
+  const gl1 = ctx.createRadialGradient(hx + hw * 0.85, heroTop + 66, 10, hx + hw * 0.85, heroTop + 66, 420);
+  gl1.addColorStop(0, tp.g1);
+  gl1.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = gl1;
+  ctx.fillRect(hx, heroTop, hw, heroH);
+
+  const gl2 = ctx.createRadialGradient(hx + hw * 0.14, heroTop + heroH - 20, 10, hx + hw * 0.14, heroTop + heroH - 20, 380);
+  gl2.addColorStop(0, tp.g2);
+  gl2.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = gl2;
+  ctx.fillRect(hx, heroTop, hw, heroH);
+
+  // Retícula radar CDC en la esquina derecha
+  const rcx = hx + hw - 146;
+  const rcy = heroTop + 124;
+  ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(rcx, rcy, 118, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(rcx, rcy, 72, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(rcx - 130, rcy); ctx.lineTo(rcx + 130, rcy);
+  ctx.moveTo(rcx, rcy - 130); ctx.lineTo(rcx, rcy + 130);
+  ctx.stroke();
+
+  // Siluetas de los especialistas que jugaron esta partida en el fondo de la cabecera
+  if (assets && assets.roleSilhouettes) {
+    const uniqR = [...new Set(assignedRoles)].slice(0, 4);
+    const silSz = uniqR.length >= 3 ? 112 : 128;
+    const stepX = uniqR.length >= 3 ? 82 : 96;
+    const startSX = hx + hw - 52 - silSz - (uniqR.length - 1) * stepX;
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    uniqR.forEach((rt, idx) => {
+      const sImg = assets.roleSilhouettes[rt];
+      if (sImg) ctx.drawImage(sImg, startSX + idx * stepX, heroTop + 72, silSz, silSz);
+    });
+    ctx.restore();
+  }
+
+  const rail = ctx.createLinearGradient(hx, heroTop, hx + hw, heroTop);
+  rail.addColorStop(0, tp.r0);
+  rail.addColorStop(1, tp.r1);
+  ctx.fillStyle = rail;
+  ctx.fillRect(hx, heroTop, hw, 8);
+  if (sh.isEd) ctx.fillRect(hx, heroTop + heroH - 4, hw, 4);
+  ctx.restore();
+
+  if (!sh.isEd) {
+    canvasRoundRect(ctx, hx, heroTop, hw, heroH, hr);
+    ctx.strokeStyle = 'rgba(125,211,252,0.24)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  }
+
+  const hix = sh.isEd ? padX : (padX + 34);
+  const hiw = sh.isEd ? cardW : (cardW - 68);
+  const hTopBarY = heroTop + 44;
+  const dStr = formatDisplayDate(match.date, match.createdAtMs);
+
+  ctx.save();
+  ctx.font = '700 16px "IBM Plex Mono", monospace';
+  ctx.fillStyle = 'rgba(226,232,240,0.74)';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`${dStr}${match.duration ? ` · ${match.duration}m` : ''} · PANDEMIC CDC`.toUpperCase(), hix, hTopBarY);
+  ctx.restore();
+
+  canvasDrawSwissGrade(ctx, hix + hiw, hTopBarY, perf.teamGrade, { fontSize: 24, barH: 26, barW: 4, isLight: false });
+  drawThemedStatusPill(ctx, hix + hiw - 64, hTopBarY, String(outcome.code || (won ? 'CURA GLOBAL' : 'CÓDIGO ROJO')).toUpperCase(), {
+    bg: outcome.tier === 'omega' ? 'rgba(251,191,36,0.24)' : (won ? 'rgba(16,185,129,0.24)' : 'rgba(244,63,94,0.24)'),
+    stroke: outcome.tier === 'omega' ? 'rgba(253,224,71,0.52)' : (won ? 'rgba(52,211,153,0.50)' : 'rgba(251,113,133,0.50)'),
+    textCol: outcome.tier === 'omega' ? '#FEF08A' : (won ? '#6EE7B7' : '#FDA4AF'),
+    isWin: won,
+  });
+
+  const tRowY = heroTop + 86;
+  canvasRoundRect(ctx, hix, tRowY, 82, 82, 22);
+  ctx.fillStyle = won ? 'rgba(14,165,233,0.18)' : 'rgba(244,63,94,0.20)';
+  ctx.fill();
+  ctx.strokeStyle = won ? 'rgba(125,211,252,0.38)' : 'rgba(251,113,133,0.42)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  if (iconWhiteImg) ctx.drawImage(iconWhiteImg, hix + 17, tRowY + 17, 48, 48);
+
+  const heroSubLine = synergy ? `${synergy.name} · ${outcome.sub}` : outcome.sub;
+  ctx.save();
+  ctx.font = '800 44px "Space Grotesk", "Manrope", sans-serif';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(canvasTruncateText(ctx, outcome.title, hiw - 220), hix + 102, tRowY + 42);
+  ctx.font = '600 18px "IBM Plex Mono", "Manrope", monospace';
+  ctx.fillStyle = 'rgba(226,232,240,0.80)';
+  ctx.fillText(canvasTruncateText(ctx, heroSubLine, hiw - 130), hix + 102, tRowY + 72);
+  ctx.restore();
+
+  const kpi3Lbl = won ? 'Brotes' : (reason ? 'Crisis' : 'Estado');
+  const kpi3Val = won
+    ? (outbreaks !== null ? `${outbreaks}/8` : 'OK')
+    : (reason ? reason.replace(/^8 Brotes$/i, '8/8').replace(/^Sin cubos$/i, 'Cubos').replace(/^Sin mazo$/i, 'Mazo') : 'Caída');
+  const kpi3Sub = won
+    ? (outbreaks === null ? 'Sin registro' : (outbreaks === 0 ? 'Cero brotes' : (outbreaks <= 2 ? 'Bajo control' : (outbreaks >= 5 ? 'Al límite' : 'Estable'))))
+    : (reason || 'Mundo perdido');
+
+  drawThemedCoopHeroKpis(ctx, hix, heroTop + 196, hiw, [
+    {
+      lbl: 'Curas',
+      val: curesCount !== null ? `${curesCount}/4` : '—',
+      sub: eradCount > 0 ? `${eradCount} errad.` : (won ? 'Contenidas' : 'Sin errad.'),
+      col: won ? (eradCount >= 4 ? '#FDE68A' : '#6EE7B7') : '#FFFFFF',
+    },
+    { lbl: 'Epidemias', val: String(diffShortNum), sub: diffTierLbl, col: '#FFFFFF' },
+    { lbl: kpi3Lbl, val: kpi3Val, sub: kpi3Sub, col: won ? '#FCD34D' : '#FDA4AF' },
+  ]);
+
+  // ===== 2. TARJETA MAPA GLOBAL CDC + 4 CEPAS + ESCALA DE BROTES =====
+  drawThemedCoopCardBox(ctx, padX, mainCardTop, cardW, mainCardH, 28, sh);
+  const tx = padX + 32;
+  let cy = mainCardTop + 36;
+
+  ctx.save();
+  ctx.font = '800 15px "IBM Plex Mono", monospace';
+  ctx.fillStyle = sh.inkMuted;
+  ctx.fillText('MAPA GLOBAL CDC', tx, cy);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = won ? sh.emText : sh.rsText;
+  ctx.fillText(`${curesCount !== null ? `${curesCount}/4` : '—'}${eradCount > 0 ? ` · ${eradCount} ERRAD.` : ''}`, tx + tw, cy);
+  ctx.restore();
+
+  cy += 18;
+  // Caja oscura del Mapamundi
+  ctx.save();
+  canvasRoundRect(ctx, tx, cy, mapW, mapBoxH, 20);
+  const mBg = ctx.createRadialGradient(tx + mapW / 2, cy + mapImgH / 2, 20, tx + mapW / 2, cy + mapImgH / 2, mapW * 0.65);
+  if (outcome.tier === 'omega') { mBg.addColorStop(0, '#09261F'); mBg.addColorStop(1, '#04110E'); }
+  else if (!won) { mBg.addColorStop(0, '#240E16'); mBg.addColorStop(1, '#0D0508'); }
+  else { mBg.addColorStop(0, '#0D2034'); mBg.addColorStop(1, '#050C16'); }
+  ctx.fillStyle = mBg;
+  ctx.fill();
+  ctx.clip();
+
+  if (assets && assets.worldMapImg) {
+    ctx.drawImage(assets.worldMapImg, tx, cy, mapW, mapImgH);
+  }
+
+  if (mapStripH > 0) {
+    const syBar = cy + mapImgH;
+    ctx.fillStyle = 'rgba(4,10,19,0.88)';
+    ctx.fillRect(tx, syBar, mapW, mapStripH);
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fillRect(tx, syBar, mapW, 1.2);
+
+    const uniqRoleMetas = [];
+    const seenM = new Set();
+    assignedRoles.forEach((rt) => {
+      const rm = typeof getPandemicRoleMeta === 'function' ? getPandemicRoleMeta(rt) : null;
+      if (rm && !seenM.has(rm.id)) { seenM.add(rm.id); uniqRoleMetas.push(rm); }
+    });
+    let lx = tx + 22;
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    uniqRoleMetas.forEach((rm, idx) => {
+      if (idx > 0) lx += 22;
+      ctx.beginPath();
+      ctx.arc(lx + 5, syBar + mapStripH / 2, 5, 0, Math.PI * 2);
+      ctx.fillStyle = rm.glow || rm.col;
+      ctx.fill();
+      ctx.font = '800 14.5px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#F8FAFC';
+      const txt = `${rm.short} · ${rm.layer}`;
+      ctx.fillText(txt, lx + 16, syBar + mapStripH / 2 + 0.5);
+      lx += 16 + ctx.measureText(txt).width;
+    });
+    if (synergy) {
+      ctx.textAlign = 'right';
+      ctx.font = '700 13.5px "IBM Plex Mono", monospace';
+      ctx.fillStyle = synergy.col || '#7DD3FC';
+      ctx.fillText(synergy.name.toUpperCase(), tx + mapW - 22, syBar + mapStripH / 2 + 0.5);
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+
+  canvasRoundRect(ctx, tx, cy, mapW, mapBoxH, 20);
+  ctx.strokeStyle = outcome.tier === 'omega' ? 'rgba(52,211,153,0.36)' : (!won ? 'rgba(244,63,94,0.32)' : 'rgba(148,163,184,0.24)');
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // 4 Cápsulas de Cepas (2×2)
+  cy += mapBoxH + 20;
+  const sGap = 14;
+  const sW = (tw - sGap) / 2;
+  const sH = 76;
+  diseases.forEach((v, idx) => {
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    const sx = tx + col * (sW + sGap);
+    const sy = cy + row * (sH + sGap);
+    const isErad = eradSet.has(v.id);
+    const isCured = curesCount !== null && curedSet.has(v.id);
+
+    canvasRoundRect(ctx, sx, sy, sW, sH, 16);
+    if (isErad) {
+      ctx.fillStyle = sh.isDark ? (v.col + '34') : (v.col + '18');
+      ctx.strokeStyle = v.col + (sh.isDark ? '88' : '66');
+    } else if (isCured) {
+      ctx.fillStyle = sh.isDark ? (v.col + '22') : (v.col + '10');
+      ctx.strokeStyle = v.col + (sh.isDark ? '55' : '44');
+    } else {
+      ctx.fillStyle = sh.isDark ? 'rgba(244,63,94,0.14)' : 'rgba(244,63,94,0.07)';
+      ctx.strokeStyle = 'rgba(244,63,94,0.34)';
+    }
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Icono cepa
+    canvasRoundRect(ctx, sx + 14, sy + 15, 46, 46, 13);
+    ctx.save();
+    if (!isCured && !isErad) ctx.globalAlpha = 0.55;
+    ctx.fillStyle = v.col;
+    ctx.fill();
+    ctx.restore();
+    if (isErad) canvasDrawEradMark(ctx, sx + 37, sy + 38, 22, '#FFFFFF', 2.4);
+    else if (isCured) canvasDrawCheckMark(ctx, sx + 37, sy + 38, 20, '#FFFFFF', 2.8);
+    else canvasDrawCrossMark(ctx, sx + 37, sy + 38, 18, '#FFFFFF', 2.6);
+
+    ctx.save();
+    ctx.font = '800 22px "Space Grotesk", "Manrope", sans-serif';
+    ctx.fillStyle = sh.inkStrong;
+    ctx.fillText(v.label, sx + 74, sy + 36);
+    ctx.font = '600 15px "Manrope", sans-serif';
+    ctx.fillStyle = sh.inkMuted;
+    ctx.fillText(regionSubMap[v.id] || '', sx + 74, sy + 58);
+
+    const stTxt = isErad ? 'ERRAD.' : (isCured ? 'CURADA' : 'ACTIVA');
+    ctx.font = '800 13.5px "IBM Plex Mono", monospace';
+    const pw = Math.ceil(ctx.measureText(stTxt).width) + 22;
+    canvasRoundRect(ctx, sx + sW - 14 - pw, sy + 23, pw, 30, 8);
+    ctx.fillStyle = isErad
+      ? (sh.isDark ? 'rgba(16,185,129,0.28)' : 'rgba(16,185,129,0.16)')
+      : (isCured ? (v.col + (sh.isDark ? '34' : '1E')) : (sh.isDark ? 'rgba(244,63,94,0.26)' : 'rgba(225,29,72,0.14)'));
+    ctx.fill();
+    ctx.fillStyle = isErad ? sh.emText : (isCured ? (sh.isDark ? '#E2E8F0' : v.col) : sh.rsText);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(stTxt, sx + sW - 14 - pw / 2, sy + 38.5);
+    ctx.restore();
+  });
+
+  // Escala de Brotes numerada (1..8!)
+  if (obH > 0) {
+    cy += strainsH + 20;
+    ctx.fillStyle = sh.rule;
+    ctx.fillRect(tx, cy, tw, 1.2);
+    cy += 24;
+
+    if (effectiveOb !== null) {
+      ctx.save();
+      ctx.font = '800 14.5px "IBM Plex Mono", monospace';
+      ctx.fillStyle = sh.inkMuted;
+      ctx.fillText(won ? 'ESCALA DE BROTES' : 'ESCALA DE CRISIS', tx, cy);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = effectiveOb >= 7 ? sh.rsText : (effectiveOb >= 4 ? sh.gdText : sh.emText);
+      ctx.fillText(`${effectiveOb} / 8${effectiveOb === 8 ? ' · COLAPSO' : ''}`, tx + tw, cy);
+      ctx.restore();
+
+      const pipGap = 10;
+      const pipW = (tw - 7 * pipGap) / 8;
+      const pipY = cy + 14;
+      const pipH = 30;
+      for (let step = 1; step <= 8; step++) {
+        const px = tx + (step - 1) * (pipW + pipGap);
+        const on = step <= effectiveOb;
+        canvasRoundRect(ctx, px, pipY, pipW, pipH, 9);
+        let bg = sh.isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)';
+        let st = sh.isDark ? 'rgba(255,255,255,0.09)' : 'rgba(15,23,42,0.08)';
+        let tc = sh.inkDim;
+        if (on) {
+          if (step >= 7) { bg = '#E11D48'; st = '#FB7185'; tc = '#FFFFFF'; }
+          else if (step >= 5) { bg = sh.isDark ? 'rgba(249,115,22,0.34)' : 'rgba(249,115,22,0.22)'; st = '#F97316'; tc = sh.isDark ? '#FDBA74' : '#C2410C'; }
+          else if (step >= 3) { bg = sh.isDark ? 'rgba(245,158,11,0.30)' : 'rgba(245,158,11,0.20)'; st = '#F59E0B'; tc = sh.isDark ? '#FCD34D' : '#B45309'; }
+          else { bg = sh.isDark ? 'rgba(16,185,129,0.28)' : 'rgba(16,185,129,0.18)'; st = '#10B981'; tc = sh.emText; }
+        } else if (step === 8) {
+          st = 'rgba(225,29,72,0.38)';
+          tc = 'rgba(225,29,72,0.65)';
+        }
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.strokeStyle = st;
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '800 14px "IBM Plex Mono", monospace';
+        ctx.fillStyle = tc;
+        ctx.fillText(step === 8 ? '8!' : String(step), px + pipW / 2, pipY + pipH / 2 + 0.5);
+        ctx.restore();
+      }
+    } else if (reason) {
+      ctx.save();
+      ctx.font = '700 16px "IBM Plex Mono", monospace';
+      ctx.fillStyle = sh.inkMuted;
+      ctx.fillText('CAUSA DE COLAPSO', tx, cy + 16);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = sh.rsText;
+      ctx.fillText(reason, tx + tw, cy + 16);
+      ctx.restore();
+    }
+  }
+
+  // ===== 3. TARJETA UNIDAD CDC (ESPECIALISTAS CON RETRATO VECTORIAL) =====
+  drawThemedCoopCardBox(ctx, padX, crewTop, cardW, crewH, 26, sh);
+  ctx.save();
+  ctx.font = '800 15px "IBM Plex Mono", monospace';
+  ctx.fillStyle = sh.inkMuted;
+  ctx.fillText('UNIDAD CDC DESPLEGADA', tx, crewTop + 36);
+  if (synergy) {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = synergy.col || '#0284C7';
+    ctx.fillText(synergy.name.toUpperCase(), tx + tw, crewTop + 36);
+  }
+  ctx.restore();
+
+  const pCols = players.length === 1 ? 1 : 2;
+  const pGap = 14;
+  const pW = (tw - (pCols - 1) * pGap) / pCols;
+  const pStartY = crewTop + 58;
+
+  players.forEach((p, idx) => {
+    const col = idx % pCols;
+    const row = Math.floor(idx / pCols);
+    const px = tx + col * (pW + pGap);
+    const py = pStartY + row * (96 + 14);
+    const rMeta = p.tag && typeof getPandemicRoleMeta === 'function' ? getPandemicRoleMeta(p.tag) : null;
+    const rCol = rMeta ? rMeta.col : (p.tag && typeof getPlayerTagColor === 'function' ? getPlayerTagColor(p.tag, 'pandemic') : '#0369A1');
+
+    canvasRoundRect(ctx, px, py, pW, 96, 18);
+    ctx.fillStyle = sh.isDark ? (rCol + '24') : (rCol + '12');
+    ctx.fill();
+    ctx.strokeStyle = rCol + (sh.isDark ? '5A' : '44');
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Retrato del personaje
+    canvasRoundRect(ctx, px + 14, py + 14, 68, 68, 16);
+    const ptG = ctx.createRadialGradient(px + 48, py + 28, 4, px + 48, py + 48, 46);
+    ptG.addColorStop(0, rMeta?.glow || rCol);
+    ptG.addColorStop(1, rCol);
+    ctx.fillStyle = ptG;
+    ctx.fill();
+    const portImg = p.tag && assets?.rolePortraits?.[p.tag];
+    if (portImg) {
+      ctx.save();
+      canvasRoundRect(ctx, px + 14, py + 14, 68, 68, 16);
+      ctx.clip();
+      ctx.drawImage(portImg, px + 16, py + 17, 64, 64);
+      ctx.restore();
+    } else {
+      const prof = getPlayerProfile(p.name);
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = '800 22px "Space Grotesk", sans-serif';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(prof.initials, px + 48, py + 56);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.font = '800 23px "Space Grotesk", "Manrope", sans-serif';
+    ctx.fillStyle = sh.inkStrong;
+    ctx.fillText(canvasTruncateText(ctx, p.name, pW - 108), px + 96, py + 38);
+    ctx.font = '800 15px "IBM Plex Mono", monospace';
+    ctx.fillStyle = sh.isDark ? (rMeta?.glow || rCol) : rCol;
+    ctx.fillText(rMeta ? rMeta.short : (p.tag || 'Especialista'), px + 96, py + 60);
+    if (rMeta?.trait) {
+      ctx.font = '600 14px "Manrope", sans-serif';
+      ctx.fillStyle = sh.inkMuted;
+      ctx.fillText(canvasTruncateText(ctx, rMeta.trait, pW - 108), px + 96, py + 81);
+    }
+    ctx.restore();
+  });
+
+  if (hasNote) {
+    const ny = pStartY + crewRows * 96 + (crewRows > 1 ? 14 : 0) + 16;
+    ctx.fillStyle = sh.rule;
+    ctx.fillRect(tx, ny, tw, 1.2);
+    ctx.save();
+    ctx.font = 'italic 600 17.5px "Manrope", sans-serif';
+    ctx.fillStyle = sh.inkBody;
+    ctx.fillText(canvasTruncateText(ctx, `“${match.notes.trim()}”`, tw), tx, ny + 32);
+    ctx.restore();
+  }
+
+  if (sh.isEd) drawEditorialBrandFooter(ctx, W, footerY, `Pandemic CDC · ${dStr}`, sh.isDark, false);
+  else drawCenteredBrandFooter(ctx, W, H, getShareThemePalette(theme), contentBottom);
+  return canvas;
+}
+
+// -------------------------------------------------------------------------
+// POSTER 3: SKY TEAM — REGISTRO DE VUELO EFIS / ECAM (2160px)
+// -------------------------------------------------------------------------
+function buildSkyTeamShareCanvas(match, iconWhiteImg = null, theme = 'dark', style = 'editorial', assets = null) {
+  const g = getGameById(match.gameId);
+  const sh = getThemedCoopShellColors(theme, style);
+  const meta = match.meta || {};
+  const players = Array.isArray(match.players) ? match.players : [];
+  const won = Boolean(meta.coopWon || players.some((p) => p.winner));
+  const perf = computeMatchPerformanceGrades(match);
+
+  const track = meta.playMode || 'Verde';
+  const air = String(meta.airport || '').trim();
+  const incidents = Array.isArray(meta.incidents) && meta.incidents.length > 0
+    ? meta.incidents
+    : (meta.lossReason ? String(meta.lossReason).split(',').map((s) => s.trim()).filter(Boolean) : []);
+  const incSet = new Set(incidents.map((s) => normName(s)));
+  const systems = typeof SKY_TEAM_INCIDENTS !== 'undefined' ? SKY_TEAM_INCIDENTS : ['Inclinación', 'Colisión', 'Tren', 'Flaps', 'Frenos', 'Pista'];
+  const tMeta = (typeof SKY_TEAM_TRACK_META !== 'undefined' && SKY_TEAM_TRACK_META[track]) || { id: track, tier: 'Estándar', col: '#16A34A', glow: '#34D399' };
+  const apMeta = typeof getSkyTeamAirportMeta === 'function' ? getSkyTeamAirportMeta(air, track) : { iata: '', city: air || `Pista ${track}`, rwy: 'ILS FINAL', isGeneric: !air };
+  const outcome = typeof getSkyTeamOutcomeProfile === 'function'
+    ? getSkyTeamOutcomeProfile({ won, track, airportMeta: apMeta, incidents })
+    : { tier: won ? 'clean' : 'incident', code: won ? 'Aterrizaje' : 'Incidente', title: won ? 'Aterrizaje Seguro' : 'Incidente', sub: apMeta.city };
+  const sysMetaMap = typeof SKY_TEAM_SYSTEM_META !== 'undefined' ? SKY_TEAM_SYSTEM_META : {};
+  const hasRealIata = Boolean(apMeta && !apMeta.isGeneric && apMeta.iata);
+
+  const W = 1080;
+  const padX = sh.isEd ? 56 : 64;
+  const cardW = W - padX * 2;
+  const tw = cardW - 64;
+  const heroTop = sh.isEd ? 0 : 62;
+  const heroH = sh.isEd ? 378 : 372;
+
+  const efisTopH = 40;
+  const efisImgH = Math.round(tw * (160 / 380)); // ~380px
+  const efisFootH = 44;
+  const efisBoxH = efisTopH + efisImgH + efisFootH;
+  const ecamH = 196;
+
+  const mainCardTop = heroTop + heroH + 24;
+  const mainCardH = 56 + efisBoxH + 20 + ecamH + 26;
+
+  const crewTop = mainCardTop + mainCardH + 22;
+  const hasNote = Boolean((match.notes || '').trim());
+  const crewH = 62 + 96 + (hasNote ? 58 : 0) + 24;
+
+  const contentBottom = crewTop + crewH;
+  const footerY = contentBottom + 54;
+  const H = footerY + 46;
+
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
+
+  ctx.fillStyle = sh.pageBg;
+  ctx.fillRect(0, 0, W, H);
+  if (sh.isEd) drawEditorialPaperGrain(ctx, 0, 0, W, H, sh.isDark);
+  else drawCanvasBackground(ctx, W, H, getShareThemePalette(theme), won ? '#0284C7' : '#DC2626', '#F59E0B');
+
+  // ===== 1. CABECERA DE CABINA AERONÁUTICA =====
+  const hx = sh.isEd ? 0 : padX;
+  const hw = sh.isEd ? W : cardW;
+  const hr = sh.isEd ? 0 : 32;
+
+  ctx.save();
+  if (!sh.isEd) { ctx.shadowColor = sh.shadow; ctx.shadowBlur = 32; ctx.shadowOffsetY = 12; }
+  canvasRoundRect(ctx, hx, heroTop, hw, heroH, hr);
+  const hBg = ctx.createLinearGradient(hx, heroTop, hx + hw, heroTop + heroH);
+  if (outcome.tier === 'incident') {
+    hBg.addColorStop(0, '#190910'); hBg.addColorStop(0.55, '#2B1019'); hBg.addColorStop(1, '#35141D');
+  } else if (outcome.tier === 'ace') {
+    hBg.addColorStop(0, '#070E1A'); hBg.addColorStop(0.55, '#101E34'); hBg.addColorStop(1, '#17263A');
+  } else {
+    hBg.addColorStop(0, '#060F1E'); hBg.addColorStop(0.55, '#0B1D36'); hBg.addColorStop(1, '#102542');
+  }
+  ctx.fillStyle = hBg;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  canvasRoundRect(ctx, hx, heroTop, hw, heroH, hr);
+  ctx.clip();
+
+  const gl1 = ctx.createRadialGradient(hx + hw * 0.85, heroTop + 66, 10, hx + hw * 0.85, heroTop + 66, 420);
+  gl1.addColorStop(0, outcome.tier === 'incident' ? 'rgba(244,63,94,0.28)' : (outcome.tier === 'ace' ? 'rgba(251,191,36,0.24)' : 'rgba(14,165,233,0.26)'));
+  gl1.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = gl1;
+  ctx.fillRect(hx, heroTop, hw, heroH);
+
+  // Radar de torre + siluetas Piloto y Copiloto
+  const rcx = hx + hw - 146;
+  const rcy = heroTop + 124;
+  ctx.strokeStyle = won ? 'rgba(56,189,248,0.16)' : 'rgba(251,113,133,0.18)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(rcx, rcy, 114, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(rcx, rcy, 70, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(rcx - 126, rcy); ctx.lineTo(rcx + 126, rcy);
+  ctx.moveTo(rcx, rcy - 126); ctx.lineTo(rcx, rcy + 126);
+  ctx.stroke();
+
+  if (assets) {
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    if (assets.pilotSil) ctx.drawImage(assets.pilotSil, hx + hw - 266, heroTop + 72, 126, 126);
+    if (assets.copilotSil) ctx.drawImage(assets.copilotSil, hx + hw - 170, heroTop + 72, 126, 126);
+    ctx.restore();
+  }
+
+  const rail = ctx.createLinearGradient(hx, heroTop, hx + hw, heroTop);
+  if (won) {
+    rail.addColorStop(0, '#38BDF8');
+    rail.addColorStop(0.6, '#10B981');
+    rail.addColorStop(1, outcome.tier === 'ace' ? '#FBBF24' : '#34D399');
+  } else {
+    rail.addColorStop(0, '#F59E0B');
+    rail.addColorStop(1, '#E11D48');
+  }
+  ctx.fillStyle = rail;
+  ctx.fillRect(hx, heroTop, hw, 8);
+  if (sh.isEd) ctx.fillRect(hx, heroTop + heroH - 4, hw, 4);
+  ctx.restore();
+
+  if (!sh.isEd) {
+    canvasRoundRect(ctx, hx, heroTop, hw, heroH, hr);
+    ctx.strokeStyle = won ? 'rgba(125,211,252,0.26)' : 'rgba(251,113,133,0.32)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  }
+
+  const hix = sh.isEd ? padX : (padX + 34);
+  const hiw = sh.isEd ? cardW : (cardW - 68);
+  const hTopBarY = heroTop + 44;
+  const dStr = formatDisplayDate(match.date, match.createdAtMs);
+
+  ctx.save();
+  ctx.font = '700 16px "IBM Plex Mono", monospace';
+  ctx.fillStyle = 'rgba(226,232,240,0.74)';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`${dStr}${match.duration ? ` · ${match.duration}m` : ''} · SKY TEAM`.toUpperCase(), hix, hTopBarY);
+  ctx.restore();
+
+  canvasDrawSwissGrade(ctx, hix + hiw, hTopBarY, perf.teamGrade, { fontSize: 24, barH: 26, barW: 4, isLight: false });
+  drawThemedStatusPill(ctx, hix + hiw - 64, hTopBarY, String(outcome.code || (won ? 'ATERRIZAJE' : 'INCIDENTE')).toUpperCase(), {
+    bg: outcome.tier === 'ace' ? 'rgba(251,191,36,0.24)' : (won ? 'rgba(16,185,129,0.24)' : 'rgba(244,63,94,0.24)'),
+    stroke: outcome.tier === 'ace' ? 'rgba(253,224,71,0.52)' : (won ? 'rgba(52,211,153,0.50)' : 'rgba(251,113,133,0.50)'),
+    textCol: outcome.tier === 'ace' ? '#FEF08A' : (won ? '#6EE7B7' : '#FDA4AF'),
+    isWin: won,
+  });
+
+  // Placa IATA + Título
+  const tRowY = heroTop + 86;
+  canvasRoundRect(ctx, hix, tRowY, 82, 82, 22);
+  ctx.fillStyle = won ? 'rgba(14,165,233,0.18)' : 'rgba(244,63,94,0.20)';
+  ctx.fill();
+  ctx.strokeStyle = won ? 'rgba(125,211,252,0.40)' : 'rgba(251,113,133,0.42)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  if (hasRealIata) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = '800 24px "Space Grotesk", "IBM Plex Mono", sans-serif';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(apMeta.iata, hix + 41, tRowY + 46);
+    ctx.restore();
+    canvasRoundRect(ctx, hix + 21, tRowY + 58, 40, 6, 3);
+    ctx.fillStyle = tMeta.glow || tMeta.col;
+    ctx.fill();
+  } else if (iconWhiteImg) {
+    ctx.drawImage(iconWhiteImg, hix + 19, tRowY + 13, 44, 44);
+    canvasRoundRect(ctx, hix + 21, tRowY + 64, 40, 5, 2.5);
+    ctx.fillStyle = tMeta.glow || tMeta.col;
+    ctx.fill();
+  }
+
+  ctx.save();
+  ctx.font = '800 44px "Space Grotesk", "Manrope", sans-serif';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(canvasTruncateText(ctx, outcome.title, hiw - 220), hix + 102, tRowY + 42);
+  ctx.font = '600 18px "IBM Plex Mono", "Manrope", monospace';
+  ctx.fillStyle = 'rgba(226,232,240,0.80)';
+  ctx.fillText(canvasTruncateText(ctx, outcome.sub, hiw - 130), hix + 102, tRowY + 72);
+  ctx.restore();
+
+  const okSystemsCnt = won ? systems.length : Math.max(0, systems.length - incidents.length);
+  const firstIncMeta = incidents.length === 1 ? sysMetaMap[incidents[0]] : null;
+  const kpi3Val = won ? 'R7' : (incidents.length === 1 ? incidents[0] : (incidents.length > 1 ? `${incidents.length} fallos` : 'Abort'));
+  const kpi3Sub = won ? 'Toma final' : (firstIncMeta ? firstIncMeta.ownerLbl : (incidents.length > 1 ? 'Múltiple' : 'Incidente'));
+
+  drawThemedCoopHeroKpis(ctx, hix, heroTop + 196, hiw, [
+    { lbl: 'Pista', val: track, sub: tMeta.tier, col: tMeta.glow || '#FFFFFF' },
+    { lbl: 'Sistemas', val: `${okSystemsCnt}/${systems.length}`, sub: won ? 'Todos OK' : `${incidents.length} ${incidents.length === 1 ? 'fallo' : 'fallos'}`, col: won ? '#6EE7B7' : '#FFFFFF' },
+    { lbl: won ? 'Toma' : 'Fallo', val: kpi3Val, sub: kpi3Sub, col: won ? '#FCD34D' : '#FDA4AF' },
+  ]);
+
+  // ===== 2. TARJETA CABINA EFIS + PANEL ECAM 3×2 =====
+  drawThemedCoopCardBox(ctx, padX, mainCardTop, cardW, mainCardH, 28, sh);
+  const tx = padX + 32;
+  let cy = mainCardTop + 36;
+
+  ctx.save();
+  ctx.font = '800 15px "IBM Plex Mono", monospace';
+  ctx.fillStyle = sh.inkMuted;
+  ctx.fillText(`CABINA EFIS · ${hasRealIata ? apMeta.rwy : 'APROXIMACIÓN'}`, tx, cy);
+  const trkLbl = track.toUpperCase();
+  const trkW = Math.ceil(ctx.measureText(trkLbl).width) + 24;
+  canvasRoundRect(ctx, tx + tw - trkW, cy - 18, trkW, 26, 7);
+  ctx.fillStyle = tMeta.col;
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(trkLbl, tx + tw - trkW / 2, cy - 4.5);
+  ctx.restore();
+
+  cy += 18;
+  // Bezel oscuro EFIS con barra superior + SVG Glass Cockpit + barra de telemetría inferior
+  ctx.save();
+  canvasRoundRect(ctx, tx, cy, tw, efisBoxH, 20);
+  const efBg = ctx.createLinearGradient(tx, cy, tx, cy + efisBoxH);
+  efBg.addColorStop(0, '#050C18');
+  efBg.addColorStop(1, '#091628');
+  ctx.fillStyle = efBg;
+  ctx.fill();
+  ctx.clip();
+
+  // Barra superior EFIS
+  ctx.fillStyle = 'rgba(4,10,20,0.92)';
+  ctx.fillRect(tx, cy, tw, efisTopH);
+  ctx.fillStyle = 'rgba(148,163,184,0.18)';
+  ctx.fillRect(tx, cy + efisTopH - 1, tw, 1);
+
+  ctx.beginPath();
+  ctx.arc(tx + 22, cy + efisTopH / 2, 4.5, 0, Math.PI * 2);
+  ctx.fillStyle = tMeta.glow || tMeta.col;
+  ctx.fill();
+
+  const efisLeftTxt = hasRealIata ? `ILS · ${apMeta.iata} · ${apMeta.rwy}` : `ILS · PISTA ${track.toUpperCase()}`;
+  const efisRightTxt = won
+    ? 'GS 134 KT · ALT 0 FT'
+    : (incidents.length >= 2 ? `${incidents.length} ALERTAS ECAM` : (incidents[0] ? `ALERTA · ${incidents[0].toUpperCase()}` : 'MASTER CAUTION'));
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 14.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#E2E8F0';
+  ctx.fillText(efisLeftTxt, tx + 36, cy + efisTopH / 2 + 0.5);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = won ? '#6EE7B7' : '#FDA4AF';
+  ctx.fillText(efisRightTxt, tx + tw - 20, cy + efisTopH / 2 + 0.5);
+  ctx.restore();
+
+  // Dibujo del SVG Glass-Cockpit EFIS a 2× Retina
+  if (assets && assets.cockpitImg) {
+    ctx.drawImage(assets.cockpitImg, tx, cy + efisTopH, tw, efisImgH);
+  }
+
+  // Barra inferior de lectura EFIS
+  const rdY = cy + efisTopH + efisImgH;
+  ctx.fillStyle = 'rgba(4,10,20,0.92)';
+  ctx.fillRect(tx, rdY, tw, efisFootH);
+  ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  ctx.fillRect(tx, rdY, tw, 1);
+  const rdTxt = won
+    ? `${hasRealIata ? `${apMeta.city} (${apMeta.iata}) · ` : ''}Aproximación estabilizada · 6/6 sistemas OK`
+    : `${hasRealIata ? `${apMeta.city} (${apMeta.iata}) · ` : ''}${incidents.length > 0 ? `Fallo en ${incidents.join(' + ')} · Resto de sistemas sin incidencia` : 'Incidente en aproximación'}`;
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 14.5px "IBM Plex Mono", "Manrope", monospace';
+  ctx.fillStyle = 'rgba(226,232,240,0.88)';
+  ctx.fillText(canvasTruncateText(ctx, rdTxt, tw - 36), tx + tw / 2, rdY + efisFootH / 2 + 0.5);
+  ctx.restore();
+  ctx.restore();
+
+  canvasRoundRect(ctx, tx, cy, tw, efisBoxH, 20);
+  ctx.strokeStyle = won ? 'rgba(148,163,184,0.26)' : 'rgba(251,113,133,0.38)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Panel ECAM 3×2
+  cy += efisBoxH + 20;
+  const eGap = 12;
+  const eW = (tw - 2 * eGap) / 3;
+  const eH = 92;
+  systems.forEach((sys, idx) => {
+    const col = idx % 3;
+    const row = Math.floor(idx / 3);
+    const ex = tx + col * (eW + eGap);
+    const ey = cy + row * (eH + eGap);
+    const failed = !won && incSet.has(normName(sys));
+    const sMeta = sysMetaMap[sys] || { ownerLbl: 'Ambos' };
+
+    canvasRoundRect(ctx, ex, ey, eW, eH, 16);
+    if (failed) {
+      ctx.fillStyle = sh.isDark ? 'rgba(244,63,94,0.22)' : 'rgba(244,63,94,0.12)';
+      ctx.strokeStyle = sh.isDark ? 'rgba(251,113,133,0.52)' : 'rgba(244,63,94,0.44)';
+    } else if (won) {
+      ctx.fillStyle = sh.isDark ? 'rgba(16,185,129,0.16)' : 'rgba(16,185,129,0.10)';
+      ctx.strokeStyle = sh.isDark ? 'rgba(52,211,153,0.36)' : 'rgba(16,185,129,0.30)';
+    } else {
+      ctx.fillStyle = sh.cardBgSoft;
+      ctx.strokeStyle = sh.cardStroke;
+    }
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // LED de estado arriba a la derecha
+    ctx.beginPath();
+    ctx.arc(ex + eW - 15, ey + 15, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = failed ? '#F43F5E' : '#10B981';
+    ctx.fill();
+
+    // Icono vectorial del sistema
+    const sImg = failed ? assets?.sysIconsFail?.[sys] : (won ? assets?.sysIconsOk?.[sys] : assets?.sysIconsNom?.[sys]);
+    if (sImg) ctx.drawImage(sImg, ex + eW / 2 - 12, ey + 13, 24, 24);
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = '800 17.5px "Space Grotesk", "Manrope", sans-serif';
+    ctx.fillStyle = failed ? sh.rsText : (won ? sh.emText : sh.inkStrong);
+    ctx.fillText(sys, ex + eW / 2, ey + 58);
+
+    ctx.font = '800 12.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = failed ? sh.rsText : sh.inkMuted;
+    const subLbl = failed ? 'FALLO' : (won ? 'OK' : `OK · ${sMeta.ownerLbl.slice(0, 3).toUpperCase()}`);
+    ctx.fillText(subLbl, ex + eW / 2, ey + 78);
+    ctx.restore();
+  });
+
+  // ===== 3. TARJETA TRIPULACIÓN EN CABINA (PILOTO & COPILOTO) =====
+  drawThemedCoopCardBox(ctx, padX, crewTop, cardW, crewH, 26, sh);
+  ctx.save();
+  ctx.font = '800 15px "IBM Plex Mono", monospace';
+  ctx.fillStyle = sh.inkMuted;
+  ctx.fillText('TRIPULACIÓN EN CABINA', tx, crewTop + 36);
+  ctx.textAlign = 'right';
+  ctx.fillText(`${players.length} ${players.length === 1 ? 'AVIADOR' : 'AVIADORES'}`, tx + tw, crewTop + 36);
+  ctx.restore();
+
+  const pCols = players.length === 1 ? 1 : 2;
+  const pGap = 14;
+  const pW = (tw - (pCols - 1) * pGap) / pCols;
+  const pStartY = crewTop + 58;
+
+  players.slice(0, 2).forEach((p, idx) => {
+    const isCop = normName(p.tag) === 'copiloto' || (!p.tag && idx === 1);
+    const seatLbl = isCop ? 'Copiloto' : 'Piloto';
+    const seatCol = isCop ? '#D97706' : '#0284C7';
+    const seatGlow = isCop ? '#FBBF24' : '#38BDF8';
+    const seatDuty = isCop ? 'Eje · Flaps · Radio' : 'Eje · Tren · Frenos';
+    const px = tx + idx * (pW + pGap);
+    const py = pStartY;
+
+    canvasRoundRect(ctx, px, py, pW, 96, 18);
+    ctx.fillStyle = sh.isDark ? (seatCol + '26') : (seatCol + '12');
+    ctx.fill();
+    ctx.strokeStyle = seatCol + (sh.isDark ? '60' : '44');
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    canvasRoundRect(ctx, px + 14, py + 14, 68, 68, 16);
+    const ptG = ctx.createRadialGradient(px + 48, py + 28, 4, px + 48, py + 48, 46);
+    ptG.addColorStop(0, seatGlow);
+    ptG.addColorStop(1, seatCol);
+    ctx.fillStyle = ptG;
+    ctx.fill();
+
+    const pImg = isCop ? assets?.copilotPortrait : assets?.pilotPortrait;
+    if (pImg) {
+      ctx.save();
+      canvasRoundRect(ctx, px + 14, py + 14, 68, 68, 16);
+      ctx.clip();
+      ctx.drawImage(pImg, px + 16, py + 17, 64, 64);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.font = '800 23px "Space Grotesk", "Manrope", sans-serif';
+    ctx.fillStyle = sh.inkStrong;
+    ctx.fillText(canvasTruncateText(ctx, p.name, pW - 108), px + 96, py + 38);
+    ctx.font = '800 15px "IBM Plex Mono", monospace';
+    ctx.fillStyle = sh.isDark ? seatGlow : seatCol;
+    ctx.fillText(seatLbl, px + 96, py + 60);
+    ctx.font = '600 14px "Manrope", sans-serif';
+    ctx.fillStyle = sh.inkMuted;
+    ctx.fillText(seatDuty, px + 96, py + 81);
+    ctx.restore();
+  });
+
+  if (hasNote) {
+    const ny = pStartY + 96 + 16;
+    ctx.fillStyle = sh.rule;
+    ctx.fillRect(tx, ny, tw, 1.2);
+    ctx.save();
+    ctx.font = 'italic 600 17.5px "Manrope", sans-serif';
+    ctx.fillStyle = sh.inkBody;
+    ctx.fillText(canvasTruncateText(ctx, `“${match.notes.trim()}”`, tw), tx, ny + 32);
+    ctx.restore();
+  }
+
+  if (sh.isEd) drawEditorialBrandFooter(ctx, W, footerY, `Sky Team · ${dStr}`, sh.isDark, false);
+  else drawCenteredBrandFooter(ctx, W, H, getShareThemePalette(theme), contentBottom);
+  return canvas;
+}
+
+function buildMatchCardCanvas(match, iconImg = null, theme = 'dark', style = 'editorial', coopAssets = null) {
+  const _gThemed = getGameById(match.gameId);
+  if (_gThemed?.extraType === 'the_crew') {
+    return buildTheCrewShareCanvas(match, iconImg, theme, style);
+  }
+  if (_gThemed?.extraType === 'pandemic') {
+    return buildPandemicShareCanvas(match, iconImg, theme, style, coopAssets);
+  }
+  if (_gThemed?.extraType === 'sky_team') {
+    return buildSkyTeamShareCanvas(match, iconImg, theme, style, coopAssets);
+  }
   if (style === 'editorial') {
     return buildEditorialMatchCardCanvas(match, iconImg, theme);
   }
@@ -4141,10 +6018,12 @@ async function openShareMatchPngModal(matchId) {
   const g = getGameById(m.gameId);
   let theme = getDefaultShareTheme();
   let style = getDefaultShareStyle();
+  const isThemedCoop = isThemedCoopShareGame(g);
 
-  const [iconDark, iconLight] = await Promise.all([
+  const [iconDark, iconLight, coopAssets] = await Promise.all([
     loadGameIconImage(g.icon, '#FFFFFF', 512),
     loadGameIconImage(g.icon, g.color || '#12241E', 512),
+    isThemedCoop ? loadThemedCoopShareAssets(m, g) : Promise.resolve(null),
     ensureShareFontsReady(),
   ]);
 
@@ -4152,8 +6031,16 @@ async function openShareMatchPngModal(matchId) {
   const filename = `ludoteca_${safeName}_${m.date || todayISO()}.png`;
 
   const renderMatchShare = () => {
-    const canvas = buildMatchCardCanvas(m, (style === 'editorial' || theme === 'dark') ? iconDark : iconLight, theme, style);
+    const useWhiteIcon = isThemedCoop || style === 'editorial' || theme === 'dark';
+    const canvas = buildMatchCardCanvas(m, useWhiteIcon ? iconDark : iconLight, theme, style, coopAssets);
     const previewUrl = canvas.toDataURL('image/png');
+    const footerHint = g.extraType === 'the_crew'
+      ? 'Expediente Orbital (2160px) · trayectoria, misiones y tripulación.'
+      : (g.extraType === 'pandemic'
+          ? 'Informe CDC (2160px) · mapa epidemiológico, cepas y especialistas.'
+          : (g.extraType === 'sky_team'
+              ? 'Registro EFIS (2160px) · cabina, sistemas ECAM y tripulación.'
+              : 'Alta resolución (2160px) · notas S+–F y margen real de mesa.'));
 
     const bodyHtml = `
       <div class="space-y-3">
@@ -4164,7 +6051,7 @@ async function openShareMatchPngModal(matchId) {
         <div class="share-png-frame ${theme === 'light' ? 'is-light' : ''}">
           <img src="${previewUrl}" alt="Tarjeta de partida" class="w-full h-auto block" />
         </div>
-        <p class="text-[11px] text-center text-inkMuted dark:text-white/55">Alta resolución (2160px) · notas S+–F y margen real de mesa.</p>
+        <p class="text-[11px] text-center text-inkMuted dark:text-white/55">${footerHint}</p>
       </div>
     `;
 
