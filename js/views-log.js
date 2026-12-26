@@ -1657,6 +1657,411 @@ function getTheCrewMemberRoleKey(idx = 0, isJarvis = false) {
   return 'navigator';
 }
 
+// Carta Estelar del Sistema Solar (960×430) — Sol, Tierra+Luna, Marte+Asteroides, Júpiter, Saturno anillado, Urano, Neptuno y Planeta IX (M50)
+function renderTheCrewSolarSystemSvg({ mFrom = 1, mTo = 1, won = true, fails = 0, distress = false } = {}) {
+  const lo = Math.max(1, Math.min(50, Number(mFrom) || 1));
+  const hi = Math.max(lo, Math.min(50, Number(mTo) || lo));
+  const uid = `crw_${Math.random().toString(36).slice(2, 7)}`;
+  const clearedHi = won ? hi : Math.max(0, hi - 1);
+  const nextM = won ? (hi < 50 ? hi + 1 : 0) : hi;
+  const activeSector = typeof getTheCrewMissionSector === 'function'
+    ? getTheCrewMissionSector(hi)
+    : { id: 1, roman: 'I', name: 'Órbita Terrestre', col: '#38BDF8' };
+  const pctTotal = Math.round(((won ? hi : Math.max(0, hi - 1)) / 50) * 100);
+
+  // Curva de transferencia orbital calibrada para dejar >30px libres alrededor de todos los planetas
+  const pts = [];
+  for (let n = 1; n <= 50; n++) {
+    const t = (n - 1) / 49;
+    const x = 74 + t * 812;
+    const y = 226 - Math.sin(t * Math.PI * 2.55) * 68 + Math.cos(t * Math.PI * 1.2) * 14;
+    pts.push([Number(x.toFixed(1)), Number(y.toFixed(1))]);
+  }
+
+  const buildPathD = (fromIdx, toIdx) => {
+    if (toIdx <= fromIdx) return '';
+    let d = `M ${pts[fromIdx][0]} ${pts[fromIdx][1]}`;
+    for (let i = fromIdx; i < toIdx; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const mx = ((a[0] + b[0]) / 2).toFixed(1);
+      const my = ((a[1] + b[1]) / 2).toFixed(1);
+      d += ` Q ${a[0]} ${a[1]}, ${mx} ${my}`;
+    }
+    d += ` L ${pts[toIdx][0]} ${pts[toIdx][1]}`;
+    return d;
+  };
+
+  // Estrellas deterministas + destellos de 4 puntas
+  const stars = [];
+  let seed = 881923;
+  for (let i = 0; i < 138; i++) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const sx = (16 + ((seed >>> 16) % 928)).toFixed(1);
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const sy = (14 + ((seed >>> 16) % 402)).toFixed(1);
+    const r = i % 19 === 0 ? 1.85 : (i % 5 === 0 ? 1.25 : 0.75);
+    const op = i % 7 === 0 ? 0.85 : (i % 3 === 0 ? 0.50 : 0.26);
+    const col = i % 13 === 0 ? '#7DD3FC' : (i % 17 === 0 ? '#E9D5FF' : (i % 23 === 0 ? '#FEF08A' : '#FFFFFF'));
+    stars.push(`<circle cx="${sx}" cy="${sy}" r="${r}" fill="${col}" fill-opacity="${op}"/>`);
+    if (i % 27 === 0) {
+      stars.push(`<path d="M${sx} ${(Number(sy) - 5.5).toFixed(1)} L${sx} ${(Number(sy) + 5.5).toFixed(1)} M${(Number(sx) - 5.5).toFixed(1)} ${sy} L${(Number(sx) + 5.5).toFixed(1)} ${sy}" stroke="${col}" stroke-opacity="0.52" stroke-width="0.8"/>`);
+    }
+  }
+
+  // Cinturón de asteroides rocosos entre Sector I y Sector II
+  const asteroids = [
+    [244, 68, 3.2], [254, 92, 2.5], [248, 122, 3.8], [262, 148, 2.2],
+    [266, 224, 3.6], [256, 256, 2.8], [268, 286, 4.1], [254, 322, 2.6],
+    [264, 352, 3.2], [242, 376, 2.2], [278, 108, 2.4], [274, 338, 2.3],
+  ].map(([ax, ay, ar], idx) => {
+    const r2 = (ar * 0.72).toFixed(1);
+    const ptsPoly = `${(ax - ar).toFixed(1)},${(ay - 1).toFixed(1)} ${(ax - 1).toFixed(1)},${(ay - ar).toFixed(1)} ${(ax + ar).toFixed(1)},${(ay - r2).toFixed(1)} ${(ax + r2).toFixed(1)},${(ay + ar).toFixed(1)} ${(ax - r2).toFixed(1)},${(ay + r2).toFixed(1)}`;
+    return `<polygon points="${ptsPoly}" fill="${idx % 2 === 0 ? 'rgba(148,163,184,0.44)' : 'rgba(203,213,225,0.34)'}" stroke="rgba(226,232,240,0.22)" stroke-width="0.6"/>`;
+  }).join('');
+
+  // Separadores y títulos de los 5 sectores
+  const secMeta = [
+    { id: 1, label: 'S·I  ÓRBITA TERRESTRE', x: 74,  w: 164 },
+    { id: 2, label: 'S·II  ASTEROIDES',      x: 238, w: 164 },
+    { id: 3, label: 'S·III  GIGANTES',       x: 402, w: 164 },
+    { id: 4, label: 'S·IV  ESPACIO PROF.',   x: 566, w: 164 },
+    { id: 5, label: 'S·V  NOVENO PLANETA',   x: 730, w: 186 },
+  ];
+  const sectorsSvg = secMeta.map((s, idx) => {
+    const isAct = s.id === activeSector.id;
+    const divLine = idx > 0
+      ? `<line x1="${s.x}" y1="44" x2="${s.x}" y2="388" stroke="rgba(148,163,184,0.12)" stroke-width="1" stroke-dasharray="4 6"/>`
+      : '';
+    return `${divLine}<text x="${s.x + s.w / 2}" y="58" text-anchor="middle" fill="${isAct ? '#7DD3FC' : 'rgba(148,163,184,0.52)'}" font-size="9.5" font-weight="800" font-family="IBM Plex Mono, monospace" letter-spacing="0.8">${s.label}</text>`;
+  }).join('');
+
+  // Rutas: base completa + previo completado + tramo brillante de la sesión
+  const fullPathD = buildPathD(0, 49);
+  const priorPathD = lo > 1 ? buildPathD(0, lo - 1) : '';
+  const sessionPathD = hi > lo ? buildPathD(lo - 1, hi - 1) : '';
+  const nextHopD = won && hi < 50 ? buildPathD(hi - 1, hi) : '';
+
+  // Nodos de las 50 misiones
+  const nodesSvg = [];
+  for (let n = 1; n <= 50; n++) {
+    const [nx, ny] = pts[n - 1];
+    const inSess = n >= lo && n <= hi;
+    const isClearedPrior = n < lo;
+    const isFailNode = !won && n === hi;
+    const isNextNode = won && hi < 50 && n === hi + 1;
+    const tCnt = typeof getTheCrewMissionTaskCount === 'function' ? getTheCrewMissionTaskCount(n) : 1;
+    const isChal = tCnt === 0;
+
+    if (inSess) {
+      const ringHtml = isChal
+        ? `<ellipse cx="${nx}" cy="${ny}" rx="12.5" ry="4.4" transform="rotate(-22 ${nx} ${ny})" fill="none" stroke="rgba(233,213,255,0.92)" stroke-width="1.45"/>`
+        : '';
+      const fill = isFailNode ? '#F43F5E' : (isChal ? '#A855F7' : '#10B981');
+      const halo = isFailNode ? 'rgba(244,63,94,0.34)' : (isChal ? 'rgba(168,85,247,0.34)' : 'rgba(16,185,129,0.32)');
+      nodesSvg.push(`
+        <g>
+          <circle cx="${nx}" cy="${ny}" r="11.5" fill="${halo}"/>
+          ${ringHtml}
+          <circle cx="${nx}" cy="${ny}" r="${isFailNode ? 7.2 : 6.4}" fill="${fill}" stroke="#FFFFFF" stroke-width="1.6"/>
+        </g>
+      `);
+    } else if (isNextNode) {
+      nodesSvg.push(`
+        <g>
+          <circle cx="${nx}" cy="${ny}" r="16" fill="rgba(56,189,248,0.16)" stroke="#38BDF8" stroke-width="1.3" stroke-dasharray="3 3"/>
+          <circle cx="${nx}" cy="${ny}" r="9.5" fill="rgba(56,189,248,0.28)"/>
+          <circle cx="${nx}" cy="${ny}" r="5.6" fill="#38BDF8" stroke="#E0F2FE" stroke-width="1.5"/>
+        </g>
+      `);
+    } else if (n === 50) {
+      nodesSvg.push(`<circle cx="${nx}" cy="${ny}" r="5.5" fill="#FDE047" stroke="#FFFFFF" stroke-width="1.4"/>`);
+    } else {
+      const r = isChal ? 4.2 : 3.0;
+      const fill = isClearedPrior
+        ? (isChal ? 'rgba(192,132,252,0.82)' : 'rgba(56,189,248,0.80)')
+        : (isChal ? 'rgba(192,132,252,0.44)' : 'rgba(148,163,184,0.40)');
+      nodesSvg.push(`<circle cx="${nx}" cy="${ny}" r="${r}" fill="${fill}"/>`);
+    }
+  }
+
+  // Nave espacial vectorizada en la frontera de la sesión (volando en dirección al siguiente nodo!)
+  const leadPt = pts[hi - 1];
+  const aimPt = hi < 50 ? pts[hi] : pts[49];
+  const shipDeg = hi < 50 ? Math.round((Math.atan2(aimPt[1] - leadPt[1], aimPt[0] - leadPt[0]) * 180) / Math.PI) : 0;
+  const shipX = leadPt[0];
+  const shipY = leadPt[1] - 26;
+  const spacecraftSvg = `
+    <g transform="translate(${shipX.toFixed(1)},${shipY.toFixed(1)}) rotate(${shipDeg})">
+      <!-- Estela propulsora -->
+      <path d="M-12,0 L-26,-3.8 L-22,0 L-26,3.8 Z" fill="url(#${uid}_plume)"/>
+      <!-- Aletas -->
+      <path d="M-9,-3.5 L-13,-9.5 L-4,-4 Z M-9,3.5 L-13,9.5 L-4,4 Z" fill="${won ? '#38BDF8' : '#FB7185'}"/>
+      <!-- Fuselaje cohete -->
+      <path d="M-10,-4.2 L5,-4.2 Q13,-4.2 16,0 Q13,4.2 5,4.2 L-10,4.2 Q-12,0 -10,-4.2 Z" fill="#F8FAFC" stroke="#0F172A" stroke-width="0.8"/>
+      <!-- Ventanilla cabina -->
+      <circle cx="4.5" cy="0" r="2.4" fill="#0EA5E9" stroke="#E0F2FE" stroke-width="0.7"/>
+      <!-- Franja dorada -->
+      <rect x="-5" y="-4" width="2.4" height="8" fill="#FBBF24"/>
+    </g>
+  `;
+
+  // Etiquetas limpias sin colisiones para M_from, M_to y Siguiente Objetivo
+  const startPt = pts[lo - 1];
+  const endPt = pts[hi - 1];
+  const calloutsSvg = [];
+  // M_from (siempre abajo-izquierda del inicio)
+  calloutsSvg.push(`
+    <g transform="translate(${startPt[0]},${startPt[1] + 24})">
+      <rect x="-18" y="-9.5" width="36" height="17" rx="5" fill="rgba(5,12,26,0.90)" stroke="rgba(52,211,153,0.65)" stroke-width="1"/>
+      <text x="0" y="2.5" text-anchor="middle" fill="#A7F3D0" font-size="9.5" font-weight="800" font-family="IBM Plex Mono, monospace">M${lo}</text>
+    </g>
+  `);
+  // M_to (si es distinto de M_from, abajo con margen)
+  if (hi !== lo) {
+    calloutsSvg.push(`
+      <g transform="translate(${endPt[0] - 8},${endPt[1] + 26})">
+        <rect x="-19" y="-9.5" width="38" height="17" rx="5" fill="${won ? 'rgba(6,78,59,0.92)' : 'rgba(136,19,55,0.92)'}" stroke="${won ? '#34D399' : '#FB7185'}" stroke-width="1.1"/>
+        <text x="0" y="2.5" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="800" font-family="IBM Plex Mono, monospace">M${hi}</text>
+      </g>
+    `);
+  }
+  // Siguiente objetivo (arriba-derecha con línea guía)
+  if (won && hi < 50) {
+    const np = pts[hi];
+    const lx = Math.min(860, np[0] + 46);
+    const ly = Math.max(82, np[1] - 32);
+    calloutsSvg.push(`
+      <line x1="${(np[0] + 8).toFixed(1)}" y1="${(np[1] - 9).toFixed(1)}" x2="${(lx - 34).toFixed(1)}" y2="${(ly + 6).toFixed(1)}" stroke="rgba(125,211,252,0.65)" stroke-width="1.2"/>
+      <g transform="translate(${lx},${ly})">
+        <rect x="-38" y="-10" width="76" height="19" rx="6" fill="rgba(12,74,110,0.92)" stroke="#38BDF8" stroke-width="1.1"/>
+        <text x="0" y="2.8" text-anchor="middle" fill="#E0F2FE" font-size="9.5" font-weight="800" font-family="IBM Plex Mono, monospace">SIG · M${hi + 1}</text>
+      </g>
+    `);
+  }
+
+  const stampTxt = won
+    ? (fails === 0 ? `VUELO LIMPIO · ${pctTotal}% CAMPAÑA` : `TRAMO SUPERADO · ${pctTotal}% CAMPAÑA`)
+    : `DETENIDOS EN M${hi} · REINTENTO`;
+  const stampCol = won ? '#6EE7B7' : '#FDA4AF';
+  const stampBg = won ? 'rgba(6,78,59,0.78)' : 'rgba(136,19,55,0.82)';
+
+  return `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" width="960" height="430" fill="none">
+      <defs>
+        <linearGradient id="${uid}_bg" x1="0" y1="0" x2="960" y2="430" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#030713"/>
+          <stop offset="38%" stop-color="#08142C"/>
+          <stop offset="72%" stop-color="#0D1128"/>
+          <stop offset="100%" stop-color="#04151C"/>
+        </linearGradient>
+        <radialGradient id="${uid}_sun" cx="0" cy="0.5" r="0.9">
+          <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.95"/>
+          <stop offset="32%" stop-color="#F59E0B" stop-opacity="0.55"/>
+          <stop offset="68%" stop-color="#EA580C" stop-opacity="0.16"/>
+          <stop offset="100%" stop-color="#030713" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="${uid}_neb1" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.20"/>
+          <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="${uid}_neb2" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0%" stop-color="#A855F7" stop-opacity="0.20"/>
+          <stop offset="100%" stop-color="#A855F7" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="${uid}_neb3" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0%" stop-color="#10B981" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="${uid}_earth" cx="32%" cy="28%" r="72%">
+          <stop offset="0%" stop-color="#7DD3FC"/>
+          <stop offset="48%" stop-color="#0284C7"/>
+          <stop offset="100%" stop-color="#0C2447"/>
+        </radialGradient>
+        <radialGradient id="${uid}_mars" cx="32%" cy="28%" r="72%">
+          <stop offset="0%" stop-color="#FDBA74"/>
+          <stop offset="48%" stop-color="#EA580C"/>
+          <stop offset="100%" stop-color="#431407"/>
+        </radialGradient>
+        <radialGradient id="${uid}_jup" cx="32%" cy="28%" r="72%">
+          <stop offset="0%" stop-color="#FDE68A"/>
+          <stop offset="48%" stop-color="#D97706"/>
+          <stop offset="100%" stop-color="#451A03"/>
+        </radialGradient>
+        <radialGradient id="${uid}_sat" cx="32%" cy="28%" r="72%">
+          <stop offset="0%" stop-color="#F3E8FF"/>
+          <stop offset="48%" stop-color="#9333EA"/>
+          <stop offset="100%" stop-color="#2E1065"/>
+        </radialGradient>
+        <radialGradient id="${uid}_ura" cx="32%" cy="28%" r="72%">
+          <stop offset="0%" stop-color="#BAE6FD"/>
+          <stop offset="55%" stop-color="#06B6D4"/>
+          <stop offset="100%" stop-color="#083344"/>
+        </radialGradient>
+        <radialGradient id="${uid}_nep" cx="32%" cy="28%" r="72%">
+          <stop offset="0%" stop-color="#93C5FD"/>
+          <stop offset="52%" stop-color="#2563EB"/>
+          <stop offset="100%" stop-color="#172554"/>
+        </radialGradient>
+        <radialGradient id="${uid}_p9" cx="32%" cy="28%" r="72%">
+          <stop offset="0%" stop-color="#FEF08A"/>
+          <stop offset="38%" stop-color="#10B981"/>
+          <stop offset="78%" stop-color="#0F766E"/>
+          <stop offset="100%" stop-color="#042F2E"/>
+        </radialGradient>
+        <linearGradient id="${uid}_plume" x1="1" y1="0.5" x2="0" y2="0.5">
+          <stop offset="0%" stop-color="#FEF08A"/>
+          <stop offset="45%" stop-color="#38BDF8" stop-opacity="0.85"/>
+          <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="${uid}_comet" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.95"/>
+          <stop offset="45%" stop-color="#38BDF8" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+        </linearGradient>
+        <clipPath id="${uid}_earth_clip"><circle cx="138" cy="282" r="40"/></clipPath>
+        <clipPath id="${uid}_jup_clip"><circle cx="478" cy="126" r="38"/></clipPath>
+      </defs>
+
+      <!-- Fondo cósmico profundo + Nebulosas + Polvo Vía Láctea -->
+      <rect width="960" height="430" fill="url(#${uid}_bg)"/>
+      <ellipse cx="180" cy="210" rx="230" ry="150" fill="url(#${uid}_neb1)"/>
+      <ellipse cx="530" cy="175" rx="260" ry="170" fill="url(#${uid}_neb2)"/>
+      <ellipse cx="860" cy="175" rx="210" ry="150" fill="url(#${uid}_neb3)"/>
+
+      <!-- Corona Solar en el borde izquierdo -->
+      <circle cx="-18" cy="215" r="145" fill="url(#${uid}_sun)"/>
+      <circle cx="-46" cy="215" r="64" fill="#FEF08A" fill-opacity="0.92"/>
+
+      <!-- Órbitas heliocéntricas concéntricas de fondo -->
+      ${[170, 320, 495, 625, 750, 895].map((rr) =>
+        `<circle cx="-46" cy="215" r="${rr}" fill="none" stroke="rgba(148,163,184,0.085)" stroke-width="1"/>`
+      ).join('')}
+
+      <!-- Campo de 138 estrellas + Cometa cruzando el espacio profundo -->
+      ${stars.join('')}
+      <g>
+        <line x1="654" y1="78" x2="726" y2="112" stroke="url(#${uid}_comet)" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="654" cy="78" r="2.6" fill="#FFFFFF"/>
+      </g>
+
+      <!-- Divisiones y nombres de los 5 sectores -->
+      ${sectorsSvg}
+
+      <!-- Cinturón de Asteroides -->
+      ${asteroids}
+
+      <!-- ===== PLANETA 1: TIERRA Y LUNA (Sector I) ===== -->
+      <g>
+        <circle cx="138" cy="282" r="46" fill="rgba(56,189,248,0.14)"/>
+        <circle cx="138" cy="282" r="40" fill="url(#${uid}_earth)"/>
+        <g clip-path="url(#${uid}_earth_clip)">
+          <path d="M112 260 Q128 250 140 264 Q146 276 134 286 Q120 292 110 278 Z" fill="rgba(52,211,153,0.48)"/>
+          <path d="M148 274 Q166 266 174 282 Q170 302 152 308 Q140 296 148 274 Z" fill="rgba(52,211,153,0.42)"/>
+          <path d="M106 274 Q138 268 168 276" stroke="rgba(255,255,255,0.34)" stroke-width="3" stroke-linecap="round"/>
+          <path d="M118 296 Q146 292 168 298" stroke="rgba(255,255,255,0.24)" stroke-width="2.4" stroke-linecap="round"/>
+        </g>
+        <circle cx="138" cy="282" r="40" stroke="rgba(186,230,253,0.42)" stroke-width="1.2"/>
+        <!-- Luna en órbita -->
+        <circle cx="194" cy="246" r="10.5" fill="#CBD5E1" stroke="rgba(255,255,255,0.45)" stroke-width="0.9"/>
+        <circle cx="191" cy="243" r="2.2" fill="rgba(100,116,139,0.42)"/>
+        <circle cx="197" cy="249" r="1.6" fill="rgba(100,116,139,0.35)"/>
+        <text x="138" y="340" text-anchor="middle" fill="rgba(186,230,253,0.72)" font-size="8.5" font-weight="800" font-family="IBM Plex Mono, monospace" letter-spacing="1.2">TIERRA</text>
+      </g>
+
+      <!-- ===== PLANETA 2: MARTE (Sector II) ===== -->
+      <g>
+        <circle cx="306" cy="294" r="34" fill="rgba(249,115,22,0.14)"/>
+        <circle cx="306" cy="294" r="28" fill="url(#${uid}_mars)" stroke="rgba(253,186,116,0.38)" stroke-width="1"/>
+        <path d="M294 270 Q306 266 318 270 Q306 275 294 270 Z" fill="rgba(255,255,255,0.42)"/>
+        <circle cx="298" cy="292" r="4.5" fill="rgba(124,45,18,0.30)"/>
+        <circle cx="315" cy="302" r="3" fill="rgba(124,45,18,0.28)"/>
+        <text x="306" y="338" text-anchor="middle" fill="rgba(253,186,116,0.72)" font-size="8.5" font-weight="800" font-family="IBM Plex Mono, monospace" letter-spacing="1.2">MARTE</text>
+      </g>
+
+      <!-- ===== PLANETA 3: JÚPITER (Sector III) ===== -->
+      <g>
+        <circle cx="478" cy="126" r="44" fill="rgba(245,158,11,0.12)"/>
+        <circle cx="478" cy="126" r="38" fill="url(#${uid}_jup)"/>
+        <g clip-path="url(#${uid}_jup_clip)">
+          <rect x="436" y="106" width="84" height="7" fill="rgba(254,243,199,0.28)"/>
+          <rect x="436" y="121" width="84" height="8" fill="rgba(146,64,14,0.34)"/>
+          <rect x="436" y="136" width="84" height="6" fill="rgba(254,243,199,0.22)"/>
+          <ellipse cx="492" cy="134" rx="9" ry="5.5" fill="rgba(220,38,38,0.52)"/>
+        </g>
+        <circle cx="478" cy="126" r="38" stroke="rgba(253,230,138,0.34)" stroke-width="1"/>
+        <text x="478" y="179" text-anchor="middle" fill="rgba(253,230,138,0.70)" font-size="8.5" font-weight="800" font-family="IBM Plex Mono, monospace" letter-spacing="1.2">JÚPITER</text>
+      </g>
+
+      <!-- ===== PLANETA 4: SATURNO ANILLADO (Sector III–IV) ===== -->
+      <g>
+        <!-- Anillo trasero -->
+        <ellipse cx="594" cy="152" rx="64" ry="15" transform="rotate(-19 594 152)" fill="none" stroke="rgba(216,180,254,0.52)" stroke-width="5"/>
+        <circle cx="594" cy="152" r="31" fill="url(#${uid}_sat)" stroke="rgba(233,213,255,0.42)" stroke-width="1"/>
+        <!-- Arco delantero del anillo sobre el planeta -->
+        <path d="M534 172 A64 15 -19 0 0 654 132" fill="none" stroke="rgba(233,213,255,0.82)" stroke-width="4.2" stroke-linecap="round"/>
+        <path d="M542 169 A54 12 -19 0 0 646 135" fill="none" stroke="rgba(125,211,252,0.48)" stroke-width="1.6" stroke-linecap="round"/>
+        <text x="594" y="200" text-anchor="middle" fill="rgba(233,213,255,0.72)" font-size="8.5" font-weight="800" font-family="IBM Plex Mono, monospace" letter-spacing="1.2">SATURNO</text>
+      </g>
+
+      <!-- ===== PLANETA 5: URANO + NEPTUNO (Sector IV) ===== -->
+      <g>
+        <circle cx="718" cy="286" r="24" fill="url(#${uid}_ura)" stroke="rgba(186,230,253,0.40)" stroke-width="1"/>
+        <ellipse cx="718" cy="286" rx="8" ry="37" transform="rotate(14 718 286)" fill="none" stroke="rgba(186,230,253,0.42)" stroke-width="1.4"/>
+        <text x="718" y="334" text-anchor="middle" fill="rgba(186,230,253,0.68)" font-size="8" font-weight="800" font-family="IBM Plex Mono, monospace" letter-spacing="1">URANO</text>
+
+        <circle cx="798" cy="272" r="22" fill="url(#${uid}_nep)" stroke="rgba(147,197,253,0.42)" stroke-width="1"/>
+        <text x="798" y="310" text-anchor="middle" fill="rgba(147,197,253,0.68)" font-size="8" font-weight="800" font-family="IBM Plex Mono, monospace" letter-spacing="1">NEPTUNO</text>
+      </g>
+
+      <!-- ===== DESTINO FINAL: NOVENO PLANETA (M50 en 886, 147.5) ===== -->
+      <g>
+        <circle cx="886" cy="147.5" r="50" fill="rgba(16,185,129,0.12)" stroke="rgba(52,211,153,0.34)" stroke-width="1.1" stroke-dasharray="4 5"/>
+        <circle cx="886" cy="147.5" r="36" fill="none" stroke="rgba(253,224,71,0.48)" stroke-width="1.2"/>
+        <path d="M886 88 V100 M886 195 V207 M826 147.5 H838 M934 147.5 H946" stroke="rgba(253,224,71,0.65)" stroke-width="1.4" stroke-linecap="round"/>
+        <ellipse cx="886" cy="147.5" rx="44" ry="12" transform="rotate(-24 886 147.5)" fill="none" stroke="rgba(253,224,71,0.62)" stroke-width="1.8"/>
+        <circle cx="886" cy="147.5" r="24" fill="url(#${uid}_p9)" stroke="rgba(254,240,138,0.82)" stroke-width="1.4"/>
+        <text x="886" y="220" text-anchor="middle" fill="#FEF08A" font-size="9" font-weight="800" font-family="IBM Plex Mono, monospace" letter-spacing="1">PLANETA IX · M50</text>
+      </g>
+
+      <!-- ===== TRAYECTORIA ORBITAL DE 50 MISIONES ===== -->
+      <path d="${fullPathD}" fill="none" stroke="rgba(148,163,184,0.28)" stroke-width="2.2" stroke-dasharray="5 7" stroke-linecap="round"/>
+      ${priorPathD ? `<path d="${priorPathD}" fill="none" stroke="rgba(56,189,248,0.52)" stroke-width="2.8" stroke-linecap="round"/>` : ''}
+      ${sessionPathD ? `
+        <path d="${sessionPathD}" fill="none" stroke="${won ? 'rgba(16,185,129,0.32)' : 'rgba(244,63,94,0.32)'}" stroke-width="12" stroke-linecap="round"/>
+        <path d="${sessionPathD}" fill="none" stroke="${won ? '#34D399' : '#FB7185'}" stroke-width="3.6" stroke-linecap="round"/>
+      ` : ''}
+      ${nextHopD ? `<path d="${nextHopD}" fill="none" stroke="#38BDF8" stroke-width="2.6" stroke-dasharray="5 5" stroke-linecap="round"/>` : ''}
+
+      ${nodesSvg.join('')}
+      ${spacecraftSvg}
+      ${calloutsSvg.join('')}
+
+      <!-- ===== HUD TELEMETRÍA SUPERIOR E INFERIOR ===== -->
+      <g transform="translate(18,16)">
+        <rect x="0" y="0" width="246" height="24" rx="7" fill="rgba(4,10,22,0.84)" stroke="rgba(125,211,252,0.32)" stroke-width="1"/>
+        <circle cx="13" cy="12" r="3.6" fill="${won ? '#34D399' : '#FB7185'}"/>
+        <text x="24" y="15.5" fill="#E0F2FE" font-size="9.5" font-weight="800" font-family="IBM Plex Mono, monospace">ORBITAL NAV · SECTOR ${activeSector.roman} · ${esc(activeSector.name.toUpperCase())}</text>
+      </g>
+
+      <g transform="translate(18,392)">
+        <rect x="0" y="0" width="328" height="24" rx="7" fill="rgba(4,10,22,0.84)" stroke="rgba(148,163,184,0.24)" stroke-width="1"/>
+        <circle cx="14" cy="12" r="3.8" fill="#10B981"/>
+        <text x="23" y="15.5" fill="#CBD5E1" font-size="9.2" font-weight="700" font-family="IBM Plex Mono, monospace">TAREAS</text>
+        <circle cx="88" cy="12" r="3.8" fill="#A855F7"/>
+        <text x="97" y="15.5" fill="#CBD5E1" font-size="9.2" font-weight="700" font-family="IBM Plex Mono, monospace">RETOS</text>
+        <circle cx="152" cy="12" r="3.8" fill="#38BDF8"/>
+        <text x="161" y="15.5" fill="#BAE6FD" font-size="9.2" font-weight="800" font-family="IBM Plex Mono, monospace">${nextM ? `OBJETIVO: M${nextM}` : 'CAMPAÑA 50/50'}</text>
+      </g>
+
+      <g transform="translate(676,392)">
+        <rect x="0" y="0" width="266" height="24" rx="7" fill="${stampBg}" stroke="${stampCol}" stroke-opacity="0.52" stroke-width="1"/>
+        <text x="133" y="15.5" text-anchor="middle" fill="${stampCol}" font-size="9.5" font-weight="800" font-family="IBM Plex Mono, monospace">${esc(stampTxt)}</text>
+      </g>
+    </svg>
+  `;
+}
+
 function renderTheCrewSpaceBgSvg({ players = [], isJarvis = false, isBitacora = false } = {}) {
   const figs = [];
   const pArr = Array.isArray(players) ? players : [];

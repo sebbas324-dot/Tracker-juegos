@@ -1130,6 +1130,11 @@ async function loadThemedCoopShareAssets(match, g) {
 
   if (g.extraType === 'the_crew') {
     const isJarvis = players.length === 2;
+    const mFrom = Math.max(1, Math.min(50, Number(meta.missionFrom || meta.missionTo) || 1));
+    const mTo = Math.max(mFrom, Math.min(50, Number(meta.missionTo || meta.missionFrom) || mFrom));
+    const fails = Math.max(0, Number(meta.fails) || 0);
+    const distress = Boolean(meta.distress);
+
     const roleKeys = ['commander', 'astronaut', 'navigator', 'jarvis'];
     const portraits = {};
     const silhouettes = [];
@@ -1139,7 +1144,12 @@ async function loadThemedCoopShareAssets(match, g) {
     }));
     if (isJarvis) silEntries.push({ roleKey: 'jarvis', col: '#38BDF8' });
 
-    await Promise.all([
+    const solarSvg = typeof renderTheCrewSolarSystemSvg === 'function'
+      ? renderTheCrewSolarSystemSvg({ mFrom, mTo, won, fails, distress })
+      : '';
+
+    const [solarMapImg] = await Promise.all([
+      solarSvg ? loadRawSvgImage(solarSvg, 1920, 860) : Promise.resolve(null),
       ...roleKeys.map(async (rk) => {
         if (typeof renderTheCrewRoleSvg !== 'function') return;
         portraits[rk] = await loadRawSvgImage(renderTheCrewRoleSvg(rk, 160), 160, 160, { colorReplace: 'rgba(11,20,32,0.84)' });
@@ -1150,7 +1160,7 @@ async function loadThemedCoopShareAssets(match, g) {
       }),
     ]);
 
-    return { kind: 'the_crew', portraits, silhouettes };
+    return { kind: 'the_crew', portraits, silhouettes, solarMapImg };
   }
 
   return { kind: 'the_crew' };
@@ -1405,8 +1415,11 @@ function buildTheCrewShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
   const nodeGap = 12;
   const gridH = nodeRows * nodeH + (nodeRows - 1) * nodeGap;
 
+  const hasSolarOrrery = Boolean(assets && assets.solarMapImg);
+  const orreryW = cardW - 64;
+  const orreryH = hasSolarOrrery ? Math.round(orreryW * (430 / 960)) : 0;
   const trajTop = heroTop + heroH + 26;
-  const trajH = 152 + gridH + 74;
+  const trajH = (hasSolarOrrery ? (56 + orreryH + 20) : 152) + gridH + 74;
 
   const crewTop = trajTop + trajH + 22;
   const hasNote = Boolean((match.notes || '').trim());
@@ -1628,42 +1641,35 @@ function buildTheCrewShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
   ctx.fillText(nextLbl, tx + tw, cy);
   ctx.restore();
 
-  // Barra orbital 1..50 con segmento iluminado
-  cy += 22;
-  canvasRoundRect(ctx, tx, cy, tw, 12, 6);
-  ctx.fillStyle = sh.isDark ? 'rgba(255,255,255,0.09)' : 'rgba(15,23,42,0.08)';
-  ctx.fill();
-
-  const segLeft = ((mFrom - 1) / 50) * tw;
-  const segW = Math.max(24, (totalInSession / 50) * tw);
-  const segGrad = ctx.createLinearGradient(tx + segLeft, cy, tx + segLeft + segW, cy);
-  if (won) {
-    segGrad.addColorStop(0, '#2563EB');
-    segGrad.addColorStop(0.55, '#06B6D4');
-    segGrad.addColorStop(1, '#10B981');
+  if (hasSolarOrrery) {
+    cy += 18;
+    ctx.save();
+    canvasRoundRect(ctx, tx, cy, orreryW, orreryH, 20);
+    ctx.fillStyle = '#030713';
+    ctx.fill();
+    ctx.clip();
+    ctx.drawImage(assets.solarMapImg, tx, cy, orreryW, orreryH);
+    ctx.restore();
+    canvasRoundRect(ctx, tx, cy, orreryW, orreryH, 20);
+    ctx.strokeStyle = sh.isDark ? 'rgba(125,211,252,0.28)' : 'rgba(15,23,42,0.16)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    cy += orreryH + 20;
   } else {
+    cy += 22;
+    canvasRoundRect(ctx, tx, cy, tw, 12, 6);
+    ctx.fillStyle = sh.isDark ? 'rgba(255,255,255,0.09)' : 'rgba(15,23,42,0.08)';
+    ctx.fill();
+    const segLeft = ((mFrom - 1) / 50) * tw;
+    const segW = Math.max(24, (totalInSession / 50) * tw);
+    const segGrad = ctx.createLinearGradient(tx + segLeft, cy, tx + segLeft + segW, cy);
     segGrad.addColorStop(0, '#2563EB');
-    segGrad.addColorStop(1, '#F43F5E');
+    segGrad.addColorStop(1, won ? '#10B981' : '#F43F5E');
+    canvasRoundRect(ctx, tx + segLeft, cy, Math.min(segW, tw - segLeft), 12, 6);
+    ctx.fillStyle = segGrad;
+    ctx.fill();
+    cy += 56;
   }
-  canvasRoundRect(ctx, tx + segLeft, cy, Math.min(segW, tw - segLeft), 12, 6);
-  ctx.fillStyle = segGrad;
-  ctx.fill();
-
-  cy += 30;
-  ctx.save();
-  ctx.font = '700 13.5px "IBM Plex Mono", monospace';
-  ctx.fillStyle = sh.inkDim;
-  ctx.fillText('M1', tx, cy);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = sh.inkStrong;
-  ctx.fillText(mFrom === mTo ? `Misión ${mTo}` : `M${mFrom} → M${mTo}`, tx + tw / 2, cy);
-  ctx.textAlign = 'right';
-  ctx.fillStyle = sh.inkDim;
-  ctx.fillText('M50', tx + tw, cy);
-  ctx.restore();
-
-  // Rejilla de 5 columnas de nodos con carga (T / RETO) + modificador oficial
-  cy += 26;
   const nodeW = (tw - 4 * nodeGap) / 5;
   const renderCount = Math.min(totalInSession, 20);
   for (let i = 0; i < renderCount; i++) {
@@ -3803,7 +3809,7 @@ function buildSkyTeamBoardingPassCanvas(match, iconWhiteImg = null, theme = 'dar
 }
 
 // -------------------------------------------------------------------------
-// MODO ARCHIVO v2 — THE CREW (DOSSIER NASA + PARCHE BORDADO + CARTA ESTELAR)
+// MODO ARCHIVO v3 — THE CREW (NASA JPL DEEP SPACE MISSION POSTER & DOSSIER)
 // -------------------------------------------------------------------------
 function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', assets = null) {
   const isDark = theme !== 'light';
@@ -3822,134 +3828,202 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
   const clearedInSession = crewStats.clearedMissions;
   const pctDelta = Math.round((clearedInSession / 50) * 100);
   const isJarvis = players.length === 2;
-  const sector = typeof getTheCrewMissionSector === 'function' ? getTheCrewMissionSector(mTo) : { id: 1, roman: 'I', name: 'Órbita Terrestre', col: '#38BDF8' };
+  const sector = typeof getTheCrewMissionSector === 'function'
+    ? getTheCrewMissionSector(mTo)
+    : { id: 1, roman: 'I', name: 'Órbita Terrestre', sub: 'Despegue y calibración orbital', col: '#38BDF8' };
 
-  const bg = isDark ? '#050B18' : '#F3F1EB';
-  const panelBg = isDark ? '#0A1428' : '#FFFFFF';
-  const ink = isDark ? '#F1F5F9' : '#0B162C';
+  // Retos especiales concretos completados en esta sesión (ej. "M5 · M9")
+  const chalNums = [];
+  for (let n = mFrom; n <= (won ? mTo : mTo - 1); n++) {
+    const t = typeof getTheCrewMissionTaskCount === 'function' ? getTheCrewMissionTaskCount(n) : 1;
+    if (t === 0) chalNums.push(`M${n}`);
+  }
+
+  // Paleta de Dossier NASA JPL: Cabecera espacial dramática + Cuerpo papel archival / Deep Navy
+  const pageBg = isDark ? '#040914' : '#ECE9DF';
+  const cardBg = isDark ? '#0A1326' : '#FFFFFF';
+  const cardBgSoft = isDark ? 'rgba(255,255,255,0.035)' : '#F7F5EE';
+  const ink = isDark ? '#F8FAFC' : '#0B162C';
   const inkMuted = isDark ? '#94A3B8' : '#4E5D73';
   const ruleHard = isDark ? 'rgba(125,211,252,0.34)' : '#0B162C';
-  const ruleSoft = isDark ? 'rgba(125,211,252,0.14)' : 'rgba(11,22,44,0.14)';
-  const accent = isDark ? '#38BDF8' : '#1D4ED8';
+  const ruleSoft = isDark ? 'rgba(125,211,252,0.14)' : 'rgba(11,22,44,0.12)';
+  const skyCol = isDark ? '#38BDF8' : '#0284C7';
   const emCol = isDark ? '#34D399' : '#047857';
   const vioCol = isDark ? '#C084FC' : '#7E22CE';
+  const gdCol = isDark ? '#FCD34D' : '#B45309';
   const rsCol = isDark ? '#FB7185' : '#BE123C';
 
   const W = 1080;
-  const padX = 58;
-  const innerW = W - padX * 2;
+  const padX = 54;
+  const innerW = W - padX * 2; // 972
+
+  const mastheadH = 316;
+  const orreryTop = mastheadH + 24;
+  const orreryH = Math.round(innerW * (430 / 960)); // ~435px
+  const teleTop = orreryTop + orreryH + 20;
+  const teleH = 112;
 
   const showLogCount = Math.min(totalInSession, 10);
   const addNextPreviewTile = (showLogCount % 2 === 1);
   const logTilesTotal = showLogCount + (addNextPreviewTile ? 1 : 0);
   const logRows = Math.ceil(logTilesTotal / 2);
-  const logH = 38 + logRows * 46 + (totalInSession > 10 ? 28 : 0);
-  const hasNote = Boolean((match.notes || '').trim());
-
-  const headerY = 60;
-  const headerH = 264;
-  const chartTop = headerY + headerH + 22;
-  const chartH = 286;
-  const teleTop = chartTop + chartH + 22;
-  const teleH = 108;
   const logTop = teleTop + teleH + 22;
-  const crewTop = logTop + logH + 22;
-  const crewH = 156 + (hasNote ? 48 : 0);
-  const footerY = crewTop + crewH + 54;
-  const H = footerY + 54;
+  const logCardH = 52 + logRows * 54 + (totalInSession > 10 ? 28 : 0) + 16;
+
+  const crewTop = logTop + logCardH + 20;
+  const hasNote = Boolean((match.notes || '').trim());
+  const crewCardH = 166 + (hasNote ? 48 : 0);
+  const footerY = crewTop + crewCardH + 46;
+  const H = footerY + 42;
 
   const { canvas, ctx } = createHiDpiShareCanvas(W, H);
 
-  ctx.fillStyle = bg;
+  // 1) Fondo archival con textura sutil de grano y rejilla técnica
+  ctx.fillStyle = pageBg;
   ctx.fillRect(0, 0, W, H);
   drawEditorialPaperGrain(ctx, 0, 0, W, H, isDark);
 
   ctx.save();
-  ctx.strokeStyle = isDark ? 'rgba(56,189,248,0.045)' : 'rgba(11,22,44,0.036)';
+  ctx.strokeStyle = isDark ? 'rgba(56,189,248,0.038)' : 'rgba(11,22,44,0.032)';
   ctx.lineWidth = 1;
-  for (let gx = 48; gx < W; gx += 48) {
-    ctx.beginPath(); ctx.moveTo(gx, 28); ctx.lineTo(gx, H - 28); ctx.stroke();
+  for (let gx = 54; gx < W; gx += 54) {
+    ctx.beginPath(); ctx.moveTo(gx, mastheadH); ctx.lineTo(gx, H); ctx.stroke();
   }
-  for (let gy = 48; gy < H; gy += 48) {
-    ctx.beginPath(); ctx.moveTo(28, gy); ctx.lineTo(W - 28, gy); ctx.stroke();
+  for (let gy = mastheadH + 54; gy < H; gy += 54) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
   }
   ctx.restore();
 
+  // ===== 2) CABECERA MONUMENTAL DEEP SPACE COMMAND (A SANGRE — CON PARCHE NASA + SILUETAS) =====
   ctx.save();
-  ctx.strokeStyle = ruleHard;
-  ctx.lineWidth = 2.2;
-  const m = 26, cl = 26;
-  [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]].forEach(([x, y, dx, dy]) => {
+  const mhGrad = ctx.createLinearGradient(0, 0, W, mastheadH);
+  mhGrad.addColorStop(0, '#040814');
+  mhGrad.addColorStop(0.52, '#0A1734');
+  mhGrad.addColorStop(1, '#121D42');
+  ctx.fillStyle = mhGrad;
+  ctx.fillRect(0, 0, W, mastheadH);
+
+  // Nebulosas dramáticas en cabecera
+  const g1 = ctx.createRadialGradient(180, 60, 10, 180, 60, 440);
+  g1.addColorStop(0, 'rgba(56,189,248,0.28)');
+  g1.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g1;
+  ctx.fillRect(0, 0, W, mastheadH);
+
+  const g2 = ctx.createRadialGradient(W - 180, mastheadH - 40, 10, W - 180, mastheadH - 40, 420);
+  g2.addColorStop(0, won ? 'rgba(168,85,247,0.24)' : 'rgba(244,63,94,0.26)');
+  g2.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g2;
+  ctx.fillRect(0, 0, W, mastheadH);
+
+  // Campo de estrellas en el masthead
+  let hSeed = 19283;
+  for (let i = 0; i < 60; i++) {
+    hSeed = (hSeed * 1664525 + 1013904223) >>> 0;
+    const sx = 20 + ((hSeed >>> 16) % (W - 40));
+    hSeed = (hSeed * 1664525 + 1013904223) >>> 0;
+    const sy = 16 + ((hSeed >>> 16) % (mastheadH - 32));
     ctx.beginPath();
-    ctx.moveTo(x + dx * cl, y); ctx.lineTo(x, y); ctx.lineTo(x, y + dy * cl);
-    ctx.stroke();
-  });
+    ctx.arc(sx, sy, i % 9 === 0 ? 1.9 : 1.1, 0, Math.PI * 2);
+    ctx.fillStyle = i % 7 === 0 ? 'rgba(186,230,253,0.75)' : 'rgba(255,255,255,0.42)';
+    ctx.fill();
+  }
+
+  // Siluetas tenues de los astronautas integradas tras el parche en el centro-derecha
+  if (assets && Array.isArray(assets.silhouettes) && assets.silhouettes.length > 0) {
+    const sList = assets.silhouettes.filter(Boolean);
+    const silSz = 128;
+    const startSX = W - padX - 246 - (sList.length * 76);
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    sList.forEach((sImg, idx) => {
+      ctx.drawImage(sImg, startSX + idx * 74, mastheadH - 134, silSz, silSz);
+    });
+    ctx.restore();
+  }
+
+  // Riel superior degradado + filete inferior dorado/cian
+  const topRail = ctx.createLinearGradient(0, 0, W, 0);
+  topRail.addColorStop(0, '#38BDF8');
+  topRail.addColorStop(0.55, '#818CF8');
+  topRail.addColorStop(1, won ? '#34D399' : '#FB7185');
+  ctx.fillStyle = topRail;
+  ctx.fillRect(0, 0, W, 7);
+  ctx.fillRect(0, mastheadH - 4, W, 4);
   ctx.restore();
 
+  // Top bar técnico del masthead
   const dStr = formatDisplayDate(match.date, match.createdAtMs).toUpperCase();
   const docCode = `DOC #CRW-${String(mFrom).padStart(2, '0')}${mTo !== mFrom ? `-${String(mTo).padStart(2, '0')}` : ''}`;
-
-  ctx.fillStyle = ruleHard;
-  ctx.fillRect(padX, headerY, innerW, 2.5);
   ctx.save();
-  ctx.font = '800 13px "IBM Plex Mono", monospace';
-  ctx.fillStyle = accent;
-  ctx.fillText('ARCHIVO DE MISIÓN ESPACIAL · EXPEDICIÓN NOVENO PLANETA', padX, headerY + 24);
+  ctx.textBaseline = 'middle';
+  ctx.beginPath();
+  ctx.arc(padX + 5, 42, 4.5, 0, Math.PI * 2);
+  ctx.fillStyle = won ? '#34D399' : '#FB7185';
+  ctx.fill();
+  ctx.font = '800 13.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#BAE6FD';
+  ctx.fillText('DEEP SPACE MISSION DOSSIER · EXPEDICIÓN NOVENO PLANETA', padX + 18, 42.5);
   ctx.textAlign = 'right';
-  ctx.fillStyle = inkMuted;
-  ctx.fillText(`${docCode} · ${dStr}${match.duration ? ` · ${match.duration}M` : ''}`, W - padX, headerY + 24);
+  ctx.fillStyle = 'rgba(203,213,225,0.68)';
+  ctx.fillText(`${docCode} · ${dStr}${match.duration ? ` · ${match.duration}M` : ''}`, W - padX, 42.5);
   ctx.restore();
-  ctx.fillStyle = ruleSoft;
-  ctx.fillRect(padX, headerY + 36, innerW, 1);
 
+  ctx.fillStyle = 'rgba(148,163,184,0.18)';
+  ctx.fillRect(padX, 64, innerW, 1);
+
+  // Columna izquierda del masthead: Sector + Gran Titular + Subtítulo + Sello de Estado + Nota Suiza
   const heroMain = mFrom === mTo ? `MISIÓN ${mTo}` : `MISIONES ${mFrom} → ${mTo}`;
   ctx.save();
-  ctx.font = '800 14px "IBM Plex Mono", monospace';
-  ctx.fillStyle = inkMuted;
-  ctx.fillText(`SECTOR ${sector.roman} · ${sector.name.toUpperCase()}`, padX, headerY + 72);
+  ctx.font = '800 14.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = sector.col || '#38BDF8';
+  ctx.fillText(`SECTOR ${sector.roman} · ${sector.name.toUpperCase()}`, padX, 102);
 
-  ctx.font = '800 62px "Space Grotesk", "Manrope", sans-serif';
-  ctx.fillStyle = ink;
-  ctx.fillText(canvasTruncateText(ctx, heroMain, 670), padX, headerY + 136);
+  ctx.font = '800 66px "Space Grotesk", "Manrope", sans-serif';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(canvasTruncateText(ctx, heroMain, 690), padX, 168);
 
   ctx.font = '600 18.5px "IBM Plex Mono", monospace';
-  ctx.fillStyle = inkMuted;
+  ctx.fillStyle = 'rgba(226,232,240,0.78)';
   const subTxt = won
-    ? `AVANCE +${pctDelta}% DE CAMPAÑA · ${clearedInSession} ${clearedInSession === 1 ? 'MISIÓN COMPLETADA' : 'MISIONES COMPLETADAS'}`
-    : `VUELO DETENIDO EN M${mTo} · ${clearedInSession} PREVIAS COMPLETADAS`;
-  ctx.fillText(canvasTruncateText(ctx, subTxt, 670), padX, headerY + 170);
+    ? `${sector.sub || 'Expedición espacial'} · +${pctDelta}% de campaña`
+    : `Vuelo detenido en Misión ${mTo} · ${clearedInSession} previas completadas`;
+  ctx.fillText(canvasTruncateText(ctx, subTxt, 690), padX, 206);
   ctx.restore();
 
-  const stPillY = headerY + 202;
+  // Píldora de estado + Nota Suiza
+  const pillY = 236;
   ctx.save();
   const stTxt = won ? (fails === 0 ? 'VUELO LIMPIO · CUMPLIDA' : 'MISIÓN CUMPLIDA') : `REINTENTAR M${mTo}`;
-  ctx.font = '800 14px "IBM Plex Mono", monospace';
-  const stW = Math.ceil(ctx.measureText(stTxt).width) + 34;
-  canvasRoundRect(ctx, padX, stPillY, stW, 34, 6);
-  ctx.fillStyle = won ? (isDark ? 'rgba(16,185,129,0.20)' : 'rgba(16,185,129,0.14)') : (isDark ? 'rgba(244,63,94,0.22)' : 'rgba(225,29,72,0.12)');
+  ctx.font = '800 14.5px "IBM Plex Mono", monospace';
+  const stW = Math.ceil(ctx.measureText(stTxt).width) + 46;
+  canvasRoundRect(ctx, padX, pillY, stW, 38, 19);
+  ctx.fillStyle = won ? 'rgba(16,185,129,0.22)' : 'rgba(244,63,94,0.24)';
   ctx.fill();
-  ctx.strokeStyle = won ? emCol : rsCol;
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = won ? 'rgba(52,211,153,0.58)' : 'rgba(251,113,133,0.58)';
+  ctx.lineWidth = 1.5;
   ctx.stroke();
-  ctx.fillStyle = won ? emCol : rsCol;
+  if (won) canvasDrawCheckMark(ctx, padX + 20, pillY + 19, 14, '#6EE7B7', 2.6);
+  else canvasDrawCrossMark(ctx, padX + 20, pillY + 19, 13, '#FDA4AF', 2.6);
+  ctx.fillStyle = won ? '#6EE7B7' : '#FDA4AF';
   ctx.textBaseline = 'middle';
-  ctx.fillText(stTxt, padX + 17, stPillY + 17.5);
+  ctx.fillText(stTxt, padX + 35, pillY + 19.5);
   ctx.restore();
 
-  canvasDrawSwissGrade(ctx, padX + stW + 84, stPillY + 17, perf.teamGrade, { fontSize: 28, barH: 28, barW: 4, isLight: !isDark });
+  canvasDrawSwissGrade(ctx, padX + stW + 84, pillY + 19, perf.teamGrade, { fontSize: 30, barH: 30, barW: 4.5, isLight: false });
 
-  const pCx = W - padX - 104;
-  const pCy = headerY + 150;
-  const pR = 96;
+  // Parche Bordado NASA de Coleccionista (brillando en oro sobre el masthead oscuro!)
+  const pCx = W - padX - 106;
+  const pCy = 188;
+  const pR = 102;
   ctx.save();
-  ctx.shadowColor = 'rgba(5,10,24,0.24)';
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 6;
+  ctx.shadowColor = won ? 'rgba(56,189,248,0.34)' : 'rgba(244,63,94,0.34)';
+  ctx.shadowBlur = 26;
   ctx.beginPath();
   ctx.arc(pCx, pCy, pR, 0, Math.PI * 2);
-  const patchBg = ctx.createRadialGradient(pCx - 22, pCy - 26, 8, pCx, pCy, pR);
-  patchBg.addColorStop(0, '#1B356B');
-  patchBg.addColorStop(0.62, '#0B1736');
+  const patchBg = ctx.createRadialGradient(pCx - 24, pCy - 28, 8, pCx, pCy, pR);
+  patchBg.addColorStop(0, '#1D3A75');
+  patchBg.addColorStop(0.62, '#0B1838');
   patchBg.addColorStop(1, '#040917');
   ctx.fillStyle = patchBg;
   ctx.fill();
@@ -3957,229 +4031,103 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
 
   ctx.save();
   ctx.beginPath(); ctx.arc(pCx, pCy, pR, 0, Math.PI * 2); ctx.clip();
+  // Horizonte planetario luminoso
   ctx.beginPath();
-  ctx.arc(pCx, pCy + 114, 78, Math.PI * 1.15, Math.PI * 1.85);
-  const horG = ctx.createLinearGradient(pCx, pCy + 36, pCx, pCy + 96);
-  horG.addColorStop(0, won ? 'rgba(56,189,248,0.42)' : 'rgba(244,63,94,0.38)');
+  ctx.arc(pCx, pCy + 118, 84, Math.PI * 1.12, Math.PI * 1.88);
+  const horG = ctx.createLinearGradient(pCx, pCy + 34, pCx, pCy + 100);
+  horG.addColorStop(0, won ? 'rgba(56,189,248,0.48)' : 'rgba(244,63,94,0.42)');
   horG.addColorStop(1, 'rgba(5,10,24,0.0)');
   ctx.fillStyle = horG;
   ctx.fill();
-  ctx.strokeStyle = won ? 'rgba(125,211,252,0.65)' : 'rgba(251,113,133,0.65)';
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = won ? 'rgba(125,211,252,0.72)' : 'rgba(251,113,133,0.72)';
+  ctx.lineWidth = 1.8;
   ctx.stroke();
 
-  [[pCx - 54, pCy - 24], [pCx + 52, pCy - 28], [pCx - 44, pCy + 28], [pCx + 48, pCy + 22], [pCx + 24, pCy - 52], [pCx - 26, pCy - 50]].forEach(([sx, sy]) => {
-    ctx.beginPath(); ctx.arc(sx, sy, 1.9, 0, Math.PI * 2); ctx.fillStyle = '#FDE68A'; ctx.fill();
+  // Estrellas y órbita dorada/cian
+  [[pCx - 58, pCy - 26], [pCx + 56, pCy - 30], [pCx - 48, pCy + 28], [pCx + 50, pCy + 24], [pCx + 26, pCy - 56], [pCx - 28, pCy - 54]].forEach(([sx, sy]) => {
+    ctx.beginPath(); ctx.arc(sx, sy, 2.0, 0, Math.PI * 2); ctx.fillStyle = '#FEF08A'; ctx.fill();
   });
   ctx.save();
   ctx.translate(pCx, pCy + 2);
   ctx.rotate(-20 * Math.PI / 180);
   ctx.beginPath();
-  ctx.ellipse(0, 0, 66, 17, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 72, 18, 0, 0, Math.PI * 2);
   ctx.strokeStyle = won ? '#38BDF8' : '#FDA4AF';
-  ctx.lineWidth = 2.1;
+  ctx.lineWidth = 2.2;
   ctx.stroke();
   ctx.restore();
 
-  if (iconWhiteImg) ctx.drawImage(iconWhiteImg, pCx - 25, pCy - 27, 50, 50);
+  if (iconWhiteImg) ctx.drawImage(iconWhiteImg, pCx - 27, pCy - 29, 54, 54);
 
   ctx.textAlign = 'center';
-  ctx.font = '800 11.5px "IBM Plex Mono", monospace';
+  ctx.font = '800 12px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#FDE68A';
-  ctx.fillText(`SECTOR ${sector.roman}`, pCx, pCy - 58);
-  ctx.font = '800 14.5px "IBM Plex Mono", monospace';
+  ctx.fillText(`SECTOR ${sector.roman}`, pCx, pCy - 62);
+  ctx.font = '800 15px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText(mFrom === mTo ? `M${mTo}` : `M${mFrom} → M${mTo}`, pCx, pCy + 66);
+  ctx.fillText(mFrom === mTo ? `M${mTo}` : `M${mFrom} → M${mTo}`, pCx, pCy + 70);
   ctx.restore();
 
+  // Doble costura bordada dorada
   ctx.save();
   ctx.beginPath(); ctx.arc(pCx, pCy, pR, 0, Math.PI * 2);
-  ctx.lineWidth = 5; ctx.strokeStyle = won ? '#F59E0B' : '#FB7185'; ctx.stroke();
-  ctx.beginPath(); ctx.arc(pCx, pCy, pR - 8, 0, Math.PI * 2);
-  ctx.setLineDash([4.5, 4]); ctx.strokeStyle = 'rgba(254,240,138,0.58)'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.lineWidth = 5.5; ctx.strokeStyle = won ? '#F59E0B' : '#FB7185'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(pCx, pCy, pR - 8.5, 0, Math.PI * 2);
+  ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(254,240,138,0.68)'; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.setLineDash([]);
   ctx.restore();
 
+  // ===== 3) PANORAMA DEL SISTEMA SOLAR (972 × 435 — PIEZA CENTRAL LEGENDARIA) =====
   ctx.save();
-  canvasRoundRect(ctx, padX, chartTop, innerW, chartH, 18);
-  const cGrad = ctx.createLinearGradient(padX, chartTop, padX + innerW, chartTop + chartH);
-  cGrad.addColorStop(0, '#040915');
-  cGrad.addColorStop(0.5, '#0A162F');
-  cGrad.addColorStop(1, '#071822');
-  ctx.fillStyle = cGrad;
+  ctx.shadowColor = isDark ? 'rgba(0,0,0,0.55)' : 'rgba(11,22,44,0.22)';
+  ctx.shadowBlur = 28;
+  ctx.shadowOffsetY = 10;
+  canvasRoundRect(ctx, padX, orreryTop, innerW, orreryH, 22);
+  ctx.fillStyle = '#030713';
   ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  canvasRoundRect(ctx, padX, orreryTop, innerW, orreryH, 22);
   ctx.clip();
-
-  const secNames = ['S·I ÓRBITA', 'S·II ASTEROIDES', 'S·III GIGANTES', 'S·IV PROFUNDO', 'S·V NOVENO PL.'];
-  const secW = innerW / 5;
-  for (let s = 0; s < 5; s++) {
-    const sx = padX + s * secW;
-    if (s > 0) {
-      ctx.strokeStyle = 'rgba(148,163,184,0.12)';
-      ctx.lineWidth = 1;
-      ctx.setLineDash([4, 5]);
-      ctx.beginPath(); ctx.moveTo(sx, chartTop + 14); ctx.lineTo(sx, chartTop + chartH - 14); ctx.stroke();
-      ctx.setLineDash([]);
-    }
-    ctx.font = '800 11px "IBM Plex Mono", monospace';
-    ctx.fillStyle = (s + 1 === sector.id) ? '#7DD3FC' : 'rgba(148,163,184,0.52)';
-    ctx.textAlign = 'center';
-    ctx.fillText(secNames[s], sx + secW / 2, chartTop + 28);
+  if (assets && assets.solarMapImg) {
+    ctx.drawImage(assets.solarMapImg, padX, orreryTop, innerW, orreryH);
   }
-  ctx.textAlign = 'left';
-
-  ctx.save();
-  const satX = padX + secW * 2.5, satY = chartTop + 82;
-  ctx.beginPath(); ctx.arc(satX, satY, 18, 0, Math.PI * 2); ctx.fillStyle = 'rgba(192,132,252,0.10)'; ctx.fill();
-  ctx.save(); ctx.translate(satX, satY); ctx.rotate(-0.32);
-  ctx.beginPath(); ctx.ellipse(0, 0, 34, 8, 0, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(216,180,254,0.22)'; ctx.lineWidth = 1.4; ctx.stroke();
-  ctx.restore();
   ctx.restore();
 
-  let cSeed = 7123;
-  for (let i = 0; i < 56; i++) {
-    cSeed = (cSeed * 1664525 + 1013904223) >>> 0;
-    const sx = padX + 16 + ((cSeed >>> 16) % (innerW - 32));
-    cSeed = (cSeed * 1664525 + 1013904223) >>> 0;
-    const sy = chartTop + 38 + ((cSeed >>> 16) % (chartH - 72));
-    ctx.beginPath(); ctx.arc(sx, sy, i % 6 === 0 ? 1.5 : 0.9, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.34)';
-    ctx.fill();
-  }
-
-  const cL = padX + 44;
-  const cR = padX + innerW - 44;
-  const cMidY = chartTop + chartH / 2 + 6;
-  const pts50 = [];
-  for (let n = 1; n <= 50; n++) {
-    const t = (n - 1) / 49;
-    const nx = cL + t * (cR - cL);
-    const ny = cMidY - Math.sin(t * Math.PI * 3.4) * 52;
-    pts50.push([nx, ny]);
-  }
-
-  const [p50x, p50y] = pts50[49];
-  ctx.beginPath(); ctx.arc(p50x, p50y, 18, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(253,224,71,0.24)'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
-
-  ctx.beginPath();
-  pts50.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
-  ctx.strokeStyle = 'rgba(148,163,184,0.26)';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([5, 6]);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  if (mFrom > 1) {
-    ctx.beginPath();
-    for (let i = 0; i < mFrom; i++) {
-      const [x, y] = pts50[i];
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.strokeStyle = 'rgba(56,189,248,0.45)';
-    ctx.lineWidth = 2.6;
-    ctx.stroke();
-  }
-
-  ctx.beginPath();
-  for (let i = mFrom - 1; i <= mTo - 1; i++) {
-    const [x, y] = pts50[i];
-    if (i === mFrom - 1) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  }
-  ctx.strokeStyle = won ? 'rgba(16,185,129,0.34)' : 'rgba(244,63,94,0.34)';
-  ctx.lineWidth = 10;
-  ctx.lineCap = 'round';
-  ctx.stroke();
-  ctx.strokeStyle = won ? '#34D399' : '#FB7185';
-  ctx.lineWidth = 3.2;
+  canvasRoundRect(ctx, padX, orreryTop, innerW, orreryH, 22);
+  ctx.strokeStyle = isDark ? 'rgba(125,211,252,0.34)' : 'rgba(11,22,44,0.24)';
+  ctx.lineWidth = 1.8;
   ctx.stroke();
 
-  for (let n = 1; n <= 50; n++) {
-    const [x, y] = pts50[n - 1];
-    const inSess = n >= mFrom && n <= mTo;
-    const isFailN = !won && n === mTo;
-    const isNextN = won && mTo < 50 && n === mTo + 1;
-    const tCnt = typeof getTheCrewMissionTaskCount === 'function' ? getTheCrewMissionTaskCount(n) : 1;
-    const isChal = tCnt === 0;
-
-    if (inSess) {
-      if (isChal) {
-        ctx.beginPath(); ctx.ellipse(x, y, 11.5, 4.2, -0.35, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(216,180,254,0.85)'; ctx.lineWidth = 1.4; ctx.stroke();
-      }
-      ctx.beginPath();
-      ctx.arc(x, y, isFailN ? 6.8 : 6, 0, Math.PI * 2);
-      ctx.fillStyle = isFailN ? '#F43F5E' : (isChal ? '#A855F7' : '#10B981');
-      ctx.fill();
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-    } else if (isNextN) {
-      ctx.beginPath(); ctx.arc(x, y, 12.5, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(56,189,248,0.22)'; ctx.fill();
-      ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 1.4; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#38BDF8'; ctx.fill();
-    } else {
-      ctx.beginPath();
-      ctx.arc(x, y, n === 50 ? 6.5 : (isChal ? 3.8 : 2.8), 0, Math.PI * 2);
-      ctx.fillStyle = n === 50 ? '#FBBF24' : (n < mFrom ? 'rgba(56,189,248,0.65)' : (isChal ? 'rgba(192,132,252,0.55)' : 'rgba(148,163,184,0.42)'));
-      ctx.fill();
-    }
-  }
-
-  const [sx0, sy0] = pts50[mFrom - 1];
-  const [sx1, sy1] = pts50[mTo - 1];
-  ctx.save();
-  ctx.font = '800 12px "IBM Plex Mono", monospace';
-  ctx.fillStyle = '#FFFFFF';
-  ctx.textAlign = 'center';
-  ctx.fillText(`M${mFrom}`, sx0, sy0 + 24);
-  if (mTo !== mFrom) {
-    ctx.fillText(`M${mTo}`, sx1 - 6, sy1 + 26);
-  }
-  if (won && mTo < 50) {
-    const [nx, ny] = pts50[mTo];
-    const lblX = nx + 18;
-    const lblY = ny - 22;
-    ctx.strokeStyle = 'rgba(125,211,252,0.55)';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(nx + 7, ny - 9); ctx.lineTo(lblX - 4, lblY + 4); ctx.stroke();
-    ctx.fillStyle = '#BAE6FD';
-    ctx.textAlign = 'left';
-    ctx.fillText(`M${mTo + 1} · SIG.`, lblX, lblY + 2);
-  }
-  ctx.restore();
-
-  ctx.save();
-  ctx.textAlign = 'left';
-  ctx.font = '700 11.5px "IBM Plex Mono", monospace';
-  ctx.fillStyle = 'rgba(186,230,253,0.74)';
-  ctx.fillText('● TAREAS   ● RETOS ANILLADOS   ● SIGUIENTE OBJETIVO', padX + 22, chartTop + chartH - 16);
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#FDE68A';
-  ctx.fillText('DESTINO: M50 · NOVENO PLANETA', padX + innerW - 22, chartTop + chartH - 16);
-  ctx.restore();
-  ctx.restore();
-
-  canvasRoundRect(ctx, padX, chartTop, innerW, chartH, 18);
-  ctx.strokeStyle = isDark ? 'rgba(56,189,248,0.28)' : ruleHard;
-  ctx.lineWidth = 1.6;
-  ctx.stroke();
-
+  // ===== 4) 4 INSTRUMENTOS DE TELEMETRÍA CON BARRA DE PROGRESO =====
   const tCells = [
-    { l: 'TRAMO SESIÓN', v: `${clearedInSession} mis.`, s: `+${pctDelta}% campaña`, c: emCol },
-    { l: 'CARTAS TAREA', v: `${crewStats.tasks}T`, s: 'Completadas', c: accent },
-    { l: 'RETOS ESP.', v: `${crewStats.challenges}R`, s: crewStats.challenges > 0 ? 'Sin cartas' : 'Ninguno', c: vioCol },
-    { l: 'INTEGRIDAD', v: fails === 0 ? 'LIMPIO' : `${fails} FALLOS`, s: meta.distress ? 'Con señal socorro' : 'Sin socorro', c: fails === 0 ? (isDark ? '#FCD34D' : '#B45309') : rsCol },
+    { l: 'CAMPAÑA',    v: `+${pctDelta}%`, s: `${clearedInSession} / 50 mis.`, c: emCol, barPct: Math.max(0.06, (won ? mTo : Math.max(0, mTo - 1)) / 50) },
+    { l: 'TAREAS',     v: `${crewStats.tasks}T`, s: 'Cartas cumplidas', c: skyCol, barPct: Math.min(1, Math.max(0.12, crewStats.tasks / 25)) },
+    { l: 'RETOS ESP.', v: `${crewStats.challenges}R`, s: chalNums.length > 0 ? chalNums.slice(0, 4).join(' · ') : 'Ninguno', c: vioCol, barPct: crewStats.challenges > 0 ? Math.min(1, crewStats.challenges / 4) : 0 },
+    { l: 'INTEGRIDAD', v: fails === 0 ? 'LIMPIO' : `${fails}F`, s: meta.distress ? 'Con señal socorro' : (fails === 0 ? '0 fallos · Óptimo' : `${fails} ${fails === 1 ? 'fallo' : 'fallos'}`), c: fails === 0 ? gdCol : rsCol, barPct: fails === 0 ? 1 : 0.35 },
   ];
   const tcGap = 14;
   const tcW = (innerW - 3 * tcGap) / 4;
   tCells.forEach((tc, i) => {
     const cx = padX + i * (tcW + tcGap);
-    canvasRoundRect(ctx, cx, teleTop, tcW, teleH, 14);
-    ctx.fillStyle = panelBg;
+    ctx.save();
+    ctx.shadowColor = isDark ? 'rgba(0,0,0,0.32)' : 'rgba(11,22,44,0.06)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 5;
+    canvasRoundRect(ctx, cx, teleTop, tcW, teleH, 16);
+    ctx.fillStyle = cardBg;
     ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    canvasRoundRect(ctx, cx, teleTop, tcW, teleH, 16);
+    ctx.clip();
+    ctx.fillStyle = tc.c;
+    ctx.fillRect(cx, teleTop, tcW, 4);
+    ctx.restore();
+
+    canvasRoundRect(ctx, cx, teleTop, tcW, teleH, 16);
     ctx.strokeStyle = ruleSoft;
     ctx.lineWidth = 1.4;
     ctx.stroke();
@@ -4188,100 +4136,152 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
     ctx.font = '800 11.5px "IBM Plex Mono", monospace';
     ctx.fillStyle = inkMuted;
     ctx.fillText(tc.l, cx + 18, teleTop + 28);
-    ctx.font = '800 30px "Space Grotesk", "IBM Plex Mono", sans-serif';
+    ctx.font = '800 32px "Space Grotesk", "IBM Plex Mono", sans-serif';
     ctx.fillStyle = tc.c;
-    ctx.fillText(canvasTruncateText(ctx, tc.v, tcW - 32), cx + 18, teleTop + 68);
-    ctx.font = '600 13px "IBM Plex Mono", monospace';
+    ctx.fillText(canvasTruncateText(ctx, tc.v, tcW - 32), cx + 18, teleTop + 66);
+    ctx.font = '600 12.5px "IBM Plex Mono", monospace';
     ctx.fillStyle = inkMuted;
-    ctx.fillText(canvasTruncateText(ctx, tc.s, tcW - 32), cx + 18, teleTop + 92);
+    ctx.fillText(canvasTruncateText(ctx, tc.s, tcW - 32), cx + 18, teleTop + 88);
     ctx.restore();
+
+    // Micro barra de telemetría inferior
+    const mbW = tcW - 36;
+    canvasRoundRect(ctx, cx + 18, teleTop + 98, mbW, 4, 2);
+    ctx.fillStyle = ruleSoft;
+    ctx.fill();
+    if (tc.barPct > 0) {
+      canvasRoundRect(ctx, cx + 18, teleTop + 98, Math.max(12, Math.round(mbW * tc.barPct)), 4, 2);
+      ctx.fillStyle = tc.c;
+      ctx.fill();
+    }
   });
 
+  // ===== 5) MANIFIESTO TÁCTICO DE MISIONES CON MINI CARTAS DE TAREA =====
+  ctx.save();
+  ctx.shadowColor = isDark ? 'rgba(0,0,0,0.34)' : 'rgba(11,22,44,0.06)';
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 6;
+  canvasRoundRect(ctx, padX, logTop, innerW, logCardH, 20);
+  ctx.fillStyle = cardBg;
+  ctx.fill();
+  ctx.restore();
+  canvasRoundRect(ctx, padX, logTop, innerW, logCardH, 20);
+  ctx.strokeStyle = ruleSoft;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  const lPad = 24;
+  const lInnerW = innerW - lPad * 2;
   ctx.save();
   ctx.font = '800 13px "IBM Plex Mono", monospace';
   ctx.fillStyle = inkMuted;
-  ctx.fillText('REGISTRO DE MISIONES DE ESTA SESIÓN', padX, logTop + 14);
+  ctx.fillText('MANIFIESTO DE MISIONES · CARGA Y MODIFICADORES', padX + lPad, logTop + 30);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = won ? emCol : rsCol;
+  ctx.fillText(`${clearedInSession}/${totalInSession} SUPERADAS`, padX + innerW - lPad, logTop + 30);
   ctx.restore();
-  ctx.fillStyle = ruleHard;
-  ctx.fillRect(padX, logTop + 24, innerW, 1.5);
 
-  const lColW = (innerW - 20) / 2;
+  const lColGap = 14;
+  const lColW = (lInnerW - lColGap) / 2;
+
   for (let i = 0; i < showLogCount; i++) {
     const mNum = mFrom + i;
     const col = i % 2;
     const row = Math.floor(i / 2);
-    const lx = padX + col * (lColW + 20);
-    const ly = logTop + 36 + row * 46;
+    const lx = padX + lPad + col * (lColW + lColGap);
+    const ly = logTop + 48 + row * 54;
     const isFailCell = !won && mNum === mTo;
     const info = typeof getTheCrewMissionInfo === 'function'
       ? getTheCrewMissionInfo(mNum)
       : { tasks: typeof getTheCrewMissionTaskCount === 'function' ? getTheCrewMissionTaskCount(mNum) : 0, tag: '' };
     const isChal = info.tasks === 0;
+    const rowAccent = isFailCell ? rsCol : (isChal ? vioCol : emCol);
 
-    canvasRoundRect(ctx, lx, ly, lColW, 38, 9);
-    ctx.fillStyle = panelBg;
+    ctx.save();
+    canvasRoundRect(ctx, lx, ly, lColW, 44, 11);
+    ctx.fillStyle = isFailCell
+      ? (isDark ? 'rgba(244,63,94,0.14)' : 'rgba(244,63,94,0.06)')
+      : (isChal ? (isDark ? 'rgba(168,85,247,0.12)' : 'rgba(139,92,246,0.06)') : cardBgSoft);
     ctx.fill();
-    ctx.strokeStyle = isFailCell ? rsCol : (isChal ? vioCol + '55' : ruleSoft);
+    ctx.clip();
+    ctx.fillStyle = rowAccent;
+    ctx.fillRect(lx, ly, 5, 44);
+    ctx.restore();
+
+    canvasRoundRect(ctx, lx, ly, lColW, 44, 11);
+    ctx.strokeStyle = isFailCell ? rsCol : (isChal ? vioCol + '48' : ruleSoft);
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
     ctx.save();
     ctx.textBaseline = 'middle';
-    ctx.font = '800 15px "IBM Plex Mono", monospace';
+    ctx.font = '800 15.5px "IBM Plex Mono", monospace';
     ctx.fillStyle = isFailCell ? rsCol : ink;
-    ctx.fillText(`M${String(mNum).padStart(2, '0')}`, lx + 14, ly + 19.5);
+    ctx.fillText(`M${String(mNum).padStart(2, '0')}`, lx + 16, ly + 22.5);
 
-    ctx.font = '600 14.5px "Manrope", sans-serif';
+    ctx.font = '700 14.5px "Manrope", sans-serif';
     ctx.fillStyle = inkMuted;
-    ctx.fillText(canvasTruncateText(ctx, info.tag || `Misión ${mNum}`, lColW - 140), lx + 64, ly + 19.5);
+    ctx.fillText(canvasTruncateText(ctx, info.tag || `Misión ${mNum}`, lColW - 184), lx + 64, ly + 22.5);
 
+    // Pips visuales de cartas de tarea (o estrella en Reto especial) junto al badge derecho!
     const tagR = isFailCell ? 'FALLO' : (isChal ? 'RETO' : `${info.tasks}T`);
     ctx.textAlign = 'right';
     ctx.font = '800 13px "IBM Plex Mono", monospace';
-    ctx.fillStyle = isFailCell ? rsCol : (isChal ? vioCol : emCol);
-    ctx.fillText(tagR, lx + lColW - 14, ly + 19.5);
+    ctx.fillStyle = rowAccent;
+    ctx.fillText(tagR, lx + lColW - 14, ly + 22.5);
+
+    if (!isFailCell) {
+      if (isChal) {
+        canvasDrawRoundedStar(ctx, lx + lColW - 62, ly + 22, 12, vioCol);
+      } else if (info.tasks > 0) {
+        const pipCount = Math.min(info.tasks, 6);
+        let px = lx + lColW - 56 - pipCount * 9;
+        for (let k = 0; k < pipCount; k++) {
+          canvasRoundRect(ctx, px + k * 9, ly + 15.5, 6.5, 13, 1.8);
+          ctx.fillStyle = isDark ? '#34D399' : '#10B981';
+          ctx.fill();
+        }
+      }
+    }
     ctx.restore();
   }
 
+  // Ficha simétrica de cierre para el Siguiente Objetivo (cuando hay número impar de misiones)
   if (addNextPreviewTile) {
     const i = showLogCount;
     const col = i % 2;
     const row = Math.floor(i / 2);
-    const lx = padX + col * (lColW + 20);
-    const ly = logTop + 36 + row * 46;
+    const lx = padX + lPad + col * (lColW + lColGap);
+    const ly = logTop + 48 + row * 54;
     const nextNum = won ? Math.min(50, mTo + 1) : mTo;
     const isComplete = won && mTo >= 50;
     const nextInfo = typeof getTheCrewMissionInfo === 'function' ? getTheCrewMissionInfo(nextNum) : { tasks: 0, tag: '' };
 
     ctx.save();
-    canvasRoundRect(ctx, lx, ly, lColW, 38, 9);
+    canvasRoundRect(ctx, lx, ly, lColW, 44, 11);
     ctx.fillStyle = isComplete
       ? (isDark ? 'rgba(251,191,36,0.14)' : 'rgba(245,158,11,0.10)')
-      : (isDark ? 'rgba(56,189,248,0.10)' : 'rgba(37,99,235,0.06)');
+      : (isDark ? 'rgba(56,189,248,0.12)' : 'rgba(2,132,199,0.07)');
     ctx.fill();
     ctx.setLineDash([5, 4]);
-    ctx.strokeStyle = isComplete ? '#F59E0B' : accent;
-    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = isComplete ? '#F59E0B' : skyCol;
+    ctx.lineWidth = 1.4;
     ctx.stroke();
     ctx.setLineDash([]);
 
     ctx.textBaseline = 'middle';
-    ctx.font = '800 14.5px "IBM Plex Mono", monospace';
-    ctx.fillStyle = isComplete ? (isDark ? '#FDE68A' : '#B45309') : accent;
-    ctx.fillText(isComplete ? '★ 50/50' : `M${String(nextNum).padStart(2, '0')}`, lx + 14, ly + 19.5);
+    ctx.font = '800 15px "IBM Plex Mono", monospace';
+    ctx.fillStyle = isComplete ? gdCol : skyCol;
+    ctx.fillText(isComplete ? '★ 50/50' : `M${String(nextNum).padStart(2, '0')}`, lx + 16, ly + 22.5);
 
-    ctx.font = '600 14px "Manrope", sans-serif';
+    ctx.font = '700 14px "Manrope", sans-serif';
     ctx.fillStyle = inkMuted;
-    const midTxt = isComplete
-      ? 'Noveno Planeta alcanzado'
-      : `Próx.: ${nextInfo.tag || `Misión ${nextNum}`}`;
-    ctx.fillText(canvasTruncateText(ctx, midTxt, lColW - 150), lx + 64, ly + 19.5);
+    ctx.fillText(canvasTruncateText(ctx, isComplete ? 'Noveno Planeta alcanzado' : `Próx.: ${nextInfo.tag || `Misión ${nextNum}`}`, lColW - 140), lx + 64, ly + 22.5);
 
     ctx.textAlign = 'right';
-    ctx.font = '800 12.5px "IBM Plex Mono", monospace';
-    ctx.fillStyle = isComplete ? (isDark ? '#FDE68A' : '#B45309') : accent;
-    const rTxt = isComplete ? 'FIN' : (nextInfo.tasks > 0 ? `${nextInfo.tasks}T` : 'RETO');
-    ctx.fillText(rTxt, lx + lColW - 14, ly + 19.5);
+    ctx.font = '800 13px "IBM Plex Mono", monospace';
+    ctx.fillStyle = isComplete ? gdCol : skyCol;
+    ctx.fillText(isComplete ? 'FIN' : (nextInfo.tasks > 0 ? `${nextInfo.tasks}T` : 'RETO'), lx + lColW - 14, ly + 22.5);
     ctx.restore();
   }
 
@@ -4289,17 +4289,31 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
     ctx.save();
     ctx.font = '700 13px "IBM Plex Mono", monospace';
     ctx.fillStyle = inkMuted;
-    ctx.fillText(`+ ${totalInSession - 10} misiones adicionales completadas hasta M${mTo}`, padX, logTop + 36 + logRows * 46 + 12);
+    ctx.fillText(`+ ${totalInSession - 10} misiones adicionales completadas hasta M${mTo}`, padX + lPad, logTop + 48 + logRows * 54 + 10);
     ctx.restore();
   }
+
+  // ===== 6) MANIFIESTO DE TRIPULACIÓN CON RETRATOS DE ASTRONAUTAS + SELLO NASA =====
+  ctx.save();
+  ctx.shadowColor = isDark ? 'rgba(0,0,0,0.34)' : 'rgba(11,22,44,0.06)';
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 6;
+  canvasRoundRect(ctx, padX, crewTop, innerW, crewCardH, 20);
+  ctx.fillStyle = cardBg;
+  ctx.fill();
+  ctx.restore();
+  canvasRoundRect(ctx, padX, crewTop, innerW, crewCardH, 20);
+  ctx.strokeStyle = ruleSoft;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
 
   ctx.save();
   ctx.font = '800 13px "IBM Plex Mono", monospace';
   ctx.fillStyle = inkMuted;
-  ctx.fillText('TRIPULACIÓN ASIGNADA · FLIGHT MANIFEST', padX, crewTop + 14);
+  ctx.fillText('TRIPULACIÓN ASIGNADA · FLIGHT MANIFEST', padX + lPad, crewTop + 30);
+  ctx.textAlign = 'right';
+  ctx.fillText(isJarvis ? '2 HUMANOS + JARVIS IA' : `${players.length} ASTRONAUTAS`, padX + innerW - lPad, crewTop + 30);
   ctx.restore();
-  ctx.fillStyle = ruleHard;
-  ctx.fillRect(padX, crewTop + 24, innerW, 1.5);
 
   const allCrew = [
     ...players.map((p, idx) => ({
@@ -4310,29 +4324,28 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
     })),
     ...(isJarvis ? [{ kind: 'jarvis', name: 'Jarvis', roleKey: 'jarvis', role: 'COPILOTO IA' }] : []),
   ];
-  const crewAreaW = innerW - 246;
-  const cCardW = Math.min(232, (crewAreaW - (allCrew.length - 1) * 12) / Math.max(1, allCrew.length));
+  const crewAreaW = lInnerW - 242;
+  const cCardW = Math.min(228, (crewAreaW - (allCrew.length - 1) * 12) / Math.max(1, allCrew.length));
   allCrew.slice(0, 4).forEach((mObj, idx) => {
-    const cx = padX + idx * (cCardW + 12);
-    const cyC = crewTop + 42;
+    const cx = padX + lPad + idx * (cCardW + 12);
+    const cyC = crewTop + 48;
     const isJ = mObj.kind === 'jarvis';
     const prof = isJ ? { color: '#0284C7', initials: 'IA' } : getPlayerProfile(mObj.name);
     const cCol = isJ ? '#0284C7' : prof.color;
     const cGlow = isJ ? '#38BDF8' : (typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(mObj.name) : cCol);
 
-    canvasRoundRect(ctx, cx, cyC, cCardW, 86, 14);
-    ctx.fillStyle = panelBg;
+    canvasRoundRect(ctx, cx, cyC, cCardW, 92, 15);
+    ctx.fillStyle = isDark ? (cCol + '20') : (cCol + '0E');
     ctx.fill();
     ctx.save();
     if (isJ) ctx.setLineDash([4, 3]);
-    ctx.strokeStyle = isJ ? accent : (cCol + (isDark ? '55' : '38'));
+    ctx.strokeStyle = isJ ? skyCol : (cCol + (isDark ? '58' : '3C'));
     ctx.lineWidth = 1.4;
     ctx.stroke();
     ctx.restore();
 
-    // Retrato astronauta / Jarvis IA en el Flight Manifest
-    canvasRoundRect(ctx, cx + 11, cyC + 13, 60, 60, 13);
-    const ptG = ctx.createRadialGradient(cx + 41, cyC + 25, 3, cx + 41, cyC + 43, 40);
+    canvasRoundRect(ctx, cx + 11, cyC + 14, 64, 64, 14);
+    const ptG = ctx.createRadialGradient(cx + 43, cyC + 28, 3, cx + 43, cyC + 46, 42);
     ptG.addColorStop(0, cGlow);
     ptG.addColorStop(1, cCol);
     ctx.fillStyle = ptG;
@@ -4341,58 +4354,49 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
     const pImg = assets?.portraits?.[mObj.roleKey];
     if (pImg) {
       ctx.save();
-      canvasRoundRect(ctx, cx + 11, cyC + 13, 60, 60, 13);
+      canvasRoundRect(ctx, cx + 11, cyC + 14, 64, 64, 14);
       ctx.clip();
-      ctx.drawImage(pImg, cx + 13, cyC + 15, 56, 56);
+      ctx.drawImage(pImg, cx + 13, cyC + 16, 60, 60);
       ctx.restore();
     } else if (isJ) {
-      canvasDrawBotIcon(ctx, cx + 41, cyC + 43, 24, '#FFFFFF');
-    } else {
-      ctx.save();
-      ctx.textAlign = 'center';
-      ctx.font = '800 18px "Space Grotesk", sans-serif';
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(prof.initials, cx + 41, cyC + 49);
-      ctx.restore();
+      canvasDrawBotIcon(ctx, cx + 43, cyC + 46, 26, '#FFFFFF');
     }
 
     ctx.save();
-    ctx.font = '800 19px "Space Grotesk", "Manrope", sans-serif';
-    ctx.fillStyle = isJ ? accent : ink;
-    ctx.fillText(canvasTruncateText(ctx, mObj.name, cCardW - 88), cx + 81, cyC + 38);
+    ctx.font = '800 20px "Space Grotesk", "Manrope", sans-serif';
+    ctx.fillStyle = isJ ? skyCol : ink;
+    ctx.fillText(canvasTruncateText(ctx, mObj.name, cCardW - 92), cx + 84, cyC + 40);
     ctx.font = '800 11px "IBM Plex Mono", monospace';
     ctx.fillStyle = isDark ? cGlow : cCol;
-    ctx.fillText(canvasTruncateText(ctx, mObj.role, cCardW - 88), cx + 81, cyC + 58);
+    ctx.fillText(canvasTruncateText(ctx, mObj.role, cCardW - 92), cx + 84, cyC + 62);
     ctx.restore();
   });
 
   canvasDrawRubberStamp(
     ctx,
-    W - padX - 114,
-    crewTop + 86,
+    padX + innerW - lPad - 110,
+    crewTop + 94,
     won ? (fails === 0 ? 'FLIGHT CLEARED' : 'MISSION LOGGED') : 'FLIGHT ABORTED',
     won ? `M${mFrom}→M${mTo} · +${pctDelta}%` : `RETRY M${mTo}`,
     {
       angleDeg: -6,
-      color: won ? (isDark ? '#34D399' : '#047857') : (isDark ? '#FB7185' : '#BE123C'),
+      color: won ? emCol : rsCol,
       bgAlpha: 0.12,
-      width: 218,
+      width: 214,
     }
   );
 
   if (hasNote) {
-    const ny = crewTop + 144;
+    const ny = crewTop + 154;
     ctx.fillStyle = ruleSoft;
-    ctx.fillRect(padX, ny, innerW, 1.2);
+    ctx.fillRect(padX + lPad, ny, lInnerW, 1.2);
     ctx.save();
-    ctx.font = 'italic 600 17px "Manrope", sans-serif';
+    ctx.font = 'italic 600 16.5px "Manrope", sans-serif';
     ctx.fillStyle = inkMuted;
-    ctx.fillText(canvasTruncateText(ctx, `LOG DE VUELO: “${match.notes.trim()}”`, innerW), padX, ny + 30);
+    ctx.fillText(canvasTruncateText(ctx, `LOG DE VUELO: “${match.notes.trim()}”`, lInnerW), padX + lPad, ny + 30);
     ctx.restore();
   }
 
-  ctx.fillStyle = ruleSoft;
-  ctx.fillRect(padX, footerY - 24, innerW, 1.2);
   drawEditorialBrandFooter(ctx, W, footerY, `ARCHIVO ORBITAL · ${docCode} · ${dStr}`, isDark, false);
   return canvas;
 }
