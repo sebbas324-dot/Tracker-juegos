@@ -4049,484 +4049,639 @@ function computeDefaultInitials(name) {
 }
 
 // =========================================================================
-// 7B. ESTUDIO DE PERSONAJES PERSONALIZABLES POR PERFIL (ACTA PNG)
+// 7B. ESTUDIO DE SILUETAS TEMÁTICAS PERSONALIZABLES (MODO ACTA PNG)
+//     Estilo busto minimalista monocromo (currentColor) · Cabeza + Cuerpo + Aura
 // =========================================================================
-const PLAYER_AVATAR_SKINS = [
-  { id: 's1', label: 'Marfil',    hex: '#FDE4CF', shade: '#E8C3A4' },
-  { id: 's2', label: 'Melocotón', hex: '#F5CBA7', shade: '#DDA77B' },
-  { id: 's3', label: 'Trigo',     hex: '#E6B486', shade: '#CA9261' },
-  { id: 's4', label: 'Canela',    hex: '#D29868', shade: '#B57848' },
-  { id: 's5', label: 'Caramelo',  hex: '#B57445', shade: '#96592E' },
-  { id: 's6', label: 'Bronce',    hex: '#8D5524', shade: '#703F16' },
-  { id: 's7', label: 'Cacao',     hex: '#6B3E26', shade: '#512B18' },
-  { id: 's8', label: 'Ébano',     hex: '#4A2C1D', shade: '#331C11' },
+const PLAYER_AVATAR_CATEGORIES = [
+  { id: 'common',   label: 'Comunes' },
+  { id: 'jojo',     label: "JoJo's" },
+  { id: 'onepiece', label: 'One Piece' },
+  { id: 'anime',    label: 'Anime' },
+  { id: 'comics',   label: 'Marvel & DC' },
+  { id: 'screen',   label: 'Cine & Series' },
 ];
 
-const PLAYER_AVATAR_HAIR_STYLES = [
-  { id: 'short',    label: 'Corto' },
-  { id: 'curly',    label: 'Rizado' },
-  { id: 'wavy',     label: 'Ondulado' },
-  { id: 'sidepart', label: 'Raya' },
-  { id: 'spiky',    label: 'Tupé' },
-  { id: 'buzz',     label: 'Rapado' },
-  { id: 'bob',      label: 'Bob' },
-  { id: 'long',     label: 'Largo' },
-  { id: 'ponytail', label: 'Coleta' },
-  { id: 'bun',      label: 'Moño' },
-  { id: 'braids',   label: 'Trenzas' },
-  { id: 'bald',     label: 'Calvo' },
+const PLAYER_AVATAR_THEMES = [
+  // --- COMUNES (6) ---
+  { id: 'meeple',     cat: 'common',   label: 'Meeple',        aura: 'stars' },
+  { id: 'pirate',     cat: 'common',   label: 'Pirata',        aura: 'none' },
+  { id: 'knight',     cat: 'common',   label: 'Caballero',     aura: 'none' },
+  { id: 'wizard',     cat: 'common',   label: 'Mago',          aura: 'arcane' },
+  { id: 'monarch',    cat: 'common',   label: 'Monarca',       aura: 'stars' },
+  { id: 'detective',  cat: 'common',   label: 'Detective',     aura: 'none' },
+  // --- JOJO'S (4) ---
+  { id: 'jotaro',     cat: 'jojo',     label: 'Jotaro',        aura: 'menacing' },
+  { id: 'dio',        cat: 'jojo',     label: 'DIO',           aura: 'menacing' },
+  { id: 'giorno',     cat: 'jojo',     label: 'Giorno',        aura: 'stars' },
+  { id: 'stone_mask', cat: 'jojo',     label: 'Máscara/Stand', aura: 'menacing' },
+  // --- ONE PIECE (5) ---
+  { id: 'luffy',      cat: 'onepiece', label: 'Luffy',         aura: 'sparks' },
+  { id: 'zoro',       cat: 'onepiece', label: 'Zoro',          aura: 'sparks' },
+  { id: 'law',        cat: 'onepiece', label: 'Law',           aura: 'arcane' },
+  { id: 'ace',        cat: 'onepiece', label: 'Ace',           aura: 'flames' },
+  { id: 'chopper',    cat: 'onepiece', label: 'Chopper',       aura: 'stars' },
+  // --- ANIME (6) ---
+  { id: 'aot',        cat: 'anime',    label: 'Legión AoT',    aura: 'wings' },
+  { id: 'goku',       cat: 'anime',    label: 'Saiyajin',      aura: 'sparks' },
+  { id: 'naruto',     cat: 'anime',    label: 'Shinobi',       aura: 'flames' },
+  { id: 'gojo',       cat: 'anime',    label: 'Gojo',          aura: 'arcane' },
+  { id: 'tanjiro',    cat: 'anime',    label: 'Cazador',       aura: 'flames' },
+  { id: 'saitama',    cat: 'anime',    label: 'One Punch',     aura: 'sparks' },
+  // --- MARVEL & DC (6) ---
+  { id: 'spiderman',  cat: 'comics',   label: 'Spider-Man',    aura: 'web' },
+  { id: 'ironman',    cat: 'comics',   label: 'Iron Man',      aura: 'orbit' },
+  { id: 'batman',     cat: 'comics',   label: 'Batman',        aura: 'wings' },
+  { id: 'deadpool',   cat: 'comics',   label: 'Deadpool',      aura: 'none' },
+  { id: 'cap',        cat: 'comics',   label: 'Cap. América',  aura: 'stars' },
+  { id: 'wolverine',  cat: 'comics',   label: 'Wolverine',     aura: 'sparks' },
+  // --- CINE & SERIES (5) ---
+  { id: 'vader',      cat: 'screen',   label: 'Darth Vader',   aura: 'orbit' },
+  { id: 'mando',      cat: 'screen',   label: 'Mandaloriano',  aura: 'orbit' },
+  { id: 'heisenberg', cat: 'screen',   label: 'Heisenberg',    aura: 'none' },
+  { id: 'hogwarts',   cat: 'screen',   label: 'Mago Escolar',  aura: 'stars' },
+  { id: 'squid',      cat: 'screen',   label: 'Guardia △',     aura: 'none' },
 ];
 
-const PLAYER_AVATAR_HAIR_COLORS = [
-  { id: 'h1',  label: 'Azabache',  hex: '#1C1B20', hi: '#35343D' },
-  { id: 'h2',  label: 'Espresso',  hex: '#3A2316', hi: '#593724' },
-  { id: 'h3',  label: 'Castaño',   hex: '#6B4226', hi: '#8C5936' },
-  { id: 'h4',  label: 'Cobrizo',   hex: '#A84420', hi: '#C95A32' },
-  { id: 'h5',  label: 'Rubio',     hex: '#D6A23E', hi: '#EBC068' },
-  { id: 'h6',  label: 'Platino',   hex: '#E5DEC9', hi: '#F5F0E0' },
-  { id: 'h7',  label: 'Plata',     hex: '#94A3B8', hi: '#CBD5E1' },
-  { id: 'h8',  label: 'Borgoña',   hex: '#881337', hi: '#BE123C' },
-  { id: 'h9',  label: 'Azul',      hex: '#1D4ED8', hi: '#3B82F6' },
-  { id: 'h10', label: 'Violeta',   hex: '#6D28D9', hi: '#8B5CF6' },
+const PLAYER_AVATAR_AURAS = [
+  { id: 'none',     label: 'Sin aura' },
+  { id: 'menacing', label: 'Menacing ゴ' },
+  { id: 'sparks',   label: 'Rayos / Haki' },
+  { id: 'web',      label: 'Telaraña' },
+  { id: 'wings',    label: 'Alas' },
+  { id: 'flames',   label: 'Llamas' },
+  { id: 'orbit',    label: 'Órbita' },
+  { id: 'arcane',   label: 'Arcano' },
+  { id: 'stars',    label: 'Estrellas' },
 ];
 
-const PLAYER_AVATAR_EXPRESSIONS = [
-  { id: 'smile',   label: 'Sonrisa' },
-  { id: 'grin',    label: 'Alegre' },
-  { id: 'smirk',   label: 'Pícara' },
-  { id: 'calm',    label: 'Serena' },
-  { id: 'focused', label: 'Táctica' },
-  { id: 'wink',    label: 'Guiño' },
-];
+const PLAYER_AVATAR_HEADS_SVG = {
+  // === COMUNES ===
+  meeple: `
+    <circle cx="32" cy="21" r="11.2" fill="currentColor"/>
+    <path d="M27.5 19.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM36.5 19.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" fill="#FFFFFF" opacity="0.9"/>
+  `,
+  pirate: `
+    <path d="M12 18.5c5.5-10 13-13.5 20-13.5s14.5 3.5 20 13.5c-6.5-2.4-13.2-3.4-20-3.4s-13.5 1-20 3.4Z" fill="currentColor"/>
+    <circle cx="32" cy="22.5" r="10.2" fill="currentColor"/>
+    <circle cx="32" cy="10.8" r="2.2" fill="#FDE68A" opacity="0.92"/>
+    <path d="M29.2 13.2 34.8 8.4M34.8 13.2 29.2 8.4" stroke="#FDE68A" stroke-width="1.3" stroke-linecap="round" opacity="0.88"/>
+    <line x1="22.5" y1="19.5" x2="41.5" y2="23.5" stroke="#FFFFFF" stroke-width="1.6" opacity="0.85"/>
+    <rect x="33.5" y="19.5" width="5.5" height="4.8" rx="1.8" fill="#FFFFFF" opacity="0.94"/>
+    <circle cx="27.2" cy="21.8" r="1.4" fill="#FFFFFF" opacity="0.82"/>
+  `,
+  knight: `
+    <path d="M32 4.5c4.5 0 7.5 2.4 8.5 6.2H23.5c1-3.8 4-6.2 8.5-6.2Z" fill="#FDE68A" opacity="0.88"/>
+    <path d="M20.5 20c0-6.8 5.2-11.2 11.5-11.2S43.5 13.2 43.5 20v7.5c0 3.6-5.2 6.5-11.5 6.5s-11.5-2.9-11.5-6.5V20Z" fill="currentColor"/>
+    <path d="M23.5 20.5h17v3.2h-17Z" fill="#FFFFFF" opacity="0.94"/>
+    <path d="M32 16v14M26 27.5h12" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.72"/>
+  `,
+  wizard: `
+    <path d="M13.5 19.5c5.5-2 11.5-3 18.5-3s13 1 18.5 3c-5 2.4-11.5 3.4-18.5 3.4s-13.5-1-18.5-3.4Z" fill="currentColor"/>
+    <path d="M21.5 18 33.5 2.8 42.5 18Z" fill="currentColor"/>
+    <path d="M22.5 17.5h19" stroke="#FDE68A" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="32" cy="24.5" r="9.6" fill="currentColor"/>
+    <path d="M32.5 8.5l.8 1.8 1.9.3-1.4 1.3.3 1.9-1.6-.9-1.6.9.3-1.9-1.4-1.3 1.9-.3.8-1.8Z" fill="#FDE68A"/>
+    <circle cx="28.2" cy="24.5" r="1.4" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="35.8" cy="24.5" r="1.4" fill="#FFFFFF" opacity="0.9"/>
+  `,
+  monarch: `
+    <path d="M21 15 23.5 5.5 28.5 10.5 32 4.5 35.5 10.5 40.5 5.5 43 15Z" fill="#FDE68A" opacity="0.95"/>
+    <rect x="21" y="13.5" width="22" height="3.2" rx="1.2" fill="#FFFFFF" opacity="0.88"/>
+    <circle cx="32" cy="24" r="10.2" fill="currentColor"/>
+    <circle cx="28" cy="23.2" r="1.4" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="36" cy="23.2" r="1.4" fill="#FFFFFF" opacity="0.9"/>
+    <path d="M28.5 28.5q3.5 2.2 7 0" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.72"/>
+  `,
+  detective: `
+    <ellipse cx="32" cy="15.5" rx="17.5" ry="3.4" fill="currentColor"/>
+    <path d="M21.5 15 24 6.8c2.6-1.2 13.4-1.2 16 0L42.5 15Z" fill="currentColor"/>
+    <path d="M22.2 13.4h19.6" stroke="#FDE68A" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="32" cy="24.2" r="10" fill="currentColor"/>
+    <circle cx="36.2" cy="23.2" r="3.4" fill="#FFFFFF" fill-opacity="0.22" stroke="#FDE68A" stroke-width="1.6"/>
+    <line x1="39.4" y1="25.5" x2="41.5" y2="33" stroke="#FDE68A" stroke-width="1.2" stroke-dasharray="1.8 1.5"/>
+    <circle cx="27.5" cy="23.2" r="1.4" fill="#FFFFFF" opacity="0.85"/>
+  `,
 
-const PLAYER_AVATAR_BEARDS = [
-  { id: 'none',     label: 'Sin' },
-  { id: 'stubble',  label: 'Sombra' },
-  { id: 'short',    label: 'Barba' },
-  { id: 'full',     label: 'Completa' },
-  { id: 'mustache', label: 'Bigote' },
-  { id: 'goatee',   label: 'Perilla' },
-];
+  // === JOJO'S ===
+  jotaro: `
+    <path d="M19.5 16.5V8.5c0-1.6 1.5-2.6 3.5-2.6h18c2 0 3.5 1 3.5 2.6v5l4.5 2-3.5 2.5-3-1.5Z" fill="currentColor"/>
+    <path d="M14.5 16.5h23c1.6 0 2.5 1.1 2.2 2.4l-24 .6c-1.8-.4-2.2-1.8-1.2-3Z" fill="currentColor"/>
+    <circle cx="32" cy="23.8" r="10.2" fill="currentColor"/>
+    <rect x="24" y="10.2" width="5.2" height="4.2" rx="1" fill="#FDE68A" opacity="0.95"/>
+    <circle cx="33" cy="12.2" r="2.1" fill="#FDE68A" opacity="0.92"/>
+    <path d="M25.5 21.8l5 1.4M38.5 21.8l-5 1.4" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.92"/>
+    <path d="M28.5 28.5h7" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" opacity="0.72"/>
+  `,
+  dio: `
+    <path d="M18.5 18 22 6.5 27.5 11.5 32 4 36.5 11.5 42 6.5 45.5 18 42.5 26 21.5 26Z" fill="currentColor"/>
+    <circle cx="32" cy="23.5" r="10.2" fill="currentColor"/>
+    <path d="M22.2 16.2h19.6" stroke="#FDE68A" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M32 19.6c-2.6-2.4-4-4.2-2.6-5.5 1.1-1 2.6-.1 2.6 1 0-1.1 1.5-2 2.6-1 1.4 1.3 0 3.1-2.6 5.5Z" fill="#FDE68A"/>
+    <path d="M26 22.8l4.5 1.2M38 22.8l-4.5 1.2" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" opacity="0.92"/>
+    <path d="M27.5 28.6q4.5 2.4 9-.8" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.88"/>
+  `,
+  giorno: `
+    <circle cx="24.5" cy="12.5" r="5.2" fill="currentColor" stroke="#FDE68A" stroke-width="1.9"/>
+    <circle cx="32" cy="10.2" r="5.5" fill="currentColor" stroke="#FDE68A" stroke-width="1.9"/>
+    <circle cx="39.5" cy="12.5" r="5.2" fill="currentColor" stroke="#FDE68A" stroke-width="1.9"/>
+    <circle cx="24.5" cy="12.5" r="2" fill="#FDE68A" opacity="0.7"/>
+    <circle cx="32" cy="10.2" r="2.2" fill="#FDE68A" opacity="0.7"/>
+    <circle cx="39.5" cy="12.5" r="2" fill="#FDE68A" opacity="0.7"/>
+    <circle cx="32" cy="24" r="10.2" fill="currentColor"/>
+    <circle cx="28" cy="23.2" r="1.4" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="36" cy="23.2" r="1.4" fill="#FFFFFF" opacity="0.92"/>
+    <path d="M29 28.6h6" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" opacity="0.78"/>
+  `,
+  stone_mask: `
+    <path d="M21 15c0-6.5 4.8-10.2 11-10.2S43 8.5 43 15v9c0 6.2-4.8 10.5-11 10.5S21 30.2 21 24v-9Z" fill="currentColor"/>
+    <path d="M24.5 18.5 30 20.5 24.5 22Z M39.5 18.5 34 20.5 39.5 22Z" fill="#FFFFFF" opacity="0.95"/>
+    <path d="M32 6.8v9.5M26.5 11.2h11M25 27.5l2.2 3.2 2.4-2.4 2.4 2.8 2.4-2.8 2.4 2.4 2.2-3.2" fill="none" stroke="#FDE68A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+  `,
 
-const PLAYER_AVATAR_DETAILS = [
-  { id: 'none',      label: 'Sin' },
-  { id: 'freckles',  label: 'Pecas' },
-  { id: 'blush',     label: 'Rubor' },
-  { id: 'gold_ear',  label: 'Aros oro' },
-  { id: 'silv_ear',  label: 'Aros plata' },
-];
+  // === ONE PIECE ===
+  luffy: `
+    <ellipse cx="32" cy="16.5" rx="19.5" ry="4.2" fill="#FDE68A" opacity="0.94"/>
+    <path d="M20.5 16.2C21 8.5 26 5.5 32 5.5s11 3 11.5 10.7Z" fill="#FDE68A" opacity="0.94"/>
+    <path d="M21 14.5q11 2.2 22 0" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="32" cy="24.5" r="9.8" fill="currentColor"/>
+    <circle cx="28" cy="23.2" r="1.4" fill="#FFFFFF" opacity="0.94"/>
+    <circle cx="36" cy="23.2" r="1.4" fill="#FFFFFF" opacity="0.94"/>
+    <path d="M25.5 26.5h4.2" stroke="#FFFFFF" stroke-width="1.15" stroke-linecap="round" opacity="0.82"/>
+    <path d="M27.2 29.2q4.8 3.6 9.6 0Z" fill="#FFFFFF" opacity="0.92"/>
+  `,
+  zoro: `
+    <path d="M21.5 19.5C21.5 11.2 26 8 32 8s10.5 3.2 10.5 11.5v5.5c0 5.5-4.7 9.5-10.5 9.5S21.5 30.5 21.5 25v-5.5Z" fill="currentColor"/>
+    <path d="M21.5 16.5q10.5-2.5 21 0v4q-10.5-2.2-21 0Z" fill="#FFFFFF" opacity="0.26"/>
+    <path d="M42.5 16l6.2-2.2M42.5 18.8l5.5 1.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M26 21l3.6 5.5M25.5 23.2h4.2" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" opacity="0.92"/>
+    <circle cx="35.8" cy="23.5" r="1.5" fill="#FFFFFF" opacity="0.94"/>
+    <circle cx="20.2" cy="26.5" r="1.2" fill="#FDE68A"/><circle cx="20.2" cy="29.5" r="1.2" fill="#FDE68A"/><circle cx="20.2" cy="32.5" r="1.2" fill="#FDE68A"/>
+  `,
+  law: `
+    <path d="M18.5 17.5C18.5 9.2 24.5 5.5 32 5.5s13.5 3.7 13.5 12c0 2.8-2 4.5-4 4.5h-19c-2 0-4-1.7-4-4.5Z" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="25" cy="11.5" r="2.2" fill="currentColor"/><circle cx="33.5" cy="9.5" r="2.4" fill="currentColor"/><circle cx="40.5" cy="14" r="2" fill="currentColor"/><circle cx="22.5" cy="17.5" r="1.8" fill="currentColor"/><circle cx="32" cy="16.8" r="2.1" fill="currentColor"/>
+    <circle cx="32" cy="25.5" r="9.4" fill="currentColor"/>
+    <path d="M26.5 24h4M33.5 24h4" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity="0.9"/>
+    <path d="M29.2 31.2 32 33.8 34.8 31.2" fill="none" stroke="#FDE68A" stroke-width="1.5" stroke-linecap="round"/>
+  `,
+  ace: `
+    <path d="M12.5 17.5q19.5-5.5 39 0-19.5 4.2-39 0Z" fill="currentColor"/>
+    <path d="M21 15.8c1-7 4.5-10.2 11-10.2s10 3.2 11 10.2Z" fill="currentColor"/>
+    <circle cx="27.5" cy="13.5" r="2.8" fill="#FDE68A" opacity="0.94"/>
+    <circle cx="36.5" cy="13.5" r="2.8" fill="#FDE68A" opacity="0.94"/>
+    <circle cx="32" cy="24.5" r="9.8" fill="currentColor"/>
+    <circle cx="28" cy="23.5" r="1.4" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="36" cy="23.5" r="1.4" fill="#FFFFFF" opacity="0.92"/>
+    <path d="M28.2 28.8q3.8 2.6 7.6 0" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" opacity="0.88"/>
+  `,
+  chopper: `
+    <path d="M18.5 15.5l-4.5-6.5M16 12l-3.5 1.5M18 14.5l-1.5-5.5M45.5 15.5l4.5-6.5M48 12l3.5 1.5M46 14.5l1.5-5.5" stroke="#FDE68A" stroke-width="2.2" stroke-linecap="round"/>
+    <ellipse cx="32" cy="17.5" rx="16.5" ry="3.4" fill="currentColor"/>
+    <rect x="21" y="5.5" width="22" height="12" rx="4.5" fill="currentColor"/>
+    <path d="M29 9.5l6 5M35 9.5l-6 5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity="0.94"/>
+    <circle cx="32" cy="25.5" r="9.2" fill="currentColor"/>
+    <circle cx="28" cy="24.5" r="1.4" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="36" cy="24.5" r="1.4" fill="#FFFFFF" opacity="0.92"/>
+    <ellipse cx="32" cy="27.2" rx="2.2" ry="1.5" fill="#7DD3FC"/>
+  `,
 
-const PLAYER_AVATAR_GLASSES = [
-  { id: 'none',   label: 'Sin' },
-  { id: 'round',  label: 'Redondas' },
-  { id: 'square', label: 'Cuadradas' },
-  { id: 'shades', label: 'De sol' },
-  { id: 'cat',    label: 'Modernas' },
-];
+  // === ANIME ===
+  aot: `
+    <path d="M19.5 22.5c0-8.5 5.2-14 12.5-14s12.5 5.5 12.5 14v3.5l-3.5-4.5-4.5 2.5-4.5-3.5-4.5 3.5-4.5-2.5-3.5 4.5Z" fill="currentColor"/>
+    <circle cx="32" cy="23.5" r="10.2" fill="currentColor"/>
+    <path d="M25.5 21.5l5 1.4M38.5 21.5l-5 1.4" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.94"/>
+    <circle cx="27.8" cy="24.2" r="1.2" fill="#FFFFFF" opacity="0.88"/>
+    <circle cx="36.2" cy="24.2" r="1.2" fill="#FFFFFF" opacity="0.88"/>
+    <path d="M29 29.2h6" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/>
+  `,
+  goku: `
+    <path d="M32 3.2 35.8 11.2 44.5 7 41.5 14.8 49.5 16.5 43.2 21.5 47 26.2 41.5 26 22.5 26 17 26.2 20.8 21.5 14.5 16.5 22.5 14.8 19.5 7 28.2 11.2Z" fill="currentColor"/>
+    <circle cx="32" cy="24.2" r="9.6" fill="currentColor"/>
+    <path d="M25.8 22.2l4.8 1.5M38.2 22.2l-4.8 1.5" stroke="#FDE68A" stroke-width="2" stroke-linecap="round"/>
+    <path d="M28.5 28.8q3.5 2.4 7 0" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" opacity="0.88"/>
+  `,
+  naruto: `
+    <path d="M20.5 18 22.5 8.5 27.5 12 32 5.5 36.5 12 41.5 8.5 43.5 18Z" fill="currentColor"/>
+    <circle cx="32" cy="23.5" r="10.5" fill="currentColor"/>
+    <rect x="24" y="14.5" width="16" height="5.2" rx="1.6" fill="#FFFFFF" opacity="0.92"/>
+    <path d="M29.8 17.1c0-1.2 1.1-1.9 2.2-1.9s2.2.8 2.2 1.9-1 1.8-2 1.8c-.8 0-1.2-.5-1.2-1" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+    <path d="M24 25.5h3M24.2 27.8h2.6M37 25.5h3M37.2 27.8h2.6" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity="0.72"/>
+    <circle cx="28.2" cy="23.2" r="1.4" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="35.8" cy="23.2" r="1.4" fill="#FFFFFF" opacity="0.92"/>
+  `,
+  gojo: `
+    <path d="M20.5 18 23 7.5 27.5 11.5 32 5 36.5 11.5 41 7.5 43.5 18Z" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="32" cy="23.8" r="10.2" fill="currentColor"/>
+    <rect x="21" y="18.2" width="22" height="7.4" rx="2.8" fill="#0B1218" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1.1"/>
+    <path d="M28.2 29.2q3.8 2.5 7.8-.4" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" opacity="0.9"/>
+  `,
+  tanjiro: `
+    <path d="M20.5 19.5c0-7.5 4.8-12 11.5-12s11.5 4.5 11.5 12l-2.8-2-2.2 2.4-6.5-3.4-6.5 3.4-2.2-2.4Z" fill="currentColor"/>
+    <circle cx="32" cy="23.8" r="10.2" fill="currentColor"/>
+    <path d="M24.5 17.8l2-1.8 1.5 2.4 1.5-1.4" fill="none" stroke="#FDE68A" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="28" cy="23.5" r="1.4" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="36" cy="23.5" r="1.4" fill="#FFFFFF" opacity="0.92"/>
+    <rect x="19" y="25.8" width="3.4" height="6.2" rx="0.8" fill="#FFFFFF" opacity="0.92"/>
+    <rect x="41.6" y="25.8" width="3.4" height="6.2" rx="0.8" fill="#FFFFFF" opacity="0.92"/>
+  `,
+  saitama: `
+    <circle cx="32" cy="21.5" r="11.6" fill="currentColor"/>
+    <path d="M25.5 14.2q3.5-2.6 7.5-1.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+    <ellipse cx="27.5" cy="21.5" rx="2.6" ry="1.8" fill="#FFFFFF" opacity="0.94"/>
+    <ellipse cx="36.5" cy="21.5" rx="2.6" ry="1.8" fill="#FFFFFF" opacity="0.94"/>
+    <circle cx="27.5" cy="21.5" r="0.95" fill="currentColor"/>
+    <circle cx="36.5" cy="21.5" r="0.95" fill="currentColor"/>
+    <path d="M29.2 27.6h5.6" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.82"/>
+  `,
 
-const PLAYER_AVATAR_HATS = [
-  { id: 'none',       label: 'Sin' },
-  { id: 'cap',        label: 'Gorra' },
-  { id: 'beanie',     label: 'Gorro' },
-  { id: 'beret',      label: 'Boina' },
-  { id: 'headphones', label: 'Cascos' },
-  { id: 'crown',      label: 'Corona' },
-];
+  // === MARVEL & DC ===
+  spiderman: `
+    <path d="M21 20.5c0-7.2 4.8-12 11-12s11 4.8 11 12c0 6.8-4.5 12.5-11 13.5-6.5-1-11-6.7-11-13.5Z" fill="currentColor"/>
+    <path d="M32 8.8v25M21.8 18.5l20.4 0M24 12.5l16 14M40 12.5l-16 14" stroke="#FFFFFF" stroke-width="0.9" opacity="0.28"/>
+    <path d="M23.5 18.5c2.2 0 5.5 2.2 6.8 5.4-2.8 1-6.2-.2-6.8-5.4Z" fill="#FFFFFF" stroke="#0B1218" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M40.5 18.5c-2.2 0-5.5 2.2-6.8 5.4 2.8 1 6.2-.2 6.8-5.4Z" fill="#FFFFFF" stroke="#0B1218" stroke-width="1.4" stroke-linejoin="round"/>
+  `,
+  ironman: `
+    <path d="M21 18c0-6.5 4.8-10.2 11-10.2S43 11.5 43 18v7.5L39 33H25l-4-7.5V18Z" fill="currentColor"/>
+    <path d="M24.2 14.5h15.6l-1.5 14.5H25.7Z" fill="#FDE68A" opacity="0.88"/>
+    <path d="M25.5 20.2h5.2l-1.2 2.4h-4Z M38.5 20.2h-5.2l1.2 2.4h4Z" fill="#FFFFFF"/>
+    <path d="M27.8 27.6h8.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+  `,
+  batman: `
+    <path d="M21 20V5.2l4.6 6.8c2-.9 4.2-1.4 6.4-1.4s4.4.5 6.4 1.4L43 5.2V20c0 7.2-4.8 13-11 13.8-6.2-.8-11-6.6-11-13.8Z" fill="currentColor"/>
+    <path d="M24.8 19.5l5.4 1.8-4.2 1.2Z M39.2 19.5l-5.4 1.8 4.2 1.2Z" fill="#FFFFFF"/>
+    <path d="M26 26.8c2.2 3.4 9.8 3.4 12 0v3.2c-2.6 2.8-9.4 2.8-12 0Z" fill="#FFFFFF" opacity="0.22"/>
+  `,
+  deadpool: `
+    <path d="M21 20.5c0-7.2 4.8-12 11-12s11 4.8 11 12c0 6.8-4.5 12.5-11 13.5-6.5-1-11-6.7-11-13.5Z" fill="currentColor"/>
+    <path d="M23.2 17.2c3.2-.5 6.2 1.5 7 5.2-.8 2.4-3.8 3.2-6.5 1.8-1.4-2.2-1.4-5-.5-7Z" fill="#0B1218" opacity="0.82"/>
+    <path d="M40.8 17.2c-3.2-.5-6.2 1.5-7 5.2.8 2.4 3.8 3.2 6.5 1.8 1.4-2.2 1.4-5 .5-7Z" fill="#0B1218" opacity="0.82"/>
+    <path d="M25.2 20.6l3.4 1.2-2.6 1.2Z M38.8 20.6l-3.4 1.2 2.6 1.2Z" fill="#FFFFFF"/>
+  `,
+  cap: `
+    <circle cx="32" cy="21.5" r="11.5" fill="currentColor"/>
+    <path d="M20.8 19.5l-3.6-2.5 2.5 4.8M43.2 19.5l3.6-2.5-2.5 4.8" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+    <path d="M29.4 17.2 32 11.4l2.6 5.8M30.2 15.6h3.6" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="27.8" cy="22.8" r="1.4" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="36.2" cy="22.8" r="1.4" fill="#FFFFFF" opacity="0.92"/>
+    <path d="M24.2 26.5q7.8 5.2 15.6 0v2.5q-7.8 4.2-15.6 0Z" fill="#FFFFFF" opacity="0.22"/>
+  `,
+  wolverine: `
+    <path d="M21.5 22c0-7 4.6-11.8 10.5-11.8S42.5 15 42.5 22c0 6.2-4.6 11.4-10.5 12S21.5 28.2 21.5 22Z" fill="currentColor"/>
+    <path d="M23.5 22.5 14 10.5 22.5 14.5 28 21.5Z M40.5 22.5 50 10.5 41.5 14.5 36 21.5Z" fill="#0B1218" opacity="0.72" stroke="#FDE68A" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M25.5 20.5l4.4 1.6-3.6 1Z M38.5 20.5l-4.4 1.6 3.6 1Z" fill="#FFFFFF"/>
+    <path d="M28.5 28.2h7" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" opacity="0.88"/>
+  `,
 
-const PLAYER_AVATAR_OUTFITS = [
-  { id: 'tee',      label: 'Camiseta' },
-  { id: 'hoodie',   label: 'Sudadera' },
-  { id: 'collar',   label: 'Camisa' },
-  { id: 'blazer',   label: 'Chaqueta' },
-  { id: 'sweater',  label: 'Cuello alto' },
-  { id: 'overalls', label: 'Peto' },
-];
+  // === CINE & SERIES ===
+  vader: `
+    <path d="M22.5 16c0-6.5 4.2-10.5 9.5-10.5S41.5 9.5 41.5 16l4.8 13.5c-4.2 2.8-9.5 4-14.3 4s-10.1-1.2-14.3-4L22.5 16Z" fill="currentColor"/>
+    <line x1="32" y1="6" x2="32" y2="17" stroke="#FFFFFF" stroke-width="1.5" opacity="0.45"/>
+    <ellipse cx="27.2" cy="19.5" rx="3.4" ry="2.2" fill="#FFFFFF" opacity="0.85"/>
+    <ellipse cx="36.8" cy="19.5" rx="3.4" ry="2.2" fill="#FFFFFF" opacity="0.85"/>
+    <polygon points="32,22.2 26.8,29.5 37.2,29.5" fill="#FFFFFF" fill-opacity="0.22" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M30 25.5v3.5M32 24.5v4.5M34 25.5v3.5" stroke="#FFFFFF" stroke-width="1.2" opacity="0.8"/>
+  `,
+  mando: `
+    <line x1="43.5" y1="18" x2="43.5" y2="6.5" stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round"/>
+    <rect x="41.5" y="5.5" width="5.5" height="2.6" rx="1" fill="#FDE68A"/>
+    <path d="M20.5 20c0-7.2 5-11.8 11.5-11.8S43.5 12.8 43.5 20v8.5c0 3.2-5 5.8-11.5 5.8s-11.5-2.6-11.5-5.8V20Z" fill="currentColor"/>
+    <path d="M23 17.5h18v3.6h-7.2v11.5h-3.6V21.1H23Z" fill="#0B1218" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="1.1" stroke-linejoin="round"/>
+  `,
+  heisenberg: `
+    <ellipse cx="32" cy="14.5" rx="16.5" ry="3.2" fill="currentColor"/>
+    <rect x="21.5" y="6.8" width="21" height="7.5" rx="2.4" fill="currentColor"/>
+    <line x1="22" y1="12.5" x2="42" y2="12.5" stroke="#FDE68A" stroke-width="1.8"/>
+    <circle cx="32" cy="24.5" r="9.8" fill="currentColor"/>
+    <rect x="24" y="19.8" width="6.4" height="4.8" rx="1.4" fill="#FFFFFF" fill-opacity="0.25" stroke="#FFFFFF" stroke-width="1.6"/>
+    <rect x="33.6" y="19.8" width="6.4" height="4.8" rx="1.4" fill="#FFFFFF" fill-opacity="0.25" stroke="#FFFFFF" stroke-width="1.6"/>
+    <line x1="30.4" y1="22" x2="33.6" y2="22" stroke="#FFFFFF" stroke-width="1.6"/>
+    <path d="M28.2 29c1.2-1.8 6.4-1.8 7.6 0 0 3.2-1.6 4.8-3.8 4.8s-3.8-1.6-3.8-4.8Z" fill="#FFFFFF" opacity="0.32"/>
+  `,
+  hogwarts: `
+    <path d="M20.5 21c0-8 5-12.5 11.5-12.5S43.5 13 43.5 21l-2.5-3.2-4.5 1.8-5-3-5.5 2.8-3-1.4Z" fill="currentColor"/>
+    <circle cx="32" cy="23.5" r="10.2" fill="currentColor"/>
+    <path d="M35.5 13.8l-1.8 3 1.8.4-1.6 2.8" fill="none" stroke="#FDE68A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="27.2" cy="23.8" r="3.4" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-width="1.7"/>
+    <circle cx="36.8" cy="23.8" r="3.4" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-width="1.7"/>
+    <line x1="30.6" y1="23.8" x2="33.4" y2="23.8" stroke="#FFFFFF" stroke-width="1.6"/>
+  `,
+  squid: `
+    <path d="M21 19.5c0-6.8 4.8-11.2 11-11.2S43 12.7 43 19.5v6.5c0 4.6-4.8 8.2-11 8.2S21 30.6 21 26v-6.5Z" fill="currentColor"/>
+    <path d="M22.5 21.5h19" stroke="#FFFFFF" stroke-width="1.1" opacity="0.45"/>
+    <polygon points="32,14.2 26.2,24.8 37.8,24.8" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linejoin="round"/>
+  `,
+};
 
-const PLAYER_AVATAR_OUTFIT_COLORS = [
-  { id: 'profile', label: 'Perfil',    hex: '' },
-  { id: 'pine',    label: 'Pino',      hex: '#19543E' },
-  { id: 'slate',   label: 'Carbón',    hex: '#1E293B' },
-  { id: 'cream',   label: 'Marfil',    hex: '#DDD6C5' },
-  { id: 'burgundy',label: 'Burdeos',   hex: '#9F1239' },
-  { id: 'navy',    label: 'Marino',    hex: '#1E3A8A' },
-  { id: 'amber',   label: 'Mostaza',   hex: '#D97706' },
-  { id: 'emerald', label: 'Esmeralda', hex: '#059669' },
-  { id: 'terra',   label: 'Terracota', hex: '#C2410C' },
-  { id: 'violet',  label: 'Violeta',   hex: '#6D28D9' },
-  { id: 'rose',    label: 'Rosa',      hex: '#DB2777' },
-  { id: 'sky',     label: 'Cian',      hex: '#0284C7' },
-];
+const PLAYER_AVATAR_BODIES_SVG = {
+  // === COMUNES ===
+  meeple: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M32 43.2l1.6 3.2 3.5.5-2.5 2.5.6 3.5-3.2-1.7-3.2 1.7.6-3.5-2.5-2.5 3.5-.5L32 43.2Z" fill="#FDE68A" opacity="0.92"/>
+  `,
+  pirate: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M22 38.5l10 11 10-11" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" opacity="0.88"/>
+    <line x1="17" y1="54" x2="43" y2="39.5" stroke="#FDE68A" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="24" cy="48" r="1.4" fill="#FFFFFF"/><circle cx="39" cy="48" r="1.4" fill="#FFFFFF"/>
+  `,
+  knight: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M14 45.5q5-6 10-7.5M50 45.5q-5-6-10-7.5" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity="0.82"/>
+    <path d="M32 41.5v13M26 47h12" stroke="#FDE68A" stroke-width="2.6" stroke-linecap="round"/>
+  `,
+  wizard: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M23 38.2 32 51l9-12.8" fill="none" stroke="#FDE68A" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="32" cy="51" r="2.6" fill="#FDE68A"/>
+    <circle cx="21" cy="51" r="1.3" fill="#FFFFFF" opacity="0.72"/><circle cx="43" cy="51" r="1.3" fill="#FFFFFF" opacity="0.72"/>
+  `,
+  monarch: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M17.5 42.5q14.5 6 29 0" fill="none" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" opacity="0.9"/>
+    <circle cx="24" cy="43.5" r="1" fill="currentColor"/><circle cx="32" cy="45" r="1" fill="currentColor"/><circle cx="40" cy="43.5" r="1" fill="currentColor"/>
+    <circle cx="32" cy="52" r="3" fill="#FDE68A"/>
+  `,
+  detective: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M23.5 38.5 32 51l8.5-12.5M23.5 38.5 19.5 46l5 3M40.5 38.5 44.5 46l-5 3" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linejoin="round" opacity="0.88"/>
+    <polygon points="32,42 28.2,40 28.2,44" fill="#FDE68A"/><polygon points="32,42 35.8,40 35.8,44" fill="#FDE68A"/>
+  `,
+
+  // === JOJO'S ===
+  jotaro: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M23.5 37.8 21 33.5h5.5l2.5 5.5M40.5 37.8 43 33.5h-5.5L35 39" fill="currentColor" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round" opacity="0.85"/>
+    <path d="M24 39.2c4.5 3.6 11.5 3.6 16 0" fill="none" stroke="#FDE68A" stroke-width="2.6" stroke-dasharray="3.2 2" stroke-linecap="round"/>
+    <line x1="32" y1="42" x2="32" y2="58" stroke="#FFFFFF" stroke-width="1.8" opacity="0.72"/>
+    <circle cx="28" cy="48.5" r="1.4" fill="#FDE68A"/><circle cx="36" cy="48.5" r="1.4" fill="#FDE68A"/>
+  `,
+  dio: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M25.5 37.8 28 58M38.5 37.8 36 58" stroke="#FDE68A" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M32 52.8c-4.2-3.4-6.4-6-4.2-8.2 1.7-1.7 4.2-.2 4.2 1.7 0-1.9 2.5-3.4 4.2-1.7 2.2 2.2 0 4.8-4.2 8.2Z" fill="#FFFFFF" opacity="0.22" stroke="#FDE68A" stroke-width="1.6"/>
+  `,
+  giorno: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M32 51.8c-4.2-3.4-6.4-6-4.2-8.2 1.7-1.7 4.2-.2 4.2 1.7 0-1.9 2.5-3.4 4.2-1.7 2.2 2.2 0 4.8-4.2 8.2Z" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="21.5" cy="48" r="2.8" fill="#FDE68A"/><circle cx="42.5" cy="48" r="2.8" fill="#FDE68A"/>
+    <path d="M23 38.5q9 3.5 18 0" fill="none" stroke="#FDE68A" stroke-width="2" stroke-linecap="round"/>
+  `,
+  stone_mask: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M11 46c3-4.5 7-7.5 11.5-8.5M53 46c-3-4.5-7-7.5-11.5-8.5" stroke="#FDE68A" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M22 39q10 5 20 0" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity="0.9"/>
+    <path d="M32 44.5l1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5L32 44.5Z" fill="#FDE68A"/>
+  `,
+
+  // === ONE PIECE ===
+  luffy: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M26 38v20M38 38v20" stroke="#FDE68A" stroke-width="1.8" opacity="0.88"/>
+    <path d="M28.2 44.5 35.8 52.5M35.8 44.5 28.2 52.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity="0.94"/>
+    <circle cx="23.5" cy="45.5" r="1.3" fill="#FDE68A"/><circle cx="23.5" cy="51.5" r="1.3" fill="#FDE68A"/>
+  `,
+  zoro: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M24 38.5 38 56M40 38.5 30 51" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.88"/>
+    <rect x="18.5" y="51.5" width="27" height="5.5" rx="2" fill="#FFFFFF" fill-opacity="0.22" stroke="#FDE68A" stroke-width="1.4"/>
+    <path d="M44 48l7-5M45 52l7-4M46 56l6-3" stroke="#FDE68A" stroke-width="1.9" stroke-linecap="round"/>
+  `,
+  law: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M22 39.2c4.5 3.5 15.5 3.5 20 0" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="32" cy="49.5" r="5" fill="#FDE68A" opacity="0.92"/>
+    <path d="M29.8 50.2q2.2 2 4.4 0" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+    <circle cx="30.4" cy="48.4" r="0.8" fill="currentColor"/><circle cx="33.6" cy="48.4" r="0.8" fill="currentColor"/>
+  `,
+  ace: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <circle cx="24" cy="40.5" r="2.1" fill="#FDE68A"/><circle cx="28" cy="42.5" r="2.2" fill="#FDE68A"/><circle cx="32" cy="43.2" r="2.3" fill="#FDE68A"/><circle cx="36" cy="42.5" r="2.2" fill="#FDE68A"/><circle cx="40" cy="40.5" r="2.1" fill="#FDE68A"/>
+    <path d="M32 55.5c-2.6 0-4.2-1.8-4.2-4.2 0-1.8 1-3.2 2.4-4.4.4 1.2 1 1.8 1.8 2-.2-1.8.9-3.2 2.2-4.2.5 1.8 2 3.2 2 6.6 0 2.4-1.6 4.2-4.2 4.2Z" fill="#FFFFFF" opacity="0.85"/>
+  `,
+  chopper: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M21 40.5v17.5M43 40.5v17.5" stroke="#FFFFFF" stroke-width="3" opacity="0.85"/>
+    <path d="M21 48.5h22" stroke="#FDE68A" stroke-width="2.2"/>
+    <rect x="29" y="45.8" width="6" height="5.4" rx="1.2" fill="#FDE68A"/>
+  `,
+
+  // === ANIME ===
+  aot: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M20 39.5q12 4.8 24 0" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.85"/>
+    <path d="M24 41.5 19.5 58M40 41.5 44.5 58" stroke="#FDE68A" stroke-width="2" opacity="0.9"/>
+    <path d="M32 53.5c-3.5-1.5-6.2-4.5-6.2-8.2 2.4.8 4.4 2.2 6.2 4.2 1.8-2 3.8-3.4 6.2-4.2 0 3.7-2.7 6.7-6.2 8.2Z" fill="#FFFFFF" opacity="0.94"/>
+  `,
+  goku: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M24 38 32 49l8-11" fill="#FFFFFF" fill-opacity="0.22" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="39.5" cy="49.5" r="4.2" fill="#FFFFFF" opacity="0.92"/>
+    <path d="M37.8 49.5h3.4M39.5 47.8v3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+  `,
+  naruto: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M22.5 38.2h19v4.5h-19Z" fill="#FFFFFF" opacity="0.26"/>
+    <line x1="32" y1="42.5" x2="32" y2="58" stroke="#FFFFFF" stroke-width="2.2" opacity="0.9"/>
+    <circle cx="22.5" cy="49.5" r="3.4" fill="none" stroke="#FDE68A" stroke-width="1.6"/>
+    <circle cx="22.5" cy="49.5" r="1.2" fill="#FDE68A"/>
+  `,
+  gojo: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <rect x="24" y="36.5" width="16" height="6.5" rx="2.5" fill="currentColor" stroke="#FFFFFF" stroke-width="1.5" opacity="0.9"/>
+    <circle cx="32" cy="46.5" r="2.2" fill="#FDE68A"/>
+    <line x1="32" y1="49" x2="32" y2="58" stroke="#FFFFFF" stroke-width="1.4" opacity="0.55"/>
+  `,
+  tanjiro: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <rect x="19" y="43" width="6.5" height="6.5" fill="#FFFFFF" opacity="0.28"/>
+    <rect x="38.5" y="43" width="6.5" height="6.5" fill="#FFFFFF" opacity="0.28"/>
+    <rect x="12.5" y="49.5" width="6.5" height="6.5" fill="#FFFFFF" opacity="0.28"/>
+    <rect x="45" y="49.5" width="6.5" height="6.5" fill="#FFFFFF" opacity="0.28"/>
+    <rect x="27" y="38.5" width="10" height="19.5" fill="#0B1218" opacity="0.45"/>
+    <circle cx="32" cy="44" r="1.3" fill="#FDE68A"/><circle cx="32" cy="50" r="1.3" fill="#FDE68A"/>
+  `,
+  saitama: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M20 40.5q12 4.5 24 0" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" opacity="0.92"/>
+    <circle cx="22.5" cy="41.5" r="2.6" fill="#0B1218" stroke="#FFFFFF" stroke-width="1.2"/>
+    <circle cx="41.5" cy="41.5" r="2.6" fill="#0B1218" stroke="#FFFFFF" stroke-width="1.2"/>
+    <line x1="32" y1="43.5" x2="32" y2="58" stroke="#FFFFFF" stroke-width="1.8" opacity="0.8"/>
+  `,
+
+  // === MARVEL & DC ===
+  spiderman: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <ellipse cx="32" cy="48.5" rx="2.6" ry="3.8" fill="#FFFFFF" opacity="0.95"/>
+    <circle cx="32" cy="44" r="1.6" fill="#FFFFFF" opacity="0.95"/>
+    <path d="M29.8 46.5l-5-3.2M29.4 48.8l-5.6-.2M29.8 51.2l-4.8 3.2M34.2 46.5l5-3.2M34.6 48.8l5.6-.2M34.2 51.2l4.8 3.2" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" opacity="0.92"/>
+  `,
+  ironman: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M17 44.5 26 42M47 44.5 38 42" stroke="#FDE68A" stroke-width="2" stroke-linecap="round" opacity="0.88"/>
+    <circle cx="32" cy="48.2" r="5.6" fill="#FFFFFF" fill-opacity="0.24" stroke="#FFFFFF" stroke-width="2"/>
+    <circle cx="32" cy="48.2" r="2.6" fill="#FFFFFF"/>
+  `,
+  batman: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <ellipse cx="32" cy="48.5" rx="8.8" ry="4.6" fill="#FDE68A" opacity="0.92"/>
+    <path d="M25.5 47.2c2.2 0 3.2 1.2 4.2 1.2.6 0 1.3-1.4 1.5-2.2l.8 1.2.8-1.2c.2.8.9 2.2 1.5 2.2 1 0 2-1.2 4.2-1.2-1.5 2.4-3.8 3.2-6.5 4.4-2.7-1.2-5-2-6.5-4.4Z" fill="currentColor"/>
+  `,
+  deadpool: `
+    <path d="M17 37.5 23 44M47 37.5 41 44" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" opacity="0.88"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M19.5 40.5 42.5 57.5M44.5 40.5 21.5 57.5" stroke="#0B1218" stroke-width="3.2" opacity="0.72"/>
+    <circle cx="32" cy="49.5" r="3.4" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="32" cy="49.5" r="1.4" fill="currentColor"/>
+  `,
+  cap: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M32 42.2l1.6 3.2 3.5.5-2.5 2.5.6 3.5-3.2-1.7-3.2 1.7.6-3.5-2.5-2.5 3.5-.5L32 42.2Z" fill="#FFFFFF" opacity="0.96"/>
+    <path d="M22 54.5h20" stroke="#FFFFFF" stroke-width="2.2" stroke-dasharray="4 3" opacity="0.78"/>
+  `,
+  wolverine: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M15 47l7 2M13.5 52l8.5 1.5M49 47l-7 2M50.5 52l-8.5 1.5" stroke="#0B1218" stroke-width="2.4" stroke-linecap="round" opacity="0.72"/>
+    <path d="M28 44v10M32 43v11M36 44v10" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" opacity="0.88"/>
+  `,
+
+  // === CINE & SERIES ===
+  vader: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <rect x="24.5" y="43" width="15" height="11" rx="2" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-width="1.6"/>
+    <rect x="27" y="45.5" width="3.2" height="2.4" rx="0.5" fill="#FB7185"/>
+    <rect x="33.8" y="45.5" width="3.2" height="2.4" rx="0.5" fill="#38BDF8"/>
+    <line x1="27" y1="51" x2="37" y2="51" stroke="#FFFFFF" stroke-width="1.5" opacity="0.85"/>
+  `,
+  mando: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M20 43.5h10v6.5h-8.5Z M44 43.5H34v6.5h8.5Z" fill="#FFFFFF" fill-opacity="0.22" stroke="#FFFFFF" stroke-width="1.3" stroke-linejoin="round"/>
+    <polygon points="32,44.5 34,47 32,49.5 30,47" fill="#FDE68A"/>
+    <line x1="17" y1="54.5" x2="45" y2="39.5" stroke="#FDE68A" stroke-width="2.2" stroke-dasharray="3 2.5"/>
+  `,
+  heisenberg: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M23 38.5 32 48l9-9.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" opacity="0.88"/>
+    <line x1="32" y1="48" x2="32" y2="58" stroke="#FFFFFF" stroke-width="1.8" opacity="0.72"/>
+    <path d="M40.5 46v3l-2.6 4.6h6.4L41.7 49v-3Z" fill="#7DD3FC" opacity="0.85"/>
+  `,
+  hogwarts: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M21 39.2q11 4.8 22 0" fill="none" stroke="#FDE68A" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M21 39.2q11 4.8 22 0" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-dasharray="3.5 4" opacity="0.65"/>
+    <rect x="36.5" y="42" width="5.2" height="15" rx="1.8" fill="#FDE68A" opacity="0.92"/>
+  `,
+  squid: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <line x1="32" y1="37.5" x2="32" y2="58" stroke="#FFFFFF" stroke-width="2" opacity="0.92"/>
+    <line x1="16" y1="53.5" x2="48" y2="53.5" stroke="#0B1218" stroke-width="3.2" opacity="0.65"/>
+    <rect x="29.5" y="51.4" width="5" height="4.2" rx="1" fill="#FFFFFF" opacity="0.9"/>
+  `,
+};
+
+const PLAYER_AVATAR_AURAS_SVG = {
+  none: ``,
+  menacing: `
+    <g stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.78">
+      <path d="M7.5 15.5h6.5v5.5h-6M15.5 13.5v2M17.8 13.5v2"/>
+      <path d="M49 23h5.5v4.8h-5M55.8 21.2v1.8M57.8 21.2v1.8"/>
+      <path d="M6.5 34.5h4.8v4.2h-4.4"/>
+    </g>
+  `,
+  sparks: `
+    <g stroke="#FDE68A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.82">
+      <path d="M12 12 8.5 19h4l-2.5 7"/>
+      <path d="M52 10 55.5 17h-4l2.5 7"/>
+      <path d="M9 36 13.5 39l-3 5"/>
+      <path d="M55 36 50.5 39l3 5"/>
+    </g>
+  `,
+  web: `
+    <g stroke="#FFFFFF" stroke-width="1" opacity="0.34">
+      <circle cx="32" cy="28" r="24" stroke-dasharray="3 3"/>
+      <circle cx="32" cy="28" r="16"/>
+      <line x1="8" y1="14" x2="56" y2="42"/><line x1="56" y1="14" x2="8" y2="42"/>
+      <line x1="32" y1="4" x2="32" y2="52"/>
+    </g>
+  `,
+  wings: `
+    <g fill="currentColor" opacity="0.34" stroke="#FFFFFF" stroke-opacity="0.48" stroke-width="1">
+      <path d="M18 42C8 36 4 24 6 14c5 4 9 9 13 15"/>
+      <path d="M46 42c10-6 14-18 12-28-5 4-9 9-13 15"/>
+    </g>
+  `,
+  flames: `
+    <g fill="#FDE68A" opacity="0.45">
+      <path d="M10 46c-3-4-2-10 2-14-.2 3 1.2 4.5 2.4 5-.4-3 1.2-6 3.5-8-.2 3.5 1.5 6 1.5 10.5 0 3.8-2.2 6.5-5.4 6.5Z"/>
+      <path d="M54 46c3-4 2-10-2-14 .2 3-1.2 4.5-2.4 5 .4-3-1.2-6-3.5-8 .2 3.5-1.5 6-1.5 10.5 0 3.8 2.2 6.5 5.4 6.5Z"/>
+    </g>
+  `,
+  orbit: `
+    <g fill="none" stroke="#FDE68A" stroke-width="1.3" opacity="0.62">
+      <ellipse cx="32" cy="28" rx="27" ry="9.5" transform="rotate(-20 32 28)" stroke-dasharray="4 3"/>
+      <circle cx="54" cy="18" r="2.2" fill="#FDE68A"/>
+      <circle cx="10" cy="37" r="1.6" fill="#FFFFFF"/>
+    </g>
+  `,
+  arcane: `
+    <g fill="none" stroke="#FDE68A" stroke-width="1.2" opacity="0.56">
+      <circle cx="32" cy="28" r="25" stroke-dasharray="2.5 3.5"/>
+      <circle cx="32" cy="28" r="20"/>
+      <polygon points="32,5 52,40 12,40" opacity="0.45"/>
+    </g>
+  `,
+  stars: `
+    <g fill="#FDE68A" opacity="0.82">
+      <path d="M11 14l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1 1-2.4Z"/>
+      <path d="M53 16l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z"/>
+      <circle cx="13" cy="36" r="1.5" fill="#FFFFFF" opacity="0.72"/>
+      <circle cx="52" cy="35" r="1.5" fill="#FFFFFF" opacity="0.72"/>
+    </g>
+  `,
+};
 
 function getDefaultPlayerAvatar(name = '') {
   const key = normName(name) || 'player';
-  const pick = (arr, salt) => arr[hashStringIndex(`${key}:${salt}`, arr.length)].id;
+  const commonList = PLAYER_AVATAR_THEMES.filter((t) => t.cat === 'common');
+  const chosen = commonList[hashStringIndex(`${key}:theme`, commonList.length)] || PLAYER_AVATAR_THEMES[0];
   return {
-    skin: pick(PLAYER_AVATAR_SKINS.slice(0, 6), 'skin'),
-    hair: pick(PLAYER_AVATAR_HAIR_STYLES.slice(0, 10), 'hair'),
-    hairColor: pick(PLAYER_AVATAR_HAIR_COLORS.slice(0, 5), 'hcol'),
-    expr: pick(PLAYER_AVATAR_EXPRESSIONS.slice(0, 4), 'expr'),
-    beard: 'none',
-    detail: 'none',
-    glasses: 'none',
-    hat: 'none',
-    outfit: pick(PLAYER_AVATAR_OUTFITS.slice(0, 5), 'outfit'),
-    outfitColor: 'profile',
+    head: chosen.id,
+    body: chosen.id,
+    aura: 'none',
   };
 }
 
 function normalizePlayerAvatar(raw, name = '') {
   const def = getDefaultPlayerAvatar(name);
   const src = (raw && typeof raw === 'object') ? raw : {};
-  const valid = (arr, val, fb) => (arr.some((x) => x.id === val) ? val : fb);
-  return {
-    skin: valid(PLAYER_AVATAR_SKINS, src.skin, def.skin),
-    hair: valid(PLAYER_AVATAR_HAIR_STYLES, src.hair, def.hair),
-    hairColor: valid(PLAYER_AVATAR_HAIR_COLORS, src.hairColor, def.hairColor),
-    expr: valid(PLAYER_AVATAR_EXPRESSIONS, src.expr, def.expr),
-    beard: valid(PLAYER_AVATAR_BEARDS, src.beard, def.beard),
-    detail: valid(PLAYER_AVATAR_DETAILS, src.detail, def.detail),
-    glasses: valid(PLAYER_AVATAR_GLASSES, src.glasses, def.glasses),
-    hat: valid(PLAYER_AVATAR_HATS, src.hat, def.hat),
-    outfit: valid(PLAYER_AVATAR_OUTFITS, src.outfit, def.outfit),
-    outfitColor: valid(PLAYER_AVATAR_OUTFIT_COLORS, src.outfitColor, def.outfitColor),
-  };
+  const validHead = src.head && PLAYER_AVATAR_HEADS_SVG[src.head] ? src.head : def.head;
+  const validBody = src.body && PLAYER_AVATAR_BODIES_SVG[src.body] ? src.body : def.body;
+  const validAura = src.aura && (src.aura in PLAYER_AVATAR_AURAS_SVG) ? src.aura : def.aura;
+  return { head: validHead, body: validBody, aura: validAura };
 }
 
 function randomizePlayerAvatar() {
-  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)].id;
-  const maybe = (arr, chance) => (Math.random() < chance ? pick(arr.slice(1)) : 'none');
-  return {
-    skin: pick(PLAYER_AVATAR_SKINS),
-    hair: pick(PLAYER_AVATAR_HAIR_STYLES),
-    hairColor: pick(PLAYER_AVATAR_HAIR_COLORS.slice(0, 7)),
-    expr: pick(PLAYER_AVATAR_EXPRESSIONS),
-    beard: maybe(PLAYER_AVATAR_BEARDS, 0.28),
-    detail: maybe(PLAYER_AVATAR_DETAILS, 0.35),
-    glasses: maybe(PLAYER_AVATAR_GLASSES, 0.32),
-    hat: maybe(PLAYER_AVATAR_HATS, 0.28),
-    outfit: pick(PLAYER_AVATAR_OUTFITS),
-    outfitColor: Math.random() < 0.55 ? 'profile' : pick(PLAYER_AVATAR_OUTFIT_COLORS.slice(1)),
-  };
+  const pickTheme = () => PLAYER_AVATAR_THEMES[Math.floor(Math.random() * PLAYER_AVATAR_THEMES.length)].id;
+  const pickAura = () => (Math.random() < 0.65
+    ? PLAYER_AVATAR_AURAS[1 + Math.floor(Math.random() * (PLAYER_AVATAR_AURAS.length - 1))].id
+    : 'none');
+  const head = pickTheme();
+  const body = Math.random() < 0.55 ? pickTheme() : head;
+  return { head, body, aura: pickAura() };
 }
 
-function darkenAvatarHex(hex, amount = 0.24) {
-  const m = String(hex || '').trim().match(/^#([0-9a-f]{6})$/i);
-  if (!m) return '#1E293B';
-  const r = Math.max(0, Math.round(parseInt(m[1].slice(0, 2), 16) * (1 - amount)));
-  const g = Math.max(0, Math.round(parseInt(m[1].slice(2, 4), 16) * (1 - amount)));
-  const b = Math.max(0, Math.round(parseInt(m[1].slice(4, 6), 16) * (1 - amount)));
-  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
-}
-
-function renderPlayerAvatarSvg(avatarOrName, { size = 64, profileColor = '', includeBg = false, bgColor = '', className = '' } = {}) {
+function renderPlayerAvatarSvg(avatarOrName, { size = 64, profileColor = '', className = '', previewPart = '' } = {}) {
   const isName = typeof avatarOrName === 'string';
   const prof = isName ? getPlayerProfile(avatarOrName) : null;
   const av = normalizePlayerAvatar(isName ? prof?.avatar : avatarOrName, isName ? avatarOrName : '');
-  const pCol = profileColor || prof?.color || '#227554';
-
-  const skinObj = PLAYER_AVATAR_SKINS.find((s) => s.id === av.skin) || PLAYER_AVATAR_SKINS[1];
-  const hairObj = PLAYER_AVATAR_HAIR_COLORS.find((h) => h.id === av.hairColor) || PLAYER_AVATAR_HAIR_COLORS[1];
-  const outObj = PLAYER_AVATAR_OUTFIT_COLORS.find((c) => c.id === av.outfitColor) || PLAYER_AVATAR_OUTFIT_COLORS[0];
-
-  const skin = skinObj.hex;
-  const skinShade = skinObj.shade;
-  const hairCol = hairObj.hex;
-  const hairHi = hairObj.hi;
-  const cloth = outObj.hex || pCol;
-  const clothDark = darkenAvatarHex(cloth, 0.26);
-  const bg = bgColor || pCol;
-  const uid = `av_${Math.random().toString(36).slice(2, 7)}`;
-
-  // 1. PELO TRASERO (detrás de orejas, cuello y hombros)
-  let hairBack = '';
-  if (av.hair === 'long') {
-    hairBack = `<path d="M29,48 C27,68 25,92 31,108 L89,108 C95,92 93,68 91,48 C89,24 76,16 60,16 C44,16 31,24 29,48 Z" fill="${hairCol}"/>`;
-  } else if (av.hair === 'bob') {
-    hairBack = `<path d="M29,50 C28,68 31,82 40,86 L80,86 C89,82 92,68 91,50 C89,25 76,17 60,17 C44,17 31,25 29,50 Z" fill="${hairCol}"/>`;
-  } else if (av.hair === 'ponytail') {
-    hairBack = `<path d="M77,32 C94,30 102,48 97,72 C94,82 88,88 83,84 C88,72 88,54 78,44 Z" fill="${hairCol}"/><circle cx="80" cy="36" r="5" fill="${cloth}" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.2"/>`;
-  } else if (av.hair === 'bun') {
-    hairBack = `<circle cx="60" cy="14" r="11.5" fill="${hairCol}"/><ellipse cx="60" cy="21" rx="11" ry="3.2" fill="${cloth}" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1"/>`;
-  } else if (av.hair === 'braids') {
-    hairBack = `
-      <path d="M33,52 C28,66 28,84 32,102" stroke="${hairCol}" stroke-width="10" stroke-linecap="round"/>
-      <path d="M87,52 C92,66 92,84 88,102" stroke="${hairCol}" stroke-width="10" stroke-linecap="round"/>
-      <circle cx="31" cy="70" r="4.8" fill="${hairCol}"/><circle cx="31" cy="83" r="4.5" fill="${hairCol}"/>
-      <circle cx="89" cy="70" r="4.8" fill="${hairCol}"/><circle cx="89" cy="83" r="4.5" fill="${hairCol}"/>
-      <rect x="27" y="92" width="8.5" height="3.2" rx="1.6" fill="${cloth}"/>
-      <rect x="84.5" y="92" width="8.5" height="3.2" rx="1.6" fill="${cloth}"/>
-    `;
-  } else if (av.hair === 'curly') {
-    hairBack = `
-      <circle cx="35" cy="40" r="11" fill="${hairCol}"/>
-      <circle cx="85" cy="40" r="11" fill="${hairCol}"/>
-      <circle cx="33" cy="54" r="8.5" fill="${hairCol}"/>
-      <circle cx="87" cy="54" r="8.5" fill="${hairCol}"/>
-    `;
-  } else if (av.hair === 'wavy') {
-    hairBack = `<path d="M31,46 C28,60 30,74 37,80 L83,80 C90,74 92,60 89,46 C87,24 75,17 60,17 C45,17 33,24 31,46 Z" fill="${hairCol}"/>`;
-  }
-
-  // 2. ROPA / HOMBROS (y = 84..124)
-  let outfitSvg = `<path d="M18,124 C20,98 34,86 60,86 C86,86 100,98 102,124 Z" fill="${cloth}"/>`;
-  if (av.outfit === 'tee') {
-    outfitSvg += `<path d="M46,87 Q60,99 74,87" fill="none" stroke="${clothDark}" stroke-width="3.2" stroke-linecap="round"/>`;
-  } else if (av.outfit === 'hoodie') {
-    outfitSvg += `
-      <path d="M37,90 Q60,104 83,90 C84,84 74,82 60,82 C46,82 36,84 37,90 Z" fill="${clothDark}"/>
-      <line x1="52" y1="96" x2="51" y2="114" stroke="#F8FAFC" stroke-width="2" stroke-linecap="round" opacity="0.88"/>
-      <line x1="68" y1="96" x2="69" y2="114" stroke="#F8FAFC" stroke-width="2" stroke-linecap="round" opacity="0.88"/>
-      <circle cx="51" cy="115" r="1.7" fill="#F8FAFC"/><circle cx="69" cy="115" r="1.7" fill="#F8FAFC"/>
-    `;
-  } else if (av.outfit === 'collar') {
-    outfitSvg += `
-      <path d="M47,86 L60,100 L73,86 L68,84 L60,92 L52,84 Z" fill="#F8FAFC" opacity="0.95"/>
-      <line x1="60" y1="99" x2="60" y2="122" stroke="${clothDark}" stroke-width="1.8"/>
-      <circle cx="60" cy="107" r="1.5" fill="#F8FAFC" opacity="0.9"/>
-      <circle cx="60" cy="116" r="1.5" fill="#F8FAFC" opacity="0.9"/>
-    `;
-  } else if (av.outfit === 'blazer') {
-    outfitSvg += `
-      <polygon points="48,86 60,118 72,86" fill="#F8FAFC" opacity="0.94"/>
-      <path d="M46,86 L55,112 L42,102 Z M74,86 L65,112 L78,102 Z" fill="${clothDark}"/>
-      <rect x="74" y="106" width="11" height="3.2" rx="1" fill="#FDE68A" opacity="0.88"/>
-    `;
-  } else if (av.outfit === 'sweater') {
-    outfitSvg += `
-      <rect x="46" y="79" width="28" height="14" rx="5" fill="${clothDark}"/>
-      <line x1="52" y1="81" x2="52" y2="91" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.6"/>
-      <line x1="60" y1="81" x2="60" y2="91" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.6"/>
-      <line x1="68" y1="81" x2="68" y2="91" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.6"/>
-    `;
-  } else if (av.outfit === 'overalls') {
-    outfitSvg += `
-      <path d="M18,124 C20,98 34,86 60,86 C86,86 100,98 102,124 Z" fill="#F4F1EA"/>
-      <path d="M46,87 Q60,97 74,87" fill="none" stroke="#CBD5E1" stroke-width="2.4" stroke-linecap="round"/>
-      <rect x="40" y="92" width="7.5" height="32" rx="2" fill="${cloth}"/>
-      <rect x="72.5" y="92" width="7.5" height="32" rx="2" fill="${cloth}"/>
-      <rect x="40" y="105" width="40" height="19" rx="3" fill="${cloth}"/>
-      <circle cx="43.8" cy="109" r="2" fill="#FDE68A"/><circle cx="76.2" cy="109" r="2" fill="#FDE68A"/>
-    `;
-  }
-
-  // 3. CUELLO + OREJAS + CABEZA
-  const neckAndHeadSvg = `
-    <rect x="50" y="72" width="20" height="19" rx="7" fill="${skin}"/>
-    <path d="M50,76 Q60,84 70,76 L70,82 Q60,88 50,82 Z" fill="${skinShade}" opacity="0.65"/>
-    <ellipse cx="35.5" cy="56" rx="5" ry="6.8" fill="${skin}"/>
-    <path d="M35.5,53 Q33.5,56 35.5,59" fill="none" stroke="${skinShade}" stroke-width="1.4" stroke-linecap="round"/>
-    <ellipse cx="84.5" cy="56" rx="5" ry="6.8" fill="${skin}"/>
-    <path d="M84.5,53 Q86.5,56 84.5,59" fill="none" stroke="${skinShade}" stroke-width="1.4" stroke-linecap="round"/>
-    <path d="M36,51 C36,32 46,24 60,24 C74,24 84,32 84,51 C84,68 74,80 60,80 C46,80 36,68 36,51 Z" fill="${skin}"/>
-  `;
-
-  // 4. DETALLES FACIALES (pecas, rubor, pendientes)
-  let detailSvg = '';
-  if (av.detail === 'freckles') {
-    detailSvg = `
-      <g fill="${skinShade}" opacity="0.88">
-        <circle cx="43" cy="60.5" r="1.05"/><circle cx="46.5" cy="62" r="0.95"/><circle cx="42" cy="63.5" r="0.9"/>
-        <circle cx="77" cy="60.5" r="1.05"/><circle cx="73.5" cy="62" r="0.95"/><circle cx="78" cy="63.5" r="0.9"/>
-      </g>
-    `;
-  } else if (av.detail === 'blush') {
-    detailSvg = `
-      <ellipse cx="43.5" cy="61.5" rx="5.2" ry="3" fill="#F43F5E" opacity="0.24"/>
-      <ellipse cx="76.5" cy="61.5" rx="5.2" ry="3" fill="#F43F5E" opacity="0.24"/>
-    `;
-  } else if (av.detail === 'gold_ear' || av.detail === 'silv_ear') {
-    const ec = av.detail === 'gold_ear' ? '#FBBF24' : '#E2E8F0';
-    detailSvg = `
-      <circle cx="34.2" cy="63.8" r="2.7" fill="none" stroke="${ec}" stroke-width="1.7"/>
-      <circle cx="85.8" cy="63.8" r="2.7" fill="none" stroke="${ec}" stroke-width="1.7"/>
-    `;
-  }
-
-  // 5. OJOS, CEJAS, NARIZ Y BOCA (6 expresiones)
-  const browCol = av.hair === 'bald' ? '#475569' : hairCol;
-  let eyesSvg = `
-    <circle cx="49.5" cy="53.5" r="3.1" fill="#18181B"/>
-    <circle cx="50.6" cy="52.4" r="1.05" fill="#FFFFFF"/>
-    <circle cx="70.5" cy="53.5" r="3.1" fill="#18181B"/>
-    <circle cx="71.6" cy="52.4" r="1.05" fill="#FFFFFF"/>
-  `;
-  let browsSvg = `
-    <path d="M44.5,46.2 Q49.5,44 54.5,45.8" fill="none" stroke="${browCol}" stroke-width="2.2" stroke-linecap="round"/>
-    <path d="M65.5,45.8 Q70.5,44 75.5,46.2" fill="none" stroke="${browCol}" stroke-width="2.2" stroke-linecap="round"/>
-  `;
-  let mouthSvg = `<path d="M53.5,67.8 Q60,73 66.5,67.8" fill="none" stroke="#5C2D1B" stroke-width="2.2" stroke-linecap="round"/>`;
-
-  if (av.expr === 'grin') {
-    mouthSvg = `<path d="M52,66.8 Q60,75 68,66.8 Z" fill="#FFFFFF" stroke="#5C2D1B" stroke-width="1.8" stroke-linejoin="round"/>`;
-  } else if (av.expr === 'smirk') {
-    browsSvg = `
-      <path d="M44.5,46.6 Q49.5,45.2 54.5,46.2" fill="none" stroke="${browCol}" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M65.5,46 Q70.5,42.8 75.5,45.4" fill="none" stroke="${browCol}" stroke-width="2.2" stroke-linecap="round"/>
-    `;
-    mouthSvg = `<path d="M54.5,68.8 Q61.5,70.8 67.2,66.5" fill="none" stroke="#5C2D1B" stroke-width="2.2" stroke-linecap="round"/>`;
-  } else if (av.expr === 'calm') {
-    mouthSvg = `<path d="M55,68.5 Q60,70.2 65,68.5" fill="none" stroke="#5C2D1B" stroke-width="2.0" stroke-linecap="round"/>`;
-  } else if (av.expr === 'focused') {
-    browsSvg = `
-      <path d="M44.5,45.2 L54.8,47.8" fill="none" stroke="${browCol}" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M75.5,45.2 L65.2,47.8" fill="none" stroke="${browCol}" stroke-width="2.4" stroke-linecap="round"/>
-    `;
-    mouthSvg = `<path d="M55,68.8 L65,68.4" fill="none" stroke="#5C2D1B" stroke-width="2.1" stroke-linecap="round"/>`;
-  } else if (av.expr === 'wink') {
-    eyesSvg = `
-      <circle cx="49.5" cy="53.5" r="3.1" fill="#18181B"/>
-      <circle cx="50.6" cy="52.4" r="1.05" fill="#FFFFFF"/>
-      <path d="M66.2,53.8 Q70.5,50.5 74.8,53.8" fill="none" stroke="#18181B" stroke-width="2.4" stroke-linecap="round"/>
-    `;
-    mouthSvg = `<path d="M53,67.5 Q60,73.2 67,67.2" fill="none" stroke="#5C2D1B" stroke-width="2.2" stroke-linecap="round"/>`;
-  }
-
-  const noseSvg = `<path d="M59.2,56.5 Q57.6,61 60.8,62.2" fill="none" stroke="${skinShade}" stroke-width="1.65" stroke-linecap="round"/>`;
-
-  // 6. VELLO FACIAL
-  let beardSvg = '';
-  if (av.beard === 'stubble') {
-    beardSvg = `<path d="M38,57 C39,71 48,80.5 60,80.5 C72,80.5 81,71 82,57 C79,66 72,72 60,72 C48,72 41,66 38,57 Z" fill="${hairCol}" opacity="0.22"/>`;
-  } else if (av.beard === 'short') {
-    beardSvg = `<path d="M38,56 C38,71 47.5,81 60,81 C72.5,81 82,71 82,56 C78.5,64 73,67.5 66.5,66 C63,65 57,65 53.5,66 C47,67.5 41.5,64 38,56 Z" fill="${hairCol}" opacity="0.92"/>`;
-  } else if (av.beard === 'full') {
-    beardSvg = `<path d="M37,54 C36.5,72 46,85 60,85 C74,85 83.5,72 83,54 C79,63 73,66.5 67,65 C63,64 57,64 53,65 C47,66.5 41,63 37,54 Z" fill="${hairCol}"/>`;
-  } else if (av.beard === 'mustache') {
-    beardSvg = `<path d="M50,66.2 Q55,62.2 60,64.8 Q65,62.2 70,66.2 Q65,67.5 60,66.2 Q55,67.5 50,66.2 Z" fill="${hairCol}"/>`;
-  } else if (av.beard === 'goatee') {
-    beardSvg = `<path d="M52,65.5 Q60,62.5 68,65.5 C68,74 65,80.5 60,80.5 C55,80.5 52,74 52,65.5 Z" fill="${hairCol}" opacity="0.92"/>`;
-  }
-  // Cuando hay barba completa o corta, dibuja una boca clara encima para mantener expresión viva
-  const beardMouthOverlay = (av.beard === 'short' || av.beard === 'full' || av.beard === 'goatee')
-    ? `<path d="${av.expr === 'calm' || av.expr === 'focused' ? 'M55.5,69.5 L64.5,69.2' : 'M54.5,68.8 Q60,72.8 65.5,68.8'}" fill="none" stroke="${skin}" stroke-width="2.1" stroke-linecap="round"/>`
-    : '';
-
-  // 7. PELO FRONTAL (sobre frente y sienes)
-  let hairFront = '';
-  if (av.hair === 'short') {
-    hairFront = `<path d="M35,51 C34,30 45,20 60,20 C75,20 86,30 85,51 C82,41 77,35 68,34 C58,33 48,37 40,42 C38,45 36,48 35,51 Z" fill="${hairCol}"/><path d="M46,28 Q60,23 73,29" fill="none" stroke="${hairHi}" stroke-width="2.4" stroke-linecap="round" opacity="0.55"/>`;
-  } else if (av.hair === 'curly') {
-    hairFront = `
-      <g fill="${hairCol}">
-        <circle cx="42" cy="31" r="10"/><circle cx="53" cy="24" r="11"/><circle cx="67" cy="24" r="11"/><circle cx="78" cy="31" r="10"/>
-        <circle cx="46" cy="35" r="7.5"/><circle cx="60" cy="31" r="8.5"/><circle cx="74" cy="35" r="7.5"/>
-      </g>
-      <path d="M49,23 Q54,19 59,23 M65,23 Q70,19 75,24" fill="none" stroke="${hairHi}" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-    `;
-  } else if (av.hair === 'wavy') {
-    hairFront = `<path d="M34,52 C33,28 45,18 60,18 C75,18 87,28 86,52 C82,42 75,34 65,35 C58,36 52,32 45,36 C40,39 36,45 34,52 Z" fill="${hairCol}"/><path d="M45,26 Q58,21 72,27" fill="none" stroke="${hairHi}" stroke-width="2.2" stroke-linecap="round" opacity="0.5"/>`;
-  } else if (av.hair === 'sidepart') {
-    hairFront = `<path d="M35,51 C34,29 45,19 60,19 C76,19 86,29 85,51 C82,40 77,33 67,33 C55,33 48,40 39,41 C37,44 36,48 35,51 Z" fill="${hairCol}"/><path d="M45,24 L49,36" stroke="${skin}" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>`;
-  } else if (av.hair === 'spiky') {
-    hairFront = `<path d="M35,50 C34,35 39,25 45,22 L49,14 L56,21 L63,12 L68,21 L76,16 L77,25 C83,29 86,38 85,50 C82,40 75,35 60,34 C46,34 38,40 35,50 Z" fill="${hairCol}"/>`;
-  } else if (av.hair === 'buzz') {
-    hairFront = `<path d="M36,48 C36,30 46,21.5 60,21.5 C74,21.5 84,30 84,48 C81,38 73,33 60,33 C47,33 39,38 36,48 Z" fill="${hairCol}" opacity="0.88"/>`;
-  } else if (av.hair === 'bob' || av.hair === 'long' || av.hair === 'braids') {
-    hairFront = `<path d="M34,53 C34,28 45,19 60,19 C75,19 86,28 86,53 C82,42 74,34 62,33 C50,34 40,40 34,53 Z" fill="${hairCol}"/><path d="M58,21 L60,34" stroke="${skin}" stroke-width="1.3" opacity="0.45"/>`;
-  } else if (av.hair === 'ponytail' || av.hair === 'bun') {
-    hairFront = `<path d="M35,51 C35,28 46,20 60,20 C74,20 85,28 85,51 C82,39 73,33 60,33 C47,33 38,39 35,51 Z" fill="${hairCol}"/>`;
-  }
-
-  // 8. GAFAS (centradas en y=53.5)
-  let glassesSvg = '';
-  if (av.glasses === 'round') {
-    glassesSvg = `
-      <g fill="rgba(255,255,255,0.14)" stroke="#1E293B" stroke-width="2.1">
-        <circle cx="49.5" cy="53.5" r="7.4"/><circle cx="70.5" cy="53.5" r="7.4"/>
-        <path d="M56.9,53.5 Q60,51.8 63.1,53.5 M36.5,52.5 L42.1,53.2 M77.9,53.2 L83.5,52.5" fill="none"/>
-      </g>
-    `;
-  } else if (av.glasses === 'square') {
-    glassesSvg = `
-      <g fill="rgba(255,255,255,0.14)" stroke="#18181B" stroke-width="2.2">
-        <rect x="41.5" y="47.5" width="15.8" height="12" rx="3"/><rect x="62.7" y="47.5" width="15.8" height="12" rx="3"/>
-        <line x1="57.3" y1="52.5" x2="62.7" y2="52.5"/><line x1="36" y1="51.5" x2="41.5" y2="52.2"/><line x1="78.5" y1="52.2" x2="84" y2="51.5"/>
-      </g>
-    `;
-  } else if (av.glasses === 'shades') {
-    glassesSvg = `
-      <g stroke="#0F172A" stroke-width="2">
-        <rect x="41.2" y="47.8" width="16.4" height="11.6" rx="4" fill="#0F172A"/>
-        <rect x="62.4" y="47.8" width="16.4" height="11.6" rx="4" fill="#0F172A"/>
-        <line x1="57.6" y1="52.2" x2="62.4" y2="52.2" stroke-width="2.4"/>
-        <line x1="36" y1="51.2" x2="41.2" y2="51.8"/><line x1="78.8" y1="51.8" x2="84" y2="51.2"/>
-        <path d="M44.5,50.5 L48.5,56.5 M65.7,50.5 L69.7,56.5" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="1.8" stroke-linecap="round"/>
-      </g>
-    `;
-  } else if (av.glasses === 'cat') {
-    glassesSvg = `
-      <g fill="rgba(255,255,255,0.12)" stroke="#7E22CE" stroke-width="2.1" stroke-linejoin="round">
-        <path d="M40.5,47.5 L57,49.5 L56,58.5 Q48.5,60.5 42.5,56.5 Z"/>
-        <path d="M79.5,47.5 L63,49.5 L64,58.5 Q71.5,60.5 77.5,56.5 Z"/>
-        <line x1="57" y1="52" x2="63" y2="52"/>
-      </g>
-    `;
-  }
-
-  // 9. SOMBREROS / CASCOS (capa superior)
-  let hatSvg = '';
-  if (av.hat === 'cap') {
-    hatSvg = `
-      <path d="M34,37 C35,21 46,14 60,14 C74,14 85,21 86,37 Z" fill="${cloth}"/>
-      <path d="M33,36 Q60,30 92,38 Q74,42 33,38 Z" fill="${clothDark}"/>
-      <circle cx="60" cy="14" r="2.2" fill="${clothDark}"/>
-    `;
-  } else if (av.hat === 'beanie') {
-    hatSvg = `
-      <circle cx="60" cy="11.5" r="4.5" fill="${clothDark}"/>
-      <path d="M34,38 C35,20 46,13 60,13 C74,13 85,20 86,38 Z" fill="${cloth}"/>
-      <rect x="33" y="31" width="54" height="9.5" rx="4.5" fill="${clothDark}"/>
-      <line x1="45" y1="32" x2="45" y2="39.5" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
-      <line x1="60" y1="32" x2="60" y2="39.5" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
-      <line x1="75" y1="32" x2="75" y2="39.5" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
-    `;
-  } else if (av.hat === 'beret') {
-    hatSvg = `
-      <path d="M31,34 C33,18 52,13 74,18 C85,21 90,29 85,36 C71,32 47,32 31,34 Z" fill="${cloth}"/>
-      <path d="M60,15 L63,10" stroke="${clothDark}" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M33,34 Q60,30 85,35" fill="none" stroke="${clothDark}" stroke-width="2.6" stroke-linecap="round"/>
-    `;
-  } else if (av.hat === 'headphones') {
-    hatSvg = `
-      <path d="M31,54 C31,24 44,15 60,15 C76,15 89,24 89,54" fill="none" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round"/>
-      <path d="M40,21 C47,16.5 73,16.5 80,21" fill="none" stroke="${cloth}" stroke-width="3.2" stroke-linecap="round"/>
-      <rect x="25.5" y="47" width="8.5" height="18" rx="4.2" fill="#1E293B" stroke="${cloth}" stroke-width="1.6"/>
-      <rect x="86" y="47" width="8.5" height="18" rx="4.2" fill="#1E293B" stroke="${cloth}" stroke-width="1.6"/>
-    `;
-  } else if (av.hat === 'crown') {
-    hatSvg = `
-      <path d="M39,31 L42,14 L52,22 L60,11 L68,22 L78,14 L81,31 Z" fill="#FBBF24" stroke="#B45309" stroke-width="1.6" stroke-linejoin="round"/>
-      <rect x="39" y="29" width="42" height="5" rx="2" fill="#D97706"/>
-      <circle cx="60" cy="24" r="2.2" fill="#E11D48"/>
-      <circle cx="48" cy="25.5" r="1.6" fill="#38BDF8"/>
-      <circle cx="72" cy="25.5" r="1.6" fill="#38BDF8"/>
-    `;
-  }
-
-  const bgLayer = includeBg
-    ? `<rect width="120" height="120" fill="${bg}"/><circle cx="60" cy="36" r="54" fill="#FFFFFF" fill-opacity="0.14"/>`
-    : '';
+  const col = profileColor || prof?.color || '#38BDF8';
   const clsAttr = className ? ` class="${className}"` : '';
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 120 120" fill="none"${clsAttr} aria-hidden="true">
-    <defs><clipPath id="${uid}_c"><circle cx="60" cy="60" r="60"/></clipPath></defs>
-    <g clip-path="url(#${uid}_c)">
-      ${bgLayer}
-      ${hairBack}
-      ${outfitSvg}
-      ${neckAndHeadSvg}
-      ${detailSvg}
-      ${browsSvg}
-      ${eyesSvg}
-      ${noseSvg}
-      ${beardSvg}
-      ${mouthSvg}
-      ${beardMouthOverlay}
-      ${hairFront}
-      ${glassesSvg}
-      ${hatSvg}
-    </g>
-  </svg>`;
+  const auraSvg = previewPart === 'head' || previewPart === 'body' ? '' : (PLAYER_AVATAR_AURAS_SVG[av.aura] || '');
+  const bodySvg = previewPart === 'head' ? `<path d="M16 58c1.5-8 6.5-13.5 16-13.5s14.5 5.5 16 13.5H16Z" fill="currentColor" opacity="0.22"/>` : (PLAYER_AVATAR_BODIES_SVG[av.body] || PLAYER_AVATAR_BODIES_SVG.meeple);
+  const headSvg = previewPart === 'body' ? `<circle cx="32" cy="22" r="9.5" fill="currentColor" opacity="0.22"/>` : (PLAYER_AVATAR_HEADS_SVG[av.head] || PLAYER_AVATAR_HEADS_SVG.meeple);
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" style="color:${col};"${clsAttr} aria-hidden="true">${auraSvg}${bodySvg}${headSvg}</svg>`;
 }
 
 function getPlayerProfile(name) {
@@ -4542,7 +4697,7 @@ function getPlayerProfile(name) {
     color: saved?.color || defaultColor,
     initials: (saved?.initials && saved.initials.trim()) ? saved.initials.trim().slice(0, 2).toUpperCase() : computeDefaultInitials(clean),
     avatar: normalizePlayerAvatar(saved?.avatar, saved?.name || clean),
-    hasCustomAvatar: Boolean(saved?.avatar && typeof saved.avatar === 'object'),
+    hasCustomAvatar: Boolean(saved?.avatar && typeof saved.avatar === 'object' && (saved.avatar.head || saved.avatar.body)),
     isCustom: Boolean(saved),
   };
 }
@@ -4774,7 +4929,8 @@ function openPlayerProfilesModal() {
   let tempInitials = '';
   let tempRename = '';
   let tempAvatar = null;
-  let avatarTab = 'face'; // 'face' | 'hair' | 'style' | 'outfit'
+  let avatarSlot = 'full'; // 'full' | 'head' | 'body' | 'aura'
+  let avatarCat = 'jojo';  // 'common' | 'jojo' | 'onepiece' | 'anime' | 'comics' | 'screen'
   let tempMergeTarget = '';
   let confirmDeleteKey = '';
 
@@ -4818,105 +4974,82 @@ function openPlayerProfilesModal() {
       const isHiddenNow = isProfileHidden(item.key);
       const isConfirmingDel = confirmDeleteKey === item.key;
 
-      const renderChoiceChips = (field, options) => `
-        <div class="flex flex-wrap gap-1.5">
-          ${options.map((opt) => {
-            const active = tempAvatar[field] === opt.id;
+      const previewInkCol = typeof getPlayerColorOnDark === 'function'
+        ? (PLAYER_DARK_SURFACE_COLORS[String(tempColor || '').toLowerCase()] || tempColor)
+        : tempColor;
+
+      const headThemeMeta = PLAYER_AVATAR_THEMES.find((t) => t.id === tempAvatar.head);
+      const bodyThemeMeta = PLAYER_AVATAR_THEMES.find((t) => t.id === tempAvatar.body);
+      const isFused = tempAvatar.head !== tempAvatar.body;
+      const comboCaption = isFused
+        ? `Fusión: ${headThemeMeta?.label || tempAvatar.head} + ${bodyThemeMeta?.label || tempAvatar.body}`
+        : `Conjunto: ${headThemeMeta?.label || tempAvatar.head}`;
+
+      const filteredThemes = PLAYER_AVATAR_THEMES.filter((t) => t.cat === avatarCat);
+
+      const categoryStripHtml = avatarSlot !== 'aura' ? `
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          ${PLAYER_AVATAR_CATEGORIES.map((c) => `
+            <button type="button" data-pp="av-cat" data-val="${c.id}"
+              class="btn-tap shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition-all ${
+                avatarCat === c.id
+                  ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent shadow-2xs'
+                  : 'bg-canvas dark:bg-surfaceDark text-inkMuted dark:text-white/65 border-black/[0.08] dark:border-white/10'
+              }">
+              ${esc(c.label)}
+            </button>
+          `).join('')}
+        </div>
+      ` : '';
+
+      const studioGridHtml = avatarSlot === 'aura' ? `
+        <div class="grid grid-cols-3 gap-1.5">
+          ${PLAYER_AVATAR_AURAS.map((au) => {
+            const active = tempAvatar.aura === au.id;
             return `
-              <button type="button" data-pp="av-set" data-av-field="${field}" data-val="${esc(opt.id)}"
-                class="btn-tap px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all ${
+              <button type="button" data-pp="av-set-aura" data-val="${au.id}"
+                class="btn-tap p-2 rounded-xl border flex flex-col items-center gap-1 transition-all ${
                   active
-                    ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent shadow-xs'
-                    : 'bg-canvas dark:bg-surfaceDark text-ink dark:text-white/80 border-black/[0.08] dark:border-white/12'
+                    ? 'bg-[#0E211A] border-[#C9A45C] text-white shadow-xs'
+                    : 'bg-[#0C1915]/90 dark:bg-surfaceDark border-white/10 text-white/75'
                 }">
-                ${esc(opt.label)}
+                <span class="w-10 h-10 flex items-center justify-center">
+                  ${renderPlayerAvatarSvg({ head: tempAvatar.head, body: tempAvatar.body, aura: au.id }, { size: 38, profileColor: previewInkCol })}
+                </span>
+                <span class="text-[10px] font-extrabold leading-tight truncate max-w-full">${esc(au.label)}</span>
               </button>
             `;
           }).join('')}
         </div>
-      `;
-
-      const renderSwatchRow = (field, options, fallbackHex = '') => `
-        <div class="flex flex-wrap gap-1.5">
-          ${options.map((opt) => {
-            const active = tempAvatar[field] === opt.id;
-            const swHex = opt.hex || fallbackHex || tempColor;
+      ` : `
+        <div class="grid grid-cols-3 gap-1.5">
+          ${filteredThemes.map((th) => {
+            const isAct = avatarSlot === 'full'
+              ? (tempAvatar.head === th.id && tempAvatar.body === th.id)
+              : (avatarSlot === 'head' ? tempAvatar.head === th.id : tempAvatar.body === th.id);
+            const prevAv = avatarSlot === 'full'
+              ? { head: th.id, body: th.id, aura: th.aura || 'none' }
+              : (avatarSlot === 'head'
+                  ? { head: th.id, body: tempAvatar.body, aura: 'none' }
+                  : { head: tempAvatar.head, body: th.id, aura: 'none' });
+            const pPart = avatarSlot === 'full' ? '' : avatarSlot;
+            const actName = avatarSlot === 'full' ? 'av-set-full' : (avatarSlot === 'head' ? 'av-set-head' : 'av-set-body');
             return `
-              <button type="button" data-pp="av-set" data-av-field="${field}" data-val="${esc(opt.id)}"
-                title="${esc(opt.label)}" aria-label="${esc(opt.label)}"
-                class="btn-tap w-8 h-8 rounded-full border-2 flex items-center justify-center transition-transform ${active ? 'border-ink dark:border-white scale-110 shadow-xs' : 'border-black/10 dark:border-white/15'}"
-                style="background:${swHex};">
-                ${active ? `<svg class="w-3.5 h-3.5 text-white" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,0.45));" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : (opt.id === 'profile' ? `<span class="text-[8px] font-extrabold text-white" style="text-shadow:0 1px 2px rgba(0,0,0,0.5);">AUTO</span>` : '')}
+              <button type="button" data-pp="${actName}" data-val="${th.id}"
+                class="btn-tap p-2 rounded-xl border flex flex-col items-center gap-1 transition-all ${
+                  isAct
+                    ? 'bg-[#0F261E] border-[#C9A45C] text-white shadow-xs ring-1 ring-[#C9A45C]/50'
+                    : 'bg-[#0B1713]/92 dark:bg-surfaceDark border-white/10 text-white/75'
+                }">
+                <span class="w-11 h-11 flex items-center justify-center">
+                  ${renderPlayerAvatarSvg(prevAv, { size: 42, profileColor: previewInkCol, previewPart: pPart })}
+                </span>
+                <span class="text-[10px] font-extrabold leading-tight truncate max-w-full">${esc(th.label)}</span>
               </button>
             `;
           }).join('')}
         </div>
       `;
-
-      const avatarStudioPanelHtml = (() => {
-        if (avatarTab === 'hair') {
-          return `
-            <div class="space-y-3">
-              <div class="space-y-1.5">
-                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Peinado</div>
-                ${renderChoiceChips('hair', PLAYER_AVATAR_HAIR_STYLES)}
-              </div>
-              <div class="space-y-1.5">
-                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Color de pelo</div>
-                ${renderSwatchRow('hairColor', PLAYER_AVATAR_HAIR_COLORS)}
-              </div>
-            </div>
-          `;
-        }
-        if (avatarTab === 'style') {
-          return `
-            <div class="space-y-3">
-              <div class="space-y-1.5">
-                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Gafas</div>
-                ${renderChoiceChips('glasses', PLAYER_AVATAR_GLASSES)}
-              </div>
-              <div class="space-y-1.5">
-                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Cabeza y accesorios</div>
-                ${renderChoiceChips('hat', PLAYER_AVATAR_HATS)}
-              </div>
-              <div class="space-y-1.5">
-                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Detalles</div>
-                ${renderChoiceChips('detail', PLAYER_AVATAR_DETAILS)}
-              </div>
-            </div>
-          `;
-        }
-        if (avatarTab === 'outfit') {
-          return `
-            <div class="space-y-3">
-              <div class="space-y-1.5">
-                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Prenda</div>
-                ${renderChoiceChips('outfit', PLAYER_AVATAR_OUTFITS)}
-              </div>
-              <div class="space-y-1.5">
-                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Color de ropa</div>
-                ${renderSwatchRow('outfitColor', PLAYER_AVATAR_OUTFIT_COLORS, tempColor)}
-              </div>
-            </div>
-          `;
-        }
-        return `
-          <div class="space-y-3">
-            <div class="space-y-1.5">
-              <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Tono de piel</div>
-              ${renderSwatchRow('skin', PLAYER_AVATAR_SKINS)}
-            </div>
-            <div class="space-y-1.5">
-              <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Expresión</div>
-              ${renderChoiceChips('expr', PLAYER_AVATAR_EXPRESSIONS)}
-            </div>
-            <div class="space-y-1.5">
-              <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Vello facial</div>
-              ${renderChoiceChips('beard', PLAYER_AVATAR_BEARDS)}
-            </div>
-          </div>
-        `;
-      })();
 
       const bodyHtml = `
         <div class="space-y-4">
@@ -4937,41 +5070,45 @@ function openPlayerProfilesModal() {
             </button>
           </div>
 
-          <!-- Estudio de Personaje (exclusivo para PNG Acta de Jornada y Desglose) -->
+          <!-- Estudio de Silueta Temática (exclusivo para cabeceras Acta PNG) -->
           <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 space-y-3">
-            <div class="flex items-center gap-3.5">
-              <div class="w-[76px] h-[76px] rounded-full shrink-0 flex items-center justify-center overflow-hidden shadow-sm"
-                style="background:radial-gradient(circle at 35% 25%, ${tempColor}55, #0E211A 88%); border:2.5px solid #C9A45C; box-shadow:0 0 0 2px ${tempColor}44;">
-                ${renderPlayerAvatarSvg(tempAvatar, { size: 72, profileColor: tempColor, includeBg: false })}
+            <!-- Vista previa real sobre fondo de cabecera Acta -->
+            <div class="p-3 rounded-2xl flex items-center gap-3.5 relative overflow-hidden"
+              style="background:linear-gradient(135deg,#0B1A15 0%,#142F25 60%,#091410 100%); border:1.2px solid rgba(226,192,120,0.34);">
+              <div class="w-[74px] h-[74px] rounded-xl shrink-0 flex items-center justify-center"
+                style="background:radial-gradient(circle at 50% 55%, ${previewInkCol}38, transparent 74%);">
+                ${renderPlayerAvatarSvg(tempAvatar, { size: 70, profileColor: previewInkCol })}
               </div>
               <div class="min-w-0 flex-1">
-                <div class="text-xs font-extrabold text-ink dark:text-white">Personaje en Acta PNG</div>
-                <p class="text-[11px] text-inkMuted dark:text-white/55 leading-snug mt-0.5">
-                  Aparece en la cabecera del Acta de Jornada y Desglose.
+                <div class="text-xs font-extrabold text-white">Silueta en Acta PNG</div>
+                <div class="text-[10.5px] font-bold text-amber-200/90 truncate mt-0.5">${esc(comboCaption)}</div>
+                <p class="text-[10px] text-white/55 leading-snug mt-0.5">
+                  Combina cualquier cabeza, cuerpo y aura con tu color.
                 </p>
                 <div class="flex items-center gap-1.5 mt-2">
                   <button type="button" data-pp="av-random"
-                    class="btn-tap inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-[11px] font-bold text-ink dark:text-white/85">
-                    <span>Aleatorio</span>
+                    class="btn-tap px-2.5 py-1 rounded-lg bg-white/12 hover:bg-white/18 border border-white/15 text-[10.5px] font-extrabold text-white">
+                    Mezclar al azar
                   </button>
                   <button type="button" data-pp="av-reset"
-                    class="btn-tap px-2.5 py-1 rounded-lg text-[11px] font-bold text-inkMuted dark:text-white/55">
+                    class="btn-tap px-2.5 py-1 rounded-lg text-[10.5px] font-bold text-white/60">
                     Reiniciar
                   </button>
                 </div>
               </div>
             </div>
 
+            <!-- Selector de pieza: Conjunto | Cabeza | Cuerpo | Aura -->
             <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.06] dark:border-white/10">
               ${[
-                { id: 'face', label: 'Rostro' },
-                { id: 'hair', label: 'Pelo' },
-                { id: 'style', label: 'Estilo' },
-                { id: 'outfit', label: 'Ropa' },
+                { id: 'full', label: 'Conjunto' },
+                { id: 'head', label: 'Cabeza' },
+                { id: 'body', label: 'Cuerpo' },
+                { id: 'aura', label: 'Aura' },
               ].map((tb) => `
-                <button type="button" data-pp="av-tab" data-val="${tb.id}"
+                <button type="button" data-pp="av-slot" data-val="${tb.id}"
                   class="btn-tap py-1.5 rounded-lg text-[11px] font-extrabold transition-all ${
-                    avatarTab === tb.id
+                    avatarSlot === tb.id
                       ? 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white shadow-2xs'
                       : 'text-inkMuted dark:text-white/55'
                   }">
@@ -4980,7 +5117,8 @@ function openPlayerProfilesModal() {
               `).join('')}
             </div>
 
-            ${avatarStudioPanelHtml}
+            ${categoryStripHtml}
+            ${studioGridHtml}
           </div>
 
           <!-- Color fijo -->
@@ -5118,7 +5256,7 @@ function openPlayerProfilesModal() {
               tempInitials = '';
               tempRename = '';
               tempAvatar = null;
-              avatarTab = 'face';
+              avatarSlot = 'full';
               tempMergeTarget = '';
               confirmDeleteKey = '';
               renderProfilesModal();
@@ -5159,7 +5297,7 @@ function openPlayerProfilesModal() {
               tempInitials = '';
               tempRename = '';
               tempAvatar = null;
-              avatarTab = 'face';
+              avatarSlot = 'full';
               tempMergeTarget = '';
               confirmDeleteKey = '';
               renderActiveTab();
@@ -5192,18 +5330,45 @@ function openPlayerProfilesModal() {
         if (!el) return;
         const act = el.dataset.pp;
         if (act === 'back') {
-          editingKey = null; tempColor = ''; tempInitials = ''; tempRename = ''; tempAvatar = null; avatarTab = 'face'; tempMergeTarget = ''; confirmDeleteKey = '';
+          editingKey = null; tempColor = ''; tempInitials = ''; tempRename = ''; tempAvatar = null; avatarSlot = 'full'; tempMergeTarget = ''; confirmDeleteKey = '';
           renderProfilesModal();
         } else if (act === 'pick-color') {
           tempColor = el.dataset.val;
           renderProfilesModal();
-        } else if (act === 'av-tab') {
-          avatarTab = el.dataset.val || 'face';
+        } else if (act === 'av-slot') {
+          avatarSlot = el.dataset.val || 'full';
           renderProfilesModal();
-        } else if (act === 'av-set') {
-          const f = el.dataset.avField;
-          if (f && tempAvatar) {
-            tempAvatar[f] = el.dataset.val || '';
+        } else if (act === 'av-cat') {
+          avatarCat = el.dataset.val || 'common';
+          renderProfilesModal();
+        } else if (act === 'av-set-full') {
+          const id = el.dataset.val;
+          const th = PLAYER_AVATAR_THEMES.find((t) => t.id === id);
+          if (th && tempAvatar) {
+            tempAvatar.head = th.id;
+            tempAvatar.body = th.id;
+            tempAvatar.aura = th.aura || 'none';
+            try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+            renderProfilesModal();
+          }
+        } else if (act === 'av-set-head') {
+          const id = el.dataset.val;
+          if (id && tempAvatar) {
+            tempAvatar.head = id;
+            try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+            renderProfilesModal();
+          }
+        } else if (act === 'av-set-body') {
+          const id = el.dataset.val;
+          if (id && tempAvatar) {
+            tempAvatar.body = id;
+            try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+            renderProfilesModal();
+          }
+        } else if (act === 'av-set-aura') {
+          const id = el.dataset.val;
+          if (id && tempAvatar) {
+            tempAvatar.aura = id;
             try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
             renderProfilesModal();
           }
@@ -5269,8 +5434,8 @@ function openPlayerProfilesModal() {
         <div class="w-full p-2.5 pl-3 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 hover:border-emeraldBrand flex items-center justify-between gap-2 ${p.hidden ? 'opacity-75' : ''}">
           <button type="button" data-pp="edit-player" data-key="${esc(p.key)}"
             class="btn-tap flex items-center gap-3 min-w-0 flex-1 text-left">
-            <span class="w-10 h-10 rounded-xl inline-flex items-center justify-center font-display text-sm font-extrabold text-white shrink-0 shadow-xs overflow-hidden ${p.hidden ? 'opacity-60' : ''}" style="background:${prof.color};">
-              ${prof.hasCustomAvatar ? renderPlayerAvatarSvg(prof.avatar, { size: 40, profileColor: prof.color, includeBg: false }) : esc(prof.initials)}
+            <span class="w-10 h-10 rounded-xl inline-flex items-center justify-center font-display text-sm font-extrabold text-white shrink-0 shadow-xs overflow-hidden ${p.hidden ? 'opacity-60' : ''}" style="background:${prof.hasCustomAvatar ? '#0E211A' : prof.color}; ${prof.hasCustomAvatar ? `border:1.5px solid ${prof.color};` : ''}">
+              ${prof.hasCustomAvatar ? renderPlayerAvatarSvg(prof.avatar, { size: 36, profileColor: getPlayerColorOnDark(p.name) }) : esc(prof.initials)}
             </span>
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 min-w-0">
@@ -5396,7 +5561,7 @@ function openPlayerProfilesModal() {
         toggleHideForKey(el.dataset.key, el.dataset.name || el.dataset.key);
       } else if (act === 'edit-player') {
         editingKey = el.dataset.key;
-        tempColor = ''; tempInitials = ''; tempRename = ''; tempAvatar = null; avatarTab = 'face'; tempMergeTarget = ''; confirmDeleteKey = '';
+        tempColor = ''; tempInitials = ''; tempRename = ''; tempAvatar = null; avatarSlot = 'full'; tempMergeTarget = ''; confirmDeleteKey = '';
         renderProfilesModal();
       }
     };

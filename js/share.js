@@ -6068,8 +6068,9 @@ async function loadActaPlayerAvatars(playerNames = []) {
   await Promise.all(uniq.map(async ({ key, name }) => {
     try {
       const prof = getPlayerProfile(name);
-      const svg = renderPlayerAvatarSvg(prof.avatar || name, { size: 240, profileColor: prof.color, includeBg: false });
-      map[key] = await loadRawSvgImage(svg, 240, 240);
+      const pCol = typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(name) : (prof.color || '#38BDF8');
+      const svg = renderPlayerAvatarSvg(prof.avatar || name, { size: 280, profileColor: pCol });
+      map[key] = await loadRawSvgImage(svg, 280, 280, { colorReplace: pCol });
     } catch (e) {
       map[key] = null;
     }
@@ -6077,98 +6078,47 @@ async function loadActaPlayerAvatars(playerNames = []) {
   return map;
 }
 
-// Dibuja los personajes personalizados de los jugadores en la esquina derecha de la cabecera del Acta
-function drawActaHeaderCharacterSquad(ctx, rightEdgeX, centerY, entries = [], avatarMap = {}, { maxCount = 5 } = {}) {
+// Escuadrón de siluetas monocromas temáticas integradas directamente en la cabecera oscura del Acta
+function drawActaHeaderCharacterSquad(ctx, rightEdgeX, bottomLineY, entries = [], avatarMap = {}, { maxCount = 5, maxHeight = 112 } = {}) {
   const list = (Array.isArray(entries) ? entries : []).slice(0, maxCount);
   if (list.length === 0) return 0;
 
   const n = list.length;
-  const r = n <= 3 ? 33 : (n === 4 ? 30 : 26);
-  const gap = n <= 3 ? 16 : (n === 4 ? 13 : 10);
-  const diam = r * 2;
-  const totalW = n * diam + (n - 1) * gap;
-  const startX = rightEdgeX - totalW;
+  const sz = Math.min(maxHeight, n <= 3 ? 114 : (n === 4 ? 104 : (n === 5 ? 96 : 86)));
+  const stepX = Math.round(sz * (n <= 3 ? 0.80 : (n === 4 ? 0.76 : 0.72)));
+  const totalW = sz + (n - 1) * stepX;
+  const startX = rightEdgeX - totalW + 6;
+  const drawY = bottomLineY - Math.round(sz * (58 / 64));
 
-  list.forEach((entry, idx) => {
-    const cx = startX + idx * (diam + gap) + r;
-    const cy = centerY - 6;
+  const ordered = list.map((e, i) => ({ ...e, origIdx: i }));
+  ordered.sort((a, b) => (a.isWinner ? 1 : 0) - (b.isWinner ? 1 : 0));
+
+  ordered.forEach((entry) => {
+    const idx = entry.origIdx;
+    const dx = startX + idx * stepX;
+    const cx = dx + sz / 2;
+    const cy = drawY + sz * 0.52;
     const key = normName(entry.name);
-    const prof = getPlayerProfile(entry.name);
-    const pCol = prof.color || '#34D399';
-    const pColDark = typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(entry.name) : pCol;
+    const pCol = typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(entry.name) : getPlayerColor(entry.name);
     const img = avatarMap && avatarMap[key];
     const isChamp = Boolean(entry.isWinner);
 
-    // Suave halo en color del jugador detrás del medallón
     ctx.save();
-    const halo = ctx.createRadialGradient(cx, cy, r * 0.4, cx, cy, r + 10);
-    halo.addColorStop(0, pCol + '44');
-    halo.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = halo;
+    const glow = ctx.createRadialGradient(cx, cy, sz * 0.08, cx, cy, sz * 0.58);
+    glow.addColorStop(0, pCol + (isChamp ? '42' : '2A'));
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(cx, cy, r + 10, 0, Math.PI * 2);
+    ctx.arc(cx, cy, sz * 0.58, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-
-    // Medallón circular con fondo radial oscuro + color del jugador
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    const bgG = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.35, 4, cx, cy, r);
-    bgG.addColorStop(0, pCol + '58');
-    bgG.addColorStop(0.75, '#0F251D');
-    bgG.addColorStop(1, '#081410');
-    ctx.fillStyle = bgG;
-    ctx.fill();
-    ctx.clip();
 
     if (img) {
-      canvasSafeDrawImage(ctx, img, cx - r, cy - r + 2, diam, diam);
-    } else {
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = `800 ${Math.round(r * 0.65)}px "Space Grotesk", sans-serif`;
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(prof.initials, cx, cy + 1);
+      ctx.save();
+      ctx.globalAlpha = isChamp ? 0.62 : 0.44;
+      canvasSafeDrawImage(ctx, img, dx, drawY, sz, sz);
+      ctx.restore();
     }
-    ctx.restore();
-
-    // Doble aro: interior en color del jugador + exterior latón dorado (brillante si ganador/líder)
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, r - 1.2, 0, Math.PI * 2);
-    ctx.strokeStyle = pColDark;
-    ctx.lineWidth = 2.0;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, r + 1.4, 0, Math.PI * 2);
-    ctx.strokeStyle = isChamp ? '#FBBF24' : 'rgba(226, 192, 120, 0.72)';
-    ctx.lineWidth = isChamp ? 2.2 : 1.4;
-    ctx.stroke();
-
-    // Insignia estrella dorada arriba a la derecha si ganador/líder
-    if (isChamp) {
-      const bx = cx + r * 0.72;
-      const by = cy - r * 0.72;
-      ctx.beginPath();
-      ctx.arc(bx, by, 9.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#0B1813';
-      ctx.fill();
-      ctx.strokeStyle = '#FBBF24';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      canvasDrawRoundedStar(ctx, bx, by, 10, '#FBBF24');
-    }
-
-    // Nombre corto limpio bajo el medallón
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = `700 ${n >= 5 ? 10.5 : 11.5}px "IBM Plex Mono", monospace`;
-    ctx.fillStyle = isChamp ? '#FDE68A' : 'rgba(245, 236, 215, 0.78)';
-    const firstWord = String(entry.name || '').trim().split(/\s+/)[0] || '';
-    ctx.fillText(canvasTruncateText(ctx, firstWord, diam + 8), cx, cy + r + 14);
-    ctx.restore();
   });
 
   return totalW;
@@ -6484,7 +6434,7 @@ function buildActaDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark', p
     return list.slice(0, 5);
   })();
 
-  const squadW = drawActaHeaderCharacterSquad(ctx, W - padX, 118, daySquadEntries, playerAvatars, { maxCount: 5 });
+  const squadW = drawActaHeaderCharacterSquad(ctx, W - padX, 172, daySquadEntries, playerAvatars, { maxCount: 5, maxHeight: 112 });
 
   // Título en Space Grotesk 800 a la izquierda, respetando el ancho del escuadrón
   ctx.save();
@@ -9088,7 +9038,7 @@ function buildActaBreakdownCardCanvas(match, { viewMode = 'round', iconImg = nul
   const scoreRowH = scoreRows === 1 ? 114 : 98;
   const scoreBlockH = scoreRows * scoreRowH;
 
-  const headerH = showStory ? 248 : 200;
+  const headerH = showStory ? 238 : 194;
   const scoreTopY = headerH + 26;
   const sparkH = hasSpark ? 204 : 0;
   const sparkTopY = scoreTopY + scoreBlockH + 18;
@@ -9154,7 +9104,7 @@ function buildActaBreakdownCardCanvas(match, { viewMode = 'round', iconImg = nul
 
   // Personajes personalizados de los jugadores en la zona derecha de la cabecera del Acta
   const bdSquadEntries = players.slice(0, 6).map((p) => ({ name: p.name, isWinner: Boolean(p.isWinner) }));
-  const bdSquadW = drawActaHeaderCharacterSquad(ctx, W - padX, 124, bdSquadEntries, playerAvatars, { maxCount: 6 });
+  const bdSquadW = drawActaHeaderCharacterSquad(ctx, W - padX, showStory ? 174 : 186, bdSquadEntries, playerAvatars, { maxCount: 6, maxHeight: 112 });
 
   ctx.save();
   const maxTitleW = Math.max(220, W - padX - titleX - bdSquadW - 24);
@@ -9174,7 +9124,7 @@ function buildActaBreakdownCardCanvas(match, { viewMode = 'round', iconImg = nul
 
   // Cintillo de historia integrado en la cabecera profunda
   if (showStory) {
-    const sy = 190;
+    const sy = 180;
     const stCol = story.tone === 'violet' ? '#E9D5FF' : (story.tone === 'emerald' ? '#A7F3D0' : '#FDE68A');
     const stBar = story.tone === 'violet' ? '#C084FC' : (story.tone === 'emerald' ? '#34D399' : '#FBBF24');
     canvasRoundRect(ctx, padX, sy, innerW, 36, 8);
