@@ -1183,7 +1183,7 @@ function renderSkyTeamCockpitSvg({ won = true, track = 'Verde', airportMeta = nu
         <g transform="translate(268,59) rotate(-116) scale(0.24)">
           <path d="M0,-44 C5,-38 6,-26 6,-14 L44,10 L44,16 L6,7 L6,26 L18,38 L18,43 L4,37 L0,44 L-4,37 L-18,43 L-18,38 L-6,26 L-6,7 L-44,16 L-44,10 L-6,-14 C-6,-26 -5,-38 0,-44 Z" fill="#FECDD3" stroke="#E11D48" stroke-width="3"/>
         </g>
-        <text x="275" y="70" fill="#FDA4AF" font-size="5.2" font-weight="800" font-family="IBM Plex Mono, monospace">TFC 00</text>
+        <text x="266" y="47" text-anchor="middle" fill="#FDA4AF" font-size="5.2" font-weight="800" font-family="IBM Plex Mono, monospace">TFC 00</text>
         <!-- Nuestro avión (azul/blanco) en la base del ND -->
         <g transform="translate(${rCx},112) scale(0.26)">
           <path d="M0,-44 C5,-38 6,-26 6,-14 L44,10 L44,16 L6,7 L6,26 L18,38 L18,43 L4,37 L0,44 L-4,37 L-18,43 L-18,38 L-6,26 L-6,7 L-44,16 L-44,10 L-6,-14 C-6,-26 -5,-38 0,-44 Z" fill="#E0F2FE" stroke="#0EA5E9" stroke-width="2.8"/>
