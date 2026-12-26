@@ -1128,6 +1128,31 @@ async function loadThemedCoopShareAssets(match, g) {
     };
   }
 
+  if (g.extraType === 'the_crew') {
+    const isJarvis = players.length === 2;
+    const roleKeys = ['commander', 'astronaut', 'navigator', 'jarvis'];
+    const portraits = {};
+    const silhouettes = [];
+    const silEntries = players.slice(0, isJarvis ? 2 : 3).map((p, idx) => ({
+      roleKey: typeof getTheCrewMemberRoleKey === 'function' ? getTheCrewMemberRoleKey(idx, false) : (idx === 0 ? 'commander' : (idx === 1 ? 'astronaut' : 'navigator')),
+      col: typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(p.name) : (idx === 0 ? '#7DD3FC' : '#C4B5FD'),
+    }));
+    if (isJarvis) silEntries.push({ roleKey: 'jarvis', col: '#38BDF8' });
+
+    await Promise.all([
+      ...roleKeys.map(async (rk) => {
+        if (typeof renderTheCrewRoleSvg !== 'function') return;
+        portraits[rk] = await loadRawSvgImage(renderTheCrewRoleSvg(rk, 160), 160, 160, { colorReplace: 'rgba(11,20,32,0.84)' });
+      }),
+      ...silEntries.map(async (se, i) => {
+        if (typeof renderTheCrewRoleSvg !== 'function') return;
+        silhouettes[i] = await loadRawSvgImage(renderTheCrewRoleSvg(se.roleKey, 200), 200, 200, { colorReplace: se.col });
+      }),
+    ]);
+
+    return { kind: 'the_crew', portraits, silhouettes };
+  }
+
   return { kind: 'the_crew' };
 }
 
@@ -1347,7 +1372,7 @@ function drawThemedCoopCardBox(ctx, x, y, w, h, r, sh) {
 // -------------------------------------------------------------------------
 // POSTER 1: THE CREW — EXPEDIENTE ORBITAL (2160px)
 // -------------------------------------------------------------------------
-function buildTheCrewShareCanvas(match, iconWhiteImg = null, theme = 'dark', style = 'editorial') {
+function buildTheCrewShareCanvas(match, iconWhiteImg = null, theme = 'dark', style = 'editorial', assets = null) {
   const g = getGameById(match.gameId);
   const sh = getThemedCoopShellColors(theme, style);
   const meta = match.meta || {};
@@ -1388,7 +1413,7 @@ function buildTheCrewShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
   const crewMembersCount = players.length + (isJarvis ? 1 : 0);
   const crewCols = crewMembersCount <= 3 ? crewMembersCount : Math.ceil(crewMembersCount / 2);
   const crewRows = crewMembersCount <= 3 ? 1 : 2;
-  const crewH = 62 + crewRows * 74 + (crewRows > 1 ? 12 : 0) + (hasNote ? 58 : 0) + 22;
+  const crewH = 62 + crewRows * 92 + (crewRows > 1 ? 14 : 0) + (hasNote ? 58 : 0) + 22;
 
   const contentBottom = crewTop + crewH;
   const footerY = contentBottom + 54;
@@ -1487,6 +1512,20 @@ function buildTheCrewShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
   ctx.lineWidth = 2.2;
   ctx.stroke();
   ctx.restore();
+
+  // Siluetas iluminadas de los astronautas en la cabecera orbital
+  if (assets && Array.isArray(assets.silhouettes) && assets.silhouettes.length > 0) {
+    const sList = assets.silhouettes.filter(Boolean);
+    const silSz = sList.length >= 3 ? 112 : 126;
+    const stepX = sList.length >= 3 ? 80 : 94;
+    const startSX = hx + hw - 52 - silSz - (sList.length - 1) * stepX;
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    sList.forEach((sImg, idx) => {
+      ctx.drawImage(sImg, startSX + idx * stepX, heroTop + 72, silSz, silSz);
+    });
+    ctx.restore();
+  }
 
   // Riel superior degradado espacial
   const rail = ctx.createLinearGradient(hx, heroTop, hx + hw, heroTop);
@@ -1764,8 +1803,14 @@ function buildTheCrewShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
   ctx.restore();
 
   const allCrew = [
-    ...players.map((p, idx) => ({ kind: 'human', name: p.name, sub: idx === 0 ? 'Comandante' : 'Astronauta' })),
-    ...(isJarvis ? [{ kind: 'jarvis', name: 'Jarvis', sub: 'Copiloto IA · 2p' }] : []),
+    ...players.map((p, idx) => ({
+      kind: 'human',
+      name: p.name,
+      roleKey: typeof getTheCrewMemberRoleKey === 'function' ? getTheCrewMemberRoleKey(idx, false) : (idx === 0 ? 'commander' : (idx === 1 ? 'astronaut' : 'navigator')),
+      sub: idx === 0 ? 'Comandante' : (idx === 1 ? 'Especialista' : 'Navegante'),
+      duty: idx === 0 ? 'Líder de misión' : 'Tripulación orbital',
+    })),
+    ...(isJarvis ? [{ kind: 'jarvis', name: 'Jarvis', roleKey: 'jarvis', sub: 'Copiloto IA', duty: 'Apoyo · 2p' }] : []),
   ];
   const cGap = 14;
   const cW = (tw - (crewCols - 1) * cGap) / crewCols;
@@ -1775,54 +1820,63 @@ function buildTheCrewShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
     const col = idx % crewCols;
     const row = Math.floor(idx / crewCols);
     const cx = tx + col * (cW + cGap);
-    const cyC = cStartY + row * (74 + 12);
+    const cyC = cStartY + row * (92 + 14);
     const isJ = mObj.kind === 'jarvis';
+    const prof = isJ ? { color: '#0284C7', initials: 'IA' } : getPlayerProfile(mObj.name);
+    const cCol = isJ ? '#0284C7' : prof.color;
+    const cGlow = isJ ? '#38BDF8' : (typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(mObj.name) : cCol);
 
-    canvasRoundRect(ctx, cx, cyC, cW, 74, 18);
-    ctx.fillStyle = isJ ? (sh.isDark ? 'rgba(56,189,248,0.12)' : 'rgba(37,99,235,0.07)') : sh.cardBgSoft;
+    canvasRoundRect(ctx, cx, cyC, cW, 92, 18);
+    ctx.fillStyle = sh.isDark ? (cCol + '24') : (cCol + '11');
     ctx.fill();
     ctx.save();
     if (isJ) ctx.setLineDash([5, 4]);
-    ctx.strokeStyle = isJ ? (sh.isDark ? 'rgba(125,211,252,0.42)' : 'rgba(37,99,235,0.34)') : sh.cardStroke;
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = cCol + (sh.isDark ? '5C' : '42');
+    ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.restore();
 
-    if (isJ) {
-      ctx.beginPath();
-      ctx.arc(cx + 34, cyC + 37, 21, 0, Math.PI * 2);
-      const jg = ctx.createLinearGradient(cx + 13, cyC + 16, cx + 55, cyC + 58);
-      jg.addColorStop(0, '#1E3A8A');
-      jg.addColorStop(1, '#0284C7');
-      ctx.fillStyle = jg;
-      ctx.fill();
-      canvasDrawBotIcon(ctx, cx + 34, cyC + 37, 22, '#FFFFFF');
+    // Retrato enmarcado con busto ilustrado de astronauta / Jarvis IA
+    canvasRoundRect(ctx, cx + 13, cyC + 13, 66, 66, 15);
+    const ptG = ctx.createRadialGradient(cx + 46, cyC + 27, 4, cx + 46, cyC + 46, 44);
+    ptG.addColorStop(0, cGlow);
+    ptG.addColorStop(1, cCol);
+    ctx.fillStyle = ptG;
+    ctx.fill();
+
+    const pImg = assets?.portraits?.[mObj.roleKey];
+    if (pImg) {
+      ctx.save();
+      canvasRoundRect(ctx, cx + 13, cyC + 13, 66, 66, 15);
+      ctx.clip();
+      ctx.drawImage(pImg, cx + 15, cyC + 16, 62, 62);
+      ctx.restore();
+    } else if (isJ) {
+      canvasDrawBotIcon(ctx, cx + 46, cyC + 46, 26, '#FFFFFF');
     } else {
-      const prof = getPlayerProfile(mObj.name);
-      ctx.beginPath();
-      ctx.arc(cx + 34, cyC + 37, 21, 0, Math.PI * 2);
-      ctx.fillStyle = prof.color;
-      ctx.fill();
       ctx.save();
       ctx.textAlign = 'center';
-      ctx.font = '800 16px "Space Grotesk", sans-serif';
+      ctx.font = '800 21px "Space Grotesk", sans-serif';
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(prof.initials, cx + 34, cyC + 43);
+      ctx.fillText(prof.initials, cx + 46, cyC + 54);
       ctx.restore();
     }
 
     ctx.save();
     ctx.font = '800 22px "Space Grotesk", "Manrope", sans-serif';
-    ctx.fillStyle = isJ ? (sh.isDark ? '#93C5FD' : '#1D4ED8') : sh.inkStrong;
-    ctx.fillText(canvasTruncateText(ctx, mObj.name, cW - 80), cx + 66, cyC + 34);
-    ctx.font = '700 13.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = sh.inkStrong;
+    ctx.fillText(canvasTruncateText(ctx, mObj.name, cW - 102), cx + 91, cyC + 36);
+    ctx.font = '800 14px "IBM Plex Mono", monospace';
+    ctx.fillStyle = sh.isDark ? cGlow : cCol;
+    ctx.fillText(mObj.sub, cx + 91, cyC + 58);
+    ctx.font = '600 13px "Manrope", sans-serif';
     ctx.fillStyle = sh.inkMuted;
-    ctx.fillText(mObj.sub, cx + 66, cyC + 55);
+    ctx.fillText(canvasTruncateText(ctx, mObj.duty, cW - 102), cx + 91, cyC + 78);
     ctx.restore();
   });
 
   if (hasNote) {
-    const ny = cStartY + crewRows * 74 + (crewRows > 1 ? 12 : 0) + 16;
+    const ny = cStartY + crewRows * 92 + (crewRows > 1 ? 14 : 0) + 16;
     ctx.fillStyle = sh.rule;
     ctx.fillRect(tx, ny, tw, 1.2);
     ctx.save();
@@ -3751,7 +3805,7 @@ function buildSkyTeamBoardingPassCanvas(match, iconWhiteImg = null, theme = 'dar
 // -------------------------------------------------------------------------
 // MODO ARCHIVO v2 — THE CREW (DOSSIER NASA + PARCHE BORDADO + CARTA ESTELAR)
 // -------------------------------------------------------------------------
-function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark') {
+function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', assets = null) {
   const isDark = theme !== 'light';
   const meta = match.meta || {};
   const players = Array.isArray(match.players) ? match.players : [];
@@ -4248,46 +4302,67 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark') {
   ctx.fillRect(padX, crewTop + 24, innerW, 1.5);
 
   const allCrew = [
-    ...players.map((p, idx) => ({ kind: 'human', name: p.name, role: idx === 0 ? 'COMANDANTE' : 'ASTRONAUTA' })),
-    ...(isJarvis ? [{ kind: 'jarvis', name: 'Jarvis', role: 'COPILOTO IA' }] : []),
+    ...players.map((p, idx) => ({
+      kind: 'human',
+      name: p.name,
+      roleKey: typeof getTheCrewMemberRoleKey === 'function' ? getTheCrewMemberRoleKey(idx, false) : (idx === 0 ? 'commander' : (idx === 1 ? 'astronaut' : 'navigator')),
+      role: idx === 0 ? 'COMANDANTE' : (idx === 1 ? 'ESPECIALISTA' : 'NAVEGANTE'),
+    })),
+    ...(isJarvis ? [{ kind: 'jarvis', name: 'Jarvis', roleKey: 'jarvis', role: 'COPILOTO IA' }] : []),
   ];
-  const crewAreaW = innerW - 252;
-  const cCardW = Math.min(226, (crewAreaW - (allCrew.length - 1) * 12) / Math.max(1, allCrew.length));
+  const crewAreaW = innerW - 246;
+  const cCardW = Math.min(232, (crewAreaW - (allCrew.length - 1) * 12) / Math.max(1, allCrew.length));
   allCrew.slice(0, 4).forEach((mObj, idx) => {
     const cx = padX + idx * (cCardW + 12);
     const cyC = crewTop + 42;
     const isJ = mObj.kind === 'jarvis';
+    const prof = isJ ? { color: '#0284C7', initials: 'IA' } : getPlayerProfile(mObj.name);
+    const cCol = isJ ? '#0284C7' : prof.color;
+    const cGlow = isJ ? '#38BDF8' : (typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(mObj.name) : cCol);
 
     canvasRoundRect(ctx, cx, cyC, cCardW, 86, 14);
     ctx.fillStyle = panelBg;
     ctx.fill();
-    ctx.strokeStyle = isJ ? accent : ruleSoft;
+    ctx.save();
+    if (isJ) ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = isJ ? accent : (cCol + (isDark ? '55' : '38'));
     ctx.lineWidth = 1.4;
     ctx.stroke();
+    ctx.restore();
 
-    if (isJ) {
-      ctx.beginPath(); ctx.arc(cx + 30, cyC + 43, 18, 0, Math.PI * 2);
-      ctx.fillStyle = '#0284C7'; ctx.fill();
-      canvasDrawBotIcon(ctx, cx + 30, cyC + 43, 20, '#FFFFFF');
+    // Retrato astronauta / Jarvis IA en el Flight Manifest
+    canvasRoundRect(ctx, cx + 11, cyC + 13, 60, 60, 13);
+    const ptG = ctx.createRadialGradient(cx + 41, cyC + 25, 3, cx + 41, cyC + 43, 40);
+    ptG.addColorStop(0, cGlow);
+    ptG.addColorStop(1, cCol);
+    ctx.fillStyle = ptG;
+    ctx.fill();
+
+    const pImg = assets?.portraits?.[mObj.roleKey];
+    if (pImg) {
+      ctx.save();
+      canvasRoundRect(ctx, cx + 11, cyC + 13, 60, 60, 13);
+      ctx.clip();
+      ctx.drawImage(pImg, cx + 13, cyC + 15, 56, 56);
+      ctx.restore();
+    } else if (isJ) {
+      canvasDrawBotIcon(ctx, cx + 41, cyC + 43, 24, '#FFFFFF');
     } else {
-      const prof = getPlayerProfile(mObj.name);
-      ctx.beginPath(); ctx.arc(cx + 30, cyC + 43, 18, 0, Math.PI * 2);
-      ctx.fillStyle = prof.color; ctx.fill();
       ctx.save();
       ctx.textAlign = 'center';
-      ctx.font = '800 14px "Space Grotesk", sans-serif';
+      ctx.font = '800 18px "Space Grotesk", sans-serif';
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(prof.initials, cx + 30, cyC + 48);
+      ctx.fillText(prof.initials, cx + 41, cyC + 49);
       ctx.restore();
     }
 
     ctx.save();
     ctx.font = '800 19px "Space Grotesk", "Manrope", sans-serif';
     ctx.fillStyle = isJ ? accent : ink;
-    ctx.fillText(canvasTruncateText(ctx, mObj.name, cCardW - 64), cx + 56, cyC + 38);
-    ctx.font = '700 11px "IBM Plex Mono", monospace';
-    ctx.fillStyle = inkMuted;
-    ctx.fillText(mObj.role, cx + 56, cyC + 58);
+    ctx.fillText(canvasTruncateText(ctx, mObj.name, cCardW - 88), cx + 81, cyC + 38);
+    ctx.font = '800 11px "IBM Plex Mono", monospace';
+    ctx.fillStyle = isDark ? cGlow : cCol;
+    ctx.fillText(canvasTruncateText(ctx, mObj.role, cCardW - 88), cx + 81, cyC + 58);
     ctx.restore();
   });
 
@@ -4326,8 +4401,8 @@ function buildMatchCardCanvas(match, iconImg = null, theme = 'dark', style = 'ed
   const _gThemed = getGameById(match.gameId);
   if (_gThemed?.extraType === 'the_crew') {
     return style === 'classic'
-      ? buildTheCrewArchiveCanvas(match, iconImg, theme)
-      : buildTheCrewShareCanvas(match, iconImg, theme, 'editorial');
+      ? buildTheCrewArchiveCanvas(match, iconImg, theme, coopAssets)
+      : buildTheCrewShareCanvas(match, iconImg, theme, 'editorial', coopAssets);
   }
   if (_gThemed?.extraType === 'pandemic') {
     return style === 'classic'

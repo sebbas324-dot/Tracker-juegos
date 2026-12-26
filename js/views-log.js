@@ -1577,8 +1577,116 @@ function renderSkyTeamRoutesMapSvg(conqueredIataSet = new Set(), attemptedIataSe
   `;
 }
 
-function renderTheCrewSpaceBgSvg() {
-  return `<div class="crew-space-bg" aria-hidden="true"><svg class="w-full h-full" viewBox="0 0 360 190" preserveAspectRatio="xMaxYMid slice" fill="none"><circle cx="318" cy="48" r="58" stroke="rgba(147,197,253,0.12)" stroke-width="1" stroke-dasharray="3 4"/><circle cx="318" cy="48" r="28" fill="rgba(56,189,248,0.09)" stroke="rgba(125,211,252,0.20)" stroke-width="1"/><ellipse cx="318" cy="48" rx="46" ry="12" transform="rotate(-18 318 48)" stroke="rgba(192,132,252,0.26)" stroke-width="1.2"/><circle cx="44" cy="24" r="1.2" fill="rgba(255,255,255,0.48)"/><circle cx="138" cy="17" r="1" fill="rgba(255,255,255,0.36)"/><circle cx="208" cy="34" r="1.4" fill="rgba(147,197,253,0.58)"/><circle cx="262" cy="16" r="1" fill="rgba(255,255,255,0.42)"/><circle cx="88" cy="156" r="1.1" fill="rgba(192,132,252,0.42)"/><circle cx="342" cy="116" r="1.3" fill="rgba(192,132,252,0.52)"/></svg></div>`;
+// Siluetas ilustradas de tripulación orbital — The Crew (Comandante, Astronauta, Navegante, Jarvis IA)
+function renderTheCrewRoleSvg(roleKey = 'commander', size = 40, extraCls = '') {
+  const rk = String(roleKey || 'commander').toLowerCase();
+  const clsAttr = extraCls ? ` class="${extraCls}"` : '';
+  const wh = `width="${size}" height="${size}"${clsAttr}`;
+
+  if (rk === 'jarvis') {
+    // JARVIS IA: androide copiloto orbital con visor holográfico cian, antenas gemelas y núcleo en pecho
+    return `<svg ${wh} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <line x1="25" y1="11" x2="23" y2="5.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="22.5" cy="4.8" r="1.8" fill="#7DD3FC"/>
+      <line x1="39" y1="11" x2="41" y2="5.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="41.5" cy="4.8" r="1.8" fill="#7DD3FC"/>
+      <rect x="20" y="10.5" width="24" height="20.5" rx="8.5" fill="currentColor"/>
+      <rect x="23.5" y="16.5" width="17" height="7.5" rx="3.7" fill="#FFFFFF" opacity="0.95"/>
+      <circle cx="28.2" cy="20.2" r="2.1" fill="#0284C7"/>
+      <circle cx="35.8" cy="20.2" r="2.1" fill="#0284C7"/>
+      <path d="M12.5 58c1.4-12 8.4-20 19.5-20s18.1 8 19.5 20H12.5Z" fill="currentColor"/>
+      <path d="M22 38.5h20" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity="0.82"/>
+      <circle cx="32" cy="47.5" r="5" fill="#FFFFFF" fill-opacity="0.22" stroke="#FFFFFF" stroke-width="2"/>
+      <circle cx="32" cy="47.5" r="2.1" fill="#7DD3FC"/>
+      <path d="M18 48h4.5M41.5 48H46" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity="0.72"/>
+    </svg>`;
+  }
+
+  if (rk === 'astronaut') {
+    // ASTRONAUTA / ESPECIALISTA DE VUELO: casco EVA redondeado, visor panorámico cian, focos laterales y módulo vital
+    return `<svg ${wh} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect x="17.5" y="17" width="3.2" height="7.5" rx="1.6" fill="#FFFFFF" opacity="0.88"/>
+      <rect x="43.3" y="17" width="3.2" height="7.5" rx="1.6" fill="#FFFFFF" opacity="0.88"/>
+      <circle cx="32" cy="21" r="12" fill="currentColor"/>
+      <rect x="23.2" y="14.6" width="17.6" height="11.6" rx="5.6" fill="#FFFFFF" opacity="0.94"/>
+      <path d="M26.5 18.2c1.8-1.3 4.8-1.6 7.5-0.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.38"/>
+      <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+      <path d="M21 37.5c3.2 2.2 18.8 2.2 22 0" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity="0.88"/>
+      <rect x="24" y="43.5" width="16" height="10" rx="2.4" fill="#FFFFFF" fill-opacity="0.20" stroke="#FFFFFF" stroke-width="1.8"/>
+      <circle cx="28" cy="48.5" r="1.5" fill="#6EE7B7"/>
+      <circle cx="32" cy="48.5" r="1.5" fill="#FDE68A"/>
+      <circle cx="36" cy="48.5" r="1.5" fill="#7DD3FC"/>
+      <path d="M16 44.5l3.5 13.5M48 44.5L44.5 58" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity="0.52"/>
+    </svg>`;
+  }
+
+  if (rk === 'navigator') {
+    // NAVEGANTE (3.er–5.º tripulante): casco táctico con visor angular, arnés orbital y brújula estelar
+    return `<svg ${wh} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <circle cx="32" cy="21" r="12" fill="currentColor"/>
+      <path d="M23.5 16.5c0-1.5 1.2-2.5 2.8-2.5h11.4c1.6 0 2.8 1 2.8 2.5v4.8c0 3.2-3.4 5.5-8.5 5.5s-8.5-2.3-8.5-5.5v-4.8Z" fill="#FFFFFF" opacity="0.94"/>
+      <circle cx="35.5" cy="18.2" r="2.1" stroke="currentColor" stroke-width="1.3" opacity="0.45"/>
+      <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+      <path d="M21.5 38l10.5 11.5L42.5 38" stroke="#FFFFFF" stroke-width="2.1" stroke-linejoin="round" opacity="0.82"/>
+      <path d="M32 49.5V58" stroke="#FFFFFF" stroke-width="2" opacity="0.7"/>
+      <circle cx="20" cy="49" r="3" fill="#FFFFFF" fill-opacity="0.24" stroke="#FFFFFF" stroke-width="1.6"/>
+      <circle cx="44" cy="49" r="3" fill="#FFFFFF" fill-opacity="0.24" stroke="#FFFFFF" stroke-width="1.6"/>
+    </svg>`;
+  }
+
+  // COMANDANTE (por defecto / 1.er jugador): casco EVA con antena lateral, visor dorado panorámico y estrella de comandante
+  return `<svg ${wh} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <line x1="44.5" y1="18" x2="46.5" y2="7.5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/>
+    <circle cx="46.8" cy="6.6" r="1.9" fill="#FDE68A"/>
+    <circle cx="32" cy="21" r="12.2" fill="currentColor"/>
+    <rect x="22.8" y="14.2" width="18.4" height="12.2" rx="6" fill="#FDE68A" opacity="0.95"/>
+    <path d="M26 17.8c2-1.4 5.2-1.7 8.2-0.8" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" opacity="0.85"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <path d="M20.5 37.2c3.5 2.4 19.5 2.4 23 0" stroke="#FDE68A" stroke-width="2.4" stroke-linecap="round" opacity="0.95"/>
+    <rect x="24.5" y="43.5" width="15" height="10.5" rx="2.6" fill="#FFFFFF" fill-opacity="0.20" stroke="#FFFFFF" stroke-width="1.8"/>
+    <path d="M32 45.6l1.1 2.2 2.4.35-1.75 1.7.42 2.4L32 51.1l-2.17 1.15.42-2.4-1.75-1.7 2.4-.35L32 45.6Z" fill="#FDE68A"/>
+    <path d="M15.5 46h5M14.8 49.5h5.7" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" opacity="0.8"/>
+    <path d="M43.5 46h5M43.5 49.5h5.7" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" opacity="0.8"/>
+  </svg>`;
+}
+
+function getTheCrewMemberRoleKey(idx = 0, isJarvis = false) {
+  if (isJarvis) return 'jarvis';
+  if (idx === 0) return 'commander';
+  if (idx === 1) return 'astronaut';
+  return 'navigator';
+}
+
+function renderTheCrewSpaceBgSvg({ players = [], isJarvis = false, isBitacora = false } = {}) {
+  const figs = [];
+  const pArr = Array.isArray(players) ? players : [];
+  if (pArr.length > 0) {
+    pArr.slice(0, isJarvis ? 2 : 3).forEach((p, idx) => {
+      const pName = typeof p === 'string' ? p : (p?.name || '');
+      const col = pName && typeof getPlayerColorOnDark === 'function'
+        ? getPlayerColorOnDark(pName)
+        : (idx === 0 ? '#7DD3FC' : '#C4B5FD');
+      figs.push({ role: getTheCrewMemberRoleKey(idx, false), col });
+    });
+    if (isJarvis) figs.push({ role: 'jarvis', col: '#38BDF8' });
+  } else {
+    figs.push({ role: 'commander', col: '#7DD3FC' });
+    figs.push({ role: 'astronaut', col: '#C4B5FD' });
+    if (isJarvis) figs.push({ role: 'jarvis', col: '#34D399' });
+  }
+
+  const figSz = figs.length >= 3 ? 58 : 64;
+  const squadHtml = `
+    <div class="pand-squad-stage ${isBitacora ? 'is-bitacora' : ''}" aria-hidden="true">
+      ${figs.map((fg, idx) => `
+        <span class="pand-squad-fig" style="--r-col:${fg.col}; z-index:${10 - idx};">
+          ${renderTheCrewRoleSvg(fg.role, figSz)}
+        </span>
+      `).join('')}
+    </div>
+  `;
+
+  return `<div class="crew-space-bg" aria-hidden="true"><svg class="w-full h-full" viewBox="0 0 360 190" preserveAspectRatio="xMaxYMid slice" fill="none"><circle cx="318" cy="48" r="58" stroke="rgba(147,197,253,0.12)" stroke-width="1" stroke-dasharray="3 4"/><circle cx="318" cy="48" r="28" fill="rgba(56,189,248,0.09)" stroke="rgba(125,211,252,0.20)" stroke-width="1"/><ellipse cx="318" cy="48" rx="46" ry="12" transform="rotate(-18 318 48)" stroke="rgba(192,132,252,0.26)" stroke-width="1.2"/><circle cx="44" cy="24" r="1.2" fill="rgba(255,255,255,0.48)"/><circle cx="138" cy="17" r="1" fill="rgba(255,255,255,0.36)"/><circle cx="208" cy="34" r="1.4" fill="rgba(147,197,253,0.58)"/><circle cx="262" cy="16" r="1" fill="rgba(255,255,255,0.42)"/><circle cx="88" cy="156" r="1.1" fill="rgba(192,132,252,0.42)"/><circle cx="342" cy="116" r="1.3" fill="rgba(192,132,252,0.52)"/></svg>${squadHtml}</div>`;
 }
 
 
@@ -6317,6 +6425,8 @@ function ensureCoopUiStyles() {
     button.pand-dossier-card{cursor:pointer}
     button.pand-dossier-card:active{transform:scale(0.97)}
     .pand-dossier-card.is-selected{box-shadow:0 0 0 2px var(--r-col,#0EA5E9)}
+    .pand-dossier-card.is-span-full{grid-column:1 / -1}
+    .pand-dossier-card.is-jarvis-card{border-style:dashed}
     html.dark .pand-dossier-card{background:linear-gradient(135deg,color-mix(in srgb,var(--r-col,#0369A1) 18%,#14201D) 0%,#16221F 100%);border-color:color-mix(in srgb,var(--r-col,#0369A1) 36%,transparent)}
     .pand-portrait{width:40px;height:40px;border-radius:11px;background:radial-gradient(circle at 50% 25%,color-mix(in srgb,var(--r-col,#0369A1) 88%,#FFFFFF) 0%,var(--r-col,#0369A1) 60%,color-mix(in srgb,var(--r-col,#0369A1) 62%,#000000) 100%);color:rgba(15,23,42,0.78);display:inline-flex;align-items:flex-end;justify-content:center;overflow:hidden;flex-shrink:0;box-shadow:0 3px 8px color-mix(in srgb,var(--r-col,#0369A1) 30%,transparent),inset 0 1px 2px rgba(255,255,255,0.35)}
     .pand-syn-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;background:color-mix(in srgb,var(--syn-col,#0EA5E9) 14%,transparent);border:1px solid color-mix(in srgb,var(--syn-col,#0EA5E9) 34%,transparent);color:var(--syn-col,#0284C7);white-space:nowrap}
@@ -6421,7 +6531,7 @@ function renderCoopBreakdownModalBody(m, g) {
     customHeroHtml = `
       <div class="cbd-hero is-crew-space cover-sheen" style="--g-col:${g.color}; --g-col2:${g.color2 || g.color};">
         <div class="ghs-hero-rail" style="background:linear-gradient(90deg,#38BDF8,#6366F1,#34D399);"></div>
-        ${renderTheCrewSpaceBgSvg()}
+        ${renderTheCrewSpaceBgSvg({ players, isJarvis: crewIsJarvis })}
         <div class="relative z-10 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.12em] crew-hero-eye truncate">${esc(dStr)}${m.duration ? ` · ${m.duration}m` : ''}</span>
@@ -6858,8 +6968,45 @@ function renderCoopBreakdownModalBody(m, g) {
 
   const isPandGame = g.extraType === 'pandemic';
   const isSkyGame = g.extraType === 'sky_team';
+  const isCrewGame = g.extraType === 'the_crew';
   const pandHasAnyRole = isPandGame && players.some((p) => Boolean((p.tag || '').trim()));
-  const playersHtml = isSkyGame ? `
+  const playersHtml = isCrewGame ? (() => {
+    const crewEntries = [
+      ...players.map((p, idx) => {
+        const roleKey = getTheCrewMemberRoleKey(idx, false);
+        const roleLbl = idx === 0 ? 'Comandante' : (idx === 1 ? 'Especialista' : 'Navegante');
+        const dutyTxt = idx === 0 ? 'Líder de misión' : 'Tripulación orbital';
+        const pCol = typeof getPlayerColor === 'function' ? getPlayerColor(p.name) : '#0284C7';
+        return { name: p.name, roleKey, roleLbl, dutyTxt, col: pCol, isJarvis: false };
+      }),
+      ...(crewIsJarvis ? [{ name: 'Jarvis', roleKey: 'jarvis', roleLbl: 'Copiloto IA', dutyTxt: 'Apoyo automático · 2p', col: '#0284C7', isJarvis: true }] : []),
+    ];
+    const hasOddTail = crewEntries.length > 1 && crewEntries.length % 2 === 1;
+    return `
+      <div class="cbd-card space-y-2.5">
+        <div class="cbd-sec-lbl font-mono-num" style="margin-bottom:0;">
+          <span>Tripulación de vuelo</span>
+          <span>${crewIsJarvis ? '2 + Jarvis IA' : `${players.length} ${players.length === 1 ? 'astronauta' : 'astronautas'}`}</span>
+        </div>
+        <div class="pand-dossier-grid ${crewEntries.length === 1 ? 'is-single' : ''}">
+          ${crewEntries.map((ce, idx) => {
+            const spanFull = hasOddTail && idx === crewEntries.length - 1;
+            return `
+              <div class="pand-dossier-card ${ce.isJarvis ? 'is-jarvis-card' : ''} ${spanFull ? 'is-span-full' : ''}" style="--r-col:${ce.col};">
+                <span class="pand-portrait" aria-hidden="true">${renderTheCrewRoleSvg(ce.roleKey, 38)}</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-xs font-extrabold text-ink dark:text-white leading-tight truncate">${esc(ce.name)}</span>
+                  <span class="block font-mono-num text-[9.5px] font-extrabold leading-tight mt-0.5" style="color:${ce.col};">${ce.roleLbl}</span>
+                  <span class="block text-[9px] font-semibold text-inkMuted dark:text-white/60 leading-tight mt-0.5 truncate">${ce.dutyTxt}</span>
+                </span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        ${m.notes ? `<div class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.07] text-xs italic text-inkMuted dark:text-white/65">“${esc(m.notes)}”</div>` : ''}
+      </div>
+    `;
+  })() : (isSkyGame ? `
     <div class="cbd-card space-y-2.5">
       <div class="cbd-sec-lbl font-mono-num" style="margin-bottom:0;">
         <span>Tripulación en cabina</span>
@@ -6951,7 +7098,7 @@ function renderCoopBreakdownModalBody(m, g) {
       </div>
       ${m.notes ? `<div class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.07] text-xs italic text-inkMuted dark:text-white/65">“${esc(m.notes)}”</div>` : ''}
     </div>
-  `);
+  `));
 
   const heroHtml = customHeroHtml || `
       <div class="cbd-hero cover-sheen" style="--g-col:${g.color}; --g-col2:${g.color2 || g.color};">

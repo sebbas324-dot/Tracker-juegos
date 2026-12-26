@@ -1112,8 +1112,19 @@ function openGameHighscoresModal(gameId) {
         : (isPandBitacora
             ? 'linear-gradient(90deg,#0EA5E9,#10B981,#F59E0B)'
             : (isSkyBitacora ? 'linear-gradient(90deg,#38BDF8,#0284C7,#F59E0B)' : `linear-gradient(90deg, ${g.color}, ${g.color2 || g.color})`));
+      const crewHeroPlayers = isCrewBitacora
+        ? (() => {
+            const cnt = {};
+            chronoDesc.forEach((m) => (m.players || []).forEach((p) => {
+              const nm = String(p.name || '').trim();
+              if (nm) cnt[nm] = (cnt[nm] || 0) + 1;
+            }));
+            return Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([nm]) => ({ name: nm }));
+          })()
+        : [];
+      const crewHeroHasJarvis = isCrewBitacora && chronoDesc.some((m) => (m.players || []).length === 2);
       const themedHeroBg = isCrewBitacora && typeof renderTheCrewSpaceBgSvg === 'function'
-        ? renderTheCrewSpaceBgSvg()
+        ? renderTheCrewSpaceBgSvg({ players: crewHeroPlayers, isJarvis: crewHeroHasJarvis, isBitacora: true })
         : (isPandBitacora && typeof renderPandemicCdcHeroBgSvg === 'function'
             ? renderPandemicCdcHeroBgSvg(pandTopRoles, 'win', { isBitacora: true })
             : (isSkyBitacora && typeof renderSkyTeamHeroBgSvg === 'function'
