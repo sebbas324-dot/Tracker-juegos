@@ -992,7 +992,7 @@ function loadRawSvgImage(svgMarkup, width = 1200, height = 600, { inlineCss = ''
       const img = new Image();
       let settled = false;
       const done = (val) => { if (!settled) { settled = true; resolve(val); } };
-      img.onload = () => done(img);
+      img.onload = () => done((img.naturalWidth > 0 && img.naturalHeight > 0) ? img : null);
       img.onerror = () => done(null);
       setTimeout(() => done(null), 900);
       img.src = dataUrl;
@@ -1000,6 +1000,18 @@ function loadRawSvgImage(svgMarkup, width = 1200, height = 600, { inlineCss = ''
       resolve(null);
     }
   });
+}
+
+function canvasSafeDrawImage(ctx, img, dx, dy, dw, dh) {
+  if (!img) return false;
+  try {
+    if (img.complete === false) return false;
+    if (typeof img.naturalWidth === 'number' && img.naturalWidth <= 0) return false;
+    canvasSafeDrawImage(ctx, img, dx, dy, dw, dh);
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 
 async function loadThemedCoopShareAssets(match, g) {
@@ -1130,11 +1142,6 @@ async function loadThemedCoopShareAssets(match, g) {
 
   if (g.extraType === 'the_crew') {
     const isJarvis = players.length === 2;
-    const mFrom = Math.max(1, Math.min(50, Number(meta.missionFrom || meta.missionTo) || 1));
-    const mTo = Math.max(mFrom, Math.min(50, Number(meta.missionTo || meta.missionFrom) || mFrom));
-    const fails = Math.max(0, Number(meta.fails) || 0);
-    const distress = Boolean(meta.distress);
-
     const roleKeys = ['commander', 'astronaut', 'navigator', 'jarvis'];
     const portraits = {};
     const silhouettes = [];
@@ -1144,23 +1151,20 @@ async function loadThemedCoopShareAssets(match, g) {
     }));
     if (isJarvis) silEntries.push({ roleKey: 'jarvis', col: '#38BDF8' });
 
-    const solarSvg = typeof renderTheCrewSolarSystemSvg === 'function'
-      ? renderTheCrewSolarSystemSvg({ mFrom, mTo, won, fails, distress })
-      : '';
+    try {
+      await Promise.all([
+        ...roleKeys.map(async (rk) => {
+          if (typeof renderTheCrewRoleSvg !== 'function') return;
+          portraits[rk] = await loadRawSvgImage(renderTheCrewRoleSvg(rk, 160), 160, 160, { colorReplace: 'rgba(11,20,32,0.84)' });
+        }),
+        ...silEntries.map(async (se, i) => {
+          if (typeof renderTheCrewRoleSvg !== 'function') return;
+          silhouettes[i] = await loadRawSvgImage(renderTheCrewRoleSvg(se.roleKey, 200), 200, 200, { colorReplace: se.col });
+        }),
+      ]);
+    } catch (e) {}
 
-    const [solarMapImg] = await Promise.all([
-      solarSvg ? loadRawSvgImage(solarSvg, 1920, 860) : Promise.resolve(null),
-      ...roleKeys.map(async (rk) => {
-        if (typeof renderTheCrewRoleSvg !== 'function') return;
-        portraits[rk] = await loadRawSvgImage(renderTheCrewRoleSvg(rk, 160), 160, 160, { colorReplace: 'rgba(11,20,32,0.84)' });
-      }),
-      ...silEntries.map(async (se, i) => {
-        if (typeof renderTheCrewRoleSvg !== 'function') return;
-        silhouettes[i] = await loadRawSvgImage(renderTheCrewRoleSvg(se.roleKey, 200), 200, 200, { colorReplace: se.col });
-      }),
-    ]);
-
-    return { kind: 'the_crew', portraits, silhouettes, solarMapImg };
+    return { kind: 'the_crew', portraits, silhouettes };
   }
 
   return { kind: 'the_crew' };
@@ -1380,6 +1384,478 @@ function drawThemedCoopCardBox(ctx, x, y, w, h, r, sh) {
 }
 
 // -------------------------------------------------------------------------
+// Panorama del Sistema Solar 100% nativo en Canvas 2D (2× Retina · Cero dependencia SVG en iOS Safari)
+function drawTheCrewSolarSystemCanvas(ctx, boxX, boxY, boxW, boxH, { mFrom = 1, mTo = 1, won = true, fails = 0 } = {}) {
+  const lo = Math.max(1, Math.min(50, Number(mFrom) || 1));
+  const hi = Math.max(lo, Math.min(50, Number(mTo) || lo));
+  const nextM = won ? (hi < 50 ? hi + 1 : 0) : hi;
+  const activeSector = typeof getTheCrewMissionSector === 'function'
+    ? getTheCrewMissionSector(hi)
+    : { id: 1, roman: 'I', name: 'Órbita Terrestre', col: '#38BDF8' };
+  const pctTotal = Math.round(((won ? hi : Math.max(0, hi - 1)) / 50) * 100);
+
+  ctx.save();
+  canvasRoundRect(ctx, boxX, boxY, boxW, boxH, 20);
+  ctx.clip();
+
+  // Escala uniforme a espacio lógico 960×430
+  const sx = boxW / 960;
+  const sy = boxH / 430;
+  ctx.translate(boxX, boxY);
+  ctx.scale(sx, sy);
+
+  // 1) Fondo cósmico profundo + Nebulosas
+  const bg = ctx.createLinearGradient(0, 0, 960, 430);
+  bg.addColorStop(0, '#030713');
+  bg.addColorStop(0.38, '#08142C');
+  bg.addColorStop(0.72, '#0D1128');
+  bg.addColorStop(1, '#04151C');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 960, 430);
+
+  [
+    [180, 210, 230, 'rgba(56,189,248,0.18)'],
+    [530, 175, 250, 'rgba(168,85,247,0.18)'],
+    [860, 175, 210, 'rgba(16,185,129,0.20)'],
+  ].forEach(([nx, ny, nr, col]) => {
+    const ng = ctx.createRadialGradient(nx, ny, 8, nx, ny, nr);
+    ng.addColorStop(0, col);
+    ng.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = ng;
+    ctx.fillRect(0, 0, 960, 430);
+  });
+
+  // 2) Corona Solar en el borde izquierdo + Órbitas heliocéntricas
+  const sunG = ctx.createRadialGradient(-28, 215, 20, -28, 215, 165);
+  sunG.addColorStop(0, 'rgba(254,240,138,0.95)');
+  sunG.addColorStop(0.35, 'rgba(245,158,11,0.52)');
+  sunG.addColorStop(0.72, 'rgba(234,88,12,0.14)');
+  sunG.addColorStop(1, 'rgba(3,7,19,0)');
+  ctx.fillStyle = sunG;
+  ctx.fillRect(0, 0, 240, 430);
+
+  ctx.beginPath();
+  ctx.arc(-46, 215, 64, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(254,240,138,0.92)';
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(148,163,184,0.09)';
+  ctx.lineWidth = 1;
+  [170, 320, 495, 625, 750, 895].forEach((rr) => {
+    ctx.beginPath();
+    ctx.arc(-46, 215, rr, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+
+  // 3) Campo de 140 estrellas + destellos + Cometa
+  let seed = 881923;
+  for (let i = 0; i < 140; i++) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const stX = 16 + ((seed >>> 16) % 928);
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const stY = 14 + ((seed >>> 16) % 402);
+    const r = i % 19 === 0 ? 1.85 : (i % 5 === 0 ? 1.25 : 0.78);
+    const op = i % 7 === 0 ? 0.85 : (i % 3 === 0 ? 0.48 : 0.26);
+    const col = i % 13 === 0 ? '#7DD3FC' : (i % 17 === 0 ? '#E9D5FF' : (i % 23 === 0 ? '#FEF08A' : '#FFFFFF'));
+    ctx.save();
+    ctx.globalAlpha = op;
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(stX, stY, r, 0, Math.PI * 2);
+    ctx.fill();
+    if (i % 27 === 0) {
+      ctx.strokeStyle = col;
+      ctx.globalAlpha = 0.52;
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(stX, stY - 5.5); ctx.lineTo(stX, stY + 5.5);
+      ctx.moveTo(stX - 5.5, stY); ctx.lineTo(stX + 5.5, stY);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Cometa en espacio profundo
+  const comG = ctx.createLinearGradient(654, 78, 728, 114);
+  comG.addColorStop(0, 'rgba(224,242,254,0.95)');
+  comG.addColorStop(0.45, 'rgba(56,189,248,0.35)');
+  comG.addColorStop(1, 'rgba(56,189,248,0)');
+  ctx.strokeStyle = comG;
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(654, 78); ctx.lineTo(728, 114); ctx.stroke();
+  ctx.beginPath(); ctx.arc(654, 78, 2.6, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+
+  // 4) Divisiones y etiquetas de los 5 Sectores
+  const secMeta = [
+    { id: 1, label: 'S·I  ÓRBITA TERRESTRE', x: 74,  w: 164 },
+    { id: 2, label: 'S·II  ASTEROIDES',      x: 238, w: 164 },
+    { id: 3, label: 'S·III  GIGANTES',       x: 402, w: 164 },
+    { id: 4, label: 'S·IV  ESPACIO PROF.',   x: 566, w: 164 },
+    { id: 5, label: 'S·V  NOVENO PLANETA',   x: 730, w: 186 },
+  ];
+  secMeta.forEach((s, idx) => {
+    if (idx > 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148,163,184,0.13)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath(); ctx.moveTo(s.x, 44); ctx.lineTo(s.x, 386); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.font = '800 9.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = s.id === activeSector.id ? '#7DD3FC' : 'rgba(148,163,184,0.54)';
+    ctx.textAlign = 'center';
+    ctx.fillText(s.label, s.x + s.w / 2, 58);
+    ctx.restore();
+  });
+
+  // 5) Cinturón de Asteroides rocosos
+  const asteroids = [
+    [244, 68, 3.2], [254, 92, 2.5], [248, 122, 3.8], [262, 148, 2.2],
+    [266, 224, 3.6], [256, 256, 2.8], [268, 286, 4.1], [254, 322, 2.6],
+    [264, 352, 3.2], [242, 376, 2.2], [278, 108, 2.4], [274, 338, 2.3],
+  ];
+  asteroids.forEach(([ax, ay, ar], idx) => {
+    const r2 = ar * 0.72;
+    ctx.beginPath();
+    ctx.moveTo(ax - ar, ay - 1);
+    ctx.lineTo(ax - 1, ay - ar);
+    ctx.lineTo(ax + ar, ay - r2);
+    ctx.lineTo(ax + r2, ay + ar);
+    ctx.lineTo(ax - r2, ay + r2);
+    ctx.closePath();
+    ctx.fillStyle = idx % 2 === 0 ? 'rgba(148,163,184,0.46)' : 'rgba(203,213,225,0.36)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(226,232,240,0.22)';
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+  });
+
+  // Helper de planeta esférico con gradiente + etiqueta
+  const drawPlanetSphere = (cx, cy, r, c0, c1, c2, strokeCol, glowCol) => {
+    if (glowCol) {
+      ctx.beginPath(); ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
+      ctx.fillStyle = glowCol; ctx.fill();
+    }
+    const g = ctx.createRadialGradient(cx - r * 0.34, cy - r * 0.34, r * 0.1, cx, cy, r);
+    g.addColorStop(0, c0);
+    g.addColorStop(0.52, c1);
+    g.addColorStop(1, c2);
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = g; ctx.fill();
+    if (strokeCol) {
+      ctx.strokeStyle = strokeCol; ctx.lineWidth = 1.1; ctx.stroke();
+    }
+  };
+
+  // --- PLANETA 1: TIERRA Y LUNA ---
+  drawPlanetSphere(138, 282, 40, '#7DD3FC', '#0284C7', '#0C2447', 'rgba(186,230,253,0.44)', 'rgba(56,189,248,0.14)');
+  ctx.save();
+  ctx.beginPath(); ctx.arc(138, 282, 39.5, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = 'rgba(52,211,153,0.48)';
+  ctx.beginPath(); ctx.moveTo(112, 260); ctx.quadraticCurveTo(128, 250, 140, 264); ctx.quadraticCurveTo(146, 276, 134, 286); ctx.quadraticCurveTo(120, 292, 110, 278); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(52,211,153,0.42)';
+  ctx.beginPath(); ctx.moveTo(148, 274); ctx.quadraticCurveTo(166, 266, 174, 282); ctx.quadraticCurveTo(170, 302, 152, 308); ctx.quadraticCurveTo(140, 296, 148, 274); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.34)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(106, 274); ctx.quadraticCurveTo(138, 268, 168, 276); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.24)'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(118, 296); ctx.quadraticCurveTo(146, 292, 168, 298); ctx.stroke();
+  ctx.restore();
+  // Luna
+  ctx.beginPath(); ctx.arc(194, 246, 10.5, 0, Math.PI * 2); ctx.fillStyle = '#CBD5E1'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 0.9; ctx.stroke();
+  ctx.beginPath(); ctx.arc(191, 243, 2.2, 0, Math.PI * 2); ctx.fillStyle = 'rgba(100,116,139,0.42)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(197, 249, 1.6, 0, Math.PI * 2); ctx.fill();
+
+  // --- PLANETA 2: MARTE ---
+  drawPlanetSphere(306, 294, 28, '#FDBA74', '#EA580C', '#431407', 'rgba(253,186,116,0.38)', 'rgba(249,115,22,0.14)');
+  ctx.fillStyle = 'rgba(255,255,255,0.42)';
+  ctx.beginPath(); ctx.moveTo(294, 270); ctx.quadraticCurveTo(306, 266, 318, 270); ctx.quadraticCurveTo(306, 275, 294, 270); ctx.fill();
+  ctx.fillStyle = 'rgba(124,45,18,0.30)';
+  ctx.beginPath(); ctx.arc(298, 292, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(315, 302, 3, 0, Math.PI * 2); ctx.fill();
+
+  // --- PLANETA 3: JÚPITER ---
+  drawPlanetSphere(478, 126, 38, '#FDE68A', '#D97706', '#451A03', 'rgba(253,230,138,0.36)', 'rgba(245,158,11,0.12)');
+  ctx.save();
+  ctx.beginPath(); ctx.arc(478, 126, 37.5, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = 'rgba(254,243,199,0.28)'; ctx.fillRect(436, 106, 84, 7);
+  ctx.fillStyle = 'rgba(146,64,14,0.34)';   ctx.fillRect(436, 121, 84, 8);
+  ctx.fillStyle = 'rgba(254,243,199,0.22)'; ctx.fillRect(436, 136, 84, 6);
+  ctx.fillStyle = 'rgba(220,38,38,0.54)';
+  ctx.beginPath(); ctx.ellipse(492, 134, 9, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  // --- PLANETA 4: SATURNO ANILLADO (3D back ring + sphere + front ring) ---
+  ctx.save();
+  ctx.translate(594, 152);
+  ctx.rotate(-19 * Math.PI / 180);
+  ctx.beginPath(); ctx.ellipse(0, 0, 64, 15, 0, Math.PI, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(216,180,254,0.52)'; ctx.lineWidth = 5; ctx.stroke();
+  ctx.restore();
+  drawPlanetSphere(594, 152, 31, '#F3E8FF', '#9333EA', '#2E1065', 'rgba(233,213,255,0.42)', 'rgba(168,85,247,0.12)');
+  ctx.save();
+  ctx.translate(594, 152);
+  ctx.rotate(-19 * Math.PI / 180);
+  ctx.beginPath(); ctx.ellipse(0, 0, 64, 15, 0, 0, Math.PI);
+  ctx.strokeStyle = 'rgba(233,213,255,0.86)'; ctx.lineWidth = 4.4; ctx.lineCap = 'round'; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, 0, 54, 12, 0, 0.1, Math.PI - 0.1);
+  ctx.strokeStyle = 'rgba(125,211,252,0.50)'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.restore();
+
+  // --- PLANETA 5: URANO & NEPTUNO ---
+  drawPlanetSphere(718, 286, 24, '#BAE6FD', '#06B6D4', '#083344', 'rgba(186,230,253,0.40)', null);
+  ctx.save();
+  ctx.translate(718, 286); ctx.rotate(14 * Math.PI / 180);
+  ctx.beginPath(); ctx.ellipse(0, 0, 8, 37, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(186,230,253,0.42)'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.restore();
+  drawPlanetSphere(798, 272, 22, '#93C5FD', '#2563EB', '#172554', 'rgba(147,197,253,0.42)', null);
+
+  // --- DESTINO FINAL: PLANETA IX (M50 en 886, 147.5) ---
+  ctx.save();
+  ctx.beginPath(); ctx.arc(886, 147.5, 50, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(16,185,129,0.11)'; ctx.fill();
+  ctx.setLineDash([4, 5]); ctx.strokeStyle = 'rgba(52,211,153,0.36)'; ctx.lineWidth = 1.1; ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(886, 147.5, 36, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(253,224,71,0.48)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(253,224,71,0.68)'; ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(886, 88); ctx.lineTo(886, 100);
+  ctx.moveTo(886, 195); ctx.lineTo(886, 207);
+  ctx.moveTo(826, 147.5); ctx.lineTo(838, 147.5);
+  ctx.moveTo(934, 147.5); ctx.lineTo(946, 147.5);
+  ctx.stroke();
+  ctx.translate(886, 147.5); ctx.rotate(-24 * Math.PI / 180);
+  ctx.beginPath(); ctx.ellipse(0, 0, 44, 12, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(253,224,71,0.62)'; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.restore();
+  drawPlanetSphere(886, 147.5, 24, '#FEF08A', '#10B981', '#042F2E', 'rgba(254,240,138,0.84)', null);
+
+  // Etiquetas de los planetas
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = '800 8.8px "IBM Plex Mono", monospace';
+  [
+    ['TIERRA', 138, 340, 'rgba(186,230,253,0.74)'],
+    ['MARTE', 306, 338, 'rgba(253,186,116,0.74)'],
+    ['JÚPITER', 478, 180, 'rgba(253,230,138,0.72)'],
+    ['SATURNO', 594, 200, 'rgba(233,213,255,0.74)'],
+    ['URANO', 718, 334, 'rgba(186,230,253,0.70)'],
+    ['NEPTUNO', 798, 310, 'rgba(147,197,253,0.70)'],
+    ['PLANETA IX · M50', 886, 220, '#FEF08A'],
+  ].forEach(([lbl, px, py, col]) => {
+    ctx.fillStyle = col;
+    ctx.fillText(lbl, px, py);
+  });
+  ctx.restore();
+
+  // 6) Curva orbital de las 50 misiones
+  const pts = [];
+  for (let n = 1; n <= 50; n++) {
+    const t = (n - 1) / 49;
+    const x = 74 + t * 812;
+    const y = 226 - Math.sin(t * Math.PI * 2.55) * 68 + Math.cos(t * Math.PI * 1.2) * 14;
+    pts.push([x, y]);
+  }
+  const traceCurve = (i0, i1) => {
+    if (i1 <= i0) return;
+    ctx.beginPath();
+    ctx.moveTo(pts[i0][0], pts[i0][1]);
+    for (let i = i0; i < i1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      ctx.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    }
+    ctx.lineTo(pts[i1][0], pts[i1][1]);
+  };
+
+  // Base punteada 1..50
+  ctx.save();
+  traceCurve(0, 49);
+  ctx.strokeStyle = 'rgba(148,163,184,0.28)';
+  ctx.lineWidth = 2.2;
+  ctx.setLineDash([5, 7]);
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Tramo previo M1..lo
+  if (lo > 1) {
+    traceCurve(0, lo - 1);
+    ctx.strokeStyle = 'rgba(56,189,248,0.52)';
+    ctx.lineWidth = 2.8;
+    ctx.stroke();
+  }
+
+  // Tramo brillante de esta sesión (lo..hi)
+  if (hi > lo) {
+    traceCurve(lo - 1, hi - 1);
+    ctx.strokeStyle = won ? 'rgba(16,185,129,0.34)' : 'rgba(244,63,94,0.34)';
+    ctx.lineWidth = 12;
+    ctx.stroke();
+    ctx.strokeStyle = won ? '#34D399' : '#FB7185';
+    ctx.lineWidth = 3.6;
+    ctx.stroke();
+  }
+
+  // Salto al siguiente objetivo
+  if (won && hi < 50) {
+    traceCurve(hi - 1, hi);
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = 2.6;
+    ctx.setLineDash([5, 5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+
+  // 7) Nodos de las 50 misiones
+  for (let n = 1; n <= 50; n++) {
+    const [nx, ny] = pts[n - 1];
+    const inSess = n >= lo && n <= hi;
+    const isPrior = n < lo;
+    const isFailNode = !won && n === hi;
+    const isNextNode = won && hi < 50 && n === hi + 1;
+    const tCnt = typeof getTheCrewMissionTaskCount === 'function' ? getTheCrewMissionTaskCount(n) : 1;
+    const isChal = tCnt === 0;
+
+    if (inSess) {
+      ctx.beginPath(); ctx.arc(nx, ny, 11.5, 0, Math.PI * 2);
+      ctx.fillStyle = isFailNode ? 'rgba(244,63,94,0.34)' : (isChal ? 'rgba(168,85,247,0.34)' : 'rgba(16,185,129,0.32)');
+      ctx.fill();
+      if (isChal) {
+        ctx.save();
+        ctx.translate(nx, ny); ctx.rotate(-22 * Math.PI / 180);
+        ctx.beginPath(); ctx.ellipse(0, 0, 12.5, 4.4, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(233,213,255,0.92)'; ctx.lineWidth = 1.45; ctx.stroke();
+        ctx.restore();
+      }
+      ctx.beginPath(); ctx.arc(nx, ny, isFailNode ? 7.2 : 6.4, 0, Math.PI * 2);
+      ctx.fillStyle = isFailNode ? '#F43F5E' : (isChal ? '#A855F7' : '#10B981');
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.6; ctx.stroke();
+    } else if (isNextNode) {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(nx, ny, 16, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56,189,248,0.16)'; ctx.fill();
+      ctx.setLineDash([3, 3]); ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(nx, ny, 9.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56,189,248,0.28)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(nx, ny, 5.6, 0, Math.PI * 2);
+      ctx.fillStyle = '#38BDF8'; ctx.fill();
+      ctx.strokeStyle = '#E0F2FE'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.restore();
+    } else if (n === 50) {
+      ctx.beginPath(); ctx.arc(nx, ny, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#FDE047'; ctx.fill();
+      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.4; ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(nx, ny, isChal ? 4.2 : 3.0, 0, Math.PI * 2);
+      ctx.fillStyle = isPrior
+        ? (isChal ? 'rgba(192,132,252,0.82)' : 'rgba(56,189,248,0.80)')
+        : (isChal ? 'rgba(192,132,252,0.44)' : 'rgba(148,163,184,0.40)');
+      ctx.fill();
+    }
+  }
+
+  // 8) Nave espacial volando hacia el siguiente objetivo
+  const leadPt = pts[hi - 1];
+  const aimPt = hi < 50 ? pts[hi] : pts[49];
+  const shipRad = hi < 50 ? Math.atan2(aimPt[1] - leadPt[1], aimPt[0] - leadPt[0]) : 0;
+  ctx.save();
+  ctx.translate(leadPt[0], leadPt[1] - 26);
+  ctx.rotate(shipRad);
+  const plG = ctx.createLinearGradient(-12, 0, -28, 0);
+  plG.addColorStop(0, '#FEF08A');
+  plG.addColorStop(0.45, 'rgba(56,189,248,0.85)');
+  plG.addColorStop(1, 'rgba(56,189,248,0)');
+  ctx.fillStyle = plG;
+  ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(-27, -4); ctx.lineTo(-23, 0); ctx.lineTo(-27, 4); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = won ? '#38BDF8' : '#FB7185';
+  ctx.beginPath(); ctx.moveTo(-9, -3.5); ctx.lineTo(-13, -9.5); ctx.lineTo(-4, -4); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-9, 3.5); ctx.lineTo(-13, 9.5); ctx.lineTo(-4, 4); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#F8FAFC';
+  ctx.beginPath(); ctx.moveTo(-10, -4.2); ctx.lineTo(5, -4.2); ctx.quadraticCurveTo(13, -4.2, 16, 0); ctx.quadraticCurveTo(13, 4.2, 5, 4.2); ctx.lineTo(-10, 4.2); ctx.quadraticCurveTo(-12, 0, -10, -4.2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#FBBF24'; ctx.fillRect(-5, -4, 2.4, 8);
+  ctx.beginPath(); ctx.arc(4.5, 0, 2.4, 0, Math.PI * 2); ctx.fillStyle = '#0EA5E9'; ctx.fill();
+  ctx.strokeStyle = '#E0F2FE'; ctx.lineWidth = 0.7; ctx.stroke();
+  ctx.restore();
+
+  // 9) Etiquetas limpias sin colisiones (M_from, M_to y SIG · M_next)
+  const drawCalloutPill = (cx, cy, txt, bgCol, brdCol, txtCol) => {
+    ctx.save();
+    ctx.font = '800 9.5px "IBM Plex Mono", monospace';
+    const w = Math.max(36, Math.ceil(ctx.measureText(txt).width) + 16);
+    const h = 18;
+    canvasRoundRect(ctx, cx - w / 2, cy - h / 2, w, h, 5.5);
+    ctx.fillStyle = bgCol; ctx.fill();
+    ctx.strokeStyle = brdCol; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = txtCol;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(txt, cx, cy + 0.5);
+    ctx.restore();
+  };
+  const startPt = pts[lo - 1];
+  const endPt = pts[hi - 1];
+  drawCalloutPill(startPt[0], startPt[1] + 24, `M${lo}`, 'rgba(5,12,26,0.92)', 'rgba(52,211,153,0.70)', '#A7F3D0');
+  if (hi !== lo) {
+    drawCalloutPill(endPt[0] - 8, endPt[1] + 26, `M${hi}`, won ? 'rgba(6,78,59,0.94)' : 'rgba(136,19,55,0.94)', won ? '#34D399' : '#FB7185', '#FFFFFF');
+  }
+  if (won && hi < 50) {
+    const np = pts[hi];
+    const lx = Math.min(846, np[0] + 52);
+    const ly = Math.max(84, np[1] - 32);
+    ctx.strokeStyle = 'rgba(125,211,252,0.65)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(np[0] + 8, np[1] - 9); ctx.lineTo(lx - 34, ly + 6); ctx.stroke();
+    drawCalloutPill(lx, ly, `SIG · M${hi + 1}`, 'rgba(12,74,110,0.94)', '#38BDF8', '#E0F2FE');
+  }
+
+  // 10) HUD Telemetría superior e inferior
+  ctx.save();
+  ctx.font = '800 9.5px "IBM Plex Mono", monospace';
+  const navTxt = `ORBITAL NAV · SECTOR ${activeSector.roman} · ${String(activeSector.name || '').toUpperCase()}`;
+  const navW = Math.min(340, Math.ceil(ctx.measureText(navTxt).width) + 34);
+  canvasRoundRect(ctx, 18, 16, navW, 24, 7);
+  ctx.fillStyle = 'rgba(4,10,22,0.86)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(125,211,252,0.34)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.beginPath(); ctx.arc(31, 28, 3.6, 0, Math.PI * 2); ctx.fillStyle = won ? '#34D399' : '#FB7185'; ctx.fill();
+  ctx.fillStyle = '#E0F2FE'; ctx.textBaseline = 'middle';
+  ctx.fillText(navTxt, 42, 28.5);
+
+  // Leyenda inferior izquierda
+  const legW = 310;
+  canvasRoundRect(ctx, 18, 392, legW, 24, 7);
+  ctx.fillStyle = 'rgba(4,10,22,0.86)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(148,163,184,0.26)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.beginPath(); ctx.arc(32, 404, 3.8, 0, Math.PI * 2); ctx.fillStyle = '#10B981'; ctx.fill();
+  ctx.fillStyle = '#CBD5E1'; ctx.fillText('TAREAS', 41, 404.5);
+  ctx.beginPath(); ctx.arc(102, 404, 3.8, 0, Math.PI * 2); ctx.fillStyle = '#A855F7'; ctx.fill();
+  ctx.fillStyle = '#CBD5E1'; ctx.fillText('RETOS', 111, 404.5);
+  ctx.beginPath(); ctx.arc(166, 404, 3.8, 0, Math.PI * 2); ctx.fillStyle = '#38BDF8'; ctx.fill();
+  ctx.fillStyle = '#BAE6FD'; ctx.fillText(nextM ? `OBJETIVO: M${nextM}` : 'CAMPAÑA 50/50', 175, 404.5);
+
+  // Veredicto inferior derecha
+  const stampTxt = won
+    ? (fails === 0 ? `VUELO LIMPIO · ${pctTotal}% CAMPAÑA` : `TRAMO SUPERADO · ${pctTotal}% CAMPAÑA`)
+    : `DETENIDOS EN M${hi} · REINTENTO`;
+  const stampW = Math.ceil(ctx.measureText(stampTxt).width) + 28;
+  canvasRoundRect(ctx, 942 - stampW, 392, stampW, 24, 7);
+  ctx.fillStyle = won ? 'rgba(6,78,59,0.80)' : 'rgba(136,19,55,0.84)'; ctx.fill();
+  ctx.strokeStyle = won ? 'rgba(110,231,183,0.52)' : 'rgba(253,164,175,0.52)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = won ? '#6EE7B7' : '#FDA4AF';
+  ctx.textAlign = 'center';
+  ctx.fillText(stampTxt, 942 - stampW / 2, 404.5);
+  ctx.restore();
+
+  ctx.restore(); // end clip & scale
+}
+
+// -------------------------------------------------------------------------
 // POSTER 1: THE CREW — EXPEDIENTE ORBITAL (2160px)
 // -------------------------------------------------------------------------
 function buildTheCrewShareCanvas(match, iconWhiteImg = null, theme = 'dark', style = 'editorial', assets = null) {
@@ -1415,11 +1891,10 @@ function buildTheCrewShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
   const nodeGap = 12;
   const gridH = nodeRows * nodeH + (nodeRows - 1) * nodeGap;
 
-  const hasSolarOrrery = Boolean(assets && assets.solarMapImg);
   const orreryW = cardW - 64;
-  const orreryH = hasSolarOrrery ? Math.round(orreryW * (430 / 960)) : 0;
+  const orreryH = Math.round(orreryW * (430 / 960));
   const trajTop = heroTop + heroH + 26;
-  const trajH = (hasSolarOrrery ? (56 + orreryH + 20) : 152) + gridH + 74;
+  const trajH = (56 + orreryH + 20) + gridH + 74;
 
   const crewTop = trajTop + trajH + 22;
   const hasNote = Boolean((match.notes || '').trim());
@@ -1535,7 +2010,7 @@ function buildTheCrewShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
     ctx.save();
     ctx.globalAlpha = 0.28;
     sList.forEach((sImg, idx) => {
-      ctx.drawImage(sImg, startSX + idx * stepX, heroTop + 72, silSz, silSz);
+      canvasSafeDrawImage(ctx, sImg, startSX + idx * stepX, heroTop + 72, silSz, silSz);
     });
     ctx.restore();
   }
@@ -1586,7 +2061,7 @@ function buildTheCrewShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
   ctx.strokeStyle = 'rgba(125,211,252,0.38)';
   ctx.lineWidth = 1.6;
   ctx.stroke();
-  if (iconWhiteImg) ctx.drawImage(iconWhiteImg, hix + 17, tRowY + 17, 48, 48);
+  if (iconWhiteImg) canvasSafeDrawImage(ctx, iconWhiteImg, hix + 17, tRowY + 17, 48, 48);
 
   const heroMain = mFrom === mTo ? `Misión ${mTo}` : `Misiones ${mFrom} → ${mTo}`;
   const heroSub = won
@@ -1641,35 +2116,13 @@ function buildTheCrewShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
   ctx.fillText(nextLbl, tx + tw, cy);
   ctx.restore();
 
-  if (hasSolarOrrery) {
-    cy += 18;
-    ctx.save();
-    canvasRoundRect(ctx, tx, cy, orreryW, orreryH, 20);
-    ctx.fillStyle = '#030713';
-    ctx.fill();
-    ctx.clip();
-    ctx.drawImage(assets.solarMapImg, tx, cy, orreryW, orreryH);
-    ctx.restore();
-    canvasRoundRect(ctx, tx, cy, orreryW, orreryH, 20);
-    ctx.strokeStyle = sh.isDark ? 'rgba(125,211,252,0.28)' : 'rgba(15,23,42,0.16)';
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-    cy += orreryH + 20;
-  } else {
-    cy += 22;
-    canvasRoundRect(ctx, tx, cy, tw, 12, 6);
-    ctx.fillStyle = sh.isDark ? 'rgba(255,255,255,0.09)' : 'rgba(15,23,42,0.08)';
-    ctx.fill();
-    const segLeft = ((mFrom - 1) / 50) * tw;
-    const segW = Math.max(24, (totalInSession / 50) * tw);
-    const segGrad = ctx.createLinearGradient(tx + segLeft, cy, tx + segLeft + segW, cy);
-    segGrad.addColorStop(0, '#2563EB');
-    segGrad.addColorStop(1, won ? '#10B981' : '#F43F5E');
-    canvasRoundRect(ctx, tx + segLeft, cy, Math.min(segW, tw - segLeft), 12, 6);
-    ctx.fillStyle = segGrad;
-    ctx.fill();
-    cy += 56;
-  }
+  cy += 18;
+  drawTheCrewSolarSystemCanvas(ctx, tx, cy, orreryW, orreryH, { mFrom, mTo, won, fails });
+  canvasRoundRect(ctx, tx, cy, orreryW, orreryH, 20);
+  ctx.strokeStyle = sh.isDark ? 'rgba(125,211,252,0.28)' : 'rgba(15,23,42,0.16)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  cy += orreryH + 20;
   const nodeW = (tw - 4 * nodeGap) / 5;
   const renderCount = Math.min(totalInSession, 20);
   for (let i = 0; i < renderCount; i++) {
@@ -1855,7 +2308,7 @@ function buildTheCrewShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
       ctx.save();
       canvasRoundRect(ctx, cx + 13, cyC + 13, 66, 66, 15);
       ctx.clip();
-      ctx.drawImage(pImg, cx + 15, cyC + 16, 62, 62);
+      canvasSafeDrawImage(ctx, pImg, cx + 15, cyC + 16, 62, 62);
       ctx.restore();
     } else if (isJ) {
       canvasDrawBotIcon(ctx, cx + 46, cyC + 46, 26, '#FFFFFF');
@@ -2041,7 +2494,7 @@ function buildPandemicShareCanvas(match, iconWhiteImg = null, theme = 'dark', st
     ctx.globalAlpha = 0.28;
     uniqR.forEach((rt, idx) => {
       const sImg = assets.roleSilhouettes[rt];
-      if (sImg) ctx.drawImage(sImg, startSX + idx * stepX, heroTop + 72, silSz, silSz);
+      if (sImg) canvasSafeDrawImage(ctx, sImg, startSX + idx * stepX, heroTop + 72, silSz, silSz);
     });
     ctx.restore();
   }
@@ -2088,7 +2541,7 @@ function buildPandemicShareCanvas(match, iconWhiteImg = null, theme = 'dark', st
   ctx.strokeStyle = won ? 'rgba(125,211,252,0.38)' : 'rgba(251,113,133,0.42)';
   ctx.lineWidth = 1.6;
   ctx.stroke();
-  if (iconWhiteImg) ctx.drawImage(iconWhiteImg, hix + 17, tRowY + 17, 48, 48);
+  if (iconWhiteImg) canvasSafeDrawImage(ctx, iconWhiteImg, hix + 17, tRowY + 17, 48, 48);
 
   const heroSubLine = synergy ? `${synergy.name} · ${outcome.sub}` : outcome.sub;
   ctx.save();
@@ -2146,7 +2599,7 @@ function buildPandemicShareCanvas(match, iconWhiteImg = null, theme = 'dark', st
   ctx.clip();
 
   if (assets && assets.worldMapImg) {
-    ctx.drawImage(assets.worldMapImg, tx, cy, mapW, mapImgH);
+    canvasSafeDrawImage(ctx, assets.worldMapImg, tx, cy, mapW, mapImgH);
   }
 
   if (mapStripH > 0) {
@@ -2362,7 +2815,7 @@ function buildPandemicShareCanvas(match, iconWhiteImg = null, theme = 'dark', st
       ctx.save();
       canvasRoundRect(ctx, px + 14, py + 14, 68, 68, 16);
       ctx.clip();
-      ctx.drawImage(portImg, px + 16, py + 17, 64, 64);
+      canvasSafeDrawImage(ctx, portImg, px + 16, py + 17, 64, 64);
       ctx.restore();
     } else {
       const prof = getPlayerProfile(p.name);
@@ -2507,8 +2960,8 @@ function buildSkyTeamShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
   if (assets) {
     ctx.save();
     ctx.globalAlpha = 0.28;
-    if (assets.pilotSil) ctx.drawImage(assets.pilotSil, hx + hw - 266, heroTop + 72, 126, 126);
-    if (assets.copilotSil) ctx.drawImage(assets.copilotSil, hx + hw - 170, heroTop + 72, 126, 126);
+    if (assets.pilotSil) canvasSafeDrawImage(ctx, assets.pilotSil, hx + hw - 266, heroTop + 72, 126, 126);
+    if (assets.copilotSil) canvasSafeDrawImage(ctx, assets.copilotSil, hx + hw - 170, heroTop + 72, 126, 126);
     ctx.restore();
   }
 
@@ -2573,7 +3026,7 @@ function buildSkyTeamShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
     ctx.fillStyle = tMeta.glow || tMeta.col;
     ctx.fill();
   } else if (iconWhiteImg) {
-    ctx.drawImage(iconWhiteImg, hix + 19, tRowY + 13, 44, 44);
+    canvasSafeDrawImage(ctx, iconWhiteImg, hix + 19, tRowY + 13, 44, 44);
     canvasRoundRect(ctx, hix + 21, tRowY + 64, 40, 5, 2.5);
     ctx.fillStyle = tMeta.glow || tMeta.col;
     ctx.fill();
@@ -2657,7 +3110,7 @@ function buildSkyTeamShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
 
   // Dibujo del SVG Glass-Cockpit EFIS a 2× Retina
   if (assets && assets.cockpitImg) {
-    ctx.drawImage(assets.cockpitImg, tx, cy + efisTopH, tw, efisImgH);
+    canvasSafeDrawImage(ctx, assets.cockpitImg, tx, cy + efisTopH, tw, efisImgH);
   }
 
   // Barra inferior de lectura EFIS
@@ -2719,7 +3172,7 @@ function buildSkyTeamShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
 
     // Icono vectorial del sistema
     const sImg = failed ? assets?.sysIconsFail?.[sys] : (won ? assets?.sysIconsOk?.[sys] : assets?.sysIconsNom?.[sys]);
-    if (sImg) ctx.drawImage(sImg, ex + eW / 2 - 12, ey + 13, 24, 24);
+    if (sImg) canvasSafeDrawImage(ctx, sImg, ex + eW / 2 - 12, ey + 13, 24, 24);
 
     ctx.save();
     ctx.textAlign = 'center';
@@ -2777,7 +3230,7 @@ function buildSkyTeamShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
       ctx.save();
       canvasRoundRect(ctx, px + 14, py + 14, 68, 68, 16);
       ctx.clip();
-      ctx.drawImage(pImg, px + 16, py + 17, 64, 64);
+      canvasSafeDrawImage(ctx, pImg, px + 16, py + 17, 64, 64);
       ctx.restore();
     }
 
@@ -3193,7 +3646,7 @@ function buildPandemicNewspaperCanvas(match, iconWhiteImg = null, theme = 'dark'
   ctx.fillStyle = mBg;
   ctx.fillRect(padX + 6, photoTopY + 6, mapBoxW - 12, mapImgH);
   if (assets && assets.worldMapImg) {
-    ctx.drawImage(assets.worldMapImg, padX + 6, photoTopY + 6, mapBoxW - 12, mapImgH);
+    canvasSafeDrawImage(ctx, assets.worldMapImg, padX + 6, photoTopY + 6, mapBoxW - 12, mapImgH);
   }
   canvasDrawRubberStamp(
     ctx,
@@ -3382,7 +3835,7 @@ function buildPandemicNewspaperCanvas(match, iconWhiteImg = null, theme = 'dark'
       ctx.save();
       canvasRoundRect(ctx, rx, py + 4, 48, 48, 10);
       ctx.clip();
-      ctx.drawImage(portImg, rx + 2, py + 6, 44, 44);
+      canvasSafeDrawImage(ctx, portImg, rx + 2, py + 6, 44, 44);
       ctx.restore();
     }
     ctx.save();
@@ -3495,7 +3948,7 @@ function buildSkyTeamBoardingPassCanvas(match, iconWhiteImg = null, theme = 'dar
   ctx.fillStyle = tMeta.col;
   ctx.fillRect(tkX, tkY + hdrH - 6, tkW, 6);
 
-  if (iconWhiteImg) ctx.drawImage(iconWhiteImg, tkX + 34, tkY + 25, 42, 42);
+  if (iconWhiteImg) canvasSafeDrawImage(ctx, iconWhiteImg, tkX + 34, tkY + 25, 42, 42);
   ctx.save();
   ctx.font = '800 28px "Space Grotesk", "Manrope", sans-serif';
   ctx.fillStyle = '#FFFFFF';
@@ -3641,7 +4094,7 @@ function buildSkyTeamBoardingPassCanvas(match, iconWhiteImg = null, theme = 'dar
   ctx.restore();
 
   if (assets && assets.cockpitImg) {
-    ctx.drawImage(assets.cockpitImg, ex, mY + efisTopH, efisW, efisImgH);
+    canvasSafeDrawImage(ctx, assets.cockpitImg, ex, mY + efisTopH, efisW, efisImgH);
   }
   ctx.restore();
 
@@ -3716,7 +4169,7 @@ function buildSkyTeamBoardingPassCanvas(match, iconWhiteImg = null, theme = 'dar
       ctx.save();
       canvasRoundRect(ctx, ex + 12, py + 12, 60, 60, 14);
       ctx.clip();
-      ctx.drawImage(pImg, ex + 14, py + 14, 56, 56);
+      canvasSafeDrawImage(ctx, pImg, ex + 14, py + 14, 56, 56);
       ctx.restore();
     }
 
@@ -3937,7 +4390,7 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
     ctx.save();
     ctx.globalAlpha = 0.16;
     sList.forEach((sImg, idx) => {
-      ctx.drawImage(sImg, startSX + idx * 74, mastheadH - 134, silSz, silSz);
+      canvasSafeDrawImage(ctx, sImg, startSX + idx * 74, mastheadH - 134, silSz, silSz);
     });
     ctx.restore();
   }
@@ -4057,7 +4510,7 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
   ctx.stroke();
   ctx.restore();
 
-  if (iconWhiteImg) ctx.drawImage(iconWhiteImg, pCx - 27, pCy - 29, 54, 54);
+  if (iconWhiteImg) canvasSafeDrawImage(ctx, iconWhiteImg, pCx - 27, pCy - 29, 54, 54);
 
   ctx.textAlign = 'center';
   ctx.font = '800 12px "IBM Plex Mono", monospace';
@@ -4087,13 +4540,7 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
   ctx.fill();
   ctx.restore();
 
-  ctx.save();
-  canvasRoundRect(ctx, padX, orreryTop, innerW, orreryH, 22);
-  ctx.clip();
-  if (assets && assets.solarMapImg) {
-    ctx.drawImage(assets.solarMapImg, padX, orreryTop, innerW, orreryH);
-  }
-  ctx.restore();
+  drawTheCrewSolarSystemCanvas(ctx, padX, orreryTop, innerW, orreryH, { mFrom, mTo, won, fails });
 
   canvasRoundRect(ctx, padX, orreryTop, innerW, orreryH, 22);
   ctx.strokeStyle = isDark ? 'rgba(125,211,252,0.34)' : 'rgba(11,22,44,0.24)';
@@ -4356,7 +4803,7 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
       ctx.save();
       canvasRoundRect(ctx, cx + 11, cyC + 14, 64, 64, 14);
       ctx.clip();
-      ctx.drawImage(pImg, cx + 13, cyC + 16, 60, 60);
+      canvasSafeDrawImage(ctx, pImg, cx + 13, cyC + 16, 60, 60);
       ctx.restore();
     } else if (isJ) {
       canvasDrawBotIcon(ctx, cx + 43, cyC + 46, 26, '#FFFFFF');
@@ -7678,19 +8125,27 @@ async function openShareMatchPngModal(matchId) {
   const isThemedCoop = isThemedCoopShareGame(g);
 
   const [iconDark, iconLight, coopAssets] = await Promise.all([
-    loadGameIconImage(g.icon, '#FFFFFF', 512),
-    loadGameIconImage(g.icon, g.color || '#12241E', 512),
-    isThemedCoop ? loadThemedCoopShareAssets(m, g) : Promise.resolve(null),
-    ensureShareFontsReady(),
+    loadGameIconImage(g.icon, '#FFFFFF', 512).catch(() => null),
+    loadGameIconImage(g.icon, g.color || '#12241E', 512).catch(() => null),
+    isThemedCoop ? loadThemedCoopShareAssets(m, g).catch(() => null) : Promise.resolve(null),
+    ensureShareFontsReady().catch(() => {}),
   ]);
 
   const safeName = slugifyShareFilename(m.gameName, 'partida');
   const filename = `ludoteca_${safeName}_${m.date || todayISO()}.png`;
 
   const renderMatchShare = () => {
-    const useWhiteIcon = isThemedCoop || style === 'editorial' || theme === 'dark';
-    const canvas = buildMatchCardCanvas(m, useWhiteIcon ? iconDark : iconLight, theme, style, coopAssets);
-    const previewUrl = canvas.toDataURL('image/png');
+    let canvas = null;
+    let previewUrl = '';
+    try {
+      const useWhiteIcon = isThemedCoop || style === 'editorial' || theme === 'dark';
+      canvas = buildMatchCardCanvas(m, useWhiteIcon ? iconDark : iconLight, theme, style, coopAssets);
+      previewUrl = canvas.toDataURL('image/png');
+    } catch (err) {
+      console.error('Error al generar tarjeta PNG:', err);
+      showToast('Error al generar PNG: ' + (err?.message || 'reintenta'), 'danger');
+      return;
+    }
     const footerHint = g.extraType === 'the_crew'
       ? (style === 'classic'
           ? 'Archivo NASA (2160px) · parche de misión, carta estelar y manifiesto.'
