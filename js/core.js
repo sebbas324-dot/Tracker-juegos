@@ -4048,6 +4048,487 @@ function computeDefaultInitials(name) {
   return clean.slice(0, 2).toUpperCase();
 }
 
+// =========================================================================
+// 7B. ESTUDIO DE PERSONAJES PERSONALIZABLES POR PERFIL (ACTA PNG)
+// =========================================================================
+const PLAYER_AVATAR_SKINS = [
+  { id: 's1', label: 'Marfil',    hex: '#FDE4CF', shade: '#E8C3A4' },
+  { id: 's2', label: 'Melocotón', hex: '#F5CBA7', shade: '#DDA77B' },
+  { id: 's3', label: 'Trigo',     hex: '#E6B486', shade: '#CA9261' },
+  { id: 's4', label: 'Canela',    hex: '#D29868', shade: '#B57848' },
+  { id: 's5', label: 'Caramelo',  hex: '#B57445', shade: '#96592E' },
+  { id: 's6', label: 'Bronce',    hex: '#8D5524', shade: '#703F16' },
+  { id: 's7', label: 'Cacao',     hex: '#6B3E26', shade: '#512B18' },
+  { id: 's8', label: 'Ébano',     hex: '#4A2C1D', shade: '#331C11' },
+];
+
+const PLAYER_AVATAR_HAIR_STYLES = [
+  { id: 'short',    label: 'Corto' },
+  { id: 'curly',    label: 'Rizado' },
+  { id: 'wavy',     label: 'Ondulado' },
+  { id: 'sidepart', label: 'Raya' },
+  { id: 'spiky',    label: 'Tupé' },
+  { id: 'buzz',     label: 'Rapado' },
+  { id: 'bob',      label: 'Bob' },
+  { id: 'long',     label: 'Largo' },
+  { id: 'ponytail', label: 'Coleta' },
+  { id: 'bun',      label: 'Moño' },
+  { id: 'braids',   label: 'Trenzas' },
+  { id: 'bald',     label: 'Calvo' },
+];
+
+const PLAYER_AVATAR_HAIR_COLORS = [
+  { id: 'h1',  label: 'Azabache',  hex: '#1C1B20', hi: '#35343D' },
+  { id: 'h2',  label: 'Espresso',  hex: '#3A2316', hi: '#593724' },
+  { id: 'h3',  label: 'Castaño',   hex: '#6B4226', hi: '#8C5936' },
+  { id: 'h4',  label: 'Cobrizo',   hex: '#A84420', hi: '#C95A32' },
+  { id: 'h5',  label: 'Rubio',     hex: '#D6A23E', hi: '#EBC068' },
+  { id: 'h6',  label: 'Platino',   hex: '#E5DEC9', hi: '#F5F0E0' },
+  { id: 'h7',  label: 'Plata',     hex: '#94A3B8', hi: '#CBD5E1' },
+  { id: 'h8',  label: 'Borgoña',   hex: '#881337', hi: '#BE123C' },
+  { id: 'h9',  label: 'Azul',      hex: '#1D4ED8', hi: '#3B82F6' },
+  { id: 'h10', label: 'Violeta',   hex: '#6D28D9', hi: '#8B5CF6' },
+];
+
+const PLAYER_AVATAR_EXPRESSIONS = [
+  { id: 'smile',   label: 'Sonrisa' },
+  { id: 'grin',    label: 'Alegre' },
+  { id: 'smirk',   label: 'Pícara' },
+  { id: 'calm',    label: 'Serena' },
+  { id: 'focused', label: 'Táctica' },
+  { id: 'wink',    label: 'Guiño' },
+];
+
+const PLAYER_AVATAR_BEARDS = [
+  { id: 'none',     label: 'Sin' },
+  { id: 'stubble',  label: 'Sombra' },
+  { id: 'short',    label: 'Barba' },
+  { id: 'full',     label: 'Completa' },
+  { id: 'mustache', label: 'Bigote' },
+  { id: 'goatee',   label: 'Perilla' },
+];
+
+const PLAYER_AVATAR_DETAILS = [
+  { id: 'none',      label: 'Sin' },
+  { id: 'freckles',  label: 'Pecas' },
+  { id: 'blush',     label: 'Rubor' },
+  { id: 'gold_ear',  label: 'Aros oro' },
+  { id: 'silv_ear',  label: 'Aros plata' },
+];
+
+const PLAYER_AVATAR_GLASSES = [
+  { id: 'none',   label: 'Sin' },
+  { id: 'round',  label: 'Redondas' },
+  { id: 'square', label: 'Cuadradas' },
+  { id: 'shades', label: 'De sol' },
+  { id: 'cat',    label: 'Modernas' },
+];
+
+const PLAYER_AVATAR_HATS = [
+  { id: 'none',       label: 'Sin' },
+  { id: 'cap',        label: 'Gorra' },
+  { id: 'beanie',     label: 'Gorro' },
+  { id: 'beret',      label: 'Boina' },
+  { id: 'headphones', label: 'Cascos' },
+  { id: 'crown',      label: 'Corona' },
+];
+
+const PLAYER_AVATAR_OUTFITS = [
+  { id: 'tee',      label: 'Camiseta' },
+  { id: 'hoodie',   label: 'Sudadera' },
+  { id: 'collar',   label: 'Camisa' },
+  { id: 'blazer',   label: 'Chaqueta' },
+  { id: 'sweater',  label: 'Cuello alto' },
+  { id: 'overalls', label: 'Peto' },
+];
+
+const PLAYER_AVATAR_OUTFIT_COLORS = [
+  { id: 'profile', label: 'Perfil',    hex: '' },
+  { id: 'pine',    label: 'Pino',      hex: '#19543E' },
+  { id: 'slate',   label: 'Carbón',    hex: '#1E293B' },
+  { id: 'cream',   label: 'Marfil',    hex: '#DDD6C5' },
+  { id: 'burgundy',label: 'Burdeos',   hex: '#9F1239' },
+  { id: 'navy',    label: 'Marino',    hex: '#1E3A8A' },
+  { id: 'amber',   label: 'Mostaza',   hex: '#D97706' },
+  { id: 'emerald', label: 'Esmeralda', hex: '#059669' },
+  { id: 'terra',   label: 'Terracota', hex: '#C2410C' },
+  { id: 'violet',  label: 'Violeta',   hex: '#6D28D9' },
+  { id: 'rose',    label: 'Rosa',      hex: '#DB2777' },
+  { id: 'sky',     label: 'Cian',      hex: '#0284C7' },
+];
+
+function getDefaultPlayerAvatar(name = '') {
+  const key = normName(name) || 'player';
+  const pick = (arr, salt) => arr[hashStringIndex(`${key}:${salt}`, arr.length)].id;
+  return {
+    skin: pick(PLAYER_AVATAR_SKINS.slice(0, 6), 'skin'),
+    hair: pick(PLAYER_AVATAR_HAIR_STYLES.slice(0, 10), 'hair'),
+    hairColor: pick(PLAYER_AVATAR_HAIR_COLORS.slice(0, 5), 'hcol'),
+    expr: pick(PLAYER_AVATAR_EXPRESSIONS.slice(0, 4), 'expr'),
+    beard: 'none',
+    detail: 'none',
+    glasses: 'none',
+    hat: 'none',
+    outfit: pick(PLAYER_AVATAR_OUTFITS.slice(0, 5), 'outfit'),
+    outfitColor: 'profile',
+  };
+}
+
+function normalizePlayerAvatar(raw, name = '') {
+  const def = getDefaultPlayerAvatar(name);
+  const src = (raw && typeof raw === 'object') ? raw : {};
+  const valid = (arr, val, fb) => (arr.some((x) => x.id === val) ? val : fb);
+  return {
+    skin: valid(PLAYER_AVATAR_SKINS, src.skin, def.skin),
+    hair: valid(PLAYER_AVATAR_HAIR_STYLES, src.hair, def.hair),
+    hairColor: valid(PLAYER_AVATAR_HAIR_COLORS, src.hairColor, def.hairColor),
+    expr: valid(PLAYER_AVATAR_EXPRESSIONS, src.expr, def.expr),
+    beard: valid(PLAYER_AVATAR_BEARDS, src.beard, def.beard),
+    detail: valid(PLAYER_AVATAR_DETAILS, src.detail, def.detail),
+    glasses: valid(PLAYER_AVATAR_GLASSES, src.glasses, def.glasses),
+    hat: valid(PLAYER_AVATAR_HATS, src.hat, def.hat),
+    outfit: valid(PLAYER_AVATAR_OUTFITS, src.outfit, def.outfit),
+    outfitColor: valid(PLAYER_AVATAR_OUTFIT_COLORS, src.outfitColor, def.outfitColor),
+  };
+}
+
+function randomizePlayerAvatar() {
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)].id;
+  const maybe = (arr, chance) => (Math.random() < chance ? pick(arr.slice(1)) : 'none');
+  return {
+    skin: pick(PLAYER_AVATAR_SKINS),
+    hair: pick(PLAYER_AVATAR_HAIR_STYLES),
+    hairColor: pick(PLAYER_AVATAR_HAIR_COLORS.slice(0, 7)),
+    expr: pick(PLAYER_AVATAR_EXPRESSIONS),
+    beard: maybe(PLAYER_AVATAR_BEARDS, 0.28),
+    detail: maybe(PLAYER_AVATAR_DETAILS, 0.35),
+    glasses: maybe(PLAYER_AVATAR_GLASSES, 0.32),
+    hat: maybe(PLAYER_AVATAR_HATS, 0.28),
+    outfit: pick(PLAYER_AVATAR_OUTFITS),
+    outfitColor: Math.random() < 0.55 ? 'profile' : pick(PLAYER_AVATAR_OUTFIT_COLORS.slice(1)),
+  };
+}
+
+function darkenAvatarHex(hex, amount = 0.24) {
+  const m = String(hex || '').trim().match(/^#([0-9a-f]{6})$/i);
+  if (!m) return '#1E293B';
+  const r = Math.max(0, Math.round(parseInt(m[1].slice(0, 2), 16) * (1 - amount)));
+  const g = Math.max(0, Math.round(parseInt(m[1].slice(2, 4), 16) * (1 - amount)));
+  const b = Math.max(0, Math.round(parseInt(m[1].slice(4, 6), 16) * (1 - amount)));
+  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+}
+
+function renderPlayerAvatarSvg(avatarOrName, { size = 64, profileColor = '', includeBg = false, bgColor = '', className = '' } = {}) {
+  const isName = typeof avatarOrName === 'string';
+  const prof = isName ? getPlayerProfile(avatarOrName) : null;
+  const av = normalizePlayerAvatar(isName ? prof?.avatar : avatarOrName, isName ? avatarOrName : '');
+  const pCol = profileColor || prof?.color || '#227554';
+
+  const skinObj = PLAYER_AVATAR_SKINS.find((s) => s.id === av.skin) || PLAYER_AVATAR_SKINS[1];
+  const hairObj = PLAYER_AVATAR_HAIR_COLORS.find((h) => h.id === av.hairColor) || PLAYER_AVATAR_HAIR_COLORS[1];
+  const outObj = PLAYER_AVATAR_OUTFIT_COLORS.find((c) => c.id === av.outfitColor) || PLAYER_AVATAR_OUTFIT_COLORS[0];
+
+  const skin = skinObj.hex;
+  const skinShade = skinObj.shade;
+  const hairCol = hairObj.hex;
+  const hairHi = hairObj.hi;
+  const cloth = outObj.hex || pCol;
+  const clothDark = darkenAvatarHex(cloth, 0.26);
+  const bg = bgColor || pCol;
+  const uid = `av_${Math.random().toString(36).slice(2, 7)}`;
+
+  // 1. PELO TRASERO (detrás de orejas, cuello y hombros)
+  let hairBack = '';
+  if (av.hair === 'long') {
+    hairBack = `<path d="M29,48 C27,68 25,92 31,108 L89,108 C95,92 93,68 91,48 C89,24 76,16 60,16 C44,16 31,24 29,48 Z" fill="${hairCol}"/>`;
+  } else if (av.hair === 'bob') {
+    hairBack = `<path d="M29,50 C28,68 31,82 40,86 L80,86 C89,82 92,68 91,50 C89,25 76,17 60,17 C44,17 31,25 29,50 Z" fill="${hairCol}"/>`;
+  } else if (av.hair === 'ponytail') {
+    hairBack = `<path d="M77,32 C94,30 102,48 97,72 C94,82 88,88 83,84 C88,72 88,54 78,44 Z" fill="${hairCol}"/><circle cx="80" cy="36" r="5" fill="${cloth}" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.2"/>`;
+  } else if (av.hair === 'bun') {
+    hairBack = `<circle cx="60" cy="14" r="11.5" fill="${hairCol}"/><ellipse cx="60" cy="21" rx="11" ry="3.2" fill="${cloth}" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1"/>`;
+  } else if (av.hair === 'braids') {
+    hairBack = `
+      <path d="M33,52 C28,66 28,84 32,102" stroke="${hairCol}" stroke-width="10" stroke-linecap="round"/>
+      <path d="M87,52 C92,66 92,84 88,102" stroke="${hairCol}" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="31" cy="70" r="4.8" fill="${hairCol}"/><circle cx="31" cy="83" r="4.5" fill="${hairCol}"/>
+      <circle cx="89" cy="70" r="4.8" fill="${hairCol}"/><circle cx="89" cy="83" r="4.5" fill="${hairCol}"/>
+      <rect x="27" y="92" width="8.5" height="3.2" rx="1.6" fill="${cloth}"/>
+      <rect x="84.5" y="92" width="8.5" height="3.2" rx="1.6" fill="${cloth}"/>
+    `;
+  } else if (av.hair === 'curly') {
+    hairBack = `
+      <circle cx="35" cy="40" r="11" fill="${hairCol}"/>
+      <circle cx="85" cy="40" r="11" fill="${hairCol}"/>
+      <circle cx="33" cy="54" r="8.5" fill="${hairCol}"/>
+      <circle cx="87" cy="54" r="8.5" fill="${hairCol}"/>
+    `;
+  } else if (av.hair === 'wavy') {
+    hairBack = `<path d="M31,46 C28,60 30,74 37,80 L83,80 C90,74 92,60 89,46 C87,24 75,17 60,17 C45,17 33,24 31,46 Z" fill="${hairCol}"/>`;
+  }
+
+  // 2. ROPA / HOMBROS (y = 84..124)
+  let outfitSvg = `<path d="M18,124 C20,98 34,86 60,86 C86,86 100,98 102,124 Z" fill="${cloth}"/>`;
+  if (av.outfit === 'tee') {
+    outfitSvg += `<path d="M46,87 Q60,99 74,87" fill="none" stroke="${clothDark}" stroke-width="3.2" stroke-linecap="round"/>`;
+  } else if (av.outfit === 'hoodie') {
+    outfitSvg += `
+      <path d="M37,90 Q60,104 83,90 C84,84 74,82 60,82 C46,82 36,84 37,90 Z" fill="${clothDark}"/>
+      <line x1="52" y1="96" x2="51" y2="114" stroke="#F8FAFC" stroke-width="2" stroke-linecap="round" opacity="0.88"/>
+      <line x1="68" y1="96" x2="69" y2="114" stroke="#F8FAFC" stroke-width="2" stroke-linecap="round" opacity="0.88"/>
+      <circle cx="51" cy="115" r="1.7" fill="#F8FAFC"/><circle cx="69" cy="115" r="1.7" fill="#F8FAFC"/>
+    `;
+  } else if (av.outfit === 'collar') {
+    outfitSvg += `
+      <path d="M47,86 L60,100 L73,86 L68,84 L60,92 L52,84 Z" fill="#F8FAFC" opacity="0.95"/>
+      <line x1="60" y1="99" x2="60" y2="122" stroke="${clothDark}" stroke-width="1.8"/>
+      <circle cx="60" cy="107" r="1.5" fill="#F8FAFC" opacity="0.9"/>
+      <circle cx="60" cy="116" r="1.5" fill="#F8FAFC" opacity="0.9"/>
+    `;
+  } else if (av.outfit === 'blazer') {
+    outfitSvg += `
+      <polygon points="48,86 60,118 72,86" fill="#F8FAFC" opacity="0.94"/>
+      <path d="M46,86 L55,112 L42,102 Z M74,86 L65,112 L78,102 Z" fill="${clothDark}"/>
+      <rect x="74" y="106" width="11" height="3.2" rx="1" fill="#FDE68A" opacity="0.88"/>
+    `;
+  } else if (av.outfit === 'sweater') {
+    outfitSvg += `
+      <rect x="46" y="79" width="28" height="14" rx="5" fill="${clothDark}"/>
+      <line x1="52" y1="81" x2="52" y2="91" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.6"/>
+      <line x1="60" y1="81" x2="60" y2="91" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.6"/>
+      <line x1="68" y1="81" x2="68" y2="91" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.6"/>
+    `;
+  } else if (av.outfit === 'overalls') {
+    outfitSvg += `
+      <path d="M18,124 C20,98 34,86 60,86 C86,86 100,98 102,124 Z" fill="#F4F1EA"/>
+      <path d="M46,87 Q60,97 74,87" fill="none" stroke="#CBD5E1" stroke-width="2.4" stroke-linecap="round"/>
+      <rect x="40" y="92" width="7.5" height="32" rx="2" fill="${cloth}"/>
+      <rect x="72.5" y="92" width="7.5" height="32" rx="2" fill="${cloth}"/>
+      <rect x="40" y="105" width="40" height="19" rx="3" fill="${cloth}"/>
+      <circle cx="43.8" cy="109" r="2" fill="#FDE68A"/><circle cx="76.2" cy="109" r="2" fill="#FDE68A"/>
+    `;
+  }
+
+  // 3. CUELLO + OREJAS + CABEZA
+  const neckAndHeadSvg = `
+    <rect x="50" y="72" width="20" height="19" rx="7" fill="${skin}"/>
+    <path d="M50,76 Q60,84 70,76 L70,82 Q60,88 50,82 Z" fill="${skinShade}" opacity="0.65"/>
+    <ellipse cx="35.5" cy="56" rx="5" ry="6.8" fill="${skin}"/>
+    <path d="M35.5,53 Q33.5,56 35.5,59" fill="none" stroke="${skinShade}" stroke-width="1.4" stroke-linecap="round"/>
+    <ellipse cx="84.5" cy="56" rx="5" ry="6.8" fill="${skin}"/>
+    <path d="M84.5,53 Q86.5,56 84.5,59" fill="none" stroke="${skinShade}" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M36,51 C36,32 46,24 60,24 C74,24 84,32 84,51 C84,68 74,80 60,80 C46,80 36,68 36,51 Z" fill="${skin}"/>
+  `;
+
+  // 4. DETALLES FACIALES (pecas, rubor, pendientes)
+  let detailSvg = '';
+  if (av.detail === 'freckles') {
+    detailSvg = `
+      <g fill="${skinShade}" opacity="0.88">
+        <circle cx="43" cy="60.5" r="1.05"/><circle cx="46.5" cy="62" r="0.95"/><circle cx="42" cy="63.5" r="0.9"/>
+        <circle cx="77" cy="60.5" r="1.05"/><circle cx="73.5" cy="62" r="0.95"/><circle cx="78" cy="63.5" r="0.9"/>
+      </g>
+    `;
+  } else if (av.detail === 'blush') {
+    detailSvg = `
+      <ellipse cx="43.5" cy="61.5" rx="5.2" ry="3" fill="#F43F5E" opacity="0.24"/>
+      <ellipse cx="76.5" cy="61.5" rx="5.2" ry="3" fill="#F43F5E" opacity="0.24"/>
+    `;
+  } else if (av.detail === 'gold_ear' || av.detail === 'silv_ear') {
+    const ec = av.detail === 'gold_ear' ? '#FBBF24' : '#E2E8F0';
+    detailSvg = `
+      <circle cx="34.2" cy="63.8" r="2.7" fill="none" stroke="${ec}" stroke-width="1.7"/>
+      <circle cx="85.8" cy="63.8" r="2.7" fill="none" stroke="${ec}" stroke-width="1.7"/>
+    `;
+  }
+
+  // 5. OJOS, CEJAS, NARIZ Y BOCA (6 expresiones)
+  const browCol = av.hair === 'bald' ? '#475569' : hairCol;
+  let eyesSvg = `
+    <circle cx="49.5" cy="53.5" r="3.1" fill="#18181B"/>
+    <circle cx="50.6" cy="52.4" r="1.05" fill="#FFFFFF"/>
+    <circle cx="70.5" cy="53.5" r="3.1" fill="#18181B"/>
+    <circle cx="71.6" cy="52.4" r="1.05" fill="#FFFFFF"/>
+  `;
+  let browsSvg = `
+    <path d="M44.5,46.2 Q49.5,44 54.5,45.8" fill="none" stroke="${browCol}" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M65.5,45.8 Q70.5,44 75.5,46.2" fill="none" stroke="${browCol}" stroke-width="2.2" stroke-linecap="round"/>
+  `;
+  let mouthSvg = `<path d="M53.5,67.8 Q60,73 66.5,67.8" fill="none" stroke="#5C2D1B" stroke-width="2.2" stroke-linecap="round"/>`;
+
+  if (av.expr === 'grin') {
+    mouthSvg = `<path d="M52,66.8 Q60,75 68,66.8 Z" fill="#FFFFFF" stroke="#5C2D1B" stroke-width="1.8" stroke-linejoin="round"/>`;
+  } else if (av.expr === 'smirk') {
+    browsSvg = `
+      <path d="M44.5,46.6 Q49.5,45.2 54.5,46.2" fill="none" stroke="${browCol}" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M65.5,46 Q70.5,42.8 75.5,45.4" fill="none" stroke="${browCol}" stroke-width="2.2" stroke-linecap="round"/>
+    `;
+    mouthSvg = `<path d="M54.5,68.8 Q61.5,70.8 67.2,66.5" fill="none" stroke="#5C2D1B" stroke-width="2.2" stroke-linecap="round"/>`;
+  } else if (av.expr === 'calm') {
+    mouthSvg = `<path d="M55,68.5 Q60,70.2 65,68.5" fill="none" stroke="#5C2D1B" stroke-width="2.0" stroke-linecap="round"/>`;
+  } else if (av.expr === 'focused') {
+    browsSvg = `
+      <path d="M44.5,45.2 L54.8,47.8" fill="none" stroke="${browCol}" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M75.5,45.2 L65.2,47.8" fill="none" stroke="${browCol}" stroke-width="2.4" stroke-linecap="round"/>
+    `;
+    mouthSvg = `<path d="M55,68.8 L65,68.4" fill="none" stroke="#5C2D1B" stroke-width="2.1" stroke-linecap="round"/>`;
+  } else if (av.expr === 'wink') {
+    eyesSvg = `
+      <circle cx="49.5" cy="53.5" r="3.1" fill="#18181B"/>
+      <circle cx="50.6" cy="52.4" r="1.05" fill="#FFFFFF"/>
+      <path d="M66.2,53.8 Q70.5,50.5 74.8,53.8" fill="none" stroke="#18181B" stroke-width="2.4" stroke-linecap="round"/>
+    `;
+    mouthSvg = `<path d="M53,67.5 Q60,73.2 67,67.2" fill="none" stroke="#5C2D1B" stroke-width="2.2" stroke-linecap="round"/>`;
+  }
+
+  const noseSvg = `<path d="M59.2,56.5 Q57.6,61 60.8,62.2" fill="none" stroke="${skinShade}" stroke-width="1.65" stroke-linecap="round"/>`;
+
+  // 6. VELLO FACIAL
+  let beardSvg = '';
+  if (av.beard === 'stubble') {
+    beardSvg = `<path d="M38,57 C39,71 48,80.5 60,80.5 C72,80.5 81,71 82,57 C79,66 72,72 60,72 C48,72 41,66 38,57 Z" fill="${hairCol}" opacity="0.22"/>`;
+  } else if (av.beard === 'short') {
+    beardSvg = `<path d="M38,56 C38,71 47.5,81 60,81 C72.5,81 82,71 82,56 C78.5,64 73,67.5 66.5,66 C63,65 57,65 53.5,66 C47,67.5 41.5,64 38,56 Z" fill="${hairCol}" opacity="0.92"/>`;
+  } else if (av.beard === 'full') {
+    beardSvg = `<path d="M37,54 C36.5,72 46,85 60,85 C74,85 83.5,72 83,54 C79,63 73,66.5 67,65 C63,64 57,64 53,65 C47,66.5 41,63 37,54 Z" fill="${hairCol}"/>`;
+  } else if (av.beard === 'mustache') {
+    beardSvg = `<path d="M50,66.2 Q55,62.2 60,64.8 Q65,62.2 70,66.2 Q65,67.5 60,66.2 Q55,67.5 50,66.2 Z" fill="${hairCol}"/>`;
+  } else if (av.beard === 'goatee') {
+    beardSvg = `<path d="M52,65.5 Q60,62.5 68,65.5 C68,74 65,80.5 60,80.5 C55,80.5 52,74 52,65.5 Z" fill="${hairCol}" opacity="0.92"/>`;
+  }
+  // Cuando hay barba completa o corta, dibuja una boca clara encima para mantener expresión viva
+  const beardMouthOverlay = (av.beard === 'short' || av.beard === 'full' || av.beard === 'goatee')
+    ? `<path d="${av.expr === 'calm' || av.expr === 'focused' ? 'M55.5,69.5 L64.5,69.2' : 'M54.5,68.8 Q60,72.8 65.5,68.8'}" fill="none" stroke="${skin}" stroke-width="2.1" stroke-linecap="round"/>`
+    : '';
+
+  // 7. PELO FRONTAL (sobre frente y sienes)
+  let hairFront = '';
+  if (av.hair === 'short') {
+    hairFront = `<path d="M35,51 C34,30 45,20 60,20 C75,20 86,30 85,51 C82,41 77,35 68,34 C58,33 48,37 40,42 C38,45 36,48 35,51 Z" fill="${hairCol}"/><path d="M46,28 Q60,23 73,29" fill="none" stroke="${hairHi}" stroke-width="2.4" stroke-linecap="round" opacity="0.55"/>`;
+  } else if (av.hair === 'curly') {
+    hairFront = `
+      <g fill="${hairCol}">
+        <circle cx="42" cy="31" r="10"/><circle cx="53" cy="24" r="11"/><circle cx="67" cy="24" r="11"/><circle cx="78" cy="31" r="10"/>
+        <circle cx="46" cy="35" r="7.5"/><circle cx="60" cy="31" r="8.5"/><circle cx="74" cy="35" r="7.5"/>
+      </g>
+      <path d="M49,23 Q54,19 59,23 M65,23 Q70,19 75,24" fill="none" stroke="${hairHi}" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+    `;
+  } else if (av.hair === 'wavy') {
+    hairFront = `<path d="M34,52 C33,28 45,18 60,18 C75,18 87,28 86,52 C82,42 75,34 65,35 C58,36 52,32 45,36 C40,39 36,45 34,52 Z" fill="${hairCol}"/><path d="M45,26 Q58,21 72,27" fill="none" stroke="${hairHi}" stroke-width="2.2" stroke-linecap="round" opacity="0.5"/>`;
+  } else if (av.hair === 'sidepart') {
+    hairFront = `<path d="M35,51 C34,29 45,19 60,19 C76,19 86,29 85,51 C82,40 77,33 67,33 C55,33 48,40 39,41 C37,44 36,48 35,51 Z" fill="${hairCol}"/><path d="M45,24 L49,36" stroke="${skin}" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>`;
+  } else if (av.hair === 'spiky') {
+    hairFront = `<path d="M35,50 C34,35 39,25 45,22 L49,14 L56,21 L63,12 L68,21 L76,16 L77,25 C83,29 86,38 85,50 C82,40 75,35 60,34 C46,34 38,40 35,50 Z" fill="${hairCol}"/>`;
+  } else if (av.hair === 'buzz') {
+    hairFront = `<path d="M36,48 C36,30 46,21.5 60,21.5 C74,21.5 84,30 84,48 C81,38 73,33 60,33 C47,33 39,38 36,48 Z" fill="${hairCol}" opacity="0.88"/>`;
+  } else if (av.hair === 'bob' || av.hair === 'long' || av.hair === 'braids') {
+    hairFront = `<path d="M34,53 C34,28 45,19 60,19 C75,19 86,28 86,53 C82,42 74,34 62,33 C50,34 40,40 34,53 Z" fill="${hairCol}"/><path d="M58,21 L60,34" stroke="${skin}" stroke-width="1.3" opacity="0.45"/>`;
+  } else if (av.hair === 'ponytail' || av.hair === 'bun') {
+    hairFront = `<path d="M35,51 C35,28 46,20 60,20 C74,20 85,28 85,51 C82,39 73,33 60,33 C47,33 38,39 35,51 Z" fill="${hairCol}"/>`;
+  }
+
+  // 8. GAFAS (centradas en y=53.5)
+  let glassesSvg = '';
+  if (av.glasses === 'round') {
+    glassesSvg = `
+      <g fill="rgba(255,255,255,0.14)" stroke="#1E293B" stroke-width="2.1">
+        <circle cx="49.5" cy="53.5" r="7.4"/><circle cx="70.5" cy="53.5" r="7.4"/>
+        <path d="M56.9,53.5 Q60,51.8 63.1,53.5 M36.5,52.5 L42.1,53.2 M77.9,53.2 L83.5,52.5" fill="none"/>
+      </g>
+    `;
+  } else if (av.glasses === 'square') {
+    glassesSvg = `
+      <g fill="rgba(255,255,255,0.14)" stroke="#18181B" stroke-width="2.2">
+        <rect x="41.5" y="47.5" width="15.8" height="12" rx="3"/><rect x="62.7" y="47.5" width="15.8" height="12" rx="3"/>
+        <line x1="57.3" y1="52.5" x2="62.7" y2="52.5"/><line x1="36" y1="51.5" x2="41.5" y2="52.2"/><line x1="78.5" y1="52.2" x2="84" y2="51.5"/>
+      </g>
+    `;
+  } else if (av.glasses === 'shades') {
+    glassesSvg = `
+      <g stroke="#0F172A" stroke-width="2">
+        <rect x="41.2" y="47.8" width="16.4" height="11.6" rx="4" fill="#0F172A"/>
+        <rect x="62.4" y="47.8" width="16.4" height="11.6" rx="4" fill="#0F172A"/>
+        <line x1="57.6" y1="52.2" x2="62.4" y2="52.2" stroke-width="2.4"/>
+        <line x1="36" y1="51.2" x2="41.2" y2="51.8"/><line x1="78.8" y1="51.8" x2="84" y2="51.2"/>
+        <path d="M44.5,50.5 L48.5,56.5 M65.7,50.5 L69.7,56.5" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="1.8" stroke-linecap="round"/>
+      </g>
+    `;
+  } else if (av.glasses === 'cat') {
+    glassesSvg = `
+      <g fill="rgba(255,255,255,0.12)" stroke="#7E22CE" stroke-width="2.1" stroke-linejoin="round">
+        <path d="M40.5,47.5 L57,49.5 L56,58.5 Q48.5,60.5 42.5,56.5 Z"/>
+        <path d="M79.5,47.5 L63,49.5 L64,58.5 Q71.5,60.5 77.5,56.5 Z"/>
+        <line x1="57" y1="52" x2="63" y2="52"/>
+      </g>
+    `;
+  }
+
+  // 9. SOMBREROS / CASCOS (capa superior)
+  let hatSvg = '';
+  if (av.hat === 'cap') {
+    hatSvg = `
+      <path d="M34,37 C35,21 46,14 60,14 C74,14 85,21 86,37 Z" fill="${cloth}"/>
+      <path d="M33,36 Q60,30 92,38 Q74,42 33,38 Z" fill="${clothDark}"/>
+      <circle cx="60" cy="14" r="2.2" fill="${clothDark}"/>
+    `;
+  } else if (av.hat === 'beanie') {
+    hatSvg = `
+      <circle cx="60" cy="11.5" r="4.5" fill="${clothDark}"/>
+      <path d="M34,38 C35,20 46,13 60,13 C74,13 85,20 86,38 Z" fill="${cloth}"/>
+      <rect x="33" y="31" width="54" height="9.5" rx="4.5" fill="${clothDark}"/>
+      <line x1="45" y1="32" x2="45" y2="39.5" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
+      <line x1="60" y1="32" x2="60" y2="39.5" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
+      <line x1="75" y1="32" x2="75" y2="39.5" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
+    `;
+  } else if (av.hat === 'beret') {
+    hatSvg = `
+      <path d="M31,34 C33,18 52,13 74,18 C85,21 90,29 85,36 C71,32 47,32 31,34 Z" fill="${cloth}"/>
+      <path d="M60,15 L63,10" stroke="${clothDark}" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M33,34 Q60,30 85,35" fill="none" stroke="${clothDark}" stroke-width="2.6" stroke-linecap="round"/>
+    `;
+  } else if (av.hat === 'headphones') {
+    hatSvg = `
+      <path d="M31,54 C31,24 44,15 60,15 C76,15 89,24 89,54" fill="none" stroke="#1E293B" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M40,21 C47,16.5 73,16.5 80,21" fill="none" stroke="${cloth}" stroke-width="3.2" stroke-linecap="round"/>
+      <rect x="25.5" y="47" width="8.5" height="18" rx="4.2" fill="#1E293B" stroke="${cloth}" stroke-width="1.6"/>
+      <rect x="86" y="47" width="8.5" height="18" rx="4.2" fill="#1E293B" stroke="${cloth}" stroke-width="1.6"/>
+    `;
+  } else if (av.hat === 'crown') {
+    hatSvg = `
+      <path d="M39,31 L42,14 L52,22 L60,11 L68,22 L78,14 L81,31 Z" fill="#FBBF24" stroke="#B45309" stroke-width="1.6" stroke-linejoin="round"/>
+      <rect x="39" y="29" width="42" height="5" rx="2" fill="#D97706"/>
+      <circle cx="60" cy="24" r="2.2" fill="#E11D48"/>
+      <circle cx="48" cy="25.5" r="1.6" fill="#38BDF8"/>
+      <circle cx="72" cy="25.5" r="1.6" fill="#38BDF8"/>
+    `;
+  }
+
+  const bgLayer = includeBg
+    ? `<rect width="120" height="120" fill="${bg}"/><circle cx="60" cy="36" r="54" fill="#FFFFFF" fill-opacity="0.14"/>`
+    : '';
+  const clsAttr = className ? ` class="${className}"` : '';
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 120 120" fill="none"${clsAttr} aria-hidden="true">
+    <defs><clipPath id="${uid}_c"><circle cx="60" cy="60" r="60"/></clipPath></defs>
+    <g clip-path="url(#${uid}_c)">
+      ${bgLayer}
+      ${hairBack}
+      ${outfitSvg}
+      ${neckAndHeadSvg}
+      ${detailSvg}
+      ${browsSvg}
+      ${eyesSvg}
+      ${noseSvg}
+      ${beardSvg}
+      ${mouthSvg}
+      ${beardMouthOverlay}
+      ${hairFront}
+      ${glassesSvg}
+      ${hatSvg}
+    </g>
+  </svg>`;
+}
+
 function getPlayerProfile(name) {
   const clean = String(name || '').trim();
   const key = clean.toLowerCase();
@@ -4060,6 +4541,8 @@ function getPlayerProfile(name) {
     name: saved?.name || clean || 'Jugador',
     color: saved?.color || defaultColor,
     initials: (saved?.initials && saved.initials.trim()) ? saved.initials.trim().slice(0, 2).toUpperCase() : computeDefaultInitials(clean),
+    avatar: normalizePlayerAvatar(saved?.avatar, saved?.name || clean),
+    hasCustomAvatar: Boolean(saved?.avatar && typeof saved.avatar === 'object'),
     isCustom: Boolean(saved),
   };
 }
@@ -4219,9 +4702,13 @@ function renameOrMergePlayer(oldName, newName) {
         name: newClean,
         color: oldProf.color,
         initials: computeDefaultInitials(newClean),
+        ...(oldProf.avatar ? { avatar: normalizePlayerAvatar(oldProf.avatar, newClean) } : {}),
       };
     } else if (existingNewProf) {
       existingNewProf.name = newClean;
+      if (!existingNewProf.avatar && oldProf?.avatar) {
+        existingNewProf.avatar = normalizePlayerAvatar(oldProf.avatar, newClean);
+      }
     }
     delete playerProfiles[oldKey];
   } else if (oldProf) {
@@ -4286,6 +4773,8 @@ function openPlayerProfilesModal() {
   let tempColor = '';
   let tempInitials = '';
   let tempRename = '';
+  let tempAvatar = null;
+  let avatarTab = 'face'; // 'face' | 'hair' | 'style' | 'outfit'
   let tempMergeTarget = '';
   let confirmDeleteKey = '';
 
@@ -4324,9 +4813,110 @@ function openPlayerProfilesModal() {
       if (!tempColor) tempColor = prof.color;
       if (!tempInitials) tempInitials = prof.initials;
       if (!tempRename) tempRename = item.name;
+      if (!tempAvatar) tempAvatar = normalizePlayerAvatar(prof.avatar, item.name);
       const otherPlayers = list.filter((x) => x.key !== editingKey);
       const isHiddenNow = isProfileHidden(item.key);
       const isConfirmingDel = confirmDeleteKey === item.key;
+
+      const renderChoiceChips = (field, options) => `
+        <div class="flex flex-wrap gap-1.5">
+          ${options.map((opt) => {
+            const active = tempAvatar[field] === opt.id;
+            return `
+              <button type="button" data-pp="av-set" data-av-field="${field}" data-val="${esc(opt.id)}"
+                class="btn-tap px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all ${
+                  active
+                    ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent shadow-xs'
+                    : 'bg-canvas dark:bg-surfaceDark text-ink dark:text-white/80 border-black/[0.08] dark:border-white/12'
+                }">
+                ${esc(opt.label)}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      const renderSwatchRow = (field, options, fallbackHex = '') => `
+        <div class="flex flex-wrap gap-1.5">
+          ${options.map((opt) => {
+            const active = tempAvatar[field] === opt.id;
+            const swHex = opt.hex || fallbackHex || tempColor;
+            return `
+              <button type="button" data-pp="av-set" data-av-field="${field}" data-val="${esc(opt.id)}"
+                title="${esc(opt.label)}" aria-label="${esc(opt.label)}"
+                class="btn-tap w-8 h-8 rounded-full border-2 flex items-center justify-center transition-transform ${active ? 'border-ink dark:border-white scale-110 shadow-xs' : 'border-black/10 dark:border-white/15'}"
+                style="background:${swHex};">
+                ${active ? `<svg class="w-3.5 h-3.5 text-white" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,0.45));" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : (opt.id === 'profile' ? `<span class="text-[8px] font-extrabold text-white" style="text-shadow:0 1px 2px rgba(0,0,0,0.5);">AUTO</span>` : '')}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      const avatarStudioPanelHtml = (() => {
+        if (avatarTab === 'hair') {
+          return `
+            <div class="space-y-3">
+              <div class="space-y-1.5">
+                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Peinado</div>
+                ${renderChoiceChips('hair', PLAYER_AVATAR_HAIR_STYLES)}
+              </div>
+              <div class="space-y-1.5">
+                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Color de pelo</div>
+                ${renderSwatchRow('hairColor', PLAYER_AVATAR_HAIR_COLORS)}
+              </div>
+            </div>
+          `;
+        }
+        if (avatarTab === 'style') {
+          return `
+            <div class="space-y-3">
+              <div class="space-y-1.5">
+                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Gafas</div>
+                ${renderChoiceChips('glasses', PLAYER_AVATAR_GLASSES)}
+              </div>
+              <div class="space-y-1.5">
+                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Cabeza y accesorios</div>
+                ${renderChoiceChips('hat', PLAYER_AVATAR_HATS)}
+              </div>
+              <div class="space-y-1.5">
+                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Detalles</div>
+                ${renderChoiceChips('detail', PLAYER_AVATAR_DETAILS)}
+              </div>
+            </div>
+          `;
+        }
+        if (avatarTab === 'outfit') {
+          return `
+            <div class="space-y-3">
+              <div class="space-y-1.5">
+                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Prenda</div>
+                ${renderChoiceChips('outfit', PLAYER_AVATAR_OUTFITS)}
+              </div>
+              <div class="space-y-1.5">
+                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Color de ropa</div>
+                ${renderSwatchRow('outfitColor', PLAYER_AVATAR_OUTFIT_COLORS, tempColor)}
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="space-y-3">
+            <div class="space-y-1.5">
+              <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Tono de piel</div>
+              ${renderSwatchRow('skin', PLAYER_AVATAR_SKINS)}
+            </div>
+            <div class="space-y-1.5">
+              <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Expresión</div>
+              ${renderChoiceChips('expr', PLAYER_AVATAR_EXPRESSIONS)}
+            </div>
+            <div class="space-y-1.5">
+              <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/50">Vello facial</div>
+              ${renderChoiceChips('beard', PLAYER_AVATAR_BEARDS)}
+            </div>
+          </div>
+        `;
+      })();
 
       const bodyHtml = `
         <div class="space-y-4">
@@ -4345,6 +4935,52 @@ function openPlayerProfilesModal() {
             <button type="button" data-pp="back" class="btn-tap px-2.5 py-1.5 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-xs font-bold text-inkMuted dark:text-white/75">
               ← Lista
             </button>
+          </div>
+
+          <!-- Estudio de Personaje (exclusivo para PNG Acta de Jornada y Desglose) -->
+          <div class="p-3.5 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 space-y-3">
+            <div class="flex items-center gap-3.5">
+              <div class="w-[76px] h-[76px] rounded-full shrink-0 flex items-center justify-center overflow-hidden shadow-sm"
+                style="background:radial-gradient(circle at 35% 25%, ${tempColor}55, #0E211A 88%); border:2.5px solid #C9A45C; box-shadow:0 0 0 2px ${tempColor}44;">
+                ${renderPlayerAvatarSvg(tempAvatar, { size: 72, profileColor: tempColor, includeBg: false })}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-extrabold text-ink dark:text-white">Personaje en Acta PNG</div>
+                <p class="text-[11px] text-inkMuted dark:text-white/55 leading-snug mt-0.5">
+                  Aparece en la cabecera del Acta de Jornada y Desglose.
+                </p>
+                <div class="flex items-center gap-1.5 mt-2">
+                  <button type="button" data-pp="av-random"
+                    class="btn-tap inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-canvas dark:bg-surfaceDark border border-black/[0.08] dark:border-white/12 text-[11px] font-bold text-ink dark:text-white/85">
+                    <span>Aleatorio</span>
+                  </button>
+                  <button type="button" data-pp="av-reset"
+                    class="btn-tap px-2.5 py-1 rounded-lg text-[11px] font-bold text-inkMuted dark:text-white/55">
+                    Reiniciar
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-canvas dark:bg-surfaceDark border border-black/[0.06] dark:border-white/10">
+              ${[
+                { id: 'face', label: 'Rostro' },
+                { id: 'hair', label: 'Pelo' },
+                { id: 'style', label: 'Estilo' },
+                { id: 'outfit', label: 'Ropa' },
+              ].map((tb) => `
+                <button type="button" data-pp="av-tab" data-val="${tb.id}"
+                  class="btn-tap py-1.5 rounded-lg text-[11px] font-extrabold transition-all ${
+                    avatarTab === tb.id
+                      ? 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white shadow-2xs'
+                      : 'text-inkMuted dark:text-white/55'
+                  }">
+                  ${tb.label}
+                </button>
+              `).join('')}
+            </div>
+
+            ${avatarStudioPanelHtml}
           </div>
 
           <!-- Color fijo -->
@@ -4481,6 +5117,8 @@ function openPlayerProfilesModal() {
               tempColor = '';
               tempInitials = '';
               tempRename = '';
+              tempAvatar = null;
+              avatarTab = 'face';
               tempMergeTarget = '';
               confirmDeleteKey = '';
               renderProfilesModal();
@@ -4510,6 +5148,7 @@ function openPlayerProfilesModal() {
                 name: finalName,
                 color: tempColor || getPlayerColor(finalName),
                 initials: finalInitials,
+                avatar: normalizePlayerAvatar(tempAvatar, finalName),
                 updatedAtMs: Date.now(),
               };
               savePlayerProfilesLocal();
@@ -4519,6 +5158,8 @@ function openPlayerProfilesModal() {
               tempColor = '';
               tempInitials = '';
               tempRename = '';
+              tempAvatar = null;
+              avatarTab = 'face';
               tempMergeTarget = '';
               confirmDeleteKey = '';
               renderActiveTab();
@@ -4551,10 +5192,27 @@ function openPlayerProfilesModal() {
         if (!el) return;
         const act = el.dataset.pp;
         if (act === 'back') {
-          editingKey = null; tempColor = ''; tempInitials = ''; tempRename = ''; tempMergeTarget = ''; confirmDeleteKey = '';
+          editingKey = null; tempColor = ''; tempInitials = ''; tempRename = ''; tempAvatar = null; avatarTab = 'face'; tempMergeTarget = ''; confirmDeleteKey = '';
           renderProfilesModal();
         } else if (act === 'pick-color') {
           tempColor = el.dataset.val;
+          renderProfilesModal();
+        } else if (act === 'av-tab') {
+          avatarTab = el.dataset.val || 'face';
+          renderProfilesModal();
+        } else if (act === 'av-set') {
+          const f = el.dataset.avField;
+          if (f && tempAvatar) {
+            tempAvatar[f] = el.dataset.val || '';
+            try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+            renderProfilesModal();
+          }
+        } else if (act === 'av-random') {
+          tempAvatar = randomizePlayerAvatar();
+          try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {}
+          renderProfilesModal();
+        } else if (act === 'av-reset') {
+          tempAvatar = getDefaultPlayerAvatar(item.name);
           renderProfilesModal();
         } else if (act === 'toggle-hide-current') {
           toggleHideForKey(item.key, item.name);
@@ -4611,8 +5269,8 @@ function openPlayerProfilesModal() {
         <div class="w-full p-2.5 pl-3 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 hover:border-emeraldBrand flex items-center justify-between gap-2 ${p.hidden ? 'opacity-75' : ''}">
           <button type="button" data-pp="edit-player" data-key="${esc(p.key)}"
             class="btn-tap flex items-center gap-3 min-w-0 flex-1 text-left">
-            <span class="w-10 h-10 rounded-xl inline-flex items-center justify-center font-display text-sm font-extrabold text-white shrink-0 shadow-xs ${p.hidden ? 'opacity-60' : ''}" style="background:${prof.color};">
-              ${esc(prof.initials)}
+            <span class="w-10 h-10 rounded-xl inline-flex items-center justify-center font-display text-sm font-extrabold text-white shrink-0 shadow-xs overflow-hidden ${p.hidden ? 'opacity-60' : ''}" style="background:${prof.color};">
+              ${prof.hasCustomAvatar ? renderPlayerAvatarSvg(prof.avatar, { size: 40, profileColor: prof.color, includeBg: false }) : esc(prof.initials)}
             </span>
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 min-w-0">
@@ -4738,7 +5396,7 @@ function openPlayerProfilesModal() {
         toggleHideForKey(el.dataset.key, el.dataset.name || el.dataset.key);
       } else if (act === 'edit-player') {
         editingKey = el.dataset.key;
-        tempColor = ''; tempInitials = ''; tempRename = ''; tempMergeTarget = ''; confirmDeleteKey = '';
+        tempColor = ''; tempInitials = ''; tempRename = ''; tempAvatar = null; avatarTab = 'face'; tempMergeTarget = ''; confirmDeleteKey = '';
         renderProfilesModal();
       }
     };

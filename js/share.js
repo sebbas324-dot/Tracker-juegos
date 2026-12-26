@@ -6052,6 +6052,128 @@ function drawActaBrandFooter(ctx, padX, innerW, footerY, leftText = '', lp, hasV
   canvasDrawBrandHex(ctx, padX + innerW - 17, footerY, 17, !lp.isDark);
 }
 
+async function loadActaPlayerAvatars(playerNames = []) {
+  const map = {};
+  if (typeof renderPlayerAvatarSvg !== 'function') return map;
+  const uniq = [];
+  const seen = new Set();
+  (Array.isArray(playerNames) ? playerNames : []).forEach((n) => {
+    const clean = String(n || '').trim();
+    const k = normName(clean);
+    if (k && !seen.has(k)) {
+      seen.add(k);
+      uniq.push({ key: k, name: clean });
+    }
+  });
+  await Promise.all(uniq.map(async ({ key, name }) => {
+    try {
+      const prof = getPlayerProfile(name);
+      const svg = renderPlayerAvatarSvg(prof.avatar || name, { size: 240, profileColor: prof.color, includeBg: false });
+      map[key] = await loadRawSvgImage(svg, 240, 240);
+    } catch (e) {
+      map[key] = null;
+    }
+  }));
+  return map;
+}
+
+// Dibuja los personajes personalizados de los jugadores en la esquina derecha de la cabecera del Acta
+function drawActaHeaderCharacterSquad(ctx, rightEdgeX, centerY, entries = [], avatarMap = {}, { maxCount = 5 } = {}) {
+  const list = (Array.isArray(entries) ? entries : []).slice(0, maxCount);
+  if (list.length === 0) return 0;
+
+  const n = list.length;
+  const r = n <= 3 ? 33 : (n === 4 ? 30 : 26);
+  const gap = n <= 3 ? 16 : (n === 4 ? 13 : 10);
+  const diam = r * 2;
+  const totalW = n * diam + (n - 1) * gap;
+  const startX = rightEdgeX - totalW;
+
+  list.forEach((entry, idx) => {
+    const cx = startX + idx * (diam + gap) + r;
+    const cy = centerY - 6;
+    const key = normName(entry.name);
+    const prof = getPlayerProfile(entry.name);
+    const pCol = prof.color || '#34D399';
+    const pColDark = typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(entry.name) : pCol;
+    const img = avatarMap && avatarMap[key];
+    const isChamp = Boolean(entry.isWinner);
+
+    // Suave halo en color del jugador detrás del medallón
+    ctx.save();
+    const halo = ctx.createRadialGradient(cx, cy, r * 0.4, cx, cy, r + 10);
+    halo.addColorStop(0, pCol + '44');
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Medallón circular con fondo radial oscuro + color del jugador
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    const bgG = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.35, 4, cx, cy, r);
+    bgG.addColorStop(0, pCol + '58');
+    bgG.addColorStop(0.75, '#0F251D');
+    bgG.addColorStop(1, '#081410');
+    ctx.fillStyle = bgG;
+    ctx.fill();
+    ctx.clip();
+
+    if (img) {
+      canvasSafeDrawImage(ctx, img, cx - r, cy - r + 2, diam, diam);
+    } else {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `800 ${Math.round(r * 0.65)}px "Space Grotesk", sans-serif`;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(prof.initials, cx, cy + 1);
+    }
+    ctx.restore();
+
+    // Doble aro: interior en color del jugador + exterior latón dorado (brillante si ganador/líder)
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - 1.2, 0, Math.PI * 2);
+    ctx.strokeStyle = pColDark;
+    ctx.lineWidth = 2.0;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 1.4, 0, Math.PI * 2);
+    ctx.strokeStyle = isChamp ? '#FBBF24' : 'rgba(226, 192, 120, 0.72)';
+    ctx.lineWidth = isChamp ? 2.2 : 1.4;
+    ctx.stroke();
+
+    // Insignia estrella dorada arriba a la derecha si ganador/líder
+    if (isChamp) {
+      const bx = cx + r * 0.72;
+      const by = cy - r * 0.72;
+      ctx.beginPath();
+      ctx.arc(bx, by, 9.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#0B1813';
+      ctx.fill();
+      ctx.strokeStyle = '#FBBF24';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      canvasDrawRoundedStar(ctx, bx, by, 10, '#FBBF24');
+    }
+
+    // Nombre corto limpio bajo el medallón
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 ${n >= 5 ? 10.5 : 11.5}px "IBM Plex Mono", monospace`;
+    ctx.fillStyle = isChamp ? '#FDE68A' : 'rgba(245, 236, 215, 0.78)';
+    const firstWord = String(entry.name || '').trim().split(/\s+/)[0] || '';
+    ctx.fillText(canvasTruncateText(ctx, firstWord, diam + 8), cx, cy + r + 14);
+    ctx.restore();
+  });
+
+  return totalW;
+}
+
 function drawEditorialCanvasShell(ctx, W, H, mastheadH, { isDark = false, accent1 = '#227554', accent2 = '#D97706' } = {}) {
   ctx.fillStyle = isDark ? '#070B0E' : '#F5F2EB';
   ctx.fillRect(0, 0, W, H);
@@ -6215,9 +6337,9 @@ function computeDaySessionCoreData(sessionData) {
   };
 }
 
-function buildDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark', style = 'editorial') {
+function buildDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark', style = 'editorial', playerAvatars = {}) {
   if (style === 'classic') {
-    return buildActaDayLogCardCanvas(sessionData, iconMaps, theme);
+    return buildActaDayLogCardCanvas(sessionData, iconMaps, theme, playerAvatars);
   }
   return buildEditorialDayLogCardCanvas(sessionData, iconMaps, theme);
 }
@@ -6225,7 +6347,7 @@ function buildDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark', style
 // =========================================================================
 // 2A. RECUENTO DEL DÍA — MODO ACTA (CUADERNO DE CLUB + SELLOS DE TINTA)
 // =========================================================================
-function buildActaDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark') {
+function buildActaDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark', playerAvatars = {}) {
   const isDark = theme !== 'light';
   const lp = getActaLedgerPalette(isDark);
   const data = computeDaySessionCoreData(sessionData);
@@ -6340,31 +6462,36 @@ function buildActaDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark') {
   ctx.fillStyle = 'rgba(226, 192, 120, 0.22)';
   ctx.fillRect(padX, 66, innerW, 1);
 
-  // Título en Space Grotesk 800 (100% acorde al resto del diseño!) + Emblemas enmarcados en latón
-  const shownGames = uniqueDayGames.slice(0, 6);
-  const embW = shownGames.length * 56;
+  // Personajes personalizados de los jugadores del día en la zona derecha de la cabecera
+  const daySquadEntries = (() => {
+    const list = [];
+    const seen = new Set();
+    tallyAll.forEach((t) => {
+      if (!seen.has(t.key)) {
+        seen.add(t.key);
+        list.push({ name: t.name, isWinner: maxDayWins > 0 && t.wins === maxDayWins });
+      }
+    });
+    matches.forEach((m) => {
+      (m.players || []).forEach((p) => {
+        const k = normName(p.name);
+        if (k && !seen.has(k)) {
+          seen.add(k);
+          list.push({ name: p.name, isWinner: false });
+        }
+      });
+    });
+    return list.slice(0, 5);
+  })();
+
+  const squadW = drawActaHeaderCharacterSquad(ctx, W - padX, 118, daySquadEntries, playerAvatars, { maxCount: 5 });
+
+  // Título en Space Grotesk 800 a la izquierda, respetando el ancho del escuadrón
   ctx.save();
   ctx.font = '800 54px "Space Grotesk", "Manrope", sans-serif';
   ctx.fillStyle = '#FFFDF7';
-  ctx.fillText(canvasTruncateText(ctx, sessionData.title, innerW - embW - 24), padX, 138);
+  ctx.fillText(canvasTruncateText(ctx, sessionData.title, innerW - squadW - 28), padX, 136);
   ctx.restore();
-
-  let ex = W - padX - (shownGames.length * 56 - 10);
-  const ey = 96;
-  shownGames.forEach((dg) => {
-    canvasRoundRect(ctx, ex, ey, 46, 46, 12);
-    const bgG = ctx.createLinearGradient(ex, ey, ex + 46, ey + 46);
-    bgG.addColorStop(0, dg.color || '#227554');
-    bgG.addColorStop(1, dg.color2 || dg.color || '#123B2B');
-    ctx.fillStyle = bgG;
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(230, 200, 130, 0.58)';
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-    const wIco = whiteIconMap[dg.icon] || null;
-    if (wIco) canvasSafeDrawImage(ctx, wIco, ex + 10, ey + 10, 26, 26);
-    ex += 56;
-  });
 
   // Banda inferior de 3 KPIs puros (PARTIDAS | EN MESA | JUEGOS) perfectamente alineados
   const kpiY = 172;
@@ -6393,6 +6520,27 @@ function buildActaDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark') {
     ctx.fillStyle = 'rgba(245, 236, 215, 0.56)';
     ctx.fillText(k.l, tx, kpiY + 86);
     ctx.restore();
+
+    // Mini emblemas de los juegos del día alineados en la columna de JUEGOS
+    if (i === 2 && uniqueDayGames.length > 0) {
+      const miniGames = uniqueDayGames.slice(0, 4);
+      let gx = W - padX - (miniGames.length * 38 - 6);
+      const gy = kpiY + 38;
+      miniGames.forEach((dg) => {
+        canvasRoundRect(ctx, gx, gy, 32, 32, 8.5);
+        const bgG = ctx.createLinearGradient(gx, gy, gx + 32, gy + 32);
+        bgG.addColorStop(0, dg.color || '#227554');
+        bgG.addColorStop(1, dg.color2 || dg.color || '#123B2B');
+        ctx.fillStyle = bgG;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(230, 200, 130, 0.50)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        const wIco = whiteIconMap[dg.icon] || null;
+        if (wIco) canvasSafeDrawImage(ctx, wIco, gx + 7, gy + 7, 18, 18);
+        gx += 38;
+      });
+    }
   });
 
   // 3) PANEL PRINCIPAL: CRÓNICA DE LA JORNADA (1 sola tarjeta limpia con barra de tinta profunda)
@@ -8371,7 +8519,10 @@ async function openShareDayLogPngModal(sessionOpts = {}) {
 
   const whiteMap = {};
   const colorMap = {};
-  await Promise.all([
+  const allDayPlayerNames = [];
+  allMatches.forEach((m) => (m.players || []).forEach((p) => { if (p?.name) allDayPlayerNames.push(p.name); }));
+  const [playerAvatars] = await Promise.all([
+    loadActaPlayerAvatars(allDayPlayerNames),
     ensureShareFontsReady(),
     ...uniqueGames.map(async (g) => {
       const [wImg, cImg] = await Promise.all([
@@ -8428,7 +8579,7 @@ async function openShareDayLogPngModal(sessionOpts = {}) {
     const activeData = buildFilteredDayData();
     let previewUrl = '';
     try {
-      currentCanvas = buildDayLogCardCanvas(activeData, { white: whiteMap, color: colorMap }, theme, style);
+      currentCanvas = buildDayLogCardCanvas(activeData, { white: whiteMap, color: colorMap }, theme, style, playerAvatars);
       previewUrl = currentCanvas.toDataURL('image/png');
     } catch (err) {
       console.error('Error al generar Recuento del Día PNG:', err);
@@ -8892,17 +9043,17 @@ function canvasDrawVectorBolt(ctx, cx, cy, size = 18, color = '#7E22CE') {
   ctx.restore();
 }
 
-function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, iconWhiteImg = null, theme = 'dark', style = 'editorial' } = {}) {
+function buildBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, iconWhiteImg = null, theme = 'dark', style = 'editorial', playerAvatars = {} } = {}) {
   if (style === 'editorial') {
     return buildEditorialBreakdownCardCanvas(match, { viewMode, iconImg, iconWhiteImg, theme });
   }
-  return buildActaBreakdownCardCanvas(match, { viewMode, iconImg, iconWhiteImg, theme });
+  return buildActaBreakdownCardCanvas(match, { viewMode, iconImg, iconWhiteImg, theme, playerAvatars });
 }
 
 // =========================================================================
 // 5A. DESGLOSE — MODO ACTA (CUADERNO DE CLUB TEMATIZADO + SELLOS DE TINTA)
 // =========================================================================
-function buildActaBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, iconWhiteImg = null, theme = 'dark' } = {}) {
+function buildActaBreakdownCardCanvas(match, { viewMode = 'round', iconImg = null, iconWhiteImg = null, theme = 'dark', playerAvatars = {} } = {}) {
   const g = getGameById(match.gameId);
   const isDark = theme !== 'light';
   const lp = getActaLedgerPalette(isDark);
@@ -8937,7 +9088,7 @@ function buildActaBreakdownCardCanvas(match, { viewMode = 'round', iconImg = nul
   const scoreRowH = scoreRows === 1 ? 114 : 98;
   const scoreBlockH = scoreRows * scoreRowH;
 
-  const headerH = showStory ? 236 : 192;
+  const headerH = showStory ? 248 : 200;
   const scoreTopY = headerH + 26;
   const sparkH = hasSpark ? 204 : 0;
   const sparkTopY = scoreTopY + scoreBlockH + 18;
@@ -9001,19 +9152,29 @@ function buildActaBreakdownCardCanvas(match, { viewMode = 'round', iconImg = nul
     titleX = padX + 94;
   }
 
+  // Personajes personalizados de los jugadores en la zona derecha de la cabecera del Acta
+  const bdSquadEntries = players.slice(0, 6).map((p) => ({ name: p.name, isWinner: Boolean(p.isWinner) }));
+  const bdSquadW = drawActaHeaderCharacterSquad(ctx, W - padX, 124, bdSquadEntries, playerAvatars, { maxCount: 6 });
+
   ctx.save();
-  ctx.font = '800 50px "Space Grotesk", "Manrope", sans-serif';
+  const maxTitleW = Math.max(220, W - padX - titleX - bdSquadW - 24);
+  let titleFontPx = 50;
+  ctx.font = `800 ${titleFontPx}px "Space Grotesk", "Manrope", sans-serif`;
+  while (titleFontPx > 34 && ctx.measureText(match.gameName || g.name).width > maxTitleW) {
+    titleFontPx -= 2;
+    ctx.font = `800 ${titleFontPx}px "Space Grotesk", "Manrope", sans-serif`;
+  }
   ctx.fillStyle = '#FFFDF7';
-  ctx.fillText(canvasTruncateText(ctx, match.gameName || g.name, W - padX - titleX), titleX, 129);
+  ctx.fillText(canvasTruncateText(ctx, match.gameName || g.name, maxTitleW), titleX, 128);
   const subLine = (isRounds ? roundModel.roundCountLabel : catModel.eyebrow).toUpperCase();
   ctx.font = '700 13.5px "IBM Plex Mono", monospace';
   ctx.fillStyle = 'rgba(245, 236, 215, 0.68)';
-  ctx.fillText(canvasTruncateText(ctx, subLine, W - padX - titleX), titleX, 156);
+  ctx.fillText(canvasTruncateText(ctx, subLine, maxTitleW), titleX, 155);
   ctx.restore();
 
   // Cintillo de historia integrado en la cabecera profunda
   if (showStory) {
-    const sy = 178;
+    const sy = 190;
     const stCol = story.tone === 'violet' ? '#E9D5FF' : (story.tone === 'emerald' ? '#A7F3D0' : '#FDE68A');
     const stBar = story.tone === 'violet' ? '#C084FC' : (story.tone === 'emerald' ? '#34D399' : '#FBBF24');
     canvasRoundRect(ctx, padX, sy, innerW, 36, 8);
@@ -10169,9 +10330,11 @@ async function openShareBreakdownPngModal(matchId, initialViewMode = 'round') {
   let style = getDefaultShareStyle();
   let viewMode = initialViewMode === 'cum' ? 'cum' : 'round';
 
-  const [iconWhite, iconTinted] = await Promise.all([
+  const bdPlayerNames = (m.players || []).map((p) => p?.name).filter(Boolean);
+  const [iconWhite, iconTinted, playerAvatars] = await Promise.all([
     loadGameIconImage(g.icon, '#FFFFFF', 512),
     loadGameIconImage(g.icon, g.color || '#12241E', 512),
+    loadActaPlayerAvatars(bdPlayerNames),
     ensureShareFontsReady(),
   ]);
 
@@ -10187,6 +10350,7 @@ async function openShareBreakdownPngModal(matchId, initialViewMode = 'round') {
         iconWhiteImg: iconWhite,
         theme,
         style,
+        playerAvatars,
       });
       if (!canvas) {
         showToast('No se pudo generar el desglose PNG', 'danger');
