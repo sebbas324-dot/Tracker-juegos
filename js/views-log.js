@@ -86,6 +86,8 @@ const COOP_EXPEDIENTE_EXTRA_TYPES = new Set(['the_crew', 'take_time', 'themind',
 const LMOD_SVG_PILOT = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>`;
 const LMOD_SVG_PILOT_MD = `<svg width="13" height="13" class="lmod-ico-md" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>`;
 const LMOD_SVG_COPILOT = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.4 7.6 14 14 7.6 16.4 10 10 16.4 7.6" fill="currentColor" stroke="none"/></svg>`;
+const LMOD_SVG_FELLOWSHIP = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>`;
+const LMOD_SVG_SAURON = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><ellipse cx="12" cy="12" rx="1.6" ry="4.4" fill="currentColor" stroke="none"/></svg>`;
 const LMOD_SVG_SWAP = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>`;
 const LMOD_SVG_INCIDENT = `<svg width="13" height="13" class="lmod-ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`;
 const LMOD_SVG_ERAD = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.64 5.64 18.36 18.36"/></svg>`;
@@ -2185,6 +2187,10 @@ function ensureLogModularUiStyles() {
     html.dark .lmod-role-pill.is-pilot{background:rgba(56,189,248,0.18);border-color:rgba(56,189,248,0.38);color:#7DD3FC}
     .lmod-role-pill.is-copilot{background:rgba(217,119,6,0.13);border:1px solid rgba(217,119,6,0.34);color:#B45309}
     html.dark .lmod-role-pill.is-copilot{background:rgba(251,191,36,0.18);border-color:rgba(251,191,36,0.38);color:#FCD34D}
+    .lmod-role-pill.is-fellowship{background:rgba(5,150,105,0.12);border:1px solid rgba(5,150,105,0.34);color:#047857}
+    html.dark .lmod-role-pill.is-fellowship{background:rgba(16,185,129,0.20);border-color:rgba(52,211,153,0.40);color:#6EE7B7}
+    .lmod-role-pill.is-sauron{background:rgba(185,28,28,0.12);border:1px solid rgba(220,38,38,0.34);color:#B91C1C}
+    html.dark .lmod-role-pill.is-sauron{background:rgba(220,38,38,0.22);border-color:rgba(248,113,113,0.42);color:#FCA5A5}
     .lmod-role-pill.is-pand{background:rgba(3,105,161,0.11);border:1px solid rgba(3,105,161,0.30);color:#0369A1}
     html.dark .lmod-role-pill.is-pand{background:rgba(56,189,248,0.16);border-color:rgba(56,189,248,0.34);color:#7DD3FC}
     .lmod-role-pill.is-tfm{height:24px;padding:0 8px;border-radius:8px;font-size:10.5px;background:rgba(200,75,49,0.11);border:1px solid rgba(200,75,49,0.30);color:#B83B22;max-width:190px}
@@ -2286,6 +2292,7 @@ function applyCoopSmartDefaultsToDraft(g) {
   draft.crewDistress = false;
   draft.skyAirport = '';
   draft.skyPilotIdx = 0;
+  draft.lotrFellowshipIdx = 0;
   draft.skyIncidents = [];
   uiState.pandemicRolesOpen = false;
   uiState.openCorpPickerIdx = -1;
@@ -3419,6 +3426,8 @@ function renderLogTab() {
   const showPandemicRole = game.extraType === 'pandemic';
   const isSkyTeam = game.extraType === 'sky_team';
   const pilotIdx = Number(draft.skyPilotIdx) === 1 ? 1 : 0;
+  const isLotrDuel = game.extraType === 'lotr_duel' || game.id === 'lotr_duel';
+  const fellowshipIdx = Number(draft.lotrFellowshipIdx) === 1 ? 1 : 0;
   const pandRolesCatalog = typeof PANDEMIC_ROLES !== 'undefined' ? PANDEMIC_ROLES : [];
   const tfmCorpsCatalog = typeof TFM_CORPS !== 'undefined' ? TFM_CORPS : [];
 
@@ -3427,6 +3436,7 @@ function renderLogTab() {
     const plAccentCol = hasFilledName ? getPlayerColor(pl.name) : '';
     const isWinRow = Boolean(pl.winner && !isCoop);
     const isPilotSeat = isSkyTeam && idx === pilotIdx;
+    const isFellowshipSeat = isLotrDuel && idx === fellowshipIdx;
 
     const otherTags = new Set(
       draft.players
@@ -3468,6 +3478,15 @@ function renderLogTab() {
               title="Toca para intercambiar Piloto y Copiloto">
               ${isPilotSeat ? LMOD_SVG_PILOT : LMOD_SVG_COPILOT}
               <span>${isPilotSeat ? 'PILOTO' : 'COPILOTO'}</span>
+            </button>
+          ` : ''}
+
+          ${isLotrDuel && idx < 2 ? `
+            <button type="button" data-action="swap-lotr-roles"
+              class="btn-tap lmod-role-pill ${isFellowshipSeat ? 'is-fellowship' : 'is-sauron'}"
+              title="Toca para intercambiar Comunidad y Sauron">
+              ${isFellowshipSeat ? LMOD_SVG_FELLOWSHIP : LMOD_SVG_SAURON}
+              <span>${isFellowshipSeat ? 'COMUNIDAD' : 'SAURON'}</span>
             </button>
           ` : ''}
 
@@ -3692,11 +3711,17 @@ function renderLogTab() {
                 <span>Puestos</span>
               </button>
             ` : ''}
+            ${isLotrDuel && draft.players.length >= 2 ? `
+              <button type="button" data-action="swap-lotr-roles" class="btn-tap lmod-swap-btn" title="Intercambiar Comunidad y Sauron">
+                ${LMOD_SVG_SWAP}
+                <span>Bandos</span>
+              </button>
+            ` : ''}
             <button type="button" data-action="open-player-profiles"
               class="btn-tap text-[11px] font-bold text-inkMuted dark:text-white/60 hover:text-ink dark:hover:text-white px-1.5 py-0.5 rounded-md">
               Perfiles
             </button>
-            ${!(isSkyTeam && draft.players.length >= 2) ? `
+            ${!((isSkyTeam || isLotrDuel) && draft.players.length >= 2) ? `
               <button type="button" data-action="add-draft-player"
                 class="btn-tap px-2 py-0.5 rounded-lg bg-emeraldBrand/12 text-emeraldBrand dark:text-emerald-300 text-[11px] font-extrabold">
                 + Jugador
@@ -4279,9 +4304,14 @@ async function saveDraftMatch() {
         showToast('Toca la corona del jugador ganador', 'neutral');
         return;
       }
+      const fIdxLotr = Number(draft.lotrFellowshipIdx) === 1 ? 1 : 0;
+      const isLotrSave = game.extraType === 'lotr_duel' || game.id === 'lotr_duel';
       cleanedPlayers.forEach((p, idx) => {
         p.winner = idx === firstWinnerIdx;
         p.rank = idx === firstWinnerIdx ? 1 : 2;
+        if (isLotrSave && idx < 2) {
+          p.tag = idx === fIdxLotr ? 'Comunidad' : 'Sauron';
+        }
       });
       cleanedPlayers.sort((a, b) => (b.winner ? 1 : 0) - (a.winner ? 1 : 0));
     }

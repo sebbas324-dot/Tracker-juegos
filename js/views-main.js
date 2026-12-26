@@ -81,14 +81,24 @@ function startEditingMatch(matchId) {
     const pIdx = m.players.findIndex((p) => normName(p.tag) === 'piloto');
     draft.skyPilotIdx = pIdx === 1 ? 1 : 0;
   }
+  if ((g.extraType === 'lotr_duel' || g.id === 'lotr_duel') && Array.isArray(m.players)) {
+    const fIdx = m.players.findIndex((p) => normName(p.tag) === 'comunidad');
+    const sIdx = m.players.findIndex((p) => normName(p.tag) === 'sauron');
+    draft.lotrFellowshipIdx = fIdx === 1 ? 1 : (fIdx === 0 ? 0 : (sIdx === 0 ? 1 : 0));
+  }
   if (g.extraType !== 'sky_team' && m.meta?.lossReason) draft.coopLossReason = String(m.meta.lossReason);
 
   if (m.meta?.winType) {
-    if (Array.isArray(g.winModes) && g.winModes.includes(m.meta.winType)) {
-      draft.winMode = m.meta.winType;
+    let wtNorm = String(m.meta.winType);
+    if (g.id === 'lotr_duel') {
+      if (wtNorm === '6 Pueblos') wtNorm = '6 Razas';
+      if (wtNorm === 'Mayoría de Regiones') wtNorm = 'Dominio';
+    }
+    if (Array.isArray(g.winModes) && g.winModes.includes(wtNorm)) {
+      draft.winMode = wtNorm;
     } else if (g.allowCustomWinMode) {
       draft.winMode = '__custom__';
-      draft.customWinMode = m.meta.winType;
+      draft.customWinMode = wtNorm;
     }
   }
   if (Array.isArray(m.meta?.claimFactions) && m.meta.claimFactions.length > 0) {
@@ -823,6 +833,13 @@ function bindGlobalEvents() {
       }
       case 'swap-sky-roles': {
         draft.skyPilotIdx = Number(draft.skyPilotIdx) === 1 ? 0 : 1;
+        try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+        saveDraftLocal();
+        renderLogTab();
+        break;
+      }
+      case 'swap-lotr-roles': {
+        draft.lotrFellowshipIdx = Number(draft.lotrFellowshipIdx) === 1 ? 0 : 1;
         try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
         saveDraftLocal();
         renderLogTab();
@@ -1672,6 +1689,10 @@ function bindGlobalEvents() {
             const pIdx = (m.players || []).findIndex((p) => normName(p.tag) === 'piloto');
             draft.skyPilotIdx = pIdx === 1 ? 1 : 0;
             if (m.meta?.airport) draft.skyAirport = String(m.meta.airport);
+          }
+          if (g.extraType === 'lotr_duel' || g.id === 'lotr_duel') {
+            const fIdx = (m.players || []).findIndex((p) => normName(p.tag) === 'comunidad');
+            draft.lotrFellowshipIdx = fIdx === 1 ? 1 : 0;
           }
           if (m.meta?.missionTo || m.meta?.missionFrom) {
             const lastTo = Math.max(1, Math.min(50, Number(m.meta.missionTo || m.meta.missionFrom) || 1));

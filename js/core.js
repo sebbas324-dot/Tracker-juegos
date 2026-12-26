@@ -107,7 +107,7 @@ const DEFAULT_GAMES = [
     defaultDuration: 30,
     extraType: 'lotr_duel',
     winModeLabel: 'Condición de victoria',
-    winModes: ['Anillo / Monte', '6 Razas', '7 Regiones', 'Mayoría de Regiones'],
+    winModes: ['Anillo / Monte', '6 Razas', '7 Regiones', 'Dominio'],
     tagline: 'Duelo por la Tierra Media',
   },
   {
@@ -1151,6 +1151,8 @@ function getPlayerTagColor(tag, extraType = '') {
   const nk = normName(clean);
   if (nk === 'piloto') return '#0284C7';
   if (nk === 'copiloto') return '#D97706';
+  if (nk === 'comunidad') return '#059669';
+  if (nk === 'sauron') return '#DC2626';
   return '#0369A1';
 }
 
@@ -1890,6 +1892,7 @@ function createEmptyDraft(gameId = 'harmonies') {
     pandemicOutbreaks: null,
     skyAirport: '',
     skyPilotIdx: 0,
+    lotrFellowshipIdx: 0,
     skyIncidents: [],
     coopLossReason: '',
     // Jugadores
@@ -3540,10 +3543,9 @@ function migrateBundledGameDefaults(gameList) {
       changed = true;
     }
     if (g.id === 'lotr_duel' && Array.isArray(g.winModes)) {
-      const hasOldPueblos = g.winModes.includes('6 Pueblos');
-      const missingMaj = !g.winModes.includes('Mayoría de Regiones');
-      if (hasOldPueblos || missingMaj) {
-        g.winModes = ['Anillo / Monte', '6 Razas', '7 Regiones', 'Mayoría de Regiones'];
+      const hasOld = g.winModes.includes('6 Pueblos') || g.winModes.includes('Mayoría de Regiones') || !g.winModes.includes('Dominio');
+      if (hasOld) {
+        g.winModes = ['Anillo / Monte', '6 Razas', '7 Regiones', 'Dominio'];
         changed = true;
       }
     }
