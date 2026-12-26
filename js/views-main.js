@@ -91,6 +91,12 @@ function startEditingMatch(matchId) {
       draft.customWinMode = m.meta.winType;
     }
   }
+  if (Array.isArray(m.meta?.claimFactions) && m.meta.claimFactions.length > 0) {
+    draft.claimFactions = [...new Set(m.meta.claimFactions)];
+  }
+  if (m.meta?.splendorGemColor) {
+    draft.splendorGemColor = String(m.meta.splendorGemColor);
+  }
 
   if (Array.isArray(m.players) && m.players.length > 0) {
     draft.players = m.players.map((p) => ({
@@ -608,12 +614,40 @@ function bindGlobalEvents() {
       case 'set-win-mode': {
         const val = el.dataset.val;
         draft.winMode = val;
+        if (!/color/i.test(String(val || ''))) draft.splendorGemColor = '';
         saveDraftLocal();
         renderLogTab();
         if (val === '__custom__') {
           const inp = document.getElementById('draft-custom-win-mode');
           if (inp) inp.focus();
         }
+        break;
+      }
+      case 'toggle-claim-faction': {
+        const fid = String(el.dataset.val || '').trim();
+        if (fid) {
+          if (!Array.isArray(draft.claimFactions)) draft.claimFactions = [];
+          const i = draft.claimFactions.indexOf(fid);
+          if (i >= 0) draft.claimFactions.splice(i, 1);
+          else draft.claimFactions.push(fid);
+          // Sincroniza automáticamente el contador de facciones ganadas
+          const n = draft.claimFactions.length;
+          if (n === 5) draft.winMode = '5 facciones';
+          else if (n === 4) draft.winMode = '4 facciones';
+          else if (n === 3) draft.winMode = '3 facciones';
+          else if (n === 2) draft.winMode = 'Desempate';
+          try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+          saveDraftLocal();
+          renderLogTab();
+        }
+        break;
+      }
+      case 'set-splendor-gem': {
+        const gid = String(el.dataset.val || '').trim();
+        draft.splendorGemColor = draft.splendorGemColor === gid ? '' : gid;
+        try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+        saveDraftLocal();
+        renderLogTab();
         break;
       }
       case 'open-quick-calc': {

@@ -2784,6 +2784,51 @@ function renderWinModeInlineHtml(game) {
   const heading = rawHeading.trim() || 'Victoria';
   const canUseSeg = game.winModes.length >= 2 && game.winModes.length <= 3 && !game.allowCustomWinMode && game.winModes.every((o) => String(o).length <= 16);
 
+  // Extras temáticos opcionales en Registrar: Facciones ganadas en Claim & Color de gema en Splendor Duel
+  const claimFactionsHtml = game.id === 'claim' && typeof CLAIM_FACTION_OPTIONS !== 'undefined' ? (() => {
+    const selFacs = Array.isArray(draft.claimFactions) ? draft.claimFactions : [];
+    return `
+      <div class="lmod-block pt-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="lmod-lbl">Razas ganadas <span class="opacity-60 font-normal normal-case">(opcional)</span></span>
+          ${selFacs.length > 0 ? `<span class="text-[10.5px] font-extrabold font-mono-num text-emeraldBrand dark:text-emerald-300">${selFacs.length}/5 marcadas</span>` : ''}
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${CLAIM_FACTION_OPTIONS.map((fac) => {
+            const on = selFacs.includes(fac.id);
+            return `
+              <button type="button" data-action="toggle-claim-faction" data-val="${esc(fac.id)}"
+                class="btn-tap lmod-chip is-sm ${on ? 'is-active' : ''}"
+                style="${on ? `--chip-col:${fac.col};` : ''}">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${on ? '#FFFFFF' : fac.col};"></span>
+                <span>${esc(fac.label)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  })() : '';
+
+  const splendorGemHtml = (game.id === 'splendor_duel' || game.extraType === 'splendor') && /color/i.test(String(activeWm || '')) && typeof SPLENDOR_DUEL_GEM_COLORS !== 'undefined' ? `
+    <div class="lmod-block pt-1.5">
+      <span class="lmod-lbl">Gema de la obra maestra <span class="opacity-60 font-normal normal-case">(opcional)</span></span>
+      <div class="flex flex-wrap gap-1.5">
+        ${SPLENDOR_DUEL_GEM_COLORS.map((gm) => {
+          const on = draft.splendorGemColor === gm.id;
+          return `
+            <button type="button" data-action="set-splendor-gem" data-val="${esc(gm.id)}"
+              class="btn-tap lmod-chip is-sm ${on ? 'is-active' : ''}"
+              style="${on ? `--chip-col:${gm.col};` : ''}">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${on ? '#FFFFFF' : gm.col};"></span>
+              <span>${esc(gm.label)}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  ` : '';
+
   if (canUseSeg) {
     return `
       <div class="lmod-block">
@@ -2801,6 +2846,8 @@ function renderWinModeInlineHtml(game) {
           }).join('')}
         </div>
       </div>
+      ${splendorGemHtml}
+      ${claimFactionsHtml}
     `;
   }
 
@@ -2834,6 +2881,8 @@ function renderWinModeInlineHtml(game) {
         </div>
       ` : ''}
     </div>
+    ${splendorGemHtml}
+    ${claimFactionsHtml}
   `;
 }
 
@@ -4105,6 +4154,18 @@ function buildMatchExtra(game) {
     meta.winType = winType;
     const prefix = (game.winModeLabel || '').toLowerCase().includes('objetivo') ? 'Objetivo' : 'Victoria';
     parts.push(`${prefix}: ${winType}`);
+  }
+
+  if (game.id === 'claim' && Array.isArray(draft.claimFactions) && draft.claimFactions.length > 0) {
+    const validF = typeof CLAIM_FACTION_OPTIONS !== 'undefined'
+      ? CLAIM_FACTION_OPTIONS.map((f) => f.id)
+      : ['goblins', 'knights', 'undead', 'dwarves', 'doppelganger'];
+    const cleanFacs = [...new Set(draft.claimFactions)].filter((id) => validF.includes(id));
+    if (cleanFacs.length > 0) meta.claimFactions = cleanFacs;
+  }
+
+  if ((game.id === 'splendor_duel' || game.extraType === 'splendor') && draft.splendorGemColor && /color/i.test(String(winType || ''))) {
+    meta.splendorGemColor = String(draft.splendorGemColor);
   }
 
   if (!meta.breakdown && Array.isArray(draft.scoreBreakdown) && draft.scoreBreakdown.length > 0) {

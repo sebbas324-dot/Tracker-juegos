@@ -1314,6 +1314,22 @@ const PANDEMIC_DISEASES = [
   { id: 'red',    label: 'Roja',     col: '#DC2626' },
 ];
 
+const CLAIM_FACTION_OPTIONS = [
+  { id: 'goblins',      label: 'Goblins',    col: '#15803D' },
+  { id: 'knights',      label: 'Caballeros', col: '#B91C1C' },
+  { id: 'undead',       label: 'No Muertos', col: '#6B21A8' },
+  { id: 'dwarves',      label: 'Enanos',     col: '#B45309' },
+  { id: 'doppelganger', label: 'Dobles',     col: '#1D4ED8' },
+];
+
+const SPLENDOR_DUEL_GEM_COLORS = [
+  { id: 'emerald',  label: 'Esmeralda', col: '#10B981' },
+  { id: 'sapphire', label: 'Zafiro',    col: '#2563EB' },
+  { id: 'ruby',     label: 'Rubí',      col: '#DC2626' },
+  { id: 'diamond',  label: 'Diamante',  col: '#64748B' },
+  { id: 'onyx',     label: 'Ónice',     col: '#334155' },
+];
+
 const SKY_TEAM_AIRPORTS = {
   Verde: [
     'Montreal · Trudeau (YUL)',
@@ -1851,6 +1867,8 @@ function createEmptyDraft(gameId = 'harmonies') {
     trioWinType: '3 Tríos',
     winMode: '',
     customWinMode: '',
+    claimFactions: [],
+    splendorGemColor: '',
     playMode: '',
     coopWon: true,
     coopLevel: 8,

@@ -5244,8 +5244,9 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
 
 // =========================================================================
 // 1E. PÓSTERES TEMÁTICOS DE DUELO (2 JUGADORES) — 100% CANVAS 2D RETINA
-//     · CLAIM         -> Pergamino Real Iluminado (5 Escudos Heráldicos + Lacre 3D)
-//     · SPLENDOR DUEL -> Patente Veneciana de Joyeros (Tablero Espiral 5×5 + Gemas)
+//     · CLAIM         -> Pergamino Real Iluminado (5 Escudos + Razas Reales + Lacre 3D)
+//     · SPLENDOR DUEL -> 3 Patentes Reales de la Corte según Condición de Victoria:
+//                        [10 Coronas | 20 Puntos | 10 de un Color] (SIN tablero 5×5!)
 // =========================================================================
 
 function extractDuelMatchSides(match) {
@@ -5258,6 +5259,20 @@ function extractDuelMatchSides(match) {
   const wPerf = perf.byKey[normName(winner.name)] || { grade: 'A', marginTxt: '' };
   const rPerf = rival ? (perf.byKey[normName(rival.name)] || { grade: 'C', marginTxt: '' }) : null;
   return { players: sorted, winner, rival, isTie, perf, wPerf, rPerf };
+}
+
+// Pie interno para pergaminos y patentes con doble marco (jamás pisa el borde ni los adornos!)
+function drawParchmentInnerFooter(ctx, padX, innerW, footerY, leftText, { isDark = false, inkMuted = '#6D5D50', ruleSoft = 'rgba(74,55,40,0.22)' } = {}) {
+  ctx.fillStyle = ruleSoft;
+  ctx.fillRect(padX, footerY - 22, innerW, 1.2);
+  ctx.save();
+  ctx.font = '600 13px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText(canvasTruncateText(ctx, leftText, innerW - 56), padX, footerY);
+  ctx.restore();
+  canvasDrawBrandHex(ctx, padX + innerW - 16, footerY, 15.5, !isDark);
 }
 
 // Corona heráldica esculpida en Canvas 2D
@@ -5306,7 +5321,7 @@ function canvasDrawRoyalCrown(ctx, cx, cy, size = 34, { fill = '#D97706', fillHi
   ctx.restore();
 }
 
-// Traza una silueta auténtica de escudo heráldico medieval (Heater Shield)
+// Escudo heráldico medieval (Heater Shield)
 function traceHeraldicShield(ctx, cx, topY, w, h) {
   const hw = w / 2;
   ctx.beginPath();
@@ -5320,7 +5335,7 @@ function traceHeraldicShield(ctx, cx, topY, w, h) {
   ctx.closePath();
 }
 
-// Escudo de Casa heráldico para los contendientes de Claim (sin avatares de usuario!)
+// Escudo de Casa heráldico para los contendientes de Claim
 function drawClaimHouseShield(ctx, cx, cy, size, playerName, { isKing = false, isDark = false } = {}) {
   const prof = getPlayerProfile(playerName);
   const pCol = prof.color || '#1D4ED8';
@@ -5337,7 +5352,6 @@ function drawClaimHouseShield(ctx, cx, cy, size, playerName, { isKing = false, i
   ctx.fill();
   ctx.clip();
 
-  // Banda diagonal heráldica sutil (bend sinister)
   ctx.fillStyle = 'rgba(255,255,255,0.12)';
   ctx.beginPath();
   ctx.moveTo(cx - w * 0.65, topY + h * 0.72);
@@ -5347,7 +5361,6 @@ function drawClaimHouseShield(ctx, cx, cy, size, playerName, { isKing = false, i
   ctx.closePath();
   ctx.fill();
 
-  // Monograma heráldico en Georgia Serif
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = `900 ${Math.round(size * 0.38)}px Georgia, "Times New Roman", serif`;
@@ -5355,7 +5368,6 @@ function drawClaimHouseShield(ctx, cx, cy, size, playerName, { isKing = false, i
   ctx.fillText(prof.initials, cx, cy + 1);
   ctx.restore();
 
-  // Borde dorado doble
   ctx.save();
   traceHeraldicShield(ctx, cx, topY, w, h);
   ctx.strokeStyle = isKing ? '#D97706' : (isDark ? 'rgba(226,192,120,0.52)' : '#574A38');
@@ -5363,30 +5375,29 @@ function drawClaimHouseShield(ctx, cx, cy, size, playerName, { isKing = false, i
   ctx.stroke();
 
   if (isKing) {
-    canvasDrawRoyalCrown(ctx, cx, topY - 8, Math.round(size * 0.44), {
+    canvasDrawRoyalCrown(ctx, cx, topY - 10, Math.round(size * 0.42), {
       fill: '#F59E0B', fillHi: '#FEF08A', stroke: '#92400E',
     });
   }
   ctx.restore();
 }
 
-// Sello de Lacre 3D esculpido (Wax Seal) con cintas de seda para el Real Decreto de Claim
-function drawCrimsonWaxSeal(ctx, cx, cy, r = 46, labelTop = '3/5', labelBot = 'REX') {
+// Sello de Lacre 3D esculpido con cintas de seda (configurable en carmesí, oro, zafiro o gema!)
+function drawRoyalWaxSeal(ctx, cx, cy, r = 42, labelTop = '3/5', labelBot = 'REX', { c0 = '#DC2626', c1 = '#991B1B', c2 = '#5B0D11', ribbon = '#7F1D1D', inner = '#88131A' } = {}) {
   ctx.save();
-  // Cintas de seda carmesí/oro saliendo por debajo del lacre
   ctx.save();
   ctx.translate(cx, cy);
-  [[-12, 0.22], [12, -0.22]].forEach(([ox, rot]) => {
+  [[-11, 0.22], [11, -0.22]].forEach(([ox, rot]) => {
     ctx.save();
     ctx.rotate(rot);
     ctx.beginPath();
-    ctx.moveTo(ox - 10, r * 0.45);
-    ctx.lineTo(ox + 10, r * 0.45);
-    ctx.lineTo(ox + 12, r * 1.48);
-    ctx.lineTo(ox, r * 1.28);
-    ctx.lineTo(ox - 12, r * 1.48);
+    ctx.moveTo(ox - 9, r * 0.44);
+    ctx.lineTo(ox + 9, r * 0.44);
+    ctx.lineTo(ox + 11, r * 1.38);
+    ctx.lineTo(ox, r * 1.18);
+    ctx.lineTo(ox - 11, r * 1.38);
     ctx.closePath();
-    ctx.fillStyle = '#7F1D1D';
+    ctx.fillStyle = ribbon;
     ctx.fill();
     ctx.strokeStyle = 'rgba(253,224,71,0.45)';
     ctx.lineWidth = 1;
@@ -5395,15 +5406,14 @@ function drawCrimsonWaxSeal(ctx, cx, cy, r = 46, labelTop = '3/5', labelBot = 'R
   });
   ctx.restore();
 
-  // Borde orgánico fundido de lacre (18 lóbulos suaves)
-  ctx.shadowColor = 'rgba(30, 8, 8, 0.36)';
-  ctx.shadowBlur = 14;
+  ctx.shadowColor = 'rgba(20, 8, 8, 0.34)';
+  ctx.shadowBlur = 13;
   ctx.shadowOffsetY = 5;
   ctx.beginPath();
   const pts = 48;
   for (let i = 0; i <= pts; i++) {
     const a = (i / pts) * Math.PI * 2;
-    const wobble = Math.sin(a * 7 + 0.5) * 2.4 + Math.cos(a * 11 + 1.2) * 1.6 + Math.sin(a * 3) * 1.4;
+    const wobble = Math.sin(a * 7 + 0.5) * 2.2 + Math.cos(a * 11 + 1.2) * 1.4 + Math.sin(a * 3) * 1.2;
     const rr = r + wobble;
     const px = cx + Math.cos(a) * rr;
     const py = cy + Math.sin(a) * rr;
@@ -5411,39 +5421,36 @@ function drawCrimsonWaxSeal(ctx, cx, cy, r = 46, labelTop = '3/5', labelBot = 'R
   }
   ctx.closePath();
   const wGrad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r * 1.1);
-  wGrad.addColorStop(0, '#DC2626');
-  wGrad.addColorStop(0.55, '#991B1B');
-  wGrad.addColorStop(1, '#5B0D11');
+  wGrad.addColorStop(0, c0);
+  wGrad.addColorStop(0.55, c1);
+  wGrad.addColorStop(1, c2);
   ctx.fillStyle = wGrad;
   ctx.fill();
   ctx.restore();
 
-  // Aro interior hundido del cuño + brillo especular
   ctx.save();
   ctx.beginPath(); ctx.arc(cx, cy, r * 0.78, 0, Math.PI * 2);
-  ctx.fillStyle = '#88131A'; ctx.fill();
-  ctx.strokeStyle = 'rgba(254,202,202,0.34)'; ctx.lineWidth = 2.2; ctx.stroke();
+  ctx.fillStyle = inner; ctx.fill();
+  ctx.strokeStyle = 'rgba(254,240,138,0.34)'; ctx.lineWidth = 2; ctx.stroke();
 
   ctx.beginPath(); ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(40,4,8,0.45)'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.strokeStyle = 'rgba(15,4,8,0.42)'; ctx.lineWidth = 1.3; ctx.stroke();
 
-  // Brillo curvo superior en la cera
   ctx.beginPath(); ctx.arc(cx, cy, r * 0.88, Math.PI * 1.12, Math.PI * 1.48);
-  ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 2.8; ctx.lineCap = 'round'; ctx.stroke();
 
-  // Relieve dorado/marfil en el centro del lacre
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '900 18px Georgia, "Times New Roman", serif';
+  ctx.font = '900 17px Georgia, "Times New Roman", serif';
   ctx.fillStyle = '#FDE68A';
   ctx.fillText(labelTop, cx, cy - 6);
-  ctx.font = '800 9.5px "IBM Plex Mono", monospace';
-  ctx.fillStyle = 'rgba(254,240,138,0.84)';
-  ctx.fillText(labelBot, cx, cy + 13);
+  ctx.font = '800 9px "IBM Plex Mono", monospace';
+  ctx.fillStyle = 'rgba(254,240,138,0.88)';
+  ctx.fillText(labelBot, cx, cy + 12);
   ctx.restore();
 }
 
-// Gema facetada brillante de alta joyería en Canvas 2D
+// Gema facetada de alta joyería en Canvas 2D
 function canvasDrawFacetedGem(ctx, cx, cy, r = 18, type = 'sapphire', { customHex = '' } = {}) {
   const specs = {
     emerald:  { c0: '#A7F3D0', c1: '#10B981', c2: '#064E3B', stroke: '#6EE7B7', shape: 'oct' },
@@ -5505,7 +5512,7 @@ function canvasDrawFacetedGem(ctx, cx, cy, r = 18, type = 'sapphire', { customHe
 }
 
 // =========================================================================
-// CLAIM — LAS 5 FACCIONES DEL REINO + PARSER + ESCUDOS HERÁLDICOS
+// CLAIM — LAS 5 FACCIONES DEL REINO + PARSER + ESCUDOS HERÁLDICOS PULIDOS
 // =========================================================================
 const CLAIM_FACTIONS_META = [
   { id: 'goblins',      name: 'Goblins',     power: 'Horda numerosa',  col: '#15803D', hi: '#4ADE80', deep: '#072213' },
@@ -5518,19 +5525,26 @@ const CLAIM_FACTIONS_META = [
 function parseClaimVictoryInfo(match) {
   const raw = String(match?.meta?.winType || match?.extraLabel || '').trim();
   const low = raw.toLowerCase();
-  if (/5\s*facc/i.test(low)) {
-    return { raw: raw || '5 facciones', count: 5, isTiebreak: false, waxTop: '5/5', waxBot: 'UNÁNIME', stampTop: 'TRONO UNÁNIME', stampBot: '5 DE 5 FACCIONES' };
+  const validIds = CLAIM_FACTIONS_META.map((f) => f.id);
+  const chosenFactions = Array.isArray(match?.meta?.claimFactions)
+    ? [...new Set(match.meta.claimFactions)].filter((id) => validIds.includes(id))
+    : [];
+  const hasExplicitFactions = chosenFactions.length > 0;
+  const chosenNames = CLAIM_FACTIONS_META.filter((f) => chosenFactions.includes(f.id)).map((f) => f.name);
+
+  if (/5\s*facc/i.test(low) || chosenFactions.length === 5) {
+    return { raw: raw || '5 facciones', count: 5, isTiebreak: false, chosenFactions, hasExplicitFactions, chosenNames, waxTop: '5/5', waxBot: 'UNÁNIME', stampTop: 'TRONO UNÁNIME', stampBot: '5 DE 5 FACCIONES' };
   }
-  if (/4\s*facc/i.test(low)) {
-    return { raw: raw || '4 facciones', count: 4, isTiebreak: false, waxTop: '4/5', waxBot: 'CORONA', stampTop: 'CORONA RATIFICADA', stampBot: '4 DE 5 FACCIONES' };
+  if (/4\s*facc/i.test(low) || chosenFactions.length === 4) {
+    return { raw: raw || '4 facciones', count: 4, isTiebreak: false, chosenFactions, hasExplicitFactions, chosenNames, waxTop: '4/5', waxBot: 'CORONA', stampTop: 'CORONA RATIFICADA', stampBot: '4 DE 5 FACCIONES' };
   }
   if (/desemp/i.test(low)) {
-    return { raw: raw || 'Desempate', count: 2, isTiebreak: true, waxTop: '2–2', waxBot: 'CARTA', stampTop: 'DESEMPATE REAL', stampBot: 'CARTA MAYOR DECIDE' };
+    return { raw: raw || 'Desempate', count: 2, isTiebreak: true, chosenFactions, hasExplicitFactions, chosenNames, waxTop: '2–2', waxBot: 'CARTA', stampTop: 'DESEMPATE REAL', stampBot: 'CARTA MAYOR DECIDE' };
   }
-  if (/3\s*facc/i.test(low) || !raw) {
-    return { raw: raw || '3 facciones', count: 3, isTiebreak: false, waxTop: '3/5', waxBot: 'REX', stampTop: 'CORONA OTORGADA', stampBot: '3 DE 5 FACCIONES' };
+  if (/3\s*facc/i.test(low) || chosenFactions.length === 3 || !raw) {
+    return { raw: raw || '3 facciones', count: 3, isTiebreak: false, chosenFactions, hasExplicitFactions, chosenNames, waxTop: '3/5', waxBot: 'REX', stampTop: 'CORONA OTORGADA', stampBot: '3 DE 5 FACCIONES' };
   }
-  return { raw, count: 3, isTiebreak: false, waxTop: 'REX', waxBot: 'CLAIM', stampTop: 'CORONA OTORGADA', stampBot: raw.toUpperCase() };
+  return { raw, count: Math.max(1, chosenFactions.length || 3), isTiebreak: false, chosenFactions, hasExplicitFactions, chosenNames, waxTop: 'REX', waxBot: 'CLAIM', stampTop: 'CORONA OTORGADA', stampBot: raw.toUpperCase() };
 }
 
 function canvasDrawClaimFactionEmblem(ctx, cx, cy, r, factionId, inkCol = '#FFFDF7') {
@@ -5583,21 +5597,19 @@ function canvasDrawClaimFactionEmblem(ctx, cx, cy, r, factionId, inkCol = '#FFFD
   ctx.restore();
 }
 
-// Friso de los 5 Escudos Heráldicos de Claim colgados de una barra forjada en oro
+// Friso de los 5 Escudos Heráldicos de Claim (respeta las razas marcadas reales; cero falsos positivos!)
 function drawClaimHeraldicShieldsFrieze(ctx, x, y, w, h, claimInfo, { isDark = false } = {}) {
   ctx.save();
   ctx.fillStyle = isDark ? '#0B0912' : '#1B1615';
   ctx.fillRect(x, y, w, h);
 
-  // Textura sutil de tapiz medieval
   drawEditorialPaperGrain(ctx, x, y, w, h, true);
-  const glow = ctx.createRadialGradient(x + w / 2, y + h * 0.4, 20, x + w / 2, y + h * 0.4, w * 0.55);
-  glow.addColorStop(0, 'rgba(217,119,6,0.16)');
+  const glow = ctx.createRadialGradient(x + w / 2, y + h * 0.42, 20, x + w / 2, y + h * 0.42, w * 0.55);
+  glow.addColorStop(0, 'rgba(217,119,6,0.18)');
   glow.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(x, y, w, h);
 
-  // Filetes dorados superior e inferior del friso
   ctx.strokeStyle = '#C9A45C';
   ctx.lineWidth = 2;
   ctx.strokeRect(x, y, w, h);
@@ -5605,51 +5617,66 @@ function drawClaimHeraldicShieldsFrieze(ctx, x, y, w, h, claimInfo, { isDark = f
   ctx.lineWidth = 1;
   ctx.strokeRect(x + 6, y + 6, w - 12, h - 12);
 
-  // Barra de hierro forjado y oro de la que cuelgan los 5 escudos
+  // Barra forjada superior con etiqueta central elegante
   const rodY = y + 36;
   ctx.strokeStyle = '#C9A45C';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.8;
   ctx.beginPath(); ctx.moveTo(x + 28, rodY); ctx.lineTo(x + w - 28, rodY); ctx.stroke();
   [x + 28, x + w - 28].forEach((rx) => {
-    ctx.beginPath(); ctx.arc(rx, rodY, 5.5, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(rx, rodY, 5.2, 0, Math.PI * 2);
     ctx.fillStyle = '#FDE68A'; ctx.fill();
     ctx.strokeStyle = '#92400E'; ctx.lineWidth = 1.4; ctx.stroke();
   });
 
-  const wonCount = claimInfo.isTiebreak ? 2 : Math.max(1, Math.min(5, claimInfo.count));
+  // Plaqueta central dorada sobre la barra indicando el estado del Consejo
+  const rodBanner = claimInfo.hasExplicitFactions
+    ? `CONSEJO REAL · ${claimInfo.chosenFactions.length} DE 5 RAZAS LEALES`
+    : (claimInfo.isTiebreak ? 'CONSEJO DE LAS CINCO RAZAS · DESEMPATE' : `CONSEJO DE LAS CINCO RAZAS · MAYORÍA ${claimInfo.count}/5`);
+  ctx.save();
+  ctx.font = '800 10.5px "IBM Plex Mono", monospace';
+  const rbW = Math.ceil(ctx.measureText(rodBanner).width) + 28;
+  canvasRoundRect(ctx, x + w / 2 - rbW / 2, rodY - 12, rbW, 24, 6);
+  ctx.fillStyle = '#1B1615'; ctx.fill();
+  ctx.strokeStyle = '#C9A45C'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#FDE68A';
+  ctx.fillText(rodBanner, x + w / 2, rodY + 0.5);
+  ctx.restore();
+
   const colW = (w - 48) / 5;
   const shW = 122;
-  const shH = 142;
-  const shTop = rodY + 18;
+  const shH = 140;
+  const shTop = rodY + 22;
 
   CLAIM_FACTIONS_META.forEach((fac, idx) => {
     const cx = x + 24 + (idx + 0.5) * colW;
-    const isSworn = idx < wonCount;
-    const isTieSlot = claimInfo.isTiebreak && idx === 2;
+    // Si hay razas marcadas: ilumina SOLO las marcadas. Si no (partidas antiguas): ilumina las 5 como Consejo neutro!
+    const isExplicitSworn = claimInfo.hasExplicitFactions && claimInfo.chosenFactions.includes(fac.id);
+    const isIlluminated = !claimInfo.hasExplicitFactions || isExplicitSworn;
 
-    // Anilla y cadena de sujeción a la barra
-    ctx.strokeStyle = isSworn ? '#FDE68A' : 'rgba(148,163,184,0.38)';
+    // Cadena limpia desde la barra hasta la anilla superior del escudo (sin corona chocando!)
+    ctx.strokeStyle = isIlluminated ? '#E6C882' : 'rgba(148,163,184,0.34)';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(cx, rodY); ctx.lineTo(cx, shTop); ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx, rodY, 4.2, 0, Math.PI * 2);
-    ctx.fillStyle = isSworn ? '#F59E0B' : '#475569'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx, rodY + 12); ctx.lineTo(cx, shTop); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, shTop, 3.8, 0, Math.PI * 2);
+    ctx.fillStyle = isIlluminated ? '#FDE68A' : '#475569'; ctx.fill();
 
-    // Escudo heráldico medieval real (Heater Shield!)
+    // Escudo heráldico medieval
     ctx.save();
-    if (isSworn) {
-      ctx.shadowColor = fac.col + '88';
-      ctx.shadowBlur = 18;
-      ctx.shadowOffsetY = 6;
+    if (isIlluminated) {
+      ctx.shadowColor = fac.col + (isExplicitSworn ? '99' : '55');
+      ctx.shadowBlur = isExplicitSworn ? 18 : 12;
+      ctx.shadowOffsetY = 5;
     }
     traceHeraldicShield(ctx, cx, shTop, shW, shH);
     const sg = ctx.createLinearGradient(cx - shW / 2, shTop, cx + shW / 2, shTop + shH);
-    if (isSworn) {
+    if (isIlluminated) {
       sg.addColorStop(0, fac.col);
-      sg.addColorStop(0.75, fac.deep);
+      sg.addColorStop(0.76, fac.deep);
       sg.addColorStop(1, '#09090F');
     } else {
-      sg.addColorStop(0, '#282524');
-      sg.addColorStop(1, '#151313');
+      sg.addColorStop(0, '#262322');
+      sg.addColorStop(1, '#141212');
     }
     ctx.fillStyle = sg;
     ctx.fill();
@@ -5659,48 +5686,50 @@ function drawClaimHeraldicShieldsFrieze(ctx, x, y, w, h, claimInfo, { isDark = f
     ctx.save();
     traceHeraldicShield(ctx, cx, shTop, shW, shH);
     ctx.clip();
-    // Partición heráldica vertical sutil
-    ctx.fillStyle = isSworn ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.025)';
+    ctx.fillStyle = isIlluminated ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.025)';
     ctx.fillRect(cx, shTop, shW / 2, shH);
-    // Chevrón superior
-    ctx.fillStyle = isSworn ? 'rgba(253,224,71,0.16)' : 'rgba(255,255,255,0.03)';
+    // Jefe heráldico superior (franja dorada limpia)
+    ctx.fillStyle = isExplicitSworn ? 'rgba(251,191,36,0.28)' : (isIlluminated ? 'rgba(253,224,71,0.14)' : 'rgba(255,255,255,0.03)');
     ctx.fillRect(cx - shW / 2, shTop, shW, 24);
+    ctx.fillStyle = isExplicitSworn ? 'rgba(253,224,71,0.52)' : 'rgba(255,255,255,0.08)';
+    ctx.fillRect(cx - shW / 2, shTop + 24, shW, 1);
     ctx.restore();
 
     // Borde dorado del escudo
     ctx.save();
     traceHeraldicShield(ctx, cx, shTop, shW, shH);
-    ctx.strokeStyle = isSworn ? '#E6C882' : (isTieSlot ? '#FBBF24' : 'rgba(168,162,158,0.28)');
-    ctx.lineWidth = isSworn ? 2.4 : 1.3;
-    if (isTieSlot) ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = isExplicitSworn ? '#FDE68A' : (isIlluminated ? 'rgba(230,200,130,0.72)' : 'rgba(168,162,158,0.28)');
+    ctx.lineWidth = isExplicitSworn ? 2.5 : (isIlluminated ? 1.8 : 1.2);
     ctx.stroke();
-    ctx.setLineDash([]);
     ctx.restore();
 
-    // Emblema de la raza centrado en el escudo
-    canvasDrawClaimFactionEmblem(ctx, cx, shTop + 68, 25, fac.id, isSworn ? '#FFFDF7' : 'rgba(168,162,158,0.44)');
-
-    // Pequeña corona dorada sobre el escudo si juró lealtad al ganador
-    if (isSworn) {
-      canvasDrawRoyalCrown(ctx, cx, shTop - 2, 22, { fill: '#F59E0B', fillHi: '#FEF08A', stroke: '#78350F' });
+    // Estrella dorada limpia DENTRO del jefe del escudo si está marcada como ganada (cero solape con la cadena!)
+    if (isExplicitSworn) {
+      canvasDrawRoundedStar(ctx, cx, shTop + 12.5, 11, '#FDE047');
     }
 
-    // Etiqueta de facción + poder debajo del escudo
+    // Emblema de la raza centrado en el campo del escudo
+    canvasDrawClaimFactionEmblem(ctx, cx, shTop + 76, 25, fac.id, isIlluminated ? '#FFFDF7' : 'rgba(168,162,158,0.40)');
+
+    // Nombre + subtítulo debajo del escudo
     ctx.save();
     ctx.textAlign = 'center';
     ctx.font = '800 15px Georgia, "Times New Roman", serif';
-    ctx.fillStyle = isSworn ? '#FFFDF7' : 'rgba(214,211,209,0.45)';
+    ctx.fillStyle = isIlluminated ? '#FFFDF7' : 'rgba(214,211,209,0.45)';
     ctx.fillText(fac.name, cx, shTop + shH + 22);
 
-    ctx.font = '700 10.5px "IBM Plex Mono", monospace';
-    ctx.fillStyle = isSworn ? fac.hi : 'rgba(168,162,158,0.38)';
-    ctx.fillText(isSworn ? 'LEAL AL REY' : (isTieSlot ? 'DESEMPATE' : fac.power.toUpperCase()), cx, shTop + shH + 39);
+    ctx.font = '700 10px "IBM Plex Mono", monospace';
+    ctx.fillStyle = isExplicitSworn ? '#FDE68A' : (isIlluminated ? fac.hi : 'rgba(168,162,158,0.38)');
+    const subLbl = isExplicitSworn
+      ? '★ LEAL AL REY'
+      : (claimInfo.hasExplicitFactions ? 'RIVAL' : fac.power.toUpperCase());
+    ctx.fillText(subLbl, cx, shTop + shH + 38);
     ctx.restore();
   });
 
   // Barra inferior de las 2 fases de Claim
   ctx.fillStyle = 'rgba(201,164,92,0.20)';
-  ctx.fillRect(x + 28, y + h - 32, w - 56, 1);
+  ctx.fillRect(x + 28, y + h - 30, w - 56, 1);
   ctx.save();
   ctx.textAlign = 'center';
   ctx.font = '700 10.5px "IBM Plex Mono", monospace';
@@ -5711,7 +5740,7 @@ function drawClaimHeraldicShieldsFrieze(ctx, x, y, w, h, claimInfo, { isDark = f
 }
 
 // -------------------------------------------------------------------------
-// CLAIM — MODO DECRETO (PERGAMINO ILUMINADO MEDIEVAL DE SUCESIÓN)
+// CLAIM — MODO DECRETO (PERGAMINO ILUMINADO MEDIEVAL · BORDES Y PIE PERFECTOS)
 // -------------------------------------------------------------------------
 function buildClaimDecreeCanvas(match, iconWhiteImg = null, theme = 'dark', assets = null) {
   const isDark = theme !== 'light';
@@ -5720,7 +5749,6 @@ function buildClaimDecreeCanvas(match, iconWhiteImg = null, theme = 'dark', asse
   const dStr = formatDisplayDate(match.date, match.createdAtMs).toUpperCase();
   const hasNote = Boolean((match.notes || '').trim());
 
-  // Paleta Pergamino Real Medieval (SIN cabecera azul genérica!)
   const deskBg = isDark ? '#07050A' : '#CFC3AB';
   const parchBg = isDark ? '#14101A' : '#F4EBDA';
   const parchInner = isDark ? '#1B1523' : '#FAF4E6';
@@ -5734,43 +5762,44 @@ function buildClaimDecreeCanvas(match, iconWhiteImg = null, theme = 'dark', asse
 
   const W = 1080;
   const fPad = 30;
-  const fX = fPad, fW = W - fPad * 2; // 1020
-  const padX = 72;
-  const innerW = W - padX * 2; // 936
+  const fX = fPad, fW = W - fPad * 2;
+  const padX = 76;
+  const innerW = W - padX * 2; // 928
 
-  // Crónica medieval adaptada al resultado exacto
+  const facListStr = claimInfo.hasExplicitFactions ? formatSpanishList(claimInfo.chosenNames) : '';
   const chronicleTxt = isTie
     ? `Tras las trece bazas de reclutamiento y el duelo final por el trono, ${winner.name} y ${rival?.name || 'su rival'} igualan el favor de las cinco facciones, compartiendo la corona del reino.`
     : (claimInfo.isTiebreak
-        ? `Tras una reñida igualdad en el consejo de las cinco razas, ${winner.name} se impone a ${rival?.name || 'su rival'} por desempate de carta mayor y recibe la corona vacante del reino.`
-        : `Tras el reclutamiento de la Fase I y el duelo decisivo de la Fase II, ${winner.name} conquista la lealtad de ${claimInfo.count} de las 5 facciones frente a ${rival?.name || 'su rival'}, alzándose con el trono.`);
+        ? `Tras una reñida igualdad en el consejo de las cinco razas${facListStr ? ` (${facListStr})` : ''}, ${winner.name} se impone a ${rival?.name || 'su rival'} por desempate de carta mayor y recibe la corona vacante del reino.`
+        : (facListStr
+            ? `Tras el reclutamiento de la Fase I y el duelo decisivo de la Fase II, ${winner.name} conquista la lealtad de ${facListStr} frente a ${rival?.name || 'su rival'}, alzándose con el trono.`
+            : `Tras el reclutamiento de la Fase I y el duelo decisivo de la Fase II, ${winner.name} conquista la lealtad de ${claimInfo.count} de las 5 facciones frente a ${rival?.name || 'su rival'}, alzándose con el trono.`));
 
-  const headerTop = 76;
+  const headerTop = 82;
   const crownY = headerTop + 62;
   const titleY = crownY + 56;
-  const winnerNameY = titleY + 78;
-  const chronTop = winnerNameY + 34;
+  const winnerNameY = titleY + 76;
+  const chronTop = winnerNameY + 32;
 
-  // Pre-medir líneas de crónica
   const tmpC = document.createElement('canvas').getContext('2d');
   tmpC.font = 'italic 600 18px Georgia, "Times New Roman", serif';
   const chronLines = canvasWrapParagraph(tmpC, chronicleTxt, innerW - 36).slice(0, 3);
   const chronH = chronLines.length * 26 + 18;
 
   const friezeTop = chronTop + chronH + 16;
-  const friezeH = 290;
+  const friezeH = 294;
   const housesTop = friezeTop + friezeH + 24;
-  const housesH = 148;
+  const housesH = 152;
   const noteTop = housesTop + housesH + 16;
   const noteH = hasNote ? 52 : 0;
   const waxRowTop = (hasNote ? (noteTop + noteH + 18) : (housesTop + housesH + 22));
-  const waxRowH = 116;
-  const footerY = waxRowTop + waxRowH + 34;
-  const H = footerY + 54;
+  const waxRowH = 114;
+  const footerY = waxRowTop + waxRowH + 40;
+  const H = footerY + 78; // 27px libres entre el pie y el borde interior dorado!
 
   const { canvas, ctx } = createHiDpiShareCanvas(W, H);
 
-  // 1) Mesa de roble + Hoja física de Pergamino Iluminado con borde heráldico doble
+  // 1) Hoja de Pergamino Real
   ctx.fillStyle = deskBg;
   ctx.fillRect(0, 0, W, H);
   drawEditorialPaperGrain(ctx, 0, 0, W, H, isDark);
@@ -5790,7 +5819,6 @@ function buildClaimDecreeCanvas(match, iconWhiteImg = null, theme = 'dark', asse
   ctx.fillStyle = parchBg;
   ctx.fillRect(fX, fPad, fW, H - fPad * 2);
 
-  // Viñeta envejecida cálida en los márgenes del pergamino
   const vig = ctx.createRadialGradient(W / 2, H / 2, W * 0.25, W / 2, H / 2, H * 0.65);
   vig.addColorStop(0, 'rgba(0,0,0,0)');
   vig.addColorStop(1, isDark ? 'rgba(0,0,0,0.36)' : 'rgba(120,86,44,0.13)');
@@ -5799,28 +5827,19 @@ function buildClaimDecreeCanvas(match, iconWhiteImg = null, theme = 'dark', asse
   drawEditorialPaperGrain(ctx, fX, fPad, fW, H - fPad * 2, isDark);
   ctx.restore();
 
-  // Doble marco iluminado en carmesí y oro con escuadras ornamentales
   const m1 = fPad + 14;
   const m2 = fPad + 21;
   ctx.save();
-  ctx.strokeStyle = crimson;
-  ctx.lineWidth = 2.4;
-  ctx.strokeRect(m1, m1, W - m1 * 2, H - m1 * 2);
-  ctx.strokeStyle = gold;
-  ctx.lineWidth = 1.1;
-  ctx.strokeRect(m2, m2, W - m2 * 2, H - m2 * 2);
-
-  // Ornamentos en las 4 esquinas del manuscrito
+  ctx.strokeStyle = crimson; ctx.lineWidth = 2.4; ctx.strokeRect(m1, m1, W - m1 * 2, H - m1 * 2);
+  ctx.strokeStyle = gold; ctx.lineWidth = 1.1; ctx.strokeRect(m2, m2, W - m2 * 2, H - m2 * 2);
   [[m2 + 12, m2 + 12], [W - m2 - 12, m2 + 12], [m2 + 12, H - m2 - 12], [W - m2 - 12, H - m2 - 12]].forEach(([qx, qy]) => {
-    ctx.beginPath();
-    ctx.moveTo(qx, qy - 6); ctx.lineTo(qx + 6, qy); ctx.lineTo(qx, qy + 6); ctx.lineTo(qx - 6, qy);
-    ctx.closePath();
+    ctx.beginPath(); ctx.moveTo(qx, qy - 5.5); ctx.lineTo(qx + 5.5, qy); ctx.lineTo(qx, qy + 5.5); ctx.lineTo(qx - 5.5, qy); ctx.closePath();
     ctx.fillStyle = crimson; ctx.fill();
     ctx.strokeStyle = gold; ctx.lineWidth = 1; ctx.stroke();
   });
   ctx.restore();
 
-  // 2) ENCABEZADO DE PERGAMINO ILUMINADO (DIRECTAMENTE SOBRE EL PERGAMINO!)
+  // 2) Encabezado iluminado
   ctx.save();
   ctx.textBaseline = 'middle';
   ctx.font = '800 11.5px "IBM Plex Mono", monospace';
@@ -5831,14 +5850,10 @@ function buildClaimDecreeCanvas(match, iconWhiteImg = null, theme = 'dark', asse
   ctx.fillText(`${dStr}${match.duration ? ` · ${match.duration} MIN` : ''}`, W - padX, headerTop);
   ctx.restore();
 
-  ctx.fillStyle = ruleHard;
-  ctx.fillRect(padX, headerTop + 16, innerW, 2);
-  ctx.fillStyle = ruleSoft;
-  ctx.fillRect(padX, headerTop + 21, innerW, 1);
+  ctx.fillStyle = ruleHard; ctx.fillRect(padX, headerTop + 16, innerW, 2);
+  ctx.fillStyle = ruleSoft; ctx.fillRect(padX, headerTop + 21, innerW, 1);
 
-  // Corona central flanqueada por filetes caligráficos
-  ctx.strokeStyle = gold;
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = gold; ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.moveTo(padX + 80, crownY); ctx.lineTo(W / 2 - 42, crownY);
   ctx.moveTo(W / 2 + 42, crownY); ctx.lineTo(W - padX - 80, crownY);
@@ -5855,50 +5870,40 @@ function buildClaimDecreeCanvas(match, iconWhiteImg = null, theme = 'dark', asse
   ctx.fillStyle = inkMuted;
   ctx.fillText(isTie ? '«Corona compartida por voluntad del Consejo»' : '«El Rey ha muerto · Larga vida al nuevo Soberano»', W / 2, titleY + 14);
 
-  // Nombre monumental del Nuevo Rey directamente sobre pergamino con filetes laterales
   const champDisp = (isTie ? `${winner.name} & ${rival?.name || ''}` : winner.name).toUpperCase();
-  ctx.font = '900 62px Georgia, "Times New Roman", serif';
+  ctx.font = '900 60px Georgia, "Times New Roman", serif';
   ctx.fillStyle = ink;
   const cw = ctx.measureText(champDisp).width;
   ctx.fillText(canvasTruncateText(ctx, champDisp, innerW - 60), W / 2, winnerNameY);
 
   const sideSpan = Math.min(180, Math.max(24, (innerW - cw - 52) / 2));
   if (sideSpan > 26) {
-    ctx.strokeStyle = crimson;
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = crimson; ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(W / 2 - cw / 2 - 20 - sideSpan, winnerNameY - 18); ctx.lineTo(W / 2 - cw / 2 - 20, winnerNameY - 18);
     ctx.moveTo(W / 2 + cw / 2 + 20, winnerNameY - 18); ctx.lineTo(W / 2 + cw / 2 + 20 + sideSpan, winnerNameY - 18);
     ctx.stroke();
   }
 
-  // Crónica medieval en 2–3 líneas centradas
   ctx.font = 'italic 600 17.5px Georgia, "Times New Roman", serif';
   ctx.fillStyle = inkBody;
-  chronLines.forEach((ln, i) => {
-    ctx.fillText(ln, W / 2, chronTop + 14 + i * 26);
-  });
+  chronLines.forEach((ln, i) => ctx.fillText(ln, W / 2, chronTop + 14 + i * 26));
   ctx.restore();
 
-  // 3) PIEZA CENTRAL: FRISO DE LOS 5 ESCUDOS HERÁLDICOS COLGADOS
+  // 3) Friso de los 5 Escudos Heráldicos
   drawClaimHeraldicShieldsFrieze(ctx, padX, friezeTop, innerW, friezeH, claimInfo, { isDark });
 
-  // 4) REGISTRO DE CASAS PRETENDIENTES (Cuadro reglado en pergamino · Escudos de Casa · SIN avatares!)
+  // 4) Registro de Casas Pretendientes
   ctx.fillStyle = parchInner;
   ctx.fillRect(padX, housesTop, innerW, housesH);
-  ctx.strokeStyle = ruleHard;
-  ctx.lineWidth = 1.6;
-  ctx.strokeRect(padX, housesTop, innerW, housesH);
+  ctx.strokeStyle = ruleHard; ctx.lineWidth = 1.6; ctx.strokeRect(padX, housesTop, innerW, housesH);
 
-  // Sub-barra superior del registro de casas
   ctx.fillStyle = isDark ? '#231A2D' : '#E7DAC0';
   ctx.fillRect(padX + 1, housesTop + 1, innerW - 2, 30);
-  ctx.fillStyle = ruleSoft;
-  ctx.fillRect(padX, housesTop + 31, innerW, 1);
+  ctx.fillStyle = ruleSoft; ctx.fillRect(padX, housesTop + 31, innerW, 1);
 
   const halfW = innerW / 2;
-  ctx.fillStyle = ruleSoft;
-  ctx.fillRect(padX + halfW, housesTop, 1.4, housesH);
+  ctx.fillStyle = ruleSoft; ctx.fillRect(padX + halfW, housesTop, 1.4, housesH);
 
   ctx.save();
   ctx.textBaseline = 'middle';
@@ -5916,12 +5921,12 @@ function buildClaimDecreeCanvas(match, iconWhiteImg = null, theme = 'dark', asse
 
   houseRows.forEach((hr, idx) => {
     const cyH = housesTop + 31 + (housesH - 31) / 2;
-    drawClaimHouseShield(ctx, hr.x + 54, cyH + 2, 54, hr.pl.name, { isKing: hr.isKing, isDark });
+    drawClaimHouseShield(ctx, hr.x + 54, cyH + 4, 52, hr.pl.name, { isKing: hr.isKing, isDark });
 
     ctx.save();
     ctx.font = '900 30px Georgia, "Times New Roman", serif';
     ctx.fillStyle = ink;
-    ctx.fillText(canvasTruncateText(ctx, hr.pl.name, halfW - 196), hr.x + 98, cyH - 2);
+    ctx.fillText(canvasTruncateText(ctx, hr.pl.name, halfW - 196), hr.x + 98, cyH - 1);
 
     ctx.font = '700 13px "IBM Plex Mono", monospace';
     ctx.fillStyle = hr.isKing ? gold : inkMuted;
@@ -5938,7 +5943,6 @@ function buildClaimDecreeCanvas(match, iconWhiteImg = null, theme = 'dark', asse
     }
   });
 
-  // 5) Nota opcional
   if (hasNote) {
     ctx.fillStyle = parchInner;
     ctx.fillRect(padX, noteTop, innerW, noteH);
@@ -5951,41 +5955,39 @@ function buildClaimDecreeCanvas(match, iconWhiteImg = null, theme = 'dark', asse
     ctx.restore();
   }
 
-  // 6) FILA INFERIOR: SELLO DE LACRE 3D CARMESÍ + SELLO DE TINTA REAL
-  drawCrimsonWaxSeal(ctx, padX + 62, waxRowTop + 46, 44, claimInfo.waxTop, claimInfo.waxBot);
+  // 5) Sello de Lacre 3D + Firma + Tampón Real
+  drawRoyalWaxSeal(ctx, padX + 58, waxRowTop + 44, 41, claimInfo.waxTop, claimInfo.waxBot);
 
   ctx.save();
   ctx.font = '800 11.5px "IBM Plex Mono", monospace';
   ctx.fillStyle = crimson;
-  ctx.fillText('SELLO DE LACRE DEL CONSEJO REAL', padX + 128, waxRowTop + 32);
+  ctx.fillText('SELLO DE LACRE DEL CONSEJO REAL', padX + 122, waxRowTop + 30);
   ctx.font = 'italic 600 16px Georgia, "Times New Roman", serif';
   ctx.fillStyle = inkBody;
-  ctx.fillText(`Sancionado ante las cinco razas el ${formatDisplayDate(match.date, match.createdAtMs)}`, padX + 128, waxRowTop + 58);
+  ctx.fillText(`Sancionado ante las cinco razas el ${formatDisplayDate(match.date, match.createdAtMs)}`, padX + 122, waxRowTop + 56);
   ctx.strokeStyle = ruleSoft; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(padX + 128, waxRowTop + 76); ctx.lineTo(W - padX - 246, waxRowTop + 76); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(padX + 122, waxRowTop + 74); ctx.lineTo(W - padX - 246, waxRowTop + 74); ctx.stroke();
   ctx.font = '700 10px "IBM Plex Mono", monospace';
   ctx.fillStyle = inkMuted;
-  ctx.fillText('FIRMA DEL CANCILLER DEL REINO', padX + 128, waxRowTop + 91);
+  ctx.fillText('FIRMA DEL CANCILLER DEL REINO', padX + 122, waxRowTop + 89);
   ctx.restore();
 
   canvasDrawRubberStamp(
     ctx,
     W - padX - 114,
-    waxRowTop + 54,
+    waxRowTop + 52,
     claimInfo.stampTop,
     claimInfo.stampBot,
     { angleDeg: -6, color: crimson, bgAlpha: 0.12, width: 222 }
   );
 
-  // 7) Pie limpio dentro del marco iluminado
-  ctx.fillStyle = ruleSoft;
-  ctx.fillRect(padX, footerY - 18, innerW, 1.2);
-  drawEditorialBrandFooter(ctx, W, footerY + 4, `PROCLAMA DE SUCESIÓN · CLAIM · ${dStr}`, isDark, false);
+  // 6) Pie perfectamente encajado DENTRO del marco interior (cero solapes!)
+  drawParchmentInnerFooter(ctx, padX, innerW, footerY, `PROCLAMA DE SUCESIÓN · CLAIM · ${dStr}`, { isDark, inkMuted, ruleSoft });
   return canvas;
 }
 
 // -------------------------------------------------------------------------
-// CLAIM — MODO EDITORIAL (CRÓNICA MODERNA · 5 ESCUDOS · SIN AVATARES)
+// CLAIM — MODO EDITORIAL
 // -------------------------------------------------------------------------
 function buildClaimEditorialCanvas(match, iconWhiteImg = null, theme = 'dark', assets = null) {
   const sh = getThemedCoopShellColors(theme, 'editorial');
@@ -5999,7 +6001,7 @@ function buildClaimEditorialCanvas(match, iconWhiteImg = null, theme = 'dark', a
   const innerW = W - padX * 2;
   const heroH = 318;
   const friezeTop = heroH + 26;
-  const friezeH = 290;
+  const friezeH = 294;
   const duelCardTop = friezeTop + friezeH + 22;
   const duelCardH = 198 + (hasNote ? 54 : 0);
   const footerY = duelCardTop + duelCardH + 46;
@@ -6009,7 +6011,6 @@ function buildClaimEditorialCanvas(match, iconWhiteImg = null, theme = 'dark', a
 
   drawEditorialCanvasShell(ctx, W, H, heroH, { isDark: sh.isDark, accent1: '#1D4ED8', accent2: '#B91C1C' });
 
-  // Corona real sutil en el fondo derecho (sin avatares de usuario)
   ctx.save();
   ctx.globalAlpha = 0.22;
   canvasDrawRoyalCrown(ctx, W - padX - 72, 124, 96, { fill: '#F59E0B', fillHi: '#FEF08A', stroke: '#92400E' });
@@ -6038,19 +6039,20 @@ function buildClaimEditorialCanvas(match, iconWhiteImg = null, theme = 'dark', a
   ctx.fillText(canvasTruncateText(ctx, isTie ? 'Trono Compartido' : `${winner.name} Reina`, innerW - 260), padX + 94, 126);
   ctx.font = '600 15.5px "IBM Plex Mono", monospace';
   ctx.fillStyle = 'rgba(226,232,240,0.78)';
-  ctx.fillText(canvasTruncateText(ctx, claimInfo.isTiebreak ? 'SUCESIÓN POR DESEMPATE · CARTA MAYOR' : `CONSEJO DE LAS 5 FACCIONES · ${claimInfo.count}/5 LEALTADES`, innerW - 260), padX + 94, 154);
+  const subEd = claimInfo.hasExplicitFactions
+    ? `LEALTAD: ${claimInfo.chosenNames.join(' · ').toUpperCase()}`
+    : (claimInfo.isTiebreak ? 'SUCESIÓN POR DESEMPATE · CARTA MAYOR' : `CONSEJO DE LAS 5 FACCIONES · ${claimInfo.count}/5`);
+  ctx.fillText(canvasTruncateText(ctx, subEd, innerW - 260), padX + 94, 154);
   ctx.restore();
 
   drawThemedCoopHeroKpis(ctx, padX, 186, innerW, [
     { label: 'SOBERANO', val: winner.name, sub: isTie ? 'Empate real' : 'Nuevo rey', col: '#FDE68A' },
-    { label: 'FACCIONES', val: claimInfo.isTiebreak ? 'Desempate' : `${claimInfo.count} / 5`, sub: claimInfo.isTiebreak ? 'Carta mayor' : 'Mayoría lograda', col: '#60A5FA' },
+    { label: 'FACCIONES', val: claimInfo.isTiebreak ? 'Desempate' : `${claimInfo.count} / 5`, sub: claimInfo.hasExplicitFactions ? claimInfo.chosenNames.slice(0, 2).join(', ') : (claimInfo.isTiebreak ? 'Carta mayor' : 'Mayoría lograda'), col: '#60A5FA' },
     { label: 'DURACIÓN', val: match.duration ? `${match.duration}m` : '2 fases', sub: 'Reclutamiento + Duelo', col: '#6EE7B7' },
   ]);
 
-  // Friso de los 5 Escudos Heráldicos
   drawClaimHeraldicShieldsFrieze(ctx, padX, friezeTop, innerW, friezeH, claimInfo, { isDark: sh.isDark });
 
-  // Clasificación con Escudos de Casa (NO avatares!)
   drawThemedCoopCardBox(ctx, padX, duelCardTop, innerW, duelCardH, 20, sh);
   ctx.save();
   ctx.font = '800 13px "IBM Plex Mono", monospace';
@@ -6112,125 +6114,440 @@ function buildClaimEditorialCanvas(match, iconWhiteImg = null, theme = 'dark', a
 }
 
 // =========================================================================
-// SPLENDOR DUEL — TABLERO ESPIRAL 5×5 NATIVO EN CANVAS 2D + PATENTE VENECIANA
+// SPLENDOR DUEL — 3 DISEÑOS REALES DISTINTOS SEGÚN LA CONDICIÓN DE VICTORIA
+//   · 10 CORONAS     -> Cédula de Coronación Real (Arco Imperial de los Monarcas + 10 Coronas)
+//   · 20 PUNTOS      -> Patente Suprema del Gremio (Laurel de Prestigio + Balanza + Marcador)
+//   · 10 DE UN COLOR -> Diploma de Obra Maestra (Joya Real en Halo Solar + Collar de 10 Gemas)
 // =========================================================================
+const SPLENDOR_GEM_THEME_SPECS = {
+  emerald:  { id: 'emerald',  name: 'Esmeralda', col: '#047857', hi: '#34D399', velvet0: '#041F17', velvet1: '#0A3B2B', wax0: '#10B981', wax1: '#047857', wax2: '#064E3B', rib: '#065F46' },
+  sapphire: { id: 'sapphire', name: 'Zafiro',    col: '#1D4ED8', hi: '#60A5FA', velvet0: '#06102B', velvet1: '#112A66', wax0: '#2563EB', wax1: '#1D4ED8', wax2: '#172554', rib: '#1E3A8A' },
+  ruby:     { id: 'ruby',     name: 'Rubí',      col: '#B91C1C', hi: '#FB7185', velvet0: '#24070D', velvet1: '#4C101B', wax0: '#DC2626', wax1: '#991B1B', wax2: '#5B0D11', rib: '#7F1D1D' },
+  diamond:  { id: 'diamond',  name: 'Diamante',  col: '#475569', hi: '#E2E8F0', velvet0: '#0E1524', velvet1: '#1E293B', wax0: '#94A3B8', wax1: '#475569', wax2: '#1E293B', rib: '#334155' },
+  onyx:     { id: 'onyx',     name: 'Ónice',     col: '#334155', hi: '#CBD5E1', velvet0: '#090B12', velvet1: '#1C2230', wax0: '#64748B', wax1: '#334155', wax2: '#0F172A', rib: '#1E293B' },
+};
+
 function parseSplendorDuelVictoryInfo(match) {
   const raw = String(match?.meta?.winType || match?.extraLabel || '').trim();
   const low = raw.toLowerCase();
+  const gemKey = String(match?.meta?.splendorGemColor || '').trim();
+  const gemSpec = SPLENDOR_GEM_THEME_SPECS[gemKey] || SPLENDOR_GEM_THEME_SPECS.ruby;
+
   if (/corona/i.test(low)) {
-    return { kind: 'crowns', raw: raw || '10 coronas', title: '10 CORONAS REALES', sub: 'Favor de la nobleza por coronas acumuladas', stampTop: 'FAVOR DE LA NOBLEZA', stampBot: '10 CORONAS REALES' };
+    return {
+      kind: 'crowns',
+      raw: raw || '10 coronas',
+      eyebrow: 'CÉDULA DE LA CORTE REAL · SPLENDOR DUEL',
+      proclamation: 'EL FAVOR DE LOS MONARCAS',
+      motto: '«Diez coronas ante el trono consagran al taller predilecto de la Corte»',
+      title: '10 CORONAS REALES',
+      accentLight: '#8C1D24',
+      accentDark: '#FBBF24',
+      velvet0: '#240710',
+      velvet1: '#4C1022',
+      wax: { c0: '#D97706', c1: '#B45309', c2: '#78350F', ribbon: '#7F1D1D', inner: '#92400E' },
+      waxTop: 'X',
+      waxBot: 'CORONAS',
+      stampTop: 'FAVOR DE LOS MONARCAS',
+      stampBot: '10 CORONAS REALES',
+      gemSpec: SPLENDOR_GEM_THEME_SPECS.ruby,
+    };
   }
   if (/color/i.test(low)) {
-    return { kind: 'color', raw: raw || '10 de un color', title: '10 PTS DE UN COLOR', sub: 'Maestría suprema en una sola familia de gemas', stampTop: 'MAESTRÍA EN GEMAS', stampBot: '10 PTS DE UN COLOR' };
+    const hasSpecGem = Boolean(SPLENDOR_GEM_THEME_SPECS[gemKey]);
+    return {
+      kind: 'color',
+      raw: raw || '10 de un color',
+      eyebrow: 'DIPLOMA DE ALTA JOYERÍA · SPLENDOR DUEL',
+      proclamation: hasSpecGem ? `OBRA MAESTRA EN ${gemSpec.name.toUpperCase()}` : 'OBRA MAESTRA EN UNA GEMA',
+      motto: hasSpecGem
+        ? `«Diez puntos tallados en ${gemSpec.name.toLowerCase()} deslumbran a la nobleza»`
+        : '«Diez puntos forjados en una sola familia de gemas deslumbran a la Corte»',
+      title: hasSpecGem ? `10 PTS · ${gemSpec.name.toUpperCase()}` : '10 PTS DE UN COLOR',
+      accentLight: gemSpec.col,
+      accentDark: gemSpec.hi,
+      velvet0: gemSpec.velvet0,
+      velvet1: gemSpec.velvet1,
+      wax: { c0: gemSpec.wax0, c1: gemSpec.wax1, c2: gemSpec.wax2, ribbon: gemSpec.rib, inner: gemSpec.wax1 },
+      waxTop: 'X',
+      waxBot: hasSpecGem ? gemSpec.name.slice(0, 6).toUpperCase() : 'GEMA',
+      stampTop: 'OBRA MAESTRA REAL',
+      stampBot: hasSpecGem ? `10 PTS · ${gemSpec.name.toUpperCase()}` : '10 PTS DE UN COLOR',
+      gemSpec,
+      hasSpecGem,
+    };
   }
-  return { kind: 'points', raw: raw || '20 puntos', title: '20 PUNTOS DE PRESTIGIO', sub: 'Victoria del gremio por prestigio acumulado', stampTop: 'MAESTRO JOYERO', stampBot: raw ? raw.toUpperCase() : '20 PUNTOS' };
+  return {
+    kind: 'points',
+    raw: raw || '20 puntos',
+    eyebrow: 'PATENTE DEL GREMIO DE ORFEBRES · SPLENDOR DUEL',
+    proclamation: 'GRAN MAESTRE DEL PRESTIGIO',
+    motto: '«El prestigio supremo consagra al gremio soberano de la ciudad»',
+    title: '20 PUNTOS DE PRESTIGIO',
+    accentLight: '#1B3B82',
+    accentDark: '#60A5FA',
+    velvet0: '#07122D',
+    velvet1: '#142D6B',
+    wax: { c0: '#2563EB', c1: '#1D4ED8', c2: '#172554', ribbon: '#1E3A8A', inner: '#1E40AF' },
+    waxTop: 'XX',
+    waxBot: 'PRESTIGIO',
+    stampTop: 'GRAN MAESTRE JOYERO',
+    stampBot: raw ? raw.toUpperCase() : '20 PUNTOS',
+    gemSpec: SPLENDOR_GEM_THEME_SPECS.sapphire,
+  };
 }
 
-// Dibuja el icónico Tablero Espiral 5×5 de Splendor Duel en Canvas 2D Retina (25 huecos + espiral dorada + gemas!)
-function drawSplendorSpiralBoardCanvas(ctx, x, y, size, seedStr = 'spd', { highlightGem = '' } = {}) {
+// Sello de Taller Renacentista para cada jugador (filigrana metálica + esmalte en color del jugador · SIN avatares!)
+function drawSplendorGuildSeal(ctx, cx, cy, r, playerName, { isWinner = false } = {}) {
+  const prof = getPlayerProfile(playerName);
+  const pCol = prof.color || '#1D4ED8';
   ctx.save();
-  // Marco biselado de terciopelo azul marino + filigrana dorada
-  canvasRoundRect(ctx, x, y, size, size, 18);
-  const bg = ctx.createRadialGradient(x + size * 0.5, y + size * 0.45, 16, x + size * 0.5, y + size * 0.5, size * 0.72);
-  bg.addColorStop(0, '#132757');
-  bg.addColorStop(0.65, '#0B1738');
-  bg.addColorStop(1, '#060D21');
-  ctx.fillStyle = bg;
-  ctx.fill();
-  ctx.clip();
-
-  drawEditorialPaperGrain(ctx, x, y, size, size, true);
-
-  // Borde interior dorado grabado
-  canvasRoundRect(ctx, x + 9, y + 9, size - 18, size - 18, 12);
-  ctx.strokeStyle = 'rgba(226,192,120,0.34)';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-
-  // Orden oficial en espiral desde el centro [2,2] hacia afuera en 5×5!
-  const spiralCoords = [
-    [2,2],[2,3],[3,3],[3,2],[3,1],[2,1],[1,1],[1,2],[1,3],
-    [1,4],[2,4],[3,4],[4,4],[4,3],[4,2],[4,1],[4,0],[3,0],
-    [2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],
-  ];
-
-  const pad = 34;
-  const span = size - pad * 2;
-  const step = span / 4;
-  const ptAt = (r, c) => [x + pad + c * step, y + pad + r * step];
-
-  // Traza la espiral dorada que une las 25 casillas desde el centro
-  ctx.save();
-  ctx.beginPath();
-  spiralCoords.forEach(([r, c], idx) => {
-    const [px, py] = ptAt(r, c);
-    if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-  });
-  ctx.strokeStyle = 'rgba(226,192,120,0.42)';
-  ctx.lineWidth = 2.2;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  ctx.stroke();
-  ctx.restore();
-
-  // Suministro auténtico de las 25 fichas de Splendor Duel (4×5 colores + 2 perlas + 3 oros = 25!)
-  const bag = [
-    'emerald','emerald','emerald','emerald',
-    'sapphire','sapphire','sapphire','sapphire',
-    'ruby','ruby','ruby','ruby',
-    'diamond','diamond','diamond','diamond',
-    'onyx','onyx','onyx','onyx',
-    'pearl','pearl',
-    'gold','gold','gold',
-  ];
-  // Baraja determinista por partida para que cada partida tenga su propia disposición viva
-  let seed = 184729;
-  for (let i = 0; i < seedStr.length; i++) seed = (Math.imul(seed ^ seedStr.charCodeAt(i), 16777619)) >>> 0;
-  for (let i = bag.length - 1; i > 0; i--) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    const j = (seed >>> 16) % (i + 1);
-    const tmp = bag[i]; bag[i] = bag[j]; bag[j] = tmp;
+  // Aro exterior de latón / oro con muescas de moneda veneciana
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  const rimG = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  if (isWinner) {
+    rimG.addColorStop(0, '#FEF08A'); rimG.addColorStop(0.5, '#D97706'); rimG.addColorStop(1, '#78350F');
+  } else {
+    rimG.addColorStop(0, '#E2E8F0'); rimG.addColorStop(0.5, '#64748B'); rimG.addColorStop(1, '#334155');
   }
+  ctx.fillStyle = rimG;
+  ctx.fill();
 
-  // Dibuja los 25 huecos de terciopelo y coloca las gemas facetadas (dejando 4 huecos vacíos como partida recién terminada!)
-  const emptySet = new Set([0, 1, 2, 13]);
-  spiralCoords.forEach(([r, c], idx) => {
-    const [px, py] = ptAt(r, c);
-    const isCenter = idx === 0;
-    const slotR = Math.round(step * 0.37);
+  // Esmalte interior en color del jugador
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.80, 0, Math.PI * 2);
+  const inG = ctx.createRadialGradient(cx - r * 0.22, cy - r * 0.25, 3, cx, cy, r * 0.82);
+  inG.addColorStop(0, pCol);
+  inG.addColorStop(1, '#0C1324');
+  ctx.fillStyle = inG;
+  ctx.fill();
 
-    // Hueco hundido en el terciopelo
-    ctx.beginPath(); ctx.arc(px, py, slotR, 0, Math.PI * 2);
-    ctx.fillStyle = isCenter ? 'rgba(251,191,36,0.12)' : 'rgba(3,7,18,0.68)';
-    ctx.fill();
-    ctx.strokeStyle = isCenter ? 'rgba(251,191,36,0.65)' : 'rgba(226,192,120,0.22)';
-    ctx.lineWidth = isCenter ? 1.6 : 1;
-    ctx.stroke();
+  // Filete fino grabado interior
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2);
+  ctx.strokeStyle = isWinner ? 'rgba(254,240,138,0.65)' : 'rgba(226,232,240,0.45)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([2.5, 2.5]);
+  ctx.stroke();
+  ctx.setLineDash([]);
 
-    if (!emptySet.has(idx)) {
-      const gemType = bag[idx];
-      const isHi = highlightGem && gemType === highlightGem;
-      if (isHi) {
-        ctx.beginPath(); ctx.arc(px, py, slotR + 3, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(251,191,36,0.22)'; ctx.fill();
-      }
-      canvasDrawFacetedGem(ctx, px, py, slotR * 0.78, gemType);
-    } else if (isCenter) {
-      // Estrella dorada grabada en la casilla central vacía del tablero
-      canvasDrawRoundedStar(ctx, px, py, 13, 'rgba(251,191,36,0.65)');
-    }
-  });
-
+  // Monograma serif del taller
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `900 ${Math.round(r * 0.66)}px Georgia, "Times New Roman", serif`;
+  ctx.fillStyle = '#FFFDF7';
+  ctx.fillText(prof.initials, cx, cy + 1);
   ctx.restore();
+}
 
-  canvasRoundRect(ctx, x, y, size, size, 18);
+// ESCENARIO CENTRAL TEMÁTICO DE SPLENDOR DUEL — 3 OBRAS DISTINTAS SEGÚN LA CONDICIÓN DE VICTORIA!
+function drawSplendorVictoryCenterpiece(ctx, x, y, w, h, spInfo, winner, rival) {
+  ctx.save();
+  ctx.fillStyle = spInfo.velvet0;
+  ctx.fillRect(x, y, w, h);
+
+  const vGrad = ctx.createLinearGradient(x, y, x + w, y + h);
+  vGrad.addColorStop(0, spInfo.velvet0);
+  vGrad.addColorStop(0.5, spInfo.velvet1);
+  vGrad.addColorStop(1, spInfo.velvet0);
+  ctx.fillStyle = vGrad;
+  ctx.fillRect(x, y, w, h);
+
+  drawEditorialPaperGrain(ctx, x, y, w, h, true);
+
+  // Resplandor central de galería real
+  const radG = ctx.createRadialGradient(x + w / 2, y + h * 0.46, 12, x + w / 2, y + h * 0.46, w * 0.46);
+  radG.addColorStop(0, 'rgba(251,191,36,0.22)');
+  radG.addColorStop(0.55, 'rgba(251,191,36,0.06)');
+  radG.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = radG;
+  ctx.fillRect(x, y, w, h);
+
+  // Doble marco dorado renacentista del nicho de terciopelo
   ctx.strokeStyle = '#C9A45C';
   ctx.lineWidth = 2;
-  ctx.stroke();
+  ctx.strokeRect(x, y, w, h);
+  ctx.strokeStyle = 'rgba(226,192,120,0.34)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 7, y + 7, w - 14, h - 14);
+
+  const cx = x + w / 2;
+
+  // =========================================================================
+  // VARIANTE A: 10 CORONAS -> ARCO DE LA CORTE REAL + CONSTELACIÓN DE 10 CORONAS
+  // =========================================================================
+  if (spInfo.kind === 'crowns') {
+    const cy = y + h * 0.56;
+
+    // Columnas laterales renacentistas y arco dorado de la Corte Real
+    ctx.save();
+    ctx.strokeStyle = 'rgba(226,192,120,0.28)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(cx, cy + 36, 206, Math.PI * 1.06, Math.PI * 1.94);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy + 36, 224, Math.PI * 1.04, Math.PI * 1.96);
+    ctx.strokeStyle = 'rgba(226,192,120,0.14)';
+    ctx.stroke();
+
+    // Pilastras doradas en los flancos
+    [x + 48, x + w - 48].forEach((px) => {
+      ctx.strokeStyle = 'rgba(226,192,120,0.26)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(px - 6, y + 36); ctx.lineTo(px - 6, y + h - 36); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(px + 6, y + 36); ctx.lineTo(px + 6, y + h - 36); ctx.stroke();
+      ctx.fillStyle = 'rgba(226,192,120,0.42)';
+      ctx.fillRect(px - 12, y + 30, 24, 6);
+      ctx.fillRect(px - 12, y + h - 36, 24, 6);
+    });
+
+    // Rayos solares grabados detrás de la Corona Imperial
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const r0 = 58;
+      const r1 = i % 2 === 0 ? 112 : 84;
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(253,224,71,0.28)' : 'rgba(253,224,71,0.12)';
+      ctx.lineWidth = i % 2 === 0 ? 1.4 : 0.9;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * r0, cy - 16 + Math.sin(a) * r0);
+      ctx.lineTo(cx + Math.cos(a) * r1, cy - 16 + Math.sin(a) * r1);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 10 Coronas doradas dispuestas en un majestuoso arco real (5 a la izquierda, 5 a la derecha)
+    for (let i = 0; i < 10; i++) {
+      const t = i / 9; // 0..1
+      const ang = Math.PI * (1.13 + t * 0.74);
+      const ax = cx + Math.cos(ang) * 188;
+      const ay = (cy + 34) + Math.sin(ang) * 144;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(ax, ay, 18, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(251,191,36,0.12)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(253,224,71,0.44)'; ctx.lineWidth = 1.1; ctx.stroke();
+      canvasDrawRoyalCrown(ctx, ax, ay, 21, { fill: '#F59E0B', fillHi: '#FEF08A', stroke: '#92400E', gem1: '#DC2626', gem2: '#38BDF8' });
+      ctx.restore();
+    }
+
+    // Medallón Imperial Central con la Gran Corona Soberana
+    ctx.save();
+    ctx.shadowColor = 'rgba(251,191,36,0.34)';
+    ctx.shadowBlur = 24;
+    ctx.beginPath(); ctx.arc(cx, cy - 14, 56, 0, Math.PI * 2);
+    const mG = ctx.createRadialGradient(cx - 12, cy - 28, 6, cx, cy - 14, 56);
+    mG.addColorStop(0, '#5B1429');
+    mG.addColorStop(1, '#1E050D');
+    ctx.fillStyle = mG; ctx.fill();
+    ctx.restore();
+
+    ctx.beginPath(); ctx.arc(cx, cy - 14, 56, 0, Math.PI * 2);
+    ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy - 14, 49, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(253,224,71,0.42)'; ctx.lineWidth = 1; ctx.stroke();
+
+    canvasDrawRoyalCrown(ctx, cx, cy - 20, 56, { fill: '#F59E0B', fillHi: '#FEF08A', stroke: '#92400E', gem1: '#E11D48', gem2: '#38BDF8' });
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = '800 11.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#FDE68A';
+    ctx.fillText('X CORONAS', cx, cy + 20);
+
+    // Cartela grabada en la base del arco
+    ctx.font = '800 12px "IBM Plex Mono", monospace';
+    const plTxt = 'CORONACIÓN REAL · PATRONAZGO ABSOLUTO DE LOS MONARCAS';
+    const plW = Math.ceil(ctx.measureText(plTxt).width) + 34;
+    canvasRoundRect(ctx, cx - plW / 2, y + h - 42, plW, 26, 6);
+    ctx.fillStyle = 'rgba(15,4,10,0.78)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(226,192,120,0.48)'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FDE68A';
+    ctx.fillText(plTxt, cx, y + h - 29);
+    ctx.restore();
+
+  // =========================================================================
+  // VARIANTE B: 10 DE UN COLOR -> JOYA REAL EN HALO SOLAR + COLLAR DE 10 GEMAS
+  // =========================================================================
+  } else if (spInfo.kind === 'color') {
+    const gemId = spInfo.gemSpec.id;
+    const cy = y + h * 0.48;
+
+    // Halo solar grabado de alta joyería detrás de la piedra central
+    ctx.save();
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * Math.PI * 2;
+      const r0 = 62;
+      const r1 = i % 2 === 0 ? 116 : 86;
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(253,224,71,0.34)' : 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = i % 2 === 0 ? 1.5 : 0.9;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * r0, cy - 8 + Math.sin(a) * r0);
+      ctx.lineTo(cx + Math.cos(a) * r1, cy - 8 + Math.sin(a) * r1);
+      ctx.stroke();
+    }
+
+    // Cadena/filigrana curva de collar real que sostiene las 10 gemas (5 izquierda + 5 derecha)
+    ctx.strokeStyle = 'rgba(226,192,120,0.52)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 340, cy - 42);
+    ctx.quadraticCurveTo(cx - 190, cy + 54, cx - 64, cy + 12);
+    ctx.moveTo(cx + 340, cy - 42);
+    ctx.quadraticCurveTo(cx + 190, cy + 54, cx + 64, cy + 12);
+    ctx.stroke();
+    ctx.restore();
+
+    // 10 Gemas talladas engastadas en oro formando el collar (5 izq + 5 der = 10 pts!)
+    const drawSideArc = (dir) => {
+      for (let i = 0; i < 5; i++) {
+        const t = i / 4; // 0 cerca del centro .. 1 extremo
+        const gx = cx + dir * (104 + t * 224);
+        const gy = cy + 20 - Math.pow(t, 1.45) * 62 + Math.sin(t * Math.PI) * 14;
+        const gr = 17 - t * 3.5;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(gx, gy, gr + 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill();
+        ctx.strokeStyle = '#E6C882'; ctx.lineWidth = 1.4; ctx.stroke();
+        canvasDrawFacetedGem(ctx, gx, gy, gr, gemId);
+        ctx.restore();
+      }
+    };
+    drawSideArc(-1);
+    drawSideArc(1);
+
+    // Engaste monumental central (Bisel octogonal en oro + Gran Gema Maestra)
+    ctx.save();
+    ctx.shadowColor = spInfo.gemSpec.col + 'BB';
+    ctx.shadowBlur = 28;
+    ctx.beginPath(); ctx.arc(cx, cy - 8, 60, 0, Math.PI * 2);
+    ctx.fillStyle = '#12080C'; ctx.fill();
+    ctx.restore();
+
+    ctx.beginPath(); ctx.arc(cx, cy - 8, 60, 0, Math.PI * 2);
+    ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy - 8, 52, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(253,224,71,0.48)'; ctx.lineWidth = 1.2; ctx.stroke();
+    canvasDrawFacetedGem(ctx, cx, cy - 8, 42, gemId);
+
+    // Cartela inferior
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = '800 12px "IBM Plex Mono", monospace';
+    const plTxt = spInfo.hasSpecGem
+      ? `COLLAR DE X PUNTOS EN ${spInfo.gemSpec.name.toUpperCase()} · MAESTRÍA ABSOLUTA`
+      : 'OBRA MAESTRA DE X PUNTOS EN UNA SOLA FAMILIA DE GEMAS';
+    const plW = Math.ceil(ctx.measureText(plTxt).width) + 34;
+    canvasRoundRect(ctx, cx - plW / 2, y + h - 42, plW, 26, 6);
+    ctx.fillStyle = 'rgba(10,5,10,0.78)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(226,192,120,0.48)'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FDE68A';
+    ctx.fillText(plTxt, cx, y + h - 29);
+    ctx.restore();
+
+  // =========================================================================
+  // VARIANTE C: 20 PUNTOS -> MEDALLÓN DE PRESTIGIO CON LAURELES + ESCALA 0→20
+  // =========================================================================
+  } else {
+    const cy = y + h * 0.44;
+    const winPts = Number(winner?.score) || 20;
+    const rivPts = rival && rival.score !== null && rival.score !== undefined && rival.score !== '' ? Number(rival.score) : null;
+
+    // Corona de laureles dorados a izquierda y derecha del medallón central
+    const drawLaurelBranch = (dir) => {
+      ctx.save();
+      ctx.strokeStyle = '#E6C882';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 88, dir < 0 ? Math.PI * 0.64 : -Math.PI * 0.36, dir < 0 ? Math.PI * 1.36 : Math.PI * 0.36);
+      ctx.stroke();
+      for (let i = 0; i < 7; i++) {
+        const t = i / 6;
+        const a = dir < 0 ? (Math.PI * (0.70 + t * 0.60)) : (Math.PI * (0.30 - t * 0.60));
+        const lx = cx + Math.cos(a) * 88;
+        const ly = cy + Math.sin(a) * 88;
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(a + (dir < 0 ? 0.55 : -0.55));
+        ctx.beginPath(); ctx.ellipse(7, 0, 9, 4.2, 0, 0, Math.PI * 2);
+        ctx.fillStyle = i % 2 === 0 ? '#FBBF24' : '#E6C882'; ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    };
+    drawLaurelBranch(-1);
+    drawLaurelBranch(1);
+
+    // 5 Gemas del Gremio en los flancos lejanos (izquierda y derecha) para equilibrio visual
+    [['emerald', -290], ['sapphire', -222], ['ruby', 222], ['diamond', 290]].forEach(([gt, dx]) => {
+      ctx.beginPath(); ctx.arc(cx + dx, cy, 24, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(226,192,120,0.34)'; ctx.lineWidth = 1.2; ctx.stroke();
+      canvasDrawFacetedGem(ctx, cx + dx, cy, 15, gt);
+    });
+
+    // Medallón Central de Prestigio con puntuación monumental
+    ctx.save();
+    ctx.shadowColor = 'rgba(251,191,36,0.32)';
+    ctx.shadowBlur = 24;
+    ctx.beginPath(); ctx.arc(cx, cy, 66, 0, Math.PI * 2);
+    const mG = ctx.createRadialGradient(cx - 14, cy - 18, 6, cx, cy, 66);
+    mG.addColorStop(0, '#1D3E8A');
+    mG.addColorStop(1, '#08122E');
+    ctx.fillStyle = mG; ctx.fill();
+    ctx.restore();
+
+    ctx.beginPath(); ctx.arc(cx, cy, 66, 0, Math.PI * 2);
+    ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 58, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(253,224,71,0.42)'; ctx.lineWidth = 1; ctx.stroke();
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 54px Georgia, "Times New Roman", serif';
+    ctx.fillStyle = '#FFFDF7';
+    ctx.fillText(String(winPts), cx, cy - 6);
+    ctx.font = '800 10.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#FDE68A';
+    ctx.fillText('PRESTIGIO', cx, cy + 30);
+    ctx.restore();
+
+    // Escala Dorada de Prestigio 0 → 20 en la base del nicho
+    const trX = x + 64;
+    const trW = w - 128;
+    const trY = y + h - 42;
+    canvasRoundRect(ctx, trX, trY, trW, 8, 4);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
+
+    const fillRatio = Math.min(1, Math.max(0.1, winPts / 20));
+    const fg = ctx.createLinearGradient(trX, trY, trX + trW * fillRatio, trY);
+    fg.addColorStop(0, '#38BDF8'); fg.addColorStop(0.6, '#F59E0B'); fg.addColorStop(1, '#FEF08A');
+    canvasRoundRect(ctx, trX, trY, trW * fillRatio, 8, 4);
+    ctx.fillStyle = fg; ctx.fill();
+
+    // Marcador rival en la escala si existe puntuación
+    if (rivPts !== null && rivPts > 0) {
+      const rx = trX + Math.min(1, rivPts / 20) * trW;
+      ctx.beginPath(); ctx.arc(rx, trY + 4, 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#CBD5E1'; ctx.fill();
+      ctx.strokeStyle = '#08122E'; ctx.lineWidth = 2; ctx.stroke();
+    }
+
+    // Hitos romanos 0 · V · X · XV · XX
+    ctx.save();
+    ctx.font = '700 10.5px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    [['0', 0], ['V', 0.25], ['X', 0.5], ['XV', 0.75], ['XX · META', 1]].forEach(([lbl, f]) => {
+      ctx.fillStyle = f === 1 ? '#FDE68A' : 'rgba(203,213,225,0.58)';
+      ctx.fillText(lbl, trX + f * trW, trY + 23);
+    });
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 // -------------------------------------------------------------------------
-// SPLENDOR DUEL — MODO GREMIO (PATENTE VENECIANA DE ALTA JOYERÍA)
+// SPLENDOR DUEL — MODO GREMIO (CÉDULA REAL RENACENTISTA · 3 VARIANTES REALES!)
 // -------------------------------------------------------------------------
 function buildSplendorDuelGuildCanvas(match, iconWhiteImg = null, theme = 'dark', assets = null) {
   const isDark = theme !== 'light';
@@ -6239,49 +6556,66 @@ function buildSplendorDuelGuildCanvas(match, iconWhiteImg = null, theme = 'dark'
   const dStr = formatDisplayDate(match.date, match.createdAtMs).toUpperCase();
   const hasNote = Boolean((match.notes || '').trim());
 
-  // Paleta Patente Veneciana de Orfebres (Marfil alabastro grabado en Claro | Terciopelo Zafiro en Oscuro)
-  const deskBg = isDark ? '#050812' : '#D2CBBF';
-  const paperBg = isDark ? '#0B1224' : '#F9F6EF';
-  const cardBg = isDark ? '#111C38' : '#FFFFFF';
-  const cardAlt = isDark ? '#162447' : '#F1ECE0';
-  const ink = isDark ? '#FAF7F0' : '#101C36';
-  const inkBody = isDark ? '#CBD5E1' : '#2C3A56';
-  const inkMuted = isDark ? '#8FA1BF' : '#647087';
+  const deskBg = isDark ? '#06080E' : '#CFC7B8';
+  const paperBg = isDark ? '#111521' : '#F6F1E6';
+  const cardBg = isDark ? '#181E30' : '#FCF9F2';
+  const cardAlt = isDark ? '#202840' : '#EDE6D6';
+  const ink = isDark ? '#FAF7F0' : '#181820';
+  const inkBody = isDark ? '#D2D6E0' : '#353945';
+  const inkMuted = isDark ? '#939BAE' : '#656978';
+  const accent = isDark ? spInfo.accentDark : spInfo.accentLight;
   const gold = isDark ? '#FBBF24' : '#9E7324';
-  const sapphire = isDark ? '#60A5FA' : '#1D4ED8';
   const emCol = isDark ? '#34D399' : '#047857';
-  const ruleHard = isDark ? 'rgba(226,192,120,0.46)' : '#1B2E5C';
-  const ruleSoft = isDark ? 'rgba(226,192,120,0.18)' : 'rgba(27,46,92,0.16)';
+  const ruleHard = isDark ? 'rgba(226,192,120,0.48)' : accent;
+  const ruleSoft = isDark ? 'rgba(226,192,120,0.20)' : 'rgba(24,24,32,0.18)';
 
   const W = 1080;
   const fPad = 30;
   const fX = fPad, fW = W - fPad * 2;
-  const padX = 72;
-  const innerW = W - padX * 2; // 936
+  const padX = 76;
+  const innerW = W - padX * 2; // 928
 
-  const topMetaY = 76;
-  const mastheadY = topMetaY + 56;
-  const showcaseTop = mastheadY + 46;
-  const boardSz = 368;
-  const showcaseH = boardSz + 26; // espacio para el pie de placa del tablero
-  const jewelersTop = showcaseTop + showcaseH + 22;
-  const jewelersH = 160;
-  const noteTop = jewelersTop + jewelersH + 16;
+  const wScStr = winner.score !== null && winner.score !== undefined && winner.score !== '' ? `${winner.score} puntos` : '';
+  const rScStr = rival && rival.score !== null && rival.score !== undefined && rival.score !== '' ? `${rival.score}` : '';
+  const chronicleTxt = isTie
+    ? `Los talleres de ${winner.name} y ${rival?.name || 'su rival'} concluyen en equilibrio ante los monarcas, compartiendo el favor real de la Corte.`
+    : (spInfo.kind === 'crowns'
+        ? `Al reunir diez coronas reales ante la Corte, el taller de ${winner.name} conquista el favor supremo de los monarcas frente a ${rival?.name || 'su rival'}${wScStr ? ` (${wScStr}${rScStr ? ` a ${rScStr}` : ''})` : ''}.`
+        : (spInfo.kind === 'color'
+            ? `Al forjar una obra maestra de diez puntos en ${spInfo.hasSpecGem ? spInfo.gemSpec.name.toLowerCase() : 'una sola familia de gemas'}, el taller de ${winner.name} obtiene el favor de los monarcas frente a ${rival?.name || 'su rival'}.`
+            : `Al alcanzar la cumbre del prestigio${wScStr ? ` con ${wScStr}` : ''} frente a ${rival?.name || 'su rival'}${rScStr ? ` (${rScStr} pts)` : ''}, el gremio de ${winner.name} recibe la patente suprema de la Corte.`));
+
+  const headerTop = 82;
+  const ornamentY = headerTop + 56;
+  const titleY = ornamentY + 50;
+  const winnerNameY = titleY + 76;
+  const chronTop = winnerNameY + 30;
+
+  const tmpC = document.createElement('canvas').getContext('2d');
+  tmpC.font = 'italic 600 18px Georgia, "Times New Roman", serif';
+  const chronLines = canvasWrapParagraph(tmpC, chronicleTxt, innerW - 36).slice(0, 3);
+  const chronH = chronLines.length * 26 + 18;
+
+  const stageTop = chronTop + chronH + 16;
+  const stageH = 294;
+  const guildsTop = stageTop + stageH + 24;
+  const guildsH = 152;
+  const noteTop = guildsTop + guildsH + 16;
   const noteH = hasNote ? 52 : 0;
-  const assayTop = (hasNote ? (noteTop + noteH + 18) : (jewelersTop + jewelersH + 22));
-  const assayH = 98;
-  const footerY = assayTop + assayH + 34;
-  const H = footerY + 54;
+  const waxTop = (hasNote ? (noteTop + noteH + 18) : (guildsTop + guildsH + 22));
+  const waxH = 114;
+  const footerY = waxTop + waxH + 40;
+  const H = footerY + 78; // Pie holgado dentro del doble marco grabado!
 
   const { canvas, ctx } = createHiDpiShareCanvas(W, H);
 
-  // 1) Hoja de Certificado de Alta Joyería con filigrana dorada y diamantes en esquinas
+  // 1) Hoja Física de Patente Real Veneciana
   ctx.fillStyle = deskBg;
   ctx.fillRect(0, 0, W, H);
   drawEditorialPaperGrain(ctx, 0, 0, W, H, isDark);
 
   ctx.save();
-  ctx.shadowColor = isDark ? 'rgba(0,0,0,0.68)' : 'rgba(16,28,54,0.20)';
+  ctx.shadowColor = isDark ? 'rgba(0,0,0,0.68)' : 'rgba(20,16,12,0.22)';
   ctx.shadowBlur = 32;
   ctx.shadowOffsetY = 12;
   canvasRoundRect(ctx, fX, fPad, fW, H - fPad * 2, 10);
@@ -6297,238 +6631,137 @@ function buildSplendorDuelGuildCanvas(match, iconWhiteImg = null, theme = 'dark'
   drawEditorialPaperGrain(ctx, fX, fPad, fW, H - fPad * 2, isDark);
   ctx.restore();
 
-  // Marco grabado Veneciano en oro y zafiro con 4 gemas diminutas en las esquinas
+  // Doble marco grabado en el color de la condición de victoria + oro, con gemas en esquinas
   const m1 = fPad + 14;
   const m2 = fPad + 21;
   ctx.save();
-  ctx.strokeStyle = ruleHard;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(m1, m1, W - m1 * 2, H - m1 * 2);
-  ctx.strokeStyle = gold;
-  ctx.lineWidth = 1;
-  ctx.strokeRect(m2, m2, W - m2 * 2, H - m2 * 2);
-  [[m2 + 11, m2 + 11], [W - m2 - 11, m2 + 11], [m2 + 11, H - m2 - 11], [W - m2 - 11, H - m2 - 11]].forEach(([dx, dy]) => {
-    canvasDrawFacetedGem(ctx, dx, dy, 6.5, 'sapphire');
+  ctx.strokeStyle = ruleHard; ctx.lineWidth = 2.4; ctx.strokeRect(m1, m1, W - m1 * 2, H - m1 * 2);
+  ctx.strokeStyle = gold; ctx.lineWidth = 1.1; ctx.strokeRect(m2, m2, W - m2 * 2, H - m2 * 2);
+  const cornerGem = spInfo.kind === 'crowns' ? 'gold' : (spInfo.kind === 'color' ? spInfo.gemSpec.id : 'sapphire');
+  [[m2 + 12, m2 + 12], [W - m2 - 12, m2 + 12], [m2 + 12, H - m2 - 12], [W - m2 - 12, H - m2 - 12]].forEach(([dx, dy]) => {
+    canvasDrawFacetedGem(ctx, dx, dy, 6.2, cornerGem);
   });
   ctx.restore();
 
-  // 2) CABECERA GRABADA DE ALTA JOYERÍA (Marfil grabado — NADA de rectángulo azul!)
+  // 2) Encabezado Renacentista Tematizado por Condición de Victoria
   ctx.save();
   ctx.textBaseline = 'middle';
   ctx.font = '800 11.5px "IBM Plex Mono", monospace';
-  ctx.fillStyle = sapphire;
-  ctx.fillText('GREMIO DE ORFEBRES DE VENECIA · PATENTE REAL', padX, topMetaY);
+  ctx.fillStyle = accent;
+  ctx.fillText(spInfo.eyebrow, padX, headerTop);
   ctx.textAlign = 'right';
   ctx.fillStyle = inkMuted;
-  ctx.fillText(`${dStr}${match.duration ? ` · ${match.duration} MIN` : ''}`, W - padX, topMetaY);
+  ctx.fillText(`${dStr}${match.duration ? ` · ${match.duration} MIN` : ''}`, W - padX, headerTop);
   ctx.restore();
 
-  ctx.fillStyle = ruleHard;
-  ctx.fillRect(padX, topMetaY + 15, innerW, 1.8);
+  ctx.fillStyle = ruleHard; ctx.fillRect(padX, headerTop + 16, innerW, 2);
+  ctx.fillStyle = ruleSoft; ctx.fillRect(padX, headerTop + 21, innerW, 1);
 
-  // Título grabado centrado `SPLENDOR DUEL` flanqueado por gemas
-  ctx.save();
-  ctx.textAlign = 'center';
-  ctx.font = '900 46px Georgia, "Times New Roman", serif';
-  ctx.fillStyle = ink;
-  ctx.fillText('SPLENDOR DUEL', W / 2, mastheadY);
-  const twT = ctx.measureText('SPLENDOR DUEL').width;
-  canvasDrawFacetedGem(ctx, W / 2 - twT / 2 - 26, mastheadY - 14, 11, 'ruby');
-  canvasDrawFacetedGem(ctx, W / 2 + twT / 2 + 26, mastheadY - 14, 11, 'emerald');
-
-  ctx.font = '700 12px "IBM Plex Mono", monospace';
-  ctx.fillStyle = gold;
-  ctx.fillText('◆   CERTIFICADO DEL FAVOR DE LA NOBLEZA   ◆', W / 2, mastheadY + 22);
-  ctx.restore();
-
-  // 3) PIEZA CENTRAL: VITRINA PARTIDA (Izq: Tablero Espiral 5×5 | Der: Veredicto + 3 Condiciones)
-  const colGap = 24;
-  const rightX = padX + boardSz + colGap;
-  const rightW = innerW - boardSz - colGap; // 544px
-
-  // Izquierda: El icónico Tablero Espiral 5×5 de Splendor Duel en Canvas 2D!
-  drawSplendorSpiralBoardCanvas(ctx, padX, showcaseTop, boardSz, `${match.id || dStr}_${winner.name}`, {
-    highlightGem: spInfo.kind === 'color' ? 'ruby' : (spInfo.kind === 'crowns' ? 'gold' : ''),
-  });
-  ctx.save();
-  ctx.textAlign = 'center';
-  ctx.font = 'italic 600 12.5px Georgia, "Times New Roman", serif';
-  ctx.fillStyle = inkMuted;
-  ctx.fillText('LÁMINA I — Tablero espiral de 25 gemas del Gremio', padX + boardSz / 2, showcaseTop + boardSz + 19);
-  ctx.restore();
-
-  // Derecha arriba: Placa Real de Proclamación del Favor de la Nobleza
-  const decreeH = 148;
-  ctx.save();
-  canvasRoundRect(ctx, rightX, showcaseTop, rightW, decreeH, 16);
-  const dGrad = ctx.createLinearGradient(rightX, showcaseTop, rightX + rightW, showcaseTop + decreeH);
-  dGrad.addColorStop(0, '#0B183B');
-  dGrad.addColorStop(1, '#142B66');
-  ctx.fillStyle = dGrad;
-  ctx.fill();
-  ctx.strokeStyle = '#C9A45C';
-  ctx.lineWidth = 1.8;
+  // Ornamento central superior específico de la condición de victoria
+  ctx.strokeStyle = gold; ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(padX + 80, ornamentY); ctx.lineTo(W / 2 - 42, ornamentY);
+  ctx.moveTo(W / 2 + 42, ornamentY); ctx.lineTo(W - padX - 80, ornamentY);
   ctx.stroke();
+  if (spInfo.kind === 'crowns') {
+    canvasDrawRoyalCrown(ctx, W / 2, ornamentY - 2, 42);
+  } else if (spInfo.kind === 'color') {
+    canvasDrawFacetedGem(ctx, W / 2, ornamentY, 21, spInfo.gemSpec.id);
+  } else {
+    canvasDrawFacetedGem(ctx, W / 2, ornamentY, 20, 'sapphire');
+  }
 
-  ctx.font = '800 11px "IBM Plex Mono", monospace';
-  ctx.fillStyle = '#FDE68A';
-  ctx.fillText(isTie ? 'EMPATE EN EL GREMIO' : 'FAVOR DE LA NOBLEZA CONCEDIDO A', rightX + 24, showcaseTop + 30);
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = '800 13px "IBM Plex Mono", monospace';
+  ctx.fillStyle = accent;
+  ctx.fillText(spInfo.proclamation, W / 2, titleY - 10);
 
-  ctx.font = '900 44px Georgia, "Times New Roman", serif';
-  ctx.fillStyle = '#FFFDF7';
-  const winDisplay = isTie ? `${winner.name} & ${rival?.name || ''}` : winner.name;
-  ctx.fillText(canvasTruncateText(ctx, winDisplay, rightW - 110), rightX + 24, showcaseTop + 82);
+  ctx.font = 'italic 600 16px Georgia, "Times New Roman", serif';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText(spInfo.motto, W / 2, titleY + 15);
 
-  ctx.font = '700 14px "IBM Plex Mono", monospace';
-  ctx.fillStyle = '#93C5FD';
-  const wSc = winner.score !== null && winner.score !== undefined && winner.score !== '' ? `${winner.score} pts` : '';
-  const rSc = rival && rival.score !== null && rival.score !== undefined && rival.score !== '' ? `${rival.score} pts` : '';
-  const scTxt = wSc && rSc ? `${spInfo.title} · ${wSc} vs ${rSc}` : `${spInfo.title}`;
-  ctx.fillText(canvasTruncateText(ctx, scTxt, rightW - 48), rightX + 24, showcaseTop + 118);
+  const champDisp = (isTie ? `${winner.name} & ${rival?.name || ''}` : winner.name).toUpperCase();
+  ctx.font = '900 58px Georgia, "Times New Roman", serif';
+  ctx.fillStyle = ink;
+  const cw = ctx.measureText(champDisp).width;
+  ctx.fillText(canvasTruncateText(ctx, champDisp, innerW - 60), W / 2, winnerNameY);
 
-  // Corona real grabada en la esquina derecha de la placa
-  canvasDrawRoyalCrown(ctx, rightX + rightW - 50, showcaseTop + 64, 38, {
-    fill: '#F59E0B', fillHi: '#FEF08A', stroke: '#92400E',
-  });
+  const sideSpan = Math.min(180, Math.max(24, (innerW - cw - 52) / 2));
+  if (sideSpan > 26) {
+    ctx.strokeStyle = accent; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - cw / 2 - 20 - sideSpan, winnerNameY - 18); ctx.lineTo(W / 2 - cw / 2 - 20, winnerNameY - 18);
+    ctx.moveTo(W / 2 + cw / 2 + 20, winnerNameY - 18); ctx.lineTo(W / 2 + cw / 2 + 20 + sideSpan, winnerNameY - 18);
+    ctx.stroke();
+  }
+
+  ctx.font = 'italic 600 17.5px Georgia, "Times New Roman", serif';
+  ctx.fillStyle = inkBody;
+  chronLines.forEach((ln, i) => ctx.fillText(ln, W / 2, chronTop + 14 + i * 26));
   ctx.restore();
 
-  // Derecha abajo: Las 3 Condiciones de Victoria de la Nobleza (apiladas como barras grabadas)
-  const conds = [
-    { id: 'points', title: '20 Puntos de Prestigio', sub: 'Prestigio total acumulado', gem: 'gold' },
-    { id: 'crowns', title: '10 Coronas Reales',      sub: 'Favor directo de la nobleza', gem: 'crown' },
-    { id: 'color',  title: '10 Puntos de un Color',  sub: 'Maestría en una familia de gemas', gem: 'ruby' },
-  ];
-  const condGap = 10;
-  const condTop = showcaseTop + decreeH + 14;
-  const condH = Math.floor((boardSz - decreeH - 14 - condGap * 2) / 3); // ~62px c/u
+  // 3) PIEZA CENTRAL BESPOKE (1 de 3 obras completamente distintas — CERO tablero 5×5!)
+  drawSplendorVictoryCenterpiece(ctx, padX, stageTop, innerW, stageH, spInfo, winner, rival);
 
-  conds.forEach((cd, idx) => {
-    const cy = condTop + idx * (condH + condGap);
-    const active = spInfo.kind === cd.id;
-
-    canvasRoundRect(ctx, rightX, cy, rightW, condH, 12);
-    ctx.fillStyle = active ? (isDark ? 'rgba(251,191,36,0.16)' : '#FDF6E2') : cardBg;
-    ctx.fill();
-    ctx.strokeStyle = active ? '#D97706' : ruleSoft;
-    ctx.lineWidth = active ? 2 : 1.1;
-    ctx.stroke();
-
-    if (active) {
-      ctx.save();
-      canvasRoundRect(ctx, rightX, cy, rightW, condH, 12);
-      ctx.clip();
-      ctx.fillStyle = '#D97706';
-      ctx.fillRect(rightX, cy, 5.5, condH);
-      ctx.restore();
-    }
-
-    const icX = rightX + 34;
-    const icY = cy + condH / 2;
-    ctx.save();
-    if (cd.gem === 'crown') {
-      canvasDrawRoyalCrown(ctx, icX, icY, 24, {
-        fill: active ? '#F59E0B' : '#94A3B8',
-        fillHi: active ? '#FEF08A' : '#CBD5E1',
-        stroke: active ? '#92400E' : '#475569',
-      });
-    } else {
-      ctx.globalAlpha = active ? 1 : 0.36;
-      canvasDrawFacetedGem(ctx, icX, icY, 13.5, cd.gem);
-    }
-    ctx.restore();
-
-    ctx.save();
-    ctx.textBaseline = 'middle';
-    ctx.font = active ? '800 17px "Space Grotesk", "Manrope", sans-serif' : '700 15.5px "Manrope", sans-serif';
-    ctx.fillStyle = active ? ink : inkMuted;
-    ctx.fillText(cd.title, rightX + 62, cy + condH / 2 - 8);
-
-    ctx.font = '600 11.5px "IBM Plex Mono", monospace';
-    ctx.fillStyle = active ? gold : inkMuted;
-    ctx.fillText(cd.sub, rightX + 62, cy + condH / 2 + 12);
-
-    if (active) {
-      ctx.textAlign = 'right';
-      ctx.font = '800 11px "IBM Plex Mono", monospace';
-      ctx.fillStyle = emCol;
-      ctx.fillText('★ CONCEDIDO', rightX + rightW - 18, cy + condH / 2);
-    }
-    ctx.restore();
-  });
-
-  // 4) REGISTRO DE MAESTROS JOYEROS (Cuadro grabado con Gemas de Casa · SIN avatares!)
+  // 4) REGISTRO DE TALLERES RIVALES (Sellos de Orfebre en filigrana + Sellos de tinta!)
   ctx.fillStyle = cardBg;
-  ctx.fillRect(padX, jewelersTop, innerW, jewelersH);
-  ctx.strokeStyle = ruleHard;
-  ctx.lineWidth = 1.6;
-  ctx.strokeRect(padX, jewelersTop, innerW, jewelersH);
+  ctx.fillRect(padX, guildsTop, innerW, guildsH);
+  ctx.strokeStyle = ruleHard; ctx.lineWidth = 1.6; ctx.strokeRect(padX, guildsTop, innerW, guildsH);
 
   ctx.fillStyle = cardAlt;
-  ctx.fillRect(padX + 1, jewelersTop + 1, innerW - 2, 30);
-  ctx.fillStyle = ruleSoft;
-  ctx.fillRect(padX, jewelersTop + 31, innerW, 1);
+  ctx.fillRect(padX + 1, guildsTop + 1, innerW - 2, 30);
+  ctx.fillStyle = ruleSoft; ctx.fillRect(padX, guildsTop + 31, innerW, 1);
 
   const halfW = innerW / 2;
-  ctx.fillStyle = ruleSoft;
-  ctx.fillRect(padX + halfW, jewelersTop, 1.4, jewelersH);
+  ctx.fillStyle = ruleSoft; ctx.fillRect(padX + halfW, guildsTop, 1.4, guildsH);
 
   ctx.save();
   ctx.textBaseline = 'middle';
   ctx.font = '800 11px "IBM Plex Mono", monospace';
-  ctx.fillStyle = gold;
-  ctx.fillText(isTie ? 'MAESTRO JOYERO I' : 'FAVOR DE LA NOBLEZA · GANADOR', padX + 18, jewelersTop + 16);
+  ctx.fillStyle = accent;
+  ctx.fillText(isTie ? 'TALLER DE LA CORTE I' : 'TALLER FAVORECIDO POR LOS MONARCAS', padX + 18, guildsTop + 16);
   ctx.fillStyle = inkMuted;
-  ctx.fillText(isTie ? 'MAESTRO JOYERO II' : 'TALLER RIVAL', padX + halfW + 18, jewelersTop + 16);
+  ctx.fillText(isTie ? 'TALLER DE LA CORTE II' : 'TALLER RIVAL', padX + halfW + 18, guildsTop + 16);
   ctx.restore();
 
-  const jewelerRows = [
+  const guildRows = [
     { pl: winner, pPerf: wPerf, isWin: true, x: padX },
     ...(rival ? [{ pl: rival, pPerf: rPerf, isWin: isTie, x: padX + halfW }] : []),
   ];
 
-  jewelerRows.forEach((jr, idx) => {
-    const prof = getPlayerProfile(jr.pl.name);
-    const cyJ = jewelersTop + 31 + (jewelersH - 31) / 2;
-    const hasSc = jr.pl.score !== null && jr.pl.score !== undefined && jr.pl.score !== '';
+  guildRows.forEach((gr, idx) => {
+    const cyG = guildsTop + 31 + (guildsH - 31) / 2;
+    const hasSc = gr.pl.score !== null && gr.pl.score !== undefined && gr.pl.score !== '';
 
-    // Gema octogonal tallada en el color propio del jugador con iniciales grabadas (NO avatares!)
-    canvasDrawFacetedGem(ctx, jr.x + 54, cyJ, 29, 'emerald', { customHex: prof.color });
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '900 15px Georgia, "Times New Roman", serif';
-    ctx.fillStyle = '#FFFFFF';
-    ctx.shadowColor = 'rgba(0,0,0,0.65)';
-    ctx.shadowBlur = 4;
-    ctx.fillText(prof.initials, jr.x + 54, cyJ + 1);
-    ctx.restore();
+    drawSplendorGuildSeal(ctx, gr.x + 54, cyG, 29, gr.pl.name, { isWinner: gr.isWin });
 
     ctx.save();
-    ctx.font = '900 26px Georgia, "Times New Roman", serif';
+    ctx.font = '900 28px Georgia, "Times New Roman", serif';
     ctx.fillStyle = ink;
-    ctx.fillText(canvasTruncateText(ctx, jr.pl.name, halfW - 196), jr.x + 98, cyJ - 14);
+    ctx.fillText(canvasTruncateText(ctx, gr.pl.name, halfW - 196), gr.x + 98, cyG - 10);
 
     if (hasSc) {
-      const scStr = String(jr.pl.score);
-      ctx.font = '800 32px "Space Grotesk", "IBM Plex Mono", sans-serif';
-      ctx.fillStyle = jr.isWin ? emCol : ink;
-      ctx.fillText(scStr, jr.x + 98, cyJ + 24);
+      const scStr = String(gr.pl.score);
+      ctx.font = '800 28px "Space Grotesk", "IBM Plex Mono", sans-serif';
+      ctx.fillStyle = gr.isWin ? emCol : ink;
+      ctx.fillText(scStr, gr.x + 98, cyG + 25);
       const sw = ctx.measureText(scStr).width;
-      ctx.font = '700 13px "IBM Plex Mono", monospace';
+      ctx.font = '700 12.5px "IBM Plex Mono", monospace';
       ctx.fillStyle = inkMuted;
-      ctx.fillText(`pts${jr.pPerf?.marginTxt ? `  (${jr.pPerf.marginTxt})` : ''}`, jr.x + 98 + sw + 7, cyJ + 22);
+      ctx.fillText(`pts${gr.pPerf?.marginTxt ? ` · ${gr.pPerf.marginTxt}` : ''}`, gr.x + 98 + sw + 7, cyG + 23);
     } else {
-      ctx.font = '700 13.5px "IBM Plex Mono", monospace';
-      ctx.fillStyle = jr.isWin ? gold : inkMuted;
-      ctx.fillText(jr.isWin ? spInfo.raw : 'Taller rival', jr.x + 98, cyJ + 22);
+      ctx.font = '700 13px "IBM Plex Mono", monospace';
+      ctx.fillStyle = gr.isWin ? gold : inkMuted;
+      ctx.fillText(gr.isWin ? spInfo.title : 'Gremio rival', gr.x + 98, cyG + 23);
     }
     ctx.restore();
 
-    if (jr.pPerf?.grade) {
-      canvasDrawInkGradeStamp(ctx, jr.x + halfW - 48, cyJ, jr.pPerf.grade, {
+    if (gr.pPerf?.grade) {
+      canvasDrawInkGradeStamp(ctx, gr.x + halfW - 48, cyG, gr.pPerf.grade, {
         radius: 27,
         isLight: !isDark,
-        seedKey: `spd_gld_${idx}_${jr.pl.name}`,
+        seedKey: `spd_crt_${idx}_${gr.pl.name}`,
         distressIntensity: 0.92,
       });
     }
@@ -6546,38 +6779,39 @@ function buildSplendorDuelGuildCanvas(match, iconWhiteImg = null, theme = 'dark'
     ctx.restore();
   }
 
-  // 5) CONTRASTE DE ORFEBRE (7 Gemas en fila + Sello oficial del Gremio)
-  ctx.save();
-  ctx.font = '800 11px "IBM Plex Mono", monospace';
-  ctx.fillStyle = inkMuted;
-  ctx.fillText('PUNZÓN DE CONTRASTE · LAS SIETE FAMILIAS DEL GREMIO', padX, assayTop + 22);
+  // 5) Sello de Lacre Real (en oro / zafiro / gema según la condición) + Firma + Tampón
+  drawRoyalWaxSeal(ctx, padX + 58, waxTop + 44, 41, spInfo.waxTop, spInfo.waxBot, spInfo.wax);
 
-  ['emerald', 'sapphire', 'ruby', 'diamond', 'onyx', 'pearl', 'gold'].forEach((gt, i) => {
-    canvasDrawFacetedGem(ctx, padX + 14 + i * 34, assayTop + 56, 11.5, gt);
-  });
-  ctx.font = 'italic 600 14.5px Georgia, "Times New Roman", serif';
+  ctx.save();
+  ctx.font = '800 11.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = accent;
+  ctx.fillText('SELLO DE LA CORTE REAL · PATENTE DE ORFEBRE', padX + 122, waxTop + 30);
+  ctx.font = 'italic 600 16px Georgia, "Times New Roman", serif';
   ctx.fillStyle = inkBody;
-  ctx.fillText(`Sancionado el ${formatDisplayDate(match.date, match.createdAtMs)}`, padX + 266, assayTop + 60);
+  ctx.fillText(`Sancionado ante los monarcas el ${formatDisplayDate(match.date, match.createdAtMs)}`, padX + 122, waxTop + 56);
+  ctx.strokeStyle = ruleSoft; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(padX + 122, waxTop + 74); ctx.lineTo(W - padX - 246, waxTop + 74); ctx.stroke();
+  ctx.font = '700 10px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText('CONSEJO DE LA NOBLEZA Y MAESTROS DEL GREMIO', padX + 122, waxTop + 89);
   ctx.restore();
 
   canvasDrawRubberStamp(
     ctx,
     W - padX - 116,
-    assayTop + 50,
+    waxTop + 52,
     spInfo.stampTop,
     spInfo.stampBot,
-    { angleDeg: -6, color: sapphire, bgAlpha: 0.12, width: 228 }
+    { angleDeg: -6, color: accent, bgAlpha: 0.12, width: 228 }
   );
 
-  // 6) Pie de Patente
-  ctx.fillStyle = ruleSoft;
-  ctx.fillRect(padX, footerY - 18, innerW, 1.2);
-  drawEditorialBrandFooter(ctx, W, footerY + 4, `GREMIO DE ORFEBRES · SPLENDOR DUEL · ${dStr}`, isDark, false);
+  // 6) Pie perfectamente encajado DENTRO del marco interior (cero solapes!)
+  drawParchmentInnerFooter(ctx, padX, innerW, footerY, `CORTE REAL · SPLENDOR DUEL · ${dStr}`, { isDark, inkMuted, ruleSoft });
   return canvas;
 }
 
 // -------------------------------------------------------------------------
-// SPLENDOR DUEL — MODO EDITORIAL (TABLERO ESPIRAL 5×5 + JOYEROS · SIN AVATARES)
+// SPLENDOR DUEL — MODO EDITORIAL (USA LA MISMA OBRA CENTRAL TEMÁTICA · SIN TABLERO!)
 // -------------------------------------------------------------------------
 function buildSplendorDuelEditorialCanvas(match, iconWhiteImg = null, theme = 'dark', assets = null) {
   const sh = getThemedCoopShellColors(theme, 'editorial');
@@ -6590,36 +6824,37 @@ function buildSplendorDuelEditorialCanvas(match, iconWhiteImg = null, theme = 'd
   const padX = 56;
   const innerW = W - padX * 2;
   const heroH = 318;
-  const showTop = heroH + 26;
-  const boardSz = 356;
-  const duelCardTop = showTop + boardSz + 24;
+  const stageTop = heroH + 26;
+  const stageH = 294;
+  const duelCardTop = stageTop + stageH + 22;
   const duelCardH = 204 + (hasNote ? 54 : 0);
   const footerY = duelCardTop + duelCardH + 46;
   const H = footerY + 42;
 
   const { canvas, ctx } = createHiDpiShareCanvas(W, H);
 
-  drawEditorialCanvasShell(ctx, W, H, heroH, { isDark: sh.isDark, accent1: '#2563EB', accent2: '#F59E0B' });
+  const ac1 = spInfo.kind === 'crowns' ? '#B91C1C' : (spInfo.kind === 'color' ? spInfo.gemSpec.col : '#1D4ED8');
+  drawEditorialCanvasShell(ctx, W, H, heroH, { isDark: sh.isDark, accent1: ac1, accent2: '#F59E0B' });
 
-  // Gema facetada sutil en el fondo derecho (sin avatares de usuario)
   ctx.save();
   ctx.globalAlpha = 0.22;
-  canvasDrawFacetedGem(ctx, W - padX - 66, 122, 48, spInfo.kind === 'color' ? 'ruby' : (spInfo.kind === 'crowns' ? 'gold' : 'sapphire'));
+  if (spInfo.kind === 'crowns') canvasDrawRoyalCrown(ctx, W - padX - 72, 124, 96);
+  else canvasDrawFacetedGem(ctx, W - padX - 66, 122, 48, spInfo.gemSpec.id);
   ctx.restore();
 
   ctx.save();
   ctx.textBaseline = 'middle';
-  ctx.beginPath(); ctx.arc(padX + 4.5, 44, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#38BDF8'; ctx.fill();
+  ctx.beginPath(); ctx.arc(padX + 4.5, 44, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#FBBF24'; ctx.fill();
   ctx.font = '800 13px "IBM Plex Mono", monospace';
-  ctx.fillStyle = '#BAE6FD';
-  ctx.fillText(`FAVOR DE LA NOBLEZA · SPLENDOR DUEL · ${dStr.toUpperCase()}${match.duration ? ` · ${match.duration}M` : ''}`, padX + 18, 44);
+  ctx.fillStyle = '#FDE68A';
+  ctx.fillText(`${spInfo.proclamation} · SPLENDOR DUEL · ${dStr.toUpperCase()}${match.duration ? ` · ${match.duration}M` : ''}`, padX + 18, 44);
   ctx.restore();
   ctx.fillStyle = 'rgba(255,255,255,0.12)';
   ctx.fillRect(padX, 66, innerW, 1);
 
   canvasRoundRect(ctx, padX, 86, 74, 74, 18);
   const ig = ctx.createLinearGradient(padX, 86, padX + 74, 160);
-  ig.addColorStop(0, '#2563EB'); ig.addColorStop(1, '#1E3A8A');
+  ig.addColorStop(0, ac1); ig.addColorStop(1, '#0F172A');
   ctx.fillStyle = ig; ctx.fill();
   ctx.strokeStyle = 'rgba(251,191,36,0.48)'; ctx.lineWidth = 1.5; ctx.stroke();
   if (iconWhiteImg) canvasSafeDrawImage(ctx, iconWhiteImg, padX + 14, 100, 46, 46);
@@ -6638,76 +6873,20 @@ function buildSplendorDuelEditorialCanvas(match, iconWhiteImg = null, theme = 'd
   const scoreSummary = (wHasSc && rHasSc) ? `${winner.score} – ${rival.score}` : (wHasSc ? `${winner.score} pts` : spInfo.raw);
 
   drawThemedCoopHeroKpis(ctx, padX, 186, innerW, [
-    { label: 'FAVOR NOBLEZA', val: winner.name, sub: isTie ? 'Empate' : 'Maestro joyero', col: '#FDE68A' },
-    { label: 'CONDICIÓN', val: spInfo.raw, sub: spInfo.kind === 'crowns' ? 'Por coronas' : (spInfo.kind === 'color' ? 'Monopolio gema' : 'Prestigio'), col: '#60A5FA' },
+    { label: 'FAVOR MONARCAS', val: winner.name, sub: isTie ? 'Empate' : 'Taller vencedor', col: '#FDE68A' },
+    { label: 'VÍA DE VICTORIA', val: spInfo.raw, sub: spInfo.kind === 'crowns' ? 'Por coronas' : (spInfo.kind === 'color' ? 'Monopolio gema' : 'Prestigio'), col: '#93C5FD' },
     { label: 'MARCADOR', val: scoreSummary, sub: match.duration ? `${match.duration} min en mesa` : 'Duelo a 2', col: '#6EE7B7' },
   ]);
 
-  // Vitrina partida: Tablero Espiral 5×5 (izq) + 3 Condiciones de Victoria (der)
-  const colGap = 20;
-  const rightX = padX + boardSz + colGap;
-  const rightW = innerW - boardSz - colGap;
-  drawSplendorSpiralBoardCanvas(ctx, padX, showTop, boardSz, `${match.id || dStr}_${winner.name}`, {
-    highlightGem: spInfo.kind === 'color' ? 'ruby' : (spInfo.kind === 'crowns' ? 'gold' : ''),
-  });
+  // Misma pieza central temática (Arco 10 Coronas / Laureles 20 Pts / Joya 10 Color)
+  drawSplendorVictoryCenterpiece(ctx, padX, stageTop, innerW, stageH, spInfo, winner, rival);
 
-  drawThemedCoopCardBox(ctx, rightX, showTop, rightW, boardSz, 20, sh);
-  ctx.save();
-  ctx.font = '800 12.5px "IBM Plex Mono", monospace';
-  ctx.fillStyle = sh.inkMuted;
-  ctx.fillText('CONDICIONES DE VICTORIA REAL', rightX + 24, showTop + 34);
-  ctx.restore();
-
-  const conds = [
-    { id: 'points', title: '20 Puntos de Prestigio', sub: 'Prestigio total acumulado', gem: 'gold' },
-    { id: 'crowns', title: '10 Coronas Reales',      sub: 'Favor directo de la nobleza', gem: 'crown' },
-    { id: 'color',  title: '10 Puntos de un Color',  sub: 'Maestría en una familia de gemas', gem: 'ruby' },
-  ];
-  conds.forEach((cd, idx) => {
-    const cy = showTop + 54 + idx * 96;
-    const ch = 84;
-    const active = spInfo.kind === cd.id;
-    canvasRoundRect(ctx, rightX + 20, cy, rightW - 40, ch, 14);
-    ctx.fillStyle = active ? (sh.isDark ? 'rgba(251,191,36,0.14)' : '#FDF6E2') : sh.cardBgSoft;
-    ctx.fill();
-    ctx.strokeStyle = active ? '#D97706' : sh.cardStroke;
-    ctx.lineWidth = active ? 1.8 : 1.1;
-    ctx.stroke();
-
-    const icX = rightX + 56;
-    const icY = cy + ch / 2;
-    ctx.save();
-    if (cd.gem === 'crown') {
-      canvasDrawRoyalCrown(ctx, icX, icY, 26, { fill: active ? '#F59E0B' : '#94A3B8', fillHi: active ? '#FEF08A' : '#CBD5E1', stroke: active ? '#92400E' : '#475569' });
-    } else {
-      ctx.globalAlpha = active ? 1 : 0.36;
-      canvasDrawFacetedGem(ctx, icX, icY, 15, cd.gem);
-    }
-    ctx.restore();
-
-    ctx.save();
-    ctx.textBaseline = 'middle';
-    ctx.font = active ? '800 18.5px "Space Grotesk", "Manrope", sans-serif' : '700 16.5px "Manrope", sans-serif';
-    ctx.fillStyle = active ? sh.inkStrong : sh.inkMuted;
-    ctx.fillText(cd.title, rightX + 88, cy + 32);
-    ctx.font = '600 12px "IBM Plex Mono", monospace';
-    ctx.fillStyle = active ? sh.gdText : sh.inkMuted;
-    ctx.fillText(cd.sub, rightX + 88, cy + 56);
-    if (active) {
-      ctx.textAlign = 'right';
-      ctx.font = '800 11.5px "IBM Plex Mono", monospace';
-      ctx.fillStyle = sh.emText;
-      ctx.fillText('★ LOGRADO', rightX + rightW - 36, cy + ch / 2);
-    }
-    ctx.restore();
-  });
-
-  // Tarjeta de Duelo de Joyeros con Gemas de Casa (NO avatares!)
+  // Tarjeta de Talleres de Orfebres
   drawThemedCoopCardBox(ctx, padX, duelCardTop, innerW, duelCardH, 20, sh);
   ctx.save();
   ctx.font = '800 13px "IBM Plex Mono", monospace';
   ctx.fillStyle = sh.inkMuted;
-  ctx.fillText('MAESTROS JOYEROS', padX + 26, duelCardTop + 34);
+  ctx.fillText('TALLERES DE ORFEBRES', padX + 26, duelCardTop + 34);
   ctx.textAlign = 'right';
   ctx.fillText('NOTA EN MESA · S⁺–F', padX + innerW - 26, duelCardTop + 34);
   ctx.restore();
@@ -6731,12 +6910,7 @@ function buildSplendorDuelEditorialCanvas(match, iconWhiteImg = null, theme = 'd
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    canvasDrawFacetedGem(ctx, rx + 34, ry + 30, 19, 'emerald', { customHex: prof.color });
-    ctx.save();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = '900 11.5px Georgia, "Times New Roman", serif'; ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(prof.initials, rx + 34, ry + 30.5);
-    ctx.restore();
+    drawSplendorGuildSeal(ctx, rx + 34, ry + 30, 20, rw.pl.name, { isWinner: rw.isWin });
 
     ctx.save();
     ctx.font = rw.isWin ? '800 21px "Space Grotesk", "Manrope", sans-serif' : '700 19.5px "Manrope", sans-serif';
@@ -6754,7 +6928,8 @@ function buildSplendorDuelEditorialCanvas(match, iconWhiteImg = null, theme = 'd
 
     if (hasSc) {
       ctx.save();
-      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
       ctx.font = rw.isWin ? '800 26px "IBM Plex Mono", monospace' : '700 23px "IBM Plex Mono", monospace';
       ctx.fillStyle = rw.isWin ? sh.emText : sh.inkStrong;
       ctx.fillText(String(rw.pl.score), rx + rwW - 80, ry + (rw.pPerf?.marginTxt ? 23 : 30));
@@ -9953,8 +10128,8 @@ async function openShareMatchPngModal(matchId) {
                       : 'Crónica Real (2160px) · consejo de facciones y pretendientes.')
                   : (duelKind === 'splendor_duel'
                       ? (style === 'classic'
-                          ? 'Patente Veneciana (2160px) · tablero espiral 5×5, nobleza y sellos.'
-                          : 'Duelo de Joyeros (2160px) · condiciones reales, gemas y marcador.')
+                          ? 'Cédula Real (2160px) · diseño exclusivo según condición de victoria.'
+                          : 'Crónica de la Corte (2160px) · victoria real, talleres y marcador.')
                       : 'Alta resolución (2160px) · notas S+–F y margen real de mesa.'))));
 
     const altModeLabel = g.extraType === 'pandemic'
