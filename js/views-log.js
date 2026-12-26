@@ -266,25 +266,25 @@ const PAND_WORLD_PATHS = {
 const PAND_STRAIN_REGIONS = [
   {
     id: 'blue', label: 'Azul', region: 'América · Europa', col: '#3B82F6', soft: '#93C5FD',
-    badgePos: [134, 42],
+    badgePos: [64, 37],
     cities: [[37.9,57.0],[75.0,50.8],[80.4,62.3],[91.9,53.1],[176.6,37.0],[173.7,53.6],[181.6,42.5],[190.6,38.3],[214.4,27.1]],
     links: [[0,1],[1,2],[1,3],[2,3],[3,4],[3,5],[4,5],[4,6],[5,6],[6,7],[7,8]],
   },
   {
     id: 'yellow', label: 'Amarilla', region: 'Latam · África', col: '#F59E0B', soft: '#FDE68A',
-    badgePos: [158, 122],
+    badgePos: [103, 114],
     cities: [[63.4,79.8],[84.9,71.9],[92.5,99.6],[90.7,121.9],[124.4,136.4],[110.5,151.6],[182.5,96.9],[197.0,112.7],[209.7,140.4]],
     links: [[0,1],[0,2],[0,3],[1,2],[2,3],[2,4],[3,4],[4,5],[4,6],[6,7],[7,8]],
   },
   {
     id: 'black', label: 'Negra', region: 'Oriente · India', col: '#94A3B8', soft: '#E2E8F0',
-    badgePos: [230, 46],
+    badgePos: [232, 54],
     cities: [[181.9,61.4],[214.4,68.0],[213.2,53.5],[221.9,33.3],[231.8,74.5],[256.8,73.2],[268.4,68.0],[263.7,81.1],[280.0,76.5]],
     links: [[0,1],[0,2],[1,2],[2,3],[1,4],[4,5],[5,6],[5,7],[6,7],[6,8]],
   },
   {
     id: 'red', label: 'Roja', region: 'Asia · Oceanía', col: '#EF4444', soft: '#FCA5A5',
-    badgePos: [326, 118],
+    badgePos: [333, 137],
     cities: [[313.1,53.5],[325.9,57.0],[339.8,59.4],[318.3,65.7],[295.7,87.7],[310.2,76.8],[319.5,87.7],[302.6,114.0],[352.0,150.2]],
     links: [[0,1],[0,3],[1,2],[1,3],[2,3],[3,5],[4,5],[4,7],[5,6],[6,8],[7,8]],
   },
@@ -582,8 +582,8 @@ function renderPandemicWorldMapSvg({ won = false, curedSet = new Set(), eradSet 
         const my = (s.id === 'blue' ? Math.min(y, ty) - 10 : Math.max(y, ty) + 10).toFixed(1);
         routesSvg += drawRoleArc(`M${x} ${y} Q${mx} ${my} ${tx} ${ty}`, bCol, { isExtraOnly: isExtra });
       });
-      const flaskX = isNearAnyHub(56, 44, 'scientist', 18) ? 98 : 56;
-      const flaskY = isNearAnyHub(56, 44, 'scientist', 18) ? 82 : 44;
+      const flaskX = isNearAnyHub(104, 40, 'scientist', 18) ? 58 : 104;
+      const flaskY = isNearAnyHub(104, 40, 'scientist', 18) ? 74 : 40;
       nodesSvg += `
         <circle cx="${x}" cy="${y}" r="16" fill="rgba(56,189,248,0.09)" stroke="#7DD3FC" stroke-width="1.05" stroke-dasharray="3 2.5" opacity="0.72"/>
         <g class="pand-role-marker">${drawCureFlaskBadge(flaskX, flaskY, '#7DD3FC')}</g>
@@ -7379,7 +7379,7 @@ function renderCoopBreakdownModalBody(m, g) {
     const crewEntries = [
       ...players.map((p, idx) => {
         const roleKey = getTheCrewMemberRoleKey(idx, false);
-        const roleLbl = idx === 0 ? 'Comandante' : (idx === 1 ? 'Especialista' : 'Navegante');
+        const roleLbl = ['Comandante', 'Especialista', 'Navegante', 'Ingeniero', 'Piloto'][idx] || 'Tripulación';
         const dutyTxt = idx === 0 ? 'Líder de misión' : 'Tripulación orbital';
         const pCol = typeof getPlayerColor === 'function' ? getPlayerColor(p.name) : '#0284C7';
         return { name: p.name, roleKey, roleLbl, dutyTxt, col: pCol, isJarvis: false };

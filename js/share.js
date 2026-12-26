@@ -2259,23 +2259,26 @@ function buildTheCrewShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
   ctx.fillText(isJarvis ? '2 + JARVIS IA' : `${players.length} ASTRONAUTAS`, tx + tw, crewTop + 36);
   ctx.restore();
 
+  const edRoleLabels = ['Comandante', 'Especialista', 'Navegante', 'Ingeniero', 'Piloto'];
   const allCrew = [
-    ...players.map((p, idx) => ({
+    ...players.slice(0, 5).map((p, idx) => ({
       kind: 'human',
       name: p.name,
       roleKey: typeof getTheCrewMemberRoleKey === 'function' ? getTheCrewMemberRoleKey(idx, false) : (idx === 0 ? 'commander' : (idx === 1 ? 'astronaut' : 'navigator')),
-      sub: idx === 0 ? 'Comandante' : (idx === 1 ? 'Especialista' : 'Navegante'),
+      sub: edRoleLabels[idx] || 'Tripulación',
       duty: idx === 0 ? 'Líder de misión' : 'Tripulación orbital',
     })),
     ...(isJarvis ? [{ kind: 'jarvis', name: 'Jarvis', roleKey: 'jarvis', sub: 'Copiloto IA', duty: 'Apoyo · 2p' }] : []),
   ];
   const cGap = 14;
-  const cW = (tw - (crewCols - 1) * cGap) / crewCols;
   const cStartY = crewTop + 58;
 
   allCrew.forEach((mObj, idx) => {
-    const col = idx % crewCols;
-    const row = Math.floor(idx / crewCols);
+    const isRow2Of5 = allCrew.length === 5 && idx >= 3;
+    const rowCols = allCrew.length === 5 ? (isRow2Of5 ? 2 : 3) : crewCols;
+    const col = isRow2Of5 ? (idx - 3) : (idx % crewCols);
+    const row = isRow2Of5 ? 1 : Math.floor(idx / crewCols);
+    const cW = (tw - (rowCols - 1) * cGap) / rowCols;
     const cx = tx + col * (cW + cGap);
     const cyC = cStartY + row * (92 + 14);
     const isJ = mObj.kind === 'jarvis';
@@ -4340,7 +4343,10 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
 
   const crewTopY = logTopY + logTableH + 22;
   const hasNote = Boolean((match.notes || '').trim());
-  const crewBlockH = 34 + 98 + (hasNote ? 46 : 0);
+  const crewTotalCount = players.length + (isJarvis ? 1 : 0);
+  const isTwoRowManifest = crewTotalCount >= 4;
+  const manifestBodyH = isTwoRowManifest ? 172 : 98;
+  const crewBlockH = 34 + manifestBodyH + (hasNote ? 46 : 0);
 
   const fFootY = crewTopY + crewBlockH + 34;
   const fBottomY = fFootY + 34;
@@ -4793,36 +4799,28 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
   ctx.fillText(isJarvis ? '2 HUMANOS + JARVIS IA' : `${players.length} ASTRONAUTAS`, ix + iw - 16, crewTopY + 17);
   ctx.restore();
 
+  const crewRolesCatalog = ['COMANDANTE', 'ESPECIALISTA', 'NAVEGANTE', 'INGENIERO', 'PILOTO'];
   const allCrew = [
-    ...players.map((p, idx) => ({
+    ...players.slice(0, 5).map((p, idx) => ({
       kind: 'human',
       name: p.name,
       roleKey: typeof getTheCrewMemberRoleKey === 'function' ? getTheCrewMemberRoleKey(idx, false) : (idx === 0 ? 'commander' : (idx === 1 ? 'astronaut' : 'navigator')),
-      role: idx === 0 ? 'COMANDANTE' : (idx === 1 ? 'ESPECIALISTA' : 'NAVEGANTE'),
+      role: crewRolesCatalog[idx] || 'TRIPULACIÓN',
     })),
     ...(isJarvis ? [{ kind: 'jarvis', name: 'Jarvis', roleKey: 'jarvis', role: 'COPILOTO IA' }] : []),
   ];
 
-  const stampColW = 248;
-  const crewGridW = iw - stampColW;
-  const crewCellW = crewGridW / Math.max(1, Math.min(4, allCrew.length));
   const crewRowY = crewTopY + 34;
-
-  allCrew.slice(0, 4).forEach((mObj, idx) => {
-    const cx = ix + idx * crewCellW;
+  const drawManifestCrewCell = (mObj, cx, cyCell, cellW, cellH) => {
     const isJ = mObj.kind === 'jarvis';
     const prof = isJ ? { color: '#0284C7', initials: 'IA' } : getPlayerProfile(mObj.name);
     const cCol = isJ ? '#0284C7' : prof.color;
     const cGlow = isJ ? '#38BDF8' : (typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(mObj.name) : cCol);
+    const ptSz = cellH <= 88 ? 56 : 62;
+    const ptY = cyCell + Math.round((cellH - ptSz) / 2);
 
-    if (idx > 0) {
-      ctx.fillStyle = ruleSoft;
-      ctx.fillRect(cx, crewRowY, 1.2, 98);
-    }
-
-    // Retrato de astronauta / Jarvis (100% VISIBLE)
-    canvasRoundRect(ctx, cx + 14, crewRowY + 18, 62, 62, 12);
-    const ptG = ctx.createRadialGradient(cx + 45, crewRowY + 32, 3, cx + 45, crewRowY + 49, 40);
+    canvasRoundRect(ctx, cx + 14, ptY, ptSz, ptSz, 12);
+    const ptG = ctx.createRadialGradient(cx + 14 + ptSz / 2, ptY + ptSz * 0.25, 3, cx + 14 + ptSz / 2, ptY + ptSz / 2, ptSz * 0.68);
     ptG.addColorStop(0, cGlow);
     ptG.addColorStop(1, cCol);
     ctx.fillStyle = ptG;
@@ -4834,54 +4832,105 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
     const pImg = assets?.portraits?.[mObj.roleKey];
     if (pImg) {
       ctx.save();
-      canvasRoundRect(ctx, cx + 14, crewRowY + 18, 62, 62, 12);
+      canvasRoundRect(ctx, cx + 14, ptY, ptSz, ptSz, 12);
       ctx.clip();
-      canvasSafeDrawImage(ctx, pImg, cx + 16, crewRowY + 20, 58, 58);
+      canvasSafeDrawImage(ctx, pImg, cx + 16, ptY + 2, ptSz - 4, ptSz - 4);
       ctx.restore();
     } else if (isJ) {
-      canvasDrawBotIcon(ctx, cx + 45, crewRowY + 49, 26, '#FFFFFF');
+      canvasDrawBotIcon(ctx, cx + 14 + ptSz / 2, ptY + ptSz / 2, 24, '#FFFFFF');
     }
 
+    const txtX = cx + 14 + ptSz + 12;
+    const maxTxtW = Math.max(60, cellW - (14 + ptSz + 22));
     ctx.save();
-    ctx.font = '800 19px "Space Grotesk", "Manrope", sans-serif';
+    ctx.font = `800 ${cellH <= 88 ? 18.5 : 19}px "Space Grotesk", "Manrope", sans-serif`;
     ctx.fillStyle = isJ ? accent : ink;
-    ctx.fillText(canvasTruncateText(ctx, mObj.name, crewCellW - 92), cx + 86, crewRowY + 45);
+    ctx.fillText(canvasTruncateText(ctx, mObj.name, maxTxtW), txtX, cyCell + Math.round(cellH * 0.45));
     ctx.font = '800 11px "IBM Plex Mono", monospace';
     ctx.fillStyle = isDark ? cGlow : cCol;
-    ctx.fillText(canvasTruncateText(ctx, mObj.role, crewCellW - 92), cx + 86, crewRowY + 66);
+    ctx.fillText(canvasTruncateText(ctx, mObj.role, maxTxtW), txtX, cyCell + Math.round(cellH * 0.70));
     ctx.restore();
-  });
+  };
 
-  // Celda derecha: Control de Misión + Firma + Sello de Goma inclinado
-  const stX = ix + crewGridW;
-  ctx.fillStyle = ruleSoft;
-  ctx.fillRect(stX, crewRowY, 1.2, 98);
-  ctx.save();
-  ctx.strokeStyle = ruleSoft;
-  ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(stX + 20, crewRowY + 74); ctx.lineTo(stX + stampColW - 20, crewRowY + 74); ctx.stroke();
-  ctx.textAlign = 'center';
-  ctx.font = '700 9.5px "IBM Plex Mono", monospace';
-  ctx.fillStyle = inkMuted;
-  ctx.fillText('CONTROL DE MISIÓN · SELLO OFICIAL', stX + stampColW / 2, crewRowY + 87);
-  ctx.restore();
+  const drawManifestStampCell = (sx, syCell, sw, shCell) => {
+    const sigY = syCell + shCell - 22;
+    ctx.save();
+    ctx.strokeStyle = ruleSoft;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(sx + 20, sigY); ctx.lineTo(sx + sw - 20, sigY); ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.font = '700 9.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = inkMuted;
+    ctx.fillText('CONTROL DE MISIÓN · SELLO OFICIAL', sx + sw / 2, syCell + shCell - 9);
+    ctx.restore();
 
-  canvasDrawRubberStamp(
-    ctx,
-    stX + stampColW / 2,
-    crewRowY + 46,
-    won ? (fails === 0 ? 'FLIGHT CLEARED' : 'MISSION LOGGED') : 'FLIGHT ABORTED',
-    won ? `M${mFrom}→M${mTo} · +${pctDelta}%` : `RETRY M${mTo}`,
-    {
-      angleDeg: -6,
-      color: won ? emCol : rsCol,
-      bgAlpha: 0.13,
-      width: 210,
-    }
-  );
+    canvasDrawRubberStamp(
+      ctx,
+      sx + sw / 2,
+      syCell + Math.round((shCell - 24) / 2) + 4,
+      won ? (fails === 0 ? 'FLIGHT CLEARED' : 'MISSION LOGGED') : 'FLIGHT ABORTED',
+      won ? `M${mFrom}→M${mTo} · +${pctDelta}%` : `RETRY M${mTo}`,
+      {
+        angleDeg: -6,
+        color: won ? emCol : rsCol,
+        bgAlpha: 0.13,
+        width: Math.min(220, sw - 26),
+      }
+    );
+  };
+
+  if (allCrew.length >= 5) {
+    // 5 JUGADORES -> Rejilla 3×2 a ancho completo (5 astronautas + Sello Oficial en la 6.ª casilla, ¡cero huecos y 312px por ficha!)
+    const colW = iw / 3;
+    const rowHCell = manifestBodyH / 2; // 86px
+    ctx.fillStyle = ruleSoft;
+    ctx.fillRect(ix, crewRowY + rowHCell, iw, 1.2);
+    ctx.fillRect(ix + colW, crewRowY, 1.2, manifestBodyH);
+    ctx.fillRect(ix + colW * 2, crewRowY, 1.2, manifestBodyH);
+
+    allCrew.slice(0, 5).forEach((mObj, idx) => {
+      const col = idx % 3;
+      const row = Math.floor(idx / 3);
+      drawManifestCrewCell(mObj, ix + col * colW, crewRowY + row * rowHCell, colW, rowHCell);
+    });
+    drawManifestStampCell(ix + colW * 2, crewRowY + rowHCell, colW, rowHCell);
+  } else if (allCrew.length === 4) {
+    // 4 JUGADORES -> Rejilla 2×2 espaciosa a la izquierda (344px por ficha) + Sello Oficial alto a la derecha
+    const stampColW = 248;
+    const crewGridW = iw - stampColW;
+    const colW = crewGridW / 2;
+    const rowHCell = manifestBodyH / 2; // 86px
+    ctx.fillStyle = ruleSoft;
+    ctx.fillRect(ix, crewRowY + rowHCell, crewGridW, 1.2);
+    ctx.fillRect(ix + colW, crewRowY, 1.2, manifestBodyH);
+    ctx.fillRect(ix + crewGridW, crewRowY, 1.2, manifestBodyH);
+
+    allCrew.forEach((mObj, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      drawManifestCrewCell(mObj, ix + col * colW, crewRowY + row * rowHCell, colW, rowHCell);
+    });
+    drawManifestStampCell(ix + crewGridW, crewRowY, stampColW, manifestBodyH);
+  } else {
+    // 1–3 TRIPULANTES (ej. 2p + Jarvis, o 3p) -> 1 fila limpia + Sello Oficial a la derecha
+    const stampColW = 248;
+    const crewGridW = iw - stampColW;
+    const colW = crewGridW / Math.max(1, allCrew.length);
+    allCrew.forEach((mObj, idx) => {
+      const cx = ix + idx * colW;
+      if (idx > 0) {
+        ctx.fillStyle = ruleSoft;
+        ctx.fillRect(cx, crewRowY, 1.2, manifestBodyH);
+      }
+      drawManifestCrewCell(mObj, cx, crewRowY, colW, manifestBodyH);
+    });
+    ctx.fillStyle = ruleSoft;
+    ctx.fillRect(ix + crewGridW, crewRowY, 1.2, manifestBodyH);
+    drawManifestStampCell(ix + crewGridW, crewRowY, stampColW, manifestBodyH);
+  }
 
   if (hasNote) {
-    const ny = crewRowY + 98;
+    const ny = crewRowY + manifestBodyH;
     ctx.fillStyle = ruleSoft;
     ctx.fillRect(ix, ny, iw, 1.2);
     ctx.save();
