@@ -301,10 +301,69 @@ const PAND_ROLE_HUBS = {
   ops:        { x: 339.8, y: 59.4,  city: 'Tokio' },
 };
 
-function renderPandemicWorldMapSvg({ won = false, curedSet = new Set(), eradSet = new Set(), deployedPlayers = [], outbreaks = null, lossReason = '', tier = 'win' } = {}) {
+function renderPandemicAbilityMiniSvg(roleId, size = 11) {
+  const wh = `width="${size}" height="${size}" class="shrink-0"`;
+  if (roleId === 'medic') {
+    return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
+  }
+  if (roleId === 'scientist') {
+    return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v5.5L5.2 17.5A2 2 0 0 0 7 20.5h10a2 2 0 0 0 1.8-3L14 8.5V3"/></svg>`;
+  }
+  if (roleId === 'researcher') {
+    return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="12" height="16" rx="2"/><path d="M16 10h4v10H10"/></svg>`;
+  }
+  if (roleId === 'ops') {
+    return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10l8-6 8 6v10H4Z"/><path d="M12 11v5M9.5 13.5h5"/></svg>`;
+  }
+  if (roleId === 'quarantine') {
+    return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2.5 20 7.2 20 16.8 12 21.5 4 16.8 4 7.2"/></svg>`;
+  }
+  if (roleId === 'dispatcher') {
+    return `<svg ${wh} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5Z"/></svg>`;
+  }
+  if (roleId === 'planner') {
+    return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="m8.5 12.5 2.4 2.4 4.8-5"/></svg>`;
+  }
+  return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>`;
+}
+
+function buildPandemicRoleImpactNote(dp, { won, curesCount, eradCount, outbreaks, deployed }) {
+  const id = dp.meta.id;
+  const partners = deployed.filter((o) => o.meta.id !== id).map((o) => o.name);
+  const partnerTxt = partners.length > 0 ? partners.join(' y ') : 'Atlanta HQ';
+  if (id === 'medic') {
+    if (eradCount > 0) return `Triaje móvil y erradicación al paso · ${eradCount} ${eradCount === 1 ? 'cepa despejada' : 'cepas despejadas'}${outbreaks !== null ? ` (${outbreaks} ${outbreaks === 1 ? 'brote' : 'brotes'})` : ''}`;
+    return won
+      ? `Intervención sanitaria directa · contención en focos críticos${outbreaks !== null ? ` (${outbreaks}/8 brotes)` : ''}`
+      : 'Respuesta de emergencia en focos activos para frenar brotes';
+  }
+  if (id === 'scientist') {
+    const cNum = won ? 4 : (curesCount !== null && curesCount !== undefined ? curesCount : 0);
+    return `Síntesis acelerada (4 cartas) · ${cNum}/4 ${cNum === 1 ? 'vacuna creada' : 'vacunas creadas'} desde Atlanta`;
+  }
+  if (id === 'researcher') {
+    return `Transferencia libre de muestras y cartas hacia ${partnerTxt}`;
+  }
+  if (id === 'ops') {
+    return 'Red logística CDC · bases de investigación desplegadas en 4 continentes';
+  }
+  if (id === 'quarantine') {
+    return won && outbreaks !== null
+      ? `Escudo hexagonal anti-brotes · crisis contenida en ${outbreaks}/8 brotes`
+      : 'Escudos hexagonales bloqueando focos y brotes en cadena';
+  }
+  if (id === 'dispatcher') {
+    return `Puente aéreo global · despliegue inmediato de ${partnerTxt} entre continentes`;
+  }
+  if (id === 'planner') {
+    return 'Protocolo de contingencia · cartas de evento recicladas en momentos clave';
+  }
+  return dp.meta.trait || 'Especialista CDC desplegado';
+}
+
+function renderPandemicWorldMapSvg({ won = false, curedSet = new Set(), eradSet = new Set(), deployedPlayers = [], outbreaks = null, lossReason = '', tier = 'win', curesCount = null, synergy = null } = {}) {
   const uid = `pm_${Math.random().toString(36).slice(2, 7)}`;
 
-  // Normaliza lista de jugadores con rol válido desplegados en el mapa
   const deployed = [];
   const seenRoleIds = new Set();
   (Array.isArray(deployedPlayers) ? deployedPlayers : []).forEach((pl) => {
@@ -323,7 +382,11 @@ function renderPandemicWorldMapSvg({ won = false, curedSet = new Set(), eradSet 
     }
   });
 
-  // Paleta de continentes según el escenario de la partida
+  const isNearAnyHub = (px, py, excludeId = '', minDist = 20) => deployed.some((d) => {
+    if (d.meta.id === excludeId) return false;
+    return Math.hypot(d.hub.x - px, d.hub.y - py) < minDist;
+  });
+
   const landFill = tier === 'omega'
     ? 'rgba(52,211,153,0.18)'
     : (tier === 'collapse'
@@ -339,26 +402,27 @@ function renderPandemicWorldMapSvg({ won = false, curedSet = new Set(), eradSet 
     `<path d="${d}" fill="${landFill}" stroke="${landStroke}" stroke-width="0.8" stroke-linejoin="round"/>`
   ).join('');
 
-  // Enlaces transoceánicos e intercontinentales base
   const bridgeRoutes = `
-    <path d="M37.9 57.0 Q18 52 4 56 M376 58 Q358 56 339.8 59.4" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="0.9" stroke-dasharray="2.5 3"/>
+    <path d="M37.9 57.0 Q18 52 4 56 M376 58 Q358 56 339.8 59.4" fill="none" stroke="rgba(148,163,184,0.20)" stroke-width="0.9" stroke-dasharray="2.5 3"/>
     <path d="M80.4 62.3 L84.9 71.9 M173.7 53.6 L181.9 61.4 M181.6 42.5 L181.9 61.4 M190.6 38.3 L213.2 53.5 M214.4 27.1 L221.9 33.3 M214.4 68.0 L197.0 112.7 M280.0 76.5 L295.7 87.7 M280.0 76.5 L310.2 76.8"
-      fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="0.85"/>
+      fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="0.85"/>
   `;
 
   // Redes por cepa (Azul, Amarilla, Negra, Roja) con halo ambiental + estado
+  const strainLookup = {};
   const strainsSvg = PAND_STRAIN_REGIONS.map((st) => {
     const isErad = eradSet.has(st.id);
     const isCured = won || curedSet.has(st.id);
     const isActive = !isCured && !isErad;
+    strainLookup[st.id] = { st, isErad, isCured, isActive };
 
-    const lineCol = isErad ? 'rgba(52,211,153,0.62)' : (isCured ? `${st.soft}66` : `${st.col}B8`);
+    const lineCol = isErad ? 'rgba(52,211,153,0.58)' : (isCured ? `${st.soft}5C` : `${st.col}B8`);
     const glowCol = isErad ? '#10B981' : st.col;
 
     const linksHtml = st.links.map(([a, b]) => {
       const pa = st.cities[a];
       const pb = st.cities[b];
-      return `<line x1="${pa[0]}" y1="${pa[1]}" x2="${pb[0]}" y2="${pb[1]}" stroke="${lineCol}" stroke-width="${isActive ? 1.35 : 1.0}" ${isActive ? 'stroke-dasharray="3 2"' : ''}/>`;
+      return `<line x1="${pa[0]}" y1="${pa[1]}" x2="${pb[0]}" y2="${pb[1]}" stroke="${lineCol}" stroke-width="${isActive ? 1.35 : 0.95}" ${isActive ? 'stroke-dasharray="3 2"' : ''}/>`;
     }).join('');
 
     const citiesHtml = st.cities.map(([x, y], idx) => {
@@ -367,36 +431,36 @@ function renderPandemicWorldMapSvg({ won = false, curedSet = new Set(), eradSet 
         const pulse = (idx === 1 || idx === 4 || idx === 7)
           ? `<circle cx="${x}" cy="${y}" r="10" fill="none" stroke="${st.col}" stroke-width="1.35" opacity="0.78" class="pand-map-pulse"/>`
           : '';
-        return `${pulse}<circle cx="${x}" cy="${y}" r="${isAtlanta ? 3.2 : 2.6}" fill="${st.col}" stroke="#FFFFFF" stroke-width="0.95"/>`;
+        return `${pulse}<circle cx="${x}" cy="${y}" r="${isAtlanta ? 3.1 : 2.5}" fill="${st.col}" stroke="#FFFFFF" stroke-width="0.9"/>`;
       }
       if (isErad) {
-        return `<circle cx="${x}" cy="${y}" r="${isAtlanta ? 3 : 2.2}" fill="#6EE7B7" stroke="#064E3B" stroke-width="0.75"/>`;
+        return `<circle cx="${x}" cy="${y}" r="${isAtlanta ? 2.9 : 2.1}" fill="#6EE7B7" stroke="#064E3B" stroke-width="0.7"/>`;
       }
-      return `<circle cx="${x}" cy="${y}" r="${isAtlanta ? 3 : 2.3}" fill="${st.soft}" stroke="${st.col}" stroke-width="0.85"/>`;
+      return `<circle cx="${x}" cy="${y}" r="${isAtlanta ? 2.9 : 2.2}" fill="${st.soft}" stroke="${st.col}" stroke-width="0.8"/>`;
     }).join('');
 
     const [bx, by] = st.badgePos;
     const badgeHtml = isErad
       ? `<g transform="translate(${bx},${by})">
-          <circle r="10" fill="#064E3B" stroke="#34D399" stroke-width="1.5"/>
-          <circle r="4.6" fill="none" stroke="#A7F3D0" stroke-width="1.6"/>
-          <line x1="-3.2" y1="-3.2" x2="3.2" y2="3.2" stroke="#A7F3D0" stroke-width="1.6"/>
+          <circle r="9.6" fill="#064E3B" stroke="#34D399" stroke-width="1.5"/>
+          <circle r="4.4" fill="none" stroke="#A7F3D0" stroke-width="1.6"/>
+          <line x1="-3.1" y1="-3.1" x2="3.1" y2="3.1" stroke="#A7F3D0" stroke-width="1.6"/>
         </g>`
       : (isCured
           ? `<g transform="translate(${bx},${by})">
-              <circle r="9" fill="rgba(7,15,28,0.88)" stroke="${st.soft}" stroke-width="1.4"/>
-              <polyline points="-3.6,0.2 -1,2.9 4,-2.5" fill="none" stroke="${st.soft}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle r="8.6" fill="rgba(7,15,28,0.88)" stroke="${st.soft}" stroke-width="1.4"/>
+              <polyline points="-3.4,0.2 -1,2.8 3.8,-2.4" fill="none" stroke="${st.soft}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
             </g>`
           : `<g transform="translate(${bx},${by})">
               <circle r="13" fill="none" stroke="${st.col}" stroke-width="1.25" opacity="0.65" class="pand-map-pulse"/>
-              <circle r="9.6" fill="rgba(127,29,29,0.95)" stroke="#FDA4AF" stroke-width="1.4"/>
-              <line x1="0" y1="-4.2" x2="0" y2="1" stroke="#FFE4E6" stroke-width="2" stroke-linecap="round"/>
-              <circle cx="0" cy="4" r="1.2" fill="#FFE4E6"/>
+              <circle r="9.4" fill="rgba(127,29,29,0.95)" stroke="#FDA4AF" stroke-width="1.4"/>
+              <line x1="0" y1="-4" x2="0" y2="0.8" stroke="#FFE4E6" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="0" cy="3.8" r="1.2" fill="#FFE4E6"/>
             </g>`);
 
     return `
       <g class="pand-map-zone" data-pand-zone="${st.id}">
-        <circle cx="${bx}" cy="${by}" r="${isActive ? 34 : 26}" fill="${glowCol}" fill-opacity="${isActive ? '0.18' : (isErad ? '0.12' : '0.07')}"/>
+        <circle cx="${bx}" cy="${by}" r="${isActive ? 34 : 25}" fill="${glowCol}" fill-opacity="${isActive ? '0.18' : (isErad ? '0.11' : '0.07')}"/>
         ${linksHtml}
         ${citiesHtml}
         ${badgeHtml}
@@ -404,7 +468,64 @@ function renderPandemicWorldMapSvg({ won = false, curedSet = new Set(), eradSet 
     `;
   }).join('');
 
-  // Capas tácticas exclusivas + Medallón de Personaje desplegado por CADA especialista en mesa
+  // Helpers vectoriales de alto impacto para las HABILIDADES de cada rol sobre el mapa
+  const drawResearchStationBuilding = (sx, sy) => `
+    <g transform="translate(${sx},${sy})">
+      <circle r="10" fill="rgba(132,204,22,0.18)"/>
+      <path d="M-6.5,5.5 V-1 L0,-6.2 L6.5,-1 V5.5 Z" fill="#1A2E05" stroke="#BEF264" stroke-width="1.35" stroke-linejoin="round"/>
+      <path d="M0,-2.6 V3.2 M-2.9,0.3 H2.9" stroke="#ECFCCB" stroke-width="1.55" stroke-linecap="round"/>
+    </g>
+  `;
+
+  const drawMedicCrossBeacon = (mx, my) => `
+    <g transform="translate(${mx},${my})">
+      <circle r="10.5" fill="rgba(234,88,12,0.20)" stroke="#FB923C" stroke-width="0.9" stroke-opacity="0.55"/>
+      <path d="M0,-7 L6,-4.4 V0.6 C6,4.2 3.4,6.8 0,8 C-3.4,6.8 -6,4.2 -6,0.6 V-4.4 Z" fill="#7C2D12" stroke="#FDBA74" stroke-width="1.3" stroke-linejoin="round"/>
+      <path d="M0,-2.8 V3.2 M-3,0.2 H3" stroke="#FFF7ED" stroke-width="1.7" stroke-linecap="round"/>
+    </g>
+  `;
+
+  const drawCureFlaskBadge = (fx, fy, col = '#7DD3FC') => `
+    <g transform="translate(${fx},${fy})">
+      <circle r="9.5" fill="rgba(14,165,233,0.22)"/>
+      <circle r="7.4" fill="#082F49" stroke="${col}" stroke-width="1.25"/>
+      <path d="M-2,-4 H2 M-1.3,-4 V-1.2 L-4,3.4 C-4.3,4 -3.9,4.6 -3.2,4.6 H3.2 C3.9,4.6 4.3,4 4,3.4 L1.3,-1.2 V-4" fill="rgba(56,189,248,0.28)" stroke="#E0F2FE" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M-2.6,2.2 H2.6" stroke="#34D399" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+  `;
+
+  const drawSamplePacket = (px, py) => `
+    <g transform="translate(${px},${py})">
+      <circle r="8.5" fill="rgba(251,191,36,0.20)"/>
+      <rect x="-5.4" y="-6.2" width="10.8" height="12.4" rx="2" fill="#451A03" stroke="#FDE68A" stroke-width="1.2"/>
+      <path d="M-2.8,-2.4 H2.8 M-2.8,0.5 H2.8 M-2.8,3.2 H1.2" stroke="#FEF3C7" stroke-width="1.2" stroke-linecap="round"/>
+    </g>
+  `;
+
+  const drawQuarantineHex = (qx, qy) => `
+    <g transform="translate(${qx},${qy})">
+      <polygon points="0,-14.5 12.6,-7.2 12.6,7.2 0,14.5 -12.6,7.2 -12.6,-7.2" fill="rgba(34,197,94,0.14)" stroke="#4ADE80" stroke-width="1.4" stroke-dasharray="3.5 2"/>
+      <polygon points="0,-9.2 8,-4.6 8,4.6 0,9.2 -8,4.6 -8,-4.6" fill="rgba(5,46,22,0.82)" stroke="#86EFAC" stroke-width="1.15"/>
+      <path d="M-2.6,0.2 L-0.8,2.2 L3,-2" fill="none" stroke="#DCFCE7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  `;
+
+  const drawFlightPlane = (ax, ay, deg = -18) => `
+    <g transform="translate(${ax},${ay}) rotate(${deg})">
+      <circle r="7.5" fill="rgba(217,70,239,0.24)"/>
+      <path d="M6.5,0 L-4.5,-4.5 L-2.4,0 L-4.5,4.5 Z" fill="#F5D0FE" stroke="#86198F" stroke-width="0.7" stroke-linejoin="round"/>
+    </g>
+  `;
+
+  const drawEventCardMarker = (ex, ey) => `
+    <g transform="translate(${ex},${ey})">
+      <circle r="9" fill="rgba(56,189,248,0.22)"/>
+      <rect x="-5.4" y="-6.6" width="10.8" height="13.2" rx="2.2" fill="#082F49" stroke="#7DD3FC" stroke-width="1.25"/>
+      <path d="M0.8,-3.5 L-2.6,0.6 H0.2 L-0.8,3.8 L2.6,-0.4 H-0.2 Z" fill="#E0F2FE"/>
+    </g>
+  `;
+
+  // Capas de Habilidad + Personaje para cada especialista desplegado
   const clipDefs = [];
   const roleLayersSvg = deployed.map((dp, idx) => {
     const rid = dp.meta.id;
@@ -412,94 +533,190 @@ function renderPandemicWorldMapSvg({ won = false, curedSet = new Set(), eradSet 
     const glow = dp.meta.glow || col;
     const { x, y } = dp.hub;
     const clipId = `${uid}_c_${idx}`;
-    clipDefs.push(`<clipPath id="${clipId}"><circle cx="${x}" cy="${y}" r="10.2"/></clipPath>`);
+    clipDefs.push(`<clipPath id="${clipId}"><circle cx="${x}" cy="${y}" r="8.8"/></clipPath>`);
 
     let effectSvg = '';
-    if (rid === 'scientist') {
-      // Científica: doble anillo orbital de síntesis en Atlanta + ondas hacia cepas curadas
+
+    if (rid === 'medic') {
+      // MÉDICO: 3 escudos clínicos de curación desplegados por continentes + arcos de triaje móvil + onda de limpieza
+      const candidates = [
+        [92.5, 99.6],   // Bogotá / Latam
+        [214.4, 68.0],  // El Cairo / Oriente
+        [295.7, 87.7],  // Bangkok / Asia
+        [63.4, 79.8],   // México (respaldo)
+        [173.7, 53.6],  // Madrid (respaldo)
+      ];
+      const beacons = [];
+      for (const pt of candidates) {
+        if (beacons.length >= 3) break;
+        if (!isNearAnyHub(pt[0], pt[1], 'medic', 20)) beacons.push(pt);
+      }
       effectSvg = `
-        <circle cx="${x}" cy="${y}" r="18" fill="none" stroke="${glow}" stroke-width="1.15" stroke-dasharray="3.5 3" opacity="0.72"/>
-        <circle cx="${x}" cy="${y}" r="25" fill="none" stroke="#38BDF8" stroke-width="0.9" stroke-dasharray="2 5" opacity="0.45"/>
-        <path d="M${x} ${y} Q132 22 181.6 42.5" fill="none" stroke="#7DD3FC" stroke-width="1.1" stroke-dasharray="2.5 3" opacity="0.58"/>
+        <circle cx="${x}" cy="${y}" r="22" fill="${col}" fill-opacity="0.13" stroke="${glow}" stroke-width="1.25" stroke-dasharray="4 2.5"/>
+        <circle cx="${x}" cy="${y}" r="16" fill="none" stroke="${glow}" stroke-width="1.2" opacity="0.72" class="pand-map-pulse"/>
+        ${beacons.map(([bx, by]) => {
+          const cx = ((x + bx) / 2).toFixed(1);
+          const cy = (Math.min(y, by) - 14).toFixed(1);
+          return `
+            <path d="M${x} ${y} Q${cx} ${cy} ${bx} ${by}" fill="none" stroke="${glow}" stroke-width="1.5" stroke-dasharray="4 3" class="pand-air-arc" opacity="0.88"/>
+            ${drawMedicCrossBeacon(bx, by)}
+          `;
+        }).join('')}
+      `;
+    } else if (rid === 'scientist') {
+      // CIENTÍFICA: Núcleo de síntesis en Atlanta con matraz + rayos luminosos de creación de cura hacia CADA cepa curada/erradicada
+      const curedTargets = PAND_STRAIN_REGIONS.filter((s) => won || curedSet.has(s.id));
+      const beamsHtml = curedTargets.map((s) => {
+        const [tx, ty] = s.badgePos;
+        const isE = eradSet.has(s.id);
+        const bCol = isE ? '#34D399' : '#7DD3FC';
+        const mx = ((x + tx) / 2).toFixed(1);
+        const my = (Math.min(y, ty) - 18).toFixed(1);
+        // Punto medio real sobre la curva cuadrática (t=0.5) para el nodo molecular
+        const qx = (0.25 * x + 0.5 * Number(mx) + 0.25 * tx).toFixed(1);
+        const qy = (0.25 * y + 0.5 * Number(my) + 0.25 * ty).toFixed(1);
+        return `
+          <path d="M${x} ${y} Q${mx} ${my} ${tx} ${ty}" fill="none" stroke="${bCol}" stroke-width="2.4" opacity="0.24"/>
+          <path d="M${x} ${y} Q${mx} ${my} ${tx} ${ty}" fill="none" stroke="${bCol}" stroke-width="1.45" stroke-dasharray="4.5 3" class="pand-air-arc"/>
+          <circle cx="${qx}" cy="${qy}" r="2.7" fill="#FFFFFF" stroke="${bCol}" stroke-width="1.2"/>
+        `;
+      }).join('');
+      const flaskX = isNearAnyHub(58, 43, 'scientist', 18) ? 98 : 58;
+      const flaskY = isNearAnyHub(58, 43, 'scientist', 18) ? 80 : 43;
+      effectSvg = `
+        <circle cx="${x}" cy="${y}" r="18" fill="rgba(56,189,248,0.12)" stroke="#7DD3FC" stroke-width="1.2" stroke-dasharray="3.5 2.5"/>
+        <circle cx="${x}" cy="${y}" r="25" fill="none" stroke="#38BDF8" stroke-width="0.9" stroke-dasharray="2 5" opacity="0.5"/>
+        ${beamsHtml}
+        ${drawCureFlaskBadge(flaskX, flaskY, '#7DD3FC')}
       `;
     } else if (rid === 'researcher') {
-      // Investigadora: haz transatlántico de datos entre Europa y Atlanta + red de muestreo
+      // INVESTIGADORA: Red dorada de intercambio de cartas/muestras hacia sus compañeros (o Atlanta) con dossiers flotantes en ruta
+      const targets = deployed.filter((o) => o.meta.id !== 'researcher').map((o) => [o.hub.x, o.hub.y]);
+      if (targets.length === 0) targets.push([80.4, 62.3], [268.4, 68.0]);
+      const transferHtml = targets.slice(0, 2).map(([tx, ty]) => {
+        const mx = ((x + tx) / 2).toFixed(1);
+        const my = (Math.min(y, ty) - 24).toFixed(1);
+        const qx = (0.25 * x + 0.5 * Number(mx) + 0.25 * tx).toFixed(1);
+        const qy = (0.25 * y + 0.5 * Number(my) + 0.25 * ty).toFixed(1);
+        return `
+          <path d="M${x} ${y} Q${mx} ${my} ${tx} ${ty}" fill="none" stroke="#FBBF24" stroke-width="3" opacity="0.22"/>
+          <path d="M${x} ${y} Q${mx} ${my} ${tx} ${ty}" fill="none" stroke="#FDE68A" stroke-width="1.55" stroke-dasharray="4 3" class="pand-air-arc"/>
+          ${drawSamplePacket(qx, qy)}
+        `;
+      }).join('');
+      const sampleCity = !isNearAnyHub(214.4, 27.1, 'researcher', 18) ? [214.4, 27.1] : [182.5, 96.9];
       effectSvg = `
-        <path d="M${x} ${y} Q130 14 80.4 62.3" fill="none" stroke="${glow}" stroke-width="1.6" stroke-dasharray="4 3" class="pand-air-arc"/>
-        <path d="M${x} ${y} Q224 44 268.4 68.0" fill="none" stroke="${glow}" stroke-width="1.15" stroke-dasharray="2.5 3" opacity="0.65"/>
-        <circle cx="${x}" cy="${y}" r="17" fill="none" stroke="${glow}" stroke-width="1.1" stroke-dasharray="3 3" opacity="0.65"/>
-      `;
-    } else if (rid === 'medic') {
-      // Médico: barrido sanitario circular amplio en África/Oriente + pulso curativo
-      effectSvg = `
-        <circle cx="${x}" cy="${y}" r="22" fill="${col}" fill-opacity="0.12" stroke="${glow}" stroke-width="1.2" stroke-dasharray="4 2.5"/>
-        <circle cx="${x}" cy="${y}" r="16" fill="none" stroke="${glow}" stroke-width="1.1" opacity="0.65" class="pand-map-pulse"/>
-        <path d="M${x} ${y} L214.4 68.0 M${x} ${y} L209.7 140.4" fill="none" stroke="${glow}" stroke-width="1.15" stroke-dasharray="2.5 2.5" opacity="0.68"/>
+        <circle cx="${x}" cy="${y}" r="17" fill="rgba(245,158,11,0.12)" stroke="#FBBF24" stroke-width="1.15" stroke-dasharray="3 2.5"/>
+        <path d="M${x} ${y} L${sampleCity[0]} ${sampleCity[1]}" fill="none" stroke="#FBBF24" stroke-width="1.2" stroke-dasharray="2.5 2.5" opacity="0.72"/>
+        <circle cx="${sampleCity[0]}" cy="${sampleCity[1]}" r="3.2" fill="#FDE68A" stroke="#78350F" stroke-width="1"/>
+        ${transferHtml}
       `;
     } else if (rid === 'ops') {
-      // Esp. Operaciones: red troncal de 3 bases CDC (Atlanta, El Cairo, Tokio)
-      const bases = [[80.4, 62.3], [214.4, 68.0], [339.8, 59.4]];
+      // ESP. OPERACIONES: Red continental de 3 Estaciones de Investigación CDC (casitas de laboratorio iluminadas) conectadas a Tokio
+      const stCandidates = [
+        [80.4, 62.3],   // Atlanta
+        [214.4, 68.0],  // El Cairo
+        [110.5, 151.6], // Buenos Aires
+        [63.4, 48.0],   // Chicago (respaldo si Científica está en Atlanta)
+        [173.7, 53.6],  // Madrid (respaldo)
+      ];
+      const stations = [];
+      for (const pt of stCandidates) {
+        if (stations.length >= 3) break;
+        if (!isNearAnyHub(pt[0], pt[1], 'ops', 20)) stations.push(pt);
+      }
+      // Ordena de oeste a este para trazar una troncal logística elegante hasta Tokio
+      stations.sort((a, b) => a[0] - b[0]);
+      const chain = [...stations, [x, y]];
+      let backbone = '';
+      for (let k = 0; k < chain.length - 1; k++) {
+        const a = chain[k], b = chain[k + 1];
+        const cx = ((a[0] + b[0]) / 2).toFixed(1);
+        const cy = (Math.min(a[1], b[1]) - 12).toFixed(1);
+        backbone += `<path d="M${a[0]} ${a[1]} Q${cx} ${cy} ${b[0]} ${b[1]}" fill="none" stroke="#A3E635" stroke-width="2.6" opacity="0.22"/>`;
+        backbone += `<path d="M${a[0]} ${a[1]} Q${cx} ${cy} ${b[0]} ${b[1]}" fill="none" stroke="#BEF264" stroke-width="1.5" stroke-dasharray="4.5 3" class="pand-air-arc"/>`;
+      }
       effectSvg = `
-        <path d="M80.4 62.3 Q148 76 214.4 68.0 Q278 44 339.8 59.4" fill="none" stroke="${glow}" stroke-width="1.5" stroke-dasharray="4 3" class="pand-air-arc" opacity="0.82"/>
-        ${bases.slice(0, 2).map(([bx, by]) => `
-          <g transform="translate(${bx},${by})">
-            <rect x="-5.2" y="-5.2" width="10.4" height="10.4" rx="2.6" fill="#1A2E05" stroke="#A3E635" stroke-width="1.3"/>
-            <path d="M0 -2.5v5M-2.5 0h5" stroke="#ECFCCB" stroke-width="1.45" stroke-linecap="round"/>
-          </g>
-        `).join('')}
+        ${backbone}
+        ${stations.map(([sx, sy]) => drawResearchStationBuilding(sx, sy)).join('')}
       `;
     } else if (rid === 'quarantine') {
-      // Esp. Cuarentena: doble escudo hexagonal blindado sobre Asia central
+      // ESP. CUARENTENA: 3 escudos hexagonales de contención perimetral (priorizando zonas activas si hubo derrota)
+      const qCandidates = [
+        [214.4, 68.0],  // El Cairo
+        [310.2, 76.8],  // Hong Kong
+        [92.5, 99.6],   // Bogotá
+        [173.7, 53.6],  // Madrid
+      ];
+      const shields = [];
+      for (const pt of qCandidates) {
+        if (shields.length >= 3) break;
+        if (!isNearAnyHub(pt[0], pt[1], 'quarantine', 20)) shields.push(pt);
+      }
       effectSvg = `
-        <polygon points="${x},${y - 23} ${x + 20},${y - 11.5} ${x + 20},${y + 11.5} ${x},${y + 23} ${x - 20},${y + 11.5} ${x - 20},${y - 11.5}"
-          fill="rgba(34,197,94,0.12)" stroke="#4ADE80" stroke-width="1.4" stroke-dasharray="4 2.5"/>
-        <polygon points="${x},${y - 16} ${x + 14},${y - 8} ${x + 14},${y + 8} ${x},${y + 16} ${x - 14},${y + 8} ${x - 14},${y - 8}"
-          fill="none" stroke="#86EFAC" stroke-width="1" opacity="0.7"/>
+        <polygon points="${x},${y - 20} ${x + 17.5},${y - 10} ${x + 17.5},${y + 10} ${x},${y + 20} ${x - 17.5},${y + 10} ${x - 17.5},${y - 10}"
+          fill="rgba(34,197,94,0.14)" stroke="#4ADE80" stroke-width="1.4" stroke-dasharray="4 2.5"/>
+        ${shields.map(([qx, qy]) => `
+          <path d="M${x} ${y} L${qx} ${qy}" fill="none" stroke="#4ADE80" stroke-width="1.25" stroke-dasharray="3 3" opacity="0.72"/>
+          ${drawQuarantineHex(qx, qy)}
+        `).join('')}
       `;
     } else if (rid === 'dispatcher') {
-      // Coordinador: arcos de puente aéreo global en magenta
-      effectSvg = `
-        <path d="M${x} ${y} Q112 10 181.6 42.5" fill="none" stroke="#E879F9" stroke-width="1.65" stroke-dasharray="4.5 3" class="pand-air-arc"/>
-        <path d="M181.6 42.5 Q262 8 339.8 59.4" fill="none" stroke="#E879F9" stroke-width="1.5" stroke-dasharray="4.5 3" class="pand-air-arc"/>
-        <path d="M${x} ${y} Q72 110 124.4 136.4" fill="none" stroke="#E879F9" stroke-width="1.25" stroke-dasharray="3 3.5" opacity="0.72"/>
-      `;
+      // COORDINADOR: Puente aéreo global en magenta con aviones vectoriales volando hacia los hubs del equipo
+      const dests = deployed.filter((o) => o.meta.id !== 'dispatcher').map((o) => [o.hub.x, o.hub.y]);
+      if (dests.length < 2) dests.push([181.6, 42.5], [339.8, 59.4]);
+      const flights = dests.slice(0, 3).map(([tx, ty]) => {
+        const mx = ((x + tx) / 2).toFixed(1);
+        const my = (Math.min(y, ty) - 24).toFixed(1);
+        const qx = (0.25 * x + 0.5 * Number(mx) + 0.25 * tx).toFixed(1);
+        const qy = (0.25 * y + 0.5 * Number(my) + 0.25 * ty).toFixed(1);
+        const deg = Math.round(Math.atan2(ty - y, tx - x) * 180 / Math.PI);
+        return `
+          <path d="M${x} ${y} Q${mx} ${my} ${tx} ${ty}" fill="none" stroke="#E879F9" stroke-width="2.8" opacity="0.22"/>
+          <path d="M${x} ${y} Q${mx} ${my} ${tx} ${ty}" fill="none" stroke="#F0ABFC" stroke-width="1.55" stroke-dasharray="5 3" class="pand-air-arc"/>
+          ${drawFlightPlane(qx, qy, deg)}
+        `;
+      }).join('');
+      effectSvg = flights;
     } else if (rid === 'planner') {
-      // Planificador: retícula táctica cian y arco de contingencia al HQ
+      // PLANIFICADOR: Retícula táctica + 2 cartas de evento de contingencia desplegadas y conectadas a Atlanta
+      const evPts = [[63.4, 79.8], [209.7, 140.4]].filter((pt) => !isNearAnyHub(pt[0], pt[1], 'planner', 18));
       effectSvg = `
-        <circle cx="${x}" cy="${y}" r="20" fill="rgba(56,189,248,0.10)" stroke="#38BDF8" stroke-width="1.2" stroke-dasharray="3 3"/>
-        <path d="M${x} ${y} Q94 106 80.4 62.3" fill="none" stroke="#38BDF8" stroke-width="1.35" stroke-dasharray="3 3" class="pand-air-arc"/>
+        <circle cx="${x}" cy="${y}" r="18" fill="rgba(56,189,248,0.12)" stroke="#38BDF8" stroke-width="1.2" stroke-dasharray="3 2.5"/>
+        <path d="M${x} ${y} Q94 104 80.4 62.3" fill="none" stroke="#38BDF8" stroke-width="1.45" stroke-dasharray="3.5 3" class="pand-air-arc"/>
+        ${evPts.map(([ex, ey]) => `
+          <path d="M${x} ${y} L${ex} ${ey}" fill="none" stroke="#7DD3FC" stroke-width="1.2" stroke-dasharray="2.5 3" opacity="0.72"/>
+          ${drawEventCardMarker(ex, ey)}
+        `).join('')}
       `;
     }
 
-    // Miniatura real del busto humano del rol dentro de un medallón brillante en el mapa
-    const rawBust = renderPandemicRoleSvg(dp.roleTag, 18);
+    // Medallón de personaje refinado (r=9.2) para que el personaje se reconozca al instante SIN eclipsar sus habilidades
+    const rawBust = renderPandemicRoleSvg(dp.roleTag, 16);
     const bustInner = rawBust.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
-    const pillW = Math.max(30, dp.shortNm.length * 4.4 + 10);
-    // Si el nodo está muy abajo (São Paulo), pone la etiqueta arriba en lugar de abajo
-    const lblY = y > 130 ? (y - 19) : (y + 15.5);
+    const pillW = Math.max(28, dp.shortNm.length * 4.2 + 9);
+    const lblY = y > 130 ? (y - 16.5) : (y + 14);
 
     return `
       <g class="pand-map-role-layer" data-pand-role-layer="${rid}">
         ${effectSvg}
         <g class="pand-map-pawn" data-pand-role-pin="${rid}" style="cursor:pointer;">
-          <circle cx="${x}" cy="${y}" r="13.5" fill="${glow}" fill-opacity="0.22"/>
-          <circle cx="${x}" cy="${y}" r="10.8" fill="${col}" stroke="#FFFFFF" stroke-width="1.5"/>
+          <circle cx="${x}" cy="${y}" r="11.8" fill="${glow}" fill-opacity="0.22"/>
+          <circle cx="${x}" cy="${y}" r="9.2" fill="${col}" stroke="#FFFFFF" stroke-width="1.4"/>
           <g clip-path="url(#${clipId})" color="rgba(9,16,28,0.82)">
-            <svg x="${(x - 9.2).toFixed(1)}" y="${(y - 8.8).toFixed(1)}" width="18.4" height="18.4" viewBox="0 0 64 64">${bustInner}</svg>
+            <svg x="${(x - 7.8).toFixed(1)}" y="${(y - 7.4).toFixed(1)}" width="15.6" height="15.6" viewBox="0 0 64 64">${bustInner}</svg>
           </g>
-          <rect x="${(x - pillW / 2).toFixed(1)}" y="${(lblY - 5).toFixed(1)}" width="${pillW.toFixed(1)}" height="10" rx="3.5" fill="rgba(5,11,22,0.88)" stroke="${glow}" stroke-width="0.8"/>
-          <text x="${x}" y="${(lblY + 2.3).toFixed(1)}" text-anchor="middle" fill="#F8FAFC" font-size="6.1" font-weight="800" font-family="IBM Plex Mono, monospace">${esc(dp.shortNm)}</text>
+          <rect x="${(x - pillW / 2).toFixed(1)}" y="${(lblY - 4.6).toFixed(1)}" width="${pillW.toFixed(1)}" height="9.2" rx="3.2" fill="rgba(5,11,22,0.90)" stroke="${glow}" stroke-width="0.75"/>
+          <text x="${x}" y="${(lblY + 2.1).toFixed(1)}" text-anchor="middle" fill="#F8FAFC" font-size="5.8" font-weight="800" font-family="IBM Plex Mono, monospace">${esc(dp.shortNm)}</text>
         </g>
       </g>
     `;
   }).join('');
 
-  // Halo dorado orbital exclusivo del Protocolo Omega (4/4 erradicadas)
   const omegaHaloSvg = tier === 'omega'
-    ? `<ellipse cx="190" cy="92" rx="176" ry="74" fill="none" stroke="rgba(253,224,71,0.22)" stroke-width="1.1" stroke-dasharray="5 6"/>`
+    ? `<ellipse cx="190" cy="92" rx="176" ry="74" fill="none" stroke="rgba(253,224,71,0.24)" stroke-width="1.15" stroke-dasharray="5 6"/>`
     : '';
 
-  // Etiqueta HUD inferior derecha adaptada a cada escenario
   const hudStampTxt = won
     ? (tier === 'omega'
         ? 'OMEGA · 0 CEPAS ACTIVAS'
@@ -518,11 +735,16 @@ function renderPandemicWorldMapSvg({ won = false, curedSet = new Set(), eradSet 
     ? (tier === 'omega' ? 'rgba(120,53,15,0.68)' : (tier === 'clutch' ? 'rgba(146,64,14,0.64)' : 'rgba(6,78,59,0.68)'))
     : 'rgba(136,19,55,0.74)';
 
+  const defaultReadout = synergy
+    ? `${synergy.name} · ${synergy.desc}`
+    : (deployed.length > 0 ? 'Toca un especialista o una cepa para aislar su despliegue' : 'Toca una cepa para aislar su red continental');
+
+  const colsCount = deployed.length === 1 ? 1 : (deployed.length === 3 ? 3 : 2);
+
   return `
-    <div class="pand-map-box is-tier-${tier}">
+    <div class="pand-map-box is-tier-${tier}" data-default-readout="${esc(defaultReadout)}">
       <svg class="w-full block" viewBox="0 0 380 186" fill="none" aria-label="Mapa epidemiológico global CDC">
         <defs>${clipDefs.join('')}</defs>
-        <!-- Rejilla cartográfica fina -->
         <line x1="0" y1="46" x2="380" y2="46" stroke="rgba(148,163,184,0.06)" stroke-width="0.7"/>
         <line x1="0" y1="93" x2="380" y2="93" stroke="rgba(148,163,184,0.10)" stroke-width="0.7" stroke-dasharray="2 4"/>
         <line x1="0" y1="140" x2="380" y2="140" stroke="rgba(148,163,184,0.06)" stroke-width="0.7"/>
@@ -533,31 +755,33 @@ function renderPandemicWorldMapSvg({ won = false, curedSet = new Set(), eradSet 
         ${continentsSvg}
         ${bridgeRoutes}
         ${strainsSvg}
-        <!-- Atlanta HQ ring -->
-        <circle cx="80.4" cy="62.3" r="5.2" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1"/>
+        <circle cx="80.4" cy="62.3" r="4.8" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="0.95"/>
         ${roleLayersSvg}
-        <!-- HUD Top-Left: CDC HQ -->
         <g transform="translate(8,7)">
           <rect x="0" y="0" width="76" height="14" rx="4" fill="rgba(5,11,22,0.82)" stroke="rgba(148,163,184,0.28)" stroke-width="0.75"/>
           <circle cx="8" cy="7" r="2.3" fill="${won ? '#34D399' : '#FB7185'}"/>
           <text x="14.5" y="9.6" fill="#E2E8F0" font-size="6.8" font-weight="800" font-family="IBM Plex Mono, monospace">CDC · ATLANTA</text>
         </g>
-        <!-- HUD Bottom-Right: Veredicto -->
         <g transform="translate(242,165)">
           <rect x="0" y="0" width="130" height="14" rx="4" fill="${hudStampBg}" stroke="${hudStampCol}" stroke-opacity="0.52" stroke-width="0.75"/>
           <text x="65" y="9.6" text-anchor="middle" fill="${hudStampCol}" font-size="6.7" font-weight="800" font-family="IBM Plex Mono, monospace">${esc(hudStampTxt)}</text>
         </g>
       </svg>
       ${deployed.length > 0 ? `
-        <div class="pand-map-legend">
-          <div class="flex items-center gap-2 flex-wrap min-w-0 flex-1">
-            ${deployed.map((dp) => `
-              <button type="button" data-pand-role="${dp.meta.id}" class="pand-layer-chip font-mono-num">
-                <span class="pand-layer-dot" style="background:${dp.meta.glow || dp.meta.col};"></span>
-                <span>${esc(dp.meta.short)} · ${esc(dp.meta.layer)}</span>
-              </button>
-            `).join('')}
+        <div class="pand-map-footer">
+          <div class="pand-map-legend" style="--p-cols:${colsCount};">
+            ${deployed.map((dp) => {
+              const note = buildPandemicRoleImpactNote(dp, { won, curesCount, eradCount: eradSet.size, outbreaks, deployed });
+              return `
+                <button type="button" data-pand-role="${dp.meta.id}" data-pand-note="${esc(`${dp.name} (${dp.meta.short}) · ${note}`)}" class="pand-layer-chip font-mono-num" style="--r-glow:${dp.meta.glow || dp.meta.col};">
+                  <span class="pand-layer-ico" style="color:${dp.meta.glow || dp.meta.col};">${renderPandemicAbilityMiniSvg(dp.meta.id, 11)}</span>
+                  <span class="truncate">${esc(dp.meta.short)}</span>
+                  <span class="opacity-55 shrink-0">· ${esc(dp.meta.layer)}</span>
+                </button>
+              `;
+            }).join('')}
           </div>
+          <div class="pand-map-readout" data-pand-readout="1">${esc(defaultReadout)}</div>
         </div>
       ` : ''}
     </div>
@@ -5219,10 +5443,14 @@ function ensureCoopUiStyles() {
     .pand-map-zone,.pand-map-role-layer{transition:opacity 0.18s ease}
     .pand-map-box.has-focus .pand-map-zone,.pand-map-box.has-focus .pand-map-role-layer{opacity:0.20}
     .pand-map-box.has-focus .pand-map-zone.is-focused,.pand-map-box.has-focus .pand-map-role-layer.is-focused{opacity:1}
-    .pand-map-legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 9px;background:rgba(5,11,20,0.78);border-top:1px solid rgba(255,255,255,0.08)}
-    .pand-layer-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:6px;font-size:9px;font-weight:700;color:rgba(226,232,240,0.86);background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);white-space:nowrap;cursor:pointer;transition:background 0.14s ease,border-color 0.14s ease}
-    .pand-layer-chip.is-selected{background:rgba(56,189,248,0.22);border-color:rgba(125,211,252,0.55);color:#FFFFFF}
-    .pand-layer-dot{width:6px;height:6px;border-radius:999px;flex-shrink:0}
+    .pand-map-footer{background:rgba(4,10,19,0.84);border-top:1px solid rgba(255,255,255,0.08);padding:7px 8px;display:flex;flex-direction:column;gap:5px}
+    .pand-map-legend{display:grid;grid-template-columns:repeat(var(--p-cols,2),minmax(0,1fr));gap:5px}
+    .pand-layer-chip{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:0;padding:4px 6px;border-radius:8px;font-size:9px;font-weight:700;color:rgba(226,232,240,0.90);background:rgba(255,255,255,0.055);border:1px solid rgba(255,255,255,0.09);white-space:nowrap;cursor:pointer;transition:background 0.14s ease,border-color 0.14s ease,transform 0.12s ease}
+    .pand-layer-chip:active{transform:scale(0.97)}
+    .pand-layer-chip.is-selected{background:color-mix(in srgb,var(--r-glow,#38BDF8) 24%,rgba(15,23,42,0.75));border-color:var(--r-glow,#7DD3FC);color:#FFFFFF;box-shadow:0 0 10px color-mix(in srgb,var(--r-glow,#38BDF8) 32%,transparent)}
+    .pand-layer-ico{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+    .pand-map-readout{font-size:9.5px;font-weight:600;color:rgba(203,213,225,0.78);line-height:1.3;text-align:center;padding:1px 4px;transition:color 0.15s ease}
+    .pand-map-readout.is-hl{color:#F8FAFC;font-weight:700}
 
     /* Cápsulas compactas de cepas (2×2 elegantes en Expediente y 4-col compactas en Bitácora) */
     .pand-cap-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
@@ -5563,6 +5791,8 @@ function renderCoopBreakdownModalBody(m, g) {
       outbreaks,
       lossReason: reason,
       tier: outcome.tier,
+      curesCount,
+      synergy: pandUnitSynergy,
     });
 
     const outbreakMeterHtml = effectiveOb !== null ? `
@@ -5602,7 +5832,7 @@ function renderCoopBreakdownModalBody(m, g) {
             const stTagCls = isErad ? 'is-erad' : (isCured ? 'is-cured' : 'is-act');
             const stTxt = isErad ? 'Errad.' : (isCured ? 'Curada' : 'Activa');
             return `
-              <button type="button" data-pand-focus="${v.id}" class="pand-cap ${stCls}" style="--v-col:${v.col};">
+              <button type="button" data-pand-focus="${v.id}" data-pand-note="${esc(`Cepa ${v.label} (${regionSubMap[v.id] || ''}) · ${isErad ? 'Erradicada por completo del planeta' : (isCured ? 'Cura sintetizada y cepa contenida' : 'Cepa activa sin cura')}`)}" class="pand-cap ${stCls}" style="--v-col:${v.col};">
                 <span class="pand-cap-ico" aria-hidden="true">${isErad ? LMOD_SVG_ERAD : (isCured ? LMOD_SVG_CHECK : LMOD_SVG_CROSS)}</span>
                 <span class="min-w-0 flex-1">
                   <span class="flex items-center justify-between gap-1">
@@ -5841,6 +6071,13 @@ function openHarmoniesBreakdownModal(matchId, initialViewMode = 'round') {
           openTheCrewOrbitalMapModal({ gameId: m.gameId, focusMission: fm });
           return;
         }
+        const setPandReadout = (txt = '', hl = false) => {
+          const mb = bEl.querySelector('.pand-map-box');
+          const rd = mb ? mb.querySelector('[data-pand-readout]') : null;
+          if (!rd) return;
+          rd.textContent = txt || mb.dataset.defaultReadout || '';
+          rd.classList.toggle('is-hl', Boolean(hl && txt));
+        };
         const clearPandFocus = () => {
           bEl.querySelectorAll('[data-pand-focus].is-selected, [data-pand-role].is-selected').forEach((el) => el.classList.remove('is-selected'));
           const mb = bEl.querySelector('.pand-map-box');
@@ -5848,6 +6085,7 @@ function openHarmoniesBreakdownModal(matchId, initialViewMode = 'round') {
             mb.classList.remove('has-focus');
             mb.querySelectorAll('.is-focused').forEach((z) => z.classList.remove('is-focused'));
           }
+          setPandReadout('', false);
         };
         const strainBtn = e.target.closest('[data-pand-focus]');
         if (strainBtn) {
@@ -5860,6 +6098,7 @@ function openHarmoniesBreakdownModal(matchId, initialViewMode = 'round') {
             mapBox.classList.add('has-focus');
             const zEl = mapBox.querySelector(`.pand-map-zone[data-pand-zone="${sid}"]`);
             if (zEl) zEl.classList.add('is-focused');
+            setPandReadout(strainBtn.dataset.pandNote || '', true);
           }
           rbdHaptic(5);
           return;
@@ -5877,6 +6116,8 @@ function openHarmoniesBreakdownModal(matchId, initialViewMode = 'round') {
             mapBox.classList.add('has-focus');
             const rLayer = mapBox.querySelector(`.pand-map-role-layer[data-pand-role-layer="${rid}"]`);
             if (rLayer) rLayer.classList.add('is-focused');
+            const noteEl = mapBox.querySelector(`[data-pand-role="${rid}"][data-pand-note]`);
+            if (noteEl) setPandReadout(noteEl.dataset.pandNote || '', true);
           }
           rbdHaptic(5);
         }

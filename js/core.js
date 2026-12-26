@@ -989,13 +989,13 @@ const PANDEMIC_ROLE_COLORS = {
 };
 
 const PANDEMIC_ROLE_META = {
-  'Médico':           { id: 'medic',      short: 'Médico',        code: 'MÉD', trait: 'Erradica al paso',     layer: 'Triaje móvil',     col: '#EA580C', glow: '#FB923C' },
-  'Científica':       { id: 'scientist',  short: 'Científica',    code: 'CIE', trait: 'Cura con 4 cartas',    layer: 'Síntesis Atlanta', col: '#64748B', glow: '#CBD5E1' },
-  'Investigadora':    { id: 'researcher', short: 'Investigadora', code: 'INV', trait: 'Pasa cualquier carta', layer: 'Red de muestras',  col: '#B45309', glow: '#FBBF24' },
-  'Coordinador':      { id: 'dispatcher', short: 'Coordinador',   code: 'COO', trait: 'Puente aéreo global',  layer: 'Puente aéreo',     col: '#C026D3', glow: '#E879F9' },
-  'Esp. Operaciones': { id: 'ops',        short: 'Operaciones',   code: 'OPS', trait: 'Crea bases CDC',       layer: 'Estaciones CDC',   col: '#65A30D', glow: '#A3E635' },
-  'Esp. Cuarentena':  { id: 'quarantine', short: 'Cuarentena',    code: 'CUA', trait: 'Bloquea brotes',       layer: 'Escudo perimetral',col: '#15803D', glow: '#4ADE80' },
-  'Planificador':     { id: 'planner',    short: 'Planificador',  code: 'PLA', trait: 'Recicla eventos',      layer: 'Red contingencia', col: '#0284C7', glow: '#38BDF8' },
+  'Médico':           { id: 'medic',      short: 'Médico',        code: 'MÉD', trait: 'Erradica al paso',     layer: 'Curación',    col: '#EA580C', glow: '#FB923C' },
+  'Científica':       { id: 'scientist',  short: 'Científica',    code: 'CIE', trait: 'Cura con 4 cartas',    layer: 'Síntesis',    col: '#64748B', glow: '#CBD5E1' },
+  'Investigadora':    { id: 'researcher', short: 'Investigadora', code: 'INV', trait: 'Pasa cualquier carta', layer: 'Muestras',    col: '#B45309', glow: '#FBBF24' },
+  'Coordinador':      { id: 'dispatcher', short: 'Coordinador',   code: 'COO', trait: 'Puente aéreo global',  layer: 'Puente aéreo',col: '#C026D3', glow: '#E879F9' },
+  'Esp. Operaciones': { id: 'ops',        short: 'Operaciones',   code: 'OPS', trait: 'Crea bases CDC',       layer: 'Estaciones',  col: '#65A30D', glow: '#A3E635' },
+  'Esp. Cuarentena':  { id: 'quarantine', short: 'Cuarentena',    code: 'CUA', trait: 'Bloquea brotes',       layer: 'Escudos',     col: '#15803D', glow: '#4ADE80' },
+  'Planificador':     { id: 'planner',    short: 'Planificador',  code: 'PLA', trait: 'Recicla eventos',      layer: 'Contingencia',col: '#0284C7', glow: '#38BDF8' },
 };
 
 function getPandemicRoleMeta(roleName) {

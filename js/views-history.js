@@ -545,6 +545,15 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
     ? `${formatDisplayDate(m.date, m.createdAtMs)}${m.duration ? ` · ${m.duration}m` : ''}`
     : (m.duration ? `${m.duration}m` : '');
   const extraHtml = formatHistoryExtraHtml(m.extraLabel, { stripCoopOutcome: isCoop });
+  const rawExtraParts = String(m.extraLabel || '')
+    .split(/\s*·\s*/)
+    .map((s) => s.trim())
+    .filter((s) => s && (!isCoop || !/^(superado|derrota)$/i.test(s)));
+  const splitExtraToOwnRow = Boolean(
+    extraHtml
+    && dateMeta
+    && (g.extraType === 'pandemic' || rawExtraParts.length >= 2 || rawExtraParts.join(' · ').length > 22)
+  );
 
   // Cuerpo de resultados: Acta deportiva limpia (filas hairline alineadas, cero pastillas flotantes)
   let resultsHtml = '';
@@ -552,8 +561,11 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
     const won = Boolean(m.meta?.coopWon);
     resultsHtml = `
       <div class="hist-coop-row">
-        <span class="hist-coop-pill ${won ? 'is-win' : 'is-loss'}">
-          ${won ? '✓ Superado' : '✕ Derrota'}
+        <span class="hist-coop-pill ${won ? 'is-win' : 'is-loss'} inline-flex items-center gap-1">
+          ${won
+            ? (typeof LMOD_SVG_CHECK !== 'undefined' ? LMOD_SVG_CHECK : `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`)
+            : (typeof LMOD_SVG_CROSS !== 'undefined' ? LMOD_SVG_CROSS : `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>`)}
+          <span>${won ? 'Superado' : 'Derrota'}</span>
         </span>
         <div class="hist-coop-players">
           ${players.map((pl) => `
@@ -624,8 +636,9 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
                       <span>🌙 ${esc(m.meta.veladaName || 'Velada')}</span>
                     </button>
                   ` : ''}
-                  ${extraHtml ? `${(dateMeta || (showVeladaBadge && m.meta?.veladaId)) ? `<span class="hist-meta-sep" aria-hidden="true">·</span>` : ''}${extraHtml}` : ''}
+                  ${extraHtml && !splitExtraToOwnRow ? `${(dateMeta || (showVeladaBadge && m.meta?.veladaId)) ? `<span class="hist-meta-sep" aria-hidden="true">·</span>` : ''}${extraHtml}` : ''}
                 </div>
+                ${extraHtml && splitExtraToOwnRow ? `<div class="hist-meta-row mt-0.5">${extraHtml}</div>` : ''}
               </div>
             </div>
             <span class="hist-match-chev shrink-0 ${isExpanded ? 'is-open' : ''}" aria-hidden="true">
