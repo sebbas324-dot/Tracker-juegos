@@ -18,23 +18,24 @@ function createHiDpiShareCanvas(logicalW, logicalH, targetScale = SHARE_PNG_SCAL
   return { canvas, ctx, scale };
 }
 
-const SHARE_FONT_CLAIM   = '"Fraunces", "Baskerville", Georgia, serif';
-const SHARE_FONT_LUXURY  = '"Fraunces", "Baskerville", Georgia, serif';
-const SHARE_FONT_TOLKIEN = '"Fraunces", "Palatino Linotype", Georgia, serif';
-const SHARE_FONT_FOLIO   = '"Fraunces", "Baskerville", Georgia, serif';
-const SHARE_FONT_BAZAAR  = '"Yeseva One", "Fraunces", Georgia, serif';
-const SHARE_FONT_AZULEJO = '"Marcellus", "Palatino Linotype", Georgia, serif';
+const SHARE_FONT_CLAIM      = '"Fraunces", "Baskerville", Georgia, serif';
+const SHARE_FONT_LUXURY     = '"Fraunces", "Baskerville", Georgia, serif';
+const SHARE_FONT_TOLKIEN    = '"Fraunces", "Palatino Linotype", Georgia, serif';
+const SHARE_FONT_FOLIO      = '"Fraunces", "Baskerville", Georgia, serif';
+const SHARE_FONT_BAZAAR     = '"Yeseva One", "Fraunces", Georgia, serif';
+const SHARE_FONT_AZULEJO    = '"Marcellus", "Palatino Linotype", Georgia, serif';
+const SHARE_FONT_FLAMECRAFT = '"Berkshire Swash", "Fraunces", Georgia, serif';
 const SHARE_ROYAL_DISPLAY_FONT = SHARE_FONT_CLAIM;
 const SHARE_ROYAL_SERIF_FONT   = SHARE_FONT_CLAIM;
 
 function injectRoyalShareFontsLink() {
   try {
     if (typeof document === 'undefined' || !document.head) return;
-    if (document.getElementById('ludo-royal-share-fonts-v4')) return;
+    if (document.getElementById('ludo-royal-share-fonts-v5')) return;
     const lk = document.createElement('link');
-    lk.id = 'ludo-royal-share-fonts-v4';
+    lk.id = 'ludo-royal-share-fonts-v5';
     lk.rel = 'stylesheet';
-    lk.href = 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,500;1,9..144,600&family=Marcellus&family=Yeseva+One&display=swap';
+    lk.href = 'https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,500;1,9..144,600&family=Marcellus&family=Yeseva+One&display=swap';
     document.head.appendChild(lk);
   } catch (e) {}
 }
@@ -45,6 +46,7 @@ async function ensureShareFontsReady() {
     if (document.fonts) {
       const loaders = [
         document.fonts.ready,
+        document.fonts.load('400 56px "Berkshire Swash"').catch(() => null),
         document.fonts.load('700 56px "Fraunces"').catch(() => null),
         document.fonts.load('800 56px "Fraunces"').catch(() => null),
         document.fonts.load('italic 500 20px "Fraunces"').catch(() => null),
@@ -53,7 +55,7 @@ async function ensureShareFontsReady() {
       ];
       await Promise.race([
         Promise.allSettled(loaders),
-        new Promise((resolve) => setTimeout(resolve, 1400)),
+        new Promise((resolve) => setTimeout(resolve, 1500)),
       ]);
     }
   } catch (e) {}
@@ -1074,6 +1076,10 @@ function canvasSafeDrawImage(ctx, img, dx, dy, dw, dh) {
 }
 
 async function loadThemedCoopShareAssets(match, g) {
+  if (g && g.id === 'flamecraft' && typeof loadFlamecraftDragonImages === 'function') {
+    const dragons = await loadFlamecraftDragonImages().catch(() => ({}));
+    return { kind: 'flamecraft', dragons };
+  }
   if (!isThemedCoopShareGame(g)) return null;
   const meta = match.meta || {};
   const players = Array.isArray(match.players) ? match.players : [];
@@ -7673,6 +7679,115 @@ function drawMiddleEarthParchmentMap(ctx, x, y, w, h, info, { isDark = false } =
   ctx.restore();
 }
 
+// Medallón de Bando de la Tierra Media (Árbol Blanco de Gondor para Comunidad | Ojo de Sauron sobre Barad-dûr para Sauron!)
+function drawLotrFactionMedallion(ctx, cx, cy, r, tagStr = '', { isWinner = false, isDark = false } = {}) {
+  const nk = normName(tagStr);
+  const isSauron = nk === 'sauron';
+  const isFellow = nk === 'comunidad';
+
+  ctx.save();
+  // Sombra suave del medallón
+  ctx.shadowColor = isSauron ? 'rgba(185,28,28,0.36)' : 'rgba(15,40,25,0.28)';
+  ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+
+  if (isSauron) {
+    // 8 púas de hierro negro forjado de Mordor alrededor del aro
+    ctx.fillStyle = '#1C0708';
+    ctx.strokeStyle = '#DC2626';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
+      ctx.beginPath(); ctx.moveTo(-4, -r + 2); ctx.lineTo(0, -r - 5.5); ctx.lineTo(4, -r + 2); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    const bg = ctx.createRadialGradient(cx, cy - r * 0.2, 2, cx, cy, r);
+    bg.addColorStop(0, '#5C1111'); bg.addColorStop(0.65, '#1F0709'); bg.addColorStop(1, '#0A0304');
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = isWinner ? '#FB923C' : '#DC2626'; ctx.lineWidth = isWinner ? 2.4 : 1.8; ctx.stroke();
+
+    // Cuernos gemelos de la torre Barad-dûr en la base
+    ctx.fillStyle = '#090304';
+    ctx.beginPath();
+    ctx.moveTo(cx - r * 0.52, cy + r * 0.72);
+    ctx.lineTo(cx - r * 0.42, cy - r * 0.08);
+    ctx.lineTo(cx - r * 0.16, cy + r * 0.28);
+    ctx.lineTo(cx + r * 0.16, cy + r * 0.28);
+    ctx.lineTo(cx + r * 0.42, cy - r * 0.08);
+    ctx.lineTo(cx + r * 0.52, cy + r * 0.72);
+    ctx.closePath();
+    ctx.fill();
+
+    // Ojo de Sauron ardiente en el corazón del medallón
+    canvasDrawEyeOfSauron(ctx, cx, cy - r * 0.08, r * 0.58);
+    ctx.restore();
+
+  } else if (isFellow) {
+    // Medallón Esmeralda y Oro de la Comunidad con el Árbol Blanco de Gondor + 7 Estrellas!
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    const bg = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.28, 3, cx, cy, r);
+    bg.addColorStop(0, '#10B981'); bg.addColorStop(0.58, '#065F46'); bg.addColorStop(1, '#022C22');
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = isWinner ? '#FEF08A' : '#E6C882'; ctx.lineWidth = isWinner ? 2.6 : 1.8; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.85, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(254,240,138,0.42)'; ctx.lineWidth = 0.9; ctx.stroke();
+
+    // Árbol Blanco de Gondor en plata pura
+    const s = r / 26;
+    ctx.translate(cx, cy);
+    ctx.scale(s, s);
+    ctx.strokeStyle = '#FFFDF7'; ctx.fillStyle = '#FFFDF7'; ctx.lineCap = 'round';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(0, -1); ctx.stroke();
+    // Raíces suaves
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(0, 11); ctx.quadraticCurveTo(-5, 13, -8, 15); ctx.moveTo(0, 11); ctx.quadraticCurveTo(5, 13, 8, 15); ctx.stroke();
+    // 6 Ramas simétricas del Árbol Blanco
+    ctx.lineWidth = 1.55;
+    [[-12, -5], [-9, -10], [-4, -12], [4, -12], [9, -10], [12, -5]].forEach(([bx, by]) => {
+      ctx.beginPath(); ctx.moveTo(0, 1); ctx.quadraticCurveTo(bx * 0.45, by * 0.55, bx, by); ctx.stroke();
+      ctx.beginPath(); ctx.arc(bx, by, 1.35, 0, Math.PI * 2); ctx.fill();
+    });
+    // 7 Estrellas de los Reyes en arco dorado sobre la copa
+    [[-12, -10], [-8, -14], [-4, -16], [0, -17], [4, -16], [8, -14], [12, -10]].forEach(([sx, sy]) => {
+      ctx.beginPath(); ctx.arc(sx, sy, 1.45, 0, Math.PI * 2);
+      ctx.fillStyle = '#FEF08A'; ctx.fill();
+    });
+    ctx.restore();
+
+  } else {
+    // Partidas antiguas sin bando marcado: Anillo Único dorado (ganador) o Espadas cruzadas (rival)
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    const bg = ctx.createRadialGradient(cx - r * 0.2, cy - r * 0.2, 2, cx, cy, r);
+    if (isWinner) { bg.addColorStop(0, '#92400E'); bg.addColorStop(1, '#3B1B07'); }
+    else { bg.addColorStop(0, '#475569'); bg.addColorStop(1, '#1E293B'); }
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = isWinner ? '#FEF08A' : 'rgba(203,213,225,0.55)'; ctx.lineWidth = 2; ctx.stroke();
+    if (isWinner) {
+      canvasDrawOneRing(ctx, cx, cy, r * 0.56);
+    } else {
+      ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      const d = r * 0.46;
+      ctx.beginPath(); ctx.moveTo(cx - d, cy - d); ctx.lineTo(cx + d, cy + d); ctx.moveTo(cx + d, cy - d); ctx.lineTo(cx - d, cy + d); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
 // LOTR: DUEL — MODO MAPA (SE ADAPTA A COMUNIDAD vs SAURON!)
 function buildLotrDuelChronicleCanvas(match, iconWhiteImg = null, theme = 'dark') {
   const { winner, rival, isTie, wPerf, rPerf } = extractDuelMatchSides(match);
@@ -7775,7 +7890,7 @@ function buildLotrDuelChronicleCanvas(match, iconWhiteImg = null, theme = 'dark'
     ctx.fill();
     ctx.strokeStyle = dr.isWin ? gold : rule; ctx.lineWidth = dr.isWin ? 1.6 : 1; ctx.stroke();
 
-    drawClaimHouseShield(ctx, rxStart + 42, ry + 43, 44, dr.pl.name, { isKing: dr.isWin, isDark });
+    drawLotrFactionMedallion(ctx, rxStart + 42, ry + 41, 27, dr.pl.tag, { isWinner: dr.isWin, isDark });
     ctx.save();
     canvasFitRoyalText(ctx, dr.pl.name, 700, 26, 17, SHARE_FONT_FOLIO, rwCol - 166);
     ctx.fillStyle = ink; ctx.fillText(dr.pl.name, rxStart + 78, ry + 36);
@@ -7872,7 +7987,7 @@ function buildLotrDuelEditorialCanvas(match, iconWhiteImg = null, theme = 'dark'
     canvasRoundRect(ctx, rx, ry, rwW, 56, 14);
     ctx.fillStyle = rw.isWin ? (sh.isDark ? 'rgba(251,191,36,0.10)' : '#FDF8EC') : sh.cardBgSoft; ctx.fill();
     ctx.strokeStyle = rw.isWin ? (sh.isDark ? 'rgba(251,191,36,0.34)' : 'rgba(217,119,6,0.28)') : sh.cardStroke; ctx.lineWidth = 1.2; ctx.stroke();
-    drawClaimHouseShield(ctx, rx + 32, ry + 29, 32, rw.pl.name, { isKing: rw.isWin, isDark: sh.isDark });
+    drawLotrFactionMedallion(ctx, rx + 32, ry + 28, 20, rw.pl.tag, { isWinner: rw.isWin, isDark: sh.isDark });
     ctx.save(); ctx.textBaseline = 'middle';
     ctx.font = `700 22px ${SHARE_FONT_FOLIO}`;
     ctx.fillStyle = sh.inkStrong; ctx.fillText(rw.pl.name, rx + 64, ry + 28);
@@ -8776,12 +8891,223 @@ function buildAzulDuelEditorialCanvas(match, iconWhiteImg = null, theme = 'dark'
 }
 
 // =========================================================================
-// 1G. FLAMECRAFT — CRÓNICA ILUSTRADA DE LA ALDEA DE DRAGONES ARTESANOS
-//     Objeto físico único: Postal / Cartel de Gremio Storybook al atardecer con
-//     guirnaldas de farolillos, 3 tiendas artesanales iluminadas, dragón artesano
-//     adorable, las 6 insignias de dragón (Pan, Carne, Hierro, Poción, Planta,
-//     Cristal), soporte 1–5 jugadores y desglose de Reputación.
+// 1G. FLAMECRAFT — GUÍA ILUSTRADA DE LOS SEIS DRAGONES ARTESANOS (STORYBOOK)
+//     Objeto físico único: Lámina de libro ilustrado en acuarela inspirada en
+//     el arte oficial de Flamecraft — cinta aguamarina pintada a mano, Gran Llama
+//     albaricoque central con la proclamación, LOS 6 DRAGONES ARTESANOS ilustrados
+//     en SVG 2× Retina rodeando la llama (Poción, Cristal, Planta, Hierro, Pan y
+//     Carne), enredadera botánica y cuaderno de Reputación para 1–5 jugadores.
 // =========================================================================
+
+const FLAMECRAFT_ARTISANS_META = [
+  { id: 'potion',  name: 'Poción',  title: 'Dragón de Poción',  col: '#7E22CE', hi: '#C084FC', soft: '#F3E8FF' },
+  { id: 'crystal', name: 'Cristal', title: 'Dragón de Cristal', col: '#0369A1', hi: '#38BDF8', soft: '#E0F2FE' },
+  { id: 'plant',   name: 'Planta',  title: 'Dragón de Planta',  col: '#15803D', hi: '#4ADE80', soft: '#DCFCE7' },
+  { id: 'iron',    name: 'Hierro',  title: 'Dragón de Hierro',  col: '#475569', hi: '#94A3B8', soft: '#F1F5F9' },
+  { id: 'bread',   name: 'Pan',     title: 'Dragón de Pan',     col: '#C2410C', hi: '#F59E0B', soft: '#FEF3C7' },
+  { id: 'meat',    name: 'Carne',   title: 'Dragón de Carne',   col: '#B91C1C', hi: '#F87171', soft: '#FFE4E6' },
+];
+
+// 6 Ilustraciones SVG artesanales de los 6 Dragones de Flamecraft (fieles al arte oficial)
+const FLAMECRAFT_DRAGONS_SVG = {
+  potion: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 150" fill="none">
+    <defs>
+      <radialGradient id="potAura" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#67E8F9" stop-opacity="0.34"/><stop offset="100%" stop-color="#67E8F9" stop-opacity="0"/></radialGradient>
+      <linearGradient id="potBody" x1="25%" y1="15%" x2="80%" y2="90%"><stop offset="0%" stop-color="#D8B4FE"/><stop offset="55%" stop-color="#A855F7"/><stop offset="100%" stop-color="#6B21A8"/></linearGradient>
+      <linearGradient id="potFin" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#99F6E4"/><stop offset="100%" stop-color="#0D9488"/></linearGradient>
+    </defs>
+    <circle cx="96" cy="76" r="46" fill="url(#potAura)"/>
+    <path d="M108 82c12-10 22-22 14-34-6-9-16-2-10 6 5 6 18-4 22-18" stroke="#22D3EE" stroke-width="3.2" stroke-linecap="round" opacity="0.72"/>
+    <circle cx="126" cy="40" r="3.2" fill="#67E8F9"/><circle cx="116" cy="56" r="2.2" fill="#A5F3FC"/><circle cx="136" cy="52" r="2" fill="#67E8F9"/>
+    <path d="M84 114c22 6 42-2 46-18 3-10-4-16-10-12-5 3-4 11 2 12" stroke="#581C87" stroke-width="11" stroke-linecap="round"/>
+    <path d="M84 114c22 6 42-2 46-18 3-10-4-16-10-12-5 3-4 11 2 12" stroke="url(#potBody)" stroke-width="7.5" stroke-linecap="round"/>
+    <path d="M126 78l10-8-2 13Z" fill="url(#potFin)" stroke="#115E59" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M54 66c-20-16-34-6-32 10 8-4 14-2 18 6 6-4 12-4 16 0Z" fill="#C084FC" stroke="#581C87" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M52 70c-12-8-22-4-22 6 6-2 12 0 16 4" fill="#99F6E4" opacity="0.55"/>
+    <path d="M82 64c16-12 30-4 28 10-7-4-14-2-18 5-4-4-8-4-12-2Z" fill="#A855F7" stroke="#581C87" stroke-width="2" stroke-linejoin="round"/>
+    <ellipse cx="66" cy="96" rx="22" ry="26" fill="url(#potBody)" stroke="#4C1D95" stroke-width="2.2"/>
+    <ellipse cx="70" cy="98" rx="12" ry="18" fill="#F3E8FF" opacity="0.88"/>
+    <path d="M61 90q9 3 18 0M60 99q10 3 20 0M62 108q8 3 16 0" stroke="#C084FC" stroke-width="1.3" stroke-linecap="round"/>
+    <ellipse cx="52" cy="120" rx="10" ry="6.5" fill="#9333EA" stroke="#4C1D95" stroke-width="2"/>
+    <ellipse cx="78" cy="120" rx="10" ry="6.5" fill="#9333EA" stroke="#4C1D95" stroke-width="2"/>
+    <path d="M66 36c2-14 12-22 18-18 4 3 4 12 0 20Z" fill="url(#potFin)" stroke="#115E59" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M56 38c-8-10-12-16-6-18 5-2 11 5 14 14Z" fill="#C084FC" stroke="#4C1D95" stroke-width="1.8" stroke-linejoin="round"/>
+    <ellipse cx="70" cy="52" rx="21" ry="18" fill="url(#potBody)" stroke="#4C1D95" stroke-width="2.2"/>
+    <ellipse cx="78" cy="49" rx="3.4" ry="4.4" fill="#1E1033"/><circle cx="77" cy="47.3" r="1.4" fill="#FFFFFF"/>
+    <ellipse cx="65" cy="55" rx="3.6" ry="2" fill="#F472B6" opacity="0.45"/>
+    <path d="M77 58q5 3 10-1" stroke="#4C1D95" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M58 84l26 16" stroke="#64748B" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M58 84l26 16" stroke="#CBD5E1" stroke-width="2.6" stroke-linecap="round"/>
+    <ellipse cx="62" cy="86" rx="6.5" ry="5" fill="#C084FC" stroke="#4C1D95" stroke-width="1.8"/>
+    <ellipse cx="77" cy="91" rx="6" ry="4.5" fill="#C084FC" stroke="#4C1D95" stroke-width="1.8"/>
+    <path d="M74 102h40c-2 16-9 23-20 23s-18-7-20-23Z" fill="#64748B" stroke="#334155" stroke-width="2.2" stroke-linejoin="round"/>
+    <ellipse cx="94" cy="102" rx="20" ry="5.5" fill="#94A3B8" stroke="#334155" stroke-width="2"/>
+    <ellipse cx="94" cy="102" rx="14" ry="3.2" fill="#22D3EE"/>
+    <circle cx="88" cy="100" r="3" fill="#22C55E"/><circle cx="96" cy="99" r="3.2" fill="#EF4444"/><circle cx="102" cy="101" r="2.6" fill="#4ADE80"/>
+  </svg>`,
+
+  crystal: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 150" fill="none">
+    <defs>
+      <radialGradient id="cryAura" cx="50%" cy="45%" r="50%"><stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.34"/><stop offset="100%" stop-color="#7DD3FC" stop-opacity="0"/></radialGradient>
+      <linearGradient id="cryBody" x1="20%" y1="10%" x2="85%" y2="90%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="52%" stop-color="#DBEAFE"/><stop offset="100%" stop-color="#60A5FA"/></linearGradient>
+      <linearGradient id="cryWing" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#1D4ED8"/></linearGradient>
+    </defs>
+    <circle cx="76" cy="70" r="48" fill="url(#cryAura)"/>
+    <path d="M46 58c-12-8-14-24-2-32 0 8 5 11 9 11-2-10 6-18 14-22-1 9 5 14 9 20 5 7 3 21-8 26-8 3-16 2-22-3Z" fill="#F97316" opacity="0.88"/>
+    <path d="M52 55c-6-5-7-14 0-20 1 5 4 7 7 7 0-6 4-10 8-12 0 6 4 9 6 14 2 5 0 12-6 14-5 2-11 1-15-3Z" fill="#FEF08A"/>
+    <path d="M84 114c-16 12-42 12-52 0-6-7-2-16 6-14" stroke="#1E40AF" stroke-width="11" stroke-linecap="round"/>
+    <path d="M84 114c-16 12-42 12-52 0-6-7-2-16 6-14" stroke="url(#cryBody)" stroke-width="7.5" stroke-linecap="round"/>
+    <path d="M98 70c22-12 38-2 36 18-10-8-18-6-24 2-6-6-10-8-16-4Z" fill="url(#cryWing)" stroke="#1E3A8A" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M102 74c14-6 26-2 26 10" stroke="#BAE6FD" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M86 58c10 14 14 34 8 54-4 12-22 14-30 2-6-9-4-26 4-40Z" fill="url(#cryBody)" stroke="#1E40AF" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M74 72c-4 12-4 28 2 40" stroke="#93C5FD" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M92 38c14-12 26-10 30-2-8 2-16 6-22 12Z" fill="#FACC15" stroke="#92400E" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M96 44c12-4 20 0 22 6-7-1-13 0-18 4Z" fill="#FDE047" stroke="#92400E" stroke-width="1.6" stroke-linejoin="round"/>
+    <line x1="112" y1="45" x2="112" y2="54" stroke="#F59E0B" stroke-width="1.4"/>
+    <polygon points="112,53 116,59 112,65 108,59" fill="#10B981" stroke="#064E3B" stroke-width="1.2"/>
+    <ellipse cx="86" cy="48" rx="20" ry="15" transform="rotate(-12 86 48)" fill="url(#cryBody)" stroke="#1E40AF" stroke-width="2.2"/>
+    <ellipse cx="77" cy="46" rx="3.2" ry="4" fill="#1E3A8A"/><circle cx="76" cy="44.5" r="1.3" fill="#FFFFFF"/>
+    <path d="M68 53q5 2.5 10-1" stroke="#1E40AF" stroke-width="1.7" stroke-linecap="round"/>
+    <polygon points="36,104 42,74 49,78 46,104" fill="#F43F5E" stroke="#881337" stroke-width="1.4"/>
+    <polygon points="46,104 52,68 60,72 56,104" fill="#A855F7" stroke="#4C1D95" stroke-width="1.4"/>
+    <polygon points="56,104 64,74 71,78 65,104" fill="#38BDF8" stroke="#0369A1" stroke-width="1.4"/>
+    <path d="M34 102h38l-4 22c-6 4-24 4-30 0Z" fill="#F59E0B" stroke="#78350F" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="53" cy="113" r="4.5" fill="#10B981" stroke="#FEF08A" stroke-width="1.3"/>
+    <ellipse cx="66" cy="84" rx="7" ry="4.8" fill="#EFF6FF" stroke="#1E40AF" stroke-width="1.8"/>
+    <ellipse cx="80" cy="118" rx="9" ry="5.5" fill="#DBEAFE" stroke="#1E40AF" stroke-width="1.8"/>
+  </svg>`,
+
+  plant: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 150" fill="none">
+    <defs>
+      <radialGradient id="pltAura" cx="55%" cy="55%" r="50%"><stop offset="0%" stop-color="#86EFAC" stop-opacity="0.34"/><stop offset="100%" stop-color="#86EFAC" stop-opacity="0"/></radialGradient>
+      <linearGradient id="pltBody" x1="20%" y1="10%" x2="80%" y2="90%"><stop offset="0%" stop-color="#86EFAC"/><stop offset="52%" stop-color="#22C55E"/><stop offset="100%" stop-color="#15803D"/></linearGradient>
+    </defs>
+    <circle cx="88" cy="84" r="46" fill="url(#pltAura)"/>
+    <path d="M46 112c-16 6-26-2-24-12 2-8 10-8 14-4" stroke="#14532D" stroke-width="10" stroke-linecap="round"/>
+    <path d="M46 112c-16 6-26-2-24-12 2-8 10-8 14-4" stroke="url(#pltBody)" stroke-width="6.5" stroke-linecap="round"/>
+    <path d="M44 68c-18-10-28 2-24 16 10-4 18 0 24 6Z" fill="#4ADE80" stroke="#14532D" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M26 78l16-4" stroke="#15803D" stroke-width="1.4" stroke-linecap="round"/>
+    <ellipse cx="58" cy="96" rx="22" ry="26" fill="url(#pltBody)" stroke="#14532D" stroke-width="2.2"/>
+    <ellipse cx="64" cy="98" rx="12" ry="18" fill="#DCFCE7" opacity="0.88"/>
+    <path d="M44 74l26 30" stroke="#78350F" stroke-width="4.2" stroke-linecap="round"/>
+    <rect x="30" y="96" width="18" height="17" rx="4" fill="#B45309" stroke="#451A03" stroke-width="1.8"/>
+    <path d="M30 102h18" stroke="#FDE68A" stroke-width="1.4"/>
+    <ellipse cx="46" cy="121" rx="10" ry="6" fill="#16A34A" stroke="#14532D" stroke-width="2"/>
+    <ellipse cx="70" cy="121" rx="10" ry="6" fill="#16A34A" stroke="#14532D" stroke-width="2"/>
+    <path d="M52 38c-4-12-10-18-14-20M48 28l-8-2M64 36c4-12 12-18 18-20M70 26l8 0" stroke="#92400E" stroke-width="3.2" stroke-linecap="round"/>
+    <ellipse cx="36" cy="17" rx="5" ry="2.8" transform="rotate(-30 36 17)" fill="#4ADE80" stroke="#14532D" stroke-width="1"/>
+    <ellipse cx="83" cy="16" rx="5" ry="2.8" transform="rotate(25 83 16)" fill="#4ADE80" stroke="#14532D" stroke-width="1"/>
+    <ellipse cx="58" cy="24" rx="4.5" ry="2.5" fill="#86EFAC" stroke="#14532D" stroke-width="1"/>
+    <ellipse cx="60" cy="52" rx="20" ry="17" fill="url(#pltBody)" stroke="#14532D" stroke-width="2.2"/>
+    <ellipse cx="68" cy="49" rx="3.2" ry="4.2" fill="#052E16"/><circle cx="67" cy="47.5" r="1.3" fill="#FFFFFF"/>
+    <path d="M68 58q5 3 10-1" stroke="#14532D" stroke-width="1.7" stroke-linecap="round"/>
+    <path d="M88 106c18 4 36-4 38-18 1-10-10-12-14-4" stroke="#67E8F9" stroke-width="2.6" stroke-linecap="round" opacity="0.72"/>
+    <path d="M104 122c0-16-2-26 2-38" stroke="#78350F" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M104 94c-14-2-20-12-12-18 8-6 16 4 12 18Z" fill="#22C55E" stroke="#14532D" stroke-width="1.6"/>
+    <path d="M106 88c14-4 22-14 14-20-8-6-16 4-14 20Z" fill="#4ADE80" stroke="#14532D" stroke-width="1.6"/>
+    <path d="M105 84c-2-12 6-20 12-16 4 3 0 12-12 16Z" fill="#86EFAC" stroke="#14532D" stroke-width="1.4"/>
+    <circle cx="114" cy="70" r="2.2" fill="#FEF08A"/><circle cx="92" cy="76" r="1.8" fill="#FEF08A"/>
+    <ellipse cx="82" cy="86" rx="7.5" ry="5" fill="#4ADE80" stroke="#14532D" stroke-width="1.8"/>
+  </svg>`,
+
+  iron: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 150" fill="none">
+    <defs>
+      <radialGradient id="irAura" cx="45%" cy="55%" r="50%"><stop offset="0%" stop-color="#FDE047" stop-opacity="0.30"/><stop offset="100%" stop-color="#FDE047" stop-opacity="0"/></radialGradient>
+      <linearGradient id="irBody" x1="20%" y1="10%" x2="80%" y2="90%"><stop offset="0%" stop-color="#E2E8F0"/><stop offset="52%" stop-color="#94A3B8"/><stop offset="100%" stop-color="#475569"/></linearGradient>
+    </defs>
+    <circle cx="56" cy="88" r="42" fill="url(#irAura)"/>
+    <path d="M102 62c22-18 40-10 38 14-12-6-20-4-26 6-6-6-10-6-14-2Z" fill="#CBD5E1" stroke="#334155" stroke-width="2.1" stroke-linejoin="round"/>
+    <path d="M106 66c14-10 26-6 26 8" fill="#FDE68A" opacity="0.45"/>
+    <path d="M104 114c16 8 30 2 32-10 2-8-6-12-10-6" stroke="#334155" stroke-width="11" stroke-linecap="round"/>
+    <path d="M104 114c16 8 30 2 32-10 2-8-6-12-10-6" stroke="url(#irBody)" stroke-width="7.5" stroke-linecap="round"/>
+    <ellipse cx="94" cy="94" rx="24" ry="28" fill="url(#irBody)" stroke="#1E293B" stroke-width="2.2"/>
+    <ellipse cx="86" cy="96" rx="12" ry="18" fill="#F1F5F9" opacity="0.86"/>
+    <ellipse cx="82" cy="121" rx="11" ry="6.5" fill="#64748B" stroke="#1E293B" stroke-width="2"/>
+    <ellipse cx="106" cy="121" rx="11" ry="6.5" fill="#64748B" stroke="#1E293B" stroke-width="2"/>
+    <path d="M88 38c6-12 18-16 24-10-5 6-10 12-14 16Z" fill="#E2E8F0" stroke="#334155" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M78 40c-4-12 2-18 8-16-2 6 0 12 2 16Z" fill="#CBD5E1" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>
+    <ellipse cx="86" cy="52" rx="20" ry="17" fill="url(#irBody)" stroke="#1E293B" stroke-width="2.2"/>
+    <ellipse cx="77" cy="49" rx="3.2" ry="4" fill="#0F172A"/><circle cx="76" cy="47.5" r="1.3" fill="#FFFFFF"/>
+    <path d="M68 58q5 2.5 10-1" stroke="#1E293B" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M24 98h42v10l-8 14H32l-8-14Z" fill="#334155" stroke="#0F172A" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M18 92h54v9H18Z" fill="#475569" stroke="#0F172A" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M44 92c-8-6-7-16 0-22 2 5 5 7 8 4 2-6 8-10 12-8-2 8 4 14 0 26Z" fill="#F97316"/>
+    <path d="M48 91c-4-4-3-10 1-14 2 4 4 4 6 2 1 4 3 8 0 12Z" fill="#FEF08A"/>
+    <circle cx="38" cy="70" r="2.2" fill="#FDE047"/><circle cx="60" cy="64" r="2.4" fill="#FB923C"/><circle cx="48" cy="60" r="1.8" fill="#FEF08A"/>
+    <line x1="76" y1="84" x2="54" y2="74" stroke="#78350F" stroke-width="4" stroke-linecap="round"/>
+    <rect x="44" y="66" width="16" height="10" rx="2.5" transform="rotate(-24 52 71)" fill="#64748B" stroke="#0F172A" stroke-width="1.8"/>
+    <ellipse cx="76" cy="84" rx="7" ry="5" fill="#CBD5E1" stroke="#1E293B" stroke-width="1.8"/>
+  </svg>`,
+
+  bread: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 150" fill="none">
+    <defs>
+      <radialGradient id="brdAura" cx="55%" cy="50%" r="50%"><stop offset="0%" stop-color="#FDE68A" stop-opacity="0.38"/><stop offset="100%" stop-color="#FDE68A" stop-opacity="0"/></radialGradient>
+      <linearGradient id="brdBody" x1="20%" y1="10%" x2="80%" y2="90%"><stop offset="0%" stop-color="#FDE68A"/><stop offset="52%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#C2410C"/></linearGradient>
+    </defs>
+    <circle cx="84" cy="82" r="46" fill="url(#brdAura)"/>
+    <path d="M48 68c-20-12-32 0-28 16 10-5 16-2 22 4Z" fill="#EA580C" stroke="#7C2D12" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M44 72c-10-6-18-2-18 8" fill="#FEF08A" opacity="0.55"/>
+    <ellipse cx="64" cy="96" rx="23" ry="26" fill="url(#brdBody)" stroke="#7C2D12" stroke-width="2.2"/>
+    <ellipse cx="70" cy="98" rx="13" ry="18" fill="#FEF9C3" opacity="0.92"/>
+    <path d="M60 90q10 3 20 0M59 99q11 3 22 0M62 108q8 3 16 0" stroke="#F59E0B" stroke-width="1.3" stroke-linecap="round"/>
+    <path d="M46 116c-14 6-24 0-22-10" stroke="#7C2D12" stroke-width="9" stroke-linecap="round"/>
+    <path d="M46 116c-14 6-24 0-22-10" stroke="#F59E0B" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="52" cy="121" rx="10" ry="6" fill="#D97706" stroke="#7C2D12" stroke-width="2"/>
+    <ellipse cx="76" cy="121" rx="10" ry="6" fill="#D97706" stroke="#7C2D12" stroke-width="2"/>
+    <path d="M54 40c-10-12-8-20-2-20 5 0 10 8 12 16Z" fill="#F59E0B" stroke="#7C2D12" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M68 38c4-12 12-18 16-14 3 3 0 11-6 16Z" fill="#FBBF24" stroke="#7C2D12" stroke-width="1.8" stroke-linejoin="round"/>
+    <ellipse cx="64" cy="52" rx="20" ry="17" fill="url(#brdBody)" stroke="#7C2D12" stroke-width="2.2"/>
+    <ellipse cx="72" cy="49" rx="3.4" ry="4.4" fill="#431407"/><circle cx="71" cy="47.3" r="1.4" fill="#FFFFFF"/>
+    <ellipse cx="60" cy="55" rx="3.6" ry="2" fill="#FB7185" opacity="0.45"/>
+    <path d="M72 58q5 3 10-1" stroke="#7C2D12" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M104 82c14-10 22-26 12-38-2 8-8 10-11 10 2-10-4-16-10-18 0 9-6 14-8 22-3 10 2 22 17 24Z" fill="#38BDF8" opacity="0.78"/>
+    <path d="M102 80c8-7 12-16 6-24-2 5-5 6-7 6 0-6-3-9-6-10 0 6-4 9-4 14-1 6 2 13 11 14Z" fill="#BAE6FD"/>
+    <path d="M76 92c0-15 11-24 22-24s22 9 22 24Z" fill="#F59E0B" stroke="#78350F" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M84 82q6-6 14-2M96 76q6-4 12 2" stroke="#FEF9C3" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="109" cy="91" r="4.5" fill="#E11D48" stroke="#881337" stroke-width="1.2"/>
+    <ellipse cx="98" cy="96" rx="24" ry="6" fill="#E2E8F0" stroke="#475569" stroke-width="1.8"/>
+    <path d="M90 102h16l-3 12h-10Z" fill="#CBD5E1" stroke="#475569" stroke-width="1.6"/>
+    <ellipse cx="76" cy="94" rx="7" ry="5" fill="#FBBF24" stroke="#7C2D12" stroke-width="1.8"/>
+  </svg>`,
+
+  meat: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 150" fill="none">
+    <defs>
+      <radialGradient id="mtAura" cx="50%" cy="55%" r="50%"><stop offset="0%" stop-color="#FDA4AF" stop-opacity="0.32"/><stop offset="100%" stop-color="#FDA4AF" stop-opacity="0"/></radialGradient>
+      <linearGradient id="mtBody" x1="20%" y1="10%" x2="80%" y2="90%"><stop offset="0%" stop-color="#FB7185"/><stop offset="52%" stop-color="#DC2626"/><stop offset="100%" stop-color="#881337"/></linearGradient>
+    </defs>
+    <circle cx="80" cy="82" r="46" fill="url(#mtAura)"/>
+    <path d="M104 66c22-14 36-2 32 18-10-6-18-4-24 4-4-6-8-6-12-4Z" fill="#F97316" stroke="#7F1D1D" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M108 70c12-8 22-2 20 10" fill="#FEF08A" opacity="0.5"/>
+    <path d="M104 114c16 8 30 2 32-10 2-8-6-12-10-6" stroke="#7F1D1D" stroke-width="11" stroke-linecap="round"/>
+    <path d="M104 114c16 8 30 2 32-10 2-8-6-12-10-6" stroke="url(#mtBody)" stroke-width="7.5" stroke-linecap="round"/>
+    <ellipse cx="92" cy="96" rx="23" ry="26" fill="url(#mtBody)" stroke="#7F1D1D" stroke-width="2.2"/>
+    <ellipse cx="86" cy="98" rx="12" ry="18" fill="#FFE4E6" opacity="0.88"/>
+    <ellipse cx="80" cy="121" rx="10" ry="6" fill="#B91C1C" stroke="#7F1D1D" stroke-width="2"/>
+    <ellipse cx="104" cy="121" rx="10" ry="6" fill="#B91C1C" stroke="#7F1D1D" stroke-width="2"/>
+    <path d="M96 86h16l2 22c-6 3-12 3-18 0Z" fill="#F8FAFC" stroke="#64748B" stroke-width="1.8" stroke-linejoin="round"/>
+    <line x1="101" y1="90" x2="101" y2="106" stroke="#CBD5E1" stroke-width="1.3"/>
+    <line x1="107" y1="90" x2="107" y2="106" stroke="#CBD5E1" stroke-width="1.3"/>
+    <path d="M92 38c8-10 18-12 22-6-5 4-10 9-14 13Z" fill="#FDE68A" stroke="#7F1D1D" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M80 40c-4-10 2-15 8-13-2 5 0 10 2 13Z" fill="#FDE68A" stroke="#7F1D1D" stroke-width="1.7" stroke-linejoin="round"/>
+    <ellipse cx="86" cy="52" rx="20" ry="17" fill="url(#mtBody)" stroke="#7F1D1D" stroke-width="2.2"/>
+    <ellipse cx="77" cy="49" rx="3.4" ry="4.4" fill="#450A0A"/><circle cx="76" cy="47.3" r="1.4" fill="#FFFFFF"/>
+    <path d="M68 58q5 3 10-1" stroke="#7F1D1D" stroke-width="1.8" stroke-linecap="round"/>
+    <ellipse cx="46" cy="86" rx="28" ry="6" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+    <path d="M24 84c2-16 14-24 26-22 12 2 18 10 18 22Z" fill="#B45309" stroke="#451A03" stroke-width="2" stroke-linejoin="round"/>
+    <ellipse cx="32" cy="74" rx="8" ry="10" fill="#FDBA74" stroke="#7C2D12" stroke-width="1.6"/>
+    <circle cx="32" cy="74" r="3" fill="#FFFBEB"/>
+    <circle cx="56" cy="82" r="4" fill="#22C55E"/><circle cx="62" cy="83" r="3.5" fill="#16A34A"/>
+    <ellipse cx="64" cy="90" rx="7" ry="5" fill="#EF4444" stroke="#7F1D1D" stroke-width="1.8"/>
+  </svg>`,
+};
+
+async function loadFlamecraftDragonImages() {
+  const map = {};
+  await Promise.all(Object.entries(FLAMECRAFT_DRAGONS_SVG).map(async ([k, svg]) => {
+    map[k] = await loadRawSvgImage(svg, 320, 300).catch(() => null);
+  }));
+  return map;
+}
 
 // Corazón dorado de Reputación de Flamecraft
 function canvasDrawReputationHeart(ctx, cx, cy, r = 14, { fill0 = '#FEF08A', fill1 = '#F59E0B', stroke = '#92400E' } = {}) {
@@ -8800,447 +9126,127 @@ function canvasDrawReputationHeart(ctx, cx, cy, r = 14, { fill0 = '#FEF08A', fil
   hg.addColorStop(0, fill0); hg.addColorStop(0.55, fill1); hg.addColorStop(1, stroke);
   ctx.fillStyle = hg; ctx.fill();
   ctx.strokeStyle = stroke; ctx.lineWidth = 1.3; ctx.stroke();
-  // Destello cálido
   ctx.beginPath(); ctx.ellipse(-4.5, -5.5, 2.4, 1.3, -0.5, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.fill();
   ctx.restore();
 }
 
-// Dibuja los 6 emblemas auténticos de los Dragones Artesanos de Flamecraft
-const FLAMECRAFT_ARTISANS_META = [
-  { id: 'bread',   name: 'Pan',     col: '#EA580C', hi: '#FDBA74', bg: '#431407' },
-  { id: 'meat',    name: 'Carne',   col: '#DC2626', hi: '#FCA5A5', bg: '#450A0A' },
-  { id: 'iron',    name: 'Hierro',  col: '#475569', hi: '#CBD5E1', bg: '#1E293B' },
-  { id: 'potion',  name: 'Poción',  col: '#9333EA', hi: '#E9D5FF', bg: '#3B0764' },
-  { id: 'plant',   name: 'Planta',  col: '#16A34A', hi: '#86EFAC', bg: '#052E16' },
-  { id: 'crystal', name: 'Cristal', col: '#0284C7', hi: '#7DD3FC', bg: '#082F49' },
-];
-
-function canvasDrawFlamecraftGoodIcon(ctx, cx, cy, r = 15, id = 'bread') {
+// Cinta aguamarina pintada en acuarela (idéntica al estilo del manual oficial "Artisan Dragons"!)
+function drawFlamecraftWatercolorRibbon(ctx, cx, y, w, h, { isDark = false } = {}) {
+  const lx = cx - w / 2, rx = cx + w / 2;
   ctx.save();
-  ctx.translate(cx, cy);
-  const s = r / 15;
-  ctx.scale(s, s);
-
-  if (id === 'bread') {
-    // Hogaza de pan artesanal dorada recién horneada con cortes
+  // Colas plegadas traseras en cola de golondrina
+  [[-1, lx], [1, rx]].forEach(([dir, ex]) => {
     ctx.beginPath();
-    ctx.ellipse(0, 2, 11.5, 7.5, 0, Math.PI, Math.PI * 2);
-    ctx.lineTo(11.5, 6.5); ctx.quadraticCurveTo(0, 9.5, -11.5, 6.5); ctx.closePath();
-    const bg = ctx.createLinearGradient(0, -6, 0, 8);
-    bg.addColorStop(0, '#FDE68A'); bg.addColorStop(0.5, '#D97706'); bg.addColorStop(1, '#78350F');
-    ctx.fillStyle = bg; ctx.fill();
-    ctx.strokeStyle = '#78350F'; ctx.lineWidth = 1.2; ctx.stroke();
-    ctx.strokeStyle = '#FEF9C3'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-5, -2.5); ctx.lineTo(-2, 1.5); ctx.moveTo(0, -3.5); ctx.lineTo(3, 1); ctx.moveTo(5, -2.2); ctx.lineTo(7.2, 1.5); ctx.stroke();
-  } else if (id === 'meat') {
-    // Chuleta/asado a la brasa con hueso blanco
-    ctx.beginPath();
-    ctx.ellipse(-1.5, 0, 9.5, 7.2, -0.25, 0, Math.PI * 2);
-    const mg = ctx.createRadialGradient(-3, -2, 1, 0, 0, 11);
-    mg.addColorStop(0, '#FB7185'); mg.addColorStop(0.55, '#DC2626'); mg.addColorStop(1, '#7F1D1D');
-    ctx.fillStyle = mg; ctx.fill();
-    ctx.strokeStyle = '#FECDD3'; ctx.lineWidth = 1.4; ctx.stroke();
-    // Hueso
-    ctx.beginPath(); ctx.arc(4.2, -1.2, 2.6, 0, Math.PI * 2); ctx.fillStyle = '#FFFDF7'; ctx.fill();
-    ctx.beginPath(); ctx.arc(9.5, 3.8, 2.2, 0, Math.PI * 2); ctx.fillStyle = '#FFFDF7'; ctx.fill();
-    ctx.strokeStyle = '#FFFDF7'; ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.moveTo(4.5, -0.5); ctx.lineTo(9, 3.5); ctx.stroke();
-  } else if (id === 'iron') {
-    // Yunque de herrero con chispa dorada
-    ctx.beginPath();
-    ctx.moveTo(-12, -4); ctx.lineTo(10, -4); ctx.lineTo(10, 1); ctx.lineTo(5, 3.5);
-    ctx.lineTo(7.5, 9); ctx.lineTo(-7.5, 9); ctx.lineTo(-5, 3.5); ctx.lineTo(-8, 1); ctx.closePath();
-    const ig = ctx.createLinearGradient(-10, -4, 10, 9);
-    ig.addColorStop(0, '#E2E8F0'); ig.addColorStop(0.5, '#64748B'); ig.addColorStop(1, '#1E293B');
-    ctx.fillStyle = ig; ctx.fill();
-    ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 1.1; ctx.lineJoin = 'round'; ctx.stroke();
-    canvasDrawRoundedStar(ctx, 7, -8.5, 7, '#FDE047');
-  } else if (id === 'potion') {
-    // Frasco alquímico redondo con poción violeta burbujeante
-    ctx.beginPath(); ctx.arc(0, 3, 8.2, 0, Math.PI * 2);
-    const pg = ctx.createRadialGradient(-2.5, 0.5, 1, 0, 3, 9);
-    pg.addColorStop(0, '#F5D0FE'); pg.addColorStop(0.5, '#A855F7'); pg.addColorStop(1, '#4C1D95');
-    ctx.fillStyle = pg; ctx.fill();
-    ctx.strokeStyle = '#E9D5FF'; ctx.lineWidth = 1.2; ctx.stroke();
-    canvasRoundRect(ctx, -3, -9, 6, 5.5, 1.5); ctx.fillStyle = '#E2E8F0'; ctx.fill();
-    canvasRoundRect(ctx, -4, -10.5, 8, 2.4, 1); ctx.fillStyle = '#B45309'; ctx.fill();
-    ctx.beginPath(); ctx.arc(-2.5, 2, 1.8, 0, Math.PI * 2); ctx.arc(2.8, 4.2, 1.2, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.fill();
-  } else if (id === 'plant') {
-    // Hoja botánica esmeralda con nervadura dorada y brote
-    ctx.beginPath();
-    ctx.moveTo(-8, 9); ctx.quadraticCurveTo(-11, -6, 9, -10);
-    ctx.quadraticCurveTo(10, 7, -8, 9); ctx.closePath();
-    const lg = ctx.createLinearGradient(-8, 8, 9, -10);
-    lg.addColorStop(0, '#15803D'); lg.addColorStop(0.55, '#22C55E'); lg.addColorStop(1, '#BBF7D0');
-    ctx.fillStyle = lg; ctx.fill();
-    ctx.strokeStyle = '#DCFCE7'; ctx.lineWidth = 1.1; ctx.stroke();
-    ctx.strokeStyle = '#FEF08A'; ctx.lineWidth = 1.4; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-9.5, 10.5); ctx.quadraticCurveTo(0, 0, 6.5, -7); ctx.stroke();
-  } else {
-    // Cristal facetado turquesa brillante
-    canvasDrawFacetedGem(ctx, 0, 0, 11.5, 'sapphire', { customHex: '#06B6D4', sparkle: true });
-  }
-  ctx.restore();
-}
-
-// Dibuja un adorable Dragón Artesano estilo Flamecraft en Canvas 2D Retina (con bufanda, alitas y llamita de corazón!)
-function drawCozyArtisanDragon(ctx, cx, cy, scale = 1) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(scale, scale);
-
-  // Halo cálido mágico detrás del dragoncito
-  const aura = ctx.createRadialGradient(0, 0, 8, 0, 0, 66);
-  aura.addColorStop(0, 'rgba(254,240,138,0.42)');
-  aura.addColorStop(0.55, 'rgba(249,115,22,0.18)');
-  aura.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(0, 0, 66, 0, Math.PI * 2); ctx.fill();
-
-  // Cola juguetona enroscada con punta en forma de pica/corazón
-  ctx.strokeStyle = '#C2410C'; ctx.lineWidth = 8.5; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(14, 18); ctx.bezierCurveTo(38, 22, 46, 4, 38, -8); ctx.stroke();
-  ctx.strokeStyle = '#F97316'; ctx.lineWidth = 6;
-  ctx.beginPath(); ctx.moveTo(14, 18); ctx.bezierCurveTo(38, 22, 46, 4, 38, -8); ctx.stroke();
-  // Punta de la cola en hoja/llama dorada
-  ctx.beginPath(); ctx.moveTo(38, -8); ctx.lineTo(33, -17); ctx.lineTo(43, -15); ctx.closePath();
-  ctx.fillStyle = '#FACC15'; ctx.fill();
-
-  // Alas simpáticas desplegadas (izquierda y derecha)
-  [[-1, -18], [1, 18]].forEach(([dir]) => {
-    ctx.save();
-    ctx.scale(dir, 1);
-    ctx.beginPath();
-    ctx.moveTo(10, -2);
-    ctx.quadraticCurveTo(34, -28, 44, -10);
-    ctx.quadraticCurveTo(34, -4, 30, 6);
-    ctx.quadraticCurveTo(22, 2, 12, 8);
+    ctx.moveTo(ex - dir * 8, y + 14);
+    ctx.lineTo(ex + dir * 68, y + 20);
+    ctx.lineTo(ex + dir * 48, y + h / 2 + 12);
+    ctx.lineTo(ex + dir * 70, y + h + 8);
+    ctx.lineTo(ex - dir * 10, y + h + 2);
     ctx.closePath();
-    const wg = ctx.createLinearGradient(10, -20, 42, 6);
-    wg.addColorStop(0, '#FDBA74'); wg.addColorStop(0.55, '#EA580C'); wg.addColorStop(1, '#9A3412');
-    ctx.fillStyle = wg; ctx.fill();
-    ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = 1.6; ctx.stroke();
-    // Membrana interior clarita del ala
-    ctx.beginPath(); ctx.moveTo(15, 0); ctx.quadraticCurveTo(30, -16, 36, -8); ctx.quadraticCurveTo(28, -2, 15, 5); ctx.closePath();
-    ctx.fillStyle = '#FEF08A'; ctx.globalAlpha = 0.62; ctx.fill();
-    ctx.restore();
+    ctx.fillStyle = isDark ? '#1B4B50' : '#96D1CA'; ctx.fill();
+    ctx.strokeStyle = isDark ? 'rgba(153,246,228,0.42)' : 'rgba(38,101,107,0.34)'; ctx.lineWidth = 1.3; ctx.stroke();
   });
 
-  // Cuerpo regordete y tierno del dragoncito
-  ctx.beginPath(); ctx.ellipse(0, 14, 21, 19, 0, 0, Math.PI * 2);
-  const bodyG = ctx.createRadialGradient(-6, 6, 4, 0, 14, 24);
-  bodyG.addColorStop(0, '#FB923C'); bodyG.addColorStop(0.6, '#EA580C'); bodyG.addColorStop(1, '#9A3412');
-  ctx.fillStyle = bodyG; ctx.fill();
-  ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = 1.8; ctx.stroke();
-
-  // Barriguita crema con rayitas suaves
-  ctx.beginPath(); ctx.ellipse(-2, 16, 12, 13, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#FEF3C7'; ctx.fill();
-  ctx.strokeStyle = 'rgba(217,119,6,0.38)'; ctx.lineWidth = 1.1;
-  [-2, 4, 10].forEach((oy) => {
-    ctx.beginPath(); ctx.moveTo(-10, 14 + oy * 0.55); ctx.quadraticCurveTo(-2, 16 + oy * 0.55, 6, 14 + oy * 0.55); ctx.stroke();
-  });
-
-  // Patitas adorables
-  [-11, 11].forEach((px) => {
-    ctx.beginPath(); ctx.ellipse(px, 31, 6.5, 4.5, 0, 0, Math.PI * 2);
-    ctx.fillStyle = '#EA580C'; ctx.fill(); ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = 1.4; ctx.stroke();
-  });
-
-  // Bufanda artesana verde bosque con lazo
-  canvasRoundRect(ctx, -15, -3, 30, 8, 4);
-  ctx.fillStyle = '#15803D'; ctx.fill(); ctx.strokeStyle = '#052E16'; ctx.lineWidth = 1.2; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(6, 4); ctx.lineTo(14, 17); ctx.lineTo(8, 19); ctx.lineTo(2, 5); ctx.closePath();
-  ctx.fillStyle = '#16A34A'; ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = '#FDE047'; ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.moveTo(-12, 1); ctx.lineTo(12, 1); ctx.stroke();
-
-  // Cabeza adorable con cuernitos dorados y orejitas
-  // Cuernos
-  [[-10, -26, -16, -38, -4, -30], [10, -26, 16, -38, 4, -30]].forEach(([x1, y1, x2, y2, x3, y3]) => {
-    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(x2, y2, x3, y3); ctx.closePath();
-    ctx.fillStyle = '#FDE68A'; ctx.fill(); ctx.strokeStyle = '#92400E'; ctx.lineWidth = 1.3; ctx.stroke();
-  });
-  // Cabeza redonda + hocico suave hacia la izquierda
-  ctx.beginPath(); ctx.ellipse(-2, -16, 18.5, 15.5, 0, 0, Math.PI * 2);
-  const headG = ctx.createRadialGradient(-7, -22, 3, -2, -16, 20);
-  headG.addColorStop(0, '#FDBA74'); headG.addColorStop(0.55, '#F97316'); headG.addColorStop(1, '#C2410C');
-  ctx.fillStyle = headG; ctx.fill();
-  ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = 1.7; ctx.stroke();
-
-  // Ojos grandes expresivos con brillos blancos + mejillas rosadas
-  [[-10, -17], [4, -17]].forEach(([ex, ey]) => {
-    ctx.beginPath(); ctx.ellipse(ex, ey, 3.6, 4.2, 0, 0, Math.PI * 2); ctx.fillStyle = '#1E1B2E'; ctx.fill();
-    ctx.beginPath(); ctx.arc(ex - 1.1, ey - 1.4, 1.4, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill();
-    ctx.beginPath(); ctx.arc(ex + 1.1, ey + 1.3, 0.7, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill();
-  });
-  ctx.fillStyle = 'rgba(251,113,133,0.52)';
-  ctx.beginPath(); ctx.ellipse(-14.5, -12, 3.2, 1.8, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(8.5, -12, 3.2, 1.8, 0, 0, Math.PI * 2); ctx.fill();
-
-  // Sonrisa tierna
-  ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.arc(-3, -12.5, 3.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-
-  // Llamita mágica de corazón soplada suavemente hacia la izquierda!
-  ctx.save();
-  ctx.translate(-34, -16);
-  const fGlow = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
-  fGlow.addColorStop(0, 'rgba(254,240,138,0.92)'); fGlow.addColorStop(0.5, 'rgba(249,115,22,0.52)'); fGlow.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = fGlow; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
-  canvasDrawReputationHeart(ctx, 0, 0, 9.5, { fill0: '#FEF9C3', fill1: '#F97316', stroke: '#DC2626' });
+  // Cuerpo ondulado principal de la cinta aguamarina con sombreado de acuarela
+  ctx.shadowColor = isDark ? 'rgba(0,0,0,0.45)' : 'rgba(38,101,107,0.16)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6;
+  ctx.beginPath();
+  ctx.moveTo(lx, y + 8);
+  ctx.quadraticCurveTo(cx, y - 8, rx, y + 8);
+  ctx.lineTo(rx, y + h);
+  ctx.quadraticCurveTo(cx, y + h - 14, lx, y + h);
+  ctx.closePath();
+  const rg = ctx.createLinearGradient(lx, y, rx, y + h);
+  if (isDark) {
+    rg.addColorStop(0, '#1D565C'); rg.addColorStop(0.5, '#2A737B'); rg.addColorStop(1, '#194A50');
+  } else {
+    rg.addColorStop(0, '#C5E9E4'); rg.addColorStop(0.5, '#A7DBD4'); rg.addColorStop(1, '#BDE4DE');
+  }
+  ctx.fillStyle = rg; ctx.fill();
   ctx.restore();
 
+  // Contorno acuarela delicado + pespunte interior
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(lx, y + 8); ctx.quadraticCurveTo(cx, y - 8, rx, y + 8);
+  ctx.lineTo(rx, y + h); ctx.quadraticCurveTo(cx, y + h - 14, lx, y + h); ctx.closePath();
+  ctx.strokeStyle = isDark ? 'rgba(153,246,228,0.52)' : 'rgba(38,101,107,0.38)'; ctx.lineWidth = 1.6; ctx.stroke();
   ctx.restore();
 }
 
-// DIORAMA ILUSTRADO DE LA CALLE DE FLAMECRAFT AL ATARDECER (100% Canvas 2D Storybook!)
-function drawFlamecraftVillageDiorama(ctx, x, y, w, h, dStr, duration) {
+// Gran Llama central de acuarela albaricoque (el icono icónico de la página de Artisan Dragons!)
+function drawFlamecraftCenterFlameWash(ctx, cx, cy, scaleW = 1, scaleH = 1, { isDark = false } = {}) {
   ctx.save();
-  canvasRoundRect(ctx, x, y, w, h, 22);
-  ctx.clip();
+  ctx.translate(cx, cy);
+  ctx.scale(scaleW, scaleH);
 
-  // 1) Cielo mágico de atardecer en la aldea (Índigo -> Ciruela -> Melocotón -> Oro cálido)
-  const sky = ctx.createLinearGradient(x, y, x, y + h);
-  sky.addColorStop(0, '#171230');
-  sky.addColorStop(0.28, '#3B1E4A');
-  sky.addColorStop(0.56, '#9B3B4E');
-  sky.addColorStop(0.78, '#E67A44');
-  sky.addColorStop(1, '#F9C97C');
-  ctx.fillStyle = sky; ctx.fillRect(x, y, w, h);
-
-  // Luna creciente dorada + estrellitas + luciérnagas cálidas
-  const moonX = x + w - 88, moonY = y + 66;
-  ctx.beginPath(); ctx.arc(moonX, moonY, 22, 0, Math.PI * 2); ctx.fillStyle = '#FEF3C7'; ctx.fill();
-  ctx.beginPath(); ctx.arc(moonX + 9, moonY - 5, 19, 0, Math.PI * 2); ctx.fillStyle = '#23163B'; ctx.fill();
-  [[0.10, 0.14, 7], [0.22, 0.09, 5], [0.34, 0.16, 6], [0.68, 0.10, 6], [0.78, 0.18, 5], [0.86, 0.11, 7], [0.16, 0.28, 4.5], [0.84, 0.30, 5]].forEach(([rx, ry, sr]) => {
-    canvasDrawRoundedStar(ctx, x + w * rx, y + h * ry, sr, 'rgba(254,243,199,0.85)');
-  });
-
-  // Colinas lejanas al atardecer
-  ctx.beginPath();
-  ctx.moveTo(x, y + h);
-  ctx.lineTo(x, y + h * 0.64);
-  ctx.quadraticCurveTo(x + w * 0.22, y + h * 0.48, x + w * 0.48, y + h * 0.60);
-  ctx.quadraticCurveTo(x + w * 0.76, y + h * 0.46, x + w, y + h * 0.62);
-  ctx.lineTo(x + w, y + h); ctx.closePath();
-  ctx.fillStyle = 'rgba(42,18,48,0.52)'; ctx.fill();
-
-  // 2) VOLUTAS DE HUMO ACOGEDOR SALIENDO DE LAS CHIMENEAS
-  const drawSmokePuffs = (sx, sy) => {
-    [[0, 0, 9], [7, -14, 12], [16, -28, 14], [26, -42, 11]].forEach(([dx, dy, sr], idx) => {
-      ctx.beginPath(); ctx.arc(sx + dx, sy + dy, sr, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255,245,230,${0.26 - idx * 0.05})`; ctx.fill();
-    });
+  // Silueta orgánica de la llama Flamecraft (curva ascendente inclinada ligeramente a la izquierda)
+  const traceFlame = (s = 1) => {
+    ctx.beginPath();
+    ctx.moveTo(0, 238 * s);
+    ctx.bezierCurveTo(-188 * s, 212 * s, -238 * s, 56 * s, -152 * s, -68 * s);
+    ctx.bezierCurveTo(-92 * s, -154 * s, -48 * s, -214 * s, -68 * s, -262 * s);
+    ctx.bezierCurveTo(22 * s, -210 * s, 96 * s, -124 * s, 112 * s, -34 * s);
+    ctx.bezierCurveTo(138 * s, -72 * s, 152 * s, -110 * s, 158 * s, -138 * s);
+    ctx.bezierCurveTo(224 * s, -36 * s, 210 * s, 178 * s, 0, 238 * s);
+    ctx.closePath();
   };
-  drawSmokePuffs(x + 258, y + 178);
-  drawSmokePuffs(x + w / 2 + 78, y + 148);
-  drawSmokePuffs(x + w - 216, y + 184);
 
-  const streetY = y + h - 98;
-
-  // 3) TRES TIENDAS ARTESANALES DE MADERA Y PIEDRA (PANADERÍA | FORJA CENTRAL | BOTICA)
-  // --- TIENDA IZQUIERDA: PANADERÍA DEL HOGAR ---
-  const lsX = x + 36, lsW = 278, lsTop = streetY - 196;
-  // Chimenea de piedra
-  ctx.fillStyle = '#57362A'; ctx.fillRect(lsX + 206, lsTop - 24, 30, 60);
-  // Cuerpo crema con entramado de madera (half-timbered)
-  ctx.fillStyle = '#F7E7CE'; ctx.fillRect(lsX + 12, lsTop + 54, lsW - 24, 144);
-  ctx.strokeStyle = '#6B341E'; ctx.lineWidth = 4;
-  ctx.strokeRect(lsX + 12, lsTop + 54, lsW - 24, 144);
-  // Vigas cruzadas de madera
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(lsX + 12, lsTop + 114); ctx.lineTo(lsX + lsW - 12, lsTop + 114);
-  ctx.moveTo(lsX + 94, lsTop + 54); ctx.lineTo(lsX + 94, lsTop + 198);
-  ctx.moveTo(lsX + 184, lsTop + 54); ctx.lineTo(lsX + 184, lsTop + 198);
-  ctx.stroke();
-  // Tejado inclinado terracota
-  ctx.beginPath();
-  ctx.moveTo(lsX - 8, lsTop + 62); ctx.lineTo(lsX + lsW / 2, lsTop - 10); ctx.lineTo(lsX + lsW + 8, lsTop + 62); ctx.closePath();
-  const lrG = ctx.createLinearGradient(lsX, lsTop - 10, lsX, lsTop + 62);
-  lrG.addColorStop(0, '#C2410C'); lrG.addColorStop(1, '#7C2D12');
-  ctx.fillStyle = lrG; ctx.fill(); ctx.strokeStyle = '#431407'; ctx.lineWidth = 2.5; ctx.stroke();
-  // Ventana iluminada cálida de panadería
-  canvasRoundRect(ctx, lsX + 34, lsTop + 128, 72, 54, 8);
-  const lwG = ctx.createRadialGradient(lsX + 70, lsTop + 155, 4, lsX + 70, lsTop + 155, 44);
-  lwG.addColorStop(0, '#FEF9C3'); lwG.addColorStop(0.6, '#F59E0B'); lwG.addColorStop(1, '#B45309');
-  ctx.fillStyle = lwG; ctx.fill(); ctx.strokeStyle = '#5C2C16'; ctx.lineWidth = 3; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(lsX + 70, lsTop + 128); ctx.lineTo(lsX + 70, lsTop + 182); ctx.moveTo(lsX + 34, lsTop + 155); ctx.lineTo(lsX + 106, lsTop + 155); ctx.stroke();
-  // Puerta de madera + Toldo rayado ámbar/crema
-  canvasRoundRect(ctx, lsX + 198, lsTop + 132, 46, 66, 18);
-  ctx.fillStyle = '#7C3A1E'; ctx.fill(); ctx.strokeStyle = '#431407'; ctx.lineWidth = 2.2; ctx.stroke();
-  for (let i = 0; i < 6; i++) {
-    ctx.fillStyle = i % 2 === 0 ? '#EA580C' : '#FEF3C7';
-    ctx.fillRect(lsX + 24 + i * 24, lsTop + 110, 24, 18);
-    ctx.beginPath(); ctx.arc(lsX + 36 + i * 24, lsTop + 128, 12, 0, Math.PI); ctx.fill();
+  traceFlame(1);
+  const g1 = ctx.createRadialGradient(0, 30, 20, 0, 0, 260);
+  if (isDark) {
+    g1.addColorStop(0, 'rgba(249,115,22,0.34)');
+    g1.addColorStop(0.55, 'rgba(234,88,12,0.20)');
+    g1.addColorStop(1, 'rgba(180,83,9,0.06)');
+  } else {
+    g1.addColorStop(0, '#FFF2DC');
+    g1.addColorStop(0.55, '#FDE0BC');
+    g1.addColorStop(1, '#F8C496');
   }
+  ctx.fillStyle = g1; ctx.fill();
 
-  // --- TIENDA DERECHA: BOTICA DE POCIONES Y CRISTALES ---
-  const rsW = 278, rsX = x + w - 36 - rsW, rsTop = streetY - 202;
-  ctx.fillStyle = '#473652'; ctx.fillRect(rsX + 44, rsTop - 22, 28, 62);
-  ctx.fillStyle = '#EFE6F5'; ctx.fillRect(rsX + 12, rsTop + 60, rsW - 24, 144);
-  ctx.strokeStyle = '#4C2863'; ctx.lineWidth = 4; ctx.strokeRect(rsX + 12, rsTop + 60, rsW - 24, 144);
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(rsX + 12, rsTop + 120); ctx.lineTo(rsX + rsW - 12, rsTop + 120);
-  ctx.moveTo(rsX + 94, rsTop + 60); ctx.lineTo(rsX + 94, rsTop + 204);
-  ctx.moveTo(rsX + 184, rsTop + 60); ctx.lineTo(rsX + 184, rsTop + 204);
-  ctx.stroke();
-  // Tejado morado puntiagudo de cuento con aguja dorada
-  ctx.beginPath();
-  ctx.moveTo(rsX - 8, rsTop + 68); ctx.lineTo(rsX + rsW / 2, rsTop - 20); ctx.lineTo(rsX + rsW + 8, rsTop + 68); ctx.closePath();
-  const rrG = ctx.createLinearGradient(rsX, rsTop - 20, rsX, rsTop + 68);
-  rrG.addColorStop(0, '#6D28D9'); rrG.addColorStop(1, '#3B0764');
-  ctx.fillStyle = rrG; ctx.fill(); ctx.strokeStyle = '#2E1065'; ctx.lineWidth = 2.5; ctx.stroke();
-  // Ventana brillante de botica (turquesa-ámbar mágica!)
-  canvasRoundRect(ctx, rsX + 168, rsTop + 132, 74, 54, 8);
-  const rwG = ctx.createRadialGradient(rsX + 205, rsTop + 159, 4, rsX + 205, rsTop + 159, 44);
-  rwG.addColorStop(0, '#E0F2FE'); rwG.addColorStop(0.55, '#38BDF8'); rwG.addColorStop(1, '#6D28D9');
-  ctx.fillStyle = rwG; ctx.fill(); ctx.strokeStyle = '#3B0764'; ctx.lineWidth = 3; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(rsX + 205, rsTop + 132); ctx.lineTo(rsX + 205, rsTop + 186); ctx.moveTo(rsX + 168, rsTop + 159); ctx.lineTo(rsX + 242, rsTop + 159); ctx.stroke();
-  canvasRoundRect(ctx, rsX + 34, rsTop + 136, 46, 66, 18);
-  ctx.fillStyle = '#4C1D95'; ctx.fill(); ctx.strokeStyle = '#2E1065'; ctx.lineWidth = 2.2; ctx.stroke();
-  for (let i = 0; i < 6; i++) {
-    ctx.fillStyle = i % 2 === 0 ? '#7C3AED' : '#F3E8FF';
-    ctx.fillRect(rsX + 114 + i * 24, rsTop + 116, 24, 18);
-    ctx.beginPath(); ctx.arc(rsX + 126 + i * 24, rsTop + 134, 12, 0, Math.PI); ctx.fill();
+  // Segunda capa interior más luminosa
+  traceFlame(0.76);
+  const g2 = ctx.createRadialGradient(0, 40, 10, 0, 10, 190);
+  if (isDark) {
+    g2.addColorStop(0, 'rgba(254,240,138,0.20)');
+    g2.addColorStop(1, 'rgba(249,115,22,0.02)');
+  } else {
+    g2.addColorStop(0, 'rgba(255,252,244,0.88)');
+    g2.addColorStop(1, 'rgba(253,230,196,0.30)');
   }
+  ctx.fillStyle = g2; ctx.fill();
 
-  // --- TIENDA CENTRAL (PROTAGONISTA): LA GRAN CASA DEL GREMIO DE LLAMAS ---
-  const csW = 344, csX = x + w / 2 - csW / 2, csTop = streetY - 234;
-  ctx.fillStyle = '#57362A'; ctx.fillRect(csX + csW - 88, csTop - 16, 36, 76);
-  // Fachada central de entramado de madera cálido
-  ctx.fillStyle = '#FFF5E1'; ctx.fillRect(csX + 16, csTop + 66, csW - 32, 168);
-  ctx.strokeStyle = '#5C2C16'; ctx.lineWidth = 4.5; ctx.strokeRect(csX + 16, csTop + 66, csW - 32, 168);
-  ctx.lineWidth = 3.2;
-  ctx.beginPath();
-  ctx.moveTo(csX + 16, csTop + 130); ctx.lineTo(csX + csW - 16, csTop + 130);
-  ctx.moveTo(csX + 106, csTop + 66); ctx.lineTo(csX + 106, csTop + 234);
-  ctx.moveTo(csX + csW - 106, csTop + 66); ctx.lineTo(csX + csW - 106, csTop + 234);
-  ctx.stroke();
-
-  // Gran tejado a dos aguas verde bosque esmeralda con cenefa de oro
-  ctx.beginPath();
-  ctx.moveTo(csX - 16, csTop + 74); ctx.lineTo(x + w / 2, csTop - 16); ctx.lineTo(csX + csW + 16, csTop + 74); ctx.closePath();
-  const crG = ctx.createLinearGradient(csX, csTop - 16, csX, csTop + 74);
-  crG.addColorStop(0, '#15803D'); crG.addColorStop(1, '#064E3B');
-  ctx.fillStyle = crG; ctx.fill(); ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 2.4; ctx.stroke();
-
-  // Rosetón luminoso en el hastial del tejado
-  ctx.beginPath(); ctx.arc(x + w / 2, csTop + 36, 17, 0, Math.PI * 2);
-  ctx.fillStyle = '#FEF08A'; ctx.fill(); ctx.strokeStyle = '#5C2C16'; ctx.lineWidth = 2.5; ctx.stroke();
-
-  // Gran puerta arqueada iluminada con resplandor cálido de hogar
-  ctx.beginPath();
-  ctx.moveTo(x + w / 2 - 42, streetY); ctx.lineTo(x + w / 2 - 42, streetY - 62);
-  ctx.arc(x + w / 2, streetY - 62, 42, Math.PI, 0); ctx.lineTo(x + w / 2 + 42, streetY); ctx.closePath();
-  const doorG = ctx.createRadialGradient(x + w / 2, streetY - 36, 4, x + w / 2, streetY - 36, 62);
-  doorG.addColorStop(0, '#FEF9C3'); doorG.addColorStop(0.55, '#F59E0B'); doorG.addColorStop(1, '#B45309');
-  ctx.fillStyle = doorG; ctx.fill(); ctx.strokeStyle = '#5C2C16'; ctx.lineWidth = 3.5; ctx.stroke();
-
-  // Ventanas laterales de la casa central
-  [csX + 34, csX + csW - 88].forEach((wx) => {
-    canvasRoundRect(ctx, wx, csTop + 148, 54, 52, 8);
-    ctx.fillStyle = '#FDE68A'; ctx.fill(); ctx.strokeStyle = '#5C2C16'; ctx.lineWidth = 2.8; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(wx + 27, csTop + 148); ctx.lineTo(wx + 27, csTop + 200); ctx.moveTo(wx, csTop + 174); ctx.lineTo(wx + 54, csTop + 174); ctx.stroke();
-  });
-
-  // Toldo rayado carmesí y crema en la tienda central
-  for (let i = 0; i < 10; i++) {
-    ctx.fillStyle = i % 2 === 0 ? '#DC2626' : '#FFFBEB';
-    ctx.fillRect(csX + 22 + i * 30, csTop + 118, 30, 20);
-    ctx.beginPath(); ctx.arc(csX + 37 + i * 30, csTop + 138, 15, 0, Math.PI); ctx.fill();
-  }
-
-  // 4) GUIRNALDAS DE FAROLILLOS CÁLIDOS COLGANDO POR TODA LA CALLE!
-  const drawFestoon = (x1, y1, mx, my, x2, y2, count) => {
-    ctx.save();
-    ctx.strokeStyle = 'rgba(42,20,16,0.75)'; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
-    for (let i = 1; i < count; i++) {
-      const t = i / count;
-      const lx = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * mx + t * t * x2;
-      const ly = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * my + t * t * y2;
-      const lg = ctx.createRadialGradient(lx, ly + 4, 1, lx, ly + 4, 16);
-      lg.addColorStop(0, 'rgba(254,249,195,0.95)'); lg.addColorStop(0.45, 'rgba(251,191,36,0.42)'); lg.addColorStop(1, 'rgba(251,191,36,0)');
-      ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly + 4, 16, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(lx, ly + 4, 4.4, 0, Math.PI * 2); ctx.fillStyle = '#FEF9C3'; ctx.fill();
-    }
-    ctx.restore();
-  };
-  drawFestoon(x + 12, y + 84, x + w * 0.25, y + 162, x + w * 0.50, y + 96, 8);
-  drawFestoon(x + w * 0.50, y + 96, x + w * 0.75, y + 162, x + w - 12, y + 84, 8);
-
-  // 5) EL ADORABLE DRAGÓN ARTESANO POSADO SOBRE LA TIENDA CENTRAL!
-  drawCozyArtisanDragon(ctx, x + w / 2 + 16, csTop + 88, 1.24);
-
-  // 6) CALLE EMPEDRADA + LAS 6 INSIGNIAS DE LOS DRAGONES ARTESANOS
-  const cobG = ctx.createLinearGradient(x, streetY, x, y + h);
-  cobG.addColorStop(0, '#443238'); cobG.addColorStop(1, '#261B20');
-  ctx.fillStyle = cobG; ctx.fillRect(x, streetY, w, y + h - streetY);
-  ctx.fillStyle = 'rgba(254,240,138,0.22)'; ctx.fillRect(x, streetY, w, 2.5);
-
-  // Adoquines suaves sutiles
-  ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
-  for (let ry = streetY + 14; ry < y + h; ry += 18) {
-    for (let rx = x + ((ry % 36 === 0) ? 10 : 32); rx < x + w; rx += 54) {
-      canvasRoundRect(ctx, rx, ry, 44, 12, 5); ctx.stroke();
-    }
-  }
-
-  // Los 6 Medallones de Dragones Artesanos perfectamente alineados sobre la calle empedrada
-  const mSpan = w - 160, mStep = mSpan / 5, mY = streetY + 42;
-  FLAMECRAFT_ARTISANS_META.forEach((art, i) => {
-    const mx = x + 80 + i * mStep;
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
-    ctx.beginPath(); ctx.arc(mx, mY, 26, 0, Math.PI * 2);
-    ctx.fillStyle = art.bg; ctx.fill();
-    ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.restore();
-    canvasDrawFlamecraftGoodIcon(ctx, mx, mY, 15, art.id);
-    ctx.save(); ctx.textAlign = 'center';
-    ctx.font = '800 10px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FEF3C7';
-    ctx.fillText(art.name.toUpperCase(), mx, mY + 40);
-    ctx.restore();
-  });
-
-  // 7) LETRERO COLGANTE DE MADERA TALLADA EN LA PARTE SUPERIOR CENTRAL
-  const sW = 472, sH = 66, sX = x + w / 2 - sW / 2, sY = y + 18;
-  // Cadenas metálicas cortas
-  ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(sX + 46, y); ctx.lineTo(sX + 46, sY); ctx.moveTo(sX + sW - 46, y); ctx.lineTo(sX + sW - 46, sY); ctx.stroke();
-
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.48)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 5;
-  canvasRoundRect(ctx, sX, sY, sW, sH, 14);
-  const woodG = ctx.createLinearGradient(sX, sY, sX, sY + sH);
-  woodG.addColorStop(0, '#5C2A1A'); woodG.addColorStop(0.5, '#3E1B11'); woodG.addColorStop(1, '#29110A');
-  ctx.fillStyle = woodG; ctx.fill();
+  // Contorno suave pintado a lápiz dorado
+  traceFlame(1);
+  ctx.strokeStyle = isDark ? 'rgba(251,191,36,0.24)' : 'rgba(217,119,6,0.20)';
+  ctx.lineWidth = 1.6; ctx.stroke();
   ctx.restore();
-  canvasRoundRect(ctx, sX, sY, sW, sH, 14); ctx.strokeStyle = '#E6C882'; ctx.lineWidth = 2; ctx.stroke();
-  canvasRoundRect(ctx, sX + 5, sY + 5, sW - 10, sH - 10, 10); ctx.strokeStyle = 'rgba(253,224,71,0.34)'; ctx.lineWidth = 1; ctx.stroke();
-
-  canvasDrawReputationHeart(ctx, sX + 34, sY + sH / 2, 12);
-  canvasDrawReputationHeart(ctx, sX + sW - 34, sY + sH / 2, 12);
-
-  ctx.save(); ctx.textAlign = 'center';
-  ctx.font = `800 28px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = '#FFFDF5';
-  ctx.fillText('FLAMECRAFT', x + w / 2, sY + 34);
-  ctx.font = '700 9.5px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FDE68A';
-  ctx.fillText(`ALDEA DE DRAGONES ARTESANOS  ·  ${dStr}${duration ? `  ·  ${duration}M` : ''}`, x + w / 2, sY + 53);
-  ctx.restore();
-
-  ctx.restore();
-
-  // Marco exterior dorado cálido del diorama
-  canvasRoundRect(ctx, x, y, w, h, 22);
-  ctx.strokeStyle = '#D99B43'; ctx.lineWidth = 2.6; ctx.stroke();
 }
 
-// Helper: obtiene el desglose del ganador en Flamecraft si se usó la calculadora
+// Separador botánico dibujado a mano (enredadera con hojitas, chispas y corazón central)
+function drawFlamecraftVineDivider(ctx, x, y, w, { isDark = false } = {}) {
+  const cx = x + w / 2;
+  ctx.save();
+  ctx.strokeStyle = isDark ? 'rgba(134,239,172,0.42)' : 'rgba(46,111,105,0.42)';
+  ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x + 28, y); ctx.quadraticCurveTo(x + w * 0.25, y - 5, cx - 26, y);
+  ctx.moveTo(cx + 26, y); ctx.quadraticCurveTo(x + w * 0.75, y + 5, x + w - 28, y);
+  ctx.stroke();
+
+  // Hojitas botánicas y destellos en la enredadera
+  [0.14, 0.26, 0.38, 0.62, 0.74, 0.86].forEach((f, i) => {
+    const lx = x + w * f;
+    ctx.save(); ctx.translate(lx, y); ctx.rotate(i % 2 === 0 ? -0.45 : 0.45);
+    ctx.beginPath(); ctx.ellipse(0, -4.5, 6.5, 3, 0, 0, Math.PI * 2);
+    ctx.fillStyle = isDark ? '#4ADE80' : '#2E8B57'; ctx.globalAlpha = 0.68; ctx.fill();
+    ctx.restore();
+  });
+  canvasDrawReputationHeart(ctx, cx, y, 11.5);
+  ctx.restore();
+}
+
 function getFlamecraftWinnerBreakdownItems(match, winnerName) {
   const bd = Array.isArray(match?.meta?.breakdown) ? match.meta.breakdown : [];
   if (bd.length === 0) return [];
@@ -9250,9 +9256,10 @@ function getFlamecraftWinnerBreakdownItems(match, winnerName) {
   return entry.items.filter((it) => it && it.l && Number(it.v) !== 0).slice(0, 4);
 }
 
-// FLAMECRAFT — MODO ALDEA (POSTAL STORYBOOK DE LA ALDEA + CRÓNICA + TABLA 1–5 JUGADORES)
-function buildFlamecraftVillageCanvas(match, iconWhiteImg = null, theme = 'dark') {
+// FLAMECRAFT — MODO ALDEA (GUÍA ILUSTRADA DE LOS SEIS DRAGONES ARTESANOS — 100% STORYBOOK!)
+function buildFlamecraftVillageCanvas(match, iconWhiteImg = null, theme = 'dark', assets = null) {
   const isDark = theme !== 'light';
+  const dragonImgs = assets?.dragons || {};
   const players = Array.isArray(match.players) ? [...match.players] : [];
   const perf = computeMatchPerformanceGrades(match);
   players.sort((a, b) => (b.winner ? 1 : 0) - (a.winner ? 1 : 0) || (Number(b.score) || 0) - (Number(a.score) || 0));
@@ -9264,224 +9271,272 @@ function buildFlamecraftVillageCanvas(match, iconWhiteImg = null, theme = 'dark'
   const hasNote = Boolean((match.notes || '').trim());
   const bdItems = getFlamecraftWinnerBreakdownItems(match, winner.name);
   const hasBd = bdItems.length > 0;
+  const wSc = winner.score !== null && winner.score !== undefined && winner.score !== '' ? String(winner.score) : '';
 
-  const pageBg = isDark ? '#120C14' : '#FBF3E4';
-  const cardBg = isDark ? '#1D1420' : '#FFFFFF';
-  const cardSoft = isDark ? '#271B2B' : '#F6EBD8';
-  const ink = isDark ? '#FFF8EE' : '#2B1712';
-  const inkBody = isDark ? '#DFCFCF' : '#57362B';
-  const inkMuted = isDark ? '#AD94A0' : '#8A6658';
-  const ember = isDark ? '#FB923C' : '#C8441F';
+  // Paleta Acuarela Oficial de Flamecraft (Libro ilustrado en Claro | Hogar nocturno en Oscuro)
+  const paperBg = isDark ? '#17111D' : '#FBF6EC';
+  const ink = isDark ? '#FFF8EE' : '#3E2316';
+  const inkBody = isDark ? '#E4D7D0' : '#5E3B2B';
+  const inkMuted = isDark ? '#AE9AA8' : '#8C6A5B';
+  const tealInk = isDark ? '#99F6E4' : '#1D5A60';
+  const cardBg = isDark ? 'rgba(34,24,42,0.86)' : 'rgba(255,252,245,0.88)';
+  const cardStroke = isDark ? 'rgba(253,224,71,0.22)' : 'rgba(180,126,74,0.24)';
   const gold = isDark ? '#FBBF24' : '#B45309';
-  const sage = isDark ? '#34D399' : '#15803D';
-  const rule = isDark ? 'rgba(253,224,71,0.18)' : 'rgba(124,58,30,0.16)';
+  const ember = isDark ? '#FB923C' : '#C8441F';
 
-  const wSc = winner.score !== null && winner.score !== undefined && winner.score !== '' ? `${winner.score}` : '';
   const chronicleTxt = isSolo
     ? pickMatchLoreVariant(match, 'flm_solo', [
-        `En solitario por la aldea de Flamecraft, ${winner.name} encanta tiendas junto a los dragones artesanos y reúne ${wSc || 'una gran'} reputación.`,
-        `Entre hornos encendidos, pociones brillantes y forjas alegres, ${winner.name} culmina su jornada solitaria con ${wSc ? `${wSc} corazones de reputación` : 'gran maestría'}.`,
+        `De la panadería a la botica, ${winner.name} encanta la aldea junto a los seis dragones artesanos y reúne ${wSc ? `${wSc} corazones de reputación` : 'gran prestigio'}.`,
+        `Entre hornos cálidos, pociones turquesa y cristales brillantes, ${winner.name} completa su jornada en solitario ante el aplauso de toda la calle.`,
       ])
     : (isTie
         ? pickMatchLoreVariant(match, 'flm_tie', [
-            `Las llamas de la aldea arden en perfecta armonía: ${winners.map((w) => w.name).join(' y ')} comparten el título de Guardianes de las Llamas.`,
-            `Tanto los panaderos como los alquimistas aplauden el empate: ${winners.map((w) => w.name).join(' y ')} empatan en lo más alto de la reputación.`,
+            `Las llamas de los seis gremios arden en perfecta armonía: ${winners.map((w) => w.name).join(' y ')} comparten el título de Guardianes de las Llamas.`,
+            `Panaderos, herreros y alquimistas celebran el empate: ${winners.map((w) => w.name).join(' y ')} coronan la reputación de la aldea.`,
           ])
         : pickMatchLoreVariant(match, 'flm_win', [
-            `Entre hogazas recién salidas del horno, cristales encantados y farolillos encendidos, ${winner.name} conquista el corazón de la aldea como Guardián de las Llamas.`,
-            `Los seis gremios de dragones artesanos celebran el ingenio de ${winner.name}, cuyas tiendas encantadas brillan hoy más alto que ninguna en toda la calle.`,
-            `Con manos hábiles para la forja, la botica y el horno, ${winner.name} gana la reputación de toda la aldea y recibe el aplauso de los dragones selectos.`,
-            `Al caer el atardecer sobre las fachadas de madera, los vecinos proclaman a ${winner.name} Maestro Encantador tras una tarde inolvidable de llamas y pan.`,
-            `Las chimeneas dibujan corazones de humo en el cielo: ${winner.name} lidera la reputación del mercado y se consagra Guardián de las Llamas.`,
-            `Desde la panadería hasta el taller de cristales, cada tienda guarda el sello mágico de ${winner.name}, vencedor indiscutible de la jornada.`,
+            `Entre hogazas recién horneadas, pociones burbujeantes y cristales encantados, ${winner.name} conquista la reputación de toda la aldea.`,
+            `Los seis linajes de dragones artesanos celebran el ingenio de ${winner.name}, cuyas tiendas brillan hoy con la llama más cálida del pueblo.`,
+            `Desde la forja de hierro hasta el jardín botánico, cada rincón guarda el encanto de ${winner.name}, proclamado Guardián de las Llamas.`,
+            `Al caer la tarde sobre las tiendas de la plaza, los vecinos y dragones selectos coronan a ${winner.name} como Maestro Encantador.`,
+            `Entre chispas de yunque, aromas de especias y corazones dorados, ${winner.name} guía a los seis gremios hacia una tarde inolvidable.`,
+            `Las chimeneas dibujan corazones de humo en el cielo: ${winner.name} lidera el mercado y conquista el favor de los seis dragones artesanos.`,
           ]));
 
-  const W = 1080, padX = 42, innerW = W - padX * 2; // 996
-  const dioTop = 36, dioH = 446;
-  const champTop = dioTop + dioH + 22;
-
-  const tmpC = document.createElement('canvas').getContext('2d');
-  tmpC.font = `italic 500 17.5px ${SHARE_FONT_CLAIM}`;
-  const cLines = canvasWrapParagraph(tmpC, chronicleTxt, innerW - 72).slice(0, 3);
-  const champH = 128 + cLines.length * 25 + (hasBd ? 42 : 0);
-
-  const listTop = champTop + champH + 18;
+  const W = 1080, padX = 52, innerW = W - padX * 2; // 976
+  const ribbonY = 44, ribbonH = 82;
+  const stageTop = 166;
+  const stageH = 548; // Gran escena central con la Llama y los 6 Dragones Artesanos!
+  const bdTop = stageTop + stageH + 8;
+  const bdH = hasBd ? 36 : 0;
+  const vineY = bdTop + bdH + 28;
+  const ledgerTop = vineY + 28;
   const useTwoCol = players.length === 2;
-  const rowH = useTwoCol ? 116 : (players.length >= 4 ? 76 : 84);
-  const listBodyH = useTwoCol ? rowH : (players.length * (rowH + 10) - 10);
-  const listH = 46 + listBodyH + 16;
-
-  const noteTop = listTop + listH + 14;
+  const rowH = useTwoCol ? 114 : (players.length >= 4 ? 76 : 84);
+  const ledgerH = useTwoCol ? rowH : (players.length * (rowH + 10) - 10);
+  const noteTop = ledgerTop + ledgerH + 18;
   const noteH = hasNote ? 48 : 0;
-  const sealTop = (hasNote ? (noteTop + noteH + 16) : (listTop + listH + 18));
-  const sealH = 88;
-  const footerY = sealTop + sealH + 34;
-  const H = footerY + 34;
+  const colophonTop = (hasNote ? (noteTop + noteH + 22) : (ledgerTop + ledgerH + 24));
+  const footerY = colophonTop + 66;
+  const H = footerY + 38;
 
   const { canvas, ctx } = createHiDpiShareCanvas(W, H);
 
-  // 1) Fondo cálido de libro ilustrado
-  ctx.fillStyle = pageBg; ctx.fillRect(0, 0, W, H);
+  // 1) Papel acuarela cálido con suaves lavados de color (cero cajas rígidas!)
+  ctx.fillStyle = paperBg; ctx.fillRect(0, 0, W, H);
+  // Lavado suave aguamarina arriba y melocotón cálido abajo
+  const wTop = ctx.createRadialGradient(W * 0.5, 80, 30, W * 0.5, 80, 560);
+  wTop.addColorStop(0, isDark ? 'rgba(45,212,191,0.12)' : 'rgba(167,219,212,0.28)');
+  wTop.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = wTop; ctx.fillRect(0, 0, W, 380);
+
+  const wBot = ctx.createRadialGradient(W * 0.5, H - 140, 30, W * 0.5, H - 140, 580);
+  wBot.addColorStop(0, isDark ? 'rgba(249,115,22,0.10)' : 'rgba(253,216,178,0.24)');
+  wBot.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = wBot; ctx.fillRect(0, H - 460, W, 460);
   drawEditorialPaperGrain(ctx, 0, 0, W, H, isDark);
 
-  // 2) DIORAMA ILUSTRADO DE LA ALDEA DE FLAMECRAFT AL ATARDECER
-  drawFlamecraftVillageDiorama(ctx, padX, dioTop, innerW, dioH, dStr, match.duration);
+  // Marco storybook finísimo punteado en acuarela (delicado, sin parecer caja SaaS)
+  canvasRoundRect(ctx, 22, 22, W - 44, H - 44, 24);
+  ctx.strokeStyle = isDark ? 'rgba(153,246,228,0.18)' : 'rgba(46,111,105,0.22)';
+  ctx.lineWidth = 1.6; ctx.stroke();
 
-  // 3) TARJETA PROTAGONISTA DEL GUARDIÁN DE LAS LLAMAS + CRÓNICA DE ALDEA
-  ctx.save();
-  ctx.shadowColor = isDark ? 'rgba(0,0,0,0.48)' : 'rgba(92,42,26,0.09)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 6;
-  canvasRoundRect(ctx, padX, champTop, innerW, champH, 20);
-  ctx.fillStyle = cardBg; ctx.fill();
+  // 2) CINTA AGUAMARINA EN ACUARELA ("Flamecraft" en Berkshire Swash — estilo libro oficial!)
+  drawFlamecraftWatercolorRibbon(ctx, W / 2, ribbonY, 560, ribbonH, { isDark });
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `400 58px ${SHARE_FONT_FLAMECRAFT}`;
+  ctx.fillStyle = isDark ? '#FFFDF7' : '#185056';
+  ctx.fillText('Flamecraft', W / 2, ribbonY + ribbonH / 2 - 2);
+  // Destellos dorados junto al título
+  canvasDrawRoundedStar(ctx, W / 2 - 196, ribbonY + ribbonH / 2 - 2, 13, '#F59E0B');
+  canvasDrawRoundedStar(ctx, W / 2 + 196, ribbonY + ribbonH / 2 - 2, 13, '#F59E0B');
+
+  ctx.font = '800 11.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText(`LOS SEIS DRAGONES ARTESANOS  ·  ${dStr}${match.duration ? `  ·  ${match.duration} MIN` : ''}`, W / 2, ribbonY + ribbonH + 26);
   ctx.restore();
-  canvasRoundRect(ctx, padX, champTop, innerW, champH, 20);
-  ctx.strokeStyle = isDark ? 'rgba(251,146,60,0.34)' : 'rgba(200,68,31,0.22)'; ctx.lineWidth = 1.6; ctx.stroke();
 
-  // Corazón de Reputación + Nombre del Guardián + Puntuación dorada
-  canvasDrawReputationHeart(ctx, padX + 46, champTop + 56, 22);
-  ctx.save();
-  ctx.font = '800 11px "IBM Plex Mono", monospace'; ctx.fillStyle = ember;
-  ctx.fillText(isSolo ? 'JORNADA EN SOLITARIO · REPUTACIÓN' : (isTie ? 'GUARDIANES DE LAS LLAMAS · EMPATE' : 'GUARDIÁN DE LAS LLAMAS · CAMPEÓN DE LA ALDEA'), padX + 82, champTop + 34);
+  // 3) GRAN LLAMA CENTRAL DE ACUARELA + LOS 6 DRAGONES ARTESANOS RODEÁNDOLA!
+  const flameCx = W / 2;
+  const flameCy = stageTop + stageH * 0.50;
+  drawFlamecraftCenterFlameWash(ctx, flameCx, flameCy, 1.06, 1.02, { isDark });
+
+  // Posiciones coreografiadas alrededor de la Gran Llama (exactamente como la lámina del manual!)
+  // 3 Izquierda (Poción arriba, Planta centro, Pan abajo) | 3 Derecha (Cristal arriba, Hierro centro, Carne abajo)
+  const dragonSlots = [
+    { id: 'potion',  x: 168, y: stageTop + 88,  lblSide: 'below' },
+    { id: 'plant',   x: 138, y: stageTop + 268, lblSide: 'below' },
+    { id: 'bread',   x: 204, y: stageTop + 448, lblSide: 'below' },
+    { id: 'crystal', x: W - 168, y: stageTop + 88,  lblSide: 'below' },
+    { id: 'iron',    x: W - 138, y: stageTop + 268, lblSide: 'below' },
+    { id: 'meat',    x: W - 204, y: stageTop + 448, lblSide: 'below' },
+  ];
+
+  dragonSlots.forEach((sl) => {
+    const meta = FLAMECRAFT_ARTISANS_META.find((m) => m.id === sl.id);
+    const img = dragonImgs[sl.id];
+    const dw = 184, dh = 172;
+    if (img) {
+      canvasSafeDrawImage(ctx, img, sl.x - dw / 2, sl.y - dh / 2, dw, dh);
+    }
+    // Etiqueta storybook del dragón en su color exacto!
+    ctx.save(); ctx.textAlign = 'center';
+    ctx.font = `400 19px ${SHARE_FONT_FLAMECRAFT}`;
+    ctx.fillStyle = isDark ? meta.hi : meta.col;
+    ctx.fillText(meta.name, sl.x, sl.y + dh / 2 - 8);
+    ctx.font = '800 8.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = inkMuted;
+    ctx.fillText('DRAGÓN', sl.x, sl.y + dh / 2 + 6);
+    ctx.restore();
+  });
+
+  // 4) PROCLAMACIÓN DEL GUARDIÁN DE LAS LLAMAS DENTRO DEL CORAZÓN LUMINOSO DE LA LLAMA!
+  ctx.save(); ctx.textAlign = 'center';
+  ctx.font = '800 11.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = ember;
+  ctx.fillText(isSolo ? 'JORNADA SOLITARIA' : (isTie ? 'GUARDIANES EMPATADOS' : 'GUARDIÁN DE LAS LLAMAS'), flameCx, flameCy - 122);
 
   const champDisp = isTie ? winners.map((w) => w.name).join(' & ') : winner.name;
-  canvasFitRoyalText(ctx, champDisp, 700, 44, 26, SHARE_FONT_CLAIM, innerW - 290);
-  ctx.fillStyle = ink; ctx.fillText(champDisp, padX + 82, champTop + 76);
+  canvasFitRoyalText(ctx, champDisp, 400, 62, 34, SHARE_FONT_FLAMECRAFT, 420);
+  ctx.fillStyle = ink;
+  ctx.fillText(champDisp, flameCx, flameCy - 66);
 
+  // Corazón Esculpido Monumental de Reputación en el centro de la llama!
   if (wSc) {
-    // Píldora dorada de reputación a la derecha
-    const pTxt = `${wSc} pts`;
-    ctx.font = '800 28px "Space Grotesk", "IBM Plex Mono", sans-serif';
-    const pw = Math.max(134, Math.ceil(ctx.measureText(pTxt).width) + 52);
-    const px = padX + innerW - 26 - pw, py = champTop + 26;
-    canvasRoundRect(ctx, px, py, pw, 56, 16);
-    ctx.fillStyle = isDark ? 'rgba(251,191,36,0.16)' : '#FEF3C7'; ctx.fill();
-    ctx.strokeStyle = gold; ctx.lineWidth = 1.6; ctx.stroke();
-    canvasDrawReputationHeart(ctx, px + 26, py + 28, 12);
-    ctx.textBaseline = 'middle'; ctx.fillStyle = isDark ? '#FEF08A' : '#92400E';
-    ctx.fillText(pTxt, px + 46, py + 29);
+    canvasDrawReputationHeart(ctx, flameCx, flameCy + 8, 44, { fill0: '#FEF9C3', fill1: '#F59E0B', stroke: '#B45309' });
+    ctx.save(); ctx.textBaseline = 'middle';
+    ctx.font = `800 32px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = '#431407';
+    ctx.fillText(wSc, flameCx, flameCy + 5);
+    ctx.restore();
+    ctx.font = '800 10.5px "IBM Plex Mono", monospace'; ctx.fillStyle = gold;
+    ctx.fillText('CORAZONES DE REPUTACIÓN', flameCx, flameCy + 66);
   }
 
-  // Crónica storybook debajo
-  ctx.fillStyle = rule; ctx.fillRect(padX + 26, champTop + 98, innerW - 52, 1);
-  ctx.font = `italic 500 17.5px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = inkBody;
-  cLines.forEach((ln, i) => ctx.fillText(ln, padX + 26, champTop + 124 + i * 25));
+  // Crónica storybook cálida centrada dentro de la parte baja de la llama
+  ctx.font = `italic 500 17px ${SHARE_FONT_CLAIM}`;
+  ctx.fillStyle = inkBody;
+  const cLines = canvasWrapParagraph(ctx, chronicleTxt, 396).slice(0, 4);
+  const startLy = wSc ? (flameCy + 98) : (flameCy + 6);
+  cLines.forEach((ln, i) => ctx.fillText(ln, flameCx, startLy + i * 24));
+  ctx.restore();
 
-  // Desglose opcional del ganador si se usó la calculadora de Flamecraft!
+  // Chips opcionales de desglose de calculadora centrados bajo la llama
   if (hasBd) {
-    let bx = padX + 26;
-    const by = champTop + champH - 36;
-    ctx.font = '800 10.5px "IBM Plex Mono", monospace';
-    bdItems.forEach((it) => {
-      const chipTxt = `${it.l}: ${it.v}`;
-      const cw = Math.ceil(ctx.measureText(chipTxt).width) + 20;
-      if (bx + cw <= padX + innerW - 24) {
-        canvasRoundRect(ctx, bx, by, cw, 24, 8);
-        ctx.fillStyle = cardSoft; ctx.fill();
-        ctx.strokeStyle = rule; ctx.lineWidth = 1; ctx.stroke();
-        ctx.textBaseline = 'middle'; ctx.fillStyle = inkBody;
-        ctx.fillText(chipTxt, bx + 10, by + 12.5);
-        bx += cw + 8;
-      }
+    ctx.save();
+    ctx.font = '800 11px "IBM Plex Mono", monospace';
+    const chipWidths = bdItems.map((it) => Math.ceil(ctx.measureText(`${it.l}: ${it.v}`).width) + 22);
+    const totalW = chipWidths.reduce((a, b) => a + b, 0) + (bdItems.length - 1) * 10;
+    let bx = flameCx - totalW / 2;
+    bdItems.forEach((it, idx) => {
+      const cw = chipWidths[idx];
+      canvasRoundRect(ctx, bx, bdTop, cw, 28, 14);
+      ctx.fillStyle = isDark ? 'rgba(45,212,191,0.12)' : 'rgba(167,219,212,0.40)'; ctx.fill();
+      ctx.strokeStyle = isDark ? 'rgba(153,246,228,0.34)' : 'rgba(38,101,107,0.30)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = tealInk;
+      ctx.fillText(`${it.l}: ${it.v}`, bx + cw / 2, bdTop + 14.5);
+      bx += cw + 10;
     });
+    ctx.restore();
   }
-  ctx.restore();
 
-  // 4) TABLA DE REPUTACIÓN EN LA ALDEA (1–5 JUGADORES)
-  ctx.save();
-  ctx.shadowColor = isDark ? 'rgba(0,0,0,0.44)' : 'rgba(92,42,26,0.07)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
-  canvasRoundRect(ctx, padX, listTop, innerW, listH, 20);
-  ctx.fillStyle = cardBg; ctx.fill();
-  ctx.restore();
-  canvasRoundRect(ctx, padX, listTop, innerW, listH, 20);
-  ctx.strokeStyle = rule; ctx.lineWidth = 1.4; ctx.stroke();
+  // 5) ENREDADERA BOTÁNICA DIVISORIA + CUADERNO DE ARTESANOS (1–5 JUGADORES)
+  drawFlamecraftVineDivider(ctx, padX, vineY, innerW, { isDark });
 
-  ctx.save();
-  ctx.font = '800 11px "IBM Plex Mono", monospace'; ctx.fillStyle = inkMuted;
-  ctx.fillText(`REPUTACIÓN EN LA ALDEA · ${players.length} ${players.length === 1 ? 'ARTESANO' : 'ARTESANOS'}`, padX + 24, listTop + 28);
-  ctx.textAlign = 'right'; ctx.fillText('CORAZONES · NOTA', padX + innerW - 24, listTop + 28);
-  ctx.restore();
+  const dragonOrder = ['bread', 'potion', 'crystal', 'plant', 'iron', 'meat'];
 
   if (useTwoCol) {
-    const gap = 16, cw = (innerW - 48 - gap) / 2;
+    const gap = 18, cw = (innerW - gap) / 2;
     players.forEach((pl, idx) => {
-      const cxC = padX + 24 + idx * (cw + gap), cyC = listTop + 46;
+      const cxC = padX + idx * (cw + gap), cyC = ledgerTop;
       const pPerf = perf.byKey[normName(pl.name)] || {};
-      const prof = getPlayerProfile(pl.name);
       const isWin = Boolean(pl.winner);
       const hasSc = pl.score !== null && pl.score !== undefined && pl.score !== '';
+      const dKey = dragonOrder[idx % dragonOrder.length];
+      const dMeta = FLAMECRAFT_ARTISANS_META.find((m) => m.id === dKey);
+      const dImg = dragonImgs[dKey];
 
-      canvasRoundRect(ctx, cxC, cyC, cw, rowH, 16);
-      ctx.fillStyle = isWin ? (isDark ? 'rgba(251,146,60,0.12)' : '#FFF9EC') : cardSoft; ctx.fill();
-      ctx.strokeStyle = isWin ? ember : rule; ctx.lineWidth = isWin ? 1.8 : 1.1; ctx.stroke();
+      ctx.save();
+      ctx.shadowColor = isDark ? 'rgba(0,0,0,0.36)' : 'rgba(92,48,24,0.07)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+      canvasRoundRect(ctx, cxC, cyC, cw, rowH, 18);
+      ctx.fillStyle = isWin ? (isDark ? 'rgba(249,115,22,0.14)' : '#FFFDF7') : cardBg; ctx.fill();
+      ctx.restore();
+      canvasRoundRect(ctx, cxC, cyC, cw, rowH, 18);
+      ctx.strokeStyle = isWin ? gold : cardStroke; ctx.lineWidth = isWin ? 1.8 : 1.2; ctx.stroke();
 
-      // Medallón de jugador en color propio con corazón de reputación
-      ctx.beginPath(); ctx.arc(cxC + 46, cyC + rowH / 2, 26, 0, Math.PI * 2);
-      ctx.fillStyle = prof.color; ctx.fill();
-      ctx.strokeStyle = isWin ? '#FDE047' : 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2.2; ctx.stroke();
-      ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = `700 16px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(prof.initials, cxC + 46, cyC + rowH / 2 + 1); ctx.restore();
+      // Medallón con retrato del Dragón Artesano asignado (CERO círculos de iniciales aburridos!)
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cxC + 50, cyC + rowH / 2, 34, 0, Math.PI * 2);
+      ctx.fillStyle = isDark ? 'rgba(255,255,255,0.06)' : dMeta.soft; ctx.fill();
+      ctx.strokeStyle = isWin ? gold : dMeta.hi; ctx.lineWidth = isWin ? 2.2 : 1.4; ctx.stroke();
+      ctx.clip();
+      if (dImg) canvasSafeDrawImage(ctx, dImg, cxC + 14, cyC + rowH / 2 - 33, 72, 68);
+      ctx.restore();
 
       ctx.save();
       ctx.font = '800 9.5px "IBM Plex Mono", monospace'; ctx.fillStyle = isWin ? ember : inkMuted;
-      ctx.fillText(isWin ? '★ GUARDIÁN DE LLAMAS' : 'ARTESANO DE LA ALDEA', cxC + 86, cyC + 32);
-      canvasFitRoyalText(ctx, pl.name, 700, 26, 17, SHARE_FONT_CLAIM, cw - 176);
-      ctx.fillStyle = ink; ctx.fillText(pl.name, cxC + 86, cyC + 64);
+      ctx.fillText(isWin ? '★ GUARDIÁN DE LAS LLAMAS' : 'ARTESANO DE LA ALDEA', cxC + 96, cyC + 32);
+      canvasFitRoyalText(ctx, pl.name, 700, 27, 18, SHARE_FONT_CLAIM, cw - 186);
+      ctx.fillStyle = ink; ctx.fillText(pl.name, cxC + 96, cyC + 64);
       if (hasSc) {
-        ctx.font = '800 22px "IBM Plex Mono", monospace'; ctx.fillStyle = isWin ? sage : inkBody;
-        ctx.fillText(`♥ ${pl.score}`, cxC + 86, cyC + 94);
+        canvasDrawReputationHeart(ctx, cxC + 104, cyC + 90, 9);
+        ctx.font = '800 20px "IBM Plex Mono", monospace'; ctx.fillStyle = isWin ? gold : inkBody;
+        ctx.fillText(`${pl.score}`, cxC + 120, cyC + 96);
         if (pPerf.marginTxt) {
-          const mw = ctx.measureText(`♥ ${pl.score}`).width;
+          const sw = ctx.measureText(`${pl.score}`).width;
           ctx.font = '700 11.5px "IBM Plex Mono", monospace'; ctx.fillStyle = inkMuted;
-          ctx.fillText(`(${pPerf.marginTxt})`, cxC + 94 + mw, cyC + 93);
+          ctx.fillText(`(${pPerf.marginTxt})`, cxC + 128 + sw, cyC + 95);
         }
       }
       ctx.restore();
 
       if (pPerf.grade) {
         canvasDrawInkGradeStamp(ctx, cxC + cw - 44, cyC + rowH / 2, pPerf.grade, {
-          radius: 26, isLight: !isDark, seedKey: `flm_${idx}_${pl.name}`, distressIntensity: 0.90,
+          radius: 26, isLight: !isDark, seedKey: `flm_s_${idx}_${pl.name}`, distressIntensity: 0.90,
         });
       }
     });
   } else {
     players.forEach((pl, idx) => {
-      const rx = padX + 24, ry = listTop + 46 + idx * (rowH + 10), rw = innerW - 48;
+      const rx = padX, ry = ledgerTop + idx * (rowH + 10), rw = innerW;
       const pPerf = perf.byKey[normName(pl.name)] || {};
       const prof = getPlayerProfile(pl.name);
       const pCol = isDark ? getPlayerColorOnDark(pl.name) : prof.color;
       const isWin = Boolean(pl.winner);
       const hasSc = pl.score !== null && pl.score !== undefined && pl.score !== '';
+      const dKey = dragonOrder[idx % dragonOrder.length];
+      const dMeta = FLAMECRAFT_ARTISANS_META.find((m) => m.id === dKey);
+      const dImg = dragonImgs[dKey];
 
-      canvasRoundRect(ctx, rx, ry, rw, rowH, 14);
-      ctx.fillStyle = isWin ? (isDark ? 'rgba(251,146,60,0.12)' : '#FFF9EC') : cardSoft; ctx.fill();
-      ctx.strokeStyle = isWin ? ember : rule; ctx.lineWidth = isWin ? 1.6 : 1.1; ctx.stroke();
+      canvasRoundRect(ctx, rx, ry, rw, rowH, 16);
+      ctx.fillStyle = isWin ? (isDark ? 'rgba(249,115,22,0.14)' : '#FFFDF7') : cardBg; ctx.fill();
+      ctx.strokeStyle = isWin ? gold : cardStroke; ctx.lineWidth = isWin ? 1.8 : 1.1; ctx.stroke();
 
-      // Puesto + medallón
       ctx.save(); ctx.textBaseline = 'middle';
       ctx.font = '800 13px "IBM Plex Mono", monospace'; ctx.fillStyle = isWin ? gold : inkMuted;
       ctx.fillText(`#${pl.rank || idx + 1}`, rx + 18, ry + rowH / 2);
       ctx.restore();
 
-      ctx.beginPath(); ctx.arc(rx + 66, ry + rowH / 2, 21, 0, Math.PI * 2);
-      ctx.fillStyle = prof.color; ctx.fill();
-      ctx.strokeStyle = isWin ? '#FDE047' : 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = `700 13px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(prof.initials, rx + 66, ry + rowH / 2 + 1); ctx.restore();
-
       ctx.save();
-      canvasFitRoyalText(ctx, pl.name, 700, 23, 17, SHARE_FONT_CLAIM, 320);
-      ctx.fillStyle = ink; ctx.fillText(pl.name, rx + 102, ry + rowH / 2 - 4);
+      ctx.beginPath(); ctx.arc(rx + 74, ry + rowH / 2, 26, 0, Math.PI * 2);
+      ctx.fillStyle = isDark ? 'rgba(255,255,255,0.06)' : dMeta.soft; ctx.fill();
+      ctx.strokeStyle = isWin ? gold : dMeta.hi; ctx.lineWidth = isWin ? 2 : 1.3; ctx.stroke();
+      ctx.clip();
+      if (dImg) canvasSafeDrawImage(ctx, dImg, rx + 46, ry + rowH / 2 - 25, 56, 52);
       ctx.restore();
 
-      canvasDrawPlayerScoreBar(ctx, rx + 102, ry + rowH / 2 + 12, Math.max(220, rw - 320), 6, {
+      ctx.save();
+      canvasFitRoyalText(ctx, pl.name, 700, 24, 17, SHARE_FONT_CLAIM, 300);
+      ctx.fillStyle = ink; ctx.fillText(pl.name, rx + 114, ry + rowH / 2 - 5);
+      ctx.restore();
+
+      canvasDrawPlayerScoreBar(ctx, rx + 114, ry + rowH / 2 + 12, Math.max(220, rw - 340), 6, {
         barPct: pPerf.barPct ?? (isWin ? 1 : 0.6), isNegative: Boolean(pPerf.isNegative), playerColor: pCol,
-        pal: { isLight: !isDark, barTrack: isDark ? 'rgba(255,255,255,0.09)' : 'rgba(43,23,18,0.08)' },
+        pal: { isLight: !isDark, barTrack: isDark ? 'rgba(255,255,255,0.09)' : 'rgba(62,35,22,0.08)' },
       });
 
       if (hasSc) {
         ctx.save(); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-        ctx.font = '800 24px "IBM Plex Mono", monospace'; ctx.fillStyle = isWin ? sage : ink;
+        ctx.font = '800 24px "IBM Plex Mono", monospace'; ctx.fillStyle = isWin ? gold : ink;
         ctx.fillText(`♥ ${pl.score}`, rx + rw - 92, ry + (pPerf.marginTxt ? rowH / 2 - 8 : rowH / 2));
         if (pPerf.marginTxt) {
           ctx.font = '700 11px "IBM Plex Mono", monospace'; ctx.fillStyle = inkMuted;
@@ -9491,43 +9546,45 @@ function buildFlamecraftVillageCanvas(match, iconWhiteImg = null, theme = 'dark'
       }
       if (pPerf.grade) {
         canvasDrawInkGradeStamp(ctx, rx + rw - 42, ry + rowH / 2, pPerf.grade, {
-          radius: 23, isLight: !isDark, seedKey: `flm_${idx}_${pl.name}`, distressIntensity: 0.90,
+          radius: 23, isLight: !isDark, seedKey: `flm_m_${idx}_${pl.name}`, distressIntensity: 0.90,
         });
       }
     });
   }
 
+  // Nota opcional en banda acuarela aguamarina
   if (hasNote) {
-    canvasRoundRect(ctx, padX, noteTop, innerW, noteH, 12);
-    ctx.fillStyle = cardSoft; ctx.fill(); ctx.strokeStyle = rule; ctx.lineWidth = 1; ctx.stroke();
-    ctx.save(); ctx.textBaseline = 'middle';
+    canvasRoundRect(ctx, padX, noteTop, innerW, noteH, 14);
+    ctx.fillStyle = isDark ? 'rgba(45,212,191,0.10)' : 'rgba(167,219,212,0.28)'; ctx.fill();
+    ctx.strokeStyle = isDark ? 'rgba(153,246,228,0.28)' : 'rgba(38,101,107,0.26)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `italic 500 16px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = inkBody;
-    ctx.fillText(canvasTruncateText(ctx, `DIARIO DE LA ALDEA: “${match.notes.trim()}”`, innerW - 36), padX + 18, noteTop + noteH / 2);
+    ctx.fillText(canvasTruncateText(ctx, `“${match.notes.trim()}”`, innerW - 44), W / 2, noteTop + noteH / 2);
     ctx.restore();
   }
 
-  // 5) SELLO DEL GREMIO DE LLAMAS + TAMPÓN DE ENCANTAMIENTO
-  ctx.fillStyle = rule; ctx.fillRect(padX, sealTop, innerW, 1.2);
-  drawRoyalWaxSeal(ctx, padX + 46, sealTop + 48, 36, '♥', 'LLAMA', { c0: '#EA580C', c1: '#C2410C', c2: '#7C2D12', ribbon: '#15803D', inner: '#9A3412' });
-
+  // 6) COLOFÓN STORYBOOK (SIN SELLO DE LACRE GENÉRICO!) — Tampón artesanal del Gremio + Pie limpio
   ctx.save();
-  ctx.font = '800 11px "IBM Plex Mono", monospace'; ctx.fillStyle = ember;
-  ctx.fillText('GREMIO DE DRAGONES ARTESANOS · CRÓNICA OFICIAL', padX + 102, sealTop + 34);
-  ctx.font = `italic 500 16.5px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = inkBody;
-  ctx.fillText(`Encantado en la aldea el ${formatDisplayDate(match.date, match.createdAtMs)}`, padX + 102, sealTop + 60);
+  ctx.font = '800 10.5px "IBM Plex Mono", monospace'; ctx.fillStyle = tealInk;
+  ctx.fillText('GUÍA ILUSTRADA DE LOS SEIS GREMIOS DE DRAGONES', padX, colophonTop + 18);
+  ctx.font = `italic 500 15.5px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = inkMuted;
+  ctx.fillText(`Registrado en la plaza de la aldea el ${formatDisplayDate(match.date, match.createdAtMs)}`, padX, colophonTop + 40);
   ctx.restore();
 
-  canvasDrawRubberStamp(ctx, padX + innerW - 118, sealTop + 48, isSolo ? 'ALDEA ENCANTADA' : 'GUARDIÁN LLAMAS', wSc ? `${wSc} DE REPUTACIÓN` : 'FLAMECRAFT', {
-    angleDeg: -5, color: ember, bgAlpha: 0.12, width: 226,
+  canvasDrawRubberStamp(ctx, W - padX - 116, colophonTop + 26, isSolo ? 'ALDEA ENCANTADA' : 'GUARDIÁN LLAMAS', wSc ? `${wSc} DE REPUTACIÓN` : 'FLAMECRAFT', {
+    angleDeg: -5, color: tealInk, bgAlpha: 0.11, width: 224,
   });
 
-  drawEditorialBrandFooter(ctx, W, footerY, `Aldea de Dragones · Flamecraft · ${dStr}`, isDark, false);
+  drawParchmentInnerFooter(ctx, padX, innerW, footerY, `ALDEA DE DRAGONES · FLAMECRAFT · ${dStr}`, {
+    isDark, inkMuted, ruleSoft: isDark ? 'rgba(153,246,228,0.18)' : 'rgba(38,101,107,0.20)',
+  });
   return canvas;
 }
 
-// FLAMECRAFT — MODO EDITORIAL
-function buildFlamecraftEditorialCanvas(match, iconWhiteImg = null, theme = 'dark') {
+// FLAMECRAFT — MODO EDITORIAL (DESFILE DE LOS 6 DRAGONES ARTESANOS + MARCADOR)
+function buildFlamecraftEditorialCanvas(match, iconWhiteImg = null, theme = 'dark', assets = null) {
   const sh = getThemedCoopShellColors(theme, 'editorial');
+  const dragonImgs = assets?.dragons || {};
   const players = Array.isArray(match.players) ? [...match.players] : [];
   const perf = computeMatchPerformanceGrades(match);
   players.sort((a, b) => (b.winner ? 1 : 0) - (a.winner ? 1 : 0) || (Number(b.score) || 0) - (Number(a.score) || 0));
@@ -9535,20 +9592,22 @@ function buildFlamecraftEditorialCanvas(match, iconWhiteImg = null, theme = 'dar
   const dStr = formatDisplayDate(match.date, match.createdAtMs);
   const hasNote = Boolean((match.notes || '').trim());
 
-  const W = 1080, padX = 56, innerW = W - padX * 2, heroH = 318, dioTop = heroH + 26, dioH = 382;
+  const W = 1080, padX = 56, innerW = W - padX * 2, heroH = 318, stageTop = heroH + 26, stageH = 224;
   const rowH = players.length >= 4 ? 64 : 70;
-  const cardTop = dioTop + dioH + 22;
+  const cardTop = stageTop + stageH + 22;
   const cardH = 54 + players.length * (rowH + 8) + (hasNote ? 54 : 12);
   const footerY = cardTop + cardH + 46, H = footerY + 42;
   const { canvas, ctx } = createHiDpiShareCanvas(W, H);
 
-  drawEditorialCanvasShell(ctx, W, H, heroH, { isDark: sh.isDark, accent1: '#E05A2B', accent2: '#9333EA' });
-  ctx.save(); ctx.globalAlpha = 0.24; drawCozyArtisanDragon(ctx, W - padX - 78, 124, 0.95); ctx.restore();
+  drawEditorialCanvasShell(ctx, W, H, heroH, { isDark: sh.isDark, accent1: '#1D6F75', accent2: '#E05A2B' });
+  if (dragonImgs.bread) {
+    ctx.save(); ctx.globalAlpha = 0.28; canvasSafeDrawImage(ctx, dragonImgs.bread, W - padX - 156, 36, 156, 146); ctx.restore();
+  }
 
   ctx.save(); ctx.textBaseline = 'middle';
-  ctx.beginPath(); ctx.arc(padX + 4.5, 44, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#FB923C'; ctx.fill();
-  ctx.font = '800 13px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FED7AA';
-  ctx.fillText(`ALDEA DE DRAGONES · FLAMECRAFT · ${dStr.toUpperCase()}${match.duration ? ` · ${match.duration}M` : ''}`, padX + 18, 44);
+  ctx.beginPath(); ctx.arc(padX + 4.5, 44, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#5EEAD4'; ctx.fill();
+  ctx.font = '800 13px "IBM Plex Mono", monospace'; ctx.fillStyle = '#99F6E4';
+  ctx.fillText(`LOS SEIS DRAGONES ARTESANOS · FLAMECRAFT · ${dStr.toUpperCase()}${match.duration ? ` · ${match.duration}M` : ''}`, padX + 18, 44);
   ctx.restore();
   ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(padX, 66, innerW, 1);
 
@@ -9559,20 +9618,37 @@ function buildFlamecraftEditorialCanvas(match, iconWhiteImg = null, theme = 'dar
   if (iconWhiteImg) canvasSafeDrawImage(ctx, iconWhiteImg, padX + 14, 100, 46, 46);
 
   ctx.save();
-  ctx.font = `700 46px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = '#FFFFFF';
-  ctx.fillText('Flamecraft', padX + 94, 126);
-  ctx.font = '600 15px "IBM Plex Mono", monospace'; ctx.fillStyle = 'rgba(226,232,240,0.78)';
-  ctx.fillText(canvasTruncateText(ctx, `Guardián de las Llamas · ${winner.name}`, innerW - 260), padX + 94, 154);
+  ctx.font = `400 50px ${SHARE_FONT_FLAMECRAFT}`; ctx.fillStyle = '#FFFFFF';
+  ctx.fillText('Flamecraft', padX + 94, 128);
+  ctx.font = '600 15px "IBM Plex Mono", monospace'; ctx.fillStyle = 'rgba(226,232,240,0.80)';
+  ctx.fillText(canvasTruncateText(ctx, `Guardián de las Llamas · ${winner.name}`, innerW - 260), padX + 94, 156);
   ctx.restore();
 
   const wSc = winner.score !== null && winner.score !== undefined && winner.score !== '' ? `♥ ${winner.score}` : '—';
   drawThemedCoopHeroKpis(ctx, padX, 186, innerW, [
     { label: 'GUARDIÁN', val: winner.name, sub: players.length <= 1 ? 'Solitario' : `${players.length} artesanos`, col: '#FDE68A' },
     { label: 'REPUTACIÓN', val: wSc, sub: 'Corazones ganados', col: '#FDBA74' },
-    { label: 'DURACIÓN', val: match.duration ? `${match.duration}m` : '60m', sub: 'Tiendas y encantos', col: '#6EE7B7' },
+    { label: 'DURACIÓN', val: match.duration ? `${match.duration}m` : '60m', sub: '6 gremios de dragones', col: '#99F6E4' },
   ]);
 
-  drawFlamecraftVillageDiorama(ctx, padX, dioTop, innerW, dioH, dStr.toUpperCase(), match.duration);
+  // Galería panorámica de los 6 Dragones Artesanos en acuarela
+  ctx.save();
+  canvasRoundRect(ctx, padX, stageTop, innerW, stageH, 20);
+  ctx.fillStyle = sh.isDark ? '#1B1424' : '#FAF3E5'; ctx.fill();
+  ctx.strokeStyle = sh.isDark ? 'rgba(153,246,228,0.26)' : 'rgba(38,101,107,0.24)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  const colW = (innerW - 24) / 6;
+  FLAMECRAFT_ARTISANS_META.forEach((art, idx) => {
+    const cx = padX + 12 + (idx + 0.5) * colW;
+    const img = dragonImgs[art.id];
+    if (img) canvasSafeDrawImage(ctx, img, cx - 72, stageTop + 18, 144, 136);
+    ctx.textAlign = 'center';
+    ctx.font = `400 18px ${SHARE_FONT_FLAMECRAFT}`; ctx.fillStyle = sh.isDark ? art.hi : art.col;
+    ctx.fillText(art.name, cx, stageTop + 178);
+    ctx.font = '800 8.5px "IBM Plex Mono", monospace'; ctx.fillStyle = sh.inkMuted;
+    ctx.fillText('ARTESANO', cx, stageTop + 195);
+  });
+  ctx.restore();
 
   drawThemedCoopCardBox(ctx, padX, cardTop, innerW, cardH, 20, sh);
   ctx.save(); ctx.font = '800 13px "IBM Plex Mono", monospace'; ctx.fillStyle = sh.inkMuted;
@@ -9580,6 +9656,7 @@ function buildFlamecraftEditorialCanvas(match, iconWhiteImg = null, theme = 'dar
   ctx.textAlign = 'right'; ctx.fillText('REPUTACIÓN · NOTA', padX + innerW - 26, cardTop + 34);
   ctx.restore();
 
+  const dOrder = ['bread', 'potion', 'crystal', 'plant', 'iron', 'meat'];
   players.forEach((pl, idx) => {
     const ry = cardTop + 50 + idx * (rowH + 8), rx = padX + 24, rwW = innerW - 48;
     const pPerf = perf.byKey[normName(pl.name)] || {};
@@ -9587,14 +9664,21 @@ function buildFlamecraftEditorialCanvas(match, iconWhiteImg = null, theme = 'dar
     const pCol = sh.isDark ? getPlayerColorOnDark(pl.name) : prof.color;
     const isWin = Boolean(pl.winner);
     const hasSc = pl.score !== null && pl.score !== undefined && pl.score !== '';
+    const dKey = dOrder[idx % dOrder.length];
+    const dMeta = FLAMECRAFT_ARTISANS_META.find((m) => m.id === dKey);
+    const dImg = dragonImgs[dKey];
 
     canvasRoundRect(ctx, rx, ry, rwW, rowH, 14);
     ctx.fillStyle = isWin ? (sh.isDark ? 'rgba(251,146,60,0.12)' : '#FFF9EC') : sh.cardBgSoft; ctx.fill();
     ctx.strokeStyle = isWin ? (sh.isDark ? 'rgba(251,146,60,0.36)' : 'rgba(224,90,43,0.28)') : sh.cardStroke; ctx.lineWidth = 1.2; ctx.stroke();
 
-    ctx.beginPath(); ctx.arc(rx + 34, ry + rowH / 2, 19, 0, Math.PI * 2); ctx.fillStyle = prof.color; ctx.fill();
-    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `700 12px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = '#FFFFFF'; ctx.fillText(prof.initials, rx + 34, ry + rowH / 2 + 1); ctx.restore();
+    ctx.save();
+    ctx.beginPath(); ctx.arc(rx + 34, ry + rowH / 2, 22, 0, Math.PI * 2);
+    ctx.fillStyle = sh.isDark ? 'rgba(255,255,255,0.06)' : dMeta.soft; ctx.fill();
+    ctx.strokeStyle = isWin ? '#F59E0B' : dMeta.hi; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.clip();
+    if (dImg) canvasSafeDrawImage(ctx, dImg, rx + 11, ry + rowH / 2 - 21, 46, 43);
+    ctx.restore();
 
     ctx.save();
     ctx.font = `700 21px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = sh.inkStrong; ctx.fillText(pl.name, rx + 68, ry + rowH / 2 - 4);
@@ -9677,8 +9761,8 @@ function buildMatchCardCanvas(match, iconImg = null, theme = 'dark', style = 'ed
   }
   if (_duelKind === 'flamecraft') {
     return style === 'classic'
-      ? buildFlamecraftVillageCanvas(match, iconImg, theme)
-      : buildFlamecraftEditorialCanvas(match, iconImg, theme);
+      ? buildFlamecraftVillageCanvas(match, iconImg, theme, coopAssets)
+      : buildFlamecraftEditorialCanvas(match, iconImg, theme, coopAssets);
   }
   if (style === 'editorial') {
     return buildEditorialMatchCardCanvas(match, iconImg, theme);
@@ -12835,8 +12919,8 @@ async function openShareMatchPngModal(matchId) {
                                       : 'Mosaico de Sintra (2160px) · cúpula, artesanos y marcador.')
                                   : (duelKind === 'flamecraft'
                                       ? (style === 'classic'
-                                          ? 'Postal de la Aldea (2160px) · tiendas al atardecer, dragón y reputación.'
-                                          : 'Crónica de la Aldea (2160px) · panorama, reputación y artesanos.')
+                                          ? 'Guía de la Aldea (2160px) · los 6 dragones artesanos, la Gran Llama y reputación.'
+                                          : 'Crónica de la Aldea (2160px) · galería de 6 dragones, reputación y notas.')
                                       : 'Alta resolución (2160px) · notas S+–F y margen real de mesa.'))))))));
 
     const altModeLabel = g.extraType === 'pandemic'
