@@ -5508,12 +5508,94 @@ function traceHeraldicShield(ctx, cx, topY, w, h) {
   ctx.closePath();
 }
 
-function drawClaimHouseShield(ctx, cx, cy, size, playerName, { isKing = false, isDark = false } = {}) {
+// Dibuja un blasón heráldico medieval único (Flor de Lis, Espadas, Torre, Sol, Cáliz o Llave Real) sin iniciales!
+function drawHeraldicChargeIcon(ctx, cx, cy, r, sigilIdx = 0, inkCol = '#FFF8E7') {
+  const kind = ((sigilIdx % 6) + 6) % 6;
+  ctx.save();
+  ctx.translate(cx, cy);
+  const s = r / 18;
+  ctx.scale(s, s);
+  ctx.fillStyle = inkCol;
+  ctx.strokeStyle = inkCol;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (kind === 0) {
+    // Flor de Lis Real
+    ctx.beginPath();
+    ctx.moveTo(0, -14); ctx.quadraticCurveTo(5.5, -5, 2.5, 4); ctx.lineTo(-2.5, 4); ctx.quadraticCurveTo(-5.5, -5, 0, -14); ctx.closePath(); ctx.fill();
+    [-1, 1].forEach((dir) => {
+      ctx.beginPath();
+      ctx.moveTo(dir * 2, 3);
+      ctx.bezierCurveTo(dir * 13, -10, dir * 16, 4, dir * 7, 7);
+      ctx.quadraticCurveTo(dir * 10, 2, dir * 2, 5);
+      ctx.closePath(); ctx.fill();
+    });
+    canvasRoundRect(ctx, -7, 4, 14, 3, 1.5); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-4, 12); ctx.quadraticCurveTo(0, 7, 4, 12); ctx.lineTo(0, 14.5); ctx.closePath(); ctx.fill();
+  } else if (kind === 1) {
+    // Espadas Cruzadas de Caballero
+    [-1, 1].forEach((dir) => {
+      ctx.save(); ctx.rotate(dir * 0.72);
+      ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(2.4, -8); ctx.lineTo(2, 6); ctx.lineTo(-2, 6); ctx.lineTo(-2.4, -8); ctx.closePath(); ctx.fill();
+      ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-6, 5.5); ctx.lineTo(6, 5.5); ctx.stroke();
+      ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(0, 6); ctx.lineTo(0, 12.5); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 13.5, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+  } else if (kind === 2) {
+    // Torreón Real Almenado
+    ctx.beginPath();
+    ctx.moveTo(-8, 12); ctx.lineTo(-6.5, -6); ctx.lineTo(-9, -6); ctx.lineTo(-9, -12.5);
+    ctx.lineTo(-4.8, -12.5); ctx.lineTo(-4.8, -9.5); ctx.lineTo(-2, -9.5); ctx.lineTo(-2, -12.5);
+    ctx.lineTo(2, -12.5); ctx.lineTo(2, -9.5); ctx.lineTo(4.8, -9.5); ctx.lineTo(4.8, -12.5);
+    ctx.lineTo(9, -12.5); ctx.lineTo(9, -6); ctx.lineTo(6.5, -6); ctx.lineTo(8, 12); ctx.closePath();
+    ctx.fill();
+    ctx.save(); ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); ctx.arc(0, 12, 3.6, Math.PI, 0); ctx.fill();
+    ctx.fillRect(-1.5, -3, 3, 5);
+    ctx.restore();
+  } else if (kind === 3) {
+    // Sol Heráldico de 8 Puntas
+    for (let i = 0; i < 8; i++) {
+      ctx.save(); ctx.rotate((i / 8) * Math.PI * 2);
+      ctx.beginPath(); ctx.moveTo(-2.3, -5); ctx.lineTo(0, i % 2 === 0 ? -14.5 : -11.5); ctx.lineTo(2.3, -5); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 4) {
+    // Cáliz Real de la Corte
+    ctx.beginPath();
+    ctx.moveTo(-9, -11); ctx.lineTo(9, -11); ctx.quadraticCurveTo(9, 1, 0, 2.5); ctx.quadraticCurveTo(-9, 1, -9, -11); ctx.closePath(); ctx.fill();
+    ctx.fillRect(-1.8, 2, 3.6, 8);
+    ctx.beginPath(); ctx.moveTo(-6.5, 12); ctx.quadraticCurveTo(0, 8.5, 6.5, 12); ctx.lineTo(6.5, 13.5); ctx.lineTo(-6.5, 13.5); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -14, 2.1, 0, Math.PI * 2); ctx.fill();
+  } else {
+    // Llave Real del Trono
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(0, -7.5, 5.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -2); ctx.lineTo(0, 13); ctx.moveTo(0, 7); ctx.lineTo(5.5, 7); ctx.moveTo(0, 11.5); ctx.lineTo(4.5, 11.5); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawClaimHouseShield(ctx, cx, cy, size, playerName, { isKing = false, isDark = false, sigilIdx = null } = {}) {
   const prof = getPlayerProfile(playerName);
   const pCol = prof.color || '#1D4ED8';
   const w = size;
   const h = size * 1.14;
   const topY = cy - h / 2;
+
+  let autoSigil = 0;
+  if (typeof sigilIdx === 'number') {
+    autoSigil = sigilIdx;
+  } else {
+    const nm = normName(playerName || '');
+    let hv = 17;
+    for (let i = 0; i < nm.length; i++) hv = (hv * 31 + nm.charCodeAt(i)) >>> 0;
+    autoSigil = isKing ? (hv % 3) : (3 + (hv % 3));
+  }
 
   ctx.save();
   traceHeraldicShield(ctx, cx, topY, w, h);
@@ -5524,6 +5606,9 @@ function drawClaimHouseShield(ctx, cx, cy, size, playerName, { isKing = false, i
   ctx.fill();
   ctx.clip();
 
+  // División heráldica sutil y reflejo metálico
+  ctx.fillStyle = 'rgba(0,0,0,0.16)';
+  ctx.fillRect(cx, topY, w / 2, h);
   ctx.fillStyle = 'rgba(255,255,255,0.12)';
   ctx.beginPath();
   ctx.moveTo(cx - w * 0.65, topY + h * 0.72);
@@ -5533,11 +5618,8 @@ function drawClaimHouseShield(ctx, cx, cy, size, playerName, { isKing = false, i
   ctx.closePath();
   ctx.fill();
 
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = `800 ${Math.round(size * 0.37)}px ${SHARE_ROYAL_DISPLAY_FONT}`;
-  ctx.fillStyle = '#FFFDF7';
-  ctx.fillText(prof.initials, cx, cy + 1);
+  // Blasón heráldico real en oro marfil (CERO iniciales SE/JU!)
+  drawHeraldicChargeIcon(ctx, cx, cy - 1, size * 0.36, autoSigil, isKing ? '#FEF3C7' : '#F8FAFC');
   ctx.restore();
 
   ctx.save();
@@ -6594,29 +6676,40 @@ function parseSplendorDuelVictoryInfo(match) {
   };
 }
 
+// Broche Renacentista de Alta Joyería en el color del jugador (gema facetada engastada en garras de oro — CERO iniciales!)
 function drawSplendorGuildSeal(ctx, cx, cy, r, playerName, { isWinner = false } = {}) {
   const prof = getPlayerProfile(playerName);
   const pCol = prof.color || '#1D4ED8';
   ctx.save();
+  // Bisel exterior metálico (oro bruñido para ganador, plata pulida para rival)
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
   const rimG = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-  if (isWinner) { rimG.addColorStop(0, '#FEF08A'); rimG.addColorStop(0.5, '#D97706'); rimG.addColorStop(1, '#78350F'); }
-  else { rimG.addColorStop(0, '#E2E8F0'); rimG.addColorStop(0.5, '#64748B'); rimG.addColorStop(1, '#334155'); }
+  if (isWinner) { rimG.addColorStop(0, '#FEF9C3'); rimG.addColorStop(0.45, '#EAB308'); rimG.addColorStop(1, '#78350F'); }
+  else { rimG.addColorStop(0, '#F8FAFC'); rimG.addColorStop(0.5, '#94A3B8'); rimG.addColorStop(1, '#334155'); }
   ctx.fillStyle = rimG; ctx.fill();
 
-  ctx.beginPath(); ctx.arc(cx, cy, r * 0.80, 0, Math.PI * 2);
-  const inG = ctx.createRadialGradient(cx - r * 0.22, cy - r * 0.25, 3, cx, cy, r * 0.82);
-  inG.addColorStop(0, pCol); inG.addColorStop(1, '#0C1324');
+  // Fondo de terciopelo oscuro profundo para hacer brillar la gema
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.82, 0, Math.PI * 2);
+  const inG = ctx.createRadialGradient(cx, cy, 2, cx, cy, r * 0.84);
+  inG.addColorStop(0, '#2B2233'); inG.addColorStop(1, '#0D0B14');
   ctx.fillStyle = inG; ctx.fill();
 
-  ctx.beginPath(); ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2);
-  ctx.strokeStyle = isWinner ? 'rgba(254,240,138,0.68)' : 'rgba(226,232,240,0.45)';
-  ctx.lineWidth = 1; ctx.setLineDash([2.5, 2.5]); ctx.stroke(); ctx.setLineDash([]);
+  // 4 garras de joyería sujetando la gema central
+  const prongCol = isWinner ? '#FEF08A' : '#E2E8F0';
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * r * 0.62, cy + Math.sin(a) * r * 0.62, Math.max(1.8, r * 0.095), 0, Math.PI * 2);
+    ctx.fillStyle = prongCol; ctx.fill();
+  }
 
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `700 ${Math.round(r * 0.66)}px ${SHARE_FONT_LUXURY}`;
-  ctx.fillStyle = '#FFFDF7';
-  ctx.fillText(prof.initials, cx, cy + 1);
+  // Gema facetada brillante en el color propio del jugador!
+  canvasDrawFacetedGem(ctx, cx, cy, r * 0.56, 'sapphire', { customHex: pCol, sparkle: true });
+
+  // Pequeña coronita dorada sobre el broche del gremio favorecido
+  if (isWinner && r >= 22) {
+    canvasDrawRoyalCrown(ctx, cx, cy - r - 4, Math.round(r * 0.72), { fill: '#F59E0B', fillHi: '#FEF08A', stroke: '#78350F' });
+  }
   ctx.restore();
 }
 
@@ -7412,158 +7505,356 @@ function drawCartographicCompassRose(ctx, cx, cy, r = 44, inkCol = '#5C452C', go
   ctx.restore();
 }
 
-// Mapa Antiguo de Tierra Media (Geografía Tolkien rica + transformación Comunidad vs Sauron!)
+// Mapa Antiguo de la Tierra Media — Cartografía Tolkien Detallada (costas fractales,
+// triple oleaje costero, red fluvial con anchura variable y delta del Anduin, 65+ picos
+// montañosos sombreados a pluma, bosques densos, colinas, navío élfico y marco graduado!)
 function drawMiddleEarthParchmentMap(ctx, x, y, w, h, info, { isDark = false } = {}) {
   const isSauron = info.side === 'sauron';
   const isFellow = info.side === 'fellowship';
   const darkMap = isDark || isSauron;
 
-  const inkMain = darkMap ? '#F1E2C6' : '#3A2717';
-  const inkSoft = darkMap ? 'rgba(241,226,198,0.20)' : 'rgba(58,39,23,0.20)';
-  const inkCoast = isSauron ? 'rgba(248,113,113,0.52)' : (darkMap ? 'rgba(241,226,198,0.50)' : 'rgba(58,39,23,0.56)');
-  const seaTint = isSauron ? 'rgba(18,7,9,0.72)' : (darkMap ? 'rgba(12,24,42,0.55)' : 'rgba(154,132,96,0.18)');
-  const gold = isSauron ? '#F97316' : (darkMap ? '#FBBF24' : '#9A6316');
-  const accent = darkMap ? info.accentDark : info.accentLight;
+  const inkMain   = darkMap ? '#F3E5CA' : '#352213';
+  const inkSepia  = darkMap ? 'rgba(243,229,202,0.58)' : 'rgba(66,43,24,0.62)';
+  const inkSoft   = darkMap ? 'rgba(243,229,202,0.18)' : 'rgba(66,43,24,0.19)';
+  const inkCoast  = isSauron ? 'rgba(248,113,113,0.64)' : (darkMap ? 'rgba(243,229,202,0.62)' : 'rgba(54,34,18,0.72)');
+  const seaCol0   = isSauron ? '#140709' : (darkMap ? '#0B1626' : '#DDD0B2');
+  const seaCol1   = isSauron ? '#220B0D' : (darkMap ? '#13243B' : '#C9B896');
+  const waterCol  = isSauron ? 'rgba(239,68,68,0.44)' : (darkMap ? 'rgba(96,165,250,0.56)' : 'rgba(52,102,134,0.62)');
+  const waterEdge = isSauron ? 'rgba(127,29,29,0.55)' : (darkMap ? 'rgba(30,58,138,0.55)' : 'rgba(42,68,86,0.42)');
+  const gold      = isSauron ? '#F97316' : (darkMap ? '#FBBF24' : '#9A6316');
+  const accent    = darkMap ? info.accentDark : info.accentLight;
 
   ctx.save();
   ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
 
+  // 1) Atmósfera base del mapa (ceniza volcánica si gana Sauron | pergamino luminoso si gana Comunidad)
   if (isSauron) {
-    // Mapa oscurecido por la Sombra de Mordor (ceniza volcánica + resplandor carmesí desde el Este!)
-    const sBg = ctx.createRadialGradient(x + w * 0.85, y + h * 0.62, 18, x + w * 0.72, y + h * 0.56, w * 0.82);
-    sBg.addColorStop(0, '#3D100C'); sBg.addColorStop(0.45, '#1D1110'); sBg.addColorStop(1, '#100B0B');
+    const sBg = ctx.createRadialGradient(x + w * 0.86, y + h * 0.62, 16, x + w * 0.72, y + h * 0.56, w * 0.86);
+    sBg.addColorStop(0, '#44120D'); sBg.addColorStop(0.45, '#1E1110'); sBg.addColorStop(1, '#0F0A0A');
     ctx.fillStyle = sBg; ctx.fillRect(x, y, w, h);
     drawEditorialPaperGrain(ctx, x, y, w, h, true);
-  } else if (isFellow && !isDark) {
-    // Luz dorada y esmeralda de la Comunidad sobre vitela cálida
-    const fGlow = ctx.createRadialGradient(x + w * 0.36, y + h * 0.36, 20, x + w * 0.45, y + h * 0.45, w * 0.72);
-    fGlow.addColorStop(0, 'rgba(253,224,71,0.18)'); fGlow.addColorStop(0.55, 'rgba(16,185,129,0.06)'); fGlow.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = fGlow; ctx.fillRect(x, y, w, h);
+  } else {
+    // Manchas sutiles de pergamino envejecido (viñeteado cartográfico cálido)
+    const pGlow = ctx.createRadialGradient(x + w * 0.52, y + h * 0.45, w * 0.08, x + w * 0.50, y + h * 0.50, w * 0.68);
+    if (isFellow && !isDark) {
+      pGlow.addColorStop(0, 'rgba(255,248,224,0.42)'); pGlow.addColorStop(0.65, 'rgba(217,191,140,0.10)'); pGlow.addColorStop(1, 'rgba(120,84,42,0.16)');
+    } else {
+      pGlow.addColorStop(0, 'rgba(255,255,255,0.06)'); pGlow.addColorStop(1, 'rgba(0,0,0,0.22)');
+    }
+    ctx.fillStyle = pGlow; ctx.fillRect(x, y, w, h);
   }
 
-  // 1) Costa Occidental Tolkien detallada (Golfo de Lune, Enedwaith, Cabo Andrast, Bahía de Belfalas)
-  const traceCoast = () => {
+  // 2) COSTA OCCIDENTAL DETALLADA (42 vértices fieles: Forochel, Golfo de Lune, Minhiriath, Andrast, Bahía de Belfalas)
+  const coastNorm = [
+    [0.24, 0.00], [0.22, 0.05], [0.20, 0.09], [0.16, 0.12], [0.18, 0.16],
+    [0.14, 0.21], [0.12, 0.25], [0.19, 0.27], [0.24, 0.29], [0.21, 0.32],
+    [0.15, 0.34], [0.14, 0.38], [0.16, 0.42], [0.18, 0.46], [0.21, 0.49],
+    [0.24, 0.53], [0.23, 0.57], [0.26, 0.61], [0.29, 0.64], [0.28, 0.68],
+    [0.32, 0.72], [0.36, 0.75], [0.33, 0.78], [0.38, 0.80], [0.43, 0.79],
+    [0.47, 0.81], [0.50, 0.84], [0.53, 0.88], [0.57, 0.91], [0.59, 0.95], [0.62, 1.00],
+  ];
+  const traceCoastSea = (offsetX = 0) => {
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.lineTo(x + w * 0.22, y);
-    ctx.lineTo(x + w * 0.16, y + h * 0.20);
-    ctx.lineTo(x + w * 0.24, y + h * 0.26); // Golfo de Lune
-    ctx.lineTo(x + w * 0.17, y + h * 0.35);
-    ctx.quadraticCurveTo(x + w * 0.24, y + h * 0.52, x + w * 0.28, y + h * 0.62);
-    ctx.lineTo(x + w * 0.34, y + h * 0.74); // Cabo Andrast
-    ctx.quadraticCurveTo(x + w * 0.44, y + h * 0.78, x + w * 0.52, y + h * 0.88); // Bahía de Belfalas
-    ctx.lineTo(x + w * 0.58, y + h);
+    coastNorm.forEach(([cxN, cyN], i) => {
+      const px = x + cxN * w + offsetX;
+      const py = y + cyN * h;
+      if (i === 0) ctx.lineTo(px, py); else ctx.lineTo(px, py);
+    });
     ctx.lineTo(x, y + h);
     ctx.closePath();
   };
-  traceCoast();
-  ctx.fillStyle = seaTint; ctx.fill();
-  ctx.strokeStyle = inkCoast; ctx.lineWidth = 2.1; ctx.lineJoin = 'round'; ctx.stroke();
 
-  // Ondas paralelas grabadas en el Mar Belegaer
+  // Relleno de Mar Belegaer con gradiente oceánico antiguo
+  traceCoastSea(0);
+  const seaG = ctx.createLinearGradient(x, y, x + w * 0.55, y + h);
+  seaG.addColorStop(0, seaCol0); seaG.addColorStop(1, seaCol1);
+  ctx.fillStyle = seaG; ctx.fill();
+
+  // Triple oleaje costero paralelo (efecto grabado de mapa de Tolkien!)
   ctx.save();
-  traceCoast(); ctx.clip();
-  ctx.strokeStyle = inkSoft; ctx.lineWidth = 1;
-  for (let wy = y + 66; wy < y + h - 20; wy += 24) {
+  traceCoastSea(0); ctx.clip();
+  [6, 13, 21].forEach((off, idx) => {
     ctx.beginPath();
-    for (let wx = x + 16; wx < x + w * 0.46; wx += 48) {
-      ctx.moveTo(wx, wy); ctx.quadraticCurveTo(wx + 12, wy - 3.5, wx + 24, wy);
+    coastNorm.forEach(([cxN, cyN], i) => {
+      const px = x + cxN * w - off, py = y + cyN * h + off * 0.12;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.strokeStyle = isSauron ? `rgba(248,113,113,${0.26 - idx * 0.07})` : (darkMap ? `rgba(243,229,202,${0.22 - idx * 0.06})` : `rgba(74,52,32,${0.28 - idx * 0.08})`);
+    ctx.lineWidth = idx === 0 ? 1.2 : 0.85;
+    ctx.stroke();
+  });
+
+  // Pequeña isla de Tol Falas en la Bahía de Belfalas
+  const tfX = x + w * 0.44, tfY = y + h * 0.90;
+  ctx.beginPath(); ctx.ellipse(tfX, tfY, 12, 6, -0.35, 0, Math.PI * 2);
+  ctx.fillStyle = isSauron ? '#1E1110' : (darkMap ? '#1A1612' : '#EFE4CA'); ctx.fill();
+  ctx.strokeStyle = inkCoast; ctx.lineWidth = 1.3; ctx.stroke();
+
+  // Onditas oceánicas finas + pequeño barco velero antiguo en el Mar Belegaer
+  ctx.strokeStyle = inkSoft; ctx.lineWidth = 0.9;
+  for (let wy = y + 72; wy < y + h - 22; wy += 28) {
+    ctx.beginPath();
+    for (let wx = x + 22; wx < x + w * 0.52; wx += 58) {
+      const shift = (wy % 56 === 0) ? 16 : 0;
+      ctx.moveTo(wx + shift, wy); ctx.quadraticCurveTo(wx + shift + 8, wy - 3, wx + shift + 16, wy);
+      ctx.quadraticCurveTo(wx + shift + 24, wy - 3, wx + shift + 32, wy);
     }
     ctx.stroke();
   }
+  // Mini navío élfico navegando en aguas del oeste (arriba-izquierda del sello)
+  const shX = x + w * 0.085, shY = y + h * 0.62;
+  ctx.save(); ctx.translate(shX, shY);
+  ctx.strokeStyle = inkSepia; ctx.fillStyle = inkSepia; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(-12, 2); ctx.quadraticCurveTo(0, 9, 12, 2); ctx.lineTo(8, 6); ctx.lineTo(-8, 6); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0, 3); ctx.lineTo(0, -14); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -13); ctx.quadraticCurveTo(10, -7, 0, -1); ctx.closePath(); ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1; ctx.stroke();
+  ctx.restore();
   ctx.restore();
 
-  // Líneas de rumbo desde la Rosa de los Vientos
-  const roseX = x + w - 78, roseY = y + 78;
-  ctx.strokeStyle = inkSoft; ctx.lineWidth = 0.75;
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
+  // Contorno principal de la costa en tinta sepia oscura
+  ctx.beginPath();
+  coastNorm.forEach(([cxN, cyN], i) => {
+    const px = x + cxN * w, py = y + cyN * h;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  });
+  ctx.strokeStyle = inkCoast; ctx.lineWidth = 2.0; ctx.lineJoin = 'round'; ctx.stroke();
+
+  // 3) LÍNEAS DE RUMBO CARTOGRÁFICAS + MAR DE RHÛN & LAGO NÛRNEN
+  const roseX = x + w - 76, roseY = y + 76;
+  ctx.save();
+  ctx.strokeStyle = inkSoft; ctx.lineWidth = 0.65;
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
     ctx.beginPath(); ctx.moveTo(roseX, roseY); ctx.lineTo(roseX + Math.cos(a) * w, roseY + Math.sin(a) * w); ctx.stroke();
   }
-
-  // 2) Ríos: Gran Río Anduin + Bruinen + Isen
-  ctx.save();
-  ctx.strokeStyle = isSauron ? 'rgba(248,113,113,0.34)' : (darkMap ? 'rgba(96,165,250,0.48)' : 'rgba(46,96,134,0.52)');
-  ctx.lineWidth = 2.8; ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(x + w * 0.56, y + h * 0.08);
-  ctx.bezierCurveTo(x + w * 0.54, y + h * 0.34, x + w * 0.62, y + h * 0.56, x + w * 0.59, y + h * 0.76);
-  ctx.quadraticCurveTo(x + w * 0.56, y + h * 0.88, x + w * 0.51, y + h * 0.94);
-  ctx.stroke();
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(x + w * 0.43, y + h * 0.34); ctx.quadraticCurveTo(x + w * 0.37, y + h * 0.48, x + w * 0.28, y + h * 0.61); // Bruinen/Gwathlo
-  ctx.moveTo(x + w * 0.47, y + h * 0.58); ctx.quadraticCurveTo(x + w * 0.40, y + h * 0.66, x + w * 0.35, y + h * 0.73); // Isen
-  ctx.stroke();
+  // Mar de Rhûn (borde este) y Lago Nûrnen (sur de Mordor)
+  const drawInlandLake = (lx, ly, rx, ry, rot) => {
+    ctx.beginPath(); ctx.ellipse(lx, ly, rx, ry, rot, 0, Math.PI * 2);
+    ctx.fillStyle = seaCol1; ctx.fill();
+    ctx.strokeStyle = inkCoast; ctx.lineWidth = 1.2; ctx.stroke();
+  };
+  drawInlandLake(x + w * 0.94, y + h * 0.36, 32, 22, 0.3);
+  drawInlandLake(x + w * 0.87, y + h * 0.77, 19, 10, -0.2);
   ctx.restore();
 
-  // 3) Cordilleras Tolkien entintadas (Montañas Nubladas, Montañas Blancas y Muro cuadrado de Mordor!)
-  const drawPeak = (px, py, sc = 1, isVolcano = false) => {
-    ctx.save(); ctx.translate(px, py); ctx.scale(sc, sc);
-    ctx.beginPath();
-    if (isVolcano) { ctx.moveTo(-22, 16); ctx.lineTo(-7, -14); ctx.lineTo(7, -14); ctx.lineTo(22, 16); }
-    else { ctx.moveTo(-15, 11); ctx.lineTo(0, -13); ctx.lineTo(15, 11); }
-    ctx.strokeStyle = isVolcano ? (darkMap ? '#FB923C' : '#991B1B') : inkCoast;
-    ctx.lineWidth = isVolcano ? 2.2 : 1.45; ctx.lineJoin = 'round'; ctx.stroke();
-    ctx.beginPath();
-    if (isVolcano) { ctx.moveTo(0, -14); ctx.lineTo(7, -14); ctx.lineTo(22, 16); ctx.lineTo(4, 16); }
-    else { ctx.moveTo(0, -13); ctx.lineTo(15, 11); ctx.lineTo(3, 11); }
-    ctx.closePath();
-    ctx.fillStyle = isVolcano ? 'rgba(220,38,38,0.34)' : inkSoft; ctx.fill();
+  // 4) RED FLUVIAL DE ANCHURA VARIABLE + DELTA RAMIFICADO DEL GRAN RÍO ANDUIN!
+  // Helper: dibuja un río orgánico que nace fino y se ensancha progresivamente con orillas entintadas
+  const drawTaperedRiver = (ptsNorm, wStart, wEnd) => {
+    const pts = ptsNorm.map(([rx, ry]) => [x + rx * w, y + ry * h]);
+    // Subdividimos cada segmento con ligera sinuosidad natural y grosor interpolado
+    for (let i = 0; i < pts.length - 1; i++) {
+      const t0 = i / (pts.length - 1);
+      const t1 = (i + 1) / (pts.length - 1);
+      const ww = wStart + (wEnd - wStart) * ((t0 + t1) * 0.5);
+      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+      const mx = (x0 + x1) * 0.5 + Math.sin(i * 2.7) * 5;
+      const my = (y0 + y1) * 0.5 + Math.cos(i * 2.1) * 3;
+      // Orilla exterior sutil
+      ctx.strokeStyle = waterEdge; ctx.lineWidth = ww + 1.8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
+      // Cauce central azul/agua
+      ctx.strokeStyle = waterCol; ctx.lineWidth = ww;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
+    }
+  };
+
+  ctx.save();
+  // Gran Río Anduin (desde el norte entre Montañas Nubladas y Bosque Negro hasta la Bahía de Belfalas)
+  drawTaperedRiver([
+    [0.54, 0.05], [0.555, 0.14], [0.548, 0.24], [0.562, 0.34], [0.552, 0.43],
+    [0.578, 0.52], [0.608, 0.60], [0.622, 0.68], [0.606, 0.76], [0.575, 0.83], [0.542, 0.89],
+  ], 1.6, 7.6);
+  // Delta ramificado (Desembocadura del Anduin en 3 canales!)
+  drawTaperedRiver([[0.575, 0.83], [0.546, 0.86], [0.518, 0.87]], 3.6, 1.8);
+  drawTaperedRiver([[0.568, 0.84], [0.564, 0.88], [0.562, 0.91]], 3.8, 2.0);
+  // Afluentes principales del Anduin y ríos de Eriador/Gondor:
+  drawTaperedRiver([[0.48, 0.07], [0.515, 0.11], [0.555, 0.14]], 1.0, 2.2); // Langwell
+  drawTaperedRiver([[0.48, 0.45], [0.52, 0.46], [0.564, 0.48]], 1.2, 2.6);  // Celebrant (Lothlórien)
+  drawTaperedRiver([[0.51, 0.56], [0.555, 0.60], [0.605, 0.62]], 1.2, 2.8); // Entaguas (Fangorn -> Anduin)
+  drawTaperedRiver([[0.47, 0.58], [0.42, 0.64], [0.37, 0.70], [0.34, 0.74]], 1.1, 2.8); // Río Isen
+  drawTaperedRiver([[0.44, 0.31], [0.39, 0.42], [0.34, 0.52], [0.27, 0.61]], 1.1, 3.2); // Bruinen / Gwathló
+  drawTaperedRiver([[0.32, 0.28], [0.30, 0.40], [0.28, 0.50], [0.24, 0.55]], 1.1, 2.6); // Brandivino (Comarca)
+  drawTaperedRiver([[0.74, 0.78], [0.66, 0.81], [0.59, 0.84]], 1.0, 2.2);   // Poros (sur de Gondor)
+  drawTaperedRiver([[0.70, 0.16], [0.76, 0.24], [0.85, 0.31], [0.91, 0.35]], 1.1, 2.8); // Río Rápido (Erebor -> Rhûn)
+
+  // Ciénagas de los Muertos (pequeños trazos horizontales de pantano)
+  ctx.strokeStyle = inkSoft; ctx.lineWidth = 1;
+  [[0.66, 0.60], [0.68, 0.62], [0.65, 0.63], [0.69, 0.64]].forEach(([mx, my]) => {
+    const px = x + mx * w, py = y + my * h;
+    ctx.beginPath(); ctx.moveTo(px - 8, py); ctx.lineTo(px + 8, py); ctx.moveTo(px - 4, py + 3); ctx.lineTo(px + 5, py + 3); ctx.stroke();
+  });
+  ctx.restore();
+
+  // 5) BOSQUES DENSO-ESCALONADOS ESTILO TOLKIEN (Bosque Negro, Fangorn, Lothlórien, Bosque Viejo)
+  const drawTolkienForest = (blobs) => {
+    ctx.save();
+    blobs.forEach(([rx, ry, rad]) => {
+      const fx = x + rx * w, fy = y + ry * h;
+      // Sombra verde-sepia suave bajo la copa
+      ctx.beginPath(); ctx.arc(fx, fy, rad, 0, Math.PI * 2);
+      ctx.fillStyle = isSauron ? 'rgba(90,26,22,0.34)' : (darkMap ? 'rgba(34,74,52,0.34)' : 'rgba(116,136,88,0.22)');
+      ctx.fill();
+      // Copas onduladas entintadas
+      ctx.strokeStyle = isSauron ? 'rgba(248,113,113,0.34)' : (darkMap ? 'rgba(167,243,208,0.28)' : 'rgba(62,74,42,0.46)');
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      ctx.arc(fx - rad * 0.35, fy - rad * 0.1, rad * 0.52, Math.PI * 0.85, Math.PI * 2.05);
+      ctx.arc(fx + rad * 0.25, fy - rad * 0.15, rad * 0.56, Math.PI * 1.1, Math.PI * 2.25);
+      ctx.stroke();
+      // Tronquitos sutiles en la base
+      ctx.beginPath();
+      ctx.moveTo(fx - rad * 0.25, fy + rad * 0.22); ctx.lineTo(fx - rad * 0.25, fy + rad * 0.55);
+      ctx.moveTo(fx + rad * 0.25, fy + rad * 0.20); ctx.lineTo(fx + rad * 0.25, fy + rad * 0.52);
+      ctx.stroke();
+    });
     ctx.restore();
   };
-  // Montañas Nubladas (N -> S)
-  [[0.46, 0.16, 0.85], [0.47, 0.24, 1.0], [0.45, 0.32, 1.1], [0.46, 0.41, 1.05], [0.45, 0.49, 0.95], [0.48, 0.56, 0.85]].forEach(([rx, ry, sc]) => drawPeak(x + w * rx, y + h * ry, sc));
-  // Montañas Blancas (O -> E por Gondor)
-  [[0.42, 0.72, 0.82], [0.48, 0.74, 0.92], [0.54, 0.76, 0.96], [0.60, 0.76, 0.88]].forEach(([rx, ry, sc]) => drawPeak(x + w * rx, y + h * ry, sc));
-  // Muro de Mordor (Ered Lithui arriba + Ephel Dúath izquierda)
-  [[0.75, 0.52, 0.85], [0.81, 0.51, 0.9], [0.88, 0.52, 0.85], [0.73, 0.60, 0.88], [0.74, 0.69, 0.9], [0.76, 0.78, 0.85], [0.83, 0.79, 0.85]].forEach(([rx, ry, sc]) => drawPeak(x + w * rx, y + h * ry, sc));
-  // Monte del Destino en el corazón de Mordor
-  drawPeak(x + w * 0.83, y + h * 0.65, 1.38, true);
+  // Bosque Negro (Mirkwood — gran masa al este del Anduin)
+  drawTolkienForest([
+    [0.62, 0.22, 13], [0.65, 0.20, 14], [0.69, 0.22, 13], [0.72, 0.25, 12],
+    [0.61, 0.27, 14], [0.65, 0.27, 15], [0.69, 0.29, 14], [0.72, 0.32, 13],
+    [0.62, 0.33, 13], [0.66, 0.35, 14], [0.70, 0.36, 13], [0.65, 0.40, 12], [0.68, 0.41, 11],
+  ]);
+  // Fangorn & Lothlórien
+  drawTolkienForest([[0.52, 0.51, 10], [0.54, 0.53, 11], [0.51, 0.56, 11], [0.54, 0.58, 10], [0.55, 0.45, 9]]);
+  // Bosque Viejo / Comarca / Trollshaws
+  drawTolkienForest([[0.32, 0.39, 10], [0.35, 0.41, 9], [0.40, 0.32, 9], [0.38, 0.35, 9]]);
 
-  // 4) Bosques entintados (Bosque Negro, Fangorn, Lothlórien, Bosque Viejo)
-  const drawForestCluster = (fx, fy, cnt = 5) => {
-    ctx.save(); ctx.strokeStyle = isSauron ? 'rgba(248,113,113,0.22)' : inkSoft; ctx.lineWidth = 1.1;
-    for (let i = 0; i < cnt; i++) {
-      const tx = fx + (i % 3) * 14 - 14 + (Math.floor(i / 3) * 7);
-      const ty = fy + Math.floor(i / 3) * 11;
-      ctx.beginPath(); ctx.arc(tx, ty - 3, 5.2, Math.PI * 0.85, Math.PI * 2.15); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(tx, ty + 2); ctx.lineTo(tx, ty + 6); ctx.stroke();
+  // Colinas onduladas en Eriador y Emyn Muil
+  ctx.save();
+  ctx.strokeStyle = inkSoft; ctx.lineWidth = 1.1;
+  [[0.26, 0.36], [0.28, 0.38], [0.35, 0.27], [0.38, 0.25], [0.61, 0.53], [0.63, 0.55]].forEach(([hx, hy]) => {
+    const px = x + hx * w, py = y + hy * h;
+    ctx.beginPath(); ctx.moveTo(px - 11, py + 3); ctx.quadraticCurveTo(px, py - 7, px + 11, py + 3); ctx.stroke();
+  });
+  ctx.restore();
+
+  // 6) CORDILLERAS TOLKIEN CON SOMBREO A PLUMA (65+ PICOS SUPERPUESTOS CON RAYADO EN LADERA ESTE!)
+  const drawShadedPeak = (px, py, sc = 1, isVolcano = false) => {
+    ctx.save(); ctx.translate(px, py); ctx.scale(sc, sc);
+    const fillBase = isVolcano
+      ? (darkMap ? '#2A0C09' : '#D5BFA2')
+      : (isSauron ? '#1D1210' : (darkMap ? '#1A1612' : '#EFE4CA'));
+
+    ctx.beginPath();
+    if (isVolcano) {
+      ctx.moveTo(-25, 17); ctx.lineTo(-12, -4); ctx.lineTo(-7, -16);
+      ctx.lineTo(0, -13); ctx.lineTo(7, -16); ctx.lineTo(13, -3); ctx.lineTo(25, 17);
+    } else {
+      ctx.moveTo(-18, 12); ctx.lineTo(-7, -3); ctx.lineTo(0, -15);
+      ctx.lineTo(8, -2); ctx.lineTo(18, 12);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fillBase; ctx.fill();
+
+    // Sombra derecha (ladera oriental) con rayado a pluma de mapa antiguo!
+    ctx.beginPath();
+    if (isVolcano) {
+      ctx.moveTo(0, -13); ctx.lineTo(7, -16); ctx.lineTo(25, 17); ctx.lineTo(3, 17);
+    } else {
+      ctx.moveTo(0, -15); ctx.lineTo(8, -2); ctx.lineTo(18, 12); ctx.lineTo(2, 12);
+    }
+    ctx.closePath();
+    ctx.fillStyle = isVolcano ? 'rgba(185,28,28,0.36)' : (darkMap ? 'rgba(0,0,0,0.42)' : 'rgba(62,40,20,0.20)');
+    ctx.fill();
+
+    // Rayado fino en la vertiente derecha + cresta central
+    ctx.strokeStyle = isVolcano ? (darkMap ? '#FB923C' : '#991B1B') : inkCoast;
+    ctx.lineWidth = isVolcano ? 1.9 : 1.25; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (isVolcano) {
+      ctx.moveTo(-25, 17); ctx.lineTo(-12, -4); ctx.lineTo(-7, -16); ctx.lineTo(7, -16); ctx.lineTo(13, -3); ctx.lineTo(25, 17);
+      // Resplandor de lava del cráter
+      ctx.stroke();
+      ctx.strokeStyle = '#F97316'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-6, -15); ctx.quadraticCurveTo(0, -11, 6, -15); ctx.stroke();
+      // Penacho de humo volcánico saliendo hacia el este
+      ctx.fillStyle = isSauron ? 'rgba(248,113,113,0.22)' : 'rgba(90,72,62,0.18)';
+      [[6, -24, 7], [15, -31, 9], [26, -35, 10]].forEach(([sx, sy, sr]) => {
+        ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+      });
+    } else {
+      ctx.moveTo(-18, 12); ctx.lineTo(-7, -3); ctx.lineTo(0, -15); ctx.lineTo(8, -2); ctx.lineTo(18, 12);
+      ctx.moveTo(0, -15); ctx.quadraticCurveTo(1.5, -2, 3, 11);
+      // 3 trazos cortos de hachura en la sombra
+      ctx.moveTo(2, -4); ctx.lineTo(9, 2);
+      ctx.moveTo(3, 2); ctx.lineTo(12, 8);
+      ctx.moveTo(3, 7); ctx.lineTo(14, 11);
+      ctx.stroke();
     }
     ctx.restore();
   };
-  drawForestCluster(x + w * 0.66, y + h * 0.30, 6); // Bosque Negro
-  drawForestCluster(x + w * 0.53, y + h * 0.56, 4); // Fangorn
-  drawForestCluster(x + w * 0.32, y + h * 0.42, 4); // Comarca / Bosque Viejo
 
-  // Si gana SAURON: Silueta de Barad-dûr + Ojo de Sauron radiando haces de sombra sobre el mapa!
-  if (isSauron) {
-    const eyeX = x + w * 0.90, eyeY = y + h * 0.56;
+  // Lista completa ordenada de Norte a Sur para superposición 3D limpia!
+  const allPeaks = [
+    // Ered Mithrin (Montañas Grises norte)
+    [0.50, 0.08, 0.78], [0.55, 0.09, 0.85], [0.60, 0.08, 0.82], [0.66, 0.10, 0.80],
+    // Ered Luin (Montañas Azules oeste)
+    [0.23, 0.14, 0.72], [0.22, 0.20, 0.78], [0.21, 0.25, 0.74], [0.19, 0.35, 0.72], [0.20, 0.40, 0.70],
+    // Erebor (Montaña Solitaria)
+    [0.72, 0.17, 1.05], [0.76, 0.18, 0.72],
+    // Montañas Nubladas (doble cresta densa N -> S!)
+    [0.46, 0.13, 0.86], [0.49, 0.16, 0.96], [0.45, 0.20, 0.92], [0.48, 0.24, 1.06],
+    [0.44, 0.28, 0.94], [0.47, 0.32, 1.12], [0.44, 0.36, 0.98], [0.47, 0.40, 1.10],
+    [0.45, 0.45, 1.04], [0.48, 0.49, 0.96], [0.46, 0.54, 0.92], [0.48, 0.58, 0.84],
+    // Muro Norte de Mordor (Ered Lithui)
+    [0.74, 0.50, 0.86], [0.78, 0.49, 0.94], [0.83, 0.50, 0.92], [0.88, 0.51, 0.88], [0.93, 0.52, 0.82],
+    // Muro Oeste de Mordor (Ephel Dúath)
+    [0.71, 0.55, 0.88], [0.72, 0.61, 0.96], [0.73, 0.67, 0.94], [0.74, 0.73, 0.92], [0.76, 0.79, 0.88],
+    // Montañas Blancas (Ered Nimrais — Gondor)
+    [0.37, 0.70, 0.78], [0.42, 0.72, 0.92], [0.47, 0.74, 1.02], [0.52, 0.76, 1.00], [0.57, 0.75, 0.94], [0.61, 0.73, 0.86],
+    // Muro Sur de Mordor
+    [0.80, 0.81, 0.85], [0.85, 0.82, 0.84], [0.91, 0.81, 0.80],
+  ].sort((a, b) => a[1] - b[1]);
+
+  allPeaks.forEach(([rx, ry, sc]) => drawShadedPeak(x + rx * w, y + ry * h, sc, false));
+  // Monte del Destino (Orodruin) en el corazón de Mordor
+  drawShadedPeak(x + w * 0.83, y + h * 0.65, 1.32, true);
+
+  // 7) TOPONIMIA CARTOGRÁFICA SUTIL EN CURSIVA SEPIA (da vida real de mapa antiguo!)
+  ctx.save();
+  ctx.textAlign = 'center';
+  const mapLabels = [
+    { txt: 'Mar Belegaer',       rx: 0.11, ry: 0.93, sz: 16.5, rot: 0 },
+    { txt: 'Bahía de Belfalas',  rx: 0.40, ry: 0.88, sz: 12.5, rot: 0.08 },
+    { txt: 'Eriador',            rx: 0.34, ry: 0.30, sz: 13.5, rot: 0 },
+    { txt: 'Montañas Nubladas',  rx: 0.42, ry: 0.42, sz: 11.5, rot: -1.42 },
+    { txt: 'Río Anduin',         rx: 0.59, ry: 0.44, sz: 11.5, rot: 1.38 },
+    { txt: 'Bosque Negro',       rx: 0.67, ry: 0.28, sz: 12.5, rot: 0 },
+    { txt: 'Rohan',              rx: 0.52, ry: 0.66, sz: 13.0, rot: 0 },
+    { txt: 'Mordor',             rx: 0.85, ry: 0.73, sz: 14.5, rot: 0 },
+  ];
+  mapLabels.forEach((lb) => {
     ctx.save();
-    // Haces de búsqueda del Ojo hacia el oeste
-    const beamG = ctx.createLinearGradient(eyeX, eyeY, x + w * 0.25, y + h * 0.46);
+    ctx.translate(x + lb.rx * w, y + lb.ry * h);
+    ctx.rotate(lb.rot);
+    ctx.font = `italic 600 ${lb.sz}px ${SHARE_FONT_FOLIO}`;
+    ctx.fillStyle = isSauron ? 'rgba(248,113,113,0.34)' : (darkMap ? 'rgba(243,229,202,0.30)' : 'rgba(66,43,24,0.38)');
+    ctx.fillText(lb.txt, 0, 0);
+    ctx.restore();
+  });
+  ctx.restore();
+
+  // 8) SI GANA SAURON: BARAD-DÛR + OJO DE SAURON BARRIENDO EL MAPA CON HACES DE SOMBRA
+  if (isSauron) {
+    const eyeX = x + w * 0.90, eyeY = y + h * 0.57;
+    ctx.save();
+    const beamG = ctx.createLinearGradient(eyeX, eyeY, x + w * 0.22, y + h * 0.46);
     beamG.addColorStop(0, 'rgba(249,115,22,0.34)'); beamG.addColorStop(0.55, 'rgba(185,28,28,0.12)'); beamG.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.beginPath(); ctx.moveTo(eyeX, eyeY); ctx.lineTo(x + w * 0.16, y + h * 0.24); ctx.lineTo(x + w * 0.22, y + h * 0.72); ctx.closePath();
     ctx.fillStyle = beamG; ctx.fill();
-    // Torre oscura de Barad-dûr
-    ctx.fillStyle = '#090404'; ctx.strokeStyle = 'rgba(248,113,113,0.52)'; ctx.lineWidth = 1.2;
+    ctx.fillStyle = '#090404'; ctx.strokeStyle = 'rgba(248,113,113,0.55)'; ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(eyeX - 16, eyeY + 58); ctx.lineTo(eyeX - 10, eyeY + 12); ctx.lineTo(eyeX - 16, eyeY - 4);
+    ctx.moveTo(eyeX - 16, eyeY + 56); ctx.lineTo(eyeX - 10, eyeY + 12); ctx.lineTo(eyeX - 16, eyeY - 4);
     ctx.lineTo(eyeX - 7, eyeY + 4); ctx.lineTo(eyeX + 7, eyeY + 4); ctx.lineTo(eyeX + 16, eyeY - 4);
-    ctx.lineTo(eyeX + 10, eyeY + 12); ctx.lineTo(eyeX + 16, eyeY + 58); ctx.closePath();
+    ctx.lineTo(eyeX + 10, eyeY + 12); ctx.lineTo(eyeX + 16, eyeY + 56); ctx.closePath();
     ctx.fill(); ctx.stroke();
     canvasDrawEyeOfSauron(ctx, eyeX, eyeY - 4, 24);
     ctx.restore();
   }
 
-  // Etiqueta del Mar Belegaer
-  ctx.save();
-  ctx.font = `italic 500 17px ${SHARE_FONT_FOLIO}`;
-  ctx.fillStyle = isSauron ? 'rgba(248,113,113,0.34)' : (darkMap ? 'rgba(241,226,198,0.32)' : 'rgba(58,39,23,0.38)');
-  ctx.fillText('Mar Belegaer', x + 26, y + h - 34);
-  ctx.restore();
-
-  // Rosa de los Vientos + Cartela de título de Bando
+  // 9) ROSA DE LOS VIENTOS + CARTELA DE TÍTULO DEL MAPA
   drawCartographicCompassRose(ctx, roseX, roseY, 40, inkMain, gold);
 
   ctx.save();
@@ -7580,9 +7871,7 @@ function drawMiddleEarthParchmentMap(ctx, x, y, w, h, info, { isDark = false } =
   else canvasDrawOneRing(ctx, x + 344, y + 60, 16);
   ctx.restore();
 
-  // =========================================================================
-  // CAPA DE CONDICIÓN DE VICTORIA SOBRE EL MAPA
-  // =========================================================================
+  // 10) CAPA DE CONDICIÓN DE VICTORIA SOBRE EL MAPA
   if (info.kind === 'ring') {
     const stops = [
       { name: 'La Comarca', rx: 0.27, ry: 0.42 },
@@ -7610,7 +7899,7 @@ function drawMiddleEarthParchmentMap(ctx, x, y, w, h, info, { isDark = false } =
         ctx.fillStyle = isSauron ? '#DC2626' : (i === 0 ? '#059669' : '#B45309'); ctx.fill();
         ctx.strokeStyle = '#FFFDF7'; ctx.lineWidth = 1.6; ctx.stroke();
       }
-      ctx.font = `600 15.5px ${SHARE_FONT_FOLIO}`; ctx.textAlign = 'center';
+      ctx.font = `700 15.5px ${SHARE_FONT_FOLIO}`; ctx.textAlign = 'center';
       ctx.fillStyle = isEnd ? (darkMap ? '#FDBA74' : '#991B1B') : inkMain;
       ctx.fillText(s.name, px, py + (isEnd ? 34 : 22));
     });
@@ -7638,7 +7927,7 @@ function drawMiddleEarthParchmentMap(ctx, x, y, w, h, info, { isDark = false } =
     races.forEach((rc) => {
       const rx = x + w * rc.rx, ry = y + h * rc.ry;
       ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.32)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+      ctx.shadowColor = 'rgba(0,0,0,0.34)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
       ctx.beginPath(); ctx.arc(rx, ry, 26, 0, Math.PI * 2);
       ctx.fillStyle = isSauron ? '#450A0A' : rc.col; ctx.fill();
       ctx.strokeStyle = isSauron ? '#F87171' : '#FEF08A'; ctx.lineWidth = 2.2; ctx.stroke();
@@ -7855,10 +8144,27 @@ function buildLotrDuelChronicleCanvas(match, iconWhiteImg = null, theme = 'dark'
 
   drawMiddleEarthParchmentMap(ctx, 18, 18, W - 36, mapH - 18, info, { isDark });
 
+  // Marco cartográfico graduado de atlas antiguo (tramos alternos de latitud/longitud!)
   ctx.save();
-  ctx.strokeStyle = isSauronWin ? 'rgba(220,38,38,0.58)' : (isDark ? 'rgba(230,216,188,0.44)' : '#3C2A1A');
-  ctx.lineWidth = 2; ctx.strokeRect(18, 18, W - 36, mapH - 18);
-  ctx.strokeStyle = gold; ctx.lineWidth = 1; ctx.strokeRect(24, 24, W - 48, mapH - 30);
+  const fCol = isSauronWin ? 'rgba(220,38,38,0.62)' : (isDark ? 'rgba(230,216,188,0.52)' : '#3C2A1A');
+  ctx.strokeStyle = fCol; ctx.lineWidth = 2; ctx.strokeRect(18, 18, W - 36, mapH - 18);
+  ctx.strokeStyle = gold; ctx.lineWidth = 1.1; ctx.strokeRect(25, 25, W - 50, mapH - 32);
+  ctx.fillStyle = fCol;
+  const tickW = 46;
+  for (let tx = 25, i = 0; tx < W - 25; tx += tickW, i++) {
+    if (i % 2 === 0) {
+      const seg = Math.min(tickW, W - 25 - tx);
+      ctx.fillRect(tx, 19, seg, 5);
+      ctx.fillRect(tx, mapH - 6, seg, 5);
+    }
+  }
+  for (let ty = 25, i = 0; ty < mapH - 7; ty += tickW, i++) {
+    if (i % 2 === 0) {
+      const seg = Math.min(tickW, mapH - 7 - ty);
+      ctx.fillRect(19, ty, 5, seg);
+      ctx.fillRect(W - 24, ty, 5, seg);
+    }
+  }
   ctx.restore();
 
   // Leyenda del Cartógrafo
@@ -7926,13 +8232,13 @@ function buildLotrDuelChronicleCanvas(match, iconWhiteImg = null, theme = 'dark'
     ctx.fill();
     ctx.strokeStyle = dr.isWin ? gold : rule; ctx.lineWidth = dr.isWin ? 1.6 : 1; ctx.stroke();
 
-    drawLotrFactionMedallion(ctx, rxStart + 42, ry + 41, 27, dr.pl.tag, { isWinner: dr.isWin, isDark });
+    drawLotrFactionMedallion(ctx, rxStart + 44, ry + 41, 24, dr.pl.tag, { isWinner: dr.isWin, isDark });
     ctx.save();
-    canvasFitRoyalText(ctx, dr.pl.name, 700, 26, 17, SHARE_FONT_FOLIO, rwCol - 166);
-    ctx.fillStyle = ink; ctx.fillText(dr.pl.name, rxStart + 78, ry + 36);
+    canvasFitRoyalText(ctx, dr.pl.name, 700, 26, 17, SHARE_FONT_FOLIO, rwCol - 180);
+    ctx.fillStyle = ink; ctx.fillText(dr.pl.name, rxStart + 90, ry + 36);
     ctx.font = '800 11.5px "IBM Plex Mono", monospace';
     ctx.fillStyle = isSauronP ? (isDark ? '#FCA5A5' : '#B91C1C') : (isFellowP ? (isDark ? '#6EE7B7' : '#047857') : (dr.isWin ? gold : inkMuted));
-    ctx.fillText(subTxt, rxStart + 78, ry + 60);
+    ctx.fillText(subTxt, rxStart + 90, ry + 60);
     ctx.restore();
 
     if (dr.pPerf?.grade) {
@@ -8530,84 +8836,445 @@ function buildJaipurEditorialCanvas(match, iconWhiteImg = null, theme = 'dark') 
 }
 
 // =========================================================================
-// AZUL DUEL — MURAL CERÁMICO PORTUGUÉS DEL PALACIO DE SINTRA
-//   Objeto físico único: Marco continuo de azulejos esmaltados en cobalto y blanco
-//   rodeando los 4 bordes con llagas de mortero, placa cerámica esmaltada interior,
-//   Rosetón de la Cúpula de Sintra (Sol/Luna) a la izquierda + placa de Maestro a la derecha!
+// AZUL DUEL — PAINEL DE AZULEJOS REALES DEL PALACIO DE SINTRA (MURAL 2K)
+//   Objeto físico único: Mural cerámico portugués esmaltado con cenefa barroca
+//   de 3 motivos de Sintra, Gran Cúpula Celestial Día y Noche (Sol dorado y
+//   Luna de plata) con 10 baldosas de resina 3D esmaltadas (los 5 diseños reales
+//   de Azul), placas cerámicas de Artesanos sin iniciales y sello de alfarero.
 // =========================================================================
-function drawPortugueseAzulejoTile(ctx, cx, cy, size, { fill = '#1D4ED8', hi = '#93C5FD', motif = '#FFFFFF', lightFace = false } = {}) {
+
+// Dibuja una baldosa de resina 3D esmaltada estilo Azul (con bisel, brillo cerámico y 5 patrones auténticos!)
+function drawPortugueseAzulejoTile(ctx, cx, cy, size, {
+  fill = '#1D4ED8',
+  hi = '#93C5FD',
+  deep = '#0B1D4A',
+  motif = '#FFFFFF',
+  lightFace = false,
+  pattern = 'star', // 'star' | 'sun' | 'cross' | 'snowflake' | 'rosette' | 'corner'
+} = {}) {
   const hs = size / 2;
+  const r = Math.max(2.2, size * 0.12);
   ctx.save();
   ctx.translate(cx, cy);
-  canvasRoundRect(ctx, -hs, -hs, size, size, Math.max(2, size * 0.10));
+
   if (lightFace) {
-    ctx.fillStyle = '#F8FAFC'; ctx.fill();
-    ctx.strokeStyle = 'rgba(29,78,216,0.22)'; ctx.lineWidth = 1; ctx.stroke();
-    // Motivo cerámico tradicional azul cobalto sobre blanco esmaltado
-    ctx.strokeStyle = fill; ctx.lineWidth = Math.max(1.2, size * 0.045);
-    ctx.strokeRect(-hs + 3, -hs + 3, size - 6, size - 6);
+    // Azulejo tradicional portugués blanco esmaltado pintado a mano en azul cobalto
+    canvasRoundRect(ctx, -hs, -hs, size, size, r);
+    const bg = ctx.createLinearGradient(-hs, -hs, hs, hs);
+    bg.addColorStop(0, '#FFFDF9'); bg.addColorStop(1, '#E8EEF5');
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.strokeStyle = 'rgba(29,78,216,0.28)'; ctx.lineWidth = 1; ctx.stroke();
+
+    // Marco interior fino pintado a pincel en cobalto
+    ctx.strokeStyle = fill; ctx.lineWidth = Math.max(1.1, size * 0.04);
+    ctx.strokeRect(-hs + 3.2, -hs + 3.2, size - 6.4, size - 6.4);
+
     ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.moveTo(0, -hs * 0.68); ctx.lineTo(hs * 0.24, -hs * 0.24); ctx.lineTo(hs * 0.68, 0);
-    ctx.lineTo(hs * 0.24, hs * 0.24); ctx.lineTo(0, hs * 0.68); ctx.lineTo(-hs * 0.24, hs * 0.24);
-    ctx.lineTo(-hs * 0.68, 0); ctx.lineTo(-hs * 0.24, -hs * 0.24); ctx.closePath();
-    ctx.fill();
-    ctx.beginPath(); ctx.arc(0, 0, hs * 0.18, 0, Math.PI * 2); ctx.fillStyle = '#F8FAFC'; ctx.fill();
-    // Pétalos en las 4 esquinas
+    ctx.strokeStyle = fill;
+    if (pattern === 'rosette') {
+      // Flor de 8 pétalos de Sintra + cuatro pétalos esquineros
+      for (let i = 0; i < 8; i++) {
+        ctx.save(); ctx.rotate((i / 8) * Math.PI * 2);
+        ctx.beginPath(); ctx.ellipse(0, -hs * 0.42, hs * 0.13, hs * 0.25, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.restore();
+      }
+      ctx.beginPath(); ctx.arc(0, 0, hs * 0.18, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFDF9'; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, hs * 0.10, 0, Math.PI * 2);
+      ctx.fillStyle = fill; ctx.fill();
+    } else {
+      // Estrella mudéjar de 8 puntas en cobalto sobre blanco
+      ctx.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const rr = i % 2 === 0 ? hs * 0.72 : hs * 0.28;
+        const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, hs * 0.17, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFDF9'; ctx.fill();
+    }
+    // Cuadrantes decorativos en las 4 esquinas del azulejo
     [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => {
-      ctx.beginPath(); ctx.arc(sx * hs * 0.72, sy * hs * 0.72, hs * 0.16, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(sx * hs * 0.78, sy * hs * 0.78, hs * 0.15, 0, Math.PI * 2);
       ctx.fillStyle = fill; ctx.fill();
     });
   } else {
+    // Baldosa de resina 3D esmaltada con bisel pulido y brillo de porcelana
+    canvasRoundRect(ctx, -hs, -hs, size, size, r);
     const g = ctx.createLinearGradient(-hs, -hs, hs, hs);
-    g.addColorStop(0, hi); g.addColorStop(0.28, fill); g.addColorStop(1, '#0F172A');
+    g.addColorStop(0, hi);
+    g.addColorStop(0.24, fill);
+    g.addColorStop(0.76, fill);
+    g.addColorStop(1, deep);
     ctx.fillStyle = g; ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.48)'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = motif; ctx.globalAlpha = 0.88;
-    ctx.beginPath();
-    ctx.moveTo(0, -hs * 0.62); ctx.lineTo(hs * 0.22, -hs * 0.22); ctx.lineTo(hs * 0.62, 0);
-    ctx.lineTo(hs * 0.22, hs * 0.22); ctx.lineTo(0, hs * 0.62); ctx.lineTo(-hs * 0.22, hs * 0.22);
-    ctx.lineTo(-hs * 0.62, 0); ctx.lineTo(-hs * 0.22, -hs * 0.22); ctx.closePath();
-    ctx.fill();
-    ctx.beginPath(); ctx.arc(0, 0, hs * 0.16, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
+
+    // Bisel interno 3D (luz arriba-izquierda, sombra abajo-derecha)
+    ctx.strokeStyle = 'rgba(255,255,255,0.44)'; ctx.lineWidth = Math.max(1, size * 0.036);
+    ctx.stroke();
+
+    const inset = Math.max(2.5, size * 0.11);
+    canvasRoundRect(ctx, -hs + inset, -hs + inset, size - inset * 2, size - inset * 2, Math.max(1.5, r * 0.6));
+    ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fill();
+
+    // Motivo esmaltado auténtico de los 5 azulejos de Azul
+    ctx.fillStyle = motif;
+    ctx.strokeStyle = motif;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (pattern === 'sun') {
+      // Baldosa Dorada/Ocre con Sol radiante de 8 puntas
+      for (let i = 0; i < 8; i++) {
+        ctx.save(); ctx.rotate((i / 8) * Math.PI * 2);
+        ctx.beginPath(); ctx.moveTo(-hs * 0.11, -hs * 0.24); ctx.lineTo(0, -hs * 0.66); ctx.lineTo(hs * 0.11, -hs * 0.24); ctx.closePath();
+        ctx.fill(); ctx.restore();
+      }
+      ctx.beginPath(); ctx.arc(0, 0, hs * 0.22, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, hs * 0.10, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
+    } else if (pattern === 'snowflake') {
+      // Baldosa Turquesa/Obsidiana con estrella calada de 6 brazos
+      ctx.lineWidth = Math.max(1.3, size * 0.055);
+      for (let i = 0; i < 6; i++) {
+        ctx.save(); ctx.rotate((i / 6) * Math.PI * 2);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -hs * 0.62); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-hs * 0.14, -hs * 0.38); ctx.lineTo(0, -hs * 0.50); ctx.lineTo(hs * 0.14, -hs * 0.38); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.beginPath(); ctx.arc(0, 0, hs * 0.14, 0, Math.PI * 2); ctx.fill();
+    } else if (pattern === 'cross') {
+      // Baldosa Carmesí con cruz floral portuguesa y diamantes
+      for (let i = 0; i < 4; i++) {
+        ctx.save(); ctx.rotate((i / 4) * Math.PI * 2);
+        ctx.beginPath(); ctx.moveTo(0, -hs * 0.68); ctx.quadraticCurveTo(hs * 0.24, -hs * 0.32, 0, -hs * 0.06); ctx.quadraticCurveTo(-hs * 0.24, -hs * 0.32, 0, -hs * 0.68); ctx.closePath();
+        ctx.fill(); ctx.restore();
+      }
+      ctx.beginPath(); ctx.arc(0, 0, hs * 0.14, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
+    } else if (pattern === 'corner') {
+      // Baldosa de esquina dorada con flor barroca
+      for (let i = 0; i < 8; i++) {
+        ctx.save(); ctx.rotate((i / 8) * Math.PI * 2);
+        ctx.beginPath(); ctx.moveTo(0, -hs * 0.68); ctx.lineTo(hs * 0.16, -hs * 0.22); ctx.lineTo(-hs * 0.16, -hs * 0.22); ctx.closePath();
+        ctx.fill(); ctx.restore();
+      }
+      ctx.beginPath(); ctx.arc(0, 0, hs * 0.20, 0, Math.PI * 2); ctx.fillStyle = '#FEF08A'; ctx.fill();
+    } else {
+      // Baldosa Azul Cobalto clásica: estrella mudéjar de 8 puntas calada
+      ctx.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const rr = i % 2 === 0 ? hs * 0.68 : hs * 0.26;
+        const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, hs * 0.17, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
+    }
+
+    // Reflejo diagonal de esmalte cerámico vítreo en la esquina superior izquierda
+    ctx.save();
+    canvasRoundRect(ctx, -hs, -hs, size, size, r); ctx.clip();
+    const sheen = ctx.createLinearGradient(-hs, -hs, hs * 0.4, hs * 0.4);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.34)');
+    sheen.addColorStop(0.45, 'rgba(255,255,255,0.06)');
+    sheen.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sheen; ctx.fillRect(-hs, -hs, size, size);
+    ctx.restore();
   }
   ctx.restore();
 }
 
-function drawAzulRosetteMedallion(ctx, cx, cy, r) {
+// Los 5 azulejos oficiales de Azul Duel
+const AZUL_OFFICIAL_TILES = [
+  { fill: '#1D4ED8', hi: '#60A5FA', deep: '#0F1F5C', motif: '#FFFFFF', pattern: 'star' },
+  { fill: '#D97706', hi: '#FDE047', deep: '#78350F', motif: '#FFFBEB', pattern: 'sun' },
+  { fill: '#B91C1C', hi: '#FB7185', deep: '#5C0B12', motif: '#FEF08A', pattern: 'cross' },
+  { fill: '#1E293B', hi: '#94A3B8', deep: '#070B14', motif: '#38BDF8', pattern: 'snowflake' },
+  { fill: '#0284C7', hi: '#7DD3FC', deep: '#0C4A6E', motif: '#FFFFFF', pattern: 'rosette' },
+];
+
+// Escenario Monumental: Cúpula Celestial Día y Noche del Palacio de Sintra (Arco Mudéjar + 10 Azulejos 3D + Sol/Luna!)
+function drawAzulSintraCelestialDomeStage(ctx, x, y, w, h) {
+  const cx = x + w / 2;
+  const cy = y + h * 0.48;
+
   ctx.save();
-  ctx.shadowColor = 'rgba(15,30,68,0.34)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 8;
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  const bg = ctx.createRadialGradient(cx - r * 0.2, cy - r * 0.2, 8, cx, cy, r);
-  bg.addColorStop(0, '#1E40AF'); bg.addColorStop(0.68, '#0F2259'); bg.addColorStop(1, '#07102E');
+  // Silueta de vitrina arquitectónica con bordes suavemente redondeados
+  canvasRoundRect(ctx, x, y, w, h, 18);
+  ctx.clip();
+
+  // 1) Fondo Celestial Día (Izquierda: Azul Real luminoso con calidez solar) -> Noche (Derecha: Índigo profundo estrellado)
+  const skyG = ctx.createLinearGradient(x, y, x + w, y + h * 0.4);
+  skyG.addColorStop(0, '#1B4196');
+  skyG.addColorStop(0.38, '#132C6E');
+  skyG.addColorStop(0.65, '#0B1A45');
+  skyG.addColorStop(1, '#060D26');
+  ctx.fillStyle = skyG; ctx.fillRect(x, y, w, h);
+
+  // Halo solar cálido en la mitad izquierda (DÍA) y bruma lunar plateada en la derecha (NOCHE)
+  const dayGlow = ctx.createRadialGradient(x + w * 0.17, cy - 8, 10, x + w * 0.17, cy - 8, 220);
+  dayGlow.addColorStop(0, 'rgba(251,191,36,0.34)');
+  dayGlow.addColorStop(0.55, 'rgba(245,158,11,0.10)');
+  dayGlow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = dayGlow; ctx.fillRect(x, y, w, h);
+
+  const nightGlow = ctx.createRadialGradient(x + w * 0.83, cy - 8, 10, x + w * 0.83, cy - 8, 210);
+  nightGlow.addColorStop(0, 'rgba(125,211,252,0.22)');
+  nightGlow.addColorStop(0.6, 'rgba(56,189,248,0.06)');
+  nightGlow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = nightGlow; ctx.fillRect(x, y, w, h);
+
+  drawEditorialPaperGrain(ctx, x, y, w, h, true);
+
+  // 2) ARCOS MUDÉJARES LATERALES GRABADOS EN ORO FINO (enmarcando Sol a la izquierda y Luna a la derecha!)
+  const drawMoorishSideArch = (acx, topY, aw, ah, strokeCol) => {
+    const lx = acx - aw / 2, rx = acx + aw / 2, botY = topY + ah;
+    ctx.save();
+    ctx.strokeStyle = strokeCol; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(lx, botY); ctx.lineTo(lx, topY + aw * 0.56);
+    ctx.arc(acx, topY + aw * 0.50, aw * 0.52, Math.PI * 0.92, Math.PI * 2.08);
+    ctx.lineTo(rx, botY);
+    ctx.stroke();
+    ctx.strokeStyle = strokeCol; ctx.globalAlpha = 0.42; ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(lx + 7, botY); ctx.lineTo(lx + 7, topY + aw * 0.56);
+    ctx.arc(acx, topY + aw * 0.50, aw * 0.52 - 7, Math.PI * 0.92, Math.PI * 2.08);
+    ctx.lineTo(rx - 7, botY);
+    ctx.stroke();
+    ctx.restore();
+  };
+  const sunX = x + 150, moonX = x + w - 150;
+  drawMoorishSideArch(sunX, y + 40, 152, h - 98, 'rgba(253,224,71,0.45)');
+  drawMoorishSideArch(moonX, y + 40, 152, h - 98, 'rgba(147,197,253,0.45)');
+
+  // 3) SOL DE DÍA ESCULPIDO EN ORO (IZQUIERDA)
+  const sunY = cy - 10;
+  ctx.save();
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const isLong = i % 2 === 0;
+    ctx.save(); ctx.translate(sunX, sunY); ctx.rotate(a);
+    ctx.beginPath();
+    ctx.moveTo(-4, -26); ctx.lineTo(0, isLong ? -46 : -37); ctx.lineTo(4, -26); ctx.closePath();
+    ctx.fillStyle = isLong ? '#FDE047' : 'rgba(251,191,36,0.68)'; ctx.fill();
+    ctx.restore();
+  }
+  const sDisk = ctx.createRadialGradient(sunX - 6, sunY - 6, 3, sunX, sunY, 26);
+  sDisk.addColorStop(0, '#FEF9C3'); sDisk.addColorStop(0.55, '#F59E0B'); sDisk.addColorStop(1, '#B45309');
+  ctx.beginPath(); ctx.arc(sunX, sunY, 24, 0, Math.PI * 2); ctx.fillStyle = sDisk; ctx.fill();
+  ctx.strokeStyle = '#FEF08A'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.beginPath(); ctx.arc(sunX, sunY, 17, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,251,235,0.55)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.font = '800 10.5px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FEF08A';
+  ctx.fillText('SOL · DÍA', sunX, sunY + 66);
+  ctx.restore();
+
+  // 4) LUNA DE NOCHE ESCULPIDA EN PLATA Y ESTRELLAS (DERECHA)
+  const moonY = cy - 10;
+  ctx.save();
+  // Constelación sutil alrededor de la luna
+  [[-36, -34, 9], [34, -28, 7.5], [38, 22, 8.5], [-34, 28, 6.5], [4, -44, 6]].forEach(([dx, dy, sr]) => {
+    canvasDrawRoundedStar(ctx, moonX + dx, moonY + dy, sr, '#E0F2FE');
+  });
+  const mDisk = ctx.createRadialGradient(moonX - 10, moonY - 10, 4, moonX, moonY, 28);
+  mDisk.addColorStop(0, '#FFFFFF'); mDisk.addColorStop(0.65, '#BAE6FD'); mDisk.addColorStop(1, '#60A5FA');
+  ctx.beginPath(); ctx.arc(moonX, moonY, 26, 0, Math.PI * 2); ctx.fillStyle = mDisk; ctx.fill();
+  ctx.beginPath(); ctx.arc(moonX + 11, moonY - 6, 22, 0, Math.PI * 2); ctx.fillStyle = '#091538'; ctx.fill();
+  ctx.textAlign = 'center'; ctx.font = '800 10.5px "IBM Plex Mono", monospace'; ctx.fillStyle = '#BAE6FD';
+  ctx.fillText('LUNA · NOCHE', moonX, moonY + 66);
+  ctx.restore();
+
+  // 5) GRAN CÚPULA CENTRAL DEL PALACIO DE SINTRA (16 RAYOS + 10 BALDOSAS DE RESINA 3D + ECLIPSE CENTRAL!)
+  const domeR = Math.min(134, h * 0.39);
+  ctx.save();
+  // Rayos radiales arquitectónicos saliendo de la cúpula
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(230,200,130,0.22)' : 'rgba(147,197,253,0.10)';
+    ctx.lineWidth = i % 2 === 0 ? 1.3 : 0.8;
+    ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (domeR - 2), cy - 6 + Math.sin(a) * (domeR - 2));
+    ctx.lineTo(cx + Math.cos(a) * (domeR + 26), cy - 6 + Math.sin(a) * (domeR + 26)); ctx.stroke();
+  }
+
+  // Plato cóncavo de la cúpula esmaltada con triple anillo dorado
+  ctx.shadowColor = 'rgba(0,0,0,0.52)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+  ctx.beginPath(); ctx.arc(cx, cy - 6, domeR, 0, Math.PI * 2);
+  const dG = ctx.createRadialGradient(cx, cy - 14, 14, cx, cy - 6, domeR);
+  dG.addColorStop(0, '#254AB0'); dG.addColorStop(0.58, '#10245E'); dG.addColorStop(1, '#060E2B');
+  ctx.fillStyle = dG; ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy - 6, domeR, 0, Math.PI * 2); ctx.strokeStyle = '#E6C882'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy - 6, domeR - 9, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(254,240,138,0.48)'; ctx.lineWidth = 1.1; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy - 6, domeR * 0.44, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(230,200,130,0.50)'; ctx.lineWidth = 1.2; ctx.stroke();
+
+  // Estrella arquitectónica de 10 puntas grabada en oro detrás de los azulejos
+  ctx.beginPath();
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2 - Math.PI / 2;
+    const rr = i % 2 === 0 ? domeR - 14 : domeR * 0.46;
+    const px = cx + Math.cos(a) * rr, py = cy - 6 + Math.sin(a) * rr;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(230,200,130,0.08)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(230,200,130,0.34)'; ctx.lineWidth = 1; ctx.stroke();
+
+  // 10 Azulejos 3D de resina de Azul (2 de cada uno de los 5 diseños reales!) dispuestos en corona perfecta
+  const ringR = domeR * 0.69;
+  const tSz = Math.round(domeR * 0.27);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    const tx = cx + Math.cos(a) * ringR;
+    const ty = cy - 6 + Math.sin(a) * ringR;
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.rotate(a + Math.PI / 4);
+    ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 7; ctx.shadowOffsetY = 2;
+    drawPortugueseAzulejoTile(ctx, 0, 0, tSz, AZUL_OFFICIAL_TILES[i % 5]);
+    ctx.restore();
+  }
+
+  // Azulejo Maestro Central en rombo con bisel dorado y destello
+  ctx.save();
+  ctx.translate(cx, cy - 6);
+  ctx.rotate(Math.PI / 4);
+  ctx.shadowColor = 'rgba(251,191,36,0.45)'; ctx.shadowBlur = 16;
+  const mSz = Math.round(domeR * 0.36);
+  drawPortugueseAzulejoTile(ctx, 0, 0, mSz, { fill: '#1D4ED8', hi: '#93C5FD', deep: '#0A194A', motif: '#FEF08A', pattern: 'sun' });
+  ctx.strokeStyle = '#FEF08A'; ctx.lineWidth = 2;
+  canvasRoundRect(ctx, -mSz / 2, -mSz / 2, mSz, mSz, 5); ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+
+  // 6) FRISO INFERIOR DE LAS 5 RONDAS DE SINTRA (5 pequeños azulejos romboidales en la base)
+  const frY = y + h - 26;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(230,200,130,0.32)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x + 48, frY); ctx.lineTo(cx - 172, frY); ctx.moveTo(cx + 172, frY); ctx.lineTo(x + w - 48, frY); ctx.stroke();
+
+  const roundRoman = ['I', 'II', 'III', 'IV', 'V'];
+  roundRoman.forEach((rm, idx) => {
+    const rx = cx - 128 + idx * 64;
+    ctx.save(); ctx.translate(rx, frY); ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = AZUL_OFFICIAL_TILES[idx].fill;
+    ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 1.1;
+    ctx.fillRect(-6, -6, 12, 12); ctx.strokeRect(-6, -6, 12, 12);
+    ctx.restore();
+    ctx.font = '800 9px "IBM Plex Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FEF08A'; ctx.fillText(rm, rx, frY + 0.5);
+  });
+  ctx.restore();
+
+  ctx.restore(); // fin clip
+
+  // Marco doble dorado + cobalto del escenario de la cúpula
+  canvasRoundRect(ctx, x, y, w, h, 18);
+  ctx.strokeStyle = '#D4AF6A'; ctx.lineWidth = 2.4; ctx.stroke();
+  canvasRoundRect(ctx, x + 6, y + 6, w - 12, h - 12, 13);
+  ctx.strokeStyle = 'rgba(147,197,253,0.34)'; ctx.lineWidth = 1; ctx.stroke();
+}
+
+// Placa Cerámica de Artesano de Sintra (esquinas recortadas estilo azulejo real + baldosa 3D sin iniciales!)
+function drawAzulArtisanCeramicPlaque(ctx, pl, pPerf, x, y, w, h, { isWinner = false, isDark = false, isTie = false, seedKey = 'az' } = {}) {
+  const prof = getPlayerProfile(pl.name);
+  const hasSc = pl.score !== null && pl.score !== undefined && pl.score !== '';
+  const cobalt = isDark ? '#60A5FA' : '#1D4ED8';
+  const gold = isDark ? '#FBBF24' : '#B45309';
+  const ink = isDark ? '#F8FAFC' : '#0E1F46';
+  const inkMuted = isDark ? '#93A9CE' : '#586E96';
+  const emCol = isDark ? '#34D399' : '#047857';
+
+  // Silueta de placa cerámica portuguesa con esquinas cóncavas (notch corners!)
+  const tracePlaque = (px, py, pw, ph, n = 12) => {
+    ctx.beginPath();
+    ctx.moveTo(px + n, py);
+    ctx.lineTo(px + pw - n, py);
+    ctx.arc(px + pw, py, n, Math.PI, Math.PI * 0.5, true);
+    ctx.lineTo(px + pw, py + ph - n);
+    ctx.arc(px + pw, py + ph, n, -Math.PI * 0.5, Math.PI, true);
+    ctx.lineTo(px + n, py + ph);
+    ctx.arc(px, py + ph, n, 0, -Math.PI * 0.5, true);
+    ctx.lineTo(px, py + n);
+    ctx.arc(px, py, n, Math.PI * 0.5, 0, true);
+    ctx.closePath();
+  };
+
+  ctx.save();
+  ctx.shadowColor = isDark ? 'rgba(0,0,0,0.48)' : 'rgba(15,30,68,0.10)';
+  ctx.shadowBlur = 16; ctx.shadowOffsetY = 5;
+  tracePlaque(x, y, w, h, 12);
+  const bg = ctx.createLinearGradient(x, y, x, y + h);
+  if (isDark) {
+    if (isWinner) { bg.addColorStop(0, '#182A54'); bg.addColorStop(1, '#101D3D'); }
+    else { bg.addColorStop(0, '#13203E'); bg.addColorStop(1, '#0D1730'); }
+  } else {
+    if (isWinner) { bg.addColorStop(0, '#FFFDF7'); bg.addColorStop(1, '#F5EEDB'); }
+    else { bg.addColorStop(0, '#FCFDFE'); bg.addColorStop(1, '#EDF3FA'); }
+  }
   ctx.fillStyle = bg; ctx.fill();
   ctx.restore();
 
-  ctx.save();
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.strokeStyle = '#E6C882'; ctx.lineWidth = 3; ctx.stroke();
-  ctx.beginPath(); ctx.arc(cx, cy, r - 11, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(147,197,253,0.45)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+  tracePlaque(x, y, w, h, 12);
+  ctx.strokeStyle = isWinner ? gold : (isDark ? 'rgba(96,165,250,0.42)' : 'rgba(29,78,216,0.34)');
+  ctx.lineWidth = isWinner ? 2.2 : 1.5; ctx.stroke();
 
-  const palette = [
-    { fill: '#1D4ED8', hi: '#60A5FA', motif: '#FFFFFF' },
-    { fill: '#0284C7', hi: '#7DD3FC', motif: '#FEF08A' },
-    { fill: '#D97706', hi: '#FDE047', motif: '#FFFFFF' },
-    { fill: '#B91C1C', hi: '#FB7185', motif: '#FEF08A' },
-    { fill: '#1E293B', hi: '#94A3B8', motif: '#38BDF8' },
-  ];
-  const ringR = r * 0.65;
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
-    ctx.save(); ctx.translate(cx + Math.cos(a) * ringR, cy + Math.sin(a) * ringR); ctx.rotate(a + Math.PI / 4);
-    drawPortugueseAzulejoTile(ctx, 0, 0, Math.round(r * 0.29), palette[i % palette.length]);
-    ctx.restore();
+  tracePlaque(x + 5, y + 5, w - 10, h - 10, 9);
+  ctx.strokeStyle = isWinner ? 'rgba(217,119,6,0.34)' : (isDark ? 'rgba(147,197,253,0.18)' : 'rgba(29,78,216,0.16)');
+  ctx.lineWidth = 1; ctx.stroke();
+
+  // Baldosa 3D en rombo con color propio del artesano + motivo floral dorado/blanco (CERO iniciales!)
+  const midY = y + h / 2;
+  ctx.save();
+  ctx.translate(x + 56, midY);
+  ctx.rotate(Math.PI / 4);
+  ctx.shadowColor = 'rgba(15,23,42,0.28)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
+  drawPortugueseAzulejoTile(ctx, 0, 0, 46, {
+    fill: prof.color, hi: '#FFFFFF', deep: '#0F172A',
+    motif: isWinner ? '#FEF08A' : '#FFFFFF',
+    pattern: isWinner ? 'sun' : 'star',
+  });
+  ctx.restore();
+  if (isWinner) {
+    canvasDrawRoyalCrown(ctx, x + 56, midY - 36, 22, { fill: '#F59E0B', fillHi: '#FEF08A', stroke: '#78350F' });
   }
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 4);
-  drawPortugueseAzulejoTile(ctx, 0, 0, Math.round(r * 0.40), { fill: '#1D4ED8', hi: '#93C5FD', motif: '#FEF08A' });
+
+  // Rol, Nombre en Fraunces y Puntuación (o subtítulo elegante si no hubo puntos)
+  const tx = x + 104, maxW = w - 190;
+  ctx.save();
+  ctx.font = '800 9.8px "IBM Plex Mono", monospace';
+  ctx.fillStyle = isWinner ? gold : cobalt;
+  ctx.fillText(isTie ? 'CO-MAESTRO DE SINTRA' : (isWinner ? '★ MAESTRO DE SINTRA' : 'ARTESANO RIVAL'), tx, y + 34);
+
+  canvasFitRoyalText(ctx, pl.name, 700, 30, 18, SHARE_FONT_CLAIM, maxW);
+  ctx.fillStyle = ink;
+  ctx.fillText(pl.name, tx, y + 68);
+
+  if (hasSc) {
+    const scStr = String(pl.score);
+    ctx.font = '800 24px "Space Grotesk", "IBM Plex Mono", sans-serif';
+    ctx.fillStyle = isWinner ? emCol : (isDark ? '#CBD5E1' : '#334870');
+    ctx.fillText(scStr, tx, y + 102);
+    const sw = ctx.measureText(scStr).width;
+    ctx.font = '700 12px "IBM Plex Mono", monospace'; ctx.fillStyle = inkMuted;
+    ctx.fillText(`pts${pPerf?.marginTxt ? ` · ${pPerf.marginTxt}` : ''}`, tx + sw + 7, y + 100);
+  } else {
+    ctx.font = '700 12px "IBM Plex Mono", monospace';
+    ctx.fillStyle = isWinner ? gold : inkMuted;
+    ctx.fillText(isWinner ? 'Cúpula coronada · 5 rondas' : 'Mosaico de Sintra', tx, y + 98);
+  }
   ctx.restore();
-  ctx.restore();
+
+  if (pPerf?.grade) {
+    canvasDrawInkGradeStamp(ctx, x + w - 46, midY, pPerf.grade, {
+      radius: 26, isLight: !isDark, seedKey: `${seedKey}_${pl.name}`, distressIntensity: 0.90,
+    });
+  }
 }
 
-// AZUL DUEL — MODO MURAL (MURAL DE AZULEJOS DE SINTRA CON MARCO CERÁMICO CONTINUO!)
+// AZUL DUEL — MODO MURAL (PAINEL DE AZULEJOS PORTUGUESES DEL PALACIO DE SINTRA)
 function buildAzulDuelTileCanvas(match, iconWhiteImg = null, theme = 'dark') {
   const isDark = theme !== 'light';
   const { winner, rival, isTie, wPerf, rPerf } = extractDuelMatchSides(match);
@@ -8615,210 +9282,222 @@ function buildAzulDuelTileCanvas(match, iconWhiteImg = null, theme = 'dark') {
   const isBonusTie = /desemp|bono/i.test(rawWin);
   const dStr = formatDisplayDate(match.date, match.createdAtMs).toUpperCase();
   const hasNote = Boolean((match.notes || '').trim());
+  const wHasSc = winner.score !== null && winner.score !== undefined && winner.score !== '';
+  const rHasSc = rival && rival.score !== null && rival.score !== undefined && rival.score !== '';
+  const rNm = rival?.name || 'su rival';
+
+  const chronicleTxt = isTie
+    ? pickMatchLoreVariant(match, 'azul_tie', [
+        `Tras cinco rondas decorando la cúpula de Sintra, ${winner.name} y ${rNm} igualan en maestría artesanal y comparten los honores reales.`,
+        `Bajo la luz del día y la noche, los mosaicos de ${winner.name} y ${rNm} brillan con idéntica perfección en el palacio.`,
+      ])
+    : (isBonusTie
+        ? pickMatchLoreVariant(match, 'azul_tb', [
+            `Tras empatar en los muros del Palacio de Sintra, ${winner.name} se impone a ${rNm} en desempate por fichas de bonificación.`,
+            `Igualados en puntuación tras cinco rondas, los bonos de cúpula consagran el mosaico de ${winner.name} frente a ${rNm}.`,
+          ])
+        : pickMatchLoreVariant(match, 'azul_win', [
+            `Con precisión artesanal en cada loseta de día y noche${wHasSc && rHasSc ? ` (${winner.score} a ${rival.score})` : ''}, ${winner.name} conquista el encargo real de Sintra frente a ${rNm}.`,
+            `Sus azulejos esmaltados en cobalto y oro iluminan la cúpula del Palacio de Sintra, superando la obra de ${rNm}.`,
+            `Tras cinco rondas entrelazando soles dorados y lunas de plata, ${winner.name} recibe el título de Maestro Azulejero ante ${rNm}.`,
+            `Bajo el techo celestial de Sintra, la armonía cromática de ${winner.name} deslumbra a la corte portuguesa frente a ${rNm}.`,
+            `Cada baldosa encajada con maestría corona el mural de ${winner.name}, proclamado artesano predilecto sobre ${rNm}.`,
+          ]));
 
   const W = 1080;
-  const tileSz = 45; // 1080 / 45 = 24 baldosas exactas de borde a borde!!
+  const tileSz = 45; // 1080 / 45 = 24 baldosas exactas de esquina a esquina!
   const cols = 24;
-  const rows = hasNote ? 22 : 21;
-  const H = rows * tileSz; // 945px o 990px -> rejilla cerámica 100% exacta!
+  const rows = hasNote ? 27 : 26;
+  const H = rows * tileSz; // 1170px o 1215px — proporción de póster señorial sin un solo hueco muerto!
 
-  const groutBg = isDark ? '#0B1633' : '#CBD5E1';
-  const glazeBg = isDark ? '#0A1530' : '#FFFFFF';
-  const glazeSoft = isDark ? '#112147' : '#EFF5FC';
-  const ink = isDark ? '#F8FAFC' : '#0E2356';
-  const inkBody = isDark ? '#CBD5E1' : '#2A4173';
-  const inkMuted = isDark ? '#8FA8D0' : '#5C74A3';
+  const groutBg = isDark ? '#071026' : '#C3D0E2';
+  const glazeBg = isDark ? '#0B1633' : '#F8F4EA';
+  const ink = isDark ? '#FAF8F2' : '#0E1F46';
+  const inkBody = isDark ? '#CFD9EB' : '#2C3F66';
+  const inkMuted = isDark ? '#8FA6CC' : '#5E7299';
   const cobalt = isDark ? '#60A5FA' : '#1D4ED8';
-  const gold = isDark ? '#FBBF24' : '#B45309';
-  const emCol = isDark ? '#34D399' : '#047857';
-  const rule = isDark ? 'rgba(96,165,250,0.28)' : 'rgba(29,78,216,0.22)';
+  const gold = isDark ? '#FBBF24' : '#A8701A';
+  const rule = isDark ? 'rgba(147,197,253,0.22)' : 'rgba(29,78,216,0.20)';
 
   const { canvas, ctx } = createHiDpiShareCanvas(W, H);
 
-  // 1) FONDO DE MORTERO + MARCO CONTINUO DE AZULEJOS PORTUGUESES EN LOS 4 BORDES!
+  // 1) CENEFAS CONTINUAS DE AZULEJOS PORTUGUESES EN LOS 4 BORDES (3 motivos alternos + esquinas de oro!)
   ctx.fillStyle = groutBg; ctx.fillRect(0, 0, W, H);
-
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const isEdge = r === 0 || r === rows - 1 || c === 0 || c === cols - 1;
       if (!isEdge) continue;
-      const cx = c * tileSz + tileSz / 2;
-      const cy = r * tileSz + tileSz / 2;
+      const cxT = c * tileSz + tileSz / 2;
+      const cyT = r * tileSz + tileSz / 2;
       const isCorner = (r === 0 || r === rows - 1) && (c === 0 || c === cols - 1);
       if (isCorner) {
-        drawPortugueseAzulejoTile(ctx, cx, cy, tileSz - 2, { fill: '#D97706', hi: '#FEF08A', motif: '#FFFFFF' });
+        drawPortugueseAzulejoTile(ctx, cxT, cyT, tileSz - 2, {
+          fill: '#C77D1A', hi: '#FEF08A', deep: '#6B3D08', motif: '#FFFDF7', pattern: 'corner',
+        });
       } else {
-        const alt = (r + c) % 2 === 0;
-        drawPortugueseAzulejoTile(ctx, cx, cy, tileSz - 2, alt
-          ? { fill: '#1D4ED8', lightFace: true }
-          : { fill: '#1E3A8A', hi: '#60A5FA', motif: '#FFFFFF' }
-        );
+        const mod = (r + c) % 3;
+        if (mod === 0) {
+          drawPortugueseAzulejoTile(ctx, cxT, cyT, tileSz - 2, { fill: '#1D4ED8', lightFace: true, pattern: 'rosette' });
+        } else if (mod === 1) {
+          drawPortugueseAzulejoTile(ctx, cxT, cyT, tileSz - 2, { fill: '#1E3A8A', hi: '#60A5FA', deep: '#0B1638', motif: '#FFFFFF', pattern: 'star' });
+        } else {
+          drawPortugueseAzulejoTile(ctx, cxT, cyT, tileSz - 2, { fill: '#1D4ED8', lightFace: true, pattern: 'star' });
+        }
       }
     }
   }
 
-  // 2) PLACA CERÁMICA ESMALTADA INTERIOR (exactamente encajada dentro del marco de baldosas!)
+  // 2) GRAN PANEL CERÁMICO INTERIOR ESMALTADO (con sutil retícula de baldosas de porcelana!)
   const pX = tileSz + 6, pY = tileSz + 6, pW = W - (tileSz + 6) * 2, pH = H - (tileSz + 6) * 2;
   ctx.save();
-  ctx.shadowColor = 'rgba(10,20,50,0.22)'; ctx.shadowBlur = 16;
+  ctx.shadowColor = 'rgba(8,16,42,0.28)'; ctx.shadowBlur = 18;
   canvasRoundRect(ctx, pX, pY, pW, pH, 6);
   ctx.fillStyle = glazeBg; ctx.fill();
   ctx.restore();
 
-  // Doble línea pintada a mano en azul cobalto dentro de la placa cerámica
-  ctx.strokeStyle = cobalt; ctx.lineWidth = 2.4; ctx.strokeRect(pX + 10, pY + 10, pW - 20, pH - 20);
-  ctx.strokeStyle = rule; ctx.lineWidth = 1; ctx.strokeRect(pX + 16, pY + 16, pW - 32, pH - 32);
-
-  // 3) CABECERA CERÁMICA SOL DE DÍA | AZUL DUEL | LUNA DE NOCHE
-  const hY = pY + 72;
-  // Sol dorado a la izquierda
-  const sunX = pX + 86;
   ctx.save();
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
-    ctx.strokeStyle = gold; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(sunX + Math.cos(a) * 18, hY + Math.sin(a) * 18); ctx.lineTo(sunX + Math.cos(a) * 27, hY + Math.sin(a) * 27); ctx.stroke();
+  canvasRoundRect(ctx, pX, pY, pW, pH, 6); ctx.clip();
+  // Textura sutil de panel de porcelana pintada a mano (cuadrícula de azulejos ultra fina + papel)
+  ctx.strokeStyle = isDark ? 'rgba(147,197,253,0.045)' : 'rgba(29,78,216,0.05)';
+  ctx.lineWidth = 1;
+  for (let gx = pX + 54; gx < pX + pW; gx += 54) {
+    ctx.beginPath(); ctx.moveTo(gx, pY); ctx.lineTo(gx, pY + pH); ctx.stroke();
   }
-  ctx.beginPath(); ctx.arc(sunX, hY, 14, 0, Math.PI * 2); ctx.fillStyle = '#F59E0B'; ctx.fill();
+  for (let gy = pY + 54; gy < pY + pH; gy += 54) {
+    ctx.beginPath(); ctx.moveTo(pX, gy); ctx.lineTo(pX + pW, gy); ctx.stroke();
+  }
+  drawEditorialPaperGrain(ctx, pX, pY, pW, pH, isDark);
   ctx.restore();
 
-  // Luna azul/plata a la derecha
-  const moonX = pX + pW - 86;
-  ctx.save();
-  ctx.beginPath(); ctx.arc(moonX, hY, 17, 0, Math.PI * 2); ctx.fillStyle = cobalt; ctx.fill();
-  ctx.beginPath(); ctx.arc(moonX + 7, hY - 4, 14, 0, Math.PI * 2); ctx.fillStyle = glazeBg; ctx.fill();
-  canvasDrawRoundedStar(ctx, moonX + 18, hY - 12, 8, gold);
+  // Doble filete azul cobalto y oro bruñido interior
+  ctx.strokeStyle = cobalt; ctx.lineWidth = 2.4; ctx.strokeRect(pX + 10, pY + 10, pW - 20, pH - 20);
+  ctx.strokeStyle = gold; ctx.lineWidth = 1.1; ctx.strokeRect(pX + 16, pY + 16, pW - 32, pH - 32);
+
+  const inX = pX + 42, inW = pW - 84; // 894px útiles
+
+  // 3) CABECERA SEÑORIAL DEL PALACIO DE SINTRA (META + EMBL. ROMBO + NOMBRE EN FRAUNCES + CRÓNICA!)
+  const metaY = pY + 42;
+  ctx.save(); ctx.textBaseline = 'middle';
+  ctx.font = '800 11px "IBM Plex Mono", monospace';
+  ctx.fillStyle = cobalt; ctx.fillText('PALACIO REAL DE SINTRA · AZUL DUEL', inX, metaY);
+  ctx.textAlign = 'right'; ctx.fillStyle = inkMuted;
+  ctx.fillText(`${dStr}${match.duration ? ` · ${match.duration} MIN` : ''}`, inX + inW, metaY);
   ctx.restore();
 
-  // Título monumental en Marcellus
+  ctx.fillStyle = cobalt; ctx.fillRect(inX, metaY + 14, inW, 1.8);
+  ctx.fillStyle = rule; ctx.fillRect(inX, metaY + 18, inW, 1);
+
+  // Ornamento central Sol-Azulejo-Luna con filetes dorados
+  const ornY = metaY + 48;
+  ctx.strokeStyle = gold; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(inX + 84, ornY); ctx.lineTo(W / 2 - 36, ornY); ctx.moveTo(W / 2 + 36, ornY); ctx.lineTo(inX + inW - 84, ornY); ctx.stroke();
+  ctx.save(); ctx.translate(W / 2, ornY); ctx.rotate(Math.PI / 4);
+  drawPortugueseAzulejoTile(ctx, 0, 0, 26, { fill: '#1D4ED8', hi: '#93C5FD', deep: '#0A194A', motif: '#FEF08A', pattern: 'sun' });
+  ctx.restore();
+
   ctx.save(); ctx.textAlign = 'center';
-  ctx.font = '800 11px "IBM Plex Mono", monospace'; ctx.fillStyle = cobalt;
-  ctx.fillText(`PALACIO REAL DE SINTRA  ·  ${dStr}${match.duration ? `  ·  ${match.duration} MIN` : ''}`, W / 2, pY + 46);
-  ctx.font = `400 48px ${SHARE_FONT_AZULEJO}`; ctx.fillStyle = ink;
-  ctx.fillText('AZUL DUEL', W / 2, pY + 92);
-  ctx.restore();
-  ctx.fillStyle = rule; ctx.fillRect(pX + 36, pY + 114, pW - 72, 1.5);
-
-  // 4) COMPOSICIÓN CENTRAL ASIMÉTRICA: IZQ ROSETÓN DE SINTRA | DER PLACA DEL MAESTRO ARTESANO
-  const midTop = pY + 136;
-  const rosCx = pX + 204, rosCy = midTop + 178;
-  drawAzulRosetteMedallion(ctx, rosCx, rosCy, 152);
-
-  // Derecha: Placa pintada del Maestro Artesano + Marcador Grande
-  const rightX = pX + 392, rightW = pX + pW - rightX - 36;
-  ctx.save();
-  canvasRoundRect(ctx, rightX, midTop + 18, rightW, 320, 14);
-  ctx.fillStyle = glazeSoft; ctx.fill();
-  ctx.strokeStyle = rule; ctx.lineWidth = 1.5; ctx.stroke();
-
-  ctx.font = '800 11px "IBM Plex Mono", monospace'; ctx.fillStyle = cobalt;
-  ctx.fillText(isTie ? 'MAESTROS DE LA CÚPULA' : 'MAESTRO ARTESANO CORONADO', rightX + 28, midTop + 56);
+  ctx.font = '800 11.5px "IBM Plex Mono", monospace'; ctx.fillStyle = cobalt;
+  ctx.fillText(isTie ? 'MAESTROS ARTESANOS DE LA CÚPULA' : 'MAESTRO ARTESANO DE LOS AZULEJOS', W / 2, ornY + 34);
 
   const champDisp = isTie ? `${winner.name} & ${rival?.name || ''}` : winner.name;
-  canvasFitRoyalText(ctx, champDisp, 400, 56, 30, SHARE_FONT_AZULEJO, rightW - 56);
-  ctx.fillStyle = ink; ctx.fillText(champDisp, rightX + 28, midTop + 118);
+  canvasFitRoyalText(ctx, champDisp, 700, 62, 34, SHARE_FONT_CLAIM, inW - 120);
+  ctx.fillStyle = ink;
+  const cw = ctx.measureText(champDisp).width;
+  ctx.fillText(champDisp, W / 2, ornY + 96);
 
-  ctx.fillStyle = gold; ctx.fillRect(rightX + 28, midTop + 138, 86, 2.5);
-
-  const wSc = winner.score !== null && winner.score !== undefined && winner.score !== '' ? String(winner.score) : '';
-  const rSc = rival && rival.score !== null && rival.score !== undefined && rival.score !== '' ? String(rival.score) : '';
-  if (wSc) {
-    ctx.font = '800 44px "Space Grotesk", "IBM Plex Mono", sans-serif'; ctx.fillStyle = cobalt;
-    const scLine = rSc ? `${wSc} – ${rSc}` : `${wSc}`;
-    ctx.fillText(scLine, rightX + 28, midTop + 198);
-    const sw = ctx.measureText(scLine).width;
-    ctx.font = '700 14px "IBM Plex Mono", monospace'; ctx.fillStyle = inkMuted;
-    ctx.fillText('puntos', rightX + 38 + sw, midTop + 195);
+  // Líneas laterales doradas flanqueando el nombre (como Claim!)
+  const sideSpan = Math.min(168, Math.max(24, (inW - cw - 52) / 2));
+  if (sideSpan > 24) {
+    ctx.strokeStyle = gold; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - cw / 2 - 18 - sideSpan, ornY + 78); ctx.lineTo(W / 2 - cw / 2 - 18, ornY + 78);
+    ctx.moveTo(W / 2 + cw / 2 + 18, ornY + 78); ctx.lineTo(W / 2 + cw / 2 + 18 + sideSpan, ornY + 78);
+    ctx.stroke();
   }
 
-  const rNmAz = rival?.name || 'su rival';
-  const descTxt = isTie
-    ? 'Igualdad en los muros de Sintra tras cinco rondas de azulejos.'
-    : (isBonusTie
-        ? pickMatchLoreVariant(match, 'azul_tb', [
-            `Victoria en desempate por fichas de bonificación frente a ${rNmAz}.`,
-            `Tras empatar en los muros de Sintra, los bonos de cúpula coronan su obra ante ${rNmAz}.`,
-          ])
-        : pickMatchLoreVariant(match, 'azul_win', [
-            `Corona la cúpula de Día y Noche frente a ${rNmAz} tras cinco rondas de maestría.`,
-            `Sus azulejos esmaltados iluminan el Palacio de Sintra superando el mosaico de ${rNmAz}.`,
-            `Con precisión artesanal en cada loseta de cúpula, conquista el encargo real frente a ${rNmAz}.`,
-            `Entre reflejos de sol y luna, completa el mural más brillante de Sintra ante ${rNmAz}.`,
-          ]));
-  ctx.font = `400 16.5px ${SHARE_FONT_AZULEJO}`; ctx.fillStyle = inkBody;
-  const dLines = canvasWrapParagraph(ctx, descTxt, rightW - 56).slice(0, 3);
-  dLines.forEach((ln, i) => ctx.fillText(ln, rightX + 28, midTop + 236 + i * 24));
+  // Crónica cerámica en cursiva Fraunces (2–3 líneas limpias!)
+  ctx.font = `italic 500 18px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = inkBody;
+  const cLines = canvasWrapParagraph(ctx, chronicleTxt, inW - 44).slice(0, 3);
+  cLines.forEach((ln, i) => ctx.fillText(ln, W / 2, ornY + 132 + i * 25));
   ctx.restore();
 
-  // 5) DOS PLACAS CERÁMICAS INFERIORES DE ARTESANOS + MARCA DE ALFARERO (CERO LACRE!)
-  const artTop = midTop + 362;
-  const halfGap = 18;
-  const cardW = (pW - 72 - halfGap) / 2;
-  const aRows = [
-    { pl: winner, pPerf: wPerf, role: isTie ? 'CO-MAESTRO' : 'MAESTRO ARTESANO', isWin: true, idx: 0 },
-    ...(rival ? [{ pl: rival, pPerf: rPerf, role: isTie ? 'CO-MAESTRO' : 'ARTESANO RIVAL', isWin: isTie, idx: 1 }] : []),
-  ];
-  aRows.forEach((ar) => {
-    const cxC = pX + 36 + ar.idx * (cardW + halfGap);
-    const prof = getPlayerProfile(ar.pl.name);
-    const hasSc = ar.pl.score !== null && ar.pl.score !== undefined && ar.pl.score !== '';
+  // 4) ESCENARIO MONUMENTAL: LA CÚPULA CELESTIAL DÍA Y NOCHE DE SINTRA (348px de alto!)
+  const domeTop = ornY + 132 + Math.max(2, cLines.length) * 25 + 14;
+  const domeH = 342;
+  drawAzulSintraCelestialDomeStage(ctx, inX, domeTop, inW, domeH);
 
-    canvasRoundRect(ctx, cxC, artTop, cardW, 118, 12);
-    ctx.fillStyle = ar.isWin ? (isDark ? 'rgba(29,78,216,0.22)' : '#EFF6FF') : glazeSoft; ctx.fill();
-    ctx.strokeStyle = ar.isWin ? cobalt : rule; ctx.lineWidth = ar.isWin ? 1.8 : 1.2; ctx.stroke();
-
-    ctx.save(); ctx.translate(cxC + 50, artTop + 59); ctx.rotate(Math.PI / 4);
-    drawPortugueseAzulejoTile(ctx, 0, 0, 42, { fill: prof.color, hi: '#FFFFFF', motif: 'rgba(255,255,255,0.22)' });
-    ctx.restore();
-    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `400 16px ${SHARE_FONT_AZULEJO}`; ctx.fillStyle = '#FFFFFF';
-    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 4;
-    ctx.fillText(prof.initials, cxC + 50, artTop + 60); ctx.restore();
-
-    ctx.save();
-    ctx.font = '800 9.5px "IBM Plex Mono", monospace'; ctx.fillStyle = ar.isWin ? cobalt : inkMuted;
-    ctx.fillText(ar.role, cxC + 94, artTop + 34);
-    canvasFitRoyalText(ctx, ar.pl.name, 400, 26, 17, SHARE_FONT_AZULEJO, cardW - 186);
-    ctx.fillStyle = ink; ctx.fillText(ar.pl.name, cxC + 94, artTop + 66);
-    if (hasSc) {
-      ctx.font = '800 18px "IBM Plex Mono", monospace'; ctx.fillStyle = ar.isWin ? emCol : inkBody;
-      ctx.fillText(`${ar.pl.score} pts${ar.pPerf?.marginTxt ? ` (${ar.pPerf.marginTxt})` : ''}`, cxC + 94, artTop + 96);
-    }
-    ctx.restore();
-
-    if (ar.pPerf?.grade) {
-      canvasDrawInkGradeStamp(ctx, cxC + cardW - 44, artTop + 59, ar.pPerf.grade, {
-        radius: 26, isLight: !isDark, seedKey: `azm_${ar.idx}_${ar.pl.name}`, distressIntensity: 0.90,
-      });
-    }
+  // 5) DOS PLACAS CERÁMICAS SIMÉTRICAS DE ARTESANOS (SIN INICIALES!)
+  const plaquesTop = domeTop + domeH + 22;
+  const plaquesH = 130;
+  const gap = 20, cardW = (inW - gap) / 2;
+  drawAzulArtisanCeramicPlaque(ctx, winner, wPerf, inX, plaquesTop, cardW, plaquesH, {
+    isWinner: true, isDark, isTie, seedKey: 'az_w',
   });
-
-  if (hasNote) {
-    ctx.save(); ctx.textAlign = 'center';
-    ctx.font = `italic 400 15.5px ${SHARE_FONT_AZULEJO}`; ctx.fillStyle = inkBody;
-    ctx.fillText(canvasTruncateText(ctx, `“${match.notes.trim()}”`, pW - 80), W / 2, artTop + 148);
-    ctx.restore();
+  if (rival) {
+    drawAzulArtisanCeramicPlaque(ctx, rival, rPerf, inX + cardW + gap, plaquesTop, cardW, plaquesH, {
+      isWinner: isTie, isDark, isTie, seedKey: 'az_r',
+    });
   }
 
-  // Firma de Alfarero en la base interior de la placa cerámica
-  const footY = pY + pH - 42;
-  drawParchmentInnerFooter(ctx, pX + 36, pW - 72, footY, `OFICINA REAL DE AZULEJOS · SINTRA · ${dStr}`, { isDark, inkMuted, ruleSoft: rule });
+  // Nota opcional
+  let nextY = plaquesTop + plaquesH + 18;
+  if (hasNote) {
+    canvasRoundRect(ctx, inX, nextY, inW, 44, 10);
+    ctx.fillStyle = isDark ? 'rgba(29,78,216,0.16)' : 'rgba(29,78,216,0.06)'; ctx.fill();
+    ctx.strokeStyle = rule; ctx.lineWidth = 1; ctx.stroke();
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `italic 500 16px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = inkBody;
+    ctx.fillText(canvasTruncateText(ctx, `“${match.notes.trim()}”`, inW - 36), W / 2, nextY + 22);
+    ctx.restore();
+    nextY += 60;
+  }
+
+  // 6) FILA DE COLOFÓN REAL: SELLO DE LACRE COBALTO + FIRMA DE OFICINA + TAMPÓN REAL (CERO HUECOS MUERTOS!)
+  const sealRowY = nextY + 4;
+  drawRoyalWaxSeal(ctx, inX + 52, sealRowY + 44, 38, 'V', 'SINTRA', {
+    c0: '#2563EB', c1: '#1D4ED8', c2: '#0F1F5C', ribbon: '#1E3A8A', inner: '#1E40AF',
+  });
+
+  ctx.save();
+  ctx.font = '800 11px "IBM Plex Mono", monospace'; ctx.fillStyle = cobalt;
+  ctx.fillText('SELLO DE LA OFICINA REAL DE AZULEJOS', inX + 112, sealRowY + 26);
+  ctx.font = `italic 500 17px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = inkBody;
+  ctx.fillText(`Mural sancionado en Sintra el ${formatDisplayDate(match.date, match.createdAtMs)}`, inX + 112, sealRowY + 52);
+  ctx.strokeStyle = rule; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(inX + 112, sealRowY + 68); ctx.lineTo(inX + inW - 246, sealRowY + 68); ctx.stroke();
+  ctx.font = '700 9.8px "IBM Plex Mono", monospace'; ctx.fillStyle = inkMuted;
+  ctx.fillText('GREMIO DE MAESTROS AZULEJEROS DE PORTUGAL', inX + 112, sealRowY + 83);
+  ctx.restore();
+
+  canvasDrawRubberStamp(
+    ctx,
+    inX + inW - 116,
+    sealRowY + 48,
+    isBonusTie ? 'DESEMPATE REAL' : 'OBRA DE SINTRA',
+    isBonusTie ? 'POR BONIFICACIONES' : (wHasSc && rHasSc ? `${winner.score} – ${rival.score} PUNTOS` : 'CÚPULA DÍA Y NOCHE'),
+    { angleDeg: -5, color: cobalt, bgAlpha: 0.12, width: 226 }
+  );
+
+  // Pie interior limpio
+  const footY = pY + pH - 34;
+  drawParchmentInnerFooter(ctx, inX, inW, footY, `PALACIO REAL DE SINTRA · AZUL DUEL · ${dStr}`, { isDark, inkMuted, ruleSoft: rule });
   return canvas;
 }
 
+// AZUL DUEL — MODO EDITORIAL (USA LA NUEVA CÚPULA CELESTIAL DÍA/NOCHE + AZULEJOS 3D!)
 function buildAzulDuelEditorialCanvas(match, iconWhiteImg = null, theme = 'dark') {
   const sh = getThemedCoopShellColors(theme, 'editorial');
   const { winner, rival, isTie, wPerf, rPerf } = extractDuelMatchSides(match);
   const dStr = formatDisplayDate(match.date, match.createdAtMs);
   const hasNote = Boolean((match.notes || '').trim());
 
-  const W = 1080, padX = 56, innerW = W - padX * 2, heroH = 318, stageTop = heroH + 26, stageH = 266;
+  const W = 1080, padX = 56, innerW = W - padX * 2, heroH = 318, stageTop = heroH + 26, stageH = 332;
   const duelCardTop = stageTop + stageH + 22, duelCardH = 204 + (hasNote ? 54 : 0), footerY = duelCardTop + duelCardH + 46, H = footerY + 42;
   const { canvas, ctx } = createHiDpiShareCanvas(W, H);
 
   drawEditorialCanvasShell(ctx, W, H, heroH, { isDark: sh.isDark, accent1: '#1D4ED8', accent2: '#F59E0B' });
   ctx.save(); ctx.globalAlpha = 0.24; ctx.translate(W - padX - 66, 122); ctx.rotate(Math.PI / 4);
-  drawPortugueseAzulejoTile(ctx, 0, 0, 68, { fill: '#2563EB', hi: '#93C5FD', motif: '#FEF08A' }); ctx.restore();
+  drawPortugueseAzulejoTile(ctx, 0, 0, 68, { fill: '#2563EB', hi: '#93C5FD', deep: '#0F1F5C', motif: '#FEF08A', pattern: 'sun' }); ctx.restore();
 
   ctx.save(); ctx.textBaseline = 'middle';
   ctx.beginPath(); ctx.arc(padX + 4.5, 44, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#38BDF8'; ctx.fill();
@@ -8834,7 +9513,7 @@ function buildAzulDuelEditorialCanvas(match, iconWhiteImg = null, theme = 'dark'
   if (iconWhiteImg) canvasSafeDrawImage(ctx, iconWhiteImg, padX + 14, 100, 46, 46);
 
   ctx.save();
-  ctx.font = `400 46px ${SHARE_FONT_AZULEJO}`; ctx.fillStyle = '#FFFFFF';
+  ctx.font = `700 46px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = '#FFFFFF';
   ctx.fillText('Azul Duel', padX + 94, 126);
   ctx.font = '600 15px "IBM Plex Mono", monospace'; ctx.fillStyle = 'rgba(226,232,240,0.78)';
   ctx.fillText(canvasTruncateText(ctx, `Maestro Artesano · ${winner.name}`, innerW - 260), padX + 94, 154);
@@ -8850,20 +9529,7 @@ function buildAzulDuelEditorialCanvas(match, iconWhiteImg = null, theme = 'dark'
     { label: 'DURACIÓN', val: match.duration ? `${match.duration}m` : '5 rondas', sub: 'Duelo a 2', col: '#6EE7B7' },
   ]);
 
-  // Banda cerámica con el Rosetón de Sintra centrado y azulejos laterales
-  ctx.save();
-  canvasRoundRect(ctx, padX, stageTop, innerW, stageH, 20);
-  const sBg = ctx.createLinearGradient(padX, stageTop, padX + innerW, stageTop);
-  sBg.addColorStop(0, '#133072'); sBg.addColorStop(0.5, '#0D1E4D'); sBg.addColorStop(1, '#070F2B');
-  ctx.fillStyle = sBg; ctx.fill();
-  ctx.strokeStyle = 'rgba(147,197,253,0.40)'; ctx.lineWidth = 1.6; ctx.stroke();
-  drawAzulRosetteMedallion(ctx, W / 2, stageTop + stageH / 2, 104);
-  [padX + 120, padX + 206, W - padX - 206, W - padX - 120].forEach((tx, i) => {
-    ctx.save(); ctx.translate(tx, stageTop + stageH / 2); ctx.rotate(Math.PI / 4);
-    drawPortugueseAzulejoTile(ctx, 0, 0, 44, i % 2 === 0 ? { fill: '#1D4ED8', lightFace: true } : { fill: '#0284C7', hi: '#7DD3FC', motif: '#FEF08A' });
-    ctx.restore();
-  });
-  ctx.restore();
+  drawAzulSintraCelestialDomeStage(ctx, padX, stageTop, innerW, stageH);
 
   drawThemedCoopCardBox(ctx, padX, duelCardTop, innerW, duelCardH, 20, sh);
   ctx.save(); ctx.font = '800 13px "IBM Plex Mono", monospace'; ctx.fillStyle = sh.inkMuted;
@@ -8885,14 +9551,11 @@ function buildAzulDuelEditorialCanvas(match, iconWhiteImg = null, theme = 'dark'
     ctx.strokeStyle = rw.isWin ? (sh.isDark ? 'rgba(251,191,36,0.34)' : 'rgba(217,119,6,0.28)') : sh.cardStroke; ctx.lineWidth = 1.2; ctx.stroke();
 
     ctx.save(); ctx.translate(rx + 34, ry + 30); ctx.rotate(Math.PI / 4);
-    drawPortugueseAzulejoTile(ctx, 0, 0, 28, { fill: prof.color, hi: '#FFFFFF', motif: 'rgba(255,255,255,0.24)' });
+    drawPortugueseAzulejoTile(ctx, 0, 0, 30, { fill: prof.color, hi: '#FFFFFF', deep: '#0F172A', motif: rw.isWin ? '#FEF08A' : '#FFFFFF', pattern: rw.isWin ? 'sun' : 'star' });
     ctx.restore();
-    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `400 12px ${SHARE_FONT_AZULEJO}`; ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(prof.initials, rx + 34, ry + 30.5); ctx.restore();
 
     ctx.save();
-    ctx.font = `400 22px ${SHARE_FONT_AZULEJO}`; ctx.fillStyle = sh.inkStrong; ctx.fillText(rw.pl.name, rx + 68, ry + 26);
+    ctx.font = `700 22px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = sh.inkStrong; ctx.fillText(rw.pl.name, rx + 68, ry + 26);
     if (rw.isWin) canvasDrawRoundedStar(ctx, rx + 68 + ctx.measureText(rw.pl.name).width + 12, ry + 19, 12.5, '#F59E0B');
     ctx.restore();
 
@@ -8917,7 +9580,7 @@ function buildAzulDuelEditorialCanvas(match, iconWhiteImg = null, theme = 'dark'
   if (hasNote) {
     const ny = duelCardTop + 196;
     ctx.fillStyle = sh.rule; ctx.fillRect(padX + 24, ny, innerW - 48, 1.2);
-    ctx.save(); ctx.font = `italic 400 16px ${SHARE_FONT_AZULEJO}`; ctx.fillStyle = sh.inkBody;
+    ctx.save(); ctx.font = `italic 500 16px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = sh.inkBody;
     ctx.fillText(canvasTruncateText(ctx, `“${match.notes.trim()}”`, innerW - 48), padX + 24, ny + 32);
     ctx.restore();
   }
@@ -9367,37 +10030,62 @@ function drawFlamecraftStorybookPlayerCard(ctx, baseImg, pl, pPerf, dragonMeta, 
 
   drawFlamecraftDragonPortraitMedallion(ctx, baseImg, dragonMeta, avX, bodyMidY, avR, { isWinner, isDark: false });
 
-  // Nombre en Berkshire Swash + Corazones de Reputación
-  const stampSlotW = h >= 118 ? 96 : 82;
-  const txtX = avX + avR + 14;
-  const maxTxtW = Math.max(96, (x + w - stampSlotW) - txtX);
+  // Nombre en Berkshire Swash + Corazones de Reputación + Etiqueta de Dragón (elimina hueco blanco!)
+  const stampSlotW = h >= 118 ? 106 : 86;
+  const txtX = avX + avR + 16;
+  const maxTxtW = Math.max(104, (x + w - stampSlotW) - txtX);
   ctx.save();
-  canvasFitRoyalText(ctx, pl.name, 400, h >= 118 ? 33 : 27, 18, SHARE_FONT_FLAMECRAFT, maxTxtW);
+  canvasFitRoyalText(ctx, pl.name, 400, h >= 118 ? 36 : 27, 18, SHARE_FONT_FLAMECRAFT, maxTxtW);
   ctx.fillStyle = isWinner ? '#4F1E0A' : '#213B47';
-  ctx.fillText(pl.name, txtX, bodyMidY - (hasSc ? 5 : -2));
+  ctx.fillText(pl.name, txtX, bodyMidY - (h >= 118 ? 11 : (hasSc ? 5 : -2)));
+
+  // Píldora artesanal del Dragón elegido (p. ej. "● Crystal Dragon") justo bajo el nombre
+  if (h >= 118 && dragonMeta) {
+    const guildLbl = `${dragonMeta.name} Dragon`;
+    ctx.font = '800 9.5px "IBM Plex Mono", monospace';
+    const gw = Math.min(maxTxtW, Math.ceil(ctx.measureText(guildLbl).width) + 22);
+    const gy = bodyMidY - 2;
+    canvasRoundRect(ctx, txtX, gy, gw, 17, 8.5);
+    ctx.fillStyle = dragonMeta.col + '18'; ctx.fill();
+    ctx.strokeStyle = dragonMeta.col + '52'; ctx.lineWidth = 0.9; ctx.stroke();
+    ctx.beginPath(); ctx.arc(txtX + 9, gy + 8.5, 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = dragonMeta.col; ctx.fill();
+    ctx.textBaseline = 'middle'; ctx.fillStyle = dragonMeta.col;
+    ctx.fillText(guildLbl, txtX + 16, gy + 9);
+    ctx.textBaseline = 'alphabetic';
+  }
 
   if (hasSc) {
-    canvasDrawReputationHeart(ctx, txtX + 10, bodyMidY + 20, 10.5, isWinner
+    const scY = h >= 118 ? (bodyMidY + 37) : (bodyMidY + 25);
+    canvasDrawReputationHeart(ctx, txtX + 11, scY - 6, 11, isWinner
       ? { fill0: '#FEF9C3', fill1: '#F59E0B', stroke: '#92400E' }
       : { fill0: '#E0F2FE', fill1: '#6492A4', stroke: '#355766' });
-    ctx.font = '800 22px "IBM Plex Mono", monospace';
+    ctx.font = '800 24px "IBM Plex Mono", monospace';
     ctx.fillStyle = isWinner ? '#9E4B0A' : '#335361';
     const scStr = String(pl.score);
-    ctx.fillText(scStr, txtX + 26, bodyMidY + 26);
+    ctx.fillText(scStr, txtX + 28, scY);
     if (pPerf?.marginTxt) {
       const sw = ctx.measureText(scStr).width;
-      ctx.font = '700 12px "IBM Plex Mono", monospace';
+      ctx.font = '700 12.5px "IBM Plex Mono", monospace';
       ctx.fillStyle = isWinner ? '#8C5B2B' : '#5E7A88';
-      ctx.fillText(`(${pPerf.marginTxt})`, txtX + 32 + sw, bodyMidY + 25);
+      ctx.fillText(`(${pPerf.marginTxt})`, txtX + 35 + sw, scY - 1);
     }
   }
+  ctx.restore();
+
+  // Separador vertical punteado sutil antes del sello de tinta
+  ctx.save();
+  ctx.strokeStyle = isWinner ? 'rgba(194,130,38,0.28)' : 'rgba(106,145,161,0.28)';
+  ctx.lineWidth = 1.1; ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(x + w - stampSlotW + 4, y + 26); ctx.lineTo(x + w - stampSlotW + 4, y + h - 16); ctx.stroke();
+  ctx.setLineDash([]);
   ctx.restore();
 
   // 4) SELLO TEMÁTICO EN LUGAR DE LAS LETRAS S / B:
   //    · Ganador  -> Sello de Huella de Pata de Dragón (tinta brasa)
   //    · Artesano -> Sello de Huevo de Dragón con chispa (tinta aguamarina-pizarra)
-  const stampCx = x + w - (h >= 118 ? 50 : 44);
-  const stampSz = h >= 118 ? 60 : 48;
+  const stampCx = x + w - (h >= 118 ? 52 : 44);
+  const stampSz = h >= 118 ? 64 : 48;
   if (isWinner) {
     canvasDrawDragonPawStamp(ctx, stampCx, bodyMidY + 1, {
       size: stampSz,
@@ -9502,39 +10190,39 @@ function buildFlamecraftVillageCanvas(match, iconWhiteImg = null, theme = 'dark'
   ctx.fillText(topRibbonTxt, W / 2, 343.5);
   ctx.restore();
 
-  // 3) INTERIOR DEL MEDALLÓN CENTRAL DE LLAMAS (Berkshire Swash + Crónica grande y legible!)
+  // 3) INTERIOR DEL MEDALLÓN CENTRAL DE LLAMAS (calibrado al píxel dentro de las curvas de la llama!)
   ctx.save();
   ctx.textAlign = 'center';
-  ctx.font = '800 14.5px "IBM Plex Mono", monospace';
+  ctx.font = '800 12.5px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#7A3814';
-  ctx.fillText(isSolo ? 'JORNADA EN SOLITARIO' : (isTie ? 'GUARDIANES DE LAS LLAMAS' : 'GUARDIÁN DE LAS LLAMAS'), W / 2, 534);
+  ctx.fillText(isSolo ? 'JORNADA EN SOLITARIO' : (isTie ? 'GUARDIANES DE LAS LLAMAS' : 'GUARDIÁN DE LAS LLAMAS'), W / 2, 570);
 
   const champDisp = isTie ? winners.map((w) => w.name).join(' & ') : winner.name;
-  canvasFitRoyalText(ctx, champDisp, 400, 78, 38, SHARE_FONT_FLAMECRAFT, 368);
+  canvasFitRoyalText(ctx, champDisp, 400, 72, 36, SHARE_FONT_FLAMECRAFT, 308);
   ctx.shadowColor = 'rgba(255,246,218,0.92)';
   ctx.shadowBlur = 0;
   ctx.shadowOffsetY = 2.5;
   ctx.fillStyle = '#5C1E0B';
-  ctx.fillText(champDisp, W / 2, 626);
+  ctx.fillText(champDisp, W / 2, 646);
   ctx.shadowColor = 'transparent';
   ctx.shadowOffsetY = 0;
 
   // Puntuación dentro del Corazón Dorado Esculpido (cx=540, cy=732)
   if (wSc) {
     ctx.textBaseline = 'middle';
-    const scSz = wSc.length >= 3 ? 36 : 46;
+    const scSz = wSc.length >= 3 ? 35 : 45;
     ctx.font = `800 ${scSz}px ${SHARE_FONT_CLAIM}`;
     ctx.fillStyle = '#3E1608';
     ctx.fillText(wSc, W / 2, 734);
   }
 
-  // Crónica storybook mucho más nítida y legible debajo de "CORAZONES DE REPUTACIÓN"
+  // Crónica storybook contenida al 100% dentro del corazón crema de la llama (wrapWidth 266px)
   ctx.textBaseline = 'alphabetic';
-  ctx.font = `italic 600 19.5px ${SHARE_FONT_CLAIM}`;
+  ctx.font = `italic 600 17px ${SHARE_FONT_CLAIM}`;
   ctx.fillStyle = '#3B1E10';
-  const cLines = canvasWrapParagraph(ctx, chronicleTxt, 354).slice(0, 4);
-  const lineH = 26;
-  const blockTopY = cLines.length >= 4 ? 864 : (cLines.length === 3 ? 878 : 894);
+  const cLines = canvasWrapParagraph(ctx, chronicleTxt, 266).slice(0, 4);
+  const lineH = 22.5;
+  const blockTopY = cLines.length >= 4 ? 866 : (cLines.length === 3 ? 878 : 892);
   cLines.forEach((ln, i) => ctx.fillText(ln, W / 2, blockTopY + i * lineH));
   ctx.restore();
 

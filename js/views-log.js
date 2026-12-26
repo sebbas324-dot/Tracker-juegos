@@ -2191,13 +2191,9 @@ function ensureLogModularUiStyles() {
     html.dark .lmod-role-pill.is-fellowship{background:rgba(16,185,129,0.20);border-color:rgba(52,211,153,0.40);color:#6EE7B7}
     .lmod-role-pill.is-sauron{background:rgba(185,28,28,0.12);border:1px solid rgba(220,38,38,0.34);color:#B91C1C}
     html.dark .lmod-role-pill.is-sauron{background:rgba(220,38,38,0.22);border-color:rgba(248,113,113,0.42);color:#FCA5A5}
-    .flm-tok-bar{display:flex;align-items:center;gap:6px;margin-top:4px;padding-left:40px;flex-wrap:wrap}
-    .flm-tok-btn{width:20px;height:20px;border-radius:999px;border:2px solid rgba(255,255,255,0.85);box-shadow:0 1px 3px rgba(0,0,0,0.18), inset 0 0 0 1px rgba(0,0,0,0.12);transition:transform .14s ease, box-shadow .14s ease, opacity .14s ease;flex-shrink:0;position:relative}
-    html.dark .flm-tok-btn{border-color:rgba(15,23,28,0.85);box-shadow:0 1px 3px rgba(0,0,0,0.45)}
-    .flm-tok-btn.is-active{transform:scale(1.18);box-shadow:0 0 0 2px #FFFFFF, 0 0 0 4px var(--tok-col)}
-    html.dark .flm-tok-btn.is-active{box-shadow:0 0 0 2px #101615, 0 0 0 4px var(--tok-col)}
-    .flm-tok-btn.is-taken{opacity:0.26}
-    .flm-tok-lbl{font-size:10.5px;font-weight:700;color:var(--tok-col, #64748B);margin-left:2px;letter-spacing:.01em}
+    .lmod-role-wrap.is-flm-wrap{max-width:96px;flex-shrink:0}
+    .lmod-role-pill.is-flm{height:28px;padding:0 7px;gap:4px;font-size:10.5px;border-radius:9px}
+    .lmod-role-pill.is-flm .lmod-role-dot{width:8px;height:8px}
     .lmod-role-pill.is-pand{background:rgba(3,105,161,0.11);border:1px solid rgba(3,105,161,0.30);color:#0369A1}
     html.dark .lmod-role-pill.is-pand{background:rgba(56,189,248,0.16);border-color:rgba(56,189,248,0.34);color:#7DD3FC}
     .lmod-role-pill.is-tfm{height:24px;padding:0 8px;border-radius:8px;font-size:10.5px;background:rgba(200,75,49,0.11);border:1px solid rgba(200,75,49,0.30);color:#B83B22;max-width:190px}
@@ -3475,6 +3471,26 @@ function renderLogTab() {
             placeholder="Jugador ${idx + 1}"
             class="log-name-input flex-1 min-w-0" />
 
+          ${isFlamecraft && flmTokensCatalog.length ? (() => {
+            const activeTok = flmTokensCatalog.find((t) => normName(t.id) === normName(pl.tag));
+            return `
+              <div class="lmod-role-wrap is-flm-wrap">
+                <span class="lmod-role-pill is-flm ${activeTok ? 'is-tinted' : 'is-empty'}" style="${activeTok ? `--tag-col:${activeTok.col};` : ''}">
+                  <span class="lmod-role-dot" style="${activeTok ? `background:${activeTok.col};` : 'background:currentColor;opacity:.35;'}" aria-hidden="true"></span>
+                  <span class="truncate">${activeTok ? esc(activeTok.dragonName) : 'Ficha'}</span>
+                  <svg class="w-2.5 h-2.5 shrink-0 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </span>
+                <select data-player-tag-select="${idx}" class="lmod-tag-select" aria-label="Color de ficha de ${esc(pl.name || `Jugador ${idx + 1}`)}">
+                  <option value="" ${!activeTok ? 'selected' : ''}>Sin ficha</option>
+                  ${flmTokensCatalog.map((tk) => {
+                    const taken = otherTags.has(tk.id);
+                    return `<option value="${esc(tk.id)}" ${activeTok && activeTok.id === tk.id ? 'selected' : ''} ${taken ? 'disabled' : ''}>${esc(tk.id)} · ${esc(tk.dragonName)}${taken ? ' (en uso)' : ''}</option>`;
+                  }).join('')}
+                </select>
+              </div>
+            `;
+          })() : ''}
+
           ${isPoints ? `
             <input type="number" inputmode="decimal" data-player-score="${idx}" value="${esc(pl.score)}"
               placeholder="0"
@@ -3523,26 +3539,6 @@ function renderLogTab() {
             </button>
           ` : ''}
         </div>
-
-        ${isFlamecraft && flmTokensCatalog.length ? (() => {
-          const activeTok = flmTokensCatalog.find((t) => normName(t.id) === normName(pl.tag));
-          return `
-            <div class="flm-tok-bar" aria-label="Color de dragón de ${esc(pl.name || `Jugador ${idx + 1}`)}">
-              ${flmTokensCatalog.map((tk) => {
-                const isAct = activeTok && activeTok.id === tk.id;
-                const isTaken = !isAct && otherTags.has(tk.id);
-                return `<button type="button" data-action="set-flamecraft-token" data-idx="${idx}" data-val="${esc(tk.id)}"
-                  class="btn-tap flm-tok-btn ${isAct ? 'is-active' : ''} ${isTaken ? 'is-taken' : ''}"
-                  style="background:${tk.col};--tok-col:${tk.col};"
-                  title="${esc(tk.id)} (${esc(tk.dragonName)})${isTaken ? ' · en uso (toca para intercambiar)' : ''}"
-                  aria-label="${esc(tk.id)} · Dragón de ${esc(tk.dragonName)}"></button>`;
-              }).join('')}
-              <span class="flm-tok-lbl" style="${activeTok ? `--tok-col:${activeTok.col};` : ''}">
-                ${activeTok ? `${esc(activeTok.short)} · ${esc(activeTok.dragonName)}` : 'Elige ficha'}
-              </span>
-            </div>
-          `;
-        })() : ''}
 
         ${showTfmCorp ? `
           <div class="mt-0.5 pl-10">
