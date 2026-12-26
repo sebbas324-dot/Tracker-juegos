@@ -98,7 +98,262 @@ const LMOD_SVG_BOT = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 
 const LMOD_SVG_HEART = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
 const LMOD_SVG_SHURIKEN = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6L12 2z"/></svg>`;
 const LMOD_SVG_BLIND = `<svg width="11" height="11" class="lmod-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`;
-const LMOD_SVG_ORBIT = `<svg width="13" height="13" class="lmod-ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" fill-opacity="0.24"/><path d="M2.8 15.8C1.2 13.4 4.8 9.2 10.6 7c5.8-2.2 11.2-1.7 12.2.8 1 2.4-2.8 6.4-8.6 8.6-5.8 2.2-10.4 1.8-11.4-.6Z"/></svg>`;
+const LMOD_SVG_ORBIT = `<svg width="13" height="13" class="lmod-ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 18.5C5 13 12.5 16 12.5 11.5C12.5 7 18.5 9.5 18.5 5.5" stroke-dasharray="2.4 2.4"/><circle cx="5" cy="18.5" r="2.2" fill="currentColor" stroke="none"/><circle cx="12.5" cy="11.5" r="2.1" fill="currentColor" stroke="none"/><path d="M18.5 2.2l.95 2.35 2.35.95-2.35.95-.95 2.35-.95-2.35-2.35-.95 2.35-.95.95-2.35Z" fill="currentColor" stroke="none"/></svg>`;
+function renderPandemicRoleSvg(roleName, size = 14, extraCls = '') {
+  const meta = typeof getPandemicRoleMeta === 'function' ? getPandemicRoleMeta(roleName) : null;
+  const id = meta ? meta.id : 'generic';
+  const clsAttr = extraCls ? ` class="${extraCls}"` : '';
+  const wh = `width="${size}" height="${size}"${clsAttr}`;
+  if (id === 'medic') {
+    // Médico: silueta sanitaria con cruz clínica
+    return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 5 5.5v5.6c0 4.6 3 8.5 7 10.4 4-1.9 7-5.8 7-10.4V5.5l-7-3Z" fill="currentColor" fill-opacity="0.16"/><path d="M12 8.2v6.6M8.7 11.5h6.6" stroke-width="2.6"/></svg>`;
+  }
+  if (id === 'scientist') {
+    // Científica: matraz de laboratorio con síntesis
+    return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v5.4L5.2 17.2A2.2 2.2 0 0 0 7.1 20.5h9.8a2.2 2.2 0 0 0 1.9-3.3L14 8.4V3"/><path d="M7.5 14.5h9" stroke-opacity="0.75"/><circle cx="11" cy="17.2" r="1" fill="currentColor" stroke="none"/><circle cx="14.2" cy="16.5" r="0.9" fill="currentColor" stroke="none"/></svg>`;
+  }
+  if (id === 'researcher') {
+    // Investigadora: expediente + lupa de análisis
+    return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"/><path d="M8 8h5M8 12h3"/><circle cx="15.8" cy="15.2" r="3.6" fill="currentColor" fill-opacity="0.15"/><path d="m18.5 17.9 2.6 2.6" stroke-width="2.4"/></svg>`;
+  }
+  if (id === 'dispatcher') {
+    // Coordinador: puente aéreo / torre de vuelo global
+    return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-dasharray="2.5 2.5" stroke-opacity="0.65"/><path d="M18.2 13.8v-1.6l-5.2-3.2V5.3a1 1 0 0 0-2 0V9l-5.2 3.2v1.6l5.2-1.6v3.6L9.6 17v1.2L12 17.5l2.4.7V17L13 15.8v-3.6l5.2 1.6Z" fill="currentColor" stroke="none"/></svg>`;
+  }
+  if (id === 'ops') {
+    // Esp. Operaciones: estación de investigación de campo
+    return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M5 20V9.5L12 4l7 5.5V20" fill="currentColor" fill-opacity="0.14"/><path d="M12 10.5v5M9.5 13h5" stroke-width="2.3"/><path d="M9 20v-2.2h6V20"/></svg>`;
+  }
+  if (id === 'quarantine') {
+    // Esp. Cuarentena: hexágono de contención biosegura
+    return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2.5 20 7.2 20 16.8 12 21.5 4 16.8 4 7.2" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="12" r="3.4"/><path d="M12 5.5v3M6.6 15.2l2.6-1.5M17.4 15.2l-2.6-1.5"/></svg>`;
+  }
+  if (id === 'planner') {
+    // Planificador: plano táctico de contingencia
+    return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2.5" fill="currentColor" fill-opacity="0.14"/><path d="M9 2.5h6v3H9z" fill="currentColor" stroke="none"/><path d="m8.5 13 2.2 2.2 4.8-4.8" stroke-width="2.3"/></svg>`;
+  }
+  // Genérico CDC
+  return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg>`;
+}
+
+function renderPandemicCdcHeroBgSvg(roleNames = [], tier = 'win') {
+  const uniqueRoles = [];
+  const seen = new Set();
+  (Array.isArray(roleNames) ? roleNames : []).forEach((r) => {
+    const meta = typeof getPandemicRoleMeta === 'function' ? getPandemicRoleMeta(r) : null;
+    if (meta && !seen.has(meta.id)) {
+      seen.add(meta.id);
+      uniqueRoles.push({ name: r, meta });
+    }
+  });
+  const radarCol = tier === 'collapse' ? 'rgba(251,113,133,0.18)' : (tier === 'near' ? 'rgba(251,146,60,0.18)' : (tier === 'omega' ? 'rgba(253,224,71,0.20)' : 'rgba(56,189,248,0.16)'));
+  const silhouettesHtml = uniqueRoles.length > 0
+    ? `
+      <div class="pand-hero-silhouettes" aria-hidden="true">
+        ${uniqueRoles.slice(0, 4).map((ur) => `
+          <span class="pand-hero-sil-badge" style="--r-col:${ur.meta.col};" title="${esc(ur.meta.short)}">
+            ${renderPandemicRoleSvg(ur.name, 24)}
+          </span>
+        `).join('')}
+      </div>
+    `
+    : '';
+  return `
+    <div class="pand-cdc-bg" aria-hidden="true">
+      <svg class="w-full h-full" viewBox="0 0 360 190" preserveAspectRatio="xMaxYMid slice" fill="none">
+        <circle cx="312" cy="56" r="64" stroke="${radarCol}" stroke-width="1" stroke-dasharray="3 4"/>
+        <circle cx="312" cy="56" r="40" stroke="${radarCol}" stroke-width="1"/>
+        <circle cx="312" cy="56" r="16" stroke="${radarCol}" stroke-width="1"/>
+        <path d="M248 56h128M312 -8v128" stroke="${radarCol}" stroke-width="0.9"/>
+        <path d="M24 34h48M24 44h28M24 148h62" stroke="${radarCol}" stroke-width="1" stroke-linecap="round"/>
+      </svg>
+      ${silhouettesHtml}
+    </div>
+  `;
+}
+
+function renderPandemicWorldMapSvg({ won = false, curedSet = new Set(), eradSet = new Set(), roleNames = [], outbreaks = null, lossReason = '' } = {}) {
+  const roleIds = new Set(
+    (Array.isArray(roleNames) ? roleNames : [])
+      .map((r) => (typeof getPandemicRoleMeta === 'function' ? getPandemicRoleMeta(r)?.id : null))
+      .filter(Boolean)
+  );
+
+  const zones = [
+    {
+      id: 'blue', label: 'AZUL', col: '#3B82F6', soft: '#93C5FD',
+      cx: 118, cy: 50,
+      land: 'M24 30 L88 22 L106 38 L92 64 L54 70 L32 56 Z M138 26 L186 22 L198 42 L176 56 L142 52 Z',
+      cities: [[68, 52], [94, 46], [154, 38], [174, 44]],
+      hq: [72, 54],
+    },
+    {
+      id: 'yellow', label: 'AMARILLA', col: '#F59E0B', soft: '#FDE68A',
+      cx: 132, cy: 108,
+      land: 'M72 78 L108 82 L116 116 L96 142 L78 134 L66 102 Z M142 66 L182 66 L194 94 L174 134 L152 128 L138 92 Z',
+      cities: [[88, 96], [102, 122], [156, 86], [172, 110]],
+    },
+    {
+      id: 'black', label: 'NEGRA', col: '#94A3B8', soft: '#E2E8F0',
+      cx: 222, cy: 66,
+      land: 'M192 48 L244 44 L262 66 L246 96 L218 92 L194 74 Z',
+      cities: [[202, 62], [224, 58], [238, 76], [248, 66]],
+    },
+    {
+      id: 'red', label: 'ROJA', col: '#EF4444', soft: '#FCA5A5',
+      cx: 298, cy: 76,
+      land: 'M264 34 L326 32 L342 58 L318 82 L274 78 Z M296 98 L336 96 L342 124 L310 132 L292 116 Z',
+      cities: [[286, 52], [322, 48], [296, 72], [324, 114]],
+    },
+  ];
+
+  const zoneSvg = zones.map((z) => {
+    const isErad = eradSet.has(z.id);
+    const isCured = won || curedSet.has(z.id);
+    const isActive = !isCured && !isErad;
+
+    const fillCol = isErad
+      ? 'rgba(16,185,129,0.22)'
+      : (isCured ? `${z.col}2E` : `${z.col}40`);
+    const strokeCol = isErad
+      ? 'rgba(110,231,183,0.68)'
+      : (isCured ? `${z.soft}80` : z.col);
+    const strokeDash = isErad ? '' : (isActive ? '3 2' : '');
+
+    // Ciudades de la región
+    const cityDots = z.cities.map(([x, y], cIdx) => {
+      if (isActive) {
+        const pulse = cIdx === 0 || cIdx === 2
+          ? `<circle cx="${x}" cy="${y}" r="8" fill="none" stroke="${z.col}" stroke-width="1.3" opacity="0.65" class="pand-map-pulse"/>`
+          : '';
+        return `${pulse}<circle cx="${x}" cy="${y}" r="3.2" fill="${z.col}" stroke="#FFFFFF" stroke-width="1"/>`;
+      }
+      if (isErad) {
+        return `<circle cx="${x}" cy="${y}" r="2.2" fill="#6EE7B7" opacity="0.85"/>`;
+      }
+      return `<circle cx="${x}" cy="${y}" r="2.5" fill="${z.soft}" stroke="${z.col}" stroke-width="0.9"/>`;
+    }).join('');
+
+    // Sello de estado en el centro de la zona
+    const statusStamp = isErad
+      ? `<g transform="translate(${z.cx},${z.cy})"><circle r="10.5" fill="#064E3B" stroke="#34D399" stroke-width="1.5"/><circle r="5" fill="none" stroke="#A7F3D0" stroke-width="1.6"/><line x1="-3.5" y1="-3.5" x2="3.5" y2="3.5" stroke="#A7F3D0" stroke-width="1.6"/></g>`
+      : (isCured
+          ? `<g transform="translate(${z.cx},${z.cy})"><circle r="9.5" fill="rgba(7,16,28,0.84)" stroke="${z.soft}" stroke-width="1.4"/><polyline points="-4,0.2 -1.2,3 4.2,-2.8" fill="none" stroke="${z.soft}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>`
+          : `<g transform="translate(${z.cx},${z.cy})"><circle r="10.5" fill="rgba(127,29,29,0.85)" stroke="#FDA4AF" stroke-width="1.4"/><line x1="0" y1="-4.5" x2="0" y2="1" stroke="#FFE4E6" stroke-width="2" stroke-linecap="round"/><circle cx="0" cy="4.2" r="1.2" fill="#FFE4E6"/></g>`);
+
+    return `
+      <g>
+        <path d="${z.land}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="1.2" ${strokeDash ? `stroke-dasharray="${strokeDash}"` : ''} stroke-linejoin="round"/>
+        ${cityDots}
+        ${statusStamp}
+      </g>
+    `;
+  }).join('');
+
+  // Capas tácticas exclusivas según los ROLES elegidos en la partida
+  const overlays = [];
+
+  // Coordinador: arcos de puente aéreo global en magenta
+  if (roleIds.has('dispatcher')) {
+    overlays.push(`
+      <g opacity="0.88">
+        <path d="M72 54 Q114 14 154 38" fill="none" stroke="#E879F9" stroke-width="1.6" stroke-dasharray="4 3" class="pand-air-arc"/>
+        <path d="M174 44 Q246 12 322 48" fill="none" stroke="#E879F9" stroke-width="1.5" stroke-dasharray="4 3" class="pand-air-arc"/>
+        <path d="M102 122 Q188 144 296 72" fill="none" stroke="#E879F9" stroke-width="1.3" stroke-dasharray="3 4" opacity="0.72"/>
+      </g>
+    `);
+  }
+
+  // Esp. Operaciones: red de bases de investigación en verde lima
+  if (roleIds.has('ops')) {
+    const stations = [[72, 54], [154, 38], [238, 76], [296, 72]];
+    overlays.push(`
+      <g>
+        <path d="M72 54 L154 38 L238 76 L296 72" fill="none" stroke="rgba(163,230,53,0.42)" stroke-width="1.2" stroke-dasharray="2 3"/>
+        ${stations.map(([x, y]) => `
+          <g transform="translate(${x},${y})">
+            <rect x="-5" y="-5" width="10" height="10" rx="2.5" fill="#1A2E05" stroke="#A3E635" stroke-width="1.3"/>
+            <path d="M0 -2.4v4.8M-2.4 0h4.8" stroke="#D9F99D" stroke-width="1.4" stroke-linecap="round"/>
+          </g>
+        `).join('')}
+      </g>
+    `);
+  }
+
+  // Esp. Cuarentena: escudos hexagonales perimetrales
+  if (roleIds.has('quarantine')) {
+    const shields = [[174, 44], [224, 58], [156, 86]];
+    overlays.push(`
+      <g>
+        ${shields.map(([x, y]) => `
+          <polygon points="${x},${y - 13} ${x + 11.5},${y - 6.5} ${x + 11.5},${y + 6.5} ${x},${y + 13} ${x - 11.5},${y + 6.5} ${x - 11.5},${y - 6.5}"
+            fill="rgba(34,197,94,0.10)" stroke="#4ADE80" stroke-width="1.3" stroke-dasharray="3 2"/>
+        `).join('')}
+      </g>
+    `);
+  }
+
+  // Médico: balizas sanitarias de respuesta rápida
+  if (roleIds.has('medic')) {
+    const beacons = [[94, 46], [202, 62], [286, 52]];
+    overlays.push(`
+      <g>
+        ${beacons.map(([x, y]) => `
+          <g transform="translate(${x},${y})">
+            <circle r="7.5" fill="rgba(234,88,12,0.18)" stroke="#FB923C" stroke-width="1.1"/>
+            <path d="M0 -3v6M-3 0h6" stroke="#FED7AA" stroke-width="1.6" stroke-linecap="round"/>
+          </g>
+        `).join('')}
+      </g>
+    `);
+  }
+
+  // Científica / Investigadora: red de síntesis de vacunas conectada al HQ de Atlanta
+  if (roleIds.has('scientist') || roleIds.has('researcher')) {
+    overlays.push(`
+      <g opacity="0.82">
+        <path d="M72 54 Q146 82 224 58" fill="none" stroke="#7DD3FC" stroke-width="1.4" stroke-dasharray="2 3"/>
+        <circle cx="72" cy="54" r="9.5" fill="none" stroke="#38BDF8" stroke-width="1.2" stroke-dasharray="3 2"/>
+      </g>
+    `);
+  }
+
+  // Planificador: retícula de contingencia en el HUD del mapa
+  const plannerHudTag = roleIds.has('planner')
+    ? `<g transform="translate(10,136)"><rect x="0" y="0" width="84" height="14" rx="4" fill="rgba(2,132,199,0.28)" stroke="rgba(125,211,252,0.45)" stroke-width="0.8"/><text x="42" y="9.8" text-anchor="middle" fill="#BAE6FD" font-size="7.2" font-weight="800" font-family="IBM Plex Mono, monospace">PLAN CONTINGENCIA</text></g>`
+    : '';
+
+  // Enlaces base de ruta Atlanta -> Europa -> Oriente -> Asia (sutiles si no hay Coordinador)
+  const baseRoutes = `
+    <path d="M72 54 L154 38 L224 58 L286 52 L324 114" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="1"/>
+    <path d="M72 54 L88 96 L156 86 L238 76" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="1"/>
+  `;
+
+  return `
+    <div class="pand-map-box ${won ? (eradSet.size >= 4 ? 'is-omega' : 'is-win') : 'is-loss'}">
+      <svg class="w-full block" viewBox="0 0 360 156" fill="none" aria-label="Mapa epidemiológico global">
+        <!-- Rejilla cartográfica CDC -->
+        <line x1="0" y1="39" x2="360" y2="39" stroke="rgba(148,163,184,0.08)" stroke-width="0.8"/>
+        <line x1="0" y1="78" x2="360" y2="78" stroke="rgba(148,163,184,0.11)" stroke-width="0.8" stroke-dasharray="2 4"/>
+        <line x1="0" y1="117" x2="360" y2="117" stroke="rgba(148,163,184,0.08)" stroke-width="0.8"/>
+        <line x1="90" y1="0" x2="90" y2="156" stroke="rgba(148,163,184,0.08)" stroke-width="0.8"/>
+        <line x1="180" y1="0" x2="180" y2="156" stroke="rgba(148,163,184,0.10)" stroke-width="0.8"/>
+        <line x1="270" y1="0" x2="270" y2="156" stroke="rgba(148,163,184,0.08)" stroke-width="0.8"/>
+        ${baseRoutes}
+        ${zoneSvg}
+        ${overlays.join('')}
+        <!-- Etiqueta Atlanta CDC HQ -->
+        <g transform="translate(10,8)">
+          <rect x="0" y="0" width="76" height="14" rx="4" fill="rgba(15,23,42,0.72)" stroke="rgba(148,163,184,0.28)" stroke-width="0.8"/>
+          <circle cx="8" cy="7" r="2.5" fill="${won ? '#34D399' : '#FB7185'}"/>
+          <text x="15" y="9.8" fill="#E2E8F0" font-size="7.2" font-weight="800" font-family="IBM Plex Mono, monospace">CDC · ATLANTA</text>
+        </g>
+        ${plannerHudTag}
+      </svg>
+    </div>
+  `;
+}
+
 function renderTheCrewSpaceBgSvg() {
   return `<div class="crew-space-bg" aria-hidden="true"><svg class="w-full h-full" viewBox="0 0 360 190" preserveAspectRatio="xMaxYMid slice" fill="none"><circle cx="318" cy="48" r="58" stroke="rgba(147,197,253,0.12)" stroke-width="1" stroke-dasharray="3 4"/><circle cx="318" cy="48" r="28" fill="rgba(56,189,248,0.09)" stroke="rgba(125,211,252,0.20)" stroke-width="1"/><ellipse cx="318" cy="48" rx="46" ry="12" transform="rotate(-18 318 48)" stroke="rgba(192,132,252,0.26)" stroke-width="1.2"/><circle cx="44" cy="24" r="1.2" fill="rgba(255,255,255,0.48)"/><circle cx="138" cy="17" r="1" fill="rgba(255,255,255,0.36)"/><circle cx="208" cy="34" r="1.4" fill="rgba(147,197,253,0.58)"/><circle cx="262" cy="16" r="1" fill="rgba(255,255,255,0.42)"/><circle cx="88" cy="156" r="1.1" fill="rgba(192,132,252,0.42)"/><circle cx="342" cy="116" r="1.3" fill="rgba(192,132,252,0.52)"/></svg></div>`;
 }
@@ -4598,97 +4853,175 @@ function ensureCoopUiStyles() {
     html.dark .crew-map-btn{background:linear-gradient(135deg,rgba(56,189,248,0.22),rgba(99,102,241,0.26));color:#BAE6FD;border-color:rgba(125,211,252,0.36);box-shadow:0 3px 12px rgba(56,189,248,0.16)}
     .crew-key-dot{width:8px;height:8px;border-radius:3px;display:inline-block;flex-shrink:0}
 
-    /* Mapa Orbital de Progreso v2 (Carta Estelar × Slay the Spire) */
-    @keyframes cmapRadarPulse{0%{transform:translate(-50%,-50%) scale(0.92);opacity:0.82}72%{transform:translate(-50%,-50%) scale(1.52);opacity:0}100%{transform:translate(-50%,-50%) scale(1.52);opacity:0}}
-    @keyframes cmapShipFloat{0%,100%{transform:translateY(0px) rotate(-14deg)}50%{transform:translateY(-3.5px) rotate(-10deg)}}
+    /* Mapa Orbital de Progreso v3 — Nivel Legendario (Carta Estelar NASA × Slay the Spire) */
+    @keyframes cmapRadarPulse{0%{transform:translate(-50%,-50%) scale(0.90);opacity:0.86}72%{transform:translate(-50%,-50%) scale(1.58);opacity:0}100%{transform:translate(-50%,-50%) scale(1.58);opacity:0}}
+    @keyframes cmapRadarPulse2{0%{transform:translate(-50%,-50%) scale(0.90);opacity:0.65}72%{transform:translate(-50%,-50%) scale(1.88);opacity:0}100%{transform:translate(-50%,-50%) scale(1.88);opacity:0}}
+    @keyframes cmapShipFloat{0%,100%{transform:translateY(0px) rotate(-14deg)}50%{transform:translateY(-4px) rotate(-9deg)}}
     @keyframes cmapDashFlow{to{stroke-dashoffset:-22}}
+    @keyframes cmapEnergyPulse{to{stroke-dashoffset:-36}}
+    @keyframes cmapTwinkle{0%,100%{opacity:0.22;transform:scale(0.85)}50%{opacity:0.95;transform:scale(1.25)}}
+    @keyframes cmapComet{0%{transform:translate(0,0) rotate(-32deg);opacity:0}6%{opacity:0.85}24%{transform:translate(-260px,162px) rotate(-32deg);opacity:0}100%{transform:translate(-260px,162px) rotate(-32deg);opacity:0}}
 
-    .cmap-shell{display:flex;flex-direction:column;gap:8px}
-    .cmap-hud-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:14px;background:linear-gradient(135deg,#091224,#102040);border:1px solid rgba(148,163,184,0.20);color:#FFFFFF}
-    .cmap-hud-stats{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
-    .cmap-hud-stat{display:inline-flex;align-items:baseline;gap:3px;font-size:10.5px;font-weight:700;color:rgba(203,213,225,0.82);white-space:nowrap}
+    .cmap-shell{display:flex;flex-direction:column;gap:7px}
+    .cmap-hud-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:14px;background:radial-gradient(circle at 85% 50%,rgba(56,189,248,0.18),transparent 52%),linear-gradient(135deg,#070E1E,#0F1F40);border:1px solid rgba(148,163,184,0.22);color:#FFFFFF}
+    .cmap-hud-stats{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}
+    .cmap-hud-stat{display:inline-flex;align-items:baseline;gap:2.5px;font-size:10px;font-weight:700;color:rgba(203,213,225,0.78);white-space:nowrap}
     .cmap-hud-stat strong{font-family:"Space Grotesk","Manrope",sans-serif;font-size:13px;font-weight:800;color:#FFFFFF}
     .cmap-hud-stat.is-em strong{color:#6EE7B7}
     .cmap-hud-stat.is-sky strong{color:#7DD3FC}
     .cmap-hud-stat.is-vio strong{color:#D8B4FE}
 
-    .cmap-sector-nav{display:flex;align-items:center;gap:4px;overflow-x:auto;padding:1px 0}
-    .cmap-sec-pill{height:26px;padding:0 9px;border-radius:9px;font-size:10px;font-weight:800;display:inline-flex;align-items:center;gap:4px;background:rgba(15,23,42,0.06);color:#475569;border:1px solid rgba(15,23,42,0.08);white-space:nowrap;flex-shrink:0;transition:all 0.14s ease}
-    html.dark .cmap-sec-pill{background:rgba(255,255,255,0.065);color:rgba(255,255,255,0.72);border-color:rgba(255,255,255,0.10)}
-    .cmap-sec-pill.is-focus{background:linear-gradient(135deg,#0284C7,#2563EB);color:#FFFFFF;border-color:rgba(125,211,252,0.45);box-shadow:0 2px 9px rgba(14,165,233,0.34)}
-    .cmap-sec-dot{width:6px;height:6px;border-radius:999px;flex-shrink:0}
+    /* Barra radar de 5 sectores en rejilla exacta (cero recortes) */
+    .cmap-sector-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+    .cmap-sec-pill{position:relative;overflow:hidden;height:30px;padding:0 4px 3px;border-radius:10px;font-size:9.5px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:rgba(15,23,42,0.055);color:#475569;border:1px solid rgba(15,23,42,0.08);white-space:nowrap;transition:all 0.16s ease}
+    html.dark .cmap-sec-pill{background:rgba(255,255,255,0.055);color:rgba(255,255,255,0.72);border-color:rgba(255,255,255,0.10)}
+    .cmap-sec-pill.is-inview{background:rgba(14,165,233,0.13);color:#0369A1;border-color:rgba(14,165,233,0.45);box-shadow:0 2px 8px rgba(14,165,233,0.16)}
+    html.dark .cmap-sec-pill.is-inview{background:rgba(56,189,248,0.18);color:#BAE6FD;border-color:rgba(125,211,252,0.48)}
+    .cmap-sec-pill-row{display:inline-flex;align-items:center;gap:3px;line-height:1}
+    .cmap-sec-dot{width:5.5px;height:5.5px;border-radius:999px;flex-shrink:0}
+    .cmap-sec-mini-bar{position:absolute;left:4px;right:4px;bottom:2.5px;height:2.5px;border-radius:999px;background:rgba(148,163,184,0.22);overflow:hidden}
+    .cmap-sec-mini-fill{height:100%;border-radius:999px;transition:width 0.3s ease}
+    .cmap-focus-btn{height:24px;padding:0 9px;border-radius:8px;font-size:10px;font-weight:800;display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#0EA5E9,#2563EB);color:#FFFFFF;border:1px solid rgba(186,230,253,0.48);box-shadow:0 2px 10px rgba(14,165,233,0.42);white-space:nowrap;flex-shrink:0}
 
-    .cmap-viewport{position:relative;height:clamp(268px,43vh,350px);overflow-y:auto;overflow-x:hidden;border-radius:20px;background:linear-gradient(180deg,#040914 0%,#081529 19%,#0F132B 40%,#17112B 61%,#161423 80%,#05191D 100%);border:1px solid rgba(148,163,184,0.24);box-shadow:inset 0 0 42px rgba(0,0,0,0.52);-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+    /* Lienzo estelar principal — altura calibrada para que el inspector entre 100% sin scroll externo */
+    .cmap-viewport{position:relative;height:clamp(234px,37vh,304px);overflow-y:auto;overflow-x:hidden;border-radius:20px;background:linear-gradient(180deg,#030812 0%,#071429 19%,#10132C 40%,#19112E 60%,#151526 80%,#04191D 100%);border:1px solid rgba(148,163,184,0.26);box-shadow:inset 0 0 48px rgba(0,0,0,0.62),0 6px 20px rgba(3,8,18,0.24);-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
     .cmap-canvas{position:relative;width:100%}
     .cmap-svg-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
     .cmap-scenery-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
     .cmap-star{position:absolute;border-radius:999px;pointer-events:none}
-    .cmap-biome-art{position:absolute;pointer-events:none;z-index:1;opacity:0.88}
-    .cmap-active-line{animation:cmapDashFlow 1.4s linear infinite}
+    .cmap-star.is-twinkle{animation:cmapTwinkle 3.4s ease-in-out infinite}
+    .cmap-comet{position:absolute;width:64px;height:1.5px;border-radius:999px;background:linear-gradient(90deg,#E0F2FE 0%,rgba(125,211,252,0.45) 38%,transparent 100%);pointer-events:none;opacity:0;animation:cmapComet 9s linear infinite}
+    .cmap-biome-art{position:absolute;pointer-events:none;z-index:1;opacity:0.92}
+    .cmap-coord-tick{position:absolute;font-size:8px;font-weight:700;letter-spacing:0.08em;color:rgba(148,163,184,0.24);pointer-events:none;z-index:1;user-select:none}
+    .cmap-active-line{animation:cmapDashFlow 1.3s linear infinite}
+    .cmap-energy-line{animation:cmapEnergyPulse 2.4s linear infinite}
 
     /* Compuertas de sector */
-    .cmap-sector-gate{position:absolute;left:12px;right:12px;height:40px;transform:translateY(-50%);z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;border-radius:12px;background:rgba(7,13,26,0.78);border:1px solid rgba(255,255,255,0.12);backdrop-filter:blur(8px)}
+    .cmap-sector-gate{position:absolute;left:12px;right:12px;height:40px;transform:translateY(-50%);z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;border-radius:12px;background:rgba(6,12,24,0.82);border:1px solid rgba(255,255,255,0.12);backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.28)}
     .cmap-sector-left{display:flex;flex-direction:column;min-width:0;gap:1px}
     .cmap-sector-title{display:flex;align-items:center;gap:6px;min-width:0}
-    .cmap-sector-name{font-size:10px;font-weight:800;letter-spacing:0.10em;text-transform:uppercase;color:#F1F5F9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cmap-sector-name{font-size:10px;font-weight:800;letter-spacing:0.10em;text-transform:uppercase;color:#F8FAFC;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .cmap-sector-sub{font-size:9px;font-weight:600;color:rgba(148,163,184,0.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .cmap-sector-cnt{font-size:10px;font-weight:800;padding:2.5px 7.5px;border-radius:999px;background:rgba(255,255,255,0.09);color:#FFFFFF;flex-shrink:0}
 
     /* Planetas / nodos de misión */
-    .cmap-node{position:absolute;transform:translate(-50%,-50%);z-index:5;width:42px;height:42px;border-radius:999px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1.8px solid rgba(148,163,184,0.32);background:radial-gradient(circle at 30% 26%,#273549 0%,#11192A 64%,#070C17 100%);color:rgba(226,232,240,0.72);box-shadow:0 4px 12px rgba(0,0,0,0.35),inset 0 2px 4px rgba(255,255,255,0.14);transition:transform 0.14s ease,box-shadow 0.14s ease}
+    .cmap-node{position:absolute;transform:translate(-50%,-50%);z-index:5;width:42px;height:42px;border-radius:999px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1.8px solid rgba(148,163,184,0.34);background:radial-gradient(circle at 30% 26%,#29384E 0%,#121B2E 62%,#060B15 100%);color:rgba(226,232,240,0.74);box-shadow:0 4px 12px rgba(0,0,0,0.42),inset 0 2px 4px rgba(255,255,255,0.16),inset -3px -4px 8px rgba(0,0,0,0.48);transition:transform 0.14s ease,box-shadow 0.14s ease}
     .cmap-node:active{transform:translate(-50%,-50%) scale(0.92)}
-    .cmap-node-num{font-family:"Space Grotesk","Manrope",sans-serif;font-size:13px;font-weight:800;line-height:1;letter-spacing:-0.02em;position:relative;z-index:2;text-shadow:0 1px 3px rgba(0,0,0,0.45)}
+    .cmap-node::after{content:'';position:absolute;inset:3px;border-radius:999px;background:linear-gradient(145deg,rgba(255,255,255,0.22) 0%,transparent 46%,rgba(0,0,0,0.18) 100%);pointer-events:none;z-index:1}
+    .cmap-node-num{font-family:"Space Grotesk","Manrope",sans-serif;font-size:13px;font-weight:800;line-height:1;letter-spacing:-0.02em;position:relative;z-index:2;text-shadow:0 1px 4px rgba(0,0,0,0.52)}
 
-    .cmap-node.is-done-task{background:radial-gradient(circle at 28% 24%,#6EE7B7 0%,#10B981 42%,#047857 78%,#022C22 100%);border-color:rgba(167,243,208,0.88);color:#FFFFFF;box-shadow:0 0 18px rgba(16,185,129,0.48),inset 0 2px 6px rgba(255,255,255,0.36)}
-    .cmap-node.is-done-chal{background:radial-gradient(circle at 28% 24%,#E9D5FF 0%,#A855F7 44%,#6B21A8 78%,#2E1065 100%);border-color:rgba(243,232,255,0.90);color:#FFFFFF;box-shadow:0 0 20px rgba(168,85,247,0.54),inset 0 2px 6px rgba(255,255,255,0.38)}
-    .cmap-node.is-pending-chal{background:radial-gradient(circle at 30% 26%,#3B2362 0%,#1C1235 66%,#0D081B 100%);border-color:rgba(192,132,252,0.48);color:#E9D5FF}
-    .cmap-node.is-next{width:48px;height:48px;background:radial-gradient(circle at 28% 24%,#7DD3FC 0%,#0EA5E9 42%,#1D4ED8 78%,#172554 100%);border:2.2px solid #E0F2FE;color:#FFFFFF;box-shadow:0 0 26px rgba(56,189,248,0.78),inset 0 2px 7px rgba(255,255,255,0.45)}
-    .cmap-node.is-next.is-chal-node{background:radial-gradient(circle at 28% 24%,#F5D0FE 0%,#C026D3 45%,#6D28D9 80%,#2E1065 100%);border-color:#FAE8FF;box-shadow:0 0 26px rgba(192,132,252,0.78)}
-    .cmap-node.is-stuck{background:radial-gradient(circle at 28% 24%,#FDA4AF 0%,#E11D48 52%,#881337 100%);border-color:#FFE4E6;color:#FFFFFF;box-shadow:0 0 18px rgba(244,63,94,0.56)}
-    .cmap-node.is-boss-50{width:54px;height:54px;background:radial-gradient(circle at 28% 24%,#FEF08A 0%,#F59E0B 38%,#0F766E 76%,#042F2E 100%);border:2.2px solid rgba(253,224,71,0.88);color:#FFFFFF;box-shadow:0 0 26px rgba(250,204,21,0.44)}
-    .cmap-node.is-selected{box-shadow:0 0 0 3px #FFFFFF,0 0 24px rgba(56,189,248,0.88) !important;z-index:7}
+    .cmap-node.is-done-task{background:radial-gradient(circle at 28% 24%,#6EE7B7 0%,#10B981 40%,#047857 76%,#022C22 100%);border-color:rgba(167,243,208,0.90);color:#FFFFFF;box-shadow:0 0 20px rgba(16,185,129,0.50),inset 0 2px 6px rgba(255,255,255,0.38)}
+    .cmap-node.is-done-chal{background:radial-gradient(circle at 28% 24%,#E9D5FF 0%,#A855F7 42%,#6B21A8 76%,#2E1065 100%);border-color:rgba(243,232,255,0.92);color:#FFFFFF;box-shadow:0 0 22px rgba(168,85,247,0.58),inset 0 2px 6px rgba(255,255,255,0.38)}
+    .cmap-node.is-pending-chal{background:radial-gradient(circle at 30% 26%,#3F2569 0%,#1D1236 66%,#0C0719 100%);border-color:rgba(192,132,252,0.50);color:#E9D5FF}
+    .cmap-node.is-next{width:48px;height:48px;background:radial-gradient(circle at 28% 24%,#7DD3FC 0%,#0EA5E9 40%,#1D4ED8 76%,#172554 100%);border:2.2px solid #E0F2FE;color:#FFFFFF;box-shadow:0 0 28px rgba(56,189,248,0.82),inset 0 2px 7px rgba(255,255,255,0.46)}
+    .cmap-node.is-next.is-chal-node{background:radial-gradient(circle at 28% 24%,#F5D0FE 0%,#C026D3 44%,#6D28D9 78%,#2E1065 100%);border-color:#FAE8FF;box-shadow:0 0 28px rgba(192,132,252,0.80)}
+    .cmap-node.is-stuck{background:radial-gradient(circle at 28% 24%,#FDA4AF 0%,#E11D48 52%,#881337 100%);border-color:#FFE4E6;color:#FFFFFF;box-shadow:0 0 18px rgba(244,63,94,0.58)}
+    .cmap-node.is-boss-50{width:56px;height:56px;background:radial-gradient(circle at 28% 24%,#FEF08A 0%,#F59E0B 36%,#0F766E 74%,#042F2E 100%);border:2.2px solid rgba(253,224,71,0.92);color:#FFFFFF;box-shadow:0 0 30px rgba(250,204,21,0.50)}
+    .cmap-node.is-selected{box-shadow:0 0 0 3px #FFFFFF,0 0 26px rgba(56,189,248,0.90) !important;z-index:8}
 
-    .cmap-planet-ring{position:absolute;left:50%;top:50%;width:60px;height:18px;border-radius:999px;border:1.5px solid rgba(216,180,254,0.72);transform:translate(-50%,-50%) rotate(-20deg);pointer-events:none;z-index:1}
-    .cmap-node.is-boss-50 .cmap-planet-ring{width:76px;height:23px;border-width:1.8px;border-color:rgba(253,224,71,0.82)}
-    .cmap-node.is-pending-chal .cmap-planet-ring{border-color:rgba(192,132,252,0.36)}
-    .cmap-radar-ring{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:999px;border:2px solid rgba(56,189,248,0.82);pointer-events:none;animation:cmapRadarPulse 2.2s cubic-bezier(0.22,1,0.36,1) infinite;z-index:0}
+    /* Corchetes HUD en finales de sector (M10, M20, M30, M40, M50) */
+    .cmap-boss-brackets{position:absolute;inset:-6px;border-radius:14px;border:1.4px dashed rgba(125,211,252,0.34);pointer-events:none;z-index:0}
+    .cmap-node.is-boss-50 .cmap-boss-brackets{inset:-8px;border-color:rgba(253,224,71,0.55)}
+
+    .cmap-planet-ring{position:absolute;left:50%;top:50%;width:60px;height:18px;border-radius:999px;border:1.5px solid rgba(216,180,254,0.74);transform:translate(-50%,-50%) rotate(-20deg);pointer-events:none;z-index:1}
+    .cmap-node.is-boss-50 .cmap-planet-ring{width:80px;height:24px;border-width:1.8px;border-color:rgba(253,224,71,0.85)}
+    .cmap-node.is-pending-chal .cmap-planet-ring{border-color:rgba(192,132,252,0.38)}
+    .cmap-radar-ring{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:999px;border:2px solid rgba(56,189,248,0.85);pointer-events:none;animation:cmapRadarPulse 2.3s cubic-bezier(0.22,1,0.36,1) infinite;z-index:0}
+    .cmap-radar-ring-2{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:999px;border:1.4px solid rgba(125,211,252,0.55);pointer-events:none;animation:cmapRadarPulse2 2.3s cubic-bezier(0.22,1,0.36,1) 0.55s infinite;z-index:0}
 
     /* Nave flotando junto a la misión actual */
-    .cmap-ship-badge{position:absolute;top:-15px;right:-15px;width:24px;height:24px;border-radius:999px;background:linear-gradient(135deg,#0EA5E9,#1D4ED8);border:1.8px solid #E0F2FE;color:#FFFFFF;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 12px rgba(14,165,233,0.65);animation:cmapShipFloat 2.6s ease-in-out infinite;z-index:4;pointer-events:none}
+    .cmap-ship-badge{position:absolute;top:-15px;right:-15px;width:24px;height:24px;border-radius:999px;background:linear-gradient(135deg,#0EA5E9,#1D4ED8);border:1.8px solid #E0F2FE;color:#FFFFFF;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 14px rgba(14,165,233,0.72);animation:cmapShipFloat 2.6s ease-in-out infinite;z-index:4;pointer-events:none}
 
     /* Micro-badge limpio en nodos completados o fallidos */
-    .cmap-mini-badge{position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:#081224;border:1.5px solid #34D399;color:#6EE7B7;z-index:4;line-height:1}
+    .cmap-mini-badge{position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:#071224;border:1.5px solid #34D399;color:#6EE7B7;z-index:4;line-height:1}
     .cmap-node.is-done-chal .cmap-mini-badge{border-color:#E9D5FF;color:#F3E8FF;font-size:9px}
     .cmap-node.is-stuck .cmap-mini-badge{border-color:#FDA4AF;color:#FDA4AF}
 
-    /* Etiquetas de telemetría flotantes con línea conectora */
-    .cmap-callout{position:absolute;transform:translateY(-50%);z-index:4;pointer-events:auto;cursor:pointer;padding:5.5px 9.5px;border-radius:11px;background:rgba(9,16,32,0.74);border:1px solid rgba(148,163,184,0.18);backdrop-filter:blur(6px);max-width:56%;transition:border-color 0.14s ease,background 0.14s ease,transform 0.12s ease}
+    /* Etiquetas de telemetría flotantes con línea conectora y punto */
+    .cmap-callout{position:absolute;transform:translateY(-50%);z-index:4;pointer-events:auto;cursor:pointer;padding:5px 9px;border-radius:11px;background:rgba(8,15,30,0.76);border:1px solid rgba(148,163,184,0.18);backdrop-filter:blur(6px);max-width:56%;transition:border-color 0.14s ease,background 0.14s ease,transform 0.12s ease}
     .cmap-callout:active{transform:translateY(-50%) scale(0.97)}
     .cmap-callout.is-right::before,.cmap-callout.is-left::before{content:'';position:absolute;top:50%;width:10px;height:1.5px;background:rgba(148,163,184,0.34);transform:translateY(-50%)}
     .cmap-callout.is-right::before{left:-10px}
     .cmap-callout.is-left::before{right:-10px}
-    .cmap-callout.is-done-call{background:rgba(6,78,59,0.36);border-color:rgba(52,211,153,0.30)}
-    .cmap-callout.is-done-call::before{background:rgba(52,211,153,0.48)}
-    .cmap-callout.is-chal-done-call{background:rgba(88,28,135,0.40);border-color:rgba(192,132,252,0.38)}
-    .cmap-callout.is-chal-done-call::before{background:rgba(192,132,252,0.52)}
-    .cmap-callout.is-next-call{background:rgba(12,74,110,0.58);border-color:rgba(56,189,248,0.62);box-shadow:0 4px 16px rgba(14,165,233,0.22)}
-    .cmap-callout.is-next-call::before{background:rgba(56,189,248,0.75)}
-    .cmap-callout.is-active-call{background:rgba(30,58,138,0.66);border-color:rgba(186,230,253,0.75);box-shadow:0 4px 16px rgba(56,189,248,0.28)}
+    .cmap-callout.is-done-call{background:rgba(6,78,59,0.36);border-color:rgba(52,211,153,0.32)}
+    .cmap-callout.is-done-call::before{background:rgba(52,211,153,0.52)}
+    .cmap-callout.is-chal-done-call{background:rgba(88,28,135,0.42);border-color:rgba(192,132,252,0.40)}
+    .cmap-callout.is-chal-done-call::before{background:rgba(192,132,252,0.56)}
+    .cmap-callout.is-next-call{background:rgba(12,74,110,0.62);border-color:rgba(56,189,248,0.68);box-shadow:0 4px 16px rgba(14,165,233,0.24)}
+    .cmap-callout.is-next-call::before{background:rgba(56,189,248,0.82)}
+    .cmap-callout.is-active-call{background:rgba(30,58,138,0.68);border-color:rgba(186,230,253,0.80);box-shadow:0 4px 16px rgba(56,189,248,0.30)}
     .cmap-callout.is-right{text-align:left}
     .cmap-callout.is-left{text-align:right}
     .cmap-call-top{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;color:#F8FAFC;line-height:1.15;white-space:nowrap}
     .cmap-callout.is-left .cmap-call-top{justify-content:flex-end}
     .cmap-call-tag{font-size:9px;font-weight:800;padding:1.5px 5.5px;border-radius:5px;background:rgba(56,189,248,0.18);color:#7DD3FC}
     .cmap-call-tag.is-chal{background:rgba(192,132,252,0.24);color:#E9D5FF}
-    .cmap-call-tag.is-next{background:rgba(56,189,248,0.32);color:#FFFFFF}
+    .cmap-call-tag.is-next{background:rgba(56,189,248,0.34);color:#FFFFFF}
+    .cmap-call-tag.is-boss{background:rgba(250,204,21,0.24);color:#FEF08A}
     .cmap-call-mod{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:5px;background:rgba(245,158,11,0.22);color:#FCD34D;flex-shrink:0}
     .cmap-call-sub{font-size:9.5px;font-weight:600;color:rgba(203,213,225,0.78);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-    /* Panel inspector inferior (compacto, 100% visible sin recorte) */
-    .cmap-inspector{border-radius:16px;padding:10px 12px;background:#FFFFFF;border:1px solid rgba(15,23,28,0.08);box-shadow:0 4px 16px rgba(15,23,28,0.05)}
+    /* Panel inspector v3 (Command Deck compacto + cartas visuales + intensidad) */
+    .cmap-inspector{border-radius:16px;padding:9px 12px;background:#FFFFFF;border:1px solid rgba(15,23,28,0.08);box-shadow:0 4px 16px rgba(15,23,28,0.05)}
     html.dark .cmap-inspector{background:#182420;border-color:rgba(255,255,255,0.09)}
     .cmap-mod-pill{display:inline-flex;align-items:center;gap:3.5px;padding:2px 6.5px;border-radius:7px;font-size:9.5px;font-weight:800;background:rgba(245,158,11,0.13);border:1px solid rgba(245,158,11,0.28);color:#B45309}
     html.dark .cmap-mod-pill{background:rgba(251,191,36,0.16);border-color:rgba(251,191,36,0.32);color:#FCD34D}
+    .cmap-load-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:10px;background:rgba(15,23,42,0.035);border:1px solid rgba(15,23,42,0.055)}
+    html.dark .cmap-load-row{background:rgba(255,255,255,0.04);border-color:rgba(255,255,255,0.065)}
+    .cmap-card-pips{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+    .cmap-mini-card{width:10px;height:13px;border-radius:2.5px;background:linear-gradient(180deg,#38BDF8,#2563EB);border:1px solid rgba(255,255,255,0.45);box-shadow:0 1px 2px rgba(37,99,235,0.25);display:inline-block}
+    .cmap-mini-card.is-done{background:linear-gradient(180deg,#34D399,#059669)}
+    .cmap-intensity{display:inline-flex;align-items:center;gap:2.5px;flex-shrink:0}
+    .cmap-int-bar{width:4px;height:10px;border-radius:2px;background:rgba(148,163,184,0.24)}
+    .cmap-int-bar.is-on-1{background:#10B981}
+    .cmap-int-bar.is-on-2{background:#38BDF8}
+    .cmap-int-bar.is-on-3{background:#F59E0B}
+    .cmap-int-bar.is-on-4{background:#A855F7}
+    .cmap-int-bar.is-on-5{background:#F43F5E}
+
+    /* Pandemic: Centro de Control CDC (Expediente + Bitácora) */
+    @keyframes pandPulse{0%{transform:scale(0.85);opacity:0.85}100%{transform:scale(1.65);opacity:0}}
+    @keyframes pandArcFlow{to{stroke-dashoffset:-14}}
+    .pand-map-pulse{transform-box:fill-box;transform-origin:center;animation:pandPulse 2.2s ease-out infinite}
+    .pand-air-arc{animation:pandArcFlow 1.8s linear infinite}
+
+    .cbd-hero.is-pand-cdc,.ghs-hero.is-pand-cdc{background:radial-gradient(circle at 86% 18%,rgba(14,165,233,0.22) 0%,transparent 48%),radial-gradient(circle at 12% 88%,rgba(16,185,129,0.18) 0%,transparent 52%),linear-gradient(148deg,#07131D 0%,#0B2233 56%,#0F2C38 100%) !important;border:1px solid rgba(125,211,252,0.22) !important;box-shadow:0 10px 26px rgba(7,19,29,0.26)}
+    .cbd-hero.is-pand-cdc.is-tier-omega{background:radial-gradient(circle at 84% 18%,rgba(251,191,36,0.22) 0%,transparent 48%),radial-gradient(circle at 16% 88%,rgba(16,185,129,0.24) 0%,transparent 52%),linear-gradient(148deg,#061714 0%,#0A2922 56%,#133128 100%) !important;border-color:rgba(253,224,71,0.28) !important}
+    .cbd-hero.is-pand-cdc.is-tier-near{background:radial-gradient(circle at 86% 18%,rgba(251,146,60,0.22) 0%,transparent 48%),radial-gradient(circle at 14% 88%,rgba(225,29,72,0.22) 0%,transparent 52%),linear-gradient(148deg,#1D0D0F 0%,#2F1419 56%,#351A14 100%) !important;border-color:rgba(251,146,60,0.28) !important}
+    .cbd-hero.is-pand-cdc.is-tier-collapse{background:radial-gradient(circle at 86% 18%,rgba(244,63,94,0.26) 0%,transparent 48%),radial-gradient(circle at 14% 88%,rgba(159,18,57,0.24) 0%,transparent 52%),linear-gradient(148deg,#1A080C 0%,#2D0B14 56%,#390F1A 100%) !important;border-color:rgba(251,113,133,0.28) !important}
+    .cbd-hero.is-pand-cdc .ghs-kpi-cell,.ghs-hero.is-pand-cdc .ghs-kpi-cell{background:rgba(255,255,255,0.065);border-color:rgba(255,255,255,0.13)}
+
+    .pand-cdc-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+    .pand-hero-silhouettes{position:absolute;right:12px;top:44px;display:flex;align-items:center;gap:6px;opacity:0.26;z-index:0}
+    .pand-hero-sil-badge{width:38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--r-col,#38BDF8) 26%,rgba(255,255,255,0.06));border:1px solid color-mix(in srgb,var(--r-col,#38BDF8) 55%,rgba(255,255,255,0.15));color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center}
+    .pand-hero-ico{background:rgba(14,165,233,0.15);border:1px solid rgba(125,211,252,0.32);color:#BAE6FD}
+    .cbd-hero.is-pand-cdc.is-tier-omega .pand-hero-ico{background:rgba(251,191,36,0.16);border-color:rgba(253,224,71,0.38);color:#FDE68A}
+    .cbd-hero.is-pand-cdc.is-tier-collapse .pand-hero-ico,.cbd-hero.is-pand-cdc.is-tier-near .pand-hero-ico{background:rgba(244,63,94,0.18);border-color:rgba(251,113,133,0.38);color:#FECDD3}
+    .cbd-status-pill.is-omega{background:rgba(251,191,36,0.22);border:1px solid rgba(253,224,71,0.48);color:#FEF08A}
+
+    /* Mapamundi epidemiológico */
+    .pand-map-box{border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 45%,#0D1F33 0%,#060E18 100%);border:1px solid rgba(148,163,184,0.20);box-shadow:inset 0 0 28px rgba(0,0,0,0.45)}
+    .pand-map-box.is-omega{background:radial-gradient(circle at 50% 45%,#092620 0%,#04120F 100%);border-color:rgba(52,211,153,0.32)}
+    .pand-map-box.is-loss{background:radial-gradient(circle at 50% 45%,#221017 0%,#0D0609 100%);border-color:rgba(244,63,94,0.28)}
+
+    /* Banner de sinergia de unidad CDC */
+    .pand-synergy-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:12px;background:color-mix(in srgb,var(--syn-col,#0EA5E9) 10%,transparent);border:1px solid color-mix(in srgb,var(--syn-col,#0EA5E9) 28%,transparent)}
+    .pand-synergy-ico{width:26px;height:26px;border-radius:8px;background:color-mix(in srgb,var(--syn-col,#0EA5E9) 18%,transparent);color:var(--syn-col,#0284C7);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+    html.dark .pand-synergy-ico{color:#FFFFFF;background:color-mix(in srgb,var(--syn-col,#38BDF8) 28%,transparent)}
+
+    /* Medidor de brotes 0 -> 8 */
+    .pand-outbreak-meter{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+    .pand-ob-pip{height:8px;border-radius:999px;background:rgba(15,23,42,0.08);transition:background-color 0.2s ease}
+    html.dark .pand-ob-pip{background:rgba(255,255,255,0.09)}
+    .pand-ob-pip.is-low{background:#10B981}
+    .pand-ob-pip.is-mid{background:#F59E0B}
+    .pand-ob-pip.is-high{background:#F97316}
+    .pand-ob-pip.is-crit{background:#E11D48;box-shadow:0 0 8px rgba(225,29,72,0.52)}
+
+    /* Credenciales de especialistas CDC */
+    .pand-role-card{display:inline-flex;align-items:center;gap:7px;padding:5px 9px 5px 6px;border-radius:12px;background:color-mix(in srgb,var(--r-col,#0369A1) 8%,#FFFFFF);border:1px solid color-mix(in srgb,var(--r-col,#0369A1) 26%,transparent)}
+    html.dark .pand-role-card{background:color-mix(in srgb,var(--r-col,#0369A1) 14%,#141F1C);border-color:color-mix(in srgb,var(--r-col,#0369A1) 34%,transparent)}
+    .pand-role-emblem{width:24px;height:24px;border-radius:8px;background:var(--r-col,#0369A1);color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 6px color-mix(in srgb,var(--r-col,#0369A1) 35%,transparent)}
   `;
   document.head.appendChild(st);
 }
@@ -4880,6 +5213,8 @@ function renderCoopBreakdownModalBody(m, g) {
     `;
   } else if (g.extraType === 'pandemic') {
     const diff = meta.playMode || 'Estándar';
+    const diffShortNum = diff.match(/\d+/) ? diff.match(/\d+/)[0] : diff;
+    const diffTierLbl = /4/.test(diff) ? 'Iniciación' : (/5/.test(diff) ? 'Estándar' : (/6/.test(diff) ? 'Heroico' : 'Dificultad'));
     const diseases = typeof PANDEMIC_DISEASES !== 'undefined' ? PANDEMIC_DISEASES : [
       { id: 'blue', label: 'Azul', col: '#2563EB' },
       { id: 'yellow', label: 'Amarilla', col: '#D97706' },
@@ -4899,18 +5234,113 @@ function renderCoopBreakdownModalBody(m, g) {
     const eradCount = eradSet.size;
     const outbreaks = meta.outbreaks !== undefined && meta.outbreaks !== null ? Number(meta.outbreaks) : null;
     const reason = String(meta.lossReason || '');
-    const eradStr = eradCount > 0 ? ` · ${eradCount} ${eradCount === 1 ? 'erradicada' : 'erradicadas'}` : '';
-    heroMain = diff;
-    heroSub = won
-      ? `4/4 curas${eradStr}${outbreaks !== null ? ` · ${outbreaks} ${outbreaks === 1 ? 'brote' : 'brotes'}` : ''}`
-      : `${curesCount !== null ? `${curesCount}/4 curas` : 'Mundo perdido'}${eradStr}${reason ? ` · ${reason}` : ''}`;
+    const assignedRoles = players.map((p) => String(p.tag || '').trim()).filter(Boolean);
+
+    const outcome = typeof getPandemicOutcomeProfile === 'function'
+      ? getPandemicOutcomeProfile({ won, curesCount, eradCount, outbreaks, lossReason: reason })
+      : { tier: won ? 'win' : 'collapse', code: won ? 'Cura Global' : 'Código Rojo', title: won ? 'Pandemia Contenida' : 'Colapso Global', sub: diff, rail: `linear-gradient(90deg,${g.color},${g.color2 || g.color})`, badgeCls: won ? 'is-win' : 'is-loss' };
+    const synergy = typeof getPandemicUnitSynergy === 'function' ? getPandemicUnitSynergy(assignedRoles) : null;
+
+    const effectiveOb = !won && /8\s*brote/i.test(reason) ? 8 : outbreaks;
+    const kpi3Lbl = won ? 'Brotes' : (reason ? 'Crisis' : 'Estado');
+    const kpi3Val = won
+      ? (outbreaks !== null ? `${outbreaks}/8` : 'OK')
+      : (reason ? reason.replace(/^8 Brotes$/i, '8/8').replace(/^Sin cubos$/i, 'Cubos').replace(/^Sin mazo$/i, 'Mazo') : 'Caída');
+    const kpi3Sub = won
+      ? (outbreaks === null ? 'Sin registro' : (outbreaks === 0 ? 'Cero brotes' : (outbreaks <= 2 ? 'Bajo control' : (outbreaks >= 5 ? 'Al límite' : 'Estable'))))
+      : (reason || 'Mundo perdido');
+
+    customHeroHtml = `
+      <div class="cbd-hero is-pand-cdc is-tier-${outcome.tier} cover-sheen" style="--g-col:${g.color}; --g-col2:${g.color2 || g.color};">
+        <div class="ghs-hero-rail" style="background:${outcome.rail};"></div>
+        ${renderPandemicCdcHeroBgSvg(assignedRoles, outcome.tier)}
+        <div class="relative z-10 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.12em] text-white/70 truncate">${esc(dStr)}${m.duration ? ` · ${m.duration}m` : ''}</span>
+            <span class="cbd-status-pill font-mono-num ${outcome.badgeCls}">${won ? `${LMOD_SVG_CHECK}<span>${esc(outcome.code)}</span>` : `${LMOD_SVG_CROSS}<span>${esc(outcome.code)}</span>`}</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl pand-hero-ico flex items-center justify-center shrink-0">
+              ${assignedRoles.length === 1 ? renderPandemicRoleSvg(assignedRoles[0], 22) : gameIconSvg(g.icon, 'w-5 h-5')}
+            </div>
+            <div class="min-w-0">
+              <div class="font-display text-lg font-extrabold text-white leading-tight truncate">${esc(outcome.title)}</div>
+              <div class="text-[11px] font-medium text-white/75 mt-0.5 truncate">${esc(outcome.sub)}</div>
+            </div>
+          </div>
+          <div class="ghs-kpi-strip relative z-10">
+            <div class="ghs-kpi-cell">
+              <div class="ghs-kpi-lbl">Curas</div>
+              <div class="ghs-kpi-val ${won ? (eradCount >= 4 ? 'text-amber-300' : 'text-emerald-300') : 'text-white'}">${curesCount !== null ? `${curesCount}/4` : '—'}</div>
+              <div class="ghs-kpi-sub truncate">${eradCount > 0 ? `${eradCount} errad.` : (won ? 'Contenidas' : 'Sin errad.')}</div>
+            </div>
+            <div class="ghs-kpi-cell">
+              <div class="ghs-kpi-lbl">Epidemias</div>
+              <div class="ghs-kpi-val text-white">${esc(diffShortNum)}</div>
+              <div class="ghs-kpi-sub truncate">${esc(diffTierLbl)}</div>
+            </div>
+            <div class="ghs-kpi-cell">
+              <div class="ghs-kpi-lbl">${esc(kpi3Lbl)}</div>
+              <div class="ghs-kpi-val ${won ? 'text-amber-300' : 'text-coralBrand'}">${esc(kpi3Val)}</div>
+              <div class="ghs-kpi-sub truncate">${esc(kpi3Sub)}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const worldMapHtml = renderPandemicWorldMapSvg({
+      won,
+      curedSet,
+      eradSet,
+      roleNames: assignedRoles,
+      outbreaks,
+      lossReason: reason,
+    });
+
+    const synergyHtml = synergy ? `
+      <div class="pand-synergy-bar" style="--syn-col:${synergy.col};">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <span class="pand-synergy-ico">${renderPandemicRoleSvg(assignedRoles[0], 15)}</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-[11px] font-extrabold text-ink dark:text-white leading-tight truncate">${esc(synergy.name)}</div>
+            <div class="text-[10px] font-semibold text-inkMuted dark:text-white/60 leading-tight truncate mt-0.5">${esc(synergy.desc)}</div>
+          </div>
+        </div>
+        <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-wider shrink-0" style="color:${synergy.col};">CDC</span>
+      </div>
+    ` : '';
+
+    const outbreakMeterHtml = effectiveOb !== null ? `
+      <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] space-y-1.5">
+        <div class="flex items-center justify-between text-[10px] font-mono-num font-extrabold uppercase tracking-wider">
+          <span class="text-inkMuted dark:text-white/55">${won ? 'Nivel de brotes' : 'Escala de crisis'}</span>
+          <span class="${effectiveOb >= 7 ? 'text-coralBrand' : (effectiveOb >= 4 ? 'text-amber-600 dark:text-amber-300' : 'text-emeraldBrand dark:text-emerald-300')}">${effectiveOb} / 8 ${effectiveOb === 8 ? '· COLAPSO' : ''}</span>
+        </div>
+        <div class="pand-outbreak-meter" aria-label="${effectiveOb} de 8 brotes">
+          ${Array.from({ length: 8 }, (_, idx) => {
+            const step = idx + 1;
+            const on = step <= effectiveOb;
+            const cls = !on ? '' : (step >= 7 ? 'is-crit' : (step >= 5 ? 'is-high' : (step >= 3 ? 'is-mid' : 'is-low')));
+            return `<span class="pand-ob-pip ${cls}"></span>`;
+          }).join('')}
+        </div>
+      </div>
+    ` : (reason ? `
+      <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between text-[11px] font-bold">
+        <span class="text-inkMuted dark:text-white/55">Causa de colapso</span>
+        <span class="font-mono-num text-coralBrand">${esc(reason)}</span>
+      </div>
+    ` : '');
 
     detailCardHtml = `
-      <div class="cbd-card space-y-3">
-        <div class="cbd-sec-lbl font-mono-num">
-          <span>Enfermedades</span>
-          <span class="${won ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/60'}">${curesCount !== null ? `${curesCount} / 4${eradCount > 0 ? ` · ${eradCount} errad.` : ''}` : 'Sin registrar'}</span>
+      <div class="cbd-card space-y-2.5">
+        <div class="cbd-sec-lbl font-mono-num" style="margin-bottom:0;">
+          <span>Mapa epidemiológico global</span>
+          <span class="${won ? 'text-emeraldBrand dark:text-emerald-300' : 'text-coralBrand'}">${curesCount !== null ? `${curesCount}/4 curas` : 'Sin datos'}${eradCount > 0 ? ` · ${eradCount} errad.` : ''}</span>
         </div>
+        ${worldMapHtml}
+        ${synergyHtml}
         <div class="pand-vials">
           ${diseases.map((v) => {
             const isErad = eradSet.has(v.id);
@@ -4919,19 +5349,14 @@ function renderCoopBreakdownModalBody(m, g) {
             const subTxt = isErad ? 'Errad.' : (isCured ? 'Curada' : 'Activa');
             return `
               <div class="pand-vial ${stCls}" style="--v-col:${v.col};">
-                <span class="pand-vial-dot" style="background:${v.col};">${isErad ? LMOD_SVG_ERAD : (isCured ? '✓' : '·')}</span>
+                <span class="pand-vial-dot" style="background:${v.col};">${isErad ? LMOD_SVG_ERAD : (isCured ? LMOD_SVG_CHECK : LMOD_SVG_CROSS)}</span>
                 <span class="pand-vial-name font-mono-num text-[9.5px] font-bold text-ink dark:text-white/85">${v.label}</span>
                 <span class="pand-vial-st font-mono-num text-[8.5px] font-bold text-inkMuted dark:text-white/50">${subTxt}</span>
               </div>
             `;
           }).join('')}
         </div>
-        ${(outbreaks !== null || reason) ? `
-          <div class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between text-[11px] font-bold">
-            <span class="text-inkMuted dark:text-white/55">${won ? 'Brotes sufridos' : 'Causa de derrota'}</span>
-            <span class="font-mono-num ${won ? 'cbd-txt-sky' : 'text-coralBrand'}">${won ? `${outbreaks} ${outbreaks === 1 ? 'brote' : 'brotes'}` : esc(reason)}</span>
-          </div>
-        ` : ''}
+        ${outbreakMeterHtml}
       </div>
     `;
   } else if (g.extraType === 'themind') {
@@ -5006,14 +5431,28 @@ function renderCoopBreakdownModalBody(m, g) {
     `;
   }
 
+  const isPandGame = g.extraType === 'pandemic';
   const playersHtml = `
     <div class="cbd-card space-y-2">
       <div class="cbd-sec-lbl font-mono-num">
-        <span>${g.extraType === 'sky_team' ? 'Tripulación en cabina' : (g.extraType === 'the_crew' ? 'Tripulación de vuelo' : 'Equipo en mesa')}</span>
-        <span>${g.extraType === 'the_crew' ? (crewIsJarvis ? '2 + Jarvis IA' : `${players.length} astronautas`) : `${players.length} ${players.length === 1 ? 'jugador' : 'jugadores'}`}</span>
+        <span>${g.extraType === 'sky_team' ? 'Tripulación en cabina' : (g.extraType === 'the_crew' ? 'Tripulación de vuelo' : (isPandGame ? 'Unidad CDC desplegada' : 'Equipo en mesa'))}</span>
+        <span>${g.extraType === 'the_crew' ? (crewIsJarvis ? '2 + Jarvis IA' : `${players.length} astronautas`) : (isPandGame ? `${players.length} ${players.length === 1 ? 'especialista' : 'especialistas'}` : `${players.length} ${players.length === 1 ? 'jugador' : 'jugadores'}`)}</span>
       </div>
       <div class="flex flex-wrap gap-1.5">
         ${players.map((p) => {
+          if (isPandGame && p.tag) {
+            const rMeta = typeof getPandemicRoleMeta === 'function' ? getPandemicRoleMeta(p.tag) : null;
+            const rCol = rMeta ? rMeta.col : (typeof getPlayerTagColor === 'function' ? getPlayerTagColor(p.tag, 'pandemic') : '#0369A1');
+            return `
+              <span class="pand-role-card" style="--r-col:${rCol};">
+                <span class="pand-role-emblem" aria-hidden="true">${renderPandemicRoleSvg(p.tag, 13)}</span>
+                <span class="min-w-0 leading-tight">
+                  <span class="block text-xs font-extrabold text-ink dark:text-white leading-tight">${esc(p.name)}</span>
+                  <span class="block font-mono-num text-[9.5px] font-extrabold leading-tight mt-0.5" style="color:${rCol};">${esc(rMeta ? rMeta.short : p.tag)}</span>
+                </span>
+              </span>
+            `;
+          }
           const isPilot = normName(p.tag) === 'piloto';
           const isCopilot = normName(p.tag) === 'copiloto';
           const roleChip = p.tag

@@ -664,7 +664,7 @@ function openGameHighscoresModal(gameId) {
 
         const orbitIconHtml = typeof LMOD_SVG_ORBIT !== 'undefined'
           ? LMOD_SVG_ORBIT
-          : `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" fill-opacity="0.24"/><path d="M2.8 15.8C1.2 13.4 4.8 9.2 10.6 7c5.8-2.2 11.2-1.7 12.2.8 1 2.4-2.8 6.4-8.6 8.6-5.8 2.2-10.4 1.8-11.4-.6Z"/></svg>`;
+          : `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 18.5C5 13 12.5 16 12.5 11.5C12.5 7 18.5 9.5 18.5 5.5" stroke-dasharray="2.4 2.4"/><circle cx="5" cy="18.5" r="2.2" fill="currentColor" stroke="none"/><circle cx="12.5" cy="11.5" r="2.1" fill="currentColor" stroke="none"/><path d="M18.5 2.2l.95 2.35 2.35.95-2.35.95-.95 2.35-.95-2.35-2.35-.95 2.35-.95.95-2.35Z" fill="currentColor" stroke="none"/></svg>`;
 
         campaignVisualHtml = `
           <div class="cbd-card space-y-2.5">
@@ -917,7 +917,7 @@ function openGameHighscoresModal(gameId) {
                       <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${lv.col};"></span>
                       <span>${esc(lv.label)}</span>
                       <span class="text-[10px] font-semibold text-inkMuted dark:text-white/45">${lv.sub}</span>
-                      ${lv.wins > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300 font-mono-num text-[9.5px] font-extrabold">✓</span>` : ''}
+                      ${lv.wins > 0 ? `<span class="inline-flex items-center justify-center w-4 h-4 rounded-md bg-emeraldBrand/14 text-emeraldBrand dark:text-emerald-300">${typeof LMOD_SVG_CHECK !== 'undefined' ? LMOD_SVG_CHECK : '✓'}</span>` : ''}
                     </span>
                     <span class="font-mono-num text-[11px] font-extrabold text-inkMuted dark:text-white/65">
                       ${lv.plays > 0 ? `${lv.wins}/${lv.plays} (${lv.wr}%)` : '—'}
@@ -958,30 +958,57 @@ function openGameHighscoresModal(gameId) {
               </div>
             ` : ''}
 
-            ${!isSky && Object.keys(eradByColor).length > 0 ? (() => {
+            ${!isSky ? (() => {
               const disMap = (typeof PANDEMIC_DISEASES !== 'undefined' ? PANDEMIC_DISEASES : [
                 { id: 'blue', label: 'Azul', col: '#2563EB' },
                 { id: 'yellow', label: 'Amarilla', col: '#D97706' },
                 { id: 'black', label: 'Negra', col: '#334155' },
                 { id: 'red', label: 'Roja', col: '#DC2626' },
               ]);
-              const eradItems = disMap.filter((d) => eradByColor[d.id] > 0);
-              if (eradItems.length === 0) return '';
+              const totalErads = disMap.reduce((s, d) => s + (eradByColor[d.id] || 0), 0);
               return `
-                <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center flex-wrap gap-1.5">
-                  <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/45">Erradicadas:</span>
-                  ${eradItems.map((d) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono-num text-[10px] font-extrabold text-white" style="background:${d.col};"><svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.64 5.64 18.36 18.36"/></svg><span>${esc(d.label)} ×${eradByColor[d.id]}</span></span>`).join('')}
+                <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] space-y-2">
+                  <div class="cbd-sec-lbl font-mono-num" style="margin-bottom:0;">
+                    <span>Registro de erradicaciones</span>
+                    <span class="${totalErads > 0 ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/50'}">${totalErads} total</span>
+                  </div>
+                  <div class="pand-vials">
+                    ${disMap.map((d) => {
+                      const cnt = eradByColor[d.id] || 0;
+                      const eradIco = typeof LMOD_SVG_ERAD !== 'undefined' ? LMOD_SVG_ERAD : `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="9"/><path d="M5.64 5.64 18.36 18.36"/></svg>`;
+                      return `
+                        <div class="pand-vial ${cnt > 0 ? 'is-eradicated' : ''}" style="--v-col:${d.col};">
+                          <span class="pand-vial-dot" style="background:${d.col};">${cnt > 0 ? eradIco : ''}</span>
+                          <span class="pand-vial-name font-mono-num text-[9.5px] font-bold text-ink dark:text-white/85">${d.label}</span>
+                          <span class="pand-vial-st font-mono-num text-[9px] font-extrabold text-inkMuted dark:text-white/55">${cnt > 0 ? `×${cnt}` : '0'}</span>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
                 </div>
               `;
             })() : ''}
 
             ${!isSky && rolesList.length > 0 ? `
-              <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center flex-wrap gap-1.5">
-                <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/45">Roles:</span>
-                ${rolesList.map((rl) => {
-                  const rCol = typeof getPlayerTagColor === 'function' ? getPlayerTagColor(rl.name, 'pandemic') : '#0369A1';
-                  return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono-num text-[10px] font-bold" style="background:${rCol}1C; color:${rCol}; border:1px solid ${rCol}3B;"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${rCol};"></span>${esc(rl.name)} ${rl.wins}/${rl.plays}</span>`;
-                }).join('')}
+              <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] space-y-1.5">
+                <div class="cbd-sec-lbl font-mono-num" style="margin-bottom:0;">
+                  <span>Especialistas CDC</span>
+                  <span>${rolesList.length}/7 usados</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${rolesList.map((rl) => {
+                    const rMeta = typeof getPandemicRoleMeta === 'function' ? getPandemicRoleMeta(rl.name) : null;
+                    const rCol = rMeta ? rMeta.col : (typeof getPlayerTagColor === 'function' ? getPlayerTagColor(rl.name, 'pandemic') : '#0369A1');
+                    const rSvg = typeof renderPandemicRoleSvg === 'function' ? renderPandemicRoleSvg(rl.name, 12) : '';
+                    return `
+                      <span class="pand-role-card" style="--r-col:${rCol}; padding:4px 8px 4px 5px; gap:6px;">
+                        <span class="pand-role-emblem" style="width:20px;height:20px;border-radius:6px;" aria-hidden="true">${rSvg}</span>
+                        <span class="font-mono-num text-[10px] font-extrabold text-ink dark:text-white">${esc(rMeta ? rMeta.short : rl.name)}</span>
+                        <span class="font-mono-num text-[10px] font-extrabold" style="color:${rCol};">${rl.wins}/${rl.plays}</span>
+                      </span>
+                    `;
+                  }).join('')}
+                </div>
               </div>
             ` : ''}
 
@@ -1019,23 +1046,46 @@ function openGameHighscoresModal(gameId) {
       }
 
       const isCrewBitacora = g.extraType === 'the_crew';
-      const crewHeroBg = isCrewBitacora && typeof renderTheCrewSpaceBgSvg === 'function' ? renderTheCrewSpaceBgSvg() : '';
+      const isPandBitacora = g.extraType === 'pandemic';
+      const pandTopRoles = isPandBitacora
+        ? (() => {
+            const cnt = {};
+            chronoDesc.forEach((m) => (m.players || []).forEach((p) => {
+              const t = String(p.tag || '').trim();
+              if (t) cnt[t] = (cnt[t] || 0) + 1;
+            }));
+            return Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([r]) => r);
+          })()
+        : [];
+      const themedHeroCls = isCrewBitacora ? 'is-crew-space' : (isPandBitacora ? 'is-pand-cdc' : '');
+      const themedHeroRail = isCrewBitacora
+        ? 'linear-gradient(90deg,#38BDF8,#6366F1,#34D399)'
+        : (isPandBitacora ? 'linear-gradient(90deg,#0EA5E9,#10B981,#F59E0B)' : `linear-gradient(90deg, ${g.color}, ${g.color2 || g.color})`);
+      const themedHeroBg = isCrewBitacora && typeof renderTheCrewSpaceBgSvg === 'function'
+        ? renderTheCrewSpaceBgSvg()
+        : (isPandBitacora && typeof renderPandemicCdcHeroBgSvg === 'function'
+            ? renderPandemicCdcHeroBgSvg(pandTopRoles, 'win')
+            : `<div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>`);
+      const themedIcoCls = isCrewBitacora ? 'crew-hero-ico' : (isPandBitacora ? 'pand-hero-ico' : 'bg-white/14 border border-white/20 text-white');
+      const themedEyeCls = isCrewBitacora || isPandBitacora ? 'crew-hero-eye' : 'text-emerald-300';
+      const themedEyeTxt = isCrewBitacora ? 'Bitácora Orbital' : (isPandBitacora ? 'Centro de Control CDC' : 'Bitácora del Equipo');
+
       const bodyHtml = `
         <div class="space-y-3.5">
-          <div class="ghs-hero ${isCrewBitacora ? 'is-crew-space' : ''} cover-sheen" style="--g-c1:${g.color}; --g-c2:${g.color2 || g.color};">
-            <div class="ghs-hero-rail" style="background: ${isCrewBitacora ? 'linear-gradient(90deg,#38BDF8,#6366F1,#34D399)' : `linear-gradient(90deg, ${g.color}, ${g.color2 || g.color})`};"></div>
-            ${isCrewBitacora ? crewHeroBg : `<div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>`}
-            <div class="relative z-10 flex items-center justify-between gap-3">
+          <div class="ghs-hero ${themedHeroCls} cover-sheen" style="--g-c1:${g.color}; --g-c2:${g.color2 || g.color};">
+            <div class="ghs-hero-rail" style="background: ${themedHeroRail};"></div>
+            ${themedHeroBg}
+            <div class="relative z-10 flex items-start justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
-                <div class="w-11 h-11 rounded-2xl ${isCrewBitacora ? 'crew-hero-ico' : 'bg-white/14 border border-white/20 text-white'} flex items-center justify-center shrink-0">
+                <div class="w-11 h-11 rounded-2xl ${themedIcoCls} flex items-center justify-center shrink-0">
                   ${gameIconSvg(g.icon, 'w-6 h-6')}
                 </div>
                 <div class="min-w-0">
-                  <div class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.14em] ${isCrewBitacora ? 'crew-hero-eye' : 'text-emerald-300'}">${isCrewBitacora ? 'Bitácora Orbital' : 'Bitácora del Equipo'}</div>
+                  <div class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-[0.14em] ${themedEyeCls}">${themedEyeTxt}</div>
                   <div class="font-display text-lg font-extrabold text-white leading-tight truncate">${esc(g.name)}</div>
                 </div>
               </div>
-              <span class="ghs-hero-badge font-mono-num">${chronoDesc.length}p</span>
+              <span class="ghs-hero-badge font-mono-num self-start shrink-0">${chronoDesc.length}p</span>
             </div>
 
             <div class="ghs-kpi-strip relative z-10 mt-3.5">
@@ -4496,7 +4546,7 @@ function restoreDefaultGames() {
 
 
 // =========================================================================
-// MAPA ORBITAL INTERACTIVO v2 — THE CREW (CARTA ESTELAR × SLAY THE SPIRE)
+// MAPA ORBITAL INTERACTIVO v3 — THE CREW (NIVEL LEGENDARIO · CARTA ESTELAR)
 // =========================================================================
 function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, matchesPool = null, scopeLabel = '' } = {}) {
   if (typeof ensureLogModularUiStyles === 'function') ensureLogModularUiStyles();
@@ -4574,7 +4624,7 @@ function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, mat
     { id: 5, roman: 'V',   from: 41, to: 50, name: 'Noveno Planeta',         sub: 'Borde de Kuiper · Aproximación', col: '#34D399' },
   ];
 
-  // Geometría armónica en S: deja 58–66% libre al lado opuesto para que ninguna etiqueta choque con la curva
+  // Geometría armónica en S: amplio carril libre para las fichas sin colisión
   const xPattern = [21, 31, 69, 79, 69, 31];
   const nodePos = new Array(51);
   const sectorBannerY = {};
@@ -4591,9 +4641,9 @@ function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, mat
       cursorY += (n === sec.to && sIdx < sectors.length - 1) ? 62 : 70;
     }
   });
-  const totalMapH = cursorY + 42;
+  const totalMapH = cursorY + 46;
 
-  // Curvas Bezier en sistema de coordenadas 360px (relación ~1:1 en móvil, vector-effect sin deformación)
+  // Curvas Bezier suaves en coordenadas 360px
   const SVG_W = 360;
   const toSvgX = (xPct) => ((xPct / 100) * SVG_W).toFixed(1);
   const buildBezierSeg = (a, b) => {
@@ -4617,55 +4667,76 @@ function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, mat
     }
   }
 
-  // Estrellas 100% circulares en CSS (jamás se estiran horizontalmente al cambiar el ancho)
+  // Campo de 130 estrellas 1:1 circulares + centelleo sutil + 2 cometas
   const starHtmlParts = [];
   let seed = 918273;
-  for (let i = 0; i < 115; i++) {
+  for (let i = 0; i < 130; i++) {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     const sx = (((seed >>> 16) % 940) / 10 + 3).toFixed(1);
     seed = (seed * 1664525 + 1013904223) >>> 0;
     const sy = Math.round(((seed >>> 16) % 10000) / 10000 * (totalMapH - 36)) + 18;
-    const sz = (i % 13 === 0) ? 2.6 : ((i % 4 === 0) ? 1.8 : 1.2);
-    const op = (i % 7 === 0) ? 0.65 : ((i % 3 === 0) ? 0.42 : 0.24);
+    const sz = (i % 14 === 0) ? 2.7 : ((i % 4 === 0) ? 1.8 : 1.15);
+    const op = (i % 7 === 0) ? 0.72 : ((i % 3 === 0) ? 0.44 : 0.24);
     const col = i % 11 === 0 ? '#7DD3FC' : (i % 15 === 0 ? '#D8B4FE' : (i % 19 === 0 ? '#FDE68A' : '#FFFFFF'));
-    starHtmlParts.push(`<span class="cmap-star" style="left:${sx}%;top:${sy}px;width:${sz}px;height:${sz}px;background:${col};opacity:${op};"></span>`);
+    const twCls = i % 9 === 0 ? ' is-twinkle' : '';
+    const twDel = i % 9 === 0 ? `animation-delay:${((i % 7) * 0.45).toFixed(2)}s;` : '';
+    starHtmlParts.push(`<span class="cmap-star${twCls}" style="left:${sx}%;top:${sy}px;width:${sz}px;height:${sz}px;background:${col};opacity:${op};${twDel}"></span>`);
   }
 
-  // Escenografía espacial por sector (SVGs con proporción real 1:1 en cada bioma)
+  // Marcas de coordenadas astronómicas laterales tipo carta NASA
+  const coordTicksHtml = [];
+  for (let y = 120; y < totalMapH - 80; y += 220) {
+    const deg = String(Math.round((y / totalMapH) * 360)).padStart(3, '0');
+    coordTicksHtml.push(`<span class="cmap-coord-tick font-mono-num" style="left:6px;top:${y}px;">${deg}°</span>`);
+    coordTicksHtml.push(`<span class="cmap-coord-tick font-mono-num" style="right:6px;top:${y + 110}px;">+${deg}</span>`);
+  }
+
+  const cometsHtml = `
+    <span class="cmap-comet" style="right:6%;top:${sectorBannerY[1] + 220}px;animation-delay:1.5s;"></span>
+    <span class="cmap-comet" style="right:10%;top:${sectorBannerY[3] + 190}px;animation-delay:5.8s;"></span>
+  `;
+
+  // Escenografía ilustrada de los 5 biomas del sistema solar (SVGs 1:1)
   const biomeArtHtml = `
-    <!-- Sector I: Tierra y Luna -->
-    <svg class="cmap-biome-art" style="right:-24px;top:${sectorBannerY[1] + 95}px;width:128px;height:128px;" viewBox="0 0 120 120" fill="none">
-      <circle cx="66" cy="60" r="44" fill="rgba(56,189,248,0.10)" stroke="rgba(125,211,252,0.20)" stroke-width="1.2"/>
-      <path d="M40 42c10-6 22-4 28 4 5 7 2 18-7 22-8 4-20 1-24-8-3-7-2-14 3-18Z" fill="rgba(52,211,153,0.12)"/>
-      <circle cx="24" cy="28" r="10" fill="rgba(226,232,240,0.12)" stroke="rgba(226,232,240,0.22)" stroke-width="1"/>
-      <circle cx="66" cy="60" r="56" stroke="rgba(125,211,252,0.10)" stroke-width="1" stroke-dasharray="3 5"/>
+    <!-- Sector I: Tierra con continentes y Luna -->
+    <svg class="cmap-biome-art" style="right:-26px;top:${sectorBannerY[1] + 85}px;width:138px;height:138px;" viewBox="0 0 130 130" fill="none">
+      <circle cx="72" cy="66" r="46" fill="rgba(56,189,248,0.11)" stroke="rgba(125,211,252,0.22)" stroke-width="1.2"/>
+      <path d="M44 46c11-7 25-4 32 5 6 8 2 20-8 25-9 4-23 1-27-9-3-8-2-16 3-21Z" fill="rgba(52,211,153,0.14)"/>
+      <path d="M84 42c6 3 12 10 10 18-2 6-8 10-13 6-4-3-4-12-1-18 1-3 2-5 4-6Z" fill="rgba(52,211,153,0.11)"/>
+      <circle cx="24" cy="30" r="11" fill="rgba(226,232,240,0.12)" stroke="rgba(226,232,240,0.25)" stroke-width="1"/>
+      <circle cx="21" cy="27" r="2.2" fill="rgba(148,163,184,0.22)"/>
+      <circle cx="72" cy="66" r="58" stroke="rgba(125,211,252,0.11)" stroke-width="1" stroke-dasharray="3 5"/>
     </svg>
-    <!-- Sector II: Cinturón de Asteroides y Marte -->
-    <svg class="cmap-biome-art" style="left:-18px;top:${sectorBannerY[2] + 150}px;width:132px;height:132px;" viewBox="0 0 130 130" fill="none">
-      <circle cx="48" cy="66" r="32" fill="rgba(249,115,22,0.10)" stroke="rgba(251,146,60,0.22)" stroke-width="1.1"/>
-      <polygon points="94,26 105,22 112,32 103,40 92,36" fill="rgba(148,163,184,0.18)" stroke="rgba(148,163,184,0.28)" stroke-width="1"/>
-      <polygon points="104,76 113,72 118,80 110,87 101,83" fill="rgba(148,163,184,0.16)" stroke="rgba(148,163,184,0.26)" stroke-width="1"/>
-      <polygon points="82,104 90,101 94,108 86,113" fill="rgba(148,163,184,0.15)"/>
+    <!-- Sector II: Marte + cinturón de asteroides -->
+    <svg class="cmap-biome-art" style="left:-20px;top:${sectorBannerY[2] + 145}px;width:142px;height:142px;" viewBox="0 0 140 140" fill="none">
+      <circle cx="50" cy="72" r="34" fill="rgba(249,115,22,0.11)" stroke="rgba(251,146,60,0.24)" stroke-width="1.2"/>
+      <path d="M36 42c8-4 20-4 28 0-6 5-22 5-28 0Z" fill="rgba(255,255,255,0.16)"/>
+      <polygon points="98,26 110,21 118,32 108,42 96,37" fill="rgba(148,163,184,0.18)" stroke="rgba(148,163,184,0.32)" stroke-width="1"/>
+      <polygon points="108,80 118,75 124,84 115,92 105,88" fill="rgba(148,163,184,0.16)" stroke="rgba(148,163,184,0.28)" stroke-width="1"/>
+      <polygon points="84,110 93,106 98,114 89,120" fill="rgba(148,163,184,0.16)"/>
     </svg>
-    <!-- Sector III: Saturno anillado -->
-    <svg class="cmap-biome-art" style="right:-26px;top:${sectorBannerY[3] + 165}px;width:146px;height:120px;" viewBox="0 0 150 120" fill="none">
-      <circle cx="78" cy="60" r="32" fill="rgba(192,132,252,0.11)" stroke="rgba(216,180,254,0.22)" stroke-width="1.2"/>
-      <ellipse cx="78" cy="60" rx="64" ry="15" transform="rotate(-19 78 60)" stroke="rgba(216,180,254,0.28)" stroke-width="1.6"/>
-      <ellipse cx="78" cy="60" rx="52" ry="11" transform="rotate(-19 78 60)" stroke="rgba(125,211,252,0.18)" stroke-width="1"/>
+    <!-- Sector III: Júpiter + Saturno anillado -->
+    <svg class="cmap-biome-art" style="right:-28px;top:${sectorBannerY[3] + 140}px;width:158px;height:132px;" viewBox="0 0 158 132" fill="none">
+      <circle cx="82" cy="66" r="33" fill="rgba(192,132,252,0.12)" stroke="rgba(216,180,254,0.24)" stroke-width="1.2"/>
+      <path d="M52 56h60M50 68h64M54 78h56" stroke="rgba(243,232,255,0.12)" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="82" cy="66" rx="68" ry="16" transform="rotate(-19 82 66)" stroke="rgba(216,180,254,0.32)" stroke-width="1.8"/>
+      <ellipse cx="82" cy="66" rx="54" ry="11.5" transform="rotate(-19 82 66)" stroke="rgba(125,211,252,0.20)" stroke-width="1"/>
     </svg>
-    <!-- Sector IV: Gigante de hielo y ondas solares -->
-    <svg class="cmap-biome-art" style="left:-24px;top:${sectorBannerY[4] + 160}px;width:136px;height:136px;" viewBox="0 0 136 136" fill="none">
-      <circle cx="56" cy="68" r="36" fill="rgba(251,191,36,0.08)" stroke="rgba(253,224,71,0.18)" stroke-width="1.1"/>
-      <circle cx="56" cy="68" r="54" stroke="rgba(251,191,36,0.11)" stroke-width="1" stroke-dasharray="4 6"/>
+    <!-- Sector IV: Urano inclinado + tormentas solares -->
+    <svg class="cmap-biome-art" style="left:-24px;top:${sectorBannerY[4] + 150}px;width:144px;height:144px;" viewBox="0 0 144 144" fill="none">
+      <circle cx="60" cy="72" r="34" fill="rgba(56,189,248,0.09)" stroke="rgba(253,224,71,0.20)" stroke-width="1.1"/>
+      <ellipse cx="60" cy="72" rx="14" ry="52" transform="rotate(14 60 72)" stroke="rgba(125,211,252,0.24)" stroke-width="1.3"/>
+      <circle cx="60" cy="72" r="58" stroke="rgba(251,191,36,0.12)" stroke-width="1" stroke-dasharray="4 6"/>
     </svg>
-    <!-- Sector V: Halo del Noveno Planeta -->
-    <svg class="cmap-biome-art" style="left:50%;top:${nodePos[50].y - 68}px;width:190px;height:150px;transform:translateX(-50%);" viewBox="0 0 190 150" fill="none">
-      <circle cx="95" cy="70" r="62" stroke="rgba(52,211,153,0.14)" stroke-width="1.1" stroke-dasharray="3 5"/>
-      <circle cx="95" cy="70" r="44" stroke="rgba(253,224,71,0.18)" stroke-width="1"/>
+    <!-- Sector V: Retícula de captura del Noveno Planeta (M50) -->
+    <svg class="cmap-biome-art" style="left:50%;top:${nodePos[50].y - 72}px;width:210px;height:160px;transform:translateX(-50%);" viewBox="0 0 210 160" fill="none">
+      <circle cx="105" cy="72" r="66" stroke="rgba(52,211,153,0.16)" stroke-width="1.1" stroke-dasharray="3 5"/>
+      <circle cx="105" cy="72" r="46" stroke="rgba(253,224,71,0.22)" stroke-width="1.1"/>
+      <path d="M105 2v12M105 130v12M35 72h12M163 72h12" stroke="rgba(253,224,71,0.26)" stroke-width="1.2" stroke-linecap="round"/>
     </svg>
   `;
 
-  // Iconos vectoriales nítidos para modificadores y badges del mapa
+  // Iconos vectoriales nítidos
   const icoCheck = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
   const icoCross = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>`;
   const icoShip = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>`;
@@ -4681,6 +4752,14 @@ function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, mat
 
   let selectedMission = Math.max(1, Math.min(50, Number(focusMission) || nextM || 1));
 
+  const getMissionIntensity = (info) => {
+    let lvl = info.sector.id; // 1..5 base
+    if (info.tasks >= 8 || info.isBoss) lvl = 5;
+    else if (info.tasks >= 6 || (info.mods && info.mods.length > 0 && info.num >= 18)) lvl = Math.max(lvl, 4);
+    else if (info.isChallenge && info.num >= 26) lvl = Math.max(lvl, 4);
+    return Math.max(1, Math.min(5, lvl));
+  };
+
   const renderInspectorHtml = (mNum) => {
     const info = typeof getTheCrewMissionInfo === 'function'
       ? getTheCrewMissionInfo(mNum)
@@ -4688,6 +4767,7 @@ function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, mat
     const st = mState[mNum];
     const rec = mLog[mNum];
     const isNext = mNum === nextM;
+    const intensity = getMissionIntensity(info);
 
     const stPill = st === 2
       ? `<span class="crew-clean-badge font-mono-num">${typeof LMOD_SVG_CHECK !== 'undefined' ? LMOD_SVG_CHECK : icoCheck}<span>Superada</span></span>`
@@ -4700,6 +4780,19 @@ function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, mat
     const loadPill = info.isChallenge
       ? `<span class="cbd-pill-crew-chal font-mono-num">Reto especial</span>`
       : `<span class="cbd-pill-crew-task font-mono-num">${info.tasks} ${info.tasks === 1 ? 'tarea' : 'tareas'}</span>`;
+
+    const cardPipsHtml = info.isChallenge
+      ? `<span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-purple-700 dark:text-purple-300"><span class="star-glyph text-[11px] leading-none">★</span><span>Condición especial sin cartas</span></span>`
+      : `<div class="cmap-card-pips" aria-label="${info.tasks} cartas de tarea">${Array.from({ length: info.tasks }, () => `<span class="cmap-mini-card ${st === 2 ? 'is-done' : ''}"></span>`).join('')}</div>`;
+
+    const intensityBarsHtml = `
+      <div class="flex items-center gap-1.5 shrink-0" title="Intensidad de misión ${intensity}/5">
+        <span class="font-mono-num text-[9px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/45">Nv.${intensity}</span>
+        <span class="cmap-intensity">
+          ${[1, 2, 3, 4, 5].map((b) => `<span class="cmap-int-bar ${b <= intensity ? `is-on-${intensity}` : ''}"></span>`).join('')}
+        </span>
+      </div>
+    `;
 
     const modPills = (info.mods || []).map((mk) => {
       const mm = modMetaMap[mk];
@@ -4724,7 +4817,7 @@ function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, mat
       `;
 
     return `
-      <div class="space-y-2">
+      <div class="space-y-1.5">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
             <span class="font-display text-sm font-extrabold text-ink dark:text-white">Misión ${mNum}</span>
@@ -4733,9 +4826,13 @@ function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, mat
           </div>
           <div class="shrink-0">${stPill}</div>
         </div>
+        <div class="cmap-load-row">
+          ${cardPipsHtml}
+          ${intensityBarsHtml}
+        </div>
         ${modPills ? `<div class="flex items-center gap-1.5 flex-wrap">${modPills}</div>` : ''}
-        <p class="text-[11.5px] font-medium text-ink/85 dark:text-white/78 leading-snug">${esc(info.desc)}</p>
-        <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between gap-2.5">
+        <p class="text-[11px] font-medium text-ink/85 dark:text-white/78 leading-snug">${esc(info.desc)}</p>
+        <div class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between gap-2.5">
           ${metaLeftHtml}
           ${actionBtnHtml}
         </div>
@@ -4753,6 +4850,7 @@ function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, mat
     const rec = mLog[n];
     const isNext = n === nextM;
     const isSel = n === selectedMission;
+    const isSectorFinale = n % 10 === 0;
 
     const nodeClasses = ['cmap-node'];
     if (st === 2) nodeClasses.push(info.isChallenge ? 'is-done-chal' : 'is-done-task');
@@ -4773,7 +4871,7 @@ function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, mat
 
     const placeRight = pos.x <= 50;
     const callStyle = n === 50
-      ? `left:50%; top:${pos.y + 48}px; transform:translate(-50%,-50%); text-align:center; max-width:86%;`
+      ? `left:50%; top:${pos.y + 50}px; transform:translate(-50%,-50%); text-align:center; max-width:86%;`
       : (placeRight
           ? `left:calc(${pos.x}% + 33px); top:${pos.y}px;`
           : `right:calc(${100 - pos.x}% + 33px); top:${pos.y}px;`);
@@ -4786,7 +4884,7 @@ function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, mat
     const tagTxt = isNext
       ? 'ACTUAL'
       : (n === 50 ? 'FINAL' : (info.isChallenge ? 'RETO' : `${info.tasks}T`));
-    const tagCls = isNext ? 'is-next' : (info.isChallenge ? 'is-chal' : '');
+    const tagCls = isNext ? 'is-next' : (n === 50 ? 'is-boss' : (info.isChallenge ? 'is-chal' : ''));
 
     const firstModKey = (info.mods || [])[0];
     const modBadgeHtml = firstModKey && modMetaMap[firstModKey]
@@ -4800,7 +4898,8 @@ function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, mat
     nodesHtml.push(`
       <button type="button" data-cmap-node="${n}" class="${nodeClasses.join(' ')}"
         style="left:${pos.x}%; top:${pos.y}px;" aria-label="Misión ${n}">
-        ${isNext ? `<span class="cmap-radar-ring" aria-hidden="true"></span>` : ''}
+        ${isSectorFinale ? `<span class="cmap-boss-brackets" aria-hidden="true"></span>` : ''}
+        ${isNext ? `<span class="cmap-radar-ring" aria-hidden="true"></span><span class="cmap-radar-ring-2" aria-hidden="true"></span>` : ''}
         ${(info.isChallenge || n === 50) ? `<span class="cmap-planet-ring" aria-hidden="true"></span>` : ''}
         <span class="cmap-node-num">${n}</span>
         ${shipHtml}
@@ -4838,6 +4937,8 @@ function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, mat
     `;
   }).join('');
 
+  const initSectorId = (typeof getTheCrewMissionSector === 'function' ? getTheCrewMissionSector(selectedMission).id : 1);
+
   const bodyHtml = `
     <div class="cmap-shell">
       <div class="cmap-hud-bar">
@@ -4848,18 +4949,22 @@ function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, mat
           <span class="opacity-30">·</span>
           <span class="cmap-hud-stat is-vio"><strong>${clearedChals}</strong><span class="font-mono-num">/${totalCampChals}R</span></span>
         </div>
-        ${nextM ? `<button type="button" data-cmap-jump-m="${nextM}" class="btn-tap cmap-sec-pill is-focus font-mono-num" style="height:24px;padding:0 8px;">M${nextM}</button>` : ''}
+        ${nextM ? `<button type="button" data-cmap-jump-m="${nextM}" class="btn-tap cmap-focus-btn font-mono-num">${icoShip}<span>M${nextM}</span></button>` : ''}
       </div>
 
-      <div class="cmap-sector-nav no-scrollbar">
+      <div class="cmap-sector-nav">
         ${sectors.map((sec) => {
           const done = sectorCounts[sec.id] || 0;
+          const fillPct = Math.round((done / 10) * 100);
           const dotCol = done === 10 ? '#10B981' : (done > 0 ? sec.col : 'rgba(148,163,184,0.45)');
           return `
-            <button type="button" data-cmap-jump-sec="${sec.id}" class="btn-tap cmap-sec-pill font-mono-num">
-              <span class="cmap-sec-dot" style="background:${dotCol};"></span>
-              <span>S${sec.roman}</span>
-              <span class="opacity-65">${done}/10</span>
+            <button type="button" data-cmap-jump-sec="${sec.id}" class="btn-tap cmap-sec-pill font-mono-num ${sec.id === initSectorId ? 'is-inview' : ''}">
+              <span class="cmap-sec-pill-row">
+                <span class="cmap-sec-dot" style="background:${dotCol};"></span>
+                <span>${sec.roman}</span>
+                <span class="opacity-65">${done}/10</span>
+              </span>
+              <span class="cmap-sec-mini-bar"><span class="cmap-sec-mini-fill" style="width:${fillPct}%;background:${done === 10 ? '#10B981' : sec.col};"></span></span>
             </button>
           `;
         }).join('')}
@@ -4869,13 +4974,16 @@ function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, mat
         <div class="cmap-canvas" style="height:${totalMapH}px;">
           <div class="cmap-scenery-layer" aria-hidden="true">
             ${starHtmlParts.join('')}
+            ${cometsHtml}
+            ${coordTicksHtml.join('')}
             ${biomeArtHtml}
           </div>
           <svg class="cmap-svg-layer" viewBox="0 0 ${SVG_W} ${totalMapH}" preserveAspectRatio="none" aria-hidden="true">
-            ${futurePaths ? `<path d="${futurePaths}" fill="none" stroke="rgba(148,163,184,0.24)" stroke-width="2" stroke-dasharray="5 7" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
-            ${clearedPaths ? `<path d="${clearedPaths}" fill="none" stroke="rgba(16,185,129,0.28)" stroke-width="7.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
+            ${futurePaths ? `<path d="${futurePaths}" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="2" stroke-dasharray="5 7" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
+            ${clearedPaths ? `<path d="${clearedPaths}" fill="none" stroke="rgba(16,185,129,0.28)" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
             ${clearedPaths ? `<path d="${clearedPaths}" fill="none" stroke="#34D399" stroke-width="2.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
-            ${activePath ? `<path d="${activePath}" fill="none" stroke="rgba(56,189,248,0.32)" stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
+            ${clearedPaths ? `<path class="cmap-energy-line" d="${clearedPaths}" fill="none" stroke="rgba(209,250,229,0.75)" stroke-width="1.6" stroke-dasharray="6 30" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
+            ${activePath ? `<path d="${activePath}" fill="none" stroke="rgba(56,189,248,0.34)" stroke-width="7.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
             ${activePath ? `<path class="cmap-active-line" d="${activePath}" fill="none" stroke="#7DD3FC" stroke-width="2.6" stroke-dasharray="6 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}
           </svg>
           ${sectorGatesHtml}
@@ -4915,14 +5023,41 @@ function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, mat
   });
 
   const vp = document.getElementById('cmap-viewport');
+  const bEl = document.getElementById('modal-body');
+
+  const updateActiveSectorTab = (sId) => {
+    if (!bEl) return;
+    bEl.querySelectorAll('[data-cmap-jump-sec]').forEach((btn) => {
+      btn.classList.toggle('is-inview', Number(btn.dataset.cmapJumpSec) === sId);
+    });
+  };
+
+  if (vp) {
+    let spyRaf = 0;
+    vp.addEventListener('scroll', () => {
+      if (spyRaf) return;
+      spyRaf = requestAnimationFrame(() => {
+        spyRaf = 0;
+        const refY = vp.scrollTop + vp.clientHeight * 0.35;
+        let curSec = 1;
+        sectors.forEach((sec) => {
+          if (refY >= (sectorBannerY[sec.id] || 0) - 20) curSec = sec.id;
+        });
+        updateActiveSectorTab(curSec);
+      });
+    }, { passive: true });
+  }
+
   const scrollToMission = (mNum, smooth = false) => {
     if (!vp || !nodePos[mNum]) return;
-    const targetTop = Math.max(0, nodePos[mNum].y - vp.clientHeight * 0.45);
+    const targetTop = Math.max(0, nodePos[mNum].y - vp.clientHeight * 0.48);
     vp.scrollTo({ top: targetTop, behavior: smooth ? 'smooth' : 'auto' });
+    if (typeof getTheCrewMissionSector === 'function') {
+      updateActiveSectorTab(getTheCrewMissionSector(mNum).id);
+    }
   };
   setTimeout(() => scrollToMission(selectedMission, false), 35);
 
-  const bEl = document.getElementById('modal-body');
   if (bEl) {
     bEl.onclick = (e) => {
       const nodeEl = e.target.closest('[data-cmap-node]');
@@ -4961,8 +5096,9 @@ function openTheCrewOrbitalMapModal({ gameId = 'the_crew', focusMission = 0, mat
       if (jumpSec && vp) {
         const sId = Number(jumpSec.dataset.cmapJumpSec) || 1;
         const y = sectorBannerY[sId];
+        updateActiveSectorTab(sId);
         if (typeof y === 'number') {
-          vp.scrollTo({ top: Math.max(0, y - 24), behavior: 'smooth' });
+          vp.scrollTo({ top: Math.max(0, y - 22), behavior: 'smooth' });
         }
         return;
       }

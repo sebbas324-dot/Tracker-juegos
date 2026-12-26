@@ -988,6 +988,145 @@ const PANDEMIC_ROLE_COLORS = {
   'Planificador':     '#0284C7',
 };
 
+const PANDEMIC_ROLE_META = {
+  'Médico':           { id: 'medic',      short: 'Médico',        trait: 'Erradicación al paso',    col: '#EA580C' },
+  'Científica':       { id: 'scientist',  short: 'Científica',    trait: 'Cura con 4 cartas',       col: '#64748B' },
+  'Investigadora':    { id: 'researcher', short: 'Investigadora', trait: 'Transferencia de datos',  col: '#92400E' },
+  'Coordinador':      { id: 'dispatcher', short: 'Coordinador',   trait: 'Puente aéreo global',     col: '#C026D3' },
+  'Esp. Operaciones': { id: 'ops',        short: 'Operaciones',   trait: 'Bases de investigación',  col: '#65A30D' },
+  'Esp. Cuarentena':  { id: 'quarantine', short: 'Cuarentena',    trait: 'Escudo anti-brotes',      col: '#15803D' },
+  'Planificador':     { id: 'planner',    short: 'Planificador',  trait: 'Protocolo de eventos',    col: '#0284C7' },
+};
+
+function getPandemicRoleMeta(roleName) {
+  const clean = String(roleName || '').trim();
+  if (PANDEMIC_ROLE_META[clean]) return PANDEMIC_ROLE_META[clean];
+  const nk = normName(clean);
+  for (const [k, v] of Object.entries(PANDEMIC_ROLE_META)) {
+    if (normName(k) === nk || normName(v.short) === nk) return v;
+  }
+  return null;
+}
+
+function getPandemicUnitSynergy(roleNames = []) {
+  const ids = new Set(
+    (Array.isArray(roleNames) ? roleNames : [])
+      .map((r) => getPandemicRoleMeta(r)?.id)
+      .filter(Boolean)
+  );
+  if (ids.size === 0) return null;
+  if (ids.has('medic') && ids.has('quarantine')) {
+    return { name: 'Muro Sanitario', desc: 'Limpieza activa y escudo perimetral contra brotes', col: '#10B981' };
+  }
+  if (ids.has('scientist') && ids.has('researcher')) {
+    return { name: 'Protocolo Acelerado', desc: 'Intercambio libre de muestras y síntesis en 4 cartas', col: '#38BDF8' };
+  }
+  if (ids.has('dispatcher') && ids.has('ops')) {
+    return { name: 'Puente Logístico', desc: 'Red de bases de campo y despliegue aéreo inmediato', col: '#C084FC' };
+  }
+  if (ids.has('medic') && ids.has('dispatcher')) {
+    return { name: 'Respuesta Relámpago', desc: 'Intervención sanitaria dirigida sobre focos críticos', col: '#FB923C' };
+  }
+  if (ids.has('ops') && ids.has('quarantine')) {
+    return { name: 'Red Blindada', desc: 'Centros fortificados y contención territorial', col: '#84CC16' };
+  }
+  if (ids.has('scientist') && ids.has('planner')) {
+    return { name: 'Laboratorio Táctico', desc: 'Doble uso de eventos e investigación acelerada', col: '#0EA5E9' };
+  }
+  if (ids.has('medic') && ids.has('scientist')) {
+    return { name: 'Frente Clínico', desc: 'Estabilización de focos mientras se sintetizan vacunas', col: '#34D399' };
+  }
+  if (ids.size >= 2) {
+    return { name: 'Unidad CDC Desplegada', desc: `Operativo coordinado de ${ids.size} especialistas`, col: '#38BDF8' };
+  }
+  const onlyRole = (Array.isArray(roleNames) ? roleNames : []).map((r) => getPandemicRoleMeta(r)).find(Boolean);
+  return onlyRole ? { name: `Unidad ${onlyRole.short}`, desc: onlyRole.trait, col: onlyRole.col } : null;
+}
+
+function getPandemicOutcomeProfile({ won = false, curesCount = null, eradCount = 0, outbreaks = null, lossReason = '' } = {}) {
+  if (won) {
+    if (eradCount >= 4) {
+      return {
+        tier: 'omega',
+        code: 'Protocolo Omega',
+        title: 'Erradicación Total',
+        sub: '4/4 cepas borradas del planeta',
+        rail: 'linear-gradient(90deg,#10B981,#34D399,#FBBF24)',
+        badgeCls: 'is-omega',
+      };
+    }
+    if (eradCount >= 2) {
+      return {
+        tier: 'clean',
+        code: 'Zona Despejada',
+        title: 'Contención Ejemplar',
+        sub: `4 curas · ${eradCount} cepas erradicadas`,
+        rail: 'linear-gradient(90deg,#0EA5E9,#10B981,#34D399)',
+        badgeCls: 'is-win',
+      };
+    }
+    if (eradCount === 1) {
+      return {
+        tier: 'clean',
+        code: 'Cepa Erradicada',
+        title: 'Contención Avanzada',
+        sub: '4 curas sintetizadas · 1 erradicada',
+        rail: 'linear-gradient(90deg,#0EA5E9,#10B981)',
+        badgeCls: 'is-win',
+      };
+    }
+    if (outbreaks !== null && outbreaks <= 2) {
+      return {
+        tier: 'surgical',
+        code: 'Bajo Control',
+        title: 'Operación Quirúrgica',
+        sub: `4 curas con solo ${outbreaks} ${outbreaks === 1 ? 'brote' : 'brotes'}`,
+        rail: 'linear-gradient(90deg,#38BDF8,#10B981)',
+        badgeCls: 'is-win',
+      };
+    }
+    if (outbreaks !== null && outbreaks >= 5) {
+      return {
+        tier: 'clutch',
+        code: 'Al Límite',
+        title: 'Rescate In Extremis',
+        sub: `Mundo salvado tras ${outbreaks} brotes`,
+        rail: 'linear-gradient(90deg,#F59E0B,#10B981)',
+        badgeCls: 'is-win',
+      };
+    }
+    return {
+      tier: 'win',
+      code: 'Cura Global',
+      title: 'Pandemia Contenida',
+      sub: 'Las 4 vacunas completadas a tiempo',
+      rail: 'linear-gradient(90deg,#0284C7,#10B981)',
+      badgeCls: 'is-win',
+    };
+  }
+
+  // Derrota
+  const cVal = curesCount !== null && curesCount !== undefined ? Number(curesCount) : 0;
+  if (cVal >= 3 || eradCount >= 1) {
+    return {
+      tier: 'near',
+      code: 'Alerta Naranja',
+      title: 'A un Paso de la Cura',
+      sub: lossReason ? `Caída por ${lossReason} · ${cVal}/4 curas` : `${cVal}/4 curas antes del colapso`,
+      rail: 'linear-gradient(90deg,#F59E0B,#E11D48)',
+      badgeCls: 'is-loss',
+    };
+  }
+  return {
+    tier: 'collapse',
+    code: 'Código Rojo',
+    title: 'Colapso Global',
+    sub: lossReason ? `Crisis crítica · ${lossReason}` : 'Expansión patógena sin control',
+    rail: 'linear-gradient(90deg,#DC2626,#9F1239)',
+    badgeCls: 'is-loss',
+  };
+}
+
 function getPlayerTagColor(tag, extraType = '') {
   const clean = String(tag || '').trim();
   if (!clean) return '';
