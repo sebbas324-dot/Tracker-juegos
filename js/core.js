@@ -989,13 +989,13 @@ const PANDEMIC_ROLE_COLORS = {
 };
 
 const PANDEMIC_ROLE_META = {
-  'Médico':           { id: 'medic',      short: 'Médico',        trait: 'Erradicación al paso',    col: '#EA580C' },
-  'Científica':       { id: 'scientist',  short: 'Científica',    trait: 'Cura con 4 cartas',       col: '#64748B' },
-  'Investigadora':    { id: 'researcher', short: 'Investigadora', trait: 'Transferencia de datos',  col: '#92400E' },
-  'Coordinador':      { id: 'dispatcher', short: 'Coordinador',   trait: 'Puente aéreo global',     col: '#C026D3' },
-  'Esp. Operaciones': { id: 'ops',        short: 'Operaciones',   trait: 'Bases de investigación',  col: '#65A30D' },
-  'Esp. Cuarentena':  { id: 'quarantine', short: 'Cuarentena',    trait: 'Escudo anti-brotes',      col: '#15803D' },
-  'Planificador':     { id: 'planner',    short: 'Planificador',  trait: 'Protocolo de eventos',    col: '#0284C7' },
+  'Médico':           { id: 'medic',      short: 'Médico',        trait: 'Erradicación al paso',    layer: 'Balizas médicas',    col: '#EA580C', glow: '#FB923C' },
+  'Científica':       { id: 'scientist',  short: 'Científica',    trait: 'Cura con 4 cartas',       layer: 'Síntesis Atlanta',   col: '#64748B', glow: '#CBD5E1' },
+  'Investigadora':    { id: 'researcher', short: 'Investigadora', trait: 'Transferencia de datos',  layer: 'Red de muestras',    col: '#B45309', glow: '#FBBF24' },
+  'Coordinador':      { id: 'dispatcher', short: 'Coordinador',   trait: 'Puente aéreo global',     layer: 'Rutas aéreas',       col: '#C026D3', glow: '#E879F9' },
+  'Esp. Operaciones': { id: 'ops',        short: 'Operaciones',   trait: 'Bases de investigación',  layer: 'Estaciones CDC',     col: '#65A30D', glow: '#A3E635' },
+  'Esp. Cuarentena':  { id: 'quarantine', short: 'Cuarentena',    trait: 'Escudo anti-brotes',      layer: 'Perímetro seguro',   col: '#15803D', glow: '#4ADE80' },
+  'Planificador':     { id: 'planner',    short: 'Planificador',  trait: 'Protocolo de eventos',    layer: 'Red contingencia',   col: '#0284C7', glow: '#38BDF8' },
 };
 
 function getPandemicRoleMeta(roleName) {
@@ -1044,6 +1044,7 @@ function getPandemicUnitSynergy(roleNames = []) {
 }
 
 function getPandemicOutcomeProfile({ won = false, curesCount = null, eradCount = 0, outbreaks = null, lossReason = '' } = {}) {
+  const rClean = String(lossReason || '').trim();
   if (won) {
     if (eradCount >= 4) {
       return {
@@ -1058,7 +1059,7 @@ function getPandemicOutcomeProfile({ won = false, curesCount = null, eradCount =
     if (eradCount >= 2) {
       return {
         tier: 'clean',
-        code: 'Zona Despejada',
+        code: `${eradCount} Erradicadas`,
         title: 'Contención Ejemplar',
         sub: `4 curas · ${eradCount} cepas erradicadas`,
         rail: 'linear-gradient(90deg,#0EA5E9,#10B981,#34D399)',
@@ -1068,9 +1069,9 @@ function getPandemicOutcomeProfile({ won = false, curesCount = null, eradCount =
     if (eradCount === 1) {
       return {
         tier: 'clean',
-        code: 'Cepa Erradicada',
+        code: '1 Erradicada',
         title: 'Contención Avanzada',
-        sub: '4 curas sintetizadas · 1 erradicada',
+        sub: '4 curas sintetizadas · 1 cepa erradicada',
         rail: 'linear-gradient(90deg,#0EA5E9,#10B981)',
         badgeCls: 'is-win',
       };
@@ -1099,29 +1100,33 @@ function getPandemicOutcomeProfile({ won = false, curesCount = null, eradCount =
       tier: 'win',
       code: 'Cura Global',
       title: 'Pandemia Contenida',
-      sub: 'Las 4 vacunas completadas a tiempo',
+      sub: 'Las 4 vacunas sintetizadas a tiempo',
       rail: 'linear-gradient(90deg,#0284C7,#10B981)',
       badgeCls: 'is-win',
     };
   }
 
-  // Derrota
   const cVal = curesCount !== null && curesCount !== undefined ? Number(curesCount) : 0;
   if (cVal >= 3 || eradCount >= 1) {
     return {
       tier: 'near',
       code: 'Alerta Naranja',
       title: 'A un Paso de la Cura',
-      sub: lossReason ? `Caída por ${lossReason} · ${cVal}/4 curas` : `${cVal}/4 curas antes del colapso`,
+      sub: rClean ? `${cVal}/4 curas · Caída por ${rClean}` : `${cVal}/4 curas antes del colapso`,
       rail: 'linear-gradient(90deg,#F59E0B,#E11D48)',
       badgeCls: 'is-loss',
     };
   }
+  const causeTitle = /8\s*brote/i.test(rClean)
+    ? 'Colapso por Brotes'
+    : (/cubo/i.test(rClean)
+        ? 'Saturación Patógena'
+        : (/mazo/i.test(rClean) ? 'Tiempo Agotado' : 'Colapso Global'));
   return {
     tier: 'collapse',
     code: 'Código Rojo',
-    title: 'Colapso Global',
-    sub: lossReason ? `Crisis crítica · ${lossReason}` : 'Expansión patógena sin control',
+    title: causeTitle,
+    sub: rClean ? `${cVal}/4 curas · ${rClean}` : `${cVal}/4 curas · Expansión sin control`,
     rail: 'linear-gradient(90deg,#DC2626,#9F1239)',
     badgeCls: 'is-loss',
   };

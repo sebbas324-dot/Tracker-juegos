@@ -972,15 +972,15 @@ function openGameHighscoresModal(gameId) {
                     <span>Registro de erradicaciones</span>
                     <span class="${totalErads > 0 ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/50'}">${totalErads} total</span>
                   </div>
-                  <div class="pand-vials">
+                  <div class="pand-erad-strip">
                     ${disMap.map((d) => {
                       const cnt = eradByColor[d.id] || 0;
-                      const eradIco = typeof LMOD_SVG_ERAD !== 'undefined' ? LMOD_SVG_ERAD : `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="9"/><path d="M5.64 5.64 18.36 18.36"/></svg>`;
+                      const eradIco = typeof LMOD_SVG_ERAD !== 'undefined' ? LMOD_SVG_ERAD : `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="9"/><path d="M5.64 5.64 18.36 18.36"/></svg>`;
                       return `
-                        <div class="pand-vial ${cnt > 0 ? 'is-eradicated' : ''}" style="--v-col:${d.col};">
-                          <span class="pand-vial-dot" style="background:${d.col};">${cnt > 0 ? eradIco : ''}</span>
-                          <span class="pand-vial-name font-mono-num text-[9.5px] font-bold text-ink dark:text-white/85">${d.label}</span>
-                          <span class="pand-vial-st font-mono-num text-[9px] font-extrabold text-inkMuted dark:text-white/55">${cnt > 0 ? `×${cnt}` : '0'}</span>
+                        <div class="pand-erad-tile ${cnt > 0 ? 'has-cnt' : ''}" style="--v-col:${d.col};">
+                          <span class="pand-erad-dot" aria-hidden="true">${cnt > 0 ? eradIco : ''}</span>
+                          <span class="text-[10px] font-extrabold text-ink dark:text-white leading-tight">${d.label}</span>
+                          <span class="font-mono-num text-[10px] font-extrabold ${cnt > 0 ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted/60 dark:text-white/35'}">${cnt > 0 ? `×${cnt}` : '0'}</span>
                         </div>
                       `;
                     }).join('')}
@@ -990,22 +990,25 @@ function openGameHighscoresModal(gameId) {
             })() : ''}
 
             ${!isSky && rolesList.length > 0 ? `
-              <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] space-y-1.5">
+              <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] space-y-2">
                 <div class="cbd-sec-lbl font-mono-num" style="margin-bottom:0;">
                   <span>Especialistas CDC</span>
                   <span>${rolesList.length}/7 usados</span>
                 </div>
-                <div class="flex flex-wrap gap-1.5">
+                <div class="pand-dossier-grid ${rolesList.length === 1 ? 'is-single' : ''}">
                   ${rolesList.map((rl) => {
                     const rMeta = typeof getPandemicRoleMeta === 'function' ? getPandemicRoleMeta(rl.name) : null;
                     const rCol = rMeta ? rMeta.col : (typeof getPlayerTagColor === 'function' ? getPlayerTagColor(rl.name, 'pandemic') : '#0369A1');
-                    const rSvg = typeof renderPandemicRoleSvg === 'function' ? renderPandemicRoleSvg(rl.name, 12) : '';
+                    const rSvg = typeof renderPandemicRoleSvg === 'function' ? renderPandemicRoleSvg(rl.name, 34) : '';
+                    const rWr = Math.round((rl.wins / Math.max(1, rl.plays)) * 100);
                     return `
-                      <span class="pand-role-card" style="--r-col:${rCol}; padding:4px 8px 4px 5px; gap:6px;">
-                        <span class="pand-role-emblem" style="width:20px;height:20px;border-radius:6px;" aria-hidden="true">${rSvg}</span>
-                        <span class="font-mono-num text-[10px] font-extrabold text-ink dark:text-white">${esc(rMeta ? rMeta.short : rl.name)}</span>
-                        <span class="font-mono-num text-[10px] font-extrabold" style="color:${rCol};">${rl.wins}/${rl.plays}</span>
-                      </span>
+                      <div class="pand-dossier-card" style="--r-col:${rCol}; padding:6px 8px 6px 6px;">
+                        <span class="pand-portrait" style="width:36px;height:36px;border-radius:10px;" aria-hidden="true">${rSvg}</span>
+                        <div class="min-w-0 flex-1">
+                          <div class="text-[11px] font-extrabold text-ink dark:text-white leading-tight truncate">${esc(rMeta ? rMeta.short : rl.name)}</div>
+                          <div class="font-mono-num text-[10px] font-extrabold leading-tight mt-0.5" style="color:${rCol};">${rl.wins}/${rl.plays} · ${rWr}%</div>
+                        </div>
+                      </div>
                     `;
                   }).join('')}
                 </div>
@@ -1064,7 +1067,7 @@ function openGameHighscoresModal(gameId) {
       const themedHeroBg = isCrewBitacora && typeof renderTheCrewSpaceBgSvg === 'function'
         ? renderTheCrewSpaceBgSvg()
         : (isPandBitacora && typeof renderPandemicCdcHeroBgSvg === 'function'
-            ? renderPandemicCdcHeroBgSvg(pandTopRoles, 'win')
+            ? renderPandemicCdcHeroBgSvg(pandTopRoles, 'win', { isBitacora: true })
             : `<div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>`);
       const themedIcoCls = isCrewBitacora ? 'crew-hero-ico' : (isPandBitacora ? 'pand-hero-ico' : 'bg-white/14 border border-white/20 text-white');
       const themedEyeCls = isCrewBitacora || isPandBitacora ? 'crew-hero-eye' : 'text-emerald-300';
