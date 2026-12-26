@@ -6134,7 +6134,7 @@ function drawActaHeaderCharacterSquad(ctx, rightEdgeX, bottomLineY, entries = []
       octx.restore();
 
       ctx.save();
-      ctx.globalAlpha = isChamp ? 0.80 : 0.62;
+      ctx.globalAlpha = isChamp ? 0.88 : 0.72;
       canvasSafeDrawImage(ctx, off, dx, drawY, sz, sz);
       ctx.restore();
     }
