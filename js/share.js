@@ -8927,24 +8927,49 @@ function buildAzulDuelEditorialCanvas(match, iconWhiteImg = null, theme = 'dark'
 }
 
 // =========================================================================
-// 1G. FLAMECRAFT — LÁMINA ILUSTRADA OFICIAL DE LA ALDEA + SELLO PATA DE DRAGÓN
-//     · Aldea:     Pergamino ilustrado 2K (assets/flamecraft/aldea-base.webp)
-//                  con los 6 dragones artesanos originales, extensión vertical
-//                  sin costuras para 1–5 jugadores y sello de tinta en forma
-//                  de pata de dragón estampado sobre la tarjeta ganadora.
-//     · Editorial: Soporta Claro y Oscuro, con galería panorámica y medallones
-//                  recortados directamente de los 6 dragones ilustrados.
+// 1G. FLAMECRAFT — LÁMINA ILUSTRADA OFICIAL DE LA ALDEA + HUELLA & HUEVO
+//     · Aldea:     Pergamino ilustrado 2K (assets/flamecraft/aldea-base.webp),
+//                  tipografía fairytale Berkshire Swash, tarjetas tematizadas
+//                  (Guardián dorado con Huella de Dragón | Artesano verde-azulado
+//                  con Sello de Huevo de Dragón) y retrato exacto del dragón
+//                  según el color de ficha elegido en Registrar.
+//     · Editorial: Claro y Oscuro con galería de los 6 dragones ilustrados.
 // =========================================================================
 
 // Cajas normalizadas (0..1) de los 6 dragones ilustrados en assets/flamecraft/aldea-base.webp
 const FLAMECRAFT_DRAGON_CROPS = [
-  { id: 'potion',  name: 'Potion',  col: '#7E22CE', hi: '#C084FC', soft: '#F3E8FF', box: [0.1356, 0.2437, 0.1775, 0.1507] },
-  { id: 'crystal', name: 'Crystal', col: '#0369A1', hi: '#38BDF8', soft: '#E0F2FE', box: [0.6861, 0.2437, 0.1849, 0.1507] },
-  { id: 'plant',   name: 'Plant',   col: '#15803D', hi: '#4ADE80', soft: '#DCFCE7', box: [0.0524, 0.4174, 0.2066, 0.1537] },
-  { id: 'iron',    name: 'Iron',    col: '#475569', hi: '#94A3B8', soft: '#F1F5F9', box: [0.7531, 0.4125, 0.1975, 0.1584] },
-  { id: 'bread',   name: 'Bread',   col: '#C2410C', hi: '#F59E0B', soft: '#FEF3C7', box: [0.1219, 0.5979, 0.1547, 0.1502] },
-  { id: 'meat',    name: 'Meat',    col: '#B91C1C', hi: '#F87171', soft: '#FFE4E6', box: [0.6815, 0.5979, 0.2106, 0.1502] },
+  { id: 'potion',  name: 'Potion',  token: 'Morado',      col: '#7E22CE', hi: '#C084FC', soft: '#F3E8FF', box: [0.1356, 0.2437, 0.1775, 0.1507] },
+  { id: 'crystal', name: 'Crystal', token: 'Celeste',     col: '#0369A1', hi: '#38BDF8', soft: '#E0F2FE', box: [0.6861, 0.2437, 0.1849, 0.1507] },
+  { id: 'plant',   name: 'Plant',   token: 'Verde',       col: '#15803D', hi: '#4ADE80', soft: '#DCFCE7', box: [0.0524, 0.4174, 0.2066, 0.1537] },
+  { id: 'iron',    name: 'Iron',    token: 'Azul oscuro', col: '#334155', hi: '#94A3B8', soft: '#E2E8F0', box: [0.7531, 0.4125, 0.1975, 0.1584] },
+  { id: 'bread',   name: 'Bread',   token: 'Naranja',     col: '#C2410C', hi: '#F59E0B', soft: '#FEF3C7', box: [0.1219, 0.5979, 0.1547, 0.1502] },
+  { id: 'meat',    name: 'Meat',    token: 'Rojo',        col: '#B91C1C', hi: '#F87171', soft: '#FFE4E6', box: [0.6815, 0.5979, 0.2106, 0.1502] },
 ];
+
+// Resuelve qué dragón corresponde a cada jugador según el color de ficha elegido en Registrar
+function resolveFlamecraftPlayerDragons(players) {
+  const tagToId = {
+    rojo: 'meat', carne: 'meat',
+    naranja: 'bread', amarillo: 'bread', pan: 'bread',
+    verde: 'plant', planta: 'plant',
+    celeste: 'crystal', 'azul claro': 'crystal', turquesa: 'crystal', cristal: 'crystal',
+    morado: 'potion', lila: 'potion', violeta: 'potion', pocion: 'potion',
+    'azul oscuro': 'iron', azul: 'iron', gris: 'iron', negro: 'iron', hierro: 'iron',
+  };
+  const fallbackOrder = ['bread', 'potion', 'crystal', 'plant', 'iron', 'meat'];
+  const assigned = players.map((pl) => {
+    const nk = normName(pl?.tag || '');
+    const id = tagToId[nk] || '';
+    return id ? (FLAMECRAFT_DRAGON_CROPS.find((d) => d.id === id) || null) : null;
+  });
+  const used = new Set(assigned.filter(Boolean).map((d) => d.id));
+  return assigned.map((d) => {
+    if (d) return d;
+    const nextId = fallbackOrder.find((fid) => !used.has(fid)) || fallbackOrder[0];
+    used.add(nextId);
+    return FLAMECRAFT_DRAGON_CROPS.find((c) => c.id === nextId) || FLAMECRAFT_DRAGON_CROPS[0];
+  });
+}
 
 // Corazón dorado de Reputación de Flamecraft
 function canvasDrawReputationHeart(ctx, cx, cy, r = 14, { fill0 = '#FEF08A', fill1 = '#F59E0B', stroke = '#92400E' } = {}) {
@@ -8968,11 +8993,20 @@ function canvasDrawReputationHeart(ctx, cx, cy, r = 14, { fill0 = '#FEF08A', fil
   ctx.restore();
 }
 
-// Dibuja un medallón circular con el retrato real recortado de uno de los 6 dragones de aldea-base.webp
+// Medallón circular con el retrato real recortado del dragón asignado al jugador
 function drawFlamecraftDragonPortraitMedallion(ctx, baseImg, dragonMeta, cx, cy, r, { isWinner = false, isDark = false } = {}) {
   ctx.save();
+  // Halo suave en el color de la ficha del jugador
+  if (dragonMeta?.col) {
+    const halo = ctx.createRadialGradient(cx, cy, r * 0.72, cx, cy, r * 1.24);
+    halo.addColorStop(0, dragonMeta.col + (isWinner ? '38' : '24'));
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(cx, cy, r * 1.24, 0, Math.PI * 2); ctx.fill();
+  }
+
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fillStyle = isDark ? '#F7EFE0' : '#FCF7EA';
+  ctx.fillStyle = isDark ? '#F7EFE0' : '#FFFDF6';
   ctx.fill();
   ctx.save();
   ctx.clip();
@@ -8982,7 +9016,7 @@ function drawFlamecraftDragonPortraitMedallion(ctx, baseImg, dragonMeta, cx, cy,
     const [nx, ny, nw, nh] = dragonMeta.box;
     const sx = nx * iw, sy = ny * ih, sw = nw * iw, sh = nh * ih;
     const ar = sw / Math.max(1, sh);
-    const pad = r * 1.92;
+    const pad = r * 1.94;
     let dw = pad, dh = pad;
     if (ar > 1) dh = pad / ar; else dw = pad * ar;
     canvasSafeDrawImageCrop(ctx, baseImg, sx, sy, sw, sh, cx - dw / 2, cy - dh / 2, dw, dh);
@@ -8991,24 +9025,22 @@ function drawFlamecraftDragonPortraitMedallion(ctx, baseImg, dragonMeta, cx, cy,
   }
   ctx.restore();
 
-  // Aro dorado/color artesano limpio
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.strokeStyle = isWinner ? '#C98A2E' : (dragonMeta?.col || '#7D95A5');
-  ctx.lineWidth = isWinner ? 2.6 : 1.8;
+  ctx.strokeStyle = isWinner ? '#C48120' : (dragonMeta?.col || '#5E8494');
+  ctx.lineWidth = isWinner ? 2.8 : 2.1;
   ctx.stroke();
   ctx.beginPath(); ctx.arc(cx, cy, r - 3, 0, Math.PI * 2);
-  ctx.strokeStyle = isWinner ? 'rgba(254,240,138,0.65)' : 'rgba(255,255,255,0.55)';
+  ctx.strokeStyle = isWinner ? 'rgba(254,240,138,0.72)' : 'rgba(255,255,255,0.62)';
   ctx.lineWidth = 0.9;
   ctx.stroke();
   ctx.restore();
 }
 
 // =========================================================================
-// SELLO DE TINTA CON FORMA DE PATA DE DRAGÓN (ESTAMPADO SOBRE EL GANADOR!)
-// Almohadilla plantar reptiliana + 3 dedos con garras afiladas + grano de tinta
+// SELLO 1 (GANADOR): HUELLA DE PATA DE DRAGÓN EN TINTA BRASA ENVEJECIDA
 // =========================================================================
-function canvasDrawDragonPawStamp(ctx, cx, cy, { size = 76, angleDeg = -14, color = '#B8381E', seedKey = 'paw', alpha = 0.90 } = {}) {
-  const offSz = Math.ceil(size * 1.45);
+function canvasDrawDragonPawStamp(ctx, cx, cy, { size = 66, angleDeg = -13, color = '#B8381E', seedKey = 'paw', alpha = 0.92, withRing = true } = {}) {
+  const offSz = Math.ceil(size * 1.56);
   const dpr = 2;
   const off = document.createElement('canvas');
   off.width = Math.round(offSz * dpr);
@@ -9016,7 +9048,7 @@ function canvasDrawDragonPawStamp(ctx, cx, cy, { size = 76, angleDeg = -14, colo
   const sctx = off.getContext('2d');
   sctx.scale(dpr, dpr);
 
-  const u = size / 100; // unidad normalizada (100 = tamaño base)
+  const u = size / 100;
   sctx.save();
   sctx.translate(offSz / 2, offSz / 2);
   sctx.fillStyle = color;
@@ -9024,7 +9056,20 @@ function canvasDrawDragonPawStamp(ctx, cx, cy, { size = 76, angleDeg = -14, colo
   sctx.lineCap = 'round';
   sctx.lineJoin = 'round';
 
-  // 1) Almohadilla central de la pata de dragón (silueta orgánica de palma reptiliana / corazón invertido)
+  // Aro artesanal opcional enmarcando la huella como sello real del gremio
+  if (withRing) {
+    sctx.beginPath(); sctx.arc(0, 0, 56 * u, 0, Math.PI * 2);
+    sctx.lineWidth = 2.6 * u; sctx.stroke();
+    sctx.beginPath(); sctx.arc(0, 0, 50 * u, 0, Math.PI * 2);
+    sctx.lineWidth = 1.1 * u; sctx.setLineDash([4 * u, 3.5 * u]); sctx.stroke(); sctx.setLineDash([]);
+  }
+
+  // Escala interna de la pata para que encaje perfecta dentro del aro
+  const ps = withRing ? 0.78 : 1.0;
+  sctx.scale(ps, ps);
+  sctx.translate(0, 6 * u);
+
+  // 1) Almohadilla central de la pata de dragón
   sctx.beginPath();
   sctx.moveTo(0, -4 * u);
   sctx.bezierCurveTo(16 * u, -4 * u, 25 * u, 9 * u, 21 * u, 24 * u);
@@ -9034,7 +9079,7 @@ function canvasDrawDragonPawStamp(ctx, cx, cy, { size = 76, angleDeg = -14, colo
   sctx.closePath();
   sctx.fill();
 
-  // Detalle interior hueco sutil de llama/escamita grabado en la palma del sello
+  // Llamita hueca grabada en el centro de la almohadilla
   sctx.save();
   sctx.globalCompositeOperation = 'destination-out';
   sctx.beginPath();
@@ -9045,7 +9090,7 @@ function canvasDrawDragonPawStamp(ctx, cx, cy, { size = 76, angleDeg = -14, colo
   sctx.fill();
   sctx.restore();
 
-  // 2) Tres dedos de dragón en abanico + garras afiladas curvadas hacia arriba
+  // 2) Tres dedos de dragón con garras afiladas
   const toes = [
     { x: -27 * u, y: -15 * u, rx: 8.6 * u, ry: 14.5 * u, rot: -0.44, clawH: 15 * u },
     { x: 0,       y: -25 * u, rx: 9.4 * u, ry: 16.5 * u, rot: 0,     clawH: 17 * u },
@@ -9055,11 +9100,7 @@ function canvasDrawDragonPawStamp(ctx, cx, cy, { size = 76, angleDeg = -14, colo
     sctx.save();
     sctx.translate(t.x, t.y);
     sctx.rotate(t.rot);
-    // Falange/almohadilla del dedo
-    sctx.beginPath();
-    sctx.ellipse(0, 0, t.rx, t.ry, 0, 0, Math.PI * 2);
-    sctx.fill();
-    // Garra afilada de dragón brotando sobre la punta del dedo (separada por 2.5u como huella real!)
+    sctx.beginPath(); sctx.ellipse(0, 0, t.rx, t.ry, 0, 0, Math.PI * 2); sctx.fill();
     sctx.beginPath();
     sctx.moveTo(-t.rx * 0.52, -t.ry - 2.5 * u);
     sctx.quadraticCurveTo(0, -t.ry - t.clawH * 1.25, 0, -t.ry - t.clawH);
@@ -9070,31 +9111,108 @@ function canvasDrawDragonPawStamp(ctx, cx, cy, { size = 76, angleDeg = -14, colo
     sctx.restore();
   });
 
-  // 3) Pequeño espolón trasero (cuarta uña lateral típica de pata de dragón)
+  // 3) Espolón trasero característico
   sctx.save();
   sctx.translate(29 * u, 28 * u);
   sctx.rotate(1.12);
-  sctx.beginPath();
-  sctx.ellipse(0, 0, 5.2 * u, 8.2 * u, 0, 0, Math.PI * 2);
-  sctx.fill();
-  sctx.beginPath();
-  sctx.moveTo(-2.8 * u, -9.5 * u);
-  sctx.lineTo(0, -17.5 * u);
-  sctx.lineTo(2.8 * u, -9.5 * u);
-  sctx.closePath();
-  sctx.fill();
+  sctx.beginPath(); sctx.ellipse(0, 0, 5.2 * u, 8.2 * u, 0, 0, Math.PI * 2); sctx.fill();
+  sctx.beginPath(); sctx.moveTo(-2.8 * u, -9.5 * u); sctx.lineTo(0, -17.5 * u); sctx.lineTo(2.8 * u, -9.5 * u); sctx.closePath(); sctx.fill();
   sctx.restore();
 
   sctx.restore();
 
-  // Textura realista de tampón de tinta artesanal envejecida
   let hSeed = 77321;
   const sStr = String(seedKey || 'paw');
   for (let i = 0; i < sStr.length; i++) {
     hSeed = (Math.imul(hSeed ^ sStr.charCodeAt(i), 16777619)) >>> 0;
   }
   if (typeof applyInkStampDistress === 'function') {
-    applyInkStampDistress(sctx, offSz, offSz, hSeed, { intensity: 0.85 });
+    applyInkStampDistress(sctx, offSz, offSz, hSeed, { intensity: 0.84 });
+  }
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((angleDeg * Math.PI) / 180);
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(off, -offSz / 2, -offSz / 2, offSz, offSz);
+  ctx.restore();
+}
+
+// =========================================================================
+// SELLO 2 (ARTESANOS / RIVALES): SELLO DE HUEVO DE DRAGÓN CON CHISPA DE ALDEA
+// =========================================================================
+function canvasDrawDragonEggStamp(ctx, cx, cy, { size = 64, angleDeg = 10, color = '#3C6978', seedKey = 'egg', alpha = 0.88 } = {}) {
+  const offSz = Math.ceil(size * 1.56);
+  const dpr = 2;
+  const off = document.createElement('canvas');
+  off.width = Math.round(offSz * dpr);
+  off.height = Math.round(offSz * dpr);
+  const sctx = off.getContext('2d');
+  sctx.scale(dpr, dpr);
+
+  const u = size / 100;
+  sctx.save();
+  sctx.translate(offSz / 2, offSz / 2);
+  sctx.fillStyle = color;
+  sctx.strokeStyle = color;
+  sctx.lineCap = 'round';
+  sctx.lineJoin = 'round';
+
+  // Aro artesanal doble del sello de aprendiz
+  sctx.beginPath(); sctx.arc(0, 0, 56 * u, 0, Math.PI * 2);
+  sctx.lineWidth = 2.4 * u; sctx.stroke();
+  sctx.beginPath(); sctx.arc(0, 0, 50 * u, 0, Math.PI * 2);
+  sctx.lineWidth = 1.0 * u; sctx.setLineDash([3.5 * u, 3.5 * u]); sctx.stroke(); sctx.setLineDash([]);
+
+  // Silueta orgánica de Huevo de Dragón en el centro
+  sctx.beginPath();
+  sctx.moveTo(0, -32 * u);
+  sctx.bezierCurveTo(22 * u, -30 * u, 31 * u, 2 * u, 25 * u, 22 * u);
+  sctx.bezierCurveTo(19 * u, 37 * u, -19 * u, 37 * u, -25 * u, 22 * u);
+  sctx.bezierCurveTo(-31 * u, 2 * u, -22 * u, -30 * u, 0, -32 * u);
+  sctx.closePath();
+  sctx.fill();
+
+  // Escamas de dragón y grieta mágica talladas en negativo dentro del huevo
+  sctx.save();
+  sctx.globalCompositeOperation = 'destination-out';
+  // Grieta en zigzag en la mitad superior (¡a punto de nacer!)
+  sctx.lineWidth = 3.2 * u;
+  sctx.beginPath();
+  sctx.moveTo(-18 * u, -4 * u);
+  sctx.lineTo(-9 * u, -11 * u);
+  sctx.lineTo(-1 * u, -3 * u);
+  sctx.lineTo(8 * u, -12 * u);
+  sctx.lineTo(18 * u, -5 * u);
+  sctx.stroke();
+  // 3 escamitas en arco en la mitad inferior del huevo
+  sctx.lineWidth = 2.4 * u;
+  [[-11, 12], [0, 15], [11, 12], [-6, 23], [6, 23]].forEach(([sx, sy]) => {
+    sctx.beginPath(); sctx.arc(sx * u, sy * u, 5.5 * u, 0.1 * Math.PI, 0.9 * Math.PI); sctx.stroke();
+  });
+  sctx.restore();
+
+  // 3 estrellitas / chispas alrededor de la punta del huevo
+  [[-28, -26, 7], [28, -24, 6.5], [0, -40, 5.5]].forEach(([sx, sy, sr]) => {
+    const r = sr * u;
+    sctx.beginPath();
+    sctx.moveTo(sx * u, sy * u - r);
+    sctx.quadraticCurveTo(sx * u, sy * u, sx * u + r, sy * u);
+    sctx.quadraticCurveTo(sx * u, sy * u, sx * u, sy * u + r);
+    sctx.quadraticCurveTo(sx * u, sy * u, sx * u - r, sy * u);
+    sctx.quadraticCurveTo(sx * u, sy * u, sx * u, sy * u - r);
+    sctx.fill();
+  });
+
+  sctx.restore();
+
+  let hSeed = 51903;
+  const sStr = String(seedKey || 'egg');
+  for (let i = 0; i < sStr.length; i++) {
+    hSeed = (Math.imul(hSeed ^ sStr.charCodeAt(i), 16777619)) >>> 0;
+  }
+  if (typeof applyInkStampDistress === 'function') {
+    applyInkStampDistress(sctx, offSz, offSz, hSeed, { intensity: 0.84 });
   }
 
   ctx.save();
@@ -9131,99 +9249,171 @@ function extractFlamecraftScrollTriplet(match, winner, players, wPerf) {
     ];
   }
 
-  // Fallback limpio si la partida se registró manualmente sin calculadora
   const wSc = winner?.score !== null && winner?.score !== undefined && winner?.score !== '' ? `${winner.score} pts` : '—';
   const marginStr = wPerf?.marginTxt ? `Margen: ${wPerf.marginTxt}` : `${players.length} ${players.length === 1 ? 'artesano' : 'artesanos'}`;
   const durStr = match.duration ? `Duración: ${match.duration}m` : (players.length <= 1 ? 'Modo Solitario' : `${players.length} jugadores`);
   return [`Total: ${wSc}`, marginStr, durStr];
 }
 
-// Dibuja una tarjeta de jugador en estética pergamino storybook (con mini cinta superior y pata de dragón para el ganador!)
+// Filigrana artesanal en las 4 esquinas de las tarjetas de jugador de Flamecraft
+function drawFlamecraftCardCornerOrnament(ctx, x, y, w, h, { isWinner = false } = {}) {
+  const col = isWinner ? '#B97820' : '#5F8796';
+  const accent = isWinner ? '#E6B24A' : '#8EB0BD';
+  const corners = [[x + 11, y + 11, 1, 1], [x + w - 11, y + 11, -1, 1], [x + 11, y + h - 11, 1, -1], [x + w - 11, y + h - 11, -1, -1]];
+  corners.forEach(([cx, cy, sx, sy]) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sx, sy);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 16); ctx.quadraticCurveTo(0, 0, 16, 0);
+    ctx.moveTo(3, 10); ctx.quadraticCurveTo(3, 3, 10, 3);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(4.5, 4.5, 1.8, 0, Math.PI * 2);
+    ctx.fillStyle = accent; ctx.fill();
+    ctx.restore();
+  });
+}
+
+// Tarjeta de jugador tematizada Storybook (Guardián Dorado con Pata de Dragón vs Artesano Verde-Azulado con Huevo de Dragón!)
 function drawFlamecraftStorybookPlayerCard(ctx, baseImg, pl, pPerf, dragonMeta, x, y, w, h, { isWinner = false, rankNum = 1, showRank = false, seedKey = 'fc' } = {}) {
   const hasSc = pl.score !== null && pl.score !== undefined && pl.score !== '';
-  const borderOut = isWinner ? '#C4954E' : '#8BA4B4';
-  const borderIn = isWinner ? 'rgba(196,149,78,0.42)' : 'rgba(139,164,180,0.42)';
-  const cardFill = isWinner ? '#FCF5E5' : '#F3F5F4';
-  const ribFill = isWinner ? '#E9D2A4' : '#CFDCE4';
-  const ribText = isWinner ? '#6E4518' : '#3C5466';
+  const borderOut = isWinner ? '#C28226' : '#6A91A1';
+  const borderIn = isWinner ? 'rgba(194,130,38,0.44)' : 'rgba(106,145,161,0.40)';
 
+  // 1) Cuerpo de tarjeta en pergamino acuarela cálido (Ganador) o bruma aguamarina-pizarra (Artesano)
   ctx.save();
-  ctx.shadowColor = 'rgba(72,46,24,0.12)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
-  canvasRoundRect(ctx, x, y, w, h, 14);
-  ctx.fillStyle = cardFill; ctx.fill();
+  ctx.shadowColor = isWinner ? 'rgba(146,84,22,0.20)' : 'rgba(46,74,88,0.13)';
+  ctx.shadowBlur = isWinner ? 18 : 12;
+  ctx.shadowOffsetY = 5;
+  canvasRoundRect(ctx, x, y, w, h, 16);
+  const bg = ctx.createLinearGradient(x, y, x, y + h);
+  if (isWinner) {
+    bg.addColorStop(0, '#FFFDF5');
+    bg.addColorStop(0.55, '#FDF1D2');
+    bg.addColorStop(1, '#F6DFB0');
+  } else {
+    bg.addColorStop(0, '#F7FAFA');
+    bg.addColorStop(0.55, '#ECF3F3');
+    bg.addColorStop(1, '#DFEAEA');
+  }
+  ctx.fillStyle = bg; ctx.fill();
   ctx.restore();
 
-  // Marco doble artesanal
-  canvasRoundRect(ctx, x, y, w, h, 14);
-  ctx.strokeStyle = borderOut; ctx.lineWidth = isWinner ? 2.2 : 1.6; ctx.stroke();
-  canvasRoundRect(ctx, x + 5, y + 5, w - 10, h - 10, 10);
-  ctx.strokeStyle = borderIn; ctx.lineWidth = 1; ctx.stroke();
+  // Resplandor sutil interno superior en tarjeta ganadora
+  if (isWinner) {
+    ctx.save();
+    canvasRoundRect(ctx, x, y, w, h, 16); ctx.clip();
+    const glow = ctx.createRadialGradient(x + w * 0.35, y + 12, 8, x + w * 0.35, y + h * 0.5, w * 0.58);
+    glow.addColorStop(0, 'rgba(254,240,138,0.42)');
+    glow.addColorStop(1, 'rgba(254,240,138,0)');
+    ctx.fillStyle = glow; ctx.fillRect(x, y, w, h);
+    ctx.restore();
+  }
 
-  // Cinta superior centrada en el borde de la tarjeta (como en tu mockup!)
+  // Marco doble artesanal + filigranas en las 4 esquinas
+  canvasRoundRect(ctx, x, y, w, h, 16);
+  ctx.strokeStyle = borderOut; ctx.lineWidth = isWinner ? 2.4 : 1.7; ctx.stroke();
+  canvasRoundRect(ctx, x + 5, y + 5, w - 10, h - 10, 12);
+  ctx.strokeStyle = borderIn; ctx.lineWidth = 1.0; ctx.stroke();
+  drawFlamecraftCardCornerOrnament(ctx, x, y, w, h, { isWinner });
+
+  // 2) Cinta plegada superior centrada con extremos en cola de golondrina
   const ribTxt = isWinner ? '★ GUARDIÁN DE LAS LLAMAS ★' : 'ARTESANO DE LA ALDEA';
   ctx.save();
-  ctx.font = '800 9.5px "IBM Plex Mono", monospace';
-  const rW = Math.min(w - 56, Math.ceil(ctx.measureText(ribTxt).width) + 26);
-  const rX = x + w / 2 - rW / 2, rY = y + 7;
-  canvasRoundRect(ctx, rX, rY, rW, 20, 6);
-  ctx.fillStyle = ribFill; ctx.fill();
-  ctx.strokeStyle = borderOut; ctx.lineWidth = 1; ctx.stroke();
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ribText;
-  ctx.fillText(ribTxt, x + w / 2, rY + 10.5);
+  ctx.font = '800 10px "IBM Plex Mono", monospace';
+  const rW = Math.min(w - 64, Math.ceil(ctx.measureText(ribTxt).width) + 32);
+  const rH = 22;
+  const rX = x + w / 2 - rW / 2, rY = y - 6;
+  // Colitas de cinta
+  const tailCol = isWinner ? '#D3A657' : '#A6C0CC';
+  [[-1, rX], [1, rX + rW]].forEach(([dir, ex]) => {
+    ctx.beginPath();
+    ctx.moveTo(ex, rY + 4);
+    ctx.lineTo(ex + dir * 13, rY + 4);
+    ctx.lineTo(ex + dir * 8, rY + rH / 2 + 2);
+    ctx.lineTo(ex + dir * 13, rY + rH);
+    ctx.lineTo(ex, rY + rH);
+    ctx.closePath();
+    ctx.fillStyle = tailCol; ctx.fill();
+    ctx.strokeStyle = borderOut; ctx.lineWidth = 1; ctx.stroke();
+  });
+  // Cuerpo principal de la cinta
+  canvasRoundRect(ctx, rX, rY, rW, rH, 5);
+  const ribG = ctx.createLinearGradient(rX, rY, rX, rY + rH);
+  if (isWinner) { ribG.addColorStop(0, '#F7E2AF'); ribG.addColorStop(1, '#DFB465'); }
+  else { ribG.addColorStop(0, '#DCEAEF'); ribG.addColorStop(1, '#BDDAE3'); }
+  ctx.fillStyle = ribG; ctx.fill();
+  ctx.strokeStyle = borderOut; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = isWinner ? '#5B310B' : '#294957';
+  ctx.fillText(ribTxt, x + w / 2, rY + rH / 2 + 0.5);
   ctx.restore();
 
-  const bodyMidY = y + 26 + (h - 26) / 2;
-  const avR = h >= 118 ? 34 : 26;
-  const avX = x + (showRank ? 76 : 54);
+  // 3) Retrato del Dragón (según ficha elegida en Registrar) + Nombre + Corazones
+  const bodyMidY = y + 18 + (h - 18) / 2;
+  const avR = h >= 118 ? 35 : 27;
+  const avX = x + (showRank ? 80 : 56);
 
   if (showRank) {
     ctx.save(); ctx.textBaseline = 'middle';
-    ctx.font = '800 13px "IBM Plex Mono", monospace';
-    ctx.fillStyle = isWinner ? '#A6631B' : '#736559';
+    ctx.font = '800 13.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = isWinner ? '#A6631B' : '#587482';
     ctx.fillText(`#${rankNum}`, x + 18, bodyMidY);
     ctx.restore();
   }
 
   drawFlamecraftDragonPortraitMedallion(ctx, baseImg, dragonMeta, avX, bodyMidY, avR, { isWinner, isDark: false });
 
-  // Nombre en Fraunces + corazones de reputación
+  // Nombre en Berkshire Swash + Corazones de Reputación
+  const stampSlotW = h >= 118 ? 96 : 82;
   const txtX = avX + avR + 14;
-  const maxTxtW = Math.max(96, (x + w - 76) - txtX);
+  const maxTxtW = Math.max(96, (x + w - stampSlotW) - txtX);
   ctx.save();
-  canvasFitRoyalText(ctx, pl.name, 700, h >= 118 ? 27 : 23, 16, SHARE_FONT_CLAIM, maxTxtW);
-  ctx.fillStyle = '#3E2012';
-  ctx.fillText(pl.name, txtX, bodyMidY - (hasSc ? 6 : -2));
+  canvasFitRoyalText(ctx, pl.name, 400, h >= 118 ? 33 : 27, 18, SHARE_FONT_FLAMECRAFT, maxTxtW);
+  ctx.fillStyle = isWinner ? '#4F1E0A' : '#213B47';
+  ctx.fillText(pl.name, txtX, bodyMidY - (hasSc ? 5 : -2));
 
   if (hasSc) {
-    canvasDrawReputationHeart(ctx, txtX + 9, bodyMidY + 18, 9.5);
-    ctx.font = '800 20px "IBM Plex Mono", monospace';
-    ctx.fillStyle = isWinner ? '#B45309' : '#574437';
+    canvasDrawReputationHeart(ctx, txtX + 10, bodyMidY + 20, 10.5, isWinner
+      ? { fill0: '#FEF9C3', fill1: '#F59E0B', stroke: '#92400E' }
+      : { fill0: '#E0F2FE', fill1: '#6492A4', stroke: '#355766' });
+    ctx.font = '800 22px "IBM Plex Mono", monospace';
+    ctx.fillStyle = isWinner ? '#9E4B0A' : '#335361';
     const scStr = String(pl.score);
-    ctx.fillText(scStr, txtX + 24, bodyMidY + 24);
+    ctx.fillText(scStr, txtX + 26, bodyMidY + 26);
     if (pPerf?.marginTxt) {
       const sw = ctx.measureText(scStr).width;
-      ctx.font = '700 11.5px "IBM Plex Mono", monospace';
-      ctx.fillStyle = '#8A6F5A';
-      ctx.fillText(`(${pPerf.marginTxt})`, txtX + 30 + sw, bodyMidY + 23);
+      ctx.font = '700 12px "IBM Plex Mono", monospace';
+      ctx.fillStyle = isWinner ? '#8C5B2B' : '#5E7A88';
+      ctx.fillText(`(${pPerf.marginTxt})`, txtX + 32 + sw, bodyMidY + 25);
     }
   }
   ctx.restore();
 
-  // Sello circular de nota (S, A, B...)
-  if (pPerf?.grade) {
-    canvasDrawInkGradeStamp(ctx, x + w - 42, bodyMidY, pPerf.grade, {
-      radius: h >= 118 ? 25 : 22, isLight: true, seedKey: `${seedKey}_${pl.name}`, distressIntensity: 0.90,
-    });
-  }
-
-  // ¡SELLO DE TINTA CON FORMA DE PATA DE DRAGÓN ENCIMA DE LA TARJETA DEL GANADOR!
+  // 4) SELLO TEMÁTICO EN LUGAR DE LAS LETRAS S / B:
+  //    · Ganador  -> Sello de Huella de Pata de Dragón (tinta brasa)
+  //    · Artesano -> Sello de Huevo de Dragón con chispa (tinta aguamarina-pizarra)
+  const stampCx = x + w - (h >= 118 ? 50 : 44);
+  const stampSz = h >= 118 ? 60 : 48;
   if (isWinner) {
-    canvasDrawDragonPawStamp(ctx, x + w - 20, y + 2, {
-      size: h >= 118 ? 64 : 56,
-      angleDeg: -15,
+    canvasDrawDragonPawStamp(ctx, stampCx, bodyMidY + 1, {
+      size: stampSz,
+      angleDeg: -12,
       color: '#B8381E',
       seedKey: `paw_${seedKey}_${pl.name}`,
-      alpha: 0.88,
+      alpha: 0.90,
+      withRing: true,
+    });
+  } else {
+    canvasDrawDragonEggStamp(ctx, stampCx, bodyMidY + 1, {
+      size: stampSz,
+      angleDeg: 10,
+      color: '#3B6678',
+      seedKey: `egg_${seedKey}_${pl.name}`,
+      alpha: 0.86,
     });
   }
 }
@@ -9242,6 +9432,7 @@ function buildFlamecraftVillageCanvas(match, iconWhiteImg = null, theme = 'dark'
   const hasNote = Boolean((match.notes || '').trim());
   const wPerf = perf.byKey[normName(winner.name)] || {};
   const wSc = winner.score !== null && winner.score !== undefined && winner.score !== '' ? String(winner.score) : '';
+  const playerDragons = resolveFlamecraftPlayerDragons(players);
 
   const chronicleTxt = isSolo
     ? pickMatchLoreVariant(match, 'flm_solo', [
@@ -9266,18 +9457,17 @@ function buildFlamecraftVillageCanvas(match, iconWhiteImg = null, theme = 'dark'
   const baseH = 1440;
   const nP = players.length;
 
-  // Cálculo limpio de extensión vertical para que 1–5 jugadores y notas nunca pisen las enredaderas inferiores!
-  let cardsBlockH = 128; // 1 o 2 jugadores caben en el 3:4 original exacto!
-  if (nP === 4) cardsBlockH = 248; // Cuadrícula 2×2 muy estética!
-  else if (nP === 3) cardsBlockH = 266; // 3 filas limpias
-  else if (nP >= 5) cardsBlockH = nP * 84 + (nP - 1) * 10;
+  let cardsBlockH = 136;
+  if (nP === 4) cardsBlockH = 264;
+  else if (nP === 3) cardsBlockH = 278;
+  else if (nP >= 5) cardsBlockH = nP * 86 + (nP - 1) * 12;
 
-  const extraH = Math.max(0, cardsBlockH - 128) + (hasNote ? 48 : 0);
+  const extraH = Math.max(0, cardsBlockH - 136) + (hasNote ? 48 : 0);
   const H = baseH + extraH;
 
   const { canvas, ctx } = createHiDpiShareCanvas(W, H);
 
-  // 1) Dibuja la lámina ilustrada 2K con extensión vertical sin costuras en y=1142..1158!
+  // 1) Lámina ilustrada 2K con extensión vertical invisible
   ctx.fillStyle = '#FBF4E2';
   ctx.fillRect(0, 0, W, H);
   if (baseImg) {
@@ -9290,135 +9480,139 @@ function buildFlamecraftVillageCanvas(match, iconWhiteImg = null, theme = 'dark'
       const srcSplitY = Math.round((splitY / baseH) * ih);
       const srcBandTop = Math.round((1142 / baseH) * ih);
       const srcBandH = Math.max(8, Math.round((16 / baseH) * ih));
-      // Tramo superior (0 .. 1150)
       canvasSafeDrawImageCrop(ctx, baseImg, 0, 0, iw, srcSplitY, 0, 0, W, splitY);
-      // Tramo extensible de pergamino limpio + filetes laterales rectos
       canvasSafeDrawImageCrop(ctx, baseImg, 0, srcBandTop, iw, srcBandH, 0, splitY, W, extraH);
-      // Tramo inferior con las enredaderas y borde inferior intactos (1150 .. 1440)
       canvasSafeDrawImageCrop(ctx, baseImg, 0, srcSplitY, iw, ih - srcSplitY, 0, splitY + extraH, W, baseH - splitY);
     }
   } else {
     drawEditorialPaperGrain(ctx, 0, 0, W, H, false);
   }
 
-  // 2) CINTA SUPERIOR BAJO "FLAMECRAFT" (y = 343.5)
+  // 2) CINTA SUPERIOR BAJO "FLAMECRAFT" (más grande y nítida!)
   ctx.save();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = '800 12px "IBM Plex Mono", monospace';
-  ctx.fillStyle = '#4B2E1B';
-  const topRibbonTxt = `LOS SEIS DRAGONES ARTESANOS  ·  ${dStr}${match.duration ? `  ·  ${match.duration} MIN` : ''}`;
-  ctx.fillText(canvasTruncateText(ctx, topRibbonTxt, 434), W / 2, 343.5);
+  const topRibbonTxt = `LOS SEIS DRAGONES ARTESANOS · ${dStr}${match.duration ? ` · ${match.duration} MIN` : ''}`;
+  let trSz = 14.5;
+  while (trSz > 11.5) {
+    ctx.font = `800 ${trSz.toFixed(1)}px "IBM Plex Mono", monospace`;
+    if (ctx.measureText(topRibbonTxt).width <= 448) break;
+    trSz -= 0.5;
+  }
+  ctx.fillStyle = '#381E10';
+  ctx.fillText(topRibbonTxt, W / 2, 343.5);
   ctx.restore();
 
-  // 3) INTERIOR DEL MEDALLÓN CENTRAL DE LLAMAS (Ganador + Corazón + Crónica)
+  // 3) INTERIOR DEL MEDALLÓN CENTRAL DE LLAMAS (Berkshire Swash + Crónica grande y legible!)
   ctx.save();
   ctx.textAlign = 'center';
-  ctx.font = '800 12.5px "IBM Plex Mono", monospace';
-  ctx.fillStyle = '#733B1A';
-  ctx.fillText(isSolo ? 'JORNADA EN SOLITARIO' : (isTie ? 'GUARDIANES DE LAS LLAMAS' : 'GUARDIÁN DE LAS LLAMAS'), W / 2, 540);
+  ctx.font = '800 14.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#7A3814';
+  ctx.fillText(isSolo ? 'JORNADA EN SOLITARIO' : (isTie ? 'GUARDIANES DE LAS LLAMAS' : 'GUARDIÁN DE LAS LLAMAS'), W / 2, 534);
 
   const champDisp = isTie ? winners.map((w) => w.name).join(' & ') : winner.name;
-  canvasFitRoyalText(ctx, champDisp, 700, 68, 34, SHARE_FONT_CLAIM, 354);
-  ctx.fillStyle = '#632613';
-  ctx.fillText(champDisp, W / 2, 622);
+  canvasFitRoyalText(ctx, champDisp, 400, 78, 38, SHARE_FONT_FLAMECRAFT, 368);
+  ctx.shadowColor = 'rgba(255,246,218,0.92)';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 2.5;
+  ctx.fillStyle = '#5C1E0B';
+  ctx.fillText(champDisp, W / 2, 626);
+  ctx.shadowColor = 'transparent';
+  ctx.shadowOffsetY = 0;
 
   // Puntuación dentro del Corazón Dorado Esculpido (cx=540, cy=732)
   if (wSc) {
     ctx.textBaseline = 'middle';
-    const scSz = wSc.length >= 3 ? 34 : 44;
+    const scSz = wSc.length >= 3 ? 36 : 46;
     ctx.font = `800 ${scSz}px ${SHARE_FONT_CLAIM}`;
-    ctx.fillStyle = '#431A0B';
+    ctx.fillStyle = '#3E1608';
     ctx.fillText(wSc, W / 2, 734);
   }
 
-  // Crónica storybook debajo de "CORAZONES DE REPUTACIÓN" (y = 838 .. 972)
+  // Crónica storybook mucho más nítida y legible debajo de "CORAZONES DE REPUTACIÓN"
   ctx.textBaseline = 'alphabetic';
-  ctx.font = `italic 500 17px ${SHARE_FONT_CLAIM}`;
-  ctx.fillStyle = '#4A2818';
-  const cLines = canvasWrapParagraph(ctx, chronicleTxt, 328).slice(0, 4);
-  const lineH = 24;
-  const blockTopY = cLines.length >= 4 ? 866 : (cLines.length === 3 ? 878 : 890);
+  ctx.font = `italic 600 19.5px ${SHARE_FONT_CLAIM}`;
+  ctx.fillStyle = '#3B1E10';
+  const cLines = canvasWrapParagraph(ctx, chronicleTxt, 354).slice(0, 4);
+  const lineH = 26;
+  const blockTopY = cLines.length >= 4 ? 864 : (cLines.length === 3 ? 878 : 894);
   cLines.forEach((ln, i) => ctx.fillText(ln, W / 2, blockTopY + i * lineH));
   ctx.restore();
 
-  // 4) PERGAMINO DE DESGLOSE BAJO LOS 3 ICONOS (Corazón x=406 | Moneda x=538 | Luna x=670, y=1103)
+  // 4) PERGAMINO DE DESGLOSE BAJO LOS 3 ICONOS (más grande y contrastado!)
   const triplet = extractFlamecraftScrollTriplet(match, winner, players, wPerf);
   ctx.save();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = '700 13px "Manrope", "IBM Plex Mono", sans-serif';
-  ctx.fillStyle = '#4E2E1B';
+  ctx.font = '800 14.5px "Manrope", "IBM Plex Mono", sans-serif';
+  ctx.fillStyle = '#3D2112';
   const triX = [405, 539, 672];
   triplet.forEach((txt, i) => {
-    if (txt) ctx.fillText(canvasTruncateText(ctx, txt, 134), triX[i], 1103);
+    if (txt) ctx.fillText(canvasTruncateText(ctx, txt, 138), triX[i], 1103);
   });
   ctx.restore();
 
-  // 5) TARJETAS DE JUGADORES EN LA ZONA INFERIOR LIMPIA (x = 116..964 -> cero choques con enredaderas!)
+  // 5) TARJETAS TEMATIZADAS DE JUGADORES (Guardián Dorado vs Artesano Verde-Azulado)
   const cardsTop = 1172;
-  const areaX = 116, areaW = 848;
-  const dragonAssign = ['bread', 'potion', 'crystal', 'plant', 'iron', 'meat'];
-  const getDragonMeta = (idx) => FLAMECRAFT_DRAGON_CROPS.find((d) => d.id === dragonAssign[idx % dragonAssign.length]) || FLAMECRAFT_DRAGON_CROPS[0];
+  const areaX = 108, areaW = 864;
 
   if (nP === 1) {
-    const cW = 540, cX = W / 2 - cW / 2;
-    drawFlamecraftStorybookPlayerCard(ctx, baseImg, players[0], wPerf, getDragonMeta(0), cX, cardsTop, cW, 128, {
+    const cW = 560, cX = W / 2 - cW / 2;
+    drawFlamecraftStorybookPlayerCard(ctx, baseImg, players[0], wPerf, playerDragons[0], cX, cardsTop, cW, 134, {
       isWinner: true, rankNum: 1, showRank: false, seedKey: 'flm_1p',
     });
   } else if (nP === 2) {
-    const gap = 20, cW = (areaW - gap) / 2; // 414px cada tarjeta
+    const gap = 22, cW = (areaW - gap) / 2; // 421px cada tarjeta
     players.forEach((pl, idx) => {
       const pPerf = perf.byKey[normName(pl.name)] || {};
-      drawFlamecraftStorybookPlayerCard(ctx, baseImg, pl, pPerf, getDragonMeta(idx), areaX + idx * (cW + gap), cardsTop, cW, 128, {
+      drawFlamecraftStorybookPlayerCard(ctx, baseImg, pl, pPerf, playerDragons[idx], areaX + idx * (cW + gap), cardsTop, cW, 134, {
         isWinner: Boolean(pl.winner), rankNum: pl.rank || idx + 1, showRank: false, seedKey: `flm_2p_${idx}`,
       });
     });
   } else if (nP === 4) {
-    const gapX = 20, gapY = 16, cW = (areaW - gapX) / 2, cH = 116;
+    const gapX = 22, gapY = 20, cW = (areaW - gapX) / 2, cH = 122;
     players.forEach((pl, idx) => {
       const col = idx % 2, row = Math.floor(idx / 2);
       const pPerf = perf.byKey[normName(pl.name)] || {};
-      drawFlamecraftStorybookPlayerCard(ctx, baseImg, pl, pPerf, getDragonMeta(idx), areaX + col * (cW + gapX), cardsTop + row * (cH + gapY), cW, cH, {
+      drawFlamecraftStorybookPlayerCard(ctx, baseImg, pl, pPerf, playerDragons[idx], areaX + col * (cW + gapX), cardsTop + row * (cH + gapY), cW, cH, {
         isWinner: Boolean(pl.winner), rankNum: pl.rank || idx + 1, showRank: false, seedKey: `flm_4p_${idx}`,
       });
     });
   } else {
-    // 3 o 5 jugadores: filas horizontales limpias de ancho completo dentro de areaX..areaX+areaW
-    const rH = 82, gap = 10;
+    const rH = 86, gap = 12;
     players.forEach((pl, idx) => {
       const pPerf = perf.byKey[normName(pl.name)] || {};
-      drawFlamecraftStorybookPlayerCard(ctx, baseImg, pl, pPerf, getDragonMeta(idx), areaX, cardsTop + idx * (rH + gap), areaW, rH, {
+      drawFlamecraftStorybookPlayerCard(ctx, baseImg, pl, pPerf, playerDragons[idx], areaX, cardsTop + idx * (rH + gap), areaW, rH, {
         isWinner: Boolean(pl.winner), rankNum: pl.rank || idx + 1, showRank: true, seedKey: `flm_mp_${idx}`,
       });
     });
   }
 
-  // Nota opcional de la partida centrada debajo de las tarjetas
   if (hasNote) {
     const noteY = cardsTop + cardsBlockH + 22;
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `italic 500 15.5px ${SHARE_FONT_CLAIM}`;
-    ctx.fillStyle = '#5B3A26';
-    ctx.fillText(canvasTruncateText(ctx, `“${match.notes.trim()}”`, 680), W / 2, noteY);
+    ctx.font = `italic 600 17px ${SHARE_FONT_CLAIM}`;
+    ctx.fillStyle = '#4B2B18';
+    ctx.fillText(canvasTruncateText(ctx, `“${match.notes.trim()}”`, 700), W / 2, noteY);
     ctx.restore();
   }
 
-  // 6) PIE DE PÁGINA DISCRETO ENCIMA DE LA LÍNEA INFERIOR DEL MARCO (y = 1362 + extraH)
-  const footY = 1362 + extraH;
+  // 6) PIE DE PÁGINA MÁS GRANDE Y LEGIBLE ENCIMA DE LA LÍNEA INFERIOR
+  const footY = 1364 + extraH;
   ctx.save();
-  ctx.font = '700 11.5px "IBM Plex Mono", monospace';
-  ctx.fillStyle = '#876B56';
+  ctx.font = '800 14px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#553826';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
-  ctx.fillText(`ALDEA DE DRAGONES  ·  FLAMECRAFT  ·  ${dStr}`, W / 2 - 14, footY);
-  const fw = ctx.measureText(`ALDEA DE DRAGONES  ·  FLAMECRAFT  ·  ${dStr}`).width;
-  canvasDrawBrandHex(ctx, W / 2 + fw / 2 + 8, footY, 13.5, true);
+  const fTxt = `ALDEA DE DRAGONES  ·  FLAMECRAFT  ·  ${dStr}`;
+  ctx.fillText(fTxt, W / 2 - 14, footY);
+  const fw = ctx.measureText(fTxt).width;
+  canvasDrawBrandHex(ctx, W / 2 + fw / 2 + 10, footY, 16, true);
   ctx.restore();
 
   return canvas;
 }
 
-// FLAMECRAFT — MODO EDITORIAL (CLARO Y OSCURO · CON LOS 6 DRAGONES ILUSTRADOS REALES + PATA DE DRAGÓN!)
+// FLAMECRAFT — MODO EDITORIAL (CLARO Y OSCURO · CON LOS 6 DRAGONES ILUSTRADOS REALES Y FICHAS DE JUGADOR)
 function buildFlamecraftEditorialCanvas(match, iconWhiteImg = null, theme = 'dark', assets = null) {
   const sh = getThemedCoopShellColors(theme, 'editorial');
   const baseImg = assets?.baseImg || null;
@@ -9426,6 +9620,7 @@ function buildFlamecraftEditorialCanvas(match, iconWhiteImg = null, theme = 'dar
   const perf = computeMatchPerformanceGrades(match);
   players.sort((a, b) => (b.winner ? 1 : 0) - (a.winner ? 1 : 0) || (Number(b.score) || 0) - (Number(a.score) || 0));
   const winner = players[0] || { name: 'Jugador', score: '', winner: true };
+  const playerDragons = resolveFlamecraftPlayerDragons(players);
   const dStr = formatDisplayDate(match.date, match.createdAtMs);
   const hasNote = Boolean((match.notes || '').trim());
 
@@ -9437,8 +9632,7 @@ function buildFlamecraftEditorialCanvas(match, iconWhiteImg = null, theme = 'dar
   const { canvas, ctx } = createHiDpiShareCanvas(W, H);
 
   drawEditorialCanvasShell(ctx, W, H, heroH, { isDark: sh.isDark, accent1: '#1D6F75', accent2: '#E05A2B' });
-  // Sello sutil de pata de dragón en marca de agua en la cabecera editorial
-  canvasDrawDragonPawStamp(ctx, W - padX - 66, 118, { size: 96, angleDeg: -16, color: '#FDBA74', seedKey: 'ed_paw_bg', alpha: 0.22 });
+  canvasDrawDragonPawStamp(ctx, W - padX - 66, 118, { size: 92, angleDeg: -16, color: '#FDBA74', seedKey: 'ed_paw_bg', alpha: 0.22, withRing: false });
 
   ctx.save(); ctx.textBaseline = 'middle';
   ctx.beginPath(); ctx.arc(padX + 4.5, 44, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#5EEAD4'; ctx.fill();
@@ -9467,7 +9661,7 @@ function buildFlamecraftEditorialCanvas(match, iconWhiteImg = null, theme = 'dar
     { label: 'DURACIÓN', val: match.duration ? `${match.duration}m` : '60m', sub: '6 gremios de dragones', col: '#99F6E4' },
   ]);
 
-  // Galería panorámica con los 6 DRAGONES ILUSTRADOS REALES recortados en medallones dorados!
+  // Galería panorámica de los 6 Dragones reales
   ctx.save();
   canvasRoundRect(ctx, padX, stageTop, innerW, stageH, 20);
   ctx.fillStyle = sh.isDark ? '#1A1322' : '#FAF3E5'; ctx.fill();
@@ -9491,7 +9685,6 @@ function buildFlamecraftEditorialCanvas(match, iconWhiteImg = null, theme = 'dar
   ctx.textAlign = 'right'; ctx.fillText('REPUTACIÓN · NOTA', padX + innerW - 26, cardTop + 34);
   ctx.restore();
 
-  const dOrder = ['bread', 'potion', 'crystal', 'plant', 'iron', 'meat'];
   players.forEach((pl, idx) => {
     const ry = cardTop + 50 + idx * (rowH + 8), rx = padX + 24, rwW = innerW - 48;
     const pPerf = perf.byKey[normName(pl.name)] || {};
@@ -9499,7 +9692,7 @@ function buildFlamecraftEditorialCanvas(match, iconWhiteImg = null, theme = 'dar
     const pCol = sh.isDark ? getPlayerColorOnDark(pl.name) : prof.color;
     const isWin = Boolean(pl.winner);
     const hasSc = pl.score !== null && pl.score !== undefined && pl.score !== '';
-    const dMeta = FLAMECRAFT_DRAGON_CROPS.find((m) => m.id === dOrder[idx % dOrder.length]) || FLAMECRAFT_DRAGON_CROPS[0];
+    const dMeta = playerDragons[idx] || FLAMECRAFT_DRAGON_CROPS[0];
 
     canvasRoundRect(ctx, rx, ry, rwW, rowH, 14);
     ctx.fillStyle = isWin ? (sh.isDark ? 'rgba(251,146,60,0.12)' : '#FFF9EC') : sh.cardBgSoft; ctx.fill();
@@ -9508,10 +9701,10 @@ function buildFlamecraftEditorialCanvas(match, iconWhiteImg = null, theme = 'dar
     drawFlamecraftDragonPortraitMedallion(ctx, baseImg, dMeta, rx + 34, ry + rowH / 2, 23, { isWinner: isWin, isDark: sh.isDark });
 
     ctx.save();
-    ctx.font = `700 21px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = sh.inkStrong; ctx.fillText(pl.name, rx + 70, ry + rowH / 2 - 4);
+    ctx.font = `400 24px ${SHARE_FONT_FLAMECRAFT}`; ctx.fillStyle = sh.inkStrong; ctx.fillText(pl.name, rx + 70, ry + rowH / 2 - 4);
     if (isWin) {
       canvasDrawDragonPawStamp(ctx, rx + 70 + ctx.measureText(pl.name).width + 18, ry + rowH / 2 - 11, {
-        size: 22, angleDeg: -12, color: sh.isDark ? '#FDBA74' : '#C8441F', seedKey: `ed_pw_${pl.name}`, alpha: 0.92,
+        size: 22, angleDeg: -12, color: sh.isDark ? '#FDBA74' : '#C8441F', seedKey: `ed_pw_${pl.name}`, alpha: 0.92, withRing: false,
       });
     }
     ctx.restore();

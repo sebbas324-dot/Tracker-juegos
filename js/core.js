@@ -1141,6 +1141,15 @@ function getPandemicOutcomeProfile({ won = false, curesCount = null, eradCount =
   };
 }
 
+const FLAMECRAFT_DRAGON_TOKENS = [
+  { id: 'Rojo',        dragon: 'meat',    short: 'Rojo',      dragonName: 'Carne',   col: '#DC2626' },
+  { id: 'Naranja',     dragon: 'bread',   short: 'Naranja',   dragonName: 'Pan',     col: '#EA580C' },
+  { id: 'Verde',       dragon: 'plant',   short: 'Verde',     dragonName: 'Planta',  col: '#16A34A' },
+  { id: 'Celeste',     dragon: 'crystal', short: 'Celeste',   dragonName: 'Cristal', col: '#0284C7' },
+  { id: 'Morado',      dragon: 'potion',  short: 'Morado',    dragonName: 'Poción',  col: '#9333EA' },
+  { id: 'Azul oscuro', dragon: 'iron',    short: 'Azul osc.', dragonName: 'Hierro',  col: '#334155' },
+];
+
 function getPlayerTagColor(tag, extraType = '') {
   const clean = String(tag || '').trim();
   if (!clean) return '';
@@ -1153,6 +1162,8 @@ function getPlayerTagColor(tag, extraType = '') {
   if (nk === 'copiloto') return '#D97706';
   if (nk === 'comunidad') return '#059669';
   if (nk === 'sauron') return '#DC2626';
+  const flmTok = FLAMECRAFT_DRAGON_TOKENS.find((t) => normName(t.id) === nk);
+  if (flmTok) return flmTok.col;
   return '#0369A1';
 }
 

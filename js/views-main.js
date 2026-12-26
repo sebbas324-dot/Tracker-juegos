@@ -845,6 +845,24 @@ function bindGlobalEvents() {
         renderLogTab();
         break;
       }
+      case 'set-flamecraft-token': {
+        const idx = Number(el.dataset.idx);
+        const val = String(el.dataset.val || '').trim();
+        if (!Number.isNaN(idx) && draft.players[idx] && val) {
+          const prev = String(draft.players[idx].tag || '').trim();
+          if (normName(prev) === normName(val)) {
+            draft.players[idx].tag = '';
+          } else {
+            const holderIdx = draft.players.findIndex((p, j) => j !== idx && normName(p.tag) === normName(val));
+            if (holderIdx >= 0) draft.players[holderIdx].tag = prev;
+            draft.players[idx].tag = val;
+          }
+          try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+          saveDraftLocal();
+          renderLogTab();
+        }
+        break;
+      }
       case 'toggle-sky-incident': {
         const inc = String(el.dataset.val || '').trim();
         if (inc) {
