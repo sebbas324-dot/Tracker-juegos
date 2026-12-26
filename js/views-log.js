@@ -847,8 +847,8 @@ function renderSkyTeamHeroBgSvg(won = true, { isBitacora = false } = {}) {
   `;
 }
 
-// Instrumento EFIS Glass-Cockpit v3 — 7 Escenarios Únicos y 100% Fieles a la Causa Real
-function renderSkyTeamCockpitSvg({ won = true, track = 'Verde', airportMeta = null, incidents = [] } = {}) {
+// Instrumento EFIS Glass-Cockpit v4 — Escena Compuesta Multi-Fallo + 12 Esquemas Interactivos por Sistema (OK / FALLO)
+function renderSkyTeamCockpitSvg({ won = true, track = 'Verde', airportMeta = null, incidents = [], focusSys = '' } = {}) {
   const incArr = Array.isArray(incidents) ? incidents : [];
   const incSet = new Set(incArr.map((s) => normName(s)));
   const failAxis = !won && incSet.has(normName('Inclinación'));
@@ -857,16 +857,18 @@ function renderSkyTeamCockpitSvg({ won = true, track = 'Verde', airportMeta = nu
   const failFlaps = !won && incSet.has(normName('Flaps'));
   const failBrakes = !won && incSet.has(normName('Frenos'));
   const failRunway = !won && incSet.has(normName('Pista'));
+  const activeFocus = String(focusSys || '').trim();
 
   const tMeta = (typeof SKY_TEAM_TRACK_META !== 'undefined' && SKY_TEAM_TRACK_META[track]) || { id: track, col: '#16A34A', glow: '#34D399' };
   const uid = `sky_${Math.random().toString(36).slice(2, 7)}`;
   const hasRealIata = Boolean(airportMeta && !airportMeta.isGeneric && airportMeta.iata);
   const terrain = airportMeta?.terrain || 'city';
+  const rwyCode = hasRealIata ? airportMeta.rwy : `RWY ${track.slice(0, 3).toUpperCase()}`;
   const topBarLeft = hasRealIata
     ? `ILS · ${airportMeta.iata} · ${airportMeta.rwy}`
     : `ILS · PISTA ${track.toUpperCase()}`;
 
-  // Determina el escenario principal para la pantalla derecha (7 escenas distintas y exactas)
+  // Determina el escenario maestro cuando focusSys está vacío
   const primaryScene = won
     ? 'win'
     : (failTcas ? 'tcas'
@@ -876,317 +878,493 @@ function renderSkyTeamCockpitSvg({ won = true, track = 'Verde', airportMeta = nu
             : (failBrakes ? 'brakes'
               : (failRunway ? 'runway' : 'generic'))))));
 
-  // ===== HONESTIDAD ESTRICTA EN EL PFD IZQUIERDO (CERO FALSOS FALLOS) =====
-  // El horizonte artificial SOLO se inclina si falló "Inclinación". Si no falló, está 100% nivelado a 0°!
-  const bankDeg = failAxis ? -33 : 0;
-  const pitchShiftY = failFlaps ? 13 : 0; // En pérdida por Flaps, morro alto (+pitch)
-
-  // Velocidad (SPD): roja SOLO si falló Flaps (entrada en pérdida), Frenos o Pista (exceso)
+  // ===== HONESTIDAD ESTRICTA EN EL PFD IZQUIERDO =====
+  const bankDeg = failAxis ? -32 : 0;
+  const pitchShiftY = failFlaps ? 12 : 0;
   const spdVal = failBrakes ? '176' : (failRunway ? '166' : (failFlaps ? '094' : (won ? '134' : '142')));
   const spdIsBad = failBrakes || failRunway || failFlaps;
   const spdCol = spdIsBad ? '#FDA4AF' : '#6EE7B7';
-
-  // Altitud (ALT): acorde al momento real del fallo
   const altVal = (won || failGear || failBrakes)
     ? '0000'
     : (failTcas ? '3000' : (failRunway ? '1800' : (failAxis ? '1200' : (failFlaps ? '0900' : '1500'))));
   const altIsBad = failRunway || failFlaps;
   const altCol = altIsBad ? '#FCD34D' : '#6EE7B7';
 
-  // Rumbo (HDG)
   const hdgBase = Math.round(((airportMeta?.hdg || 240) % 360) / 10);
   const hdgPrev = String((hdgBase + 34) % 36).padStart(2, '0');
   const hdgCur = String(hdgBase % 36).padStart(2, '0');
   const hdgNext = String((hdgBase + 2) % 36).padStart(2, '0');
 
-  // Badge inferior del PFD: refleja SOLO la actitud / parámetros del PFD (si Inclinación está OK -> LEVEL · 0° en verde!)
   const pfdBadgeTxt = failAxis
-    ? 'BANK -33°'
+    ? 'BANK -32°'
     : (failFlaps ? 'STALL · 094 KT' : 'LEVEL · 0°');
   const pfdBadgeCol = (failAxis || failFlaps) ? '#FDA4AF' : '#6EE7B7';
 
-  // Barra superior derecha (código exacto del fallo o telemetría de aterrizaje)
-  const topBarRight = won
-    ? `GS ${spdVal} KT · ALT 0 FT`
-    : (failTcas ? 'TCAS · TRAFFIC'
-      : (failAxis ? 'BANK ANGLE'
-        : (failGear ? 'GEAR NOT DOWN'
-          : (failFlaps ? 'STALL WARNING'
-            : (failBrakes ? 'BRAKES FAIL'
-              : (failRunway ? 'MISSED APPROACH' : 'MASTER CAUTION'))))));
+  // Foco visual en el instrumento exacto del PFD izquierdo al inspeccionar un sistema
+  const pfdFocusFrame = (() => {
+    if (!activeFocus) return '';
+    if (activeFocus === 'axis') {
+      return `<rect x="39" y="34" width="94" height="90" rx="10" fill="none" stroke="${failAxis ? '#FB7185' : '#38BDF8'}" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+    }
+    if (activeFocus === 'tcas') {
+      return `<rect x="40" y="34" width="92" height="52" rx="9" fill="none" stroke="${failTcas ? '#FB7185' : '#38BDF8'}" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+    }
+    if (activeFocus === 'gear') {
+      return `<rect x="61" y="31" width="54" height="17" rx="5" fill="none" stroke="${failGear ? '#FB7185' : '#34D399'}" stroke-width="1.35" stroke-dasharray="3 2.5"/>`;
+    }
+    if (activeFocus === 'flaps' || activeFocus === 'brakes') {
+      const bad = (activeFocus === 'flaps' && failFlaps) || (activeFocus === 'brakes' && failBrakes);
+      return `<rect x="13" y="30" width="24" height="112" rx="4" fill="none" stroke="${bad ? '#FB7185' : '#38BDF8'}" stroke-width="1.4" stroke-dasharray="3 2.5"/>`;
+    }
+    if (activeFocus === 'runway') {
+      return `<rect x="135" y="30" width="28" height="112" rx="4" fill="none" stroke="${failRunway ? '#FB7185' : '#38BDF8'}" stroke-width="1.4" stroke-dasharray="3 2.5"/>`;
+    }
+    return '';
+  })();
 
-  // Silueta de terreno real del aeropuerto (Himalaya/Alpes, Costa/Isla, o Torre/Ciudad)
+  // Silueta del otro avión visible DIRECTAMENTE EN EL CIELO DEL PFD cuando hay Colisión (o verde lejano al inspeccionar Colisión OK)
+  const pfdOtherPlaneSvg = failTcas
+    ? `<g transform="translate(106,56)">
+        <circle r="13" fill="rgba(225,29,72,0.22)" stroke="#FB7185" stroke-width="1.15" class="pand-map-pulse"/>
+        <path d="M-11,1 L-3,-0.5 L3,-0.5 L11,1 L11,2.6 L3,2 L-3,2 L-11,2.6 Z" fill="#FFE4E6"/>
+        <path d="M-4,-2.6 L4,-2.6 L3.2,-1.4 L-3.2,-1.4 Z" fill="#FDA4AF"/>
+        <path d="M-0.9,-6.2 L0.9,-6.2 L1.6,-0.5 L-1.6,-0.5 Z" fill="#FB7185"/>
+        <circle cx="0" cy="0.8" r="2.2" fill="#FFFFFF" stroke="#E11D48" stroke-width="0.9"/>
+        <circle cx="-4.5" cy="2.6" r="1.2" fill="#F43F5E"/>
+        <circle cx="4.5" cy="2.6" r="1.2" fill="#F43F5E"/>
+      </g>`
+    : (activeFocus === 'tcas'
+        ? `<g transform="translate(108,52)" opacity="0.85">
+            <circle r="8" fill="rgba(16,185,129,0.16)" stroke="#34D399" stroke-width="0.9" stroke-dasharray="2 2"/>
+            <path d="M-6,0.5 L6,0.5 M0,-2.5 L0,1.5" stroke="#A7F3D0" stroke-width="1.4" stroke-linecap="round"/>
+          </g>`
+        : '');
+
+  // Indicador de 3 luces de Tren en la parte superior del PFD
+  const gearPfdInd = failGear
+    ? `<g transform="translate(64,33)"><rect x="0" y="0" width="48" height="13" rx="3.5" fill="rgba(136,19,55,0.90)" stroke="#FB7185" stroke-width="0.8"/><text x="24" y="9" text-anchor="middle" fill="#FFE4E6" font-size="6" font-weight="800" font-family="IBM Plex Mono, monospace">GEAR ✕✕✕</text></g>`
+    : ((won || activeFocus === 'gear')
+        ? `<g transform="translate(64,33)"><rect x="0" y="0" width="48" height="13" rx="3.5" fill="rgba(6,78,59,0.84)" stroke="#34D399" stroke-width="0.8"/><text x="24" y="9" text-anchor="middle" fill="#A7F3D0" font-size="6" font-weight="800" font-family="IBM Plex Mono, monospace">GEAR ▼▼▼</text></g>`
+        : '');
+
+  // Relieve real del aeropuerto para la escena derecha
   const renderTerrainSilhouette = () => {
     if (terrain === 'mountain') {
       return `
-        <path d="M172 134 L194 94 L212 112 L236 74 L264 114 L292 86 L318 110 L344 82 L368 118 L368 154 L172 154 Z" fill="rgba(56,189,248,0.06)"/>
-        <path d="M172 134 L194 94 L212 112 L236 74 L264 114 L292 86 L318 110 L344 82 L368 118" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="0.9"/>
+        <path d="M172 136 L192 92 L212 114 L238 68 L266 112 L292 84 L318 108 L346 76 L368 118 L368 160 L172 160 Z" fill="rgba(56,189,248,0.07)"/>
+        <path d="M192 92 L198 100 L190 98 Z M238 68 L246 80 L232 78 Z M292 84 L298 92 L288 90 Z M346 76 L352 86 L341 84 Z" fill="rgba(224,242,254,0.16)"/>
+        <path d="M172 136 L192 92 L212 114 L238 68 L266 112 L292 84 L318 108 L346 76 L368 118" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="0.9"/>
       `;
     }
     if (terrain === 'coastal') {
       return `
-        <path d="M172 134 Q202 128 232 134 T292 134 T368 134 L368 154 L172 154 Z" fill="rgba(14,165,233,0.09)"/>
-        <path d="M178 138 Q198 135 218 138 M234 142 Q256 139 278 142" fill="none" stroke="rgba(125,211,252,0.16)" stroke-width="0.85"/>
+        <path d="M172 134 Q202 128 232 134 T292 134 T368 134 L368 160 L172 160 Z" fill="rgba(14,165,233,0.10)"/>
+        <path d="M178 140 Q198 137 218 140 M236 144 Q258 141 280 144 M304 140 Q326 137 348 140" fill="none" stroke="rgba(125,211,252,0.20)" stroke-width="0.85"/>
       `;
     }
-    // Ciudad / Torre de control
     return `
-      <g fill="rgba(148,163,184,0.09)">
-        <rect x="184" y="108" width="9" height="22" rx="1"/>
-        <rect x="196" y="100" width="11" height="30" rx="1"/>
-        <rect x="210" y="114" width="8" height="16" rx="1"/>
-        <path d="M226 130 V106 H223 L225 99 H233 L235 106 H232 V130 Z"/>
+      <g fill="rgba(148,163,184,0.10)">
+        <rect x="180" y="108" width="9" height="24" rx="1"/>
+        <rect x="192" y="98" width="12" height="34" rx="1"/>
+        <rect x="207" y="114" width="8" height="18" rx="1"/>
+        <path d="M222 132 V106 H219 L221 98 H231 L233 106 H230 V132 Z"/>
+        <circle cx="226" cy="96" r="1.4" fill="#FB7185" opacity="0.8"/>
       </g>
     `;
   };
 
-  // Avión comercial detallado en perfil lateral (puede mirar a derecha dir=1 o a izquierda dir=-1 para colisión!)
-  const drawSideJet = (jx, jy, { rot = 0, dir = 1, color = '#F8FAFC', tailCol = '#38BDF8', winCol = '#0C4A6E', gear = 'down', flaps = 'ok', brakes = false } = {}) => {
-    const scaleStr = dir < 0 ? 'scale(-1,1)' : '';
+  // Avión comercial de alta precisión (perfil lateral con sombreado, motor, ventanillas y tren doble)
+  const drawSideJet = (jx, jy, { rot = 0, dir = 1, scale = 1, color = '#F8FAFC', bellyCol = '#CBD5E1', tailCol = '#0EA5E9', winCol = '#0C4A6E', gear = 'down', flaps = 'ok', brakes = false } = {}) => {
+    const sx = dir < 0 ? -scale : scale;
     const wingCol = flaps === 'fail' ? '#FB7185' : tailCol;
     return `
-      <g transform="translate(${jx},${jy}) rotate(${rot}) ${scaleStr}">
-        <!-- Aleta de cola -->
-        <path d="M-14,-1.2 L-19,-9.2 L-14.2,-9.2 L-9.5,-1.2 Z" fill="${tailCol}"/>
-        <!-- Fuselaje aerodinámico -->
-        <path d="M-16,-1.4 L10,-1.4 Q17.5,-1.4 20.5,2.0 Q17.5,4.2 10,4.2 L-13.5,4.2 Q-17.5,3.8 -16,-1.4 Z" fill="${color}"/>
-        <!-- Cabina -->
-        <path d="M12.5,-0.5 L16.6,0.9 L13.2,1.3 Z" fill="${winCol}"/>
-        <!-- Ventanillas pasaje -->
-        <line x1="-6" y1="0.8" x2="8.5" y2="0.8" stroke="${winCol}" stroke-width="1.1" stroke-dasharray="1.4 1.6" opacity="0.65"/>
-        <!-- Ala y Flaps -->
-        <g class="sky-pfd-zone" data-sky-zone="flaps">
-          <path d="M-4.5,1.6 L5.5,1.6 L1.5,5.6 L-6.8,4.9 Z" fill="${wingCol}"/>
-          ${flaps === 'fail' ? `<circle cx="-1" cy="3.5" r="7.5" fill="none" stroke="#FB7185" stroke-width="1.2" class="pand-map-pulse"/>` : ''}
-        </g>
-        <!-- Motor bajo ala -->
-        <rect x="0.5" y="3.8" width="5.5" height="2.4" rx="1.1" fill="#64748B"/>
-        <!-- Tren de aterrizaje -->
+      <g transform="translate(${jx},${jy}) rotate(${rot}) scale(${sx},${scale})">
+        <path d="M-15,-1.4 L-21,-10.5 L-15.4,-10.5 L-10,-1.4 Z" fill="${tailCol}"/>
+        <path d="M-17.8,-6.2 L-13.2,-6.2 L-11.8,-3.5 L-16.4,-3.5 Z" fill="#FFFFFF" opacity="0.32"/>
+        <path d="M-18,1.2 L-12,0.5 L-12,2.4 L-17.5,2.6 Z" fill="${bellyCol}"/>
+        <path d="M-17,-1.6 L11,-1.6 Q18.5,-1.6 22,2.2 Q18.8,4.6 11,4.6 L-14,4.6 Q-18.5,4.1 -17,-1.6 Z" fill="${color}"/>
+        <path d="M-14.5,2.5 L19.5,2.5 Q17,4.6 11,4.6 L-14,4.6 Z" fill="${bellyCol}" opacity="0.65"/>
+        <path d="M13.2,-0.8 L17.8,0.8 L14,1.3 L12.5,0.4 Z" fill="${winCol}"/>
+        <line x1="-8" y1="0.7" x2="9.5" y2="0.7" stroke="${winCol}" stroke-width="1.2" stroke-dasharray="1.5 1.5" opacity="0.72"/>
+        <rect x="0.8" y="3.8" width="6.5" height="2.8" rx="1.3" fill="#475569" stroke="#CBD5E1" stroke-width="0.45"/>
+        <ellipse cx="7.2" cy="5.2" rx="0.7" ry="1.2" fill="#0F172A"/>
+        <path d="M-5.5,1.5 L6.5,1.5 L2,6.0 L-7.5,5.2 Z" fill="${wingCol}"/>
+        ${flaps === 'fail' ? `<circle cx="-1" cy="3.6" r="8" fill="none" stroke="#FB7185" stroke-width="1.25" class="pand-map-pulse"/>` : ''}
         ${gear === 'down' ? `
-          <g class="sky-pfd-zone" data-sky-zone="gear">
-            <line x1="-2.5" y1="4.2" x2="-2.5" y2="8.2" stroke="#6EE7B7" stroke-width="1.35" stroke-linecap="round"/>
-            <line x1="9.5" y1="4.2" x2="9.5" y2="8.2" stroke="#6EE7B7" stroke-width="1.35" stroke-linecap="round"/>
-            <circle cx="-2.5" cy="8.7" r="1.45" fill="#34D399"/>
-            <circle cx="9.5" cy="8.7" r="1.45" fill="#34D399"/>
-          </g>
+          <line x1="-2.8" y1="4.4" x2="-2.8" y2="8.8" stroke="#6EE7B7" stroke-width="1.4" stroke-linecap="round"/>
+          <line x1="10.2" y1="4.4" x2="10.2" y2="8.8" stroke="#6EE7B7" stroke-width="1.4" stroke-linecap="round"/>
+          <circle cx="-4.0" cy="9.2" r="1.45" fill="#10B981" stroke="#ECFDF5" stroke-width="0.4"/>
+          <circle cx="-1.6" cy="9.2" r="1.45" fill="#10B981" stroke="#ECFDF5" stroke-width="0.4"/>
+          <circle cx="10.2" cy="9.2" r="1.4" fill="#10B981" stroke="#ECFDF5" stroke-width="0.4"/>
         ` : (gear === 'red' ? `
-          <g class="sky-pfd-zone" data-sky-zone="gear">
-            <line x1="-2.5" y1="4.2" x2="-2.5" y2="8.2" stroke="#FDA4AF" stroke-width="1.35" stroke-linecap="round"/>
-            <line x1="9.5" y1="4.2" x2="9.5" y2="8.2" stroke="#FDA4AF" stroke-width="1.35" stroke-linecap="round"/>
-            <circle cx="-2.5" cy="8.7" r="1.6" fill="#FB7185"/>
-            <circle cx="9.5" cy="8.7" r="1.6" fill="#FB7185"/>
-          </g>
+          <line x1="-2.8" y1="4.4" x2="-2.8" y2="8.8" stroke="#FDA4AF" stroke-width="1.4" stroke-linecap="round"/>
+          <line x1="10.2" y1="4.4" x2="10.2" y2="8.8" stroke="#FDA4AF" stroke-width="1.4" stroke-linecap="round"/>
+          <circle cx="-3.8" cy="9.2" r="1.5" fill="#F43F5E"/>
+          <circle cx="-1.6" cy="9.2" r="1.5" fill="#F43F5E"/>
+          <circle cx="10.2" cy="9.2" r="1.45" fill="#F43F5E"/>
         ` : '')}
-        <!-- Líneas de frenado aerodinámico -->
         ${brakes ? `
-          <g class="sky-pfd-zone" data-sky-zone="brakes">
-            <line x1="-20" y1="1.2" x2="-31" y2="1.2" stroke="#34D399" stroke-width="1.5" stroke-dasharray="3 2"/>
-            <line x1="-19" y1="3.8" x2="-27" y2="3.8" stroke="#6EE7B7" stroke-width="1.1" stroke-dasharray="2.5 2"/>
-          </g>
+          <line x1="-21" y1="1.0" x2="-33" y2="1.0" stroke="#34D399" stroke-width="1.5" stroke-dasharray="3.5 2"/>
+          <line x1="-20" y1="3.8" x2="-29" y2="3.8" stroke="#6EE7B7" stroke-width="1.1" stroke-dasharray="2.5 2"/>
         ` : ''}
       </g>
     `;
   };
 
-  // Pista iluminada reutilizable en escenas de aterrizaje / pista
-  const renderRunwayBase = ({ x = 250, w = 104, papiMode = 'ok', dangerEnd = false, rwyLbl = '' } = {}) => {
-    const papiCols = papiMode === 'ok'
+  // Pista iluminada con teclas de umbral y 4 luces SENDA
+  const renderRunwayBase = ({ x = 246, w = 110, sendaMode = 'ok', dangerEnd = false, rwyLbl = '' } = {}) => {
+    const sendaCols = sendaMode === 'ok'
       ? ['#F8FAFC', '#F8FAFC', '#FB7185', '#FB7185']
-      : (papiMode === 'fail' ? ['#FB7185', '#FB7185', '#FB7185', '#FB7185'] : []);
+      : (sendaMode === 'low' ? ['#FB7185', '#FB7185', '#FB7185', '#FB7185']
+        : (sendaMode === 'high' ? ['#F8FAFC', '#F8FAFC', '#F8FAFC', '#F8FAFC'] : []));
     return `
-      <g class="sky-pfd-zone" data-sky-zone="runway">
-        <rect x="${x}" y="128" width="${w}" height="8" rx="2.5" fill="#1E293B" stroke="${dangerEnd ? '#FB7185' : 'rgba(226,232,240,0.48)'}" stroke-width="1"/>
-        <line x1="${x + 9}" y1="132" x2="${x + w - 9}" y2="132" stroke="#F8FAFC" stroke-width="1.1" stroke-dasharray="5 4" opacity="0.86"/>
-        <circle cx="${x + 4}" cy="132" r="2.1" fill="#34D399"/>
-        <circle cx="${x + w - 4}" cy="132" r="2.1" fill="#FB7185"/>
-        ${papiCols.length > 0 ? `
-          <text x="${x}" y="148" fill="rgba(148,163,184,0.62)" font-size="5.6" font-weight="800" font-family="IBM Plex Mono, monospace">PAPI</text>
-          ${papiCols.map((pc, pi) => `<circle cx="${x + 22 + pi * 7}" cy="146" r="2.2" fill="${pc}"/>`).join('')}
+      <g>
+        <rect x="${x}" y="128" width="${w}" height="9" rx="2.5" fill="#1E293B" stroke="${dangerEnd ? '#FB7185' : 'rgba(226,232,240,0.50)'}" stroke-width="1"/>
+        <line x1="${x + 7}" y1="130" x2="${x + 12}" y2="130" stroke="#FFFFFF" stroke-width="1.1" opacity="0.8"/>
+        <line x1="${x + 7}" y1="132.5" x2="${x + 12}" y2="132.5" stroke="#FFFFFF" stroke-width="1.1" opacity="0.8"/>
+        <line x1="${x + 7}" y1="135" x2="${x + 12}" y2="135" stroke="#FFFFFF" stroke-width="1.1" opacity="0.8"/>
+        <line x1="${x + 16}" y1="132.5" x2="${x + w - 10}" y2="132.5" stroke="#F8FAFC" stroke-width="1.1" stroke-dasharray="5 4" opacity="0.85"/>
+        <circle cx="${x + 3.5}" cy="132.5" r="2.2" fill="#34D399"/>
+        <circle cx="${x + w - 3.5}" cy="132.5" r="2.2" fill="#FB7185"/>
+        ${sendaCols.length > 0 ? `
+          <text x="${x}" y="150" fill="rgba(148,163,184,0.68)" font-size="5.6" font-weight="800" font-family="IBM Plex Mono, monospace">SENDA</text>
+          ${sendaCols.map((pc, pi) => `<circle cx="${x + 27 + pi * 6.8}" cy="148" r="2.2" fill="${pc}"/>`).join('')}
         ` : ''}
-        ${rwyLbl ? `<text x="${x + w}" y="148" text-anchor="end" fill="rgba(203,213,225,0.68)" font-size="5.6" font-weight="800" font-family="IBM Plex Mono, monospace">${esc(rwyLbl)}</text>` : ''}
+        ${rwyLbl ? `<text x="${x + w}" y="150" text-anchor="end" fill="rgba(203,213,225,0.72)" font-size="5.6" font-weight="800" font-family="IBM Plex Mono, monospace">${esc(rwyLbl)}</text>` : ''}
       </g>
     `;
   };
 
-  // ===== CONSTRUCCIÓN DE LA ESCENA DERECHA EXACTA PARA CADA UNO DE LOS 7 ESCENARIOS =====
+  // =========================================================================
+  // 12 ESQUEMAS DEDICADOS DE DIAGNÓSTICO (6 SISTEMAS × OK / FALLO)
+  // =========================================================================
   let rightSceneSvg = '';
   let rightStampTxt = '';
   let rightStampCol = won ? '#6EE7B7' : '#FDA4AF';
   let rightStampBg = won ? 'rgba(6,78,59,0.78)' : 'rgba(136,19,55,0.82)';
 
-  if (primaryScene === 'win') {
+  if (activeFocus === 'axis') {
+    const bad = failAxis;
+    const roll = bad ? -32 : 0;
+    rightStampTxt = bad ? 'EJE PERDIDO · -32°' : 'ALAS NIVELADAS · 0°';
+    rightStampCol = bad ? '#FDA4AF' : '#6EE7B7';
+    rightStampBg = bad ? 'rgba(136,19,55,0.82)' : 'rgba(6,78,59,0.78)';
+    rightSceneSvg = `
+      <line x1="176" y1="104" x2="364" y2="104" stroke="rgba(148,163,184,0.22)" stroke-width="0.9"/>
+      <polygon points="256,104 284,104 330,156 210,156" fill="rgba(30,41,59,0.72)" stroke="rgba(148,163,184,0.34)" stroke-width="0.9"/>
+      <line x1="270" y1="106" x2="270" y2="154" stroke="#F8FAFC" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.68"/>
+      <path d="M214 92 A56 56 0 0 1 326 92" fill="none" stroke="${bad ? 'rgba(251,113,133,0.48)' : 'rgba(52,211,153,0.42)'}" stroke-width="1.3" stroke-dasharray="3 3"/>
+      <line x1="270" y1="36" x2="270" y2="43" stroke="#FFFFFF" stroke-width="1.4"/>
+      <text x="208" y="88" fill="rgba(148,163,184,0.65)" font-size="5.6" font-weight="800" font-family="IBM Plex Mono, monospace">-30°</text>
+      <text x="322" y="88" fill="rgba(148,163,184,0.65)" font-size="5.6" font-weight="800" font-family="IBM Plex Mono, monospace">+30°</text>
+      <g transform="translate(270,92) rotate(${roll})">
+        <path d="M-50,0.5 L-7,-2.2 L7,-2.2 L50,0.5 L50,3.8 L7,2.8 L-7,2.8 L-50,3.8 Z" fill="#F8FAFC"/>
+        <path d="M-50,0.5 L-52,-4 L-49,-4 L-47,0.5 Z M50,0.5 L52,-4 L49,-4 L47,0.5 Z" fill="${bad ? '#FB7185' : '#38BDF8'}"/>
+        <path d="M-18,-5.5 L18,-5.5 L15,-3 L-15,-3 Z" fill="#CBD5E1"/>
+        <path d="M-2.2,-19 L2.2,-19 L3.8,-2 L-3.8,-2 Z" fill="${bad ? '#E11D48' : '#0EA5E9'}"/>
+        <circle cx="0" cy="0" r="6.8" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.1"/>
+        <circle cx="-19" cy="5.8" r="3.8" fill="#475569" stroke="#E2E8F0" stroke-width="0.9"/>
+        <circle cx="19" cy="5.8" r="3.8" fill="#475569" stroke="#E2E8F0" stroke-width="0.9"/>
+        ${bad ? `<circle cx="-50" cy="2" r="9" fill="rgba(244,63,94,0.22)" stroke="#FB7185" stroke-width="1.2" class="pand-map-pulse"/>`
+              : `<circle cx="-50" cy="2" r="3" fill="#34D399"/><circle cx="50" cy="2" r="3" fill="#34D399"/>`}
+      </g>
+      <text x="180" y="42" fill="${bad ? '#FDA4AF' : '#6EE7B7'}" font-size="6.4" font-weight="800" font-family="IBM Plex Mono, monospace">${bad ? 'ROLL -32°' : 'ROLL 0.0°'}</text>
+    `;
+  } else if (activeFocus === 'tcas') {
+    const bad = failTcas;
+    rightStampTxt = bad ? 'TCAS · IMPACTO' : 'CORREDOR DESPEJADO';
+    rightStampCol = bad ? '#FDA4AF' : '#6EE7B7';
+    rightStampBg = bad ? 'rgba(136,19,55,0.82)' : 'rgba(6,78,59,0.78)';
+    rightSceneSvg = `
+      <circle cx="270" cy="98" r="50" fill="none" stroke="${bad ? 'rgba(244,63,94,0.16)' : 'rgba(56,189,248,0.16)'}" stroke-width="0.9"/>
+      <circle cx="270" cy="98" r="33" fill="none" stroke="${bad ? 'rgba(251,113,133,0.24)' : 'rgba(56,189,248,0.22)'}" stroke-width="0.9" stroke-dasharray="3 3"/>
+      <circle cx="270" cy="98" r="16" fill="${bad ? 'rgba(244,63,94,0.14)' : 'rgba(16,185,129,0.08)'}" stroke="${bad ? '#FB7185' : 'rgba(52,211,153,0.34)'}" stroke-width="1"/>
+      <line x1="216" y1="98" x2="324" y2="98" stroke="rgba(148,163,184,0.12)" stroke-width="0.8"/>
+      <line x1="270" y1="46" x2="270" y2="150" stroke="rgba(148,163,184,0.12)" stroke-width="0.8"/>
+      <text x="180" y="42" fill="rgba(148,163,184,0.65)" font-size="6" font-weight="800" font-family="IBM Plex Mono, monospace">TCAS · 10 NM</text>
+      ${bad ? `
+        <path d="M184 74 L248 94" fill="none" stroke="#7DD3FC" stroke-width="1.5" stroke-dasharray="4 3" class="pand-air-arc"/>
+        <path d="M356 74 L292 94" fill="none" stroke="#FB7185" stroke-width="1.5" stroke-dasharray="4 3" class="pand-air-arc"/>
+        ${drawSideJet(224, 86, { rot: 14, dir: 1, scale: 0.96, color: '#F8FAFC', tailCol: '#38BDF8', gear: 'up' })}
+        ${drawSideJet(316, 86, { rot: -14, dir: -1, scale: 0.96, color: '#FECDD3', tailCol: '#E11D48', winCol: '#881337', gear: 'up' })}
+        <g transform="translate(270,98)">
+          <circle r="14" fill="rgba(244,63,94,0.22)" stroke="#FB7185" stroke-width="1.2" class="pand-map-pulse"/>
+          <polygon points="0,-13 3,-4 12,-7 5,0 13,6 3.5,4.5 2,13 -2.5,5 -11.5,8.5 -5,1 -12.5,-5.5 -3.5,-3.5" fill="#F43F5E" stroke="#FFE4E6" stroke-width="0.9" stroke-linejoin="round"/>
+          <polygon points="0,-7 2,-2 7,-3.5 3,0.5 7,4 2,2.5 0,7 -2,2.5 -7,4 -3,0.5 -7,-3.5 -2,-2" fill="#FEF08A"/>
+        </g>
+      ` : `
+        <path d="M270 98 L296 54 A50 50 0 0 1 318 84 Z" fill="rgba(52,211,153,0.14)"/>
+        <g transform="translate(270,98)">
+          <path d="M0,-10 L2.2,-3 L11,1.5 L11,4 L2.2,2 L2,7.5 L5,9.5 L5,11 L0,9.5 L-5,11 L-5,9.5 L-2,7.5 L-2.2,2 L-11,4 L-11,1.5 L-2.2,-3 Z" fill="#E0F2FE" stroke="#0EA5E9" stroke-width="0.7"/>
+        </g>
+        <g transform="translate(216,74)">
+          <circle r="3.2" fill="#34D399"/><line x1="0" y1="0" x2="-10" y2="-6" stroke="#6EE7B7" stroke-width="1.2" stroke-linecap="round"/>
+          <text x="6" y="3" fill="#A7F3D0" font-size="5.6" font-weight="800" font-family="IBM Plex Mono, monospace">CLR</text>
+        </g>
+        <g transform="translate(324,118)">
+          <circle r="3.2" fill="#34D399"/><line x1="0" y1="0" x2="10" y2="6" stroke="#6EE7B7" stroke-width="1.2" stroke-linecap="round"/>
+          <text x="-18" y="3" fill="#A7F3D0" font-size="5.6" font-weight="800" font-family="IBM Plex Mono, monospace">CLR</text>
+        </g>
+      `}
+    `;
+  } else if (activeFocus === 'gear') {
+    const bad = failGear;
+    rightStampTxt = bad ? 'TREN SIN DESPLEGAR' : '3 VERDES · BLOQUEADO';
+    rightStampCol = bad ? '#FDA4AF' : '#6EE7B7';
+    rightStampBg = bad ? 'rgba(136,19,55,0.82)' : 'rgba(6,78,59,0.78)';
+    const lCol = bad ? '#FB7185' : '#34D399';
+    rightSceneSvg = `
+      <text x="180" y="42" fill="${bad ? '#FDA4AF' : '#6EE7B7'}" font-size="6" font-weight="800" font-family="IBM Plex Mono, monospace">GEAR SYS</text>
+      <path d="M196 76 L260 69 L280 69 L344 76 L344 80 L280 77 L260 77 L196 80 Z" fill="rgba(226,232,240,0.82)"/>
+      <circle cx="270" cy="73" r="11" fill="#F8FAFC" stroke="#334155" stroke-width="1.2"/>
+      ${[['L', 226], ['N', 270], ['R', 314]].map(([lbl, gx]) => `
+        <g transform="translate(${gx},58)">
+          <rect x="-12" y="-6.5" width="24" height="12" rx="3" fill="${bad ? 'rgba(136,19,55,0.85)' : 'rgba(6,78,59,0.85)'}" stroke="${lCol}" stroke-width="0.9"/>
+          <text x="0" y="2" text-anchor="middle" fill="${bad ? '#FFE4E6' : '#A7F3D0'}" font-size="6" font-weight="800" font-family="IBM Plex Mono, monospace">${lbl} ${bad ? '✕' : '▼'}</text>
+        </g>
+      `).join('')}
+      ${bad ? `
+        <line x1="216" y1="84" x2="236" y2="84" stroke="#FB7185" stroke-width="2.6" stroke-linecap="round"/>
+        <line x1="260" y1="86" x2="280" y2="86" stroke="#FB7185" stroke-width="2.6" stroke-linecap="round"/>
+        <line x1="304" y1="84" x2="324" y2="84" stroke="#FB7185" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M270 124 L256 116 M270 124 L284 116 M270 124 L264 112 M270 124 L278 112" stroke="#FDE047" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="270" cy="124" r="10" fill="rgba(245,158,11,0.22)" stroke="#FB7185" stroke-width="1.15" class="pand-map-pulse"/>
+        <text x="270" y="106" text-anchor="middle" fill="#FDA4AF" font-size="6.4" font-weight="800" font-family="IBM Plex Mono, monospace">COMPUERTAS CERRADAS</text>
+      ` : `
+        ${[226, 270, 314].map((gx) => `
+          <line x1="${gx}" y1="82" x2="${gx}" y2="118" stroke="#6EE7B7" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="${gx - 6}" y1="118" x2="${gx + 6}" y2="118" stroke="#A7F3D0" stroke-width="2"/>
+          <rect x="${gx - 9}" y="112" width="4.5" height="12" rx="2" fill="#0F172A" stroke="#34D399" stroke-width="1.1"/>
+          <rect x="${gx + 4.5}" y="112" width="4.5" height="12" rx="2" fill="#0F172A" stroke="#34D399" stroke-width="1.1"/>
+        `).join('')}
+      `}
+      ${renderRunwayBase({ x: 186, w: 168, sendaMode: 'none', rwyLbl: bad ? 'IMPACTO PANZA' : 'DOWN & LOCKED' })}
+    `;
+  } else if (activeFocus === 'flaps') {
+    const bad = failFlaps;
+    rightStampTxt = bad ? 'FLAPS 0° · STALL' : 'FLAPS FULL · 30°';
+    rightStampCol = bad ? '#FDA4AF' : '#6EE7B7';
+    rightStampBg = bad ? 'rgba(136,19,55,0.82)' : 'rgba(6,78,59,0.78)';
+    rightSceneSvg = `
+      <text x="180" y="42" fill="${bad ? '#FDA4AF' : '#6EE7B7'}" font-size="6" font-weight="800" font-family="IBM Plex Mono, monospace">${bad ? '094 KT · STALL' : 'LIFT · NOMINAL'}</text>
+      ${bad ? `
+        <path d="M180 86 Q216 74 246 72 Q264 62 280 74 Q298 86 312 72 Q328 60 350 76" fill="none" stroke="#FB7185" stroke-width="1.5" stroke-dasharray="4 3" class="pand-air-arc"/>
+        <path d="M180 100 Q220 88 258 84 Q276 74 294 88 Q314 100 338 86" fill="none" stroke="#FBBF24" stroke-width="1.3" stroke-dasharray="3.5 3" class="pand-air-arc"/>
+        <circle cx="302" cy="76" r="9" fill="none" stroke="#FB7185" stroke-width="1.1" stroke-dasharray="3 2"/>
+        <circle cx="326" cy="84" r="7" fill="none" stroke="#FBBF24" stroke-width="1" stroke-dasharray="2.5 2"/>
+      ` : `
+        <path d="M180 82 Q232 62 284 74 Q320 84 358 106" fill="none" stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="5 3" class="pand-air-arc"/>
+        <path d="M180 94 Q234 74 282 86 Q318 96 356 118" fill="none" stroke="#34D399" stroke-width="1.5" stroke-dasharray="5 3" class="pand-air-arc"/>
+        <path d="M180 112 Q242 108 292 114 Q326 118 354 132" fill="none" stroke="rgba(125,211,252,0.55)" stroke-width="1.2" stroke-dasharray="4 3" class="pand-air-arc"/>
+      `}
+      <path d="M204 102 Q206 80 256 80 L292 90 L286 104 L212 108 Q204 108 204 102 Z" fill="#E2E8F0" stroke="#0F172A" stroke-width="1.1"/>
+      <path d="M214 96 H276" stroke="#64748B" stroke-width="1" stroke-dasharray="3 3" opacity="0.5"/>
+      ${bad ? `
+        <path d="M292 91 L328 96 L326 102 L289 102 Z" fill="rgba(244,63,94,0.35)" stroke="#FB7185" stroke-width="1.4"/>
+        <text x="270" y="140" text-anchor="middle" fill="#FDA4AF" font-size="6.4" font-weight="800" font-family="IBM Plex Mono, monospace">FLAPS RETRAÍDOS · SIN SUSTENTACIÓN</text>
+      ` : `
+        <path d="M294 94 L328 112 L322 119 L288 104 Z" fill="#10B981" stroke="#A7F3D0" stroke-width="1.3"/>
+        <path d="M326 115 L344 128 L339 133 L321 121 Z" fill="#34D399" stroke="#ECFDF5" stroke-width="1.1"/>
+        <text x="270" y="146" text-anchor="middle" fill="#A7F3D0" font-size="6.4" font-weight="800" font-family="IBM Plex Mono, monospace">FLAPS 30° · FLUJO LAMINAR ESTABLE</text>
+      `}
+    `;
+  } else if (activeFocus === 'brakes') {
+    const bad = failBrakes;
+    rightStampTxt = bad ? 'FRENOS · OVERRUN' : 'FRENADO MAX · 68%';
+    rightStampCol = bad ? '#FDA4AF' : '#6EE7B7';
+    rightStampBg = bad ? 'rgba(136,19,55,0.82)' : 'rgba(6,78,59,0.78)';
+    rightSceneSvg = `
+      <text x="180" y="42" fill="${bad ? '#FDA4AF' : '#6EE7B7'}" font-size="6" font-weight="800" font-family="IBM Plex Mono, monospace">${bad ? '176 KT · INSUFIC.' : 'AUTOBRAKE · MAX'}</text>
+      <g transform="translate(212,84)">
+        <circle r="20" fill="${bad ? 'rgba(225,29,72,0.22)' : 'rgba(16,185,129,0.14)'}" stroke="${bad ? '#FB7185' : '#34D399'}" stroke-width="2"/>
+        <circle r="13" fill="none" stroke="${bad ? '#FDA4AF' : '#A7F3D0'}" stroke-width="1.2" stroke-dasharray="3 3"/>
+        <circle r="6" fill="#0F172A" stroke="#CBD5E1" stroke-width="1.2"/>
+        <path d="M13,-14 A19 19 0 0 1 13,14 L21,10 A23 23 0 0 0 21,-10 Z" fill="${bad ? '#E11D48' : '#10B981'}" stroke="#FFFFFF" stroke-width="0.9"/>
+        ${bad ? `<circle r="22" fill="none" stroke="#FB7185" stroke-width="1.1" class="pand-map-pulse"/>` : ''}
+      </g>
+      <g transform="translate(248,66)">
+        <text x="0" y="0" fill="rgba(203,213,225,0.78)" font-size="6" font-weight="800" font-family="IBM Plex Mono, monospace">DISTANCIA DE PARADA</text>
+        <rect x="0" y="7" width="106" height="11" rx="4" fill="rgba(255,255,255,0.08)" stroke="rgba(148,163,184,0.25)" stroke-width="0.8"/>
+        <rect x="0" y="7" width="${bad ? 106 : 72}" height="11" rx="4" fill="${bad ? '#E11D48' : '#10B981'}"/>
+        <line x1="88" y1="4" x2="88" y2="21" stroke="#F8FAFC" stroke-width="1.2" stroke-dasharray="2 2"/>
+        <text x="88" y="29" text-anchor="middle" fill="rgba(203,213,225,0.7)" font-size="5.4" font-weight="700" font-family="IBM Plex Mono, monospace">FIN PISTA</text>
+        <text x="0" y="42" fill="${bad ? '#FDA4AF' : '#6EE7B7'}" font-size="6.4" font-weight="800" font-family="IBM Plex Mono, monospace">${bad ? 'REBASADO · >100%' : 'DETENIDO EN 68%'}</text>
+      </g>
+      ${renderRunwayBase({ x: 184, w: 146, sendaMode: 'none', dangerEnd: bad, rwyLbl: bad ? 'SALIDA PISTA' : 'PARADA OK' })}
+      ${bad
+        ? `<line x1="204" y1="128" x2="346" y2="128" stroke="#FB7185" stroke-width="2.4" stroke-dasharray="5 2"/>${drawSideJet(344, 118, { rot: 4, scale: 0.9, color: '#FFE4E6', tailCol: '#E11D48', gear: 'red' })}`
+        : `<line x1="204" y1="128" x2="286" y2="128" stroke="#34D399" stroke-width="2" stroke-dasharray="4 2"/>${drawSideJet(290, 118, { rot: 0, scale: 0.9, gear: 'down', brakes: true })}`}
+    `;
+  } else if (activeFocus === 'runway') {
+    const bad = failRunway;
+    rightStampTxt = bad ? 'PISTA REBASADA' : `EN EJE · ${rwyCode}`;
+    rightStampCol = bad ? '#FDA4AF' : '#6EE7B7';
+    rightStampBg = bad ? 'rgba(136,19,55,0.82)' : 'rgba(6,78,59,0.78)';
+    rightSceneSvg = `
+      <text x="180" y="42" fill="${bad ? '#FCD34D' : '#6EE7B7'}" font-size="6" font-weight="800" font-family="IBM Plex Mono, monospace">VISTA PISTA ILS</text>
+      <rect x="186" y="72" width="150" height="44" rx="5" fill="#1E293B" stroke="${bad ? '#FB7185' : 'rgba(226,232,240,0.45)'}" stroke-width="1.2"/>
+      ${[77, 83, 89, 99, 105, 111].map((py) => `<line x1="192" y1="${py}" x2="204" y2="${py}" stroke="#F8FAFC" stroke-width="2" opacity="0.82"/>`).join('')}
+      <text x="216" y="97" fill="rgba(248,250,252,0.55)" font-size="9" font-weight="800" font-family="IBM Plex Mono, monospace">${esc(String(hdgCur).padStart(2, '0'))}</text>
+      <line x1="234" y1="94" x2="328" y2="94" stroke="#F8FAFC" stroke-width="1.4" stroke-dasharray="7 6" opacity="0.78"/>
+      ${[194, 222, 250, 278, 306, 330].map((lx) =>
+        `<circle cx="${lx}" cy="70" r="1.6" fill="#FDE68A" opacity="0.8"/><circle cx="${lx}" cy="118" r="1.6" fill="#FDE68A" opacity="0.8"/>`
+      ).join('')}
+      <rect x="238" y="77" width="44" height="34" rx="3" fill="${bad ? 'rgba(244,63,94,0.08)' : 'rgba(16,185,129,0.14)'}" stroke="${bad ? 'rgba(251,113,133,0.35)' : 'rgba(52,211,153,0.48)'}" stroke-width="1" stroke-dasharray="3 2"/>
+      <g transform="translate(${bad ? 348 : 262},94) rotate(90)">
+        ${bad ? `<circle r="16" fill="rgba(244,63,94,0.20)" stroke="#FB7185" stroke-width="1.2" class="pand-map-pulse"/>` : ''}
+        <path d="M0,-14 L2.6,-4 L15,2 L15,5.2 L2.6,2.8 L2.4,10 L6.8,12.5 L6.8,14.5 L0,12.5 L-6.8,14.5 L-6.8,12.5 L-2.4,10 L-2.6,2.8 L-15,5.2 L-15,2 L-2.6,-4 Z" fill="${bad ? '#FFE4E6' : '#F8FAFC'}" stroke="${bad ? '#E11D48' : '#0EA5E9'}" stroke-width="0.85"/>
+      </g>
+      <text x="186" y="138" fill="rgba(148,163,184,0.68)" font-size="5.8" font-weight="800" font-family="IBM Plex Mono, monospace">SENDA</text>
+      ${(bad ? ['#F8FAFC', '#F8FAFC', '#F8FAFC', '#F8FAFC'] : ['#F8FAFC', '#F8FAFC', '#FB7185', '#FB7185']).map((pc, pi) => `<circle cx="${214 + pi * 7}" cy="136" r="2.3" fill="${pc}"/>`).join('')}
+      <text x="356" y="138" text-anchor="end" fill="${bad ? '#FDA4AF' : '#A7F3D0'}" font-size="6" font-weight="800" font-family="IBM Plex Mono, monospace">${bad ? 'SOBREVUELO · +1800 FT' : 'TOMA EN ZONA'}</text>
+    `;
+  } else if (primaryScene === 'win') {
     rightStampTxt = track === 'Negro' ? 'ACE TOUCHDOWN · R7' : 'TOUCHDOWN · R7';
     if (track === 'Negro') { rightStampCol = '#FDE68A'; rightStampBg = 'rgba(120,53,15,0.78)'; }
     rightSceneSvg = `
       ${renderTerrainSilhouette()}
-      <text x="180" y="40" fill="rgba(148,163,184,0.58)" font-size="6" font-weight="700" font-family="IBM Plex Mono, monospace">6000 FT</text>
-      <text x="180" y="130" fill="rgba(148,163,184,0.58)" font-size="6" font-weight="700" font-family="IBM Plex Mono, monospace">0 FT</text>
-      <line x1="186" y1="45" x2="256" y2="128" stroke="rgba(148,163,184,0.20)" stroke-width="1" stroke-dasharray="2.5 3.5"/>
-      <path d="M186 45 Q224 78 256 128 L342 128" fill="none" stroke="rgba(16,185,129,0.26)" stroke-width="6.5" stroke-linecap="round"/>
-      <path d="M186 45 Q224 78 256 128 L342 128" fill="none" stroke="#34D399" stroke-width="1.8" stroke-dasharray="4 3" class="pand-air-arc"/>
+      <text x="180" y="40" fill="rgba(148,163,184,0.62)" font-size="6" font-weight="700" font-family="IBM Plex Mono, monospace">6000 FT</text>
+      <text x="180" y="132" fill="rgba(148,163,184,0.62)" font-size="6" font-weight="700" font-family="IBM Plex Mono, monospace">0 FT</text>
+      <line x1="186" y1="45" x2="256" y2="128" stroke="rgba(148,163,184,0.22)" stroke-width="1" stroke-dasharray="2.5 3.5"/>
+      <path d="M186 45 Q224 78 256 128 L344 128" fill="none" stroke="rgba(16,185,129,0.28)" stroke-width="6.5" stroke-linecap="round"/>
+      <path d="M186 45 Q224 78 256 128 L344 128" fill="none" stroke="#34D399" stroke-width="1.8" stroke-dasharray="4 3" class="pand-air-arc"/>
       ${[[186,45],[199,58],[212,72],[225,87],[237,102],[247,115],[256,128]].map(([rx, ry], idx) =>
-        `<circle cx="${rx}" cy="${ry}" r="${idx === 6 ? 3.5 : 2.0}" fill="${idx === 6 ? '#34D399' : '#A7F3D0'}" stroke="#064E3B" stroke-width="0.75"/>`
+        `<circle cx="${rx}" cy="${ry}" r="${idx === 6 ? 3.5 : 2.1}" fill="${idx === 6 ? '#34D399' : '#A7F3D0'}" stroke="#064E3B" stroke-width="0.75"/>`
       ).join('')}
-      ${renderRunwayBase({ x: 250, w: 104, papiMode: 'ok', rwyLbl: hasRealIata ? airportMeta.rwy : 'R1→R7' })}
+      ${renderRunwayBase({ x: 246, w: 110, sendaMode: 'ok', rwyLbl: hasRealIata ? airportMeta.rwy : 'R1→R7' })}
       ${drawSideJet(314, 118, { rot: 0, dir: 1, gear: 'down', flaps: 'ok', brakes: true })}
     `;
   } else if (primaryScene === 'tcas') {
-    // COLISIÓN EN VUELO: ¡DOS AVIONES REALES CHOCANDO FRENTE A FRENTE EN EL CIELO CON ONDA DE IMPACTO!
-    rightStampTxt = 'COLISIÓN · TCAS';
+    rightStampTxt = incArr.length >= 2 ? `TCAS + ${incArr.length - 1} MÁS` : 'COLISIÓN · TCAS';
     rightSceneSvg = `
-      <!-- Radar TCAS concéntrico centrado en el impacto -->
-      <g class="sky-pfd-zone" data-sky-zone="tcas">
-        <circle cx="270" cy="94" r="44" fill="none" stroke="rgba(244,63,94,0.14)" stroke-width="1" stroke-dasharray="3 4"/>
-        <circle cx="270" cy="94" r="28" fill="rgba(244,63,94,0.08)" stroke="rgba(251,113,133,0.28)" stroke-width="1"/>
-        <circle cx="270" cy="94" r="15" fill="rgba(244,63,94,0.16)" stroke="#FB7185" stroke-width="1.2" class="pand-map-pulse"/>
-        <!-- Estela de nuestro vuelo desde la izquierda -->
-        <path d="M180 72 L248 90" fill="none" stroke="#7DD3FC" stroke-width="1.5" stroke-dasharray="4 3" class="pand-air-arc"/>
-        <!-- Estela del tráfico intruso desde la derecha -->
-        <path d="M360 72 L292 90" fill="none" stroke="#FB7185" stroke-width="1.5" stroke-dasharray="4 3" class="pand-air-arc"/>
-        <!-- NUESTRO AVIÓN (blanco/azul cielo, entrando desde la izquierda) -->
-        ${drawSideJet(226, 84, { rot: 14, dir: 1, color: '#F8FAFC', tailCol: '#38BDF8', winCol: '#0C4A6E', gear: 'up', flaps: 'ok' })}
-        <!-- AVIÓN INTRUSO (coral/rojo, entrando de frente desde la derecha) -->
-        ${drawSideJet(314, 84, { rot: -14, dir: -1, color: '#FECDD3', tailCol: '#E11D48', winCol: '#881337', gear: 'up', flaps: 'ok' })}
-        <!-- Explosión / Impacto vectorial exactamente entre ambos morros -->
-        <g transform="translate(270,94)">
-          <polygon points="0,-13 3,-4 12,-7 5,0 13,6 3.5,4.5 2,13 -2.5,5 -11.5,8.5 -5,1 -12.5,-5.5 -3.5,-3.5" fill="#F43F5E" stroke="#FFE4E6" stroke-width="0.9" stroke-linejoin="round"/>
-          <polygon points="0,-7.5 2,-2 7,-3.5 3,0.5 7,4 2,2.5 0,7.5 -2,2.5 -7,4 -3,0.5 -7,-3.5 -2,-2" fill="#FEF08A"/>
-          <circle r="3" fill="#FFFFFF"/>
-        </g>
-        <text x="180" y="40" fill="rgba(148,163,184,0.62)" font-size="6" font-weight="700" font-family="IBM Plex Mono, monospace">ALT 3000 FT</text>
-        <text x="270" y="122" text-anchor="middle" fill="#FDA4AF" font-size="6.4" font-weight="800" font-family="IBM Plex Mono, monospace">TRAFFIC · IMPACT</text>
+      <circle cx="270" cy="94" r="46" fill="none" stroke="rgba(244,63,94,0.14)" stroke-width="1" stroke-dasharray="3 4"/>
+      <circle cx="270" cy="94" r="29" fill="rgba(244,63,94,0.08)" stroke="rgba(251,113,133,0.28)" stroke-width="1"/>
+      <circle cx="270" cy="94" r="15" fill="rgba(244,63,94,0.16)" stroke="#FB7185" stroke-width="1.2" class="pand-map-pulse"/>
+      <path d="M180 72 L248 90" fill="none" stroke="#7DD3FC" stroke-width="1.5" stroke-dasharray="4 3" class="pand-air-arc"/>
+      <path d="M360 72 L292 90" fill="none" stroke="#FB7185" stroke-width="1.5" stroke-dasharray="4 3" class="pand-air-arc"/>
+      ${drawSideJet(224, 84, { rot: 14, dir: 1, color: '#F8FAFC', tailCol: '#38BDF8', gear: 'up', flaps: failFlaps ? 'fail' : 'ok' })}
+      ${drawSideJet(316, 84, { rot: -14, dir: -1, color: '#FECDD3', tailCol: '#E11D48', winCol: '#881337', gear: 'up', flaps: 'ok' })}
+      <g transform="translate(270,94)">
+        <polygon points="0,-13 3,-4 12,-7 5,0 13,6 3.5,4.5 2,13 -2.5,5 -11.5,8.5 -5,1 -12.5,-5.5 -3.5,-3.5" fill="#F43F5E" stroke="#FFE4E6" stroke-width="0.9" stroke-linejoin="round"/>
+        <polygon points="0,-7.5 2,-2 7,-3.5 3,0.5 7,4 2,2.5 0,7.5 -2,2.5 -7,4 -3,0.5 -7,-3.5 -2,-2" fill="#FEF08A"/>
+        <circle r="3" fill="#FFFFFF"/>
       </g>
-      <!-- Pista lejana intacta abajo (deja claro que fue en el aire, NO en pista) -->
-      <line x1="184" y1="142" x2="356" y2="142" stroke="rgba(148,163,184,0.18)" stroke-width="1" stroke-dasharray="4 4"/>
-      <text x="270" y="150" text-anchor="middle" fill="rgba(148,163,184,0.50)" font-size="5.6" font-weight="700" font-family="IBM Plex Mono, monospace">CORREDOR AÉREO INTERCEPTADO</text>
+      <text x="180" y="40" fill="rgba(148,163,184,0.62)" font-size="6" font-weight="700" font-family="IBM Plex Mono, monospace">ALT 3000 FT</text>
+      <text x="270" y="124" text-anchor="middle" fill="#FDA4AF" font-size="6.3" font-weight="800" font-family="IBM Plex Mono, monospace">TRAFFIC · IMPACT</text>
+      <line x1="184" y1="144" x2="356" y2="144" stroke="rgba(148,163,184,0.18)" stroke-width="1" stroke-dasharray="4 4"/>
+      <text x="270" y="153" text-anchor="middle" fill="rgba(148,163,184,0.52)" font-size="5.5" font-weight="700" font-family="IBM Plex Mono, monospace">CORREDOR AÉREO INTERCEPTADO</text>
     `;
   } else if (primaryScene === 'axis') {
-    // INCLINACIÓN: VISTA TRASERA EN PERSPECTIVA SOBRE LA PISTA CON EL AVIÓN VOLCANDO A -33°
-    rightStampTxt = 'EJE PERDIDO · -33°';
+    rightStampTxt = incArr.length >= 2 ? `EJE + ${incArr.length - 1} MÁS` : 'EJE PERDIDO · -32°';
     rightSceneSvg = `
-      <g class="sky-pfd-zone" data-sky-zone="axis">
-        <!-- Horizonte + perspectiva de pista al fondo -->
-        <line x1="176" y1="98" x2="364" y2="98" stroke="rgba(148,163,184,0.22)" stroke-width="0.9"/>
-        <polygon points="256,98 284,98 328,152 212,152" fill="rgba(30,41,59,0.72)" stroke="rgba(148,163,184,0.34)" stroke-width="0.9"/>
-        <line x1="270" y1="100" x2="270" y2="150" stroke="#F8FAFC" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.65"/>
-        <!-- Arco rojo de límite de alabeo -->
-        <path d="M222 78 A50 50 0 0 1 318 78" fill="none" stroke="rgba(251,113,133,0.42)" stroke-width="1.2" stroke-dasharray="3 3"/>
-        <!-- Avión visto por detrás volcando bruscamente -33° -->
-        <g transform="translate(270,86) rotate(-33)">
-          <!-- Alas largas -->
-          <path d="M-46,1 L-6,-2 L6,-2 L46,1 L46,4 L6,3 L-6,3 L-46,4 Z" fill="#F8FAFC"/>
-          <!-- Estabilizador trasero -->
-          <path d="M-16,-5 L16,-5 L14,-3 L-14,-3 Z" fill="#CBD5E1"/>
-          <!-- Cola vertical -->
-          <path d="M-2.2,-17 L2.2,-17 L3.5,-2 L-3.5,-2 Z" fill="#FB7185"/>
-          <!-- Fuselaje central -->
-          <circle cx="0" cy="0" r="6.2" fill="#FFFFFF" stroke="#0F172A" stroke-width="1"/>
-          <!-- Dos motores bajo las alas -->
-          <circle cx="-18" cy="5.5" r="3.4" fill="#64748B" stroke="#E2E8F0" stroke-width="0.9"/>
-          <circle cx="18" cy="5.5" r="3.4" fill="#64748B" stroke="#E2E8F0" stroke-width="0.9"/>
-          <!-- Alerta en punta de ala caída -->
-          <circle cx="-46" cy="2.5" r="8" fill="rgba(244,63,94,0.22)" stroke="#FB7185" stroke-width="1.2" class="pand-map-pulse"/>
-        </g>
-        <text x="182" y="42" fill="#FDA4AF" font-size="6.4" font-weight="800" font-family="IBM Plex Mono, monospace">ROLL -33°</text>
+      <line x1="176" y1="104" x2="364" y2="104" stroke="rgba(148,163,184,0.22)" stroke-width="0.9"/>
+      <polygon points="256,104 284,104 330,156 210,156" fill="rgba(30,41,59,0.72)" stroke="rgba(148,163,184,0.34)" stroke-width="0.9"/>
+      <line x1="270" y1="106" x2="270" y2="154" stroke="#F8FAFC" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.65"/>
+      <path d="M214 92 A56 56 0 0 1 326 92" fill="none" stroke="rgba(251,113,133,0.45)" stroke-width="1.2" stroke-dasharray="3 3"/>
+      <g transform="translate(270,92) rotate(-32)">
+        <path d="M-50,0.5 L-7,-2.2 L7,-2.2 L50,0.5 L50,3.8 L7,2.8 L-7,2.8 L-50,3.8 Z" fill="#F8FAFC"/>
+        <path d="M-18,-5.5 L18,-5.5 L15,-3 L-15,-3 Z" fill="#CBD5E1"/>
+        <path d="M-2.2,-19 L2.2,-19 L3.8,-2 L-3.8,-2 Z" fill="#E11D48"/>
+        <circle cx="0" cy="0" r="6.8" fill="#FFFFFF" stroke="#0F172A" stroke-width="1"/>
+        <circle cx="-19" cy="5.8" r="3.8" fill="#475569" stroke="#E2E8F0" stroke-width="0.9"/>
+        <circle cx="19" cy="5.8" r="3.8" fill="#475569" stroke="#E2E8F0" stroke-width="0.9"/>
+        <circle cx="-50" cy="2" r="9" fill="rgba(244,63,94,0.24)" stroke="#FB7185" stroke-width="1.2" class="pand-map-pulse"/>
       </g>
+      <text x="180" y="42" fill="#FDA4AF" font-size="6.4" font-weight="800" font-family="IBM Plex Mono, monospace">ROLL -32°</text>
     `;
   } else if (primaryScene === 'gear') {
-    // TREN DE ATERRIZAJE: TOMA DE PANZA SIN RUEDAS + CHISPAS SOBRE EL ASFALTO
-    rightStampTxt = 'SIN TREN · PANZA';
+    const alsoOverrun = failBrakes || failRunway;
+    rightStampTxt = alsoOverrun ? 'SIN TREN + OVERRUN' : 'SIN TREN · PANZA';
     rightSceneSvg = `
       ${renderTerrainSilhouette()}
-      <text x="180" y="40" fill="rgba(148,163,184,0.58)" font-size="6" font-weight="700" font-family="IBM Plex Mono, monospace">0 FT · TOMA</text>
-      <path d="M186 48 Q224 80 256 126" fill="none" stroke="rgba(148,163,184,0.34)" stroke-width="1.4" stroke-dasharray="3 3"/>
-      ${renderRunwayBase({ x: 242, w: 114, papiMode: 'ok', dangerEnd: false, rwyLbl: hasRealIata ? airportMeta.rwy : 'SIN TREN' })}
-      <!-- Avión rozando directamente la pista SIN tren de aterrizaje -->
-      ${drawSideJet(306, 123, { rot: 0, dir: 1, color: '#F8FAFC', tailCol: '#FB7185', gear: 'up', flaps: 'ok' })}
-      <!-- Chispas naranjas/rojas y alerta bajo el fuselaje -->
-      <g class="sky-pfd-zone" data-sky-zone="gear">
-        <line x1="256" y1="127" x2="316" y2="127" stroke="#F59E0B" stroke-width="2" opacity="0.8"/>
-        <path d="M294 127 L282 121 M288 127 L272 123 M298 127 L288 119 M280 127 L268 122" stroke="#FDE047" stroke-width="1.4" stroke-linecap="round"/>
-        <circle cx="294" cy="127" r="9" fill="rgba(245,158,11,0.22)" stroke="#FB7185" stroke-width="1.15" class="pand-map-pulse"/>
-        <circle cx="276" cy="123" r="1.4" fill="#FEF08A"/>
-        <circle cx="266" cy="124" r="1.2" fill="#FB923C"/>
-      </g>
+      <text x="180" y="40" fill="#FDA4AF" font-size="6" font-weight="800" font-family="IBM Plex Mono, monospace">0 FT · SIN TREN</text>
+      <path d="M186 48 Q220 82 250 128" fill="none" stroke="rgba(148,163,184,0.34)" stroke-width="1.4" stroke-dasharray="3 3"/>
+      ${renderRunwayBase({ x: 234, w: alsoOverrun ? 92 : 120, sendaMode: 'ok', dangerEnd: alsoOverrun, rwyLbl: hasRealIata ? airportMeta.rwy : 'SIN TREN' })}
+      ${drawSideJet(alsoOverrun ? 336 : 306, 123, { rot: alsoOverrun ? 4 : 0, dir: 1, color: '#F8FAFC', tailCol: '#FB7185', gear: 'up', flaps: failFlaps ? 'fail' : 'ok' })}
+      <line x1="250" y1="128" x2="${alsoOverrun ? 336 : 312}" y2="128" stroke="#F59E0B" stroke-width="2.2" opacity="0.85"/>
+      <path d="M294 128 L280 121 M286 128 L270 123 M302 128 L290 119 M276 128 L264 123" stroke="#FDE047" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="${alsoOverrun ? 326 : 294}" cy="128" r="9.5" fill="rgba(245,158,11,0.22)" stroke="#FB7185" stroke-width="1.15" class="pand-map-pulse"/>
     `;
   } else if (primaryScene === 'flaps') {
-    // FLAPS: PÉRDIDA AERODINÁMICA (STALL) — MORRO ALTO, SIN SUSTENTACIÓN, CAE ANTES DE PISTA
-    rightStampTxt = 'STALL · SIN FLAPS';
+    rightStampTxt = incArr.length >= 2 ? `STALL + ${incArr.length - 1} MÁS` : 'STALL · SIN FLAPS';
     rightSceneSvg = `
       ${renderTerrainSilhouette()}
       <text x="180" y="40" fill="#FDA4AF" font-size="6" font-weight="800" font-family="IBM Plex Mono, monospace">094 KT · STALL</text>
-      <!-- Senda ideal en gris vs caída por pérdida en rojo -->
-      <line x1="186" y1="48" x2="262" y2="128" stroke="rgba(148,163,184,0.22)" stroke-width="1" stroke-dasharray="2.5 3.5"/>
+      <line x1="186" y1="48" x2="260" y2="128" stroke="rgba(148,163,184,0.22)" stroke-width="1" stroke-dasharray="2.5 3.5"/>
       <path d="M186 48 Q214 64 234 94 L240 122" fill="none" stroke="#FB7185" stroke-width="1.7" stroke-dasharray="4 3" class="pand-air-arc"/>
-      <!-- Avión con morro muy alto entrando en pérdida + turbulencia sobre el ala -->
-      ${drawSideJet(232, 86, { rot: -19, dir: 1, color: '#FFE4E6', tailCol: '#E11D48', gear: 'down', flaps: 'fail' })}
-      <g class="sky-pfd-zone" data-sky-zone="flaps">
-        <!-- Flecha roja de desplome vertical -->
-        <path d="M236 102 V118 M232 114 L236 119 L240 114" fill="none" stroke="#FB7185" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-        <!-- Estela de turbulencia rota tras el ala -->
-        <path d="M204 82 Q210 76 216 82 T228 82" fill="none" stroke="#FBBF24" stroke-width="1.2" opacity="0.85"/>
-      </g>
-      ${renderRunwayBase({ x: 262, w: 94, papiMode: 'fail', rwyLbl: hasRealIata ? airportMeta.rwy : 'CORTO' })}
+      ${drawSideJet(232, 86, { rot: -19, dir: 1, color: '#FFE4E6', tailCol: '#E11D48', gear: failGear ? 'up' : 'down', flaps: 'fail' })}
+      <path d="M236 102 V118 M232 114 L236 119 L240 114" fill="none" stroke="#FB7185" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M204 82 Q210 76 216 82 T228 82" fill="none" stroke="#FBBF24" stroke-width="1.25" opacity="0.88"/>
+      ${renderRunwayBase({ x: 260, w: 96, sendaMode: 'low', rwyLbl: hasRealIata ? airportMeta.rwy : 'CORTO' })}
     `;
   } else if (primaryScene === 'brakes') {
-    // FRENOS: RASTRO DE FRENADO AL ROJO VIVO Y SALIDA DE PISTA AL FINAL
-    rightStampTxt = 'FRENOS · OVERRUN';
+    rightStampTxt = incArr.length >= 2 ? `FRENOS + ${incArr.length - 1} MÁS` : 'FRENOS · OVERRUN';
     rightSceneSvg = `
       ${renderTerrainSilhouette()}
       <text x="180" y="40" fill="#FDA4AF" font-size="6" font-weight="800" font-family="IBM Plex Mono, monospace">176 KT · SIN FRENO</text>
-      <path d="M184 52 Q212 86 238 128" fill="none" stroke="rgba(148,163,184,0.30)" stroke-width="1.3" stroke-dasharray="3 3"/>
-      ${renderRunwayBase({ x: 228, w: 92, papiMode: 'ok', dangerEnd: true, rwyLbl: hasRealIata ? airportMeta.rwy : 'FIN PISTA' })}
-      <!-- Rastro rojo de neumáticos + avión rebasando el final de la pista -->
-      <g class="sky-pfd-zone" data-sky-zone="brakes">
-        <line x1="238" y1="128" x2="342" y2="128" stroke="#FB7185" stroke-width="2.4" stroke-dasharray="6 2"/>
-        <circle cx="320" cy="128" r="10" fill="rgba(244,63,94,0.22)" stroke="#FB7185" stroke-width="1.2" class="pand-map-pulse"/>
-      </g>
-      ${drawSideJet(342, 119, { rot: 4, dir: 1, color: '#FFE4E6', tailCol: '#E11D48', gear: 'red', flaps: 'ok' })}
+      <path d="M184 52 Q212 86 238 128" fill="none" stroke="rgba(148,163,184,0.32)" stroke-width="1.3" stroke-dasharray="3 3"/>
+      ${renderRunwayBase({ x: 224, w: 94, sendaMode: 'ok', dangerEnd: true, rwyLbl: hasRealIata ? airportMeta.rwy : 'FIN PISTA' })}
+      <line x1="238" y1="128" x2="342" y2="128" stroke="#FB7185" stroke-width="2.4" stroke-dasharray="6 2"/>
+      <circle cx="318" cy="128" r="10" fill="rgba(244,63,94,0.22)" stroke="#FB7185" stroke-width="1.2" class="pand-map-pulse"/>
+      ${drawSideJet(342, 118, { rot: 4, dir: 1, color: '#FFE4E6', tailCol: '#E11D48', gear: 'red', flaps: 'ok' })}
     `;
   } else if (primaryScene === 'runway') {
-    // PISTA: SOBREVUELO ALTO — SE PASÓ EL AEROPUERTO SIN TOCAR PISTA
     rightStampTxt = 'PISTA REBASADA';
     rightSceneSvg = `
       ${renderTerrainSilhouette()}
       <text x="180" y="40" fill="#FCD34D" font-size="6" font-weight="800" font-family="IBM Plex Mono, monospace">1800 FT · ALTO</text>
-      <!-- Pista intacta abajo a la izquierda, ya dejada atrás -->
-      ${renderRunwayBase({ x: 194, w: 86, papiMode: 'fail', dangerEnd: true, rwyLbl: hasRealIata ? airportMeta.rwy : 'PERDIDA' })}
-      <!-- Trayectoria demasiado alta pasando por encima del aeropuerto -->
+      ${renderRunwayBase({ x: 192, w: 88, sendaMode: 'high', dangerEnd: true, rwyLbl: hasRealIata ? airportMeta.rwy : 'PERDIDA' })}
       <path d="M180 62 Q244 68 326 78" fill="none" stroke="rgba(244,63,94,0.26)" stroke-width="5.5" stroke-linecap="round"/>
       <path d="M180 62 Q244 68 326 78" fill="none" stroke="#FB7185" stroke-width="1.8" stroke-dasharray="4 3" class="pand-air-arc"/>
-      <!-- Línea vertical de error de altitud sobre la pista -->
-      <line x1="238" y1="70" x2="238" y2="126" stroke="#FCD34D" stroke-width="1.1" stroke-dasharray="2.5 2.5"/>
-      <text x="242" y="102" fill="#FCD34D" font-size="5.8" font-weight="800" font-family="IBM Plex Mono, monospace">+1800 FT</text>
-      <!-- Avión pasando de largo más allá de la pista -->
+      <line x1="236" y1="70" x2="236" y2="126" stroke="#FCD34D" stroke-width="1.1" stroke-dasharray="2.5 2.5"/>
+      <text x="240" y="102" fill="#FCD34D" font-size="5.8" font-weight="800" font-family="IBM Plex Mono, monospace">+1800 FT</text>
       ${drawSideJet(326, 78, { rot: 4, dir: 1, color: '#FFE4E6', tailCol: '#E11D48', gear: 'down', flaps: 'ok' })}
     `;
   } else {
-    // Incidente genérico sin causa marcada -> Frustrada (Go-Around)
     rightStampTxt = 'GO-AROUND';
     rightSceneSvg = `
       ${renderTerrainSilhouette()}
       <path d="M186 48 Q230 96 266 108 Q298 112 346 62" fill="none" stroke="rgba(245,158,11,0.24)" stroke-width="5.5" stroke-linecap="round"/>
       <path d="M186 48 Q230 96 266 108 Q298 112 346 62" fill="none" stroke="#FBBF24" stroke-width="1.8" stroke-dasharray="4 3" class="pand-air-arc"/>
-      ${renderRunwayBase({ x: 250, w: 104, papiMode: 'ok', rwyLbl: hasRealIata ? airportMeta.rwy : 'ABORT' })}
+      ${renderRunwayBase({ x: 246, w: 110, sendaMode: 'ok', rwyLbl: hasRealIata ? airportMeta.rwy : 'ABORT' })}
       ${drawSideJet(312, 88, { rot: -24, dir: 1, color: '#F8FAFC', tailCol: '#F59E0B', gear: 'up', flaps: 'ok' })}
     `;
   }
 
-  // Indicador de 3 luces de tren dentro del PFD cuando falló Tren (3 triángulos rojos) o Victoria (3 verdes)
-  const gearPfdInd = failGear
-    ? `<g class="sky-pfd-zone" data-sky-zone="gear" transform="translate(66,34)"><rect x="0" y="0" width="44" height="12" rx="3" fill="rgba(136,19,55,0.88)" stroke="#FB7185" stroke-width="0.7"/><text x="22" y="8.4" text-anchor="middle" fill="#FFE4E6" font-size="6" font-weight="800" font-family="IBM Plex Mono, monospace">GEAR ▼▼▼</text></g>`
-    : '';
+  const topBarRight = activeFocus
+    ? `DIAGNÓSTICO · ${activeFocus.toUpperCase()}`
+    : (won
+        ? `GS ${spdVal} KT · ALT 0 FT`
+        : (incArr.length >= 2
+            ? `${incArr.length} ALERTAS ECAM`
+            : (failTcas ? 'TCAS · TRAFFIC'
+              : (failAxis ? 'BANK ANGLE'
+                : (failGear ? 'GEAR NOT DOWN'
+                  : (failFlaps ? 'STALL WARNING'
+                    : (failBrakes ? 'BRAKES FAIL'
+                      : (failRunway ? 'MISSED APPROACH' : 'MASTER CAUTION'))))))));
 
   const defaultReadout = won
-    ? `${hasRealIata ? `${airportMeta.rwy} · ` : ''}Aterrizaje completado · Toca un sistema o puesto`
-    : `${incArr.length > 0 ? `Fallo en ${incArr.join(' + ')} · Resto de sistemas nominales` : 'Incidente en aproximación'} · Toca para inspeccionar`;
+    ? `${hasRealIata ? `${airportMeta.rwy} · ` : ''}Toca cualquier sistema para abrir su diagrama en cabina`
+    : `${incArr.length > 0 ? `Fallo en ${incArr.join(' + ')} · Toca cualquier sistema para ver su diagrama` : 'Toca cualquier sistema para ver su diagrama'}`;
 
   return `
     <div class="sky-pfd-box ${won ? 'is-win' : 'is-loss'}" data-default-readout="${esc(defaultReadout)}">
-      <svg class="w-full block" viewBox="0 0 380 172" fill="none" aria-label="Cabina Glass-Cockpit EFIS Sky Team">
+      <div class="sky-efis-topbar">
+        <span class="flex items-center gap-1.5 min-w-0 font-mono-num text-[9.5px] font-extrabold text-white/90 truncate">
+          <span class="w-2 h-2 rounded-full shrink-0" style="background:${tMeta.glow || tMeta.col};"></span>
+          <span class="truncate">${esc(topBarLeft)}</span>
+        </span>
+        ${activeFocus ? `
+          <button type="button" data-sky-reset="1" class="btn-tap sky-efis-reset-btn font-mono-num">↺ Vista general</button>
+        ` : `
+          <span class="font-mono-num text-[9px] font-extrabold shrink-0 ${won ? 'text-emerald-300' : 'text-coralBrand'}">${esc(topBarRight)}</span>
+        `}
+      </div>
+      <svg class="w-full block" viewBox="0 0 380 154" fill="none" aria-label="Cabina Glass-Cockpit EFIS Sky Team">
         <defs>
-          <clipPath id="${uid}_att"><rect x="12" y="28" width="152" height="132" rx="14"/></clipPath>
-          <clipPath id="${uid}_rht"><rect x="172" y="28" width="196" height="132" rx="14"/></clipPath>
+          <clipPath id="${uid}_att"><rect x="12" y="8" width="152" height="136" rx="14"/></clipPath>
+          <clipPath id="${uid}_rht"><rect x="172" y="8" width="196" height="136" rx="14"/></clipPath>
           <linearGradient id="${uid}_sky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#075985"/>
             <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.82"/>
@@ -1197,81 +1375,68 @@ function renderSkyTeamCockpitSvg({ won = true, track = 'Verde', airportMeta = nu
           </linearGradient>
         </defs>
 
-        <!-- Barra superior EFIS -->
-        <rect x="0" y="0" width="380" height="22" fill="rgba(4,10,20,0.92)"/>
-        <line x1="0" y1="22" x2="380" y2="22" stroke="rgba(148,163,184,0.18)" stroke-width="0.8"/>
-        <circle cx="13" cy="11" r="3" fill="${tMeta.glow || tMeta.col}"/>
-        <text x="21" y="14" fill="#E2E8F0" font-size="7.2" font-weight="800" font-family="IBM Plex Mono, monospace">${esc(topBarLeft)}</text>
-        <text x="367" y="14" text-anchor="end" fill="${won ? '#6EE7B7' : '#FDA4AF'}" font-size="7.1" font-weight="800" font-family="IBM Plex Mono, monospace">${esc(topBarRight)}</text>
-
         <!-- ===== PANEL IZQUIERDO: PRIMARY FLIGHT DISPLAY (PFD HONESTO) ===== -->
-        <g clip-path="url(#${uid}_att)">
-          <g class="sky-pfd-zone" data-sky-zone="axis">
-            <g transform="translate(88,${90 + pitchShiftY}) rotate(${bankDeg})">
-              <rect x="-135" y="-135" width="270" height="135" fill="url(#${uid}_sky)" opacity="0.78"/>
-              <rect x="-135" y="0" width="270" height="135" fill="url(#${uid}_gnd)" opacity="0.78"/>
-              <line x1="-125" y1="0" x2="125" y2="0" stroke="#FFFFFF" stroke-width="1.6" opacity="0.92"/>
-              <line x1="-20" y1="-22" x2="20" y2="-22" stroke="#FFFFFF" stroke-width="1.1" opacity="0.8"/>
-              <line x1="-10" y1="-11" x2="10" y2="-11" stroke="#FFFFFF" stroke-width="0.9" opacity="0.58"/>
-              <line x1="-10" y1="11" x2="10" y2="11" stroke="#FFFFFF" stroke-width="0.9" opacity="0.58"/>
-              <line x1="-20" y1="22" x2="20" y2="22" stroke="#FFFFFF" stroke-width="1.1" opacity="0.8"/>
-            </g>
-            <!-- Arco de alabeo graduado -->
-            <path d="M52 54 A44 44 0 0 1 124 54" fill="none" stroke="${failAxis ? 'rgba(251,113,133,0.72)' : 'rgba(255,255,255,0.46)'}" stroke-width="1"/>
-            <line x1="88" y1="36" x2="88" y2="41" stroke="#FFFFFF" stroke-width="1.3"/>
-            <line x1="68" y1="41" x2="70.5" y2="45" stroke="rgba(255,255,255,0.65)" stroke-width="1"/>
-            <line x1="108" y1="41" x2="105.5" y2="45" stroke="rgba(255,255,255,0.65)" stroke-width="1"/>
-            <g transform="translate(88,90) rotate(${bankDeg})">
-              <polygon points="0,-46 -3.2,-40 3.2,-40" fill="${failAxis ? '#FB7185' : '#34D399'}"/>
-            </g>
-            <!-- Flight Director + Retícula de alas -->
-            <line x1="88" y1="70" x2="88" y2="110" stroke="#34D399" stroke-width="1" stroke-dasharray="2 2" opacity="${failAxis ? '0.25' : '0.68'}"/>
-            <path d="M58 90 H75 L79 95 M118 90 H101 L97 95" fill="none" stroke="#FDE047" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-            <rect x="85.5" y="87.5" width="5" height="5" rx="1" fill="#FDE047"/>
+        <g clip-path="url(#${uid}_att)" transform="translate(0,-18)">
+          <g transform="translate(88,${90 + pitchShiftY}) rotate(${bankDeg})">
+            <rect x="-135" y="-135" width="270" height="135" fill="url(#${uid}_sky)" opacity="0.80"/>
+            <rect x="-135" y="0" width="270" height="135" fill="url(#${uid}_gnd)" opacity="0.78"/>
+            <line x1="-125" y1="0" x2="125" y2="0" stroke="#FFFFFF" stroke-width="1.6" opacity="0.92"/>
+            <line x1="-20" y1="-22" x2="20" y2="-22" stroke="#FFFFFF" stroke-width="1.1" opacity="0.8"/>
+            <line x1="-10" y1="-11" x2="10" y2="-11" stroke="#FFFFFF" stroke-width="0.9" opacity="0.58"/>
+            <line x1="-10" y1="11" x2="10" y2="11" stroke="#FFFFFF" stroke-width="0.9" opacity="0.58"/>
+            <line x1="-20" y1="22" x2="20" y2="22" stroke="#FFFFFF" stroke-width="1.1" opacity="0.8"/>
           </g>
+          <path d="M52 54 A44 44 0 0 1 124 54" fill="none" stroke="${failAxis ? 'rgba(251,113,133,0.75)' : 'rgba(255,255,255,0.48)'}" stroke-width="1"/>
+          <line x1="88" y1="36" x2="88" y2="41" stroke="#FFFFFF" stroke-width="1.3"/>
+          <line x1="68" y1="41" x2="70.5" y2="45" stroke="rgba(255,255,255,0.65)" stroke-width="1"/>
+          <line x1="108" y1="41" x2="105.5" y2="45" stroke="rgba(255,255,255,0.65)" stroke-width="1"/>
+          <g transform="translate(88,90) rotate(${bankDeg})">
+            <polygon points="0,-46 -3.2,-40 3.2,-40" fill="${failAxis ? '#FB7185' : '#34D399'}"/>
+          </g>
+          <line x1="88" y1="70" x2="88" y2="110" stroke="#34D399" stroke-width="1" stroke-dasharray="2 2" opacity="${failAxis ? '0.25' : '0.68'}"/>
+          <path d="M58 90 H75 L79 95 M118 90 H101 L97 95" fill="none" stroke="#FDE047" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="85.5" y="87.5" width="5" height="5" rx="1" fill="#FDE047"/>
 
+          ${pfdOtherPlaneSvg}
           ${gearPfdInd}
 
-          <!-- Cinta izquierda de Velocidad (SPD) -->
-          <rect x="12" y="28" width="25" height="116" fill="rgba(4,10,20,0.64)"/>
-          <line x1="37" y1="28" x2="37" y2="144" stroke="rgba(255,255,255,0.22)" stroke-width="0.8"/>
+          <rect x="12" y="26" width="25" height="120" fill="rgba(4,10,20,0.66)"/>
+          <line x1="37" y1="26" x2="37" y2="146" stroke="rgba(255,255,255,0.22)" stroke-width="0.8"/>
           ${[44, 60, 76, 92, 108, 124].map((ty) => `<line x1="32" y1="${ty}" x2="37" y2="${ty}" stroke="rgba(255,255,255,0.42)" stroke-width="0.9"/>`).join('')}
           <rect x="13.5" y="83" width="23" height="14" rx="2.5" fill="#040A14" stroke="${spdCol}" stroke-width="1"/>
           <text x="25" y="92.5" text-anchor="middle" fill="${spdCol}" font-size="6.8" font-weight="800" font-family="IBM Plex Mono, monospace">${spdVal}</text>
 
-          <!-- Cinta derecha de Altitud (ALT) -->
-          <rect x="135" y="28" width="29" height="116" fill="rgba(4,10,20,0.64)"/>
-          <line x1="135" y1="28" x2="135" y2="144" stroke="rgba(255,255,255,0.22)" stroke-width="0.8"/>
+          <rect x="135" y="26" width="29" height="120" fill="rgba(4,10,20,0.66)"/>
+          <line x1="135" y1="26" x2="135" y2="146" stroke="rgba(255,255,255,0.22)" stroke-width="0.8"/>
           ${[44, 60, 76, 92, 108, 124].map((ty) => `<line x1="135" y1="${ty}" x2="140" y2="${ty}" stroke="rgba(255,255,255,0.42)" stroke-width="0.9"/>`).join('')}
           <rect x="135.5" y="83" width="27" height="14" rx="2.5" fill="#040A14" stroke="${altCol}" stroke-width="1"/>
           <text x="149" y="92.5" text-anchor="middle" fill="${altCol}" font-size="6.4" font-weight="800" font-family="IBM Plex Mono, monospace">${altVal}</text>
 
-          <!-- Cinta inferior de Rumbo (HDG) -->
-          <rect x="12" y="144" width="152" height="16" fill="rgba(4,10,20,0.90)"/>
-          <line x1="12" y1="144" x2="164" y2="144" stroke="rgba(148,163,184,0.26)" stroke-width="0.8"/>
-          <text x="52" y="155" text-anchor="middle" fill="rgba(148,163,184,0.65)" font-size="6.4" font-weight="700" font-family="IBM Plex Mono, monospace">${hdgPrev}</text>
-          <text x="124" y="155" text-anchor="middle" fill="rgba(148,163,184,0.65)" font-size="6.4" font-weight="700" font-family="IBM Plex Mono, monospace">${hdgNext}</text>
-          <rect x="74" y="146" width="28" height="12" rx="2.5" fill="rgba(14,165,233,0.22)" stroke="#38BDF8" stroke-width="0.8"/>
-          <text x="88" y="154.6" text-anchor="middle" fill="#E0F2FE" font-size="6.8" font-weight="800" font-family="IBM Plex Mono, monospace">${hdgCur}0°</text>
+          <rect x="12" y="146" width="152" height="16" fill="rgba(4,10,20,0.92)"/>
+          <line x1="12" y1="146" x2="164" y2="146" stroke="rgba(148,163,184,0.26)" stroke-width="0.8"/>
+          <text x="52" y="157" text-anchor="middle" fill="rgba(148,163,184,0.65)" font-size="6.4" font-weight="700" font-family="IBM Plex Mono, monospace">${hdgPrev}</text>
+          <text x="124" y="157" text-anchor="middle" fill="rgba(148,163,184,0.65)" font-size="6.4" font-weight="700" font-family="IBM Plex Mono, monospace">${hdgNext}</text>
+          <rect x="74" y="148" width="28" height="12" rx="2.5" fill="rgba(14,165,233,0.22)" stroke="#38BDF8" stroke-width="0.8"/>
+          <text x="88" y="156.6" text-anchor="middle" fill="#E0F2FE" font-size="6.8" font-weight="800" font-family="IBM Plex Mono, monospace">${hdgCur}0°</text>
 
-          <!-- Sello de estado PFD (verde LEVEL 0° si Inclinación NO falló!) -->
-          <rect x="46" y="126" width="84" height="13" rx="3.5" fill="rgba(5,11,22,0.84)"/>
-          <text x="88" y="135" text-anchor="middle" fill="${pfdBadgeCol}" font-size="6.5" font-weight="800" font-family="IBM Plex Mono, monospace">${pfdBadgeTxt}</text>
+          <rect x="46" y="128" width="84" height="13" rx="3.5" fill="rgba(5,11,22,0.86)"/>
+          <text x="88" y="137" text-anchor="middle" fill="${pfdBadgeCol}" font-size="6.5" font-weight="800" font-family="IBM Plex Mono, monospace">${pfdBadgeTxt}</text>
+
+          ${pfdFocusFrame}
         </g>
-        <rect x="12" y="28" width="152" height="132" rx="14" fill="none" stroke="${failAxis ? 'rgba(251,113,133,0.80)' : 'rgba(148,163,184,0.28)'}" stroke-width="1.2"/>
+        <rect x="12" y="8" width="152" height="136" rx="14" fill="none" stroke="${failAxis ? 'rgba(251,113,133,0.80)' : 'rgba(148,163,184,0.28)'}" stroke-width="1.2"/>
 
-        <!-- ===== PANEL DERECHO: ESCENA TÁCTICA EXACTA DEL DESENLACE ===== -->
-        <g clip-path="url(#${uid}_rht)">
-          <rect x="172" y="28" width="196" height="132" fill="rgba(5,12,24,0.80)"/>
+        <!-- ===== PANEL DERECHO: ESCENA MAESTRA O ESQUEMA DEDICADO DEL SISTEMA SELECCIONADO ===== -->
+        <g clip-path="url(#${uid}_rht)" transform="translate(0,-18)">
+          <rect x="172" y="26" width="196" height="136" fill="rgba(5,12,24,0.84)"/>
           <line x1="180" y1="56" x2="360" y2="56" stroke="rgba(148,163,184,0.07)" stroke-width="0.75"/>
           <line x1="180" y1="84" x2="360" y2="84" stroke="rgba(148,163,184,0.07)" stroke-width="0.75"/>
           <line x1="180" y1="112" x2="360" y2="112" stroke="rgba(148,163,184,0.07)" stroke-width="0.75"/>
           ${rightSceneSvg}
-          <!-- Sello de estado del escenario -->
-          <rect x="242" y="34" width="118" height="14" rx="4" fill="${rightStampBg}" stroke="${rightStampCol}" stroke-opacity="0.52" stroke-width="0.75"/>
-          <text x="301" y="43.5" text-anchor="middle" fill="${rightStampCol}" font-size="6.5" font-weight="800" font-family="IBM Plex Mono, monospace">${rightStampTxt}</text>
+          <rect x="242" y="32" width="118" height="14" rx="4" fill="${rightStampBg}" stroke="${rightStampCol}" stroke-opacity="0.52" stroke-width="0.75"/>
+          <text x="301" y="41.5" text-anchor="middle" fill="${rightStampCol}" font-size="6.4" font-weight="800" font-family="IBM Plex Mono, monospace">${rightStampTxt}</text>
         </g>
-        <rect x="172" y="28" width="196" height="132" rx="14" fill="none" stroke="${!won ? 'rgba(251,113,133,0.34)' : 'rgba(148,163,184,0.26)'}" stroke-width="1.15"/>
+        <rect x="172" y="8" width="196" height="136" rx="14" fill="none" stroke="${activeFocus ? 'rgba(56,189,248,0.68)' : (!won ? 'rgba(251,113,133,0.34)' : 'rgba(148,163,184,0.26)')}" stroke-width="${activeFocus ? '1.45' : '1.15'}"/>
       </svg>
       <div class="sky-pfd-readout" data-sky-readout="1">${esc(defaultReadout)}</div>
     </div>
@@ -1363,6 +1528,7 @@ function ensureLogModularUiStyles() {
   st.id = 'ludo-log-modular-css';
   st.textContent = `
     /* Sistema Modular Unificado — Registrar v3.1 (Simetría total en todos los juegos) */
+    .log-sheet-section.is-players-sheet{padding-bottom:0 !important}
     .lmod-panel{padding:11px 14px 12px;border-top:none;border-bottom:1px solid rgba(15,23,28,0.065);display:flex;flex-direction:column;gap:10px}
     html.dark .lmod-panel{border-bottom-color:rgba(255,255,255,0.075)}
     .lmod-block{display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -2884,7 +3050,7 @@ function renderLogTab() {
       </div>
 
       <!-- Bloque de Jugadores y Marcador -->
-      <div class="log-sheet-section">
+      <div class="log-sheet-section is-players-sheet">
         <div class="flex items-center justify-between gap-2 mb-2">
           <span class="font-mono-num text-[10px] font-semibold uppercase tracking-[0.11em] text-inkMuted dark:text-white/50 whitespace-nowrap truncate">
             ${isCoop ? 'Equipo' : 'Marcador'} · ${draft.players.length}P${effScoring === 'winner_only' ? (game.allowMultiWinner ? ' · 👑 Bandos' : ' · 👑') : ''}
@@ -6098,6 +6264,8 @@ function ensureCoopUiStyles() {
     .cbd-hero.is-sky-cockpit.is-tier-incident .sky-iata-plaque{background:rgba(244,63,94,0.18);border-color:rgba(251,113,133,0.38);color:#FFE4E6}
     .sky-pfd-box{border-radius:15px;overflow:hidden;background:linear-gradient(180deg,#050C18 0%,#091628 100%);border:1px solid rgba(148,163,184,0.24);box-shadow:inset 0 0 28px rgba(0,0,0,0.48)}
     .sky-pfd-box.is-loss{border-color:rgba(251,113,133,0.32)}
+    .sky-efis-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 11px;background:rgba(4,10,20,0.92);border-bottom:1px solid rgba(148,163,184,0.16)}
+    .sky-efis-reset-btn{padding:2px 8px;border-radius:7px;font-size:9px;font-weight:800;background:rgba(14,165,233,0.22);border:1px solid rgba(125,211,252,0.45);color:#BAE6FD;white-space:nowrap;flex-shrink:0}
     .sky-pfd-readout{padding:6px 10px;background:rgba(4,10,20,0.88);border-top:1px solid rgba(255,255,255,0.08);font-size:9.5px;font-weight:600;color:rgba(203,213,225,0.82);text-align:center;line-height:1.3;transition:color 0.14s ease}
     .sky-pfd-readout.is-hl{color:#F8FAFC;font-weight:700}
 
@@ -6581,7 +6749,7 @@ function renderCoopBreakdownModalBody(m, g) {
           <span class="whitespace-nowrap">Cabina EFIS · ${esc(hasRealIata ? apMeta.rwy : 'Aproximación')}</span>
           <span class="px-2 py-0.5 rounded-md text-white text-[9.5px] font-extrabold shrink-0" style="background:${tMeta.col};">${esc(track)}</span>
         </div>
-        ${cockpitSvgHtml}
+        <div class="sky-pfd-mount" data-sky-mount="1">${cockpitSvgHtml}</div>
         <div class="sky-ecam-grid">
           ${systems.map((sys) => {
             const failed = !won && incSet.has(normName(sys));
@@ -6833,39 +7001,40 @@ function openHarmoniesBreakdownModal(matchId, initialViewMode = 'round') {
           rbdHaptic(5);
           return;
         }
-        const clearSkyFocus = () => {
+        const rerenderSkyEfis = (focusSysId = '', customReadout = '') => {
+          const mount = bEl.querySelector('[data-sky-mount]');
+          if (!mount || typeof renderSkyTeamCockpitSvg !== 'function') return;
+          const mMeta = m.meta || {};
+          const mWon = (m.players || []).some((p) => p.winner);
+          const mTrack = mMeta.playMode || 'Verde';
+          const mAir = String(mMeta.airport || '').trim();
+          const mIncs = Array.isArray(mMeta.incidents) && mMeta.incidents.length > 0
+            ? mMeta.incidents
+            : (mMeta.lossReason ? String(mMeta.lossReason).split(',').map((s) => s.trim()).filter(Boolean) : []);
+          const mAp = typeof getSkyTeamAirportMeta === 'function' ? getSkyTeamAirportMeta(mAir, mTrack) : null;
+          mount.innerHTML = renderSkyTeamCockpitSvg({ won: mWon, track: mTrack, airportMeta: mAp, incidents: mIncs, focusSys: focusSysId });
+          if (customReadout) {
+            const rd = mount.querySelector('[data-sky-readout]');
+            if (rd) { rd.textContent = customReadout; rd.classList.add('is-hl'); }
+          }
+        };
+        const skyResetBtn = e.target.closest('[data-sky-reset]');
+        if (skyResetBtn) {
           bEl.querySelectorAll('[data-sky-sys].is-selected, [data-sky-crew].is-selected').forEach((el) => el.classList.remove('is-selected'));
-          const pfd = bEl.querySelector('.sky-pfd-box');
-          if (pfd) {
-            pfd.classList.remove('has-zone-focus');
-            pfd.querySelectorAll('.sky-pfd-zone.is-focused').forEach((z) => z.classList.remove('is-focused'));
-            const rd = pfd.querySelector('[data-sky-readout]');
-            if (rd) { rd.textContent = pfd.dataset.defaultReadout || ''; rd.classList.remove('is-hl'); }
-          }
-        };
-        const focusSkyZones = (zoneIds = [], note = '') => {
-          const pfd = bEl.querySelector('.sky-pfd-box');
-          if (!pfd) return;
-          const matched = [];
-          zoneIds.forEach((zid) => {
-            pfd.querySelectorAll(`.sky-pfd-zone[data-sky-zone="${zid}"]`).forEach((z) => matched.push(z));
-          });
-          if (matched.length > 0) {
-            pfd.classList.add('has-zone-focus');
-            matched.forEach((z) => z.classList.add('is-focused'));
-          }
-          const rd = pfd.querySelector('[data-sky-readout]');
-          if (rd && note) { rd.textContent = note; rd.classList.add('is-hl'); }
-        };
+          rerenderSkyEfis('', '');
+          rbdHaptic(5);
+          return;
+        }
         const skySysBtn = e.target.closest('[data-sky-sys]');
         if (skySysBtn) {
           const sysId = skySysBtn.dataset.skySys || '';
           const wasSel = skySysBtn.classList.contains('is-selected');
-          clearSkyFocus();
-          if (!wasSel) {
+          bEl.querySelectorAll('[data-sky-sys].is-selected, [data-sky-crew].is-selected').forEach((el) => el.classList.remove('is-selected'));
+          if (wasSel) {
+            rerenderSkyEfis('', '');
+          } else {
             skySysBtn.classList.add('is-selected');
-            const zList = sysId === 'brakes' ? ['brakes', 'runway'] : [sysId];
-            focusSkyZones(zList, skySysBtn.dataset.skyNote || '');
+            rerenderSkyEfis(sysId, skySysBtn.dataset.skyNote || '');
           }
           rbdHaptic(5);
           return;
@@ -6874,19 +7043,23 @@ function openHarmoniesBreakdownModal(matchId, initialViewMode = 'round') {
         if (skyCrewBtn) {
           const seat = skyCrewBtn.dataset.skyCrew;
           const wasSel = skyCrewBtn.classList.contains('is-selected');
-          clearSkyFocus();
-          if (!wasSel) {
+          bEl.querySelectorAll('[data-sky-sys].is-selected, [data-sky-crew].is-selected').forEach((el) => el.classList.remove('is-selected'));
+          if (wasSel) {
+            rerenderSkyEfis('', '');
+          } else {
             skyCrewBtn.classList.add('is-selected');
-            const zList = [];
+            let firstFailSys = '';
+            let firstOwnSys = '';
             bEl.querySelectorAll('[data-sky-sys]').forEach((sb) => {
               const ow = sb.dataset.skyOwner || '';
               if (ow === seat || ow === 'ambos') {
                 sb.classList.add('is-selected');
                 const sid = sb.dataset.skySys || '';
-                if (sid) zList.push(sid);
+                if (!firstOwnSys && ow === seat) firstOwnSys = sid;
+                if (!firstFailSys && sb.classList.contains('is-fail')) firstFailSys = sid;
               }
             });
-            focusSkyZones(zList, skyCrewBtn.dataset.skyNote || '');
+            rerenderSkyEfis(firstFailSys || firstOwnSys || '', skyCrewBtn.dataset.skyNote || '');
           }
           rbdHaptic(5);
         }
