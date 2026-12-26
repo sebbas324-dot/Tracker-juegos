@@ -107,7 +107,7 @@ const DEFAULT_GAMES = [
     defaultDuration: 30,
     extraType: 'lotr_duel',
     winModeLabel: 'Condición de victoria',
-    winModes: ['Anillo / Monte', '6 Pueblos', '7 Regiones'],
+    winModes: ['Anillo / Monte', '6 Razas', '7 Regiones', 'Mayoría de Regiones'],
     tagline: 'Duelo por la Tierra Media',
   },
   {
@@ -704,8 +704,8 @@ const DEFAULT_RULES_NOTES = {
     '• Setup: Comunidad vs Sauron. Prepara la Carrera del Anillo, las 7 Regiones con unidades iniciales, monedas iniciales, 3 losetas de Lugar y la pirámide del Capítulo 1.',
     '• Turno: Toma una carta descubierta de la pirámide (cómprala pagando recursos/monedas o descártala para ganar monedas según el capítulo) o adquiere una loseta de Lugar disponible.',
     '• Claves: Al reunir símbolos de una misma raza desbloqueas fichas de Alianza. En regiones con unidades de ambos bandos, estas se eliminan 1 a 1.',
-    '• Victoria inmediata: Completar la Carrera del Anillo, reunir 6 Pueblos distintos o controlar/tener presencia en las 7 Regiones.',
-    '• Fin del Capítulo 3: Si nadie logra victoria directa, gana quien tenga presencia en más Regiones.',
+    '• Victoria inmediata: Completar la Carrera del Anillo, reunir 6 Razas distintas o controlar/tener presencia en las 7 Regiones.',
+    '• Fin del Capítulo 3: Si nadie logra victoria directa, gana quien tenga Mayoría de Regiones.',
   ].join('\n'),
   lotr_battle: [
     '• Setup: Prepara el mazo de aventura y villanos y reparte la mano inicial de héroes y cartas de acción a cada jugador.',
@@ -3538,6 +3538,14 @@ function migrateBundledGameDefaults(gameList) {
     if (!Array.isArray(g.tags) && DEFAULT_GAME_TAGS[g.id]) {
       g.tags = [...DEFAULT_GAME_TAGS[g.id]];
       changed = true;
+    }
+    if (g.id === 'lotr_duel' && Array.isArray(g.winModes)) {
+      const hasOldPueblos = g.winModes.includes('6 Pueblos');
+      const missingMaj = !g.winModes.includes('Mayoría de Regiones');
+      if (hasOldPueblos || missingMaj) {
+        g.winModes = ['Anillo / Monte', '6 Razas', '7 Regiones', 'Mayoría de Regiones'];
+        changed = true;
+      }
     }
     if (ensureBundledGameCapabilities(g)) {
       changed = true;
