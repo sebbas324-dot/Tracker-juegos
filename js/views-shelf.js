@@ -847,16 +847,23 @@ function openGameHighscoresModal(gameId) {
 
         const lossReasons = {};
         const roleStats = {};
-        const pilotStats = {};
+        const skySeatStats = {};
         const eradByColor = {};
-        const conqueredAirports = new Set();
-        const attemptedAirports = new Set();
+        const conqueredIatas = new Set();
+        const attemptedIatas = new Set();
+        const airportStatsByIata = {};
 
         chronoDesc.forEach((m) => {
           const won = (m.players || []).some((p) => p.winner);
-          if (isSky && m.meta?.airport) {
-            attemptedAirports.add(normName(m.meta.airport));
-            if (won) conqueredAirports.add(normName(m.meta.airport));
+          if (isSky && typeof getSkyTeamAirportMeta === 'function') {
+            const apRes = getSkyTeamAirportMeta(m.meta?.airport || '', m.meta?.playMode || '');
+            if (apRes && !apRes.isGeneric && apRes.iata) {
+              attemptedIatas.add(apRes.iata);
+              if (won) conqueredIatas.add(apRes.iata);
+              if (!airportStatsByIata[apRes.iata]) airportStatsByIata[apRes.iata] = { plays: 0, wins: 0 };
+              airportStatsByIata[apRes.iata].plays += 1;
+              if (won) airportStatsByIata[apRes.iata].wins += 1;
+            }
           }
           if (!isSky && Array.isArray(m.meta?.eradicatedColors)) {
             m.meta.eradicatedColors.forEach((cid) => {
@@ -876,11 +883,15 @@ function openGameHighscoresModal(gameId) {
               if (!roleStats[tag]) roleStats[tag] = { name: tag, plays: 0, wins: 0 };
               roleStats[tag].plays += 1;
               if (won) roleStats[tag].wins += 1;
-            } else if (normName(tag) === 'piloto') {
-              const pk = normName(p.name);
-              if (!pilotStats[pk]) pilotStats[pk] = { name: p.name, plays: 0, wins: 0 };
-              pilotStats[pk].plays += 1;
-              if (won) pilotStats[pk].wins += 1;
+            } else {
+              const nt = normName(tag);
+              if (nt === 'piloto' || nt === 'copiloto') {
+                const seatLbl = nt === 'piloto' ? 'Piloto' : 'Copiloto';
+                const sk = `${normName(p.name)}_${nt}`;
+                if (!skySeatStats[sk]) skySeatStats[sk] = { name: p.name, seat: seatLbl, plays: 0, wins: 0 };
+                skySeatStats[sk].plays += 1;
+                if (won) skySeatStats[sk].wins += 1;
+              }
             }
           });
         });
@@ -889,10 +900,11 @@ function openGameHighscoresModal(gameId) {
         const conqueredCount = statsByLvl.filter((x) => x.wins > 0).length;
         const hardestConquered = [...statsByLvl].reverse().find((x) => x.wins > 0)?.label || '—';
 
-        const allOfficialAirports = isSky && typeof SKY_TEAM_AIRPORTS !== 'undefined'
-          ? Object.entries(SKY_TEAM_AIRPORTS).flatMap(([diff, arr]) => {
-              const lv = levels.find((l) => l.id === diff);
-              return arr.map((name) => ({ name, col: lv?.col || '#0284C7', done: conqueredAirports.has(normName(name)) }));
+        const allOfficialAirports = isSky && typeof SKY_TEAM_AIRPORT_META !== 'undefined'
+          ? SKY_TEAM_AIRPORT_META.map((ap) => {
+              const lv = levels.find((l) => l.id === ap.diff);
+              const st = airportStatsByIata[ap.iata] || { plays: 0, wins: 0 };
+              return { ...ap, col: lv?.col || '#0284C7', done: conqueredIatas.has(ap.iata), plays: st.plays, wins: st.wins };
             })
           : [];
         const airDoneCount = allOfficialAirports.filter((a) => a.done).length;
@@ -905,7 +917,7 @@ function openGameHighscoresModal(gameId) {
         kpi3 = { lbl: 'Máx. reto', val: hardestKpi, sub: 'Superado', cls: 'text-amber-300 text-xs truncate' };
 
         const rolesList = Object.values(roleStats).sort((a, b) => b.plays - a.plays);
-        const pilotsList = Object.values(pilotStats).sort((a, b) => b.plays - a.plays);
+        const skyCrewList = Object.values(skySeatStats).sort((a, b) => (a.seat === 'Piloto' ? -1 : 1) - (b.seat === 'Piloto' ? -1 : 1) || b.plays - a.plays);
 
         campaignVisualHtml = `
           <div class="cbd-card space-y-2.5">
@@ -928,7 +940,7 @@ function openGameHighscoresModal(gameId) {
                     </span>
                   </div>
                   <div class="cbd-prog-track">
-                    <div class="cbd-prog-fill" style="width:${lv.plays > 0 ? Math.max(8, lv.wr) : 0}%; background:${lv.col};"></div>
+                    <div class="cbd-prog-fill" style="width:${lv.wr > 0 ? Math.max(6, lv.wr) : 0}%; background:${lv.col};"></div>
                   </div>
                 </div>
               `).join('')}
@@ -940,45 +952,49 @@ function openGameHighscoresModal(gameId) {
                   <span>Mapa de rutas · Aeropuertos</span>
                   <span class="${airDoneCount > 0 ? 'text-emeraldBrand dark:text-emerald-300' : ''}">${airDoneCount}/${allOfficialAirports.length}</span>
                 </div>
-                ${typeof renderSkyTeamRoutesMapSvg === 'function' ? renderSkyTeamRoutesMapSvg(conqueredAirports, attemptedAirports) : ''}
+                ${typeof renderSkyTeamRoutesMapSvg === 'function' ? renderSkyTeamRoutesMapSvg(conqueredIatas, attemptedIatas, airportStatsByIata) : ''}
                 <div class="sky-ap-grid">
                   ${allOfficialAirports.map((ap) => {
-                    const codeM = ap.name.match(/\(([A-Z]{3})\)/);
-                    const cityLbl = ap.name.split('·')[0].split('(')[0].trim();
-                    const iataLbl = codeM ? codeM[1] : '';
+                    const statusTxt = ap.done
+                      ? `Conquistado${ap.plays > 0 ? ` (${ap.wins}/${ap.plays})` : ''}`
+                      : (ap.plays > 0 ? `Intentado (${ap.wins}/${ap.plays})` : 'Pendiente');
+                    const note = `${ap.city} (${ap.iata}) · ${ap.rwy} · ${ap.feat} · ${statusTxt}`;
                     return `
-                      <div class="sky-ap-chip ${ap.done ? 'is-done' : ''}">
+                      <button type="button" data-sky-ap="${esc(ap.iata)}" data-sky-ap-note="${esc(note)}" data-sky-ap-name="${esc(ap.name)}" data-sky-ap-diff="${esc(ap.diff)}" class="sky-ap-chip ${ap.done ? 'is-done' : ''}">
                         <span class="flex items-center gap-1.5 min-w-0">
                           <span class="w-2 h-2 rounded-full shrink-0" style="background:${ap.col};"></span>
-                          <span class="truncate">${esc(cityLbl)}</span>
+                          <span class="truncate">${esc(ap.city)}</span>
                         </span>
                         <span class="inline-flex items-center gap-1 font-mono-num text-[9.5px] font-extrabold shrink-0">
                           ${ap.done && typeof LMOD_SVG_CHECK !== 'undefined' ? LMOD_SVG_CHECK : ''}
-                          <span>${esc(iataLbl)}</span>
+                          <span>${esc(ap.iata)}</span>
                         </span>
-                      </div>
+                      </button>
                     `;
                   }).join('')}
                 </div>
               </div>
             ` : ''}
 
-            ${isSky && pilotsList.length > 0 ? `
+            ${isSky && skyCrewList.length > 0 ? `
               <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] space-y-2">
                 <div class="cbd-sec-lbl font-mono-num" style="margin-bottom:0;">
-                  <span>Comandantes en cabina</span>
-                  <span>Como Piloto</span>
+                  <span>Tripulación en cabina</span>
+                  <span>Piloto · Copiloto</span>
                 </div>
-                <div class="pand-dossier-grid ${pilotsList.length === 1 ? 'is-single' : ''}">
-                  ${pilotsList.map((pl) => {
+                <div class="pand-dossier-grid ${skyCrewList.length === 1 ? 'is-single' : ''}">
+                  ${skyCrewList.map((pl) => {
+                    const isCop = pl.seat === 'Copiloto';
+                    const pCol = isCop ? '#D97706' : '#0284C7';
                     const pWr = Math.round((pl.wins / Math.max(1, pl.plays)) * 100);
-                    const pSvg = typeof renderSkyTeamRoleSvg === 'function' ? renderSkyTeamRoleSvg('Piloto', 34) : '';
+                    const pSvg = typeof renderSkyTeamRoleSvg === 'function' ? renderSkyTeamRoleSvg(pl.seat, 34) : '';
                     return `
-                      <div class="pand-dossier-card" style="--r-col:#0284C7; padding:6px 8px 6px 6px;">
+                      <div class="pand-dossier-card" style="--r-col:${pCol}; padding:6px 8px 6px 6px;">
                         <span class="pand-portrait" style="width:36px;height:36px;border-radius:10px;" aria-hidden="true">${pSvg}</span>
                         <div class="min-w-0 flex-1">
                           <div class="text-[11px] font-extrabold text-ink dark:text-white leading-tight truncate">${esc(pl.name)}</div>
-                          <div class="font-mono-num text-[10px] font-extrabold leading-tight mt-0.5 text-sky-700 dark:text-sky-300">${pl.wins}/${pl.plays} · ${pWr}%</div>
+                          <div class="font-mono-num text-[9px] font-extrabold uppercase leading-tight mt-0.5" style="color:${pCol};">${pl.seat}</div>
+                          <div class="font-mono-num text-[9.5px] font-bold text-inkMuted dark:text-white/60 leading-tight mt-0.5">${pl.wins}/${pl.plays} · ${pWr}%</div>
                         </div>
                       </div>
                     `;
@@ -1207,6 +1223,46 @@ function openGameHighscoresModal(gameId) {
       const bEl = document.getElementById('modal-body');
       if (bEl) {
         bEl.onclick = (e) => {
+          const flyBtn = e.target.closest('[data-sky-fly-btn]');
+          if (flyBtn && flyBtn.dataset.skyFly) {
+            const apName = flyBtn.dataset.skyFly;
+            const apDiff = flyBtn.dataset.skyFlyDiff || 'Verde';
+            closeModal();
+            if (typeof selectDraftGame === 'function') selectDraftGame(g.id, { cancelEdit: true });
+            if (typeof draft !== 'undefined') {
+              draft.playMode = apDiff;
+              draft.skyAirport = apName;
+              if (typeof saveDraftLocal === 'function') saveDraftLocal();
+            }
+            switchTab('log', { resetScroll: true });
+            return;
+          }
+          const apBtn = e.target.closest('[data-sky-ap]');
+          if (apBtn) {
+            const iata = apBtn.dataset.skyAp || '';
+            const radar = bEl.querySelector('.sky-radar-map');
+            const chipMatch = bEl.querySelectorAll(`.sky-ap-chip[data-sky-ap="${iata}"]`);
+            const wasSel = Array.from(chipMatch).some((c) => c.classList.contains('is-selected'));
+            bEl.querySelectorAll('.sky-ap-chip.is-selected').forEach((c) => c.classList.remove('is-selected'));
+            if (radar) {
+              radar.classList.remove('has-ap-focus');
+              radar.querySelectorAll('.is-focused').forEach((z) => z.classList.remove('is-focused'));
+              const txtEl = radar.querySelector('[data-sky-strip-txt]');
+              const fBtn = radar.querySelector('[data-sky-fly-btn]');
+              if (!wasSel && iata) {
+                chipMatch.forEach((c) => c.classList.add('is-selected'));
+                radar.classList.add('has-ap-focus');
+                radar.querySelectorAll(`.sky-ap-pin[data-sky-ap="${iata}"], .sky-route-item[data-sky-route="${iata}"], .sky-ap-pin[data-sky-ap="YUL"]`).forEach((z) => z.classList.add('is-focused'));
+                if (txtEl) { txtEl.textContent = apBtn.dataset.skyApNote || iata; txtEl.classList.add('is-hl'); }
+                if (fBtn) { fBtn.dataset.skyFly = apBtn.dataset.skyApName || ''; fBtn.dataset.skyFlyDiff = apBtn.dataset.skyApDiff || 'Verde'; fBtn.classList.remove('hidden'); }
+              } else {
+                if (txtEl) { txtEl.textContent = radar.dataset.skyDefaultStrip || ''; txtEl.classList.remove('is-hl'); }
+                if (fBtn) { fBtn.dataset.skyFly = ''; fBtn.classList.add('hidden'); }
+              }
+            }
+            try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+            return;
+          }
           const el = e.target.closest('[data-ghs]');
           if (!el) return;
           const act = el.dataset.ghs;

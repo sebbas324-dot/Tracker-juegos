@@ -1347,23 +1347,23 @@ const SKY_TEAM_TRACK_META = {
   Negro:    { id: 'Negro',    tier: 'Experto',    col: '#334155', glow: '#94A3B8' },
 };
 
-// 11 aeropuertos oficiales con coordenadas calibradas en 380×186 (sin solapes entre HND/KIX, PBH/LUA ni LHR/INN)
+// 11 aeropuertos oficiales con coordenadas calibradas en 380×176 (cero recortes en bordes ni solapes)
 const SKY_TEAM_AIRPORT_META = [
-  { iata: 'YUL', name: 'Montreal · Trudeau (YUL)',   city: 'Montreal',     diff: 'Verde',    rwy: 'RWY 24R', feat: 'Aproximación estándar',    x: 92.8,  y: 46.9,  ly: -10 },
-  { iata: 'LHR', name: 'Heathrow · Londres (LHR)',   city: 'Londres',      diff: 'Amarillo', rwy: 'RWY 27L', feat: 'Niebla y tráfico denso',   x: 174.0, y: 36.0,  ly: -10 },
-  { iata: 'KUL', name: 'Kuala Lumpur (KUL)',         city: 'Kuala Lumpur', diff: 'Amarillo', rwy: 'RWY 32R', feat: 'Tormenta tropical',        x: 296.5, y: 103.2, ly: 13  },
-  { iata: 'HND', name: 'Haneda · Tokio (HND)',       city: 'Tokio',        diff: 'Amarillo', rwy: 'RWY 34L', feat: 'Tráfico intenso en bahía', x: 345.0, y: 56.5,  ly: -10 },
-  { iata: 'KEF', name: 'Reykjavik · Keflavík (KEF)', city: 'Keflavík',     diff: 'Rojo',     rwy: 'RWY 20',  feat: 'Viento cruzado y hielo',   x: 152.1, y: 22.5,  ly: -9  },
-  { iata: 'INN', name: 'Innsbruck (INN)',            city: 'Innsbruck',    diff: 'Rojo',     rwy: 'RWY 26',  feat: 'Valle alpino estrecho',    x: 194.5, y: 48.0,  ly: 13  },
-  { iata: 'PBH', name: 'Paro (PBH)',                 city: 'Paro · Bután', diff: 'Rojo',     rwy: 'RWY 15',  feat: 'Himalaya · descenso ciego',x: 288.0, y: 76.0,  ly: 13  },
-  { iata: 'KIX', name: 'Kansai · Osaka (KIX)',       city: 'Osaka',        diff: 'Rojo',     rwy: 'RWY 06R', feat: 'Isla artificial · viento', x: 330.0, y: 68.0,  ly: 13  },
-  { iata: 'ASE', name: 'Aspen (ASE)',                city: 'Aspen',        diff: 'Negro',    rwy: 'RWY 15',  feat: 'Montañas Rocosas · hielo', x: 54.2,  y: 55.2,  ly: 13  },
-  { iata: 'SXM', name: 'Saint-Martin (SXM)',         city: 'Saint-Martin', diff: 'Negro',    rwy: 'RWY 10',  feat: 'Playa Maho · tráfico',     x: 105.1, y: 83.1,  ly: 13  },
-  { iata: 'LUA', name: 'Lukla (LUA)',                city: 'Lukla · Nepal',diff: 'Negro',    rwy: 'RWY 06',  feat: 'Pista corta en precipicio',x: 272.0, y: 64.0,  ly: -10 },
+  { iata: 'YUL', name: 'Montreal · Trudeau (YUL)',   city: 'Montreal',     diff: 'Verde',    rwy: 'RWY 24R', hdg: 240, feat: 'Aproximación estándar',    x: 92.8,  y: 46.9,  ly: -9.5 },
+  { iata: 'LHR', name: 'Heathrow · Londres (LHR)',   city: 'Londres',      diff: 'Amarillo', rwy: 'RWY 27L', hdg: 270, feat: 'Niebla y tráfico denso',   x: 174.0, y: 36.0,  ly: -9.5 },
+  { iata: 'KUL', name: 'Kuala Lumpur (KUL)',         city: 'Kuala Lumpur', diff: 'Amarillo', rwy: 'RWY 32R', hdg: 320, feat: 'Tormenta tropical',        x: 296.5, y: 102.0, ly: -9.5 },
+  { iata: 'HND', name: 'Haneda · Tokio (HND)',       city: 'Tokio',        diff: 'Amarillo', rwy: 'RWY 34L', hdg: 340, feat: 'Tráfico intenso en bahía', x: 345.0, y: 55.5,  ly: -9.5 },
+  { iata: 'KEF', name: 'Reykjavik · Keflavík (KEF)', city: 'Keflavík',     diff: 'Rojo',     rwy: 'RWY 20',  hdg: 200, feat: 'Viento cruzado y hielo',   x: 152.1, y: 23.0,  ly: -8.5 },
+  { iata: 'INN', name: 'Innsbruck (INN)',            city: 'Innsbruck',    diff: 'Rojo',     rwy: 'RWY 26',  hdg: 260, feat: 'Valle alpino estrecho',    x: 194.5, y: 48.0,  ly: 12.5 },
+  { iata: 'PBH', name: 'Paro (PBH)',                 city: 'Paro · Bután', diff: 'Rojo',     rwy: 'RWY 15',  hdg: 150, feat: 'Himalaya · descenso ciego',x: 288.0, y: 76.0,  ly: 12.5 },
+  { iata: 'KIX', name: 'Kansai · Osaka (KIX)',       city: 'Osaka',        diff: 'Rojo',     rwy: 'RWY 06R', hdg: 60,  feat: 'Isla artificial · viento', x: 330.0, y: 69.0,  ly: 12.5 },
+  { iata: 'ASE', name: 'Aspen (ASE)',                city: 'Aspen',        diff: 'Negro',    rwy: 'RWY 15',  hdg: 150, feat: 'Montañas Rocosas · hielo', x: 54.2,  y: 55.2,  ly: 12.5 },
+  { iata: 'SXM', name: 'Saint-Martin (SXM)',         city: 'Saint-Martin', diff: 'Negro',    rwy: 'RWY 10',  hdg: 100, feat: 'Playa Maho · tráfico',     x: 105.1, y: 83.1,  ly: 12.5 },
+  { iata: 'LUA', name: 'Lukla (LUA)',                city: 'Lukla · Nepal',diff: 'Negro',    rwy: 'RWY 06',  hdg: 60,  feat: 'Pista corta en precipicio',x: 272.0, y: 63.0,  ly: -9.5 },
 ];
 
 const SKY_TEAM_SYSTEM_META = {
-  'Inclinación': { id: 'axis',   owner: 'ambos',    ownerLbl: 'Ambos',    okNote: 'Alas niveladas a 0° en toma final',               failNote: 'Pérdida de control lateral · ángulo crítico' },
+  'Inclinación': { id: 'axis',   owner: 'ambos',    ownerLbl: 'Ambos',    okNote: 'Alas niveladas a 0° en toma final',               failNote: 'Pérdida de control lateral · alabeo crítico' },
   'Colisión':    { id: 'tcas',   owner: 'copiloto', ownerLbl: 'Copiloto', okNote: 'Corredor de aproximación despejado por radio',    failNote: 'Alerta TCAS · tráfico en la senda de descenso' },
   'Tren':        { id: 'gear',   owner: 'piloto',   ownerLbl: 'Piloto',   okNote: 'Tren de aterrizaje desplegado y bloqueado',       failNote: 'Tren sin asegurar antes del contacto en pista' },
   'Flaps':       { id: 'flaps',  owner: 'copiloto', ownerLbl: 'Copiloto', okNote: 'Flaps extendidos · sustentación estabilizada',    failNote: 'Configuración de flaps incompleta en final' },
@@ -1379,21 +1379,27 @@ function getSkyTeamAirportMeta(airportName = '', fallbackDiff = 'Verde') {
     const found = SKY_TEAM_AIRPORT_META.find((a) =>
       normName(a.name) === nk
       || normName(a.city) === nk
+      || normName(a.iata) === nk
       || (codeM && a.iata === codeM[1])
+      || nk.includes(normName(a.city))
     );
     if (found) return found;
+  } else if (normName(fallbackDiff) === 'verde') {
+    // En dificultad Verde el único aeropuerto oficial del juego base es Montreal (YUL)
+    return SKY_TEAM_AIRPORT_META[0];
   }
   const trackObj = SKY_TEAM_TRACK_META[fallbackDiff] || SKY_TEAM_TRACK_META.Verde;
   return {
-    iata: clean ? 'EXP' : trackObj.id.slice(0, 3).toUpperCase(),
+    iata: clean ? 'VFR' : '',
     name: clean || `Pista ${trackObj.id}`,
     city: clean || `Pista ${trackObj.id}`,
     diff: trackObj.id,
-    rwy: 'ILS FINAL',
+    rwy: `PISTA ${trackObj.id.toUpperCase()}`,
+    hdg: 240,
     feat: `Aproximación · ${trackObj.tier}`,
     x: 92.8,
     y: 46.9,
-    ly: -10,
+    ly: -9.5,
     isGeneric: !clean,
   };
 }
