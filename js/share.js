@@ -131,7 +131,7 @@ function setDefaultShareStyle(style) {
   } catch (e) {}
 }
 
-function renderShareStyleToggleHtml(activeStyle = 'editorial') {
+function renderShareStyleToggleHtml(activeStyle = 'editorial', secondLabel = 'Clásico') {
   const isEd = activeStyle !== 'classic';
   return `
     <div class="share-theme-switch" role="group" aria-label="Diseño de tarjeta PNG">
@@ -141,7 +141,7 @@ function renderShareStyleToggleHtml(activeStyle = 'editorial') {
       </button>
       <button type="button" data-share-style="classic"
         class="btn-tap share-theme-btn ${!isEd ? 'is-active' : ''}">
-        <span>Clásico</span>
+        <span>${esc(secondLabel || 'Clásico')}</span>
       </button>
     </div>
   `;
@@ -2750,16 +2750,1498 @@ function buildSkyTeamShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
   return canvas;
 }
 
+// =========================================================================
+// 1D. MODOS DE COLECCIONISTA TEMATIZADOS (REEMPLAZAN «CLÁSICO» EN LOS 3 COOP)
+//     · PANDEMIC  -> PERIÓDICO  ("La Crónica Global")
+//     · SKY TEAM  -> EMBARQUE   ("Tarjeta de Embarque / Flight Deck Pass")
+//     · THE CREW  -> ARCHIVO    ("Dossier NASA + Parche de Misión")
+// =========================================================================
+function canvasWrapParagraph(ctx, text, maxW, maxLines = 12) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const lines = [];
+  let cur = words[0];
+  for (let i = 1; i < words.length; i++) {
+    const test = cur + ' ' + words[i];
+    if (ctx.measureText(test).width <= maxW) {
+      cur = test;
+    } else {
+      lines.push(cur);
+      cur = words[i];
+      if (lines.length >= maxLines - 1) break;
+    }
+  }
+  if (lines.length < maxLines) {
+    lines.push(canvasTruncateText(ctx, cur, maxW));
+  }
+  return lines;
+}
+
+function canvasDrawRubberStamp(ctx, cx, cy, topLine, botLine = '', { angleDeg = -8, color = '#B91C1C', bgAlpha = 0.08, width = 224 } = {}) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((angleDeg * Math.PI) / 180);
+  const h = botLine ? 66 : 44;
+  const w = width;
+
+  canvasRoundRect(ctx, -w / 2, -h / 2, w, h, 8);
+  ctx.fillStyle = color;
+  ctx.globalAlpha = bgAlpha;
+  ctx.fill();
+  ctx.globalAlpha = 0.92;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3.2;
+  ctx.stroke();
+
+  canvasRoundRect(ctx, -w / 2 + 5, -h / 2 + 5, w - 10, h - 10, 4);
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = color;
+  if (botLine) {
+    ctx.font = '800 17px "IBM Plex Mono", monospace';
+    ctx.fillText(canvasTruncateText(ctx, topLine, w - 24), 0, -10);
+    ctx.font = '700 12px "IBM Plex Mono", monospace';
+    ctx.fillText(canvasTruncateText(ctx, botLine, w - 24), 0, 12);
+  } else {
+    ctx.font = '800 18px "IBM Plex Mono", monospace';
+    ctx.fillText(canvasTruncateText(ctx, topLine, w - 24), 0, 1);
+  }
+  ctx.restore();
+}
+
+function canvasDrawBarcode(ctx, x, y, w, h, seedStr = 'ST2026', color = '#0F172A') {
+  ctx.save();
+  let hash = 2166136261;
+  for (let i = 0; i < seedStr.length; i++) {
+    hash ^= seedStr.charCodeAt(i);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  ctx.fillStyle = color;
+  let cx = x;
+  const endX = x + w;
+  let idx = 0;
+  while (cx < endX - 3) {
+    hash = (hash * 1664525 + 1013904223) >>> 0;
+    const isEdge = (cx - x) < 12 || (endX - cx) < 14;
+    const barW = isEdge ? 2.6 : (((hash >>> 28) % 3) + 1.4);
+    const gapW = isEdge ? 2.4 : (((hash >>> 24) % 3) + 1.8);
+    if (cx + barW <= endX) {
+      ctx.fillRect(cx, y, barW, h);
+    }
+    cx += barW + gapW;
+    idx++;
+    if (idx > 140) break;
+  }
+  ctx.restore();
+}
+
+// -------------------------------------------------------------------------
+// MODO PERIÓDICO — PANDEMIC ("LA CRÓNICA GLOBAL")
+// -------------------------------------------------------------------------
+function buildPandemicNewspaperCanvas(match, iconWhiteImg = null, theme = 'dark', assets = null) {
+  const isDark = theme !== 'light';
+  const meta = match.meta || {};
+  const players = Array.isArray(match.players) ? match.players : [];
+  const won = Boolean(meta.coopWon || players.some((p) => p.winner));
+  const perf = computeMatchPerformanceGrades(match);
+
+  const diff = meta.playMode || 'Estándar';
+  const diffNum = diff.match(/\d+/) ? diff.match(/\d+/)[0] : '5';
+  const diffTier = /4/.test(diff) ? 'Iniciación' : (/5/.test(diff) ? 'Estándar' : (/6/.test(diff) ? 'Heroico' : diff));
+  const diseases = typeof PANDEMIC_DISEASES !== 'undefined' ? PANDEMIC_DISEASES : [
+    { id: 'blue', label: 'Azul', col: '#2563EB' },
+    { id: 'yellow', label: 'Amarilla', col: '#D97706' },
+    { id: 'black', label: 'Negra', col: '#334155' },
+    { id: 'red', label: 'Roja', col: '#DC2626' },
+  ];
+  const hasExactColors = Array.isArray(meta.curedColors) && meta.curedColors.length > 0;
+  const curedSet = won
+    ? new Set(['blue', 'yellow', 'black', 'red'])
+    : (hasExactColors
+        ? new Set(meta.curedColors)
+        : new Set(diseases.slice(0, Math.max(0, Number(meta.cures) || 0)).map((d) => d.id)));
+  const eradSet = new Set(
+    (Array.isArray(meta.eradicatedColors) ? meta.eradicatedColors : []).filter((c) => curedSet.has(c))
+  );
+  const curesCount = won ? 4 : (hasExactColors ? curedSet.size : (meta.cures !== undefined && meta.cures !== null ? Number(meta.cures) : 0));
+  const eradCount = eradSet.size;
+  const outbreaks = meta.outbreaks !== undefined && meta.outbreaks !== null ? Number(meta.outbreaks) : null;
+  const reason = String(meta.lossReason || '').trim();
+  const effectiveOb = !won && /8\s*brote/i.test(reason) ? 8 : outbreaks;
+  const assignedRoles = players.map((p) => String(p.tag || '').trim()).filter(Boolean);
+  const outcome = typeof getPandemicOutcomeProfile === 'function'
+    ? getPandemicOutcomeProfile({ won, curesCount, eradCount, outbreaks, lossReason: reason })
+    : { tier: won ? 'win' : 'collapse', code: won ? 'Cura Global' : 'Código Rojo', title: won ? 'Pandemia Contenida' : 'Colapso Global', sub: diff };
+  const synergy = typeof getPandemicUnitSynergy === 'function' ? getPandemicUnitSynergy(assignedRoles) : null;
+
+  // Paleta prensa auténtica (Papel periódico vintage en Claro | Archivo nocturno en Oscuro)
+  const paperBg = isDark ? '#121110' : '#F3EDE0';
+  const cardTint = isDark ? '#1A1816' : '#EBE4D3';
+  const ink = isDark ? '#F3ECE0' : '#161412';
+  const inkBody = isDark ? '#D5CEC0' : '#2A2723';
+  const inkMuted = isDark ? '#9E9587' : '#5E574D';
+  const ruleHard = isDark ? 'rgba(243,236,224,0.34)' : '#161412';
+  const ruleSoft = isDark ? 'rgba(243,236,224,0.14)' : 'rgba(22,20,18,0.22)';
+  const accent = !won
+    ? (isDark ? '#F87171' : '#B91C1C')
+    : (outcome.tier === 'omega' ? (isDark ? '#FBBF24' : '#92400E') : (isDark ? '#34D399' : '#065F46'));
+  const bannerBg = !won
+    ? (isDark ? '#991B1B' : '#991B1B')
+    : (outcome.tier === 'omega' ? '#78350F' : '#064E3B');
+
+  // Titular periodístico de impacto adaptado a cada desenlace
+  const headline = (() => {
+    if (won) {
+      if (eradCount >= 4) return 'ERRADICACIÓN TOTAL: EL PLANETA QUEDA LIBRE DE PATÓGENOS';
+      if (eradCount >= 2) return `VICTORIA HISTÓRICA: CUATRO CURAS Y ${eradCount} CEPAS ERRADICADAS`;
+      if (eradCount === 1) return 'EL MUNDO RESPIRA: CUATRO CURAS Y UNA CEPA ERRADICADA';
+      if (outbreaks !== null && outbreaks <= 2) return 'OPERACIÓN QUIRÚRGICA: LAS CUATRO VACUNAS LISTAS A TIEMPO';
+      if (outbreaks !== null && outbreaks >= 5) return 'RESCATE AL LÍMITE: LA HUMANIDAD SE SALVA IN EXTREMIS';
+      return 'PANDEMIA CONTENIDA: COMPLETADAS LAS CUATRO VACUNAS';
+    }
+    if (curesCount >= 3) return 'CRISIS GLOBAL: EL MUNDO CAE A UN PASO DE LA CURA FINAL';
+    if (/8\s*brote/i.test(reason)) return 'CÓDIGO ROJO: OCHO BROTES DESBORDAN LA RED SANITARIA';
+    if (/cubo/i.test(reason)) return 'EMERGENCIA MUNDIAL: SATURACIÓN PATÓGENA SIN CONTROL';
+    if (/mazo/i.test(reason)) return 'TIEMPO AGOTADO: SE CIERRA LA VENTANA DE CONTENCIÓN';
+    return 'CÓDIGO ROJO: COLAPSO GLOBAL ANTE EL AVANCE VIRAL';
+  })();
+
+  const tickerTxt = won
+    ? (outcome.tier === 'omega' ? 'EDICIÓN EXTRAORDINARIA · PROTOCOLO OMEGA' : `ÚLTIMA HORA · ${String(outcome.code || 'CURA GLOBAL').toUpperCase()}`)
+    : `ALERTA MÁXIMA · ${String(outcome.code || 'CÓDIGO ROJO').toUpperCase()}`;
+
+  const playerNamesStr = players.map((p) => p.name).join(' y ') || 'el equipo CDC';
+  const roleDescParts = players.map((p) => (p.tag ? `${p.name} (${p.tag})` : p.name));
+  const eradNames = diseases.filter((d) => eradSet.has(d.id)).map((d) => d.label.toLowerCase());
+  const activeNames = diseases.filter((d) => !curedSet.has(d.id)).map((d) => d.label.toLowerCase());
+
+  const deckLine = synergy
+    ? `El despliegue «${synergy.name}» (${diff} · ${diffTier}) cierra una jornada de ${match.duration || 45} minutos con ${curesCount}/4 curas${eradCount > 0 ? ` y ${eradCount} ${eradCount === 1 ? 'erradicación' : 'erradicaciones'}` : ''}.`
+    : `Operativo sanitario en nivel ${diff} (${diffTier}) resuelto tras ${match.duration || 45} minutos de coordinación internacional.`;
+
+  const para1 = won
+    ? `ATLANTA — La unidad desplegada por ${roleDescParts.join(', ')} ha culminado con éxito la contención planetaria en escenario de ${diff.toLowerCase()}. Tras asegurar las cuatro vacunas${eradNames.length > 0 ? ` y erradicar por completo la cepa ${eradNames.join(' y ')}` : ''}, el centro de control decretó el fin de la emergencia.`
+    : `ATLANTA — Pese al esfuerzo coordinado de ${roleDescParts.join(', ')} en escenario de ${diff.toLowerCase()}, el operativo se vio superado${reason ? ` por ${reason.toLowerCase()}` : ''} cuando el laboratorio contaba con ${curesCount} de las 4 curas necesarias.`;
+
+  const para2 = won
+    ? `${outbreaks !== null ? `El balance sanitario registró apenas ${outbreaks} ${outbreaks === 1 ? 'brote' : 'brotes'} en toda la crisis` : 'La red de ciudades resistió sin colapsar'}${synergy ? `, destacando la sinergia «${synergy.name}»: ${synergy.desc.toLowerCase()}.` : ', sellando una actuación sobresaliente en la mesa.'}`
+    : `${activeNames.length > 0 ? `Las cepas ${activeNames.join(', ')} permanecían activas al cierre de esta edición.` : 'Las autoridades ya preparan un nuevo protocolo de respuesta.'}${synergy ? ` La unidad «${synergy.name}» volverá a desplegarse en la próxima sesión.` : ''}`;
+
+  const quoteTxt = (match.notes || '').trim()
+    ? `“${match.notes.trim()}”`
+    : (synergy ? `“${synergy.name}: ${synergy.desc}.”` : `“${outcome.title} · Balance de archivo CDC.”`);
+
+  // Pre-medición de layout para altura exacta sin recortes
+  const W = 1080;
+  const padX = 58;
+  const innerW = W - padX * 2; // 964
+
+  const tmpCanvas = document.createElement('canvas');
+  const tctx = tmpCanvas.getContext('2d');
+  tctx.font = '900 48px Georgia, "Times New Roman", serif';
+  const headLines = canvasWrapParagraph(tctx, headline, innerW, 3);
+  tctx.font = 'italic 400 20px Georgia, "Times New Roman", serif';
+  const deckLines = canvasWrapParagraph(tctx, deckLine, innerW, 2);
+
+  const mapBoxW = innerW;
+  const mapImgH = Math.round(mapBoxW * (186 / 380)); // ~472px
+
+  const colGap = 32;
+  const leftColW = Math.round(innerW * 0.56); // 540
+  const rightColW = innerW - leftColW - colGap; // 392
+
+  tctx.font = '400 19px Georgia, "Times New Roman", serif';
+  const p1Lines = canvasWrapParagraph(tctx, para1, leftColW, 7);
+  const p2Lines = canvasWrapParagraph(tctx, para2, leftColW, 6);
+  tctx.font = 'italic 700 18.5px Georgia, "Times New Roman", serif';
+  const qLines = canvasWrapParagraph(tctx, quoteTxt, leftColW - 36, 3);
+
+  const leftColH = 26 + p1Lines.length * 28 + 16 + p2Lines.length * 28 + 26 + (qLines.length * 26 + 34);
+  const rightStrainsH = 40 + 4 * 40 + 14;
+  const rightObH = effectiveOb !== null ? 68 : 0;
+  const rightCrewH = 34 + players.length * 64 + 12;
+  const rightColH = rightStrainsH + rightObH + 18 + rightCrewH;
+  const bodyColsH = Math.max(leftColH, rightColH);
+
+  const topFolioY = 52;
+  const mastheadY = topFolioY + 26;
+  const tickerY = mastheadY + 114;
+  const headStartY = tickerY + 48;
+  const deckStartY = headStartY + headLines.length * 54 + 6;
+  const photoTopY = deckStartY + deckLines.length * 27 + 16;
+  const photoTotalH = mapImgH + 46; // marco + pie de foto
+  const colsTopY = photoTopY + photoTotalH + 22;
+  const footerY = colsTopY + bodyColsH + 46;
+  const H = footerY + 42;
+
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
+
+  // 1) Fondo papel periódico + grano
+  ctx.fillStyle = paperBg;
+  ctx.fillRect(0, 0, W, H);
+  drawEditorialPaperGrain(ctx, 0, 0, W, H, isDark);
+
+  // Marco editorial fino exterior
+  ctx.strokeStyle = ruleSoft;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(26, 26, W - 52, H - 52);
+
+  // 2) Folio superior de periódico
+  const dStr = formatDisplayDate(match.date, match.createdAtMs).toUpperCase();
+  ctx.fillStyle = ruleHard;
+  ctx.fillRect(padX, topFolioY - 14, innerW, 2.5);
+  ctx.save();
+  ctx.font = '700 12.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.textBaseline = 'middle';
+  ctx.fillText('EDICIÓN ESPECIAL · ARCHIVO CDC', padX, topFolioY + 2);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = ink;
+  ctx.fillText(`${dStr}${match.duration ? ` · ${match.duration} MIN` : ''}`, W / 2, topFolioY + 2);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText(`N.º ${diffNum} · ${diffTier.toUpperCase()}`, W - padX, topFolioY + 2);
+  ctx.restore();
+  ctx.fillStyle = ruleHard;
+  ctx.fillRect(padX, topFolioY + 16, innerW, 1);
+
+  // 3) Cabecera Masthead ("LA CRÓNICA GLOBAL") con orejillas laterales
+  // Orejilla izquierda
+  ctx.strokeStyle = ruleSoft;
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(padX, mastheadY + 12, 132, 68);
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = '800 11px "IBM Plex Mono", monospace';
+  ctx.fillStyle = accent;
+  ctx.fillText('PANDEMIC', padX + 66, mastheadY + 34);
+  ctx.font = '700 12px "IBM Plex Mono", monospace';
+  ctx.fillStyle = ink;
+  ctx.fillText(`${curesCount}/4 CURAS`, padX + 66, mastheadY + 53);
+  ctx.fillStyle = inkMuted;
+  ctx.font = '600 10.5px "IBM Plex Mono", monospace';
+  ctx.fillText(eradCount > 0 ? `${eradCount} ERRAD.` : (effectiveOb !== null ? `${effectiveOb}/8 BROTES` : 'CDC HQ'), padX + 66, mastheadY + 69);
+  ctx.restore();
+
+  // Orejilla derecha (Nota oficial)
+  ctx.strokeStyle = ruleSoft;
+  ctx.strokeRect(W - padX - 132, mastheadY + 12, 132, 68);
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = '700 10.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText('CALIFICACIÓN', W - padX - 66, mastheadY + 31);
+  ctx.restore();
+  canvasDrawSwissGrade(ctx, W - padX - 42, mastheadY + 56, perf.teamGrade, { fontSize: 28, barH: 26, barW: 4, isLight: !isDark });
+
+  // Nombre del periódico centrado en Serif monumental
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = '900 62px Georgia, "Times New Roman", serif';
+  ctx.fillStyle = ink;
+  ctx.fillText('LA CRÓNICA GLOBAL', W / 2, mastheadY + 59);
+  ctx.font = '700 11.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText('DIARIO INDEPENDIENTE DE ALERTA EPIDEMIOLÓGICA · ATLANTA · GINEBRA · SALAMANCA', W / 2, mastheadY + 86);
+  ctx.restore();
+
+  // Doble regla clásica de cabecera
+  ctx.fillStyle = ruleHard;
+  ctx.fillRect(padX, mastheadY + 98, innerW, 3);
+  ctx.fillRect(padX, mastheadY + 104, innerW, 1);
+
+  // 4) Cintillo de Última Hora + Gran Titular Serif + Entradilla
+  ctx.fillStyle = bannerBg;
+  ctx.fillRect(padX, tickerY, innerW, 30);
+  ctx.save();
+  ctx.font = '800 13.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#FFFDF7';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  ctx.fillText(tickerTxt, W / 2, tickerY + 15.5);
+  ctx.restore();
+
+  ctx.save();
+  ctx.font = '900 48px Georgia, "Times New Roman", serif';
+  ctx.fillStyle = ink;
+  ctx.textAlign = 'center';
+  headLines.forEach((ln, i) => {
+    ctx.fillText(ln, W / 2, headStartY + 34 + i * 54);
+  });
+
+  ctx.font = 'italic 400 20px Georgia, "Times New Roman", serif';
+  ctx.fillStyle = inkBody;
+  deckLines.forEach((ln, i) => {
+    ctx.fillText(ln, W / 2, deckStartY + 18 + i * 27);
+  });
+  ctx.restore();
+
+  // 5) Fotografía principal de portada: Mapa Global CDC enmarcado + Sello Oficial
+  ctx.fillStyle = isDark ? '#0B0E12' : '#FFFFFF';
+  ctx.fillRect(padX, photoTopY, mapBoxW, mapImgH + 12);
+  ctx.strokeStyle = ruleHard;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(padX, photoTopY, mapBoxW, mapImgH + 12);
+
+  // Fondo del mapa dentro del marco
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(padX + 6, photoTopY + 6, mapBoxW - 12, mapImgH);
+  ctx.clip();
+  const mBg = ctx.createRadialGradient(padX + mapBoxW / 2, photoTopY + mapImgH / 2, 20, padX + mapBoxW / 2, photoTopY + mapImgH / 2, mapBoxW * 0.65);
+  if (outcome.tier === 'omega') { mBg.addColorStop(0, '#09261F'); mBg.addColorStop(1, '#04110E'); }
+  else if (!won) { mBg.addColorStop(0, '#240E16'); mBg.addColorStop(1, '#0D0508'); }
+  else { mBg.addColorStop(0, '#0D2034'); mBg.addColorStop(1, '#050C16'); }
+  ctx.fillStyle = mBg;
+  ctx.fillRect(padX + 6, photoTopY + 6, mapBoxW - 12, mapImgH);
+  if (assets && assets.worldMapImg) {
+    ctx.drawImage(assets.worldMapImg, padX + 6, photoTopY + 6, mapBoxW - 12, mapImgH);
+  }
+  ctx.restore();
+
+  // Sello de tinta de prensa/CDC inclinado sobre la esquina superior derecha de la foto
+  canvasDrawRubberStamp(
+    ctx,
+    padX + mapBoxW - 134,
+    photoTopY + 56,
+    won ? (outcome.tier === 'omega' ? 'PROTOCOLO OMEGA' : 'VERIFICADO · CDC') : 'CÓDIGO ROJO',
+    won ? `${curesCount}/4 CURAS · ${eradCount} ERRAD.` : (reason ? reason.toUpperCase() : 'ALERTA GLOBAL'),
+    {
+      angleDeg: 7,
+      color: won ? (outcome.tier === 'omega' ? '#F59E0B' : '#10B981') : '#EF4444',
+      bgAlpha: 0.16,
+      width: 222,
+    }
+  );
+
+  // Pie de foto editorial
+  const capTxt = `FIG. 1 — Cartografía epidemiológica desde Atlanta HQ · Despliegue: ${assignedRoles.length > 0 ? assignedRoles.join(', ') : playerNamesStr}.`;
+  ctx.save();
+  ctx.font = 'italic 600 14px Georgia, "Times New Roman", serif';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText(canvasTruncateText(ctx, capTxt, innerW), padX, photoTopY + mapImgH + 34);
+  ctx.restore();
+
+  ctx.fillStyle = ruleSoft;
+  ctx.fillRect(padX, colsTopY - 10, innerW, 1.2);
+
+  // 6) Cuerpo de 2 columnas con línea vertical divisoria
+  const divX = padX + leftColW + colGap / 2;
+  ctx.fillStyle = ruleSoft;
+  ctx.fillRect(divX, colsTopY + 4, 1.2, bodyColsH - 8);
+
+  // --- COLUMNA IZQUIERDA: Crónica de Portada + Capitular + Cita destacada ---
+  let ly = colsTopY + 20;
+  ctx.save();
+  ctx.font = '800 12.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = accent;
+  ctx.fillText('CRÓNICA DE PORTADA · SERVICIO ESPECIAL', padX, ly);
+  ctx.restore();
+
+  ly += 24;
+  ctx.save();
+  ctx.font = '400 19px Georgia, "Times New Roman", serif';
+  ctx.fillStyle = inkBody;
+  p1Lines.forEach((ln, idx) => {
+    ctx.fillText(ln, padX, ly + idx * 28);
+  });
+  ly += p1Lines.length * 28 + 16;
+  p2Lines.forEach((ln, idx) => {
+    ctx.fillText(ln, padX, ly + idx * 28);
+  });
+  ly += p2Lines.length * 28 + 20;
+  ctx.restore();
+
+  // Pull quote editorial con doble filete superior/inferior
+  ctx.fillStyle = accent;
+  ctx.fillRect(padX, ly, leftColW, 2.5);
+  ctx.fillStyle = cardTint;
+  ctx.fillRect(padX, ly + 2.5, leftColW, qLines.length * 26 + 26);
+  ctx.save();
+  ctx.font = 'italic 700 18.5px Georgia, "Times New Roman", serif';
+  ctx.fillStyle = ink;
+  qLines.forEach((ln, idx) => {
+    ctx.fillText(ln, padX + 18, ly + 28 + idx * 26);
+  });
+  ctx.restore();
+  ctx.fillStyle = ruleSoft;
+  ctx.fillRect(padX, ly + qLines.length * 26 + 28.5, leftColW, 1.2);
+
+  // --- COLUMNA DERECHA: Recuadro Oficial "PARTE EPIDEMIOLÓGICO" ---
+  const rx = padX + leftColW + colGap;
+  let ry = colsTopY + 4;
+
+  // Caja oficial de las 4 Cepas + Brotes
+  const statsBoxH = rightStrainsH + rightObH;
+  ctx.fillStyle = cardTint;
+  ctx.fillRect(rx, ry, rightColW, statsBoxH);
+  ctx.strokeStyle = ruleHard;
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(rx, ry, rightColW, statsBoxH);
+
+  ctx.fillStyle = isDark ? '#F3ECE0' : '#161412';
+  ctx.fillRect(rx, ry, rightColW, 34);
+  ctx.save();
+  ctx.font = '800 13px "IBM Plex Mono", monospace';
+  ctx.fillStyle = isDark ? '#121110' : '#F3EDE0';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('PARTE EPIDEMIOLÓGICO CDC', rx + rightColW / 2, ry + 17.5);
+  ctx.restore();
+
+  let sy = ry + 42;
+  diseases.forEach((v, idx) => {
+    const isErad = eradSet.has(v.id);
+    const isCured = curedSet.has(v.id);
+    const rowMid = sy + 18;
+    if (idx > 0) {
+      ctx.fillStyle = ruleSoft;
+      ctx.fillRect(rx + 14, sy, rightColW - 28, 1);
+    }
+    canvasRoundRect(ctx, rx + 16, rowMid - 9, 18, 18, 5);
+    ctx.fillStyle = v.col;
+    ctx.fill();
+
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 17px Georgia, "Times New Roman", serif';
+    ctx.fillStyle = ink;
+    ctx.fillText(`Cepa ${v.label}`, rx + 44, rowMid + 1);
+
+    const stTxt = isErad ? 'ERRADICADA' : (isCured ? 'CURADA' : 'ACTIVA');
+    ctx.textAlign = 'right';
+    ctx.font = '800 12.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = isErad ? (isDark ? '#6EE7B7' : '#047857') : (isCured ? inkMuted : (isDark ? '#FDA4AF' : '#B91C1C'));
+    ctx.fillText(stTxt, rx + rightColW - 16, rowMid + 1);
+    ctx.restore();
+    sy += 40;
+  });
+
+  if (effectiveOb !== null) {
+    ctx.fillStyle = ruleSoft;
+    ctx.fillRect(rx + 14, sy + 4, rightColW - 28, 1);
+    ctx.save();
+    ctx.font = '800 11.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = inkMuted;
+    ctx.fillText('ESCALA DE BROTES', rx + 16, sy + 24);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = effectiveOb >= 7 ? (isDark ? '#FDA4AF' : '#B91C1C') : ink;
+    ctx.fillText(`${effectiveOb} / 8`, rx + rightColW - 16, sy + 24);
+    ctx.restore();
+
+    const pGap = 6;
+    const pW = (rightColW - 32 - 7 * pGap) / 8;
+    for (let s = 1; s <= 8; s++) {
+      const px = rx + 16 + (s - 1) * (pW + pGap);
+      const on = s <= effectiveOb;
+      ctx.fillStyle = !on ? ruleSoft : (s >= 7 ? '#B91C1C' : (s >= 4 ? '#D97706' : '#059669'));
+      ctx.fillRect(px, sy + 36, pW, 14);
+    }
+  }
+
+  // Lista de Especialistas CDC debajo del parte
+  ry += statsBoxH + 18;
+  ctx.save();
+  ctx.font = '800 12.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText('ESPECIALISTAS EN CAMPO', rx, ry + 12);
+  ctx.restore();
+  ctx.fillStyle = ruleHard;
+  ctx.fillRect(rx, ry + 20, rightColW, 1.5);
+
+  let py = ry + 30;
+  players.forEach((p, idx) => {
+    const rMeta = p.tag && typeof getPandemicRoleMeta === 'function' ? getPandemicRoleMeta(p.tag) : null;
+    const rCol = rMeta ? rMeta.col : '#475569';
+    if (idx > 0) {
+      ctx.fillStyle = ruleSoft;
+      ctx.fillRect(rx, py - 4, rightColW, 1);
+    }
+    canvasRoundRect(ctx, rx, py + 4, 48, 48, 10);
+    ctx.fillStyle = rCol;
+    ctx.fill();
+    const portImg = p.tag && assets?.rolePortraits?.[p.tag];
+    if (portImg) {
+      ctx.save();
+      canvasRoundRect(ctx, rx, py + 4, 48, 48, 10);
+      ctx.clip();
+      ctx.drawImage(portImg, rx + 2, py + 6, 44, 44);
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.font = '700 18.5px Georgia, "Times New Roman", serif';
+    ctx.fillStyle = ink;
+    ctx.fillText(canvasTruncateText(ctx, p.name, rightColW - 64), rx + 60, py + 24);
+    ctx.font = '700 12px "IBM Plex Mono", monospace';
+    ctx.fillStyle = isDark ? (rMeta?.glow || rCol) : rCol;
+    ctx.fillText(canvasTruncateText(ctx, `${rMeta ? rMeta.short : (p.tag || 'CDC')}${rMeta?.trait ? ` · ${rMeta.trait}` : ''}`, rightColW - 64), rx + 60, py + 44);
+    ctx.restore();
+    py += 64;
+  });
+
+  // 7) Pie de periódico
+  ctx.fillStyle = ruleHard;
+  ctx.fillRect(padX, footerY - 22, innerW, 1.5);
+  drawEditorialBrandFooter(ctx, W, footerY + 2, `LA CRÓNICA GLOBAL · ${dStr} · ARCHIVO CDC`, isDark, false);
+  return canvas;
+}
+
+// -------------------------------------------------------------------------
+// MODO EMBARQUE — SKY TEAM (BOARDING PASS + CABINA EFIS + CÓDIGO DE BARRAS)
+// -------------------------------------------------------------------------
+function buildSkyTeamBoardingPassCanvas(match, iconWhiteImg = null, theme = 'dark', assets = null) {
+  const isDark = theme !== 'light';
+  const meta = match.meta || {};
+  const players = Array.isArray(match.players) ? match.players : [];
+  const won = Boolean(meta.coopWon || players.some((p) => p.winner));
+  const perf = computeMatchPerformanceGrades(match);
+
+  const track = meta.playMode || 'Verde';
+  const air = String(meta.airport || '').trim();
+  const incidents = Array.isArray(meta.incidents) && meta.incidents.length > 0
+    ? meta.incidents
+    : (meta.lossReason ? String(meta.lossReason).split(',').map((s) => s.trim()).filter(Boolean) : []);
+  const incSet = new Set(incidents.map((s) => normName(s)));
+  const systems = typeof SKY_TEAM_INCIDENTS !== 'undefined' ? SKY_TEAM_INCIDENTS : ['Inclinación', 'Colisión', 'Tren', 'Flaps', 'Frenos', 'Pista'];
+  const tMeta = (typeof SKY_TEAM_TRACK_META !== 'undefined' && SKY_TEAM_TRACK_META[track]) || { id: track, tier: 'Estándar', col: '#16A34A', glow: '#34D399' };
+  const apMeta = typeof getSkyTeamAirportMeta === 'function' ? getSkyTeamAirportMeta(air, track) : { iata: '', city: air || `Pista ${track}`, rwy: 'ILS FINAL', feat: tMeta.tier, isGeneric: !air };
+  const outcome = typeof getSkyTeamOutcomeProfile === 'function'
+    ? getSkyTeamOutcomeProfile({ won, track, airportMeta: apMeta, incidents })
+    : { tier: won ? 'clean' : 'incident', code: won ? 'Aterrizaje' : 'Incidente', title: won ? 'Aterrizaje Seguro' : 'Incidente', sub: apMeta.city };
+  const hasRealIata = Boolean(apMeta && !apMeta.isGeneric && apMeta.iata);
+  const okSystemsCnt = won ? systems.length : Math.max(0, systems.length - incidents.length);
+
+  const W = 1080;
+  const pageBg = isDark ? '#060B13' : '#DCE4EC';
+  const ticketBg = isDark ? '#0E1726' : '#FFFFFF';
+  const stubBg = isDark ? '#0B1320' : '#F8FAFC';
+  const ink = isDark ? '#F8FAFC' : '#0B192C';
+  const inkMuted = isDark ? '#94A3B8' : '#5B6B7C';
+  const rule = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(11,25,44,0.10)';
+
+  const padX = 52;
+  const tkW = W - padX * 2; // 976
+  const tkX = padX;
+  const tkY = 48;
+
+  const hdrH = 96;
+  const routeH = 228;
+  const perf1Y = tkY + hdrH + routeH; // primera línea de perforación
+  const efisPadX = 34;
+  const efisW = tkW - efisPadX * 2;
+  const efisTopH = 38;
+  const efisImgH = Math.round(efisW * (160 / 380)); // ~382px
+  const ecamBarH = 62;
+  const midSectionH = 28 + efisTopH + efisImgH + 14 + ecamBarH + 28;
+  const perf2Y = perf1Y + midSectionH; // segunda línea de perforación (talón inferior)
+  const hasNote = Boolean((match.notes || '').trim());
+  const stubH = 258 + (hasNote ? 46 : 0);
+  const tkH = (perf2Y - tkY) + stubH;
+  const footerY = tkY + tkH + 46;
+  const H = footerY + 38;
+
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
+
+  // Fondo exterior del póster
+  ctx.fillStyle = pageBg;
+  ctx.fillRect(0, 0, W, H);
+  drawEditorialPaperGrain(ctx, 0, 0, W, H, isDark);
+
+  // Sombra exterior del billete
+  ctx.save();
+  ctx.shadowColor = isDark ? 'rgba(0,0,0,0.55)' : 'rgba(15,23,42,0.18)';
+  ctx.shadowBlur = 36;
+  ctx.shadowOffsetY = 14;
+  canvasRoundRect(ctx, tkX, tkY, tkW, tkH, 30);
+  ctx.fillStyle = ticketBg;
+  ctx.fill();
+  ctx.restore();
+
+  // Cuerpo principal del billete con clip
+  ctx.save();
+  canvasRoundRect(ctx, tkX, tkY, tkW, tkH, 30);
+  ctx.clip();
+
+  // Fondo base + talón inferior sutilmente tintado
+  ctx.fillStyle = ticketBg;
+  ctx.fillRect(tkX, tkY, tkW, tkH);
+  ctx.fillStyle = stubBg;
+  ctx.fillRect(tkX, perf2Y, tkW, stubH);
+
+  // 1) Banda superior de Aerolínea ("SKY TEAM AIRLINES")
+  const hdrGrad = ctx.createLinearGradient(tkX, tkY, tkX + tkW, tkY + hdrH);
+  if (!won) {
+    hdrGrad.addColorStop(0, '#2A0B14');
+    hdrGrad.addColorStop(1, '#4C1122');
+  } else if (outcome.tier === 'ace') {
+    hdrGrad.addColorStop(0, '#071122');
+    hdrGrad.addColorStop(1, '#1B2D48');
+  } else {
+    hdrGrad.addColorStop(0, '#07152B');
+    hdrGrad.addColorStop(1, '#0D2A52');
+  }
+  ctx.fillStyle = hdrGrad;
+  ctx.fillRect(tkX, tkY, tkW, hdrH);
+
+  // Franja fina del color de pista bajo la cabecera
+  ctx.fillStyle = tMeta.col;
+  ctx.fillRect(tkX, tkY + hdrH - 6, tkW, 6);
+
+  if (iconWhiteImg) {
+    ctx.drawImage(iconWhiteImg, tkX + 34, tkY + 24, 42, 42);
+  }
+  ctx.save();
+  ctx.font = '800 28px "Space Grotesk", "Manrope", sans-serif';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText('SKY TEAM AIRLINES', tkX + 88, tkY + 49);
+  ctx.font = '700 12.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = 'rgba(186,230,253,0.78)';
+  ctx.fillText('BOARDING PASS · FLIGHT DECK TELEMETRY', tkX + 88, tkY + 71);
+
+  const fltNo = `ST-${hasRealIata ? apMeta.rwy.replace(/[^0-9A-Z]/gi, '').slice(-3) : track.slice(0, 3).toUpperCase()}`;
+  ctx.textAlign = 'right';
+  ctx.font = '800 13px "IBM Plex Mono", monospace';
+  ctx.fillStyle = 'rgba(255,255,255,0.62)';
+  ctx.fillText('VUELO', tkX + tkW - 96, tkY + 38);
+  ctx.font = '800 24px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(fltNo, tkX + tkW - 96, tkY + 67);
+  ctx.restore();
+
+  canvasDrawSwissGrade(ctx, tkX + tkW - 34, tkY + 46, perf.teamGrade, { fontSize: 26, barH: 28, barW: 4, isLight: false });
+
+  // 2) Sección Ruta Gigante IATA (6000 FT ---> YUL / PBH) + 4 Columnas de Billete
+  const rY = tkY + hdrH;
+  const destCode = hasRealIata ? apMeta.iata : track.slice(0, 3).toUpperCase();
+  const destCity = hasRealIata ? apMeta.city : `Pista ${track}`;
+
+  ctx.save();
+  // Origen (Aproximación 6000 FT)
+  ctx.font = '800 12px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText('APROXIMACIÓN', tkX + 36, rY + 34);
+  ctx.font = '800 58px "Space Grotesk", "IBM Plex Mono", sans-serif';
+  ctx.fillStyle = ink;
+  ctx.fillText('ILS', tkX + 36, rY + 92);
+  ctx.font = '600 14.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText('6000 FT · R1', tkX + 36, rY + 116);
+
+  // Flecha aérea central con avión
+  const lineL = tkX + 200;
+  const lineR = tkX + 430;
+  const lineMid = (lineL + lineR) / 2;
+  ctx.strokeStyle = rule;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  ctx.moveTo(lineL, rY + 74);
+  ctx.lineTo(lineR, rY + 74);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // Silueta de avión en el centro de la ruta
+  ctx.save();
+  ctx.translate(lineMid, rY + 74);
+  ctx.fillStyle = won ? '#0284C7' : '#E11D48';
+  ctx.beginPath();
+  ctx.moveTo(16, 0); ctx.lineTo(4, -3); ctx.lineTo(-4, -14); ctx.lineTo(-8, -14);
+  ctx.lineTo(-4, -3); ctx.lineTo(-14, -2); ctx.lineTo(-17, -7); ctx.lineTo(-19, -7);
+  ctx.lineTo(-17, 0); ctx.lineTo(-19, 7); ctx.lineTo(-17, 7); ctx.lineTo(-14, 2);
+  ctx.lineTo(-4, 3); ctx.lineTo(-8, 14); ctx.lineTo(-4, 14); ctx.lineTo(4, 3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  ctx.textAlign = 'center';
+  ctx.font = '800 12px "IBM Plex Mono", monospace';
+  ctx.fillStyle = won ? (isDark ? '#6EE7B7' : '#047857') : (isDark ? '#FDA4AF' : '#BE123C');
+  ctx.fillText(won ? 'RONDA 7 · TOMA' : String(outcome.code || 'INCIDENTE').toUpperCase(), lineMid, rY + 102);
+
+  // Destino (IATA gigante)
+  ctx.textAlign = 'left';
+  ctx.font = '800 12px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText('DESTINO / PISTA', tkX + 462, rY + 34);
+  ctx.font = '800 58px "Space Grotesk", "IBM Plex Mono", sans-serif';
+  ctx.fillStyle = won ? (isDark ? '#7DD3FC' : '#0369A1') : (isDark ? '#FDA4AF' : '#BE123C');
+  ctx.fillText(destCode, tkX + 462, rY + 92);
+  ctx.font = '700 15px "Manrope", sans-serif';
+  ctx.fillStyle = ink;
+  ctx.fillText(canvasTruncateText(ctx, `${destCity} · ${apMeta.rwy}`, 260), tkX + 462, rY + 116);
+
+  // Bloque derecho: Estado / Resultado
+  ctx.textAlign = 'right';
+  ctx.font = '800 12px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText('RESOLUCIÓN', tkX + tkW - 36, rY + 34);
+  ctx.font = '800 26px "Space Grotesk", "Manrope", sans-serif';
+  ctx.fillStyle = won ? (isDark ? '#6EE7B7' : '#047857') : (isDark ? '#FDA4AF' : '#BE123C');
+  ctx.fillText(canvasTruncateText(ctx, outcome.title, 255), tkX + tkW - 36, rY + 78);
+  ctx.font = '600 13.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText(canvasTruncateText(ctx, apMeta.feat || tMeta.tier, 255), tkX + tkW - 36, rY + 106);
+  ctx.restore();
+
+  // Tira de 4 campos de tarjeta de embarque
+  const fY = rY + 144;
+  ctx.fillStyle = rule;
+  ctx.fillRect(tkX + 36, fY, tkW - 72, 1.2);
+  const dStr = formatDisplayDate(match.date, match.createdAtMs);
+  const fields = [
+    { l: 'FECHA', v: dStr },
+    { l: 'DURACIÓN', v: match.duration ? `${match.duration} min` : '—' },
+    { l: 'DIFICULTAD', v: `${track} · ${tMeta.tier}`, col: tMeta.col },
+    { l: 'SISTEMAS ECAM', v: won ? '6/6 OK' : `${okSystemsCnt}/6 · ${incidents.join('+') || 'Fallo'}`, col: won ? (isDark ? '#6EE7B7' : '#047857') : (isDark ? '#FDA4AF' : '#BE123C') },
+  ];
+  const fW = (tkW - 72) / 4;
+  fields.forEach((fl, i) => {
+    const fx = tkX + 36 + i * fW;
+    ctx.save();
+    ctx.font = '800 11.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = inkMuted;
+    ctx.fillText(fl.l, fx, fY + 26);
+    ctx.font = '800 20px "Space Grotesk", "IBM Plex Mono", sans-serif';
+    ctx.fillStyle = fl.col || ink;
+    ctx.fillText(canvasTruncateText(ctx, fl.v, fW - 14), fx, fY + 56);
+    ctx.restore();
+  });
+
+  // 3) Sección Media: Ventana de Telemetría EFIS + Tira de 6 luces ECAM
+  const mY = perf1Y + 26;
+  const ex = tkX + efisPadX;
+  ctx.save();
+  canvasRoundRect(ctx, ex, mY, efisW, efisTopH + efisImgH, 18);
+  ctx.fillStyle = '#050C18';
+  ctx.fill();
+  ctx.clip();
+
+  ctx.fillStyle = 'rgba(4,10,20,0.92)';
+  ctx.fillRect(ex, mY, efisW, efisTopH);
+  ctx.fillStyle = 'rgba(148,163,184,0.16)';
+  ctx.fillRect(ex, mY + efisTopH - 1, efisW, 1);
+  ctx.beginPath();
+  ctx.arc(ex + 20, mY + efisTopH / 2, 4, 0, Math.PI * 2);
+  ctx.fillStyle = tMeta.glow || tMeta.col;
+  ctx.fill();
+
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 13.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#E2E8F0';
+  ctx.fillText(hasRealIata ? `FLIGHT RECORDER · ${apMeta.iata} · ${apMeta.rwy}` : `FLIGHT RECORDER · PISTA ${track.toUpperCase()}`, ex + 34, mY + efisTopH / 2 + 0.5);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = won ? '#6EE7B7' : '#FDA4AF';
+  ctx.fillText(won ? 'ALL SYSTEMS NOMINAL' : 'ECAM ALERT RECORDED', ex + efisW - 18, mY + efisTopH / 2 + 0.5);
+  ctx.restore();
+
+  if (assets && assets.cockpitImg) {
+    ctx.drawImage(assets.cockpitImg, ex, mY + efisTopH, efisW, efisImgH);
+  }
+  ctx.restore();
+
+  canvasRoundRect(ctx, ex, mY, efisW, efisTopH + efisImgH, 18);
+  ctx.strokeStyle = won ? 'rgba(148,163,184,0.26)' : 'rgba(251,113,133,0.40)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Tira compacta horizontal de los 6 sistemas ECAM
+  const barY = mY + efisTopH + efisImgH + 14;
+  const sGap = 10;
+  const sW = (efisW - 5 * sGap) / 6;
+  systems.forEach((sys, idx) => {
+    const sx = ex + idx * (sW + sGap);
+    const failed = !won && incSet.has(normName(sys));
+    canvasRoundRect(ctx, sx, barY, sW, ecamBarH, 12);
+    ctx.fillStyle = failed
+      ? (isDark ? 'rgba(244,63,94,0.22)' : 'rgba(244,63,94,0.11)')
+      : (won ? (isDark ? 'rgba(16,185,129,0.16)' : 'rgba(16,185,129,0.09)') : (isDark ? 'rgba(255,255,255,0.04)' : '#F1F5F9'));
+    ctx.fill();
+    ctx.strokeStyle = failed ? 'rgba(244,63,94,0.48)' : (won ? 'rgba(16,185,129,0.34)' : rule);
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(sx + sW - 12, barY + 12, 3.8, 0, Math.PI * 2);
+    ctx.fillStyle = failed ? '#F43F5E' : '#10B981';
+    ctx.fill();
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = '800 14.5px "Space Grotesk", "Manrope", sans-serif';
+    ctx.fillStyle = failed ? (isDark ? '#FDA4AF' : '#BE123C') : (won ? (isDark ? '#6EE7B7' : '#047857') : ink);
+    ctx.fillText(sys, sx + sW / 2, barY + 30);
+    ctx.font = '800 11px "IBM Plex Mono", monospace';
+    ctx.fillStyle = failed ? (isDark ? '#FDA4AF' : '#BE123C') : inkMuted;
+    ctx.fillText(failed ? 'FALLO' : 'OK', sx + sW / 2, barY + 49);
+    ctx.restore();
+  });
+
+  // 4) Talón inferior: Crew Manifest (Izquierda) + Sello Oficial + Código de Barras (Derecha)
+  const stY = perf2Y + 26;
+  const crewColW = 556;
+  ctx.save();
+  ctx.font = '800 12.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText('TRIPULACIÓN EN CABINA · CREW MANIFEST', ex, stY + 10);
+  ctx.restore();
+
+  players.slice(0, 2).forEach((p, idx) => {
+    const isCop = normName(p.tag) === 'copiloto' || (!p.tag && idx === 1);
+    const seatLbl = isCop ? 'COPILOTO · F/O' : 'PILOTO · CAPT.';
+    const seatCol = isCop ? '#D97706' : '#0284C7';
+    const seatGlow = isCop ? '#FBBF24' : '#38BDF8';
+    const seatDuty = isCop ? 'Eje · Flaps · Radio' : 'Eje · Tren · Frenos';
+    const py = stY + 26 + idx * 96;
+
+    canvasRoundRect(ctx, ex, py, crewColW, 84, 16);
+    ctx.fillStyle = isDark ? (seatCol + '20') : (seatCol + '0F');
+    ctx.fill();
+    ctx.strokeStyle = seatCol + (isDark ? '55' : '3C');
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    canvasRoundRect(ctx, ex + 12, py + 12, 60, 60, 14);
+    const ptG = ctx.createRadialGradient(ex + 42, py + 24, 4, ex + 42, py + 42, 40);
+    ptG.addColorStop(0, seatGlow);
+    ptG.addColorStop(1, seatCol);
+    ctx.fillStyle = ptG;
+    ctx.fill();
+    const pImg = isCop ? assets?.copilotPortrait : assets?.pilotPortrait;
+    if (pImg) {
+      ctx.save();
+      canvasRoundRect(ctx, ex + 12, py + 12, 60, 60, 14);
+      ctx.clip();
+      ctx.drawImage(pImg, ex + 14, py + 14, 56, 56);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.font = '800 22px "Space Grotesk", "Manrope", sans-serif';
+    ctx.fillStyle = ink;
+    ctx.fillText(canvasTruncateText(ctx, p.name, 260), ex + 86, py + 36);
+    ctx.font = '800 13.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = isDark ? seatGlow : seatCol;
+    ctx.fillText(seatLbl, ex + 86, py + 58);
+
+    ctx.textAlign = 'right';
+    ctx.font = '600 13.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = inkMuted;
+    ctx.fillText(seatDuty, ex + crewColW - 18, py + 48);
+    ctx.restore();
+  });
+
+  // Lado derecho del talón: Sello oficial inclinado + Código de barras aeronáutico
+  const rightStubX = ex + crewColW + 30;
+  const rightStubW = efisW - crewColW - 30;
+  ctx.fillStyle = rule;
+  ctx.fillRect(rightStubX - 16, stY + 12, 1.2, 200);
+
+  canvasDrawRubberStamp(
+    ctx,
+    rightStubX + rightStubW / 2,
+    stY + 62,
+    won ? (outcome.tier === 'ace' ? 'ACE LANDING' : 'CLEARED · LANDED') : 'FLIGHT ABORTED',
+    won ? `${destCode} · ${apMeta.rwy}` : (incidents[0] ? `ECAM · ${incidents[0].toUpperCase()}` : 'INCIDENT LOG'),
+    {
+      angleDeg: -6,
+      color: won ? (outcome.tier === 'ace' ? '#D97706' : '#059669') : '#DC2626',
+      bgAlpha: 0.12,
+      width: Math.min(284, rightStubW - 10),
+    }
+  );
+
+  // Código de barras realista
+  const bcY = stY + 128;
+  canvasDrawBarcode(ctx, rightStubX + 6, bcY, rightStubW - 12, 54, `${fltNo}-${match.date}-${destCode}-${won ? 'OK' : 'INC'}`, isDark ? '#E2E8F0' : '#0B192C');
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = '700 12px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText(`${fltNo} · ${destCode} · ${String(match.date || '').replace(/-/g, '')} · ${won ? 'CLR' : 'ABT'}`, rightStubX + rightStubW / 2, bcY + 72);
+  ctx.restore();
+
+  if (hasNote) {
+    const ny = stY + 224;
+    ctx.fillStyle = rule;
+    ctx.fillRect(ex, ny, efisW, 1.2);
+    ctx.save();
+    ctx.font = 'italic 600 16.5px "Manrope", sans-serif';
+    ctx.fillStyle = inkMuted;
+    ctx.fillText(canvasTruncateText(ctx, `CAPTAIN'S LOG: “${match.notes.trim()}”`, efisW), ex, ny + 28);
+    ctx.restore();
+  }
+
+  // Líneas punteadas de perforación
+  [perf1Y, perf2Y].forEach((pyLine) => {
+    ctx.save();
+    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.18)';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(tkX + 20, pyLine);
+    ctx.lineTo(tkX + tkW - 20, pyLine);
+    ctx.stroke();
+    ctx.restore();
+  });
+  ctx.restore(); // fin clip billete
+
+  // Borde fino del billete + muescas semicirculares troqueladas en los bordes
+  canvasRoundRect(ctx, tkX, tkY, tkW, tkH, 30);
+  ctx.strokeStyle = isDark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.12)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  [perf1Y, perf2Y].forEach((pyLine) => {
+    [tkX, tkX + tkW].forEach((nx) => {
+      ctx.beginPath();
+      ctx.arc(nx, pyLine, 16, 0, Math.PI * 2);
+      ctx.fillStyle = pageBg;
+      ctx.fill();
+      ctx.strokeStyle = isDark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.12)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+  });
+
+  drawEditorialBrandFooter(ctx, W, footerY, `SKY TEAM AIRLINES · ${destCode} · ${dStr}`, isDark, false);
+  return canvas;
+}
+
+// -------------------------------------------------------------------------
+// MODO ARCHIVO — THE CREW (DOSSIER NASA + PARCHE DE MISIÓN + CARTA ESTELAR)
+// -------------------------------------------------------------------------
+function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark') {
+  const isDark = theme !== 'light';
+  const meta = match.meta || {};
+  const players = Array.isArray(match.players) ? match.players : [];
+  const won = Boolean(meta.coopWon || players.some((p) => p.winner));
+  const perf = computeMatchPerformanceGrades(match);
+
+  const mFrom = Math.max(1, Math.min(50, Number(meta.missionFrom || meta.missionTo) || 1));
+  const mTo = Math.max(mFrom, Math.min(50, Number(meta.missionTo || meta.missionFrom) || mFrom));
+  const fails = Math.max(0, Number(meta.fails) || 0);
+  const totalInSession = mTo - mFrom + 1;
+  const crewStats = typeof getTheCrewRangeStats === 'function'
+    ? getTheCrewRangeStats(mFrom, mTo, won)
+    : { clearedMissions: won ? totalInSession : Math.max(0, totalInSession - 1), tasks: 0, challenges: 0 };
+  const clearedInSession = crewStats.clearedMissions;
+  const pctDelta = Math.round((clearedInSession / 50) * 100);
+  const isJarvis = players.length === 2;
+  const sector = typeof getTheCrewMissionSector === 'function' ? getTheCrewMissionSector(mTo) : { id: 1, roman: 'I', name: 'Órbita Terrestre', col: '#38BDF8' };
+
+  // Paleta NASA Technical Blueprint (Archival Cream en Claro | Deep Blueprint Navy en Oscuro)
+  const bg = isDark ? '#050B18' : '#F3F1EB';
+  const panelBg = isDark ? '#0A1428' : '#FFFFFF';
+  const ink = isDark ? '#F1F5F9' : '#0B162C';
+  const inkMuted = isDark ? '#94A3B8' : '#4E5D73';
+  const ruleHard = isDark ? 'rgba(125,211,252,0.34)' : '#0B162C';
+  const ruleSoft = isDark ? 'rgba(125,211,252,0.14)' : 'rgba(11,22,44,0.14)';
+  const accent = isDark ? '#38BDF8' : '#1D4ED8';
+  const emCol = isDark ? '#34D399' : '#047857';
+  const vioCol = isDark ? '#C084FC' : '#7E22CE';
+  const rsCol = isDark ? '#FB7185' : '#BE123C';
+
+  const W = 1080;
+  const padX = 58;
+  const innerW = W - padX * 2; // 964
+
+  const showLogCount = Math.min(totalInSession, 10);
+  const logRows = Math.ceil(showLogCount / 2);
+  const logH = 38 + logRows * 46 + (totalInSession > 10 ? 30 : 0);
+  const hasNote = Boolean((match.notes || '').trim());
+
+  const headerY = 58;
+  const headerH = 266;
+  const chartTop = headerY + headerH + 22;
+  const chartH = 278;
+  const teleTop = chartTop + chartH + 22;
+  const teleH = 108;
+  const logTop = teleTop + teleH + 22;
+  const crewTop = logTop + logH + 22;
+  const crewH = 162 + (hasNote ? 48 : 0);
+  const footerY = crewTop + crewH + 46;
+  const H = footerY + 42;
+
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
+
+  // 1) Fondo técnico + rejilla blueprint sutil + marcas de registro en las 4 esquinas
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  drawEditorialPaperGrain(ctx, 0, 0, W, H, isDark);
+
+  ctx.save();
+  ctx.strokeStyle = isDark ? 'rgba(56,189,248,0.045)' : 'rgba(11,22,44,0.038)';
+  ctx.lineWidth = 1;
+  for (let gx = 48; gx < W; gx += 48) {
+    ctx.beginPath(); ctx.moveTo(gx, 28); ctx.lineTo(gx, H - 28); ctx.stroke();
+  }
+  for (let gy = 48; gy < H; gy += 48) {
+    ctx.beginPath(); ctx.moveTo(28, gy); ctx.lineTo(W - 28, gy); ctx.stroke();
+  }
+  ctx.restore();
+
+  // Corchetes técnicos de registro NASA en las 4 esquinas
+  ctx.save();
+  ctx.strokeStyle = ruleHard;
+  ctx.lineWidth = 2.2;
+  const m = 28, cl = 26;
+  [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]].forEach(([x, y, dx, dy]) => {
+    ctx.beginPath();
+    ctx.moveTo(x + dx * cl, y); ctx.lineTo(x, y); ctx.lineTo(x, y + dy * cl);
+    ctx.stroke();
+  });
+  ctx.restore();
+
+  // 2) Cabecera Técnica NASA + Parche de Misión Circular Bordado
+  const dStr = formatDisplayDate(match.date, match.createdAtMs).toUpperCase();
+  const docCode = `DOC #CRW-${String(mFrom).padStart(2, '0')}${mTo !== mFrom ? `-${String(mTo).padStart(2, '0')}` : ''}`;
+
+  ctx.fillStyle = ruleHard;
+  ctx.fillRect(padX, headerY, innerW, 2.5);
+  ctx.save();
+  ctx.font = '800 13px "IBM Plex Mono", monospace';
+  ctx.fillStyle = accent;
+  ctx.fillText('ARCHIVO DE MISIÓN ESPACIAL · EXPEDICIÓN NOVENO PLANETA', padX, headerY + 24);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText(`${docCode} · ${dStr}${match.duration ? ` · ${match.duration}M` : ''}`, W - padX, headerY + 24);
+  ctx.restore();
+  ctx.fillStyle = ruleSoft;
+  ctx.fillRect(padX, headerY + 36, innerW, 1);
+
+  // Columna izquierda de la cabecera
+  const heroMain = mFrom === mTo ? `MISIÓN ${mTo}` : `MISIONES ${mFrom} → ${mTo}`;
+  ctx.save();
+  ctx.font = '800 14px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText(`SECTOR ${sector.roman} · ${sector.name.toUpperCase()}`, padX, headerY + 72);
+
+  ctx.font = '800 62px "Space Grotesk", "Manrope", sans-serif';
+  ctx.fillStyle = ink;
+  ctx.fillText(canvasTruncateText(ctx, heroMain, 680), padX, headerY + 136);
+
+  ctx.font = '600 19px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  const subTxt = won
+    ? `AVANCE +${pctDelta}% DE CAMPAÑA · ${clearedInSession} ${clearedInSession === 1 ? 'MISIÓN COMPLETADA' : 'MISIONES COMPLETADAS'}`
+    : `VUELO DETENIDO EN M${mTo} · ${clearedInSession} PREVIAS COMPLETADAS`;
+  ctx.fillText(canvasTruncateText(ctx, subTxt, 680), padX, headerY + 172);
+  ctx.restore();
+
+  // Píldoras técnicas + Nota suiza
+  const stPillY = headerY + 206;
+  ctx.save();
+  const stTxt = won ? (fails === 0 ? 'VUELO LIMPIO · CUMPLIDA' : 'MISIÓN CUMPLIDA') : `REINTENTAR M${mTo}`;
+  ctx.font = '800 14px "IBM Plex Mono", monospace';
+  const stW = Math.ceil(ctx.measureText(stTxt).width) + 34;
+  canvasRoundRect(ctx, padX, stPillY, stW, 34, 6);
+  ctx.fillStyle = won ? (isDark ? 'rgba(16,185,129,0.20)' : 'rgba(16,185,129,0.14)') : (isDark ? 'rgba(244,63,94,0.22)' : 'rgba(225,29,72,0.12)');
+  ctx.fill();
+  ctx.strokeStyle = won ? emCol : rsCol;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.fillStyle = won ? emCol : rsCol;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(stTxt, padX + 17, stPillY + 17.5);
+  ctx.restore();
+
+  canvasDrawSwissGrade(ctx, padX + stW + 84, stPillY + 17, perf.teamGrade, { fontSize: 28, barH: 28, barW: 4, isLight: !isDark });
+
+  // Parche circular bordado NASA en la derecha (192px)
+  const pCx = W - padX - 104;
+  const pCy = headerY + 150;
+  const pR = 96;
+  ctx.save();
+  // Base azul espacio profundo
+  ctx.beginPath();
+  ctx.arc(pCx, pCy, pR, 0, Math.PI * 2);
+  const patchBg = ctx.createRadialGradient(pCx - 20, pCy - 24, 10, pCx, pCy, pR);
+  patchBg.addColorStop(0, '#162C5A');
+  patchBg.addColorStop(0.65, '#0B1633');
+  patchBg.addColorStop(1, '#050A18');
+  ctx.fillStyle = patchBg;
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = won ? '#FBBF24' : '#FB7185';
+  ctx.stroke();
+
+  // Costura bordada interior
+  ctx.beginPath();
+  ctx.arc(pCx, pCy, pR - 9, 0, Math.PI * 2);
+  ctx.setLineDash([5, 4]);
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Estrellas dentro del parche
+  [[pCx - 52, pCy - 28], [pCx + 48, pCy - 32], [pCx - 44, pCy + 34], [pCx + 52, pCy + 24], [pCx + 18, pCy - 56]].forEach(([sx, sy]) => {
+    ctx.beginPath(); ctx.arc(sx, sy, 2, 0, Math.PI * 2); ctx.fillStyle = '#FDE68A'; ctx.fill();
+  });
+
+  // Órbita + Planeta anillado en el parche
+  ctx.save();
+  ctx.translate(pCx, pCy + 4);
+  ctx.rotate(-22 * Math.PI / 180);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 62, 18, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = won ? '#38BDF8' : '#FDA4AF';
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+  ctx.restore();
+
+  if (iconWhiteImg) {
+    ctx.drawImage(iconWhiteImg, pCx - 26, pCy - 26, 52, 52);
+  }
+
+  ctx.textAlign = 'center';
+  ctx.font = '800 12px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#FDE68A';
+  ctx.fillText(`SECTOR ${sector.roman}`, pCx, pCy - 56);
+  ctx.font = '800 14px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(mFrom === mTo ? `M${mTo}` : `M${mFrom} → M${mTo}`, pCx, pCy + 64);
+  ctx.restore();
+
+  // 3) Carta Estelar de Trayectoria Orbital (Curva sinusoidal de 50 nodos!)
+  ctx.save();
+  canvasRoundRect(ctx, padX, chartTop, innerW, chartH, 18);
+  const cGrad = ctx.createLinearGradient(padX, chartTop, padX + innerW, chartTop + chartH);
+  cGrad.addColorStop(0, '#040915');
+  cGrad.addColorStop(0.5, '#0B1630');
+  cGrad.addColorStop(1, '#081822');
+  ctx.fillStyle = cGrad;
+  ctx.fill();
+  ctx.clip();
+
+  // 5 columnas de sectores con separadores tenues
+  const secNames = ['S·I ÓRBITA', 'S·II ASTEROIDES', 'S·III GIGANTES', 'S·IV PROFUNDO', 'S·V NOVENO PL.'];
+  const secW = innerW / 5;
+  for (let s = 0; s < 5; s++) {
+    const sx = padX + s * secW;
+    if (s > 0) {
+      ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath(); ctx.moveTo(sx, chartTop + 14); ctx.lineTo(sx, chartTop + chartH - 14); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.font = '800 11px "IBM Plex Mono", monospace';
+    ctx.fillStyle = (s + 1 === sector.id) ? '#7DD3FC' : 'rgba(148,163,184,0.52)';
+    ctx.textAlign = 'center';
+    ctx.fillText(secNames[s], sx + secW / 2, chartTop + 28);
+  }
+  ctx.textAlign = 'left';
+
+  // Estrellitas sutiles en la carta estelar
+  let cSeed = 7123;
+  for (let i = 0; i < 48; i++) {
+    cSeed = (cSeed * 1664525 + 1013904223) >>> 0;
+    const sx = padX + 16 + ((cSeed >>> 16) % (innerW - 32));
+    cSeed = (cSeed * 1664525 + 1013904223) >>> 0;
+    const sy = chartTop + 38 + ((cSeed >>> 16) % (chartH - 70));
+    ctx.beginPath(); ctx.arc(sx, sy, i % 5 === 0 ? 1.5 : 0.9, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.34)';
+    ctx.fill();
+  }
+
+  // Coordenadas de los 50 nodos en una trayectoria orbital ondulada
+  const cL = padX + 42;
+  const cR = padX + innerW - 42;
+  const cMidY = chartTop + chartH / 2 + 8;
+  const pts50 = [];
+  for (let n = 1; n <= 50; n++) {
+    const t = (n - 1) / 49;
+    const nx = cL + t * (cR - cL);
+    const ny = cMidY - Math.sin(t * Math.PI * 3.6) * 58;
+    pts50.push([nx, ny]);
+  }
+
+  // Ruta base completa (punteada gris)
+  ctx.beginPath();
+  pts50.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+  ctx.strokeStyle = 'rgba(148,163,184,0.26)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 6]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Tramo previo completado (M1..mFrom) en cian tenue
+  if (mFrom > 1) {
+    ctx.beginPath();
+    for (let i = 0; i < mFrom; i++) {
+      const [x, y] = pts50[i];
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(56,189,248,0.45)';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+  }
+
+  // Tramo JUGADO EN ESTA SESIÓN (mFrom..mTo) brillante en esmeralda/coral!
+  ctx.beginPath();
+  for (let i = mFrom - 1; i <= mTo - 1; i++) {
+    const [x, y] = pts50[i];
+    if (i === mFrom - 1) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = won ? 'rgba(16,185,129,0.35)' : 'rgba(244,63,94,0.35)';
+  ctx.lineWidth = 10;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.strokeStyle = won ? '#34D399' : '#FB7185';
+  ctx.lineWidth = 3.4;
+  ctx.stroke();
+
+  // Puntos de los 50 nodos
+  for (let n = 1; n <= 50; n++) {
+    const [x, y] = pts50[n - 1];
+    const inSess = n >= mFrom && n <= mTo;
+    const isFailN = !won && n === mTo;
+    const isNextN = won && mTo < 50 && n === mTo + 1;
+    const tCnt = typeof getTheCrewMissionTaskCount === 'function' ? getTheCrewMissionTaskCount(n) : 1;
+    const isChal = tCnt === 0;
+
+    if (inSess) {
+      if (isChal) {
+        ctx.beginPath(); ctx.ellipse(x, y, 12, 4.5, -0.35, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(216,180,254,0.85)'; ctx.lineWidth = 1.4; ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(x, y, isFailN ? 7 : 6.2, 0, Math.PI * 2);
+      ctx.fillStyle = isFailN ? '#F43F5E' : (isChal ? '#A855F7' : '#10B981');
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    } else if (isNextN) {
+      ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56,189,248,0.22)'; ctx.fill();
+      ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#38BDF8'; ctx.fill();
+      ctx.font = '800 11.5px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#BAE6FD';
+      ctx.textAlign = 'center';
+      ctx.fillText(`M${n}`, x, y - 16);
+    } else {
+      ctx.beginPath();
+      ctx.arc(x, y, n === 50 ? 6.5 : (isChal ? 3.8 : 2.8), 0, Math.PI * 2);
+      ctx.fillStyle = n === 50 ? '#FBBF24' : (n < mFrom ? 'rgba(56,189,248,0.65)' : (isChal ? 'rgba(192,132,252,0.55)' : 'rgba(148,163,184,0.42)'));
+      ctx.fill();
+    }
+  }
+
+  // Etiquetas de inicio y fin del tramo
+  const [sx0, sy0] = pts50[mFrom - 1];
+  const [sx1, sy1] = pts50[mTo - 1];
+  ctx.font = '800 12px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.textAlign = 'center';
+  ctx.fillText(`M${mFrom}`, sx0, sy0 + 22);
+  if (mTo !== mFrom) ctx.fillText(`M${mTo}`, sx1, sy1 + 22);
+
+  // Pie de la carta estelar
+  ctx.textAlign = 'left';
+  ctx.font = '700 11.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = 'rgba(186,230,253,0.72)';
+  ctx.fillText('● TAREAS   ● RETOS ANILLADOS   ● SIGUIENTE OBJETIVO', padX + 22, chartTop + chartH - 16);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#FDE68A';
+  ctx.fillText('DESTINO: M50 · NOVENO PLANETA', padX + innerW - 22, chartTop + chartH - 16);
+  ctx.restore();
+
+  canvasRoundRect(ctx, padX, chartTop, innerW, chartH, 18);
+  ctx.strokeStyle = isDark ? 'rgba(56,189,248,0.28)' : ruleHard;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // 4) 4 Celdas de Telemetría Técnica
+  const tCells = [
+    { l: 'TRAMO SESIÓN', v: `${clearedInSession} mis.`, s: `+${pctDelta}% campaña`, c: emCol },
+    { l: 'CARTAS TAREA', v: `${crewStats.tasks}T`, s: 'Completadas', c: accent },
+    { l: 'RETOS ESP.', v: `${crewStats.challenges}R`, s: crewStats.challenges > 0 ? 'Sin cartas' : 'Ninguno', c: vioCol },
+    { l: 'INTEGRIDAD', v: fails === 0 ? 'LIMPIO' : `${fails} FALLOS`, s: meta.distress ? 'Con señal socorro' : 'Sin socorro', c: fails === 0 ? (isDark ? '#FCD34D' : '#B45309') : rsCol },
+  ];
+  const tcGap = 14;
+  const tcW = (innerW - 3 * tcGap) / 4;
+  tCells.forEach((tc, i) => {
+    const cx = padX + i * (tcW + tcGap);
+    canvasRoundRect(ctx, cx, teleTop, tcW, teleH, 14);
+    ctx.fillStyle = panelBg;
+    ctx.fill();
+    ctx.strokeStyle = ruleSoft;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.font = '800 11.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = inkMuted;
+    ctx.fillText(tc.l, cx + 18, teleTop + 28);
+    ctx.font = '800 30px "Space Grotesk", "IBM Plex Mono", sans-serif';
+    ctx.fillStyle = tc.c;
+    ctx.fillText(canvasTruncateText(ctx, tc.v, tcW - 32), cx + 18, teleTop + 68);
+    ctx.font = '600 13px "IBM Plex Mono", monospace';
+    ctx.fillStyle = inkMuted;
+    ctx.fillText(canvasTruncateText(ctx, tc.s, tcW - 32), cx + 18, teleTop + 92);
+    ctx.restore();
+  });
+
+  // 5) Manifiesto Detallado de Misiones Jugadas (2 columnas)
+  ctx.save();
+  ctx.font = '800 13px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText('REGISTRO DE MISIONES DE ESTA SESIÓN', padX, logTop + 14);
+  ctx.restore();
+  ctx.fillStyle = ruleHard;
+  ctx.fillRect(padX, logTop + 24, innerW, 1.5);
+
+  const lColW = (innerW - 20) / 2;
+  for (let i = 0; i < showLogCount; i++) {
+    const mNum = mFrom + i;
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const lx = padX + col * (lColW + 20);
+    const ly = logTop + 36 + row * 46;
+    const isFailCell = !won && mNum === mTo;
+    const info = typeof getTheCrewMissionInfo === 'function'
+      ? getTheCrewMissionInfo(mNum)
+      : { tasks: typeof getTheCrewMissionTaskCount === 'function' ? getTheCrewMissionTaskCount(mNum) : 0, tag: '' };
+    const isChal = info.tasks === 0;
+
+    canvasRoundRect(ctx, lx, ly, lColW, 38, 9);
+    ctx.fillStyle = panelBg;
+    ctx.fill();
+    ctx.strokeStyle = isFailCell ? rsCol : (isChal ? vioCol + '55' : ruleSoft);
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 15px "IBM Plex Mono", monospace';
+    ctx.fillStyle = isFailCell ? rsCol : ink;
+    ctx.fillText(`M${String(mNum).padStart(2, '0')}`, lx + 14, ly + 19.5);
+
+    ctx.font = '600 14.5px "Manrope", sans-serif';
+    ctx.fillStyle = inkMuted;
+    ctx.fillText(canvasTruncateText(ctx, info.tag || `Misión ${mNum}`, lColW - 140), lx + 64, ly + 19.5);
+
+    const tagR = isFailCell ? 'FALLO' : (isChal ? 'RETO' : `${info.tasks}T`);
+    ctx.textAlign = 'right';
+    ctx.font = '800 13px "IBM Plex Mono", monospace';
+    ctx.fillStyle = isFailCell ? rsCol : (isChal ? vioCol : emCol);
+    ctx.fillText(tagR, lx + lColW - 14, ly + 19.5);
+    ctx.restore();
+  }
+  if (totalInSession > 10) {
+    ctx.save();
+    ctx.font = '700 13px "IBM Plex Mono", monospace';
+    ctx.fillStyle = inkMuted;
+    ctx.fillText(`+ ${totalInSession - 10} misiones adicionales completadas hasta M${mTo}`, padX, logTop + 36 + logRows * 46 + 14);
+    ctx.restore();
+  }
+
+  // 6) Manifiesto de Tripulación + Sello Aeroespacial
+  ctx.save();
+  ctx.font = '800 13px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.fillText('TRIPULACIÓN ASIGNADA · FLIGHT MANIFEST', padX, crewTop + 14);
+  ctx.restore();
+  ctx.fillStyle = ruleHard;
+  ctx.fillRect(padX, crewTop + 24, innerW, 1.5);
+
+  const allCrew = [
+    ...players.map((p, idx) => ({ kind: 'human', name: p.name, role: idx === 0 ? 'COMANDANTE' : 'ASTRONAUTA' })),
+    ...(isJarvis ? [{ kind: 'jarvis', name: 'Jarvis', role: 'COPILOTO IA' }] : []),
+  ];
+  const crewAreaW = innerW - 260;
+  const cCardW = Math.min(220, (crewAreaW - (allCrew.length - 1) * 12) / Math.max(1, allCrew.length));
+  allCrew.slice(0, 4).forEach((mObj, idx) => {
+    const cx = padX + idx * (cCardW + 12);
+    const cyC = crewTop + 42;
+    const isJ = mObj.kind === 'jarvis';
+
+    canvasRoundRect(ctx, cx, cyC, cCardW, 86, 14);
+    ctx.fillStyle = panelBg;
+    ctx.fill();
+    ctx.strokeStyle = isJ ? accent : ruleSoft;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    if (isJ) {
+      ctx.beginPath(); ctx.arc(cx + 30, cyC + 43, 18, 0, Math.PI * 2);
+      ctx.fillStyle = '#0284C7'; ctx.fill();
+      canvasDrawBotIcon(ctx, cx + 30, cyC + 43, 20, '#FFFFFF');
+    } else {
+      const prof = getPlayerProfile(mObj.name);
+      ctx.beginPath(); ctx.arc(cx + 30, cyC + 43, 18, 0, Math.PI * 2);
+      ctx.fillStyle = prof.color; ctx.fill();
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = '800 14px "Space Grotesk", sans-serif';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(prof.initials, cx + 30, cyC + 48);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.font = '800 19px "Space Grotesk", "Manrope", sans-serif';
+    ctx.fillStyle = isJ ? accent : ink;
+    ctx.fillText(canvasTruncateText(ctx, mObj.name, cCardW - 64), cx + 56, cyC + 38);
+    ctx.font = '700 11px "IBM Plex Mono", monospace';
+    ctx.fillStyle = inkMuted;
+    ctx.fillText(mObj.role, cx + 56, cyC + 58);
+    ctx.restore();
+  });
+
+  // Sello aeroespacial inclinado a la derecha
+  canvasDrawRubberStamp(
+    ctx,
+    W - padX - 118,
+    crewTop + 86,
+    won ? (fails === 0 ? 'FLIGHT CLEARED' : 'MISSION LOGGED') : 'FLIGHT ABORTED',
+    won ? `M${mFrom}→M${mTo} · +${pctDelta}%` : `RETRY M${mTo}`,
+    {
+      angleDeg: -7,
+      color: won ? (isDark ? '#34D399' : '#047857') : (isDark ? '#FB7185' : '#BE123C'),
+      bgAlpha: 0.12,
+      width: 220,
+    }
+  );
+
+  if (hasNote) {
+    const ny = crewTop + 144;
+    ctx.fillStyle = ruleSoft;
+    ctx.fillRect(padX, ny, innerW, 1.2);
+    ctx.save();
+    ctx.font = 'italic 600 17px "Manrope", sans-serif';
+    ctx.fillStyle = inkMuted;
+    ctx.fillText(canvasTruncateText(ctx, `LOG DE VUELO: “${match.notes.trim()}”`, innerW), padX, ny + 30);
+    ctx.restore();
+  }
+
+  drawEditorialBrandFooter(ctx, W, footerY, `ARCHIVO ORBITAL · ${docCode} · ${dStr}`, isDark, false);
+  return canvas;
+}
+
 function buildMatchCardCanvas(match, iconImg = null, theme = 'dark', style = 'editorial', coopAssets = null) {
   const _gThemed = getGameById(match.gameId);
   if (_gThemed?.extraType === 'the_crew') {
-    return buildTheCrewShareCanvas(match, iconImg, theme, style);
+    return style === 'classic'
+      ? buildTheCrewArchiveCanvas(match, iconImg, theme)
+      : buildTheCrewShareCanvas(match, iconImg, theme, 'editorial');
   }
   if (_gThemed?.extraType === 'pandemic') {
-    return buildPandemicShareCanvas(match, iconImg, theme, style, coopAssets);
+    return style === 'classic'
+      ? buildPandemicNewspaperCanvas(match, iconImg, theme, coopAssets)
+      : buildPandemicShareCanvas(match, iconImg, theme, 'editorial', coopAssets);
   }
   if (_gThemed?.extraType === 'sky_team') {
-    return buildSkyTeamShareCanvas(match, iconImg, theme, style, coopAssets);
+    return style === 'classic'
+      ? buildSkyTeamBoardingPassCanvas(match, iconImg, theme, coopAssets)
+      : buildSkyTeamShareCanvas(match, iconImg, theme, 'editorial', coopAssets);
   }
   if (style === 'editorial') {
     return buildEditorialMatchCardCanvas(match, iconImg, theme);
@@ -6035,17 +7517,28 @@ async function openShareMatchPngModal(matchId) {
     const canvas = buildMatchCardCanvas(m, useWhiteIcon ? iconDark : iconLight, theme, style, coopAssets);
     const previewUrl = canvas.toDataURL('image/png');
     const footerHint = g.extraType === 'the_crew'
-      ? 'Expediente Orbital (2160px) · trayectoria, misiones y tripulación.'
+      ? (style === 'classic'
+          ? 'Archivo NASA (2160px) · parche de misión, carta estelar y manifiesto.'
+          : 'Expediente Orbital (2160px) · trayectoria, misiones y tripulación.')
       : (g.extraType === 'pandemic'
-          ? 'Informe CDC (2160px) · mapa epidemiológico, cepas y especialistas.'
+          ? (style === 'classic'
+              ? 'Edición Periódico (2160px) · crónica de portada, mapa CDC y parte oficial.'
+              : 'Informe CDC (2160px) · mapa epidemiológico, cepas y especialistas.')
           : (g.extraType === 'sky_team'
-              ? 'Registro EFIS (2160px) · cabina, sistemas ECAM y tripulación.'
+              ? (style === 'classic'
+                  ? 'Tarjeta de Embarque (2160px) · vuelo, cabina EFIS, sello y código de barras.'
+                  : 'Registro EFIS (2160px) · cabina, sistemas ECAM y tripulación.')
               : 'Alta resolución (2160px) · notas S+–F y margen real de mesa.'));
 
+    const altModeLabel = g.extraType === 'pandemic'
+      ? 'Periódico'
+      : (g.extraType === 'sky_team'
+          ? 'Embarque'
+          : (g.extraType === 'the_crew' ? 'Archivo' : 'Clásico'));
     const bodyHtml = `
       <div class="space-y-3">
         <div class="grid grid-cols-2 gap-1.5">
-          ${renderShareStyleToggleHtml(style)}
+          ${renderShareStyleToggleHtml(style, altModeLabel)}
           ${renderShareThemeToggleHtml(theme)}
         </div>
         <div class="share-png-frame ${theme === 'light' ? 'is-light' : ''}">

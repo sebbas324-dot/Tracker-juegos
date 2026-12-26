@@ -1591,8 +1591,12 @@ function ensureLogModularUiStyles() {
     .log-sheet-section.is-players-sheet{padding-left:0 !important;padding-right:0 !important;padding-bottom:0 !important}
     .log-sheet-section.is-players-sheet .log-players-hdr{padding-left:15px;padding-right:15px}
     .log-sheet-section.is-players-sheet .log-quick-strip{padding-left:15px;padding-right:15px}
-    .log-sheet-section.is-players-sheet .log-ledger-row{padding-left:22px;padding-right:15px}
+    .log-sheet-section.is-players-sheet .log-ledger{border-top:1px solid rgba(15,23,28,0.068) !important}
+    html.dark .log-sheet-section.is-players-sheet .log-ledger{border-top-color:rgba(255,255,255,0.075) !important}
+    .log-sheet-section.is-players-sheet .log-ledger-row{position:relative;padding-left:22px;padding-right:15px;border-top:none !important;border-bottom:none !important}
     .log-sheet-section.is-players-sheet .log-ledger-row::before{left:15px}
+    .log-sheet-section.is-players-sheet .log-ledger-row + .log-ledger-row::after{content:'';position:absolute;top:0;left:15px;right:15px;height:1px;background:rgba(15,23,28,0.068);pointer-events:none}
+    html.dark .log-sheet-section.is-players-sheet .log-ledger-row + .log-ledger-row::after{background:rgba(255,255,255,0.075)}
     .lmod-panel{padding:11px 14px 12px;border-top:none;border-bottom:1px solid rgba(15,23,28,0.065);display:flex;flex-direction:column;gap:10px}
     html.dark .lmod-panel{border-bottom-color:rgba(255,255,255,0.075)}
     .lmod-block{display:flex;flex-direction:column;gap:5px;min-width:0}
