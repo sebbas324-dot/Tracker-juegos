@@ -766,6 +766,290 @@ function renderPandemicWorldMapSvg({ won = false, curedSet = new Set(), eradSet 
   `;
 }
 
+// =========================================================================
+// SKY TEAM — SILUETAS DE TRIPULACIÓN, CABINA EFIS (PFD) Y RADAR DE RUTAS
+// =========================================================================
+function renderSkyTeamRoleSvg(roleTag = 'Piloto', size = 40, extraCls = '') {
+  const isCopilot = normName(roleTag) === 'copiloto';
+  const clsAttr = extraCls ? ` class="${extraCls}"` : '';
+  const wh = `width="${size}" height="${size}"${clsAttr}`;
+
+  if (!isCopilot) {
+    // PILOTO: busto de comandante con gorra de visera, insignia alada, gafas aviador y 4 galones
+    return `<svg ${wh} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <path d="M18 17.5 32 10l14 7.5-2.6 5H20.6l-2.6-5Z" fill="#FFFFFF" opacity="0.96"/>
+      <path d="M20.5 22.2h23" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M27.5 16h9l-1.5 2.4h-6L27.5 16Z" fill="currentColor" opacity="0.85"/>
+      <path d="M24 24.5c0 4.6 3.2 8.4 8 8.4s8-3.8 8-8.4H24Z" fill="currentColor"/>
+      <rect x="24.5" y="24" width="6.5" height="3.8" rx="1.6" fill="#FFFFFF" opacity="0.88"/>
+      <rect x="33" y="24" width="6.5" height="3.8" rx="1.6" fill="#FFFFFF" opacity="0.88"/>
+      <path d="M31 25.5h2" stroke="#FFFFFF" stroke-width="1.4"/>
+      <path d="M11 58c1.2-12.4 8.8-20.5 21-20.5s19.8 8.1 21 20.5H11Z" fill="currentColor"/>
+      <path d="M26 38.2 32 48l6-9.8" stroke="#FFFFFF" stroke-width="2.1" stroke-linejoin="round" opacity="0.85"/>
+      <path d="M32 45.5V58" stroke="#FFFFFF" stroke-width="2.2" opacity="0.72"/>
+      <path d="M15 44h6.5M14.5 47h7M14 50h7.5M13.6 53h7.9" stroke="#FDE68A" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M42.5 44H49M42.5 47h7M42.5 50H50M42.5 53h7.9" stroke="#FDE68A" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  // COPILOTO: busto de primer oficial con auriculares de cabina, micrófono articulado y 3 galones
+  return `<svg ${wh} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <path d="M23.5 22c0-5 3.8-8.8 8.5-8.8s8.5 3.8 8.5 8.8c0 4.6-3.3 8.5-8.5 8.5s-8.5-3.9-8.5-8.5Z" fill="currentColor"/>
+    <path d="M21 21.5c0-6.4 4.8-11.2 11-11.2s11 4.8 11 11.2" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="18.6" y="18.8" width="4" height="7.6" rx="1.9" fill="#FFFFFF"/>
+    <rect x="41.4" y="18.8" width="4" height="7.6" rx="1.9" fill="#FFFFFF"/>
+    <path d="M42.5 25.8c0 3.2-2.6 4.6-7.4 4.6" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="34.4" cy="30.4" r="1.5" fill="#FFFFFF"/>
+    <path d="M11 58c1.2-12.4 8.8-20.5 21-20.5s19.8 8.1 21 20.5H11Z" fill="currentColor"/>
+    <path d="M26 38.2 32 47.5l6-9.3" stroke="#FFFFFF" stroke-width="2.1" stroke-linejoin="round" opacity="0.82"/>
+    <path d="M15 45.5h6.5M14.5 48.8h7M14 52.1h7.5" stroke="#FDE68A" stroke-width="1.7" stroke-linecap="round"/>
+    <path d="M42.5 45.5H49M42.5 48.8h7M42.5 52.1H50" stroke="#FDE68A" stroke-width="1.7" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function renderSkyTeamSystemSvg(sysName = '', size = 13) {
+  const k = normName(sysName);
+  const wh = `width="${size}" height="${size}" class="shrink-0"`;
+  if (k === normName('Inclinación')) {
+    return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5 12h4l2 2 2-2h6"/></svg>`;
+  }
+  if (k === normName('Colisión')) {
+    return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-dasharray="3 2"/><circle cx="12" cy="12" r="4"/><path d="M12 12 18.5 5.5"/></svg>`;
+  }
+  if (k === normName('Tren')) {
+    return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v9M7 13h10"/><circle cx="8" cy="17.5" r="2.6"/><circle cx="16" cy="17.5" r="2.6"/></svg>`;
+  }
+  if (k === normName('Flaps')) {
+    return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h11l7 5.5H13L3 10Z" fill="currentColor" fill-opacity="0.16"/><path d="M14 10v6"/></svg>`;
+  }
+  if (k === normName('Frenos')) {
+    return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M4 7.5a10 10 0 0 0 0 9M20 7.5a10 10 0 0 1 0 9"/></svg>`;
+  }
+  // Pista
+  return `<svg ${wh} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20 9.5 4h5L18 20"/><path d="M12 7v2.5M12 12.5v2.5M12 18v2"/></svg>`;
+}
+
+function renderSkyTeamHeroBgSvg(won = true, { isBitacora = false } = {}) {
+  const col = won ? 'rgba(56,189,248,0.16)' : 'rgba(251,113,133,0.18)';
+  return `
+    <div class="sky-cockpit-bg" aria-hidden="true">
+      <svg class="w-full h-full" viewBox="0 0 360 190" preserveAspectRatio="xMaxYMid slice" fill="none">
+        <circle cx="304" cy="74" r="72" stroke="${col}" stroke-width="1" stroke-dasharray="3 5"/>
+        <circle cx="304" cy="74" r="44" stroke="${col}" stroke-width="1"/>
+        <path d="M232 74h144M304 2v144" stroke="${col}" stroke-width="0.8"/>
+        <path d="M22 146 L112 146" stroke="${col}" stroke-width="1" stroke-dasharray="4 4"/>
+      </svg>
+      <div class="pand-squad-stage ${isBitacora ? 'is-bitacora' : ''}">
+        <span class="pand-squad-fig" style="--r-col:#7DD3FC; z-index:10;">${renderSkyTeamRoleSvg('Piloto', 64)}</span>
+        <span class="pand-squad-fig" style="--r-col:#FCD34D; z-index:9;">${renderSkyTeamRoleSvg('Copiloto', 64)}</span>
+      </div>
+    </div>
+  `;
+}
+
+// Instrumento EFIS Glass-Cockpit (Izq: Horizonte Artificial PFD · Der: Perfil de Aproximación ILS + Pista)
+function renderSkyTeamCockpitSvg({ won = true, track = 'Verde', airportMeta = null, incidents = [] } = {}) {
+  const incSet = new Set((Array.isArray(incidents) ? incidents : []).map((s) => normName(s)));
+  const failAxis = !won && incSet.has(normName('Inclinación'));
+  const failTcas = !won && incSet.has(normName('Colisión'));
+  const failRunway = !won && (incSet.has(normName('Pista')) || incSet.has(normName('Frenos')));
+  const failConfig = !won && (incSet.has(normName('Tren')) || incSet.has(normName('Flaps')));
+
+  const tMeta = (typeof SKY_TEAM_TRACK_META !== 'undefined' && SKY_TEAM_TRACK_META[track]) || { id: track, col: '#16A34A', glow: '#34D399' };
+  const uid = `sky_${Math.random().toString(36).slice(2, 7)}`;
+  const iata = airportMeta?.iata || track.slice(0, 3).toUpperCase();
+  const rwy = airportMeta?.rwy || 'ILS FINAL';
+
+  // Ángulo del horizonte artificial: 0° si aterrizaje limpio, -24° si falló Inclinación, -8° en otros incidentes
+  const bankDeg = failAxis ? -24 : (won ? 0 : -8);
+  const attStatusTxt = failAxis ? 'BANK ANGLE' : (failTcas ? 'TCAS ALERT' : (won ? 'LEVEL · 0°' : 'WARNING'));
+  const attStatusCol = won ? '#6EE7B7' : '#FDA4AF';
+
+  // Perfil ILS derecho: senda de descenso a la pista
+  let glidePathSvg = '';
+  if (won) {
+    // Senda verde limpia tocando exactamente en el umbral de la pista
+    glidePathSvg = `
+      <path d="M196 42 Q242 74 282 126 L342 126" fill="none" stroke="rgba(16,185,129,0.28)" stroke-width="6" stroke-linecap="round"/>
+      <path d="M196 42 Q242 74 282 126 L342 126" fill="none" stroke="#34D399" stroke-width="1.8" stroke-dasharray="4 3" class="pand-air-arc"/>
+      <circle cx="282" cy="126" r="4" fill="#34D399" stroke="#ECFDF5" stroke-width="1.2"/>
+      <!-- Avión tocando pista nivelado -->
+      <g transform="translate(306,120)">
+        <path d="M-12 0 L6 0 L12 2.5 L6 3.5 L-10 3.5 L-14 -2.5 L-11 -2.5 Z" fill="#E0F2FE"/>
+        <path d="M-2 3.5 L-2 6 M4 3.5 L4 6" stroke="#6EE7B7" stroke-width="1.4" stroke-linecap="round"/>
+      </g>
+    `;
+  } else if (failTcas) {
+    // Colisión: otro avión en rojo interceptando la senda
+    glidePathSvg = `
+      <path d="M196 44 L268 92" fill="none" stroke="#FB7185" stroke-width="1.7" stroke-dasharray="4 3" class="pand-air-arc"/>
+      <path d="M342 54 L268 92" fill="none" stroke="#FCA5A5" stroke-width="1.4" stroke-dasharray="3 3"/>
+      <circle cx="268" cy="92" r="14" fill="rgba(244,63,94,0.20)" stroke="#FB7185" stroke-width="1.2" class="pand-map-pulse"/>
+      <polygon points="268,84 275,92 268,100 261,92" fill="#E11D48" stroke="#FFE4E6" stroke-width="1.2"/>
+    `;
+  } else if (failRunway) {
+    // Salida de pista / frenos: trayectoria rebasa el final de pista en rojo
+    glidePathSvg = `
+      <path d="M196 44 Q246 82 288 126 L362 126" fill="none" stroke="rgba(244,63,94,0.28)" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M196 44 Q246 82 288 126 L362 126" fill="none" stroke="#FB7185" stroke-width="1.8" stroke-dasharray="4 3" class="pand-air-arc"/>
+      <circle cx="358" cy="126" r="10" fill="rgba(244,63,94,0.26)" stroke="#FB7185" stroke-width="1.2" class="pand-map-pulse"/>
+      <path d="M354 122 L362 130 M362 122 L354 130" stroke="#FFE4E6" stroke-width="1.8" stroke-linecap="round"/>
+    `;
+  } else {
+    // Fallo de configuración (Tren / Flaps / Eje): aproximación abortada (Go-Around rojo/ámbar)
+    glidePathSvg = `
+      <path d="M196 46 Q244 96 276 112 Q302 116 346 66" fill="none" stroke="rgba(245,158,11,0.25)" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M196 46 Q244 96 276 112 Q302 116 346 66" fill="none" stroke="${failConfig ? '#FBBF24' : '#FB7185'}" stroke-width="1.8" stroke-dasharray="4 3" class="pand-air-arc"/>
+      <circle cx="276" cy="112" r="11" fill="rgba(244,63,94,0.22)" stroke="#FB7185" stroke-width="1.15" class="pand-map-pulse"/>
+    `;
+  }
+
+  const rwyStampTxt = won
+    ? 'TOUCHDOWN · R7'
+    : (failRunway ? 'RUNWAY OVERRUN' : (failTcas ? 'TRAFFIC COLLISION' : (failConfig ? 'CONFIG WARNING' : 'GO-AROUND')));
+  const rwyStampCol = won ? '#6EE7B7' : '#FDA4AF';
+  const rwyStampBg = won ? 'rgba(6,78,59,0.72)' : 'rgba(136,19,55,0.78)';
+
+  const defaultReadout = won
+    ? `${rwy} · Aproximación completada · Toca un sistema o puesto`
+    : `${rwy} · ${incidents.length > 0 ? `Fallo en ${incidents.join(', ')}` : 'Incidente en aproximación'} · Toca para inspeccionar`;
+
+  return `
+    <div class="sky-pfd-box ${won ? 'is-win' : 'is-loss'}" data-default-readout="${esc(defaultReadout)}">
+      <svg class="w-full block" viewBox="0 0 380 156" fill="none" aria-label="Panel de instrumentos de cabina Sky Team">
+        <defs>
+          <clipPath id="${uid}_att"><rect x="14" y="28" width="144" height="114" rx="14"/></clipPath>
+          <linearGradient id="${uid}_sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0369A1"/>
+            <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.78"/>
+          </linearGradient>
+          <linearGradient id="${uid}_gnd" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#78350F"/>
+            <stop offset="100%" stop-color="#3B1A08"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Barra superior EFIS -->
+        <rect x="0" y="0" width="380" height="22" fill="rgba(4,10,20,0.86)"/>
+        <line x1="0" y1="22" x2="380" y2="22" stroke="rgba(148,163,184,0.16)" stroke-width="0.8"/>
+        <circle cx="14" cy="11" r="3" fill="${tMeta.glow || tMeta.col}"/>
+        <text x="22" y="14" fill="#E2E8F0" font-size="7.4" font-weight="800" font-family="IBM Plex Mono, monospace">ILS · ${esc(iata)} · ${esc(rwy)}</text>
+        <text x="366" y="14" text-anchor="end" fill="${won ? '#6EE7B7' : '#FDA4AF'}" font-size="7.2" font-weight="800" font-family="IBM Plex Mono, monospace">${won ? 'GS 134 KT · ALT 0 FT' : 'MASTER CAUTION'}</text>
+
+        <!-- PANEL IZQUIERDO: HORIZONTE ARTIFICIAL (ATTITUDE PFD) -->
+        <g clip-path="url(#${uid}_att)">
+          <g transform="translate(86,85) rotate(${bankDeg})">
+            <rect x="-120" y="-120" width="240" height="120" fill="url(#${uid}_sky)" opacity="${won ? '0.68' : '0.54'}"/>
+            <rect x="-120" y="0" width="240" height="120" fill="url(#${uid}_gnd)" opacity="0.72"/>
+            <line x1="-110" y1="0" x2="110" y2="0" stroke="#FFFFFF" stroke-width="1.6" opacity="0.9"/>
+            <!-- Escalera de cabeceo (Pitch ladder) -->
+            <line x1="-22" y1="-20" x2="22" y2="-20" stroke="#FFFFFF" stroke-width="1.1" opacity="0.75"/>
+            <line x1="-12" y1="-10" x2="12" y2="-10" stroke="#FFFFFF" stroke-width="0.9" opacity="0.55"/>
+            <line x1="-12" y1="10" x2="12" y2="10" stroke="#FFFFFF" stroke-width="0.9" opacity="0.55"/>
+            <line x1="-22" y1="20" x2="22" y2="20" stroke="#FFFFFF" stroke-width="1.1" opacity="0.75"/>
+          </g>
+          <!-- Arco de alabeo superior -->
+          <path d="M46 58 A48 48 0 0 1 126 58" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1"/>
+          <polygon points="86,35 83,41 89,41" fill="${failAxis ? '#FB7185' : '#FDE68A'}"/>
+          <!-- Retícula fija de las alas del avión -->
+          <path d="M54 85 H74 L78 90 M118 85 H98 L94 90" fill="none" stroke="#FDE047" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="83.5" y="82.5" width="5" height="5" rx="1" fill="#FDE047"/>
+          ${failTcas ? `<polygon points="122,58 128,65 122,72 116,65" fill="#E11D48" stroke="#FFE4E6" stroke-width="1.2"/>` : ''}
+          <!-- Etiqueta inferior del PFD -->
+          <rect x="34" y="122" width="104" height="14" rx="4" fill="rgba(5,11,22,0.82)"/>
+          <text x="86" y="131.6" text-anchor="middle" fill="${attStatusCol}" font-size="7" font-weight="800" font-family="IBM Plex Mono, monospace">${attStatusTxt}</text>
+        </g>
+        <rect x="14" y="28" width="144" height="114" rx="14" fill="none" stroke="${failAxis ? 'rgba(251,113,133,0.72)' : 'rgba(148,163,184,0.28)'}" stroke-width="1.2"/>
+
+        <!-- PANEL DERECHO: PERFIL DE APROXIMACIÓN ILS Y PISTA -->
+        <rect x="170" y="28" width="196" height="114" rx="14" fill="rgba(5,12,24,0.72)" stroke="rgba(148,163,184,0.24)" stroke-width="1.1"/>
+        <!-- Rejilla de altitud -->
+        <line x1="178" y1="54" x2="358" y2="54" stroke="rgba(148,163,184,0.08)" stroke-width="0.8"/>
+        <line x1="178" y1="80" x2="358" y2="80" stroke="rgba(148,163,184,0.08)" stroke-width="0.8"/>
+        <line x1="178" y1="106" x2="358" y2="106" stroke="rgba(148,163,184,0.08)" stroke-width="0.8"/>
+        <text x="180" y="42" fill="rgba(148,163,184,0.55)" font-size="6.4" font-weight="700" font-family="IBM Plex Mono, monospace">6000 FT</text>
+        <text x="180" y="122" fill="rgba(148,163,184,0.55)" font-size="6.4" font-weight="700" font-family="IBM Plex Mono, monospace">0 FT</text>
+        <!-- Senda ILS teórica de referencia -->
+        <line x1="196" y1="42" x2="282" y2="126" stroke="rgba(148,163,184,0.22)" stroke-width="1" stroke-dasharray="2.5 3.5"/>
+        <!-- Pista de aterrizaje iluminada -->
+        <rect x="276" y="124" width="74" height="6" rx="2" fill="#1E293B" stroke="rgba(226,232,240,0.45)" stroke-width="0.9"/>
+        <line x1="284" y1="127" x2="342" y2="127" stroke="#F8FAFC" stroke-width="1" stroke-dasharray="5 4" opacity="0.82"/>
+        <circle cx="278" cy="127" r="2" fill="#34D399"/>
+        <circle cx="348" cy="127" r="2" fill="#FB7185"/>
+        ${glidePathSvg}
+        <!-- Etiqueta estado pista -->
+        <rect x="234" y="34" width="124" height="14" rx="4" fill="${rwyStampBg}" stroke="${rwyStampCol}" stroke-opacity="0.45" stroke-width="0.75"/>
+        <text x="296" y="43.5" text-anchor="middle" fill="${rwyStampCol}" font-size="6.6" font-weight="800" font-family="IBM Plex Mono, monospace">${rwyStampTxt}</text>
+      </svg>
+      <div class="sky-pfd-readout" data-sky-readout="1">${esc(defaultReadout)}</div>
+    </div>
+  `;
+}
+
+// Mapa Mundial ATC de los 11 aeropuertos oficiales de Sky Team (para Bitácora)
+function renderSkyTeamRoutesMapSvg(conqueredSet = new Set(), attemptedSet = new Set()) {
+  const airports = typeof SKY_TEAM_AIRPORT_META !== 'undefined' ? SKY_TEAM_AIRPORT_META : [];
+  const hub = airports.find((a) => a.iata === 'YUL') || { x: 92.8, y: 46.9 };
+  const trackCols = typeof SKY_TEAM_TRACK_META !== 'undefined' ? SKY_TEAM_TRACK_META : {};
+
+  const continentsSvg = Object.values(PAND_WORLD_PATHS).map((d) =>
+    `<path d="${d}" fill="rgba(56,189,248,0.12)" stroke="rgba(125,211,252,0.26)" stroke-width="0.75" stroke-linejoin="round"/>`
+  ).join('');
+
+  const routesSvg = airports.filter((a) => a.iata !== 'YUL').map((ap) => {
+    const done = conqueredSet.has(normName(ap.name));
+    const tried = !done && attemptedSet.has(normName(ap.name));
+    const tCol = trackCols[ap.diff]?.glow || '#38BDF8';
+    const mx = ((hub.x + ap.x) / 2).toFixed(1);
+    const my = (Math.min(hub.y, ap.y) - 18).toFixed(1);
+    const d = `M${hub.x} ${hub.y} Q${mx} ${my} ${ap.x} ${ap.y}`;
+    return `
+      <g class="sky-route-item" data-sky-route="${ap.iata}">
+        <path d="${d}" fill="none" stroke="${done ? '#34D399' : (tried ? tCol : 'rgba(148,163,184,0.22)')}"
+          stroke-width="${done ? 1.5 : 0.95}" stroke-dasharray="${done ? '4 2.5' : '2 3.5'}" opacity="${done ? '0.85' : '0.62'}"/>
+      </g>
+    `;
+  }).join('');
+
+  const pinsSvg = airports.map((ap) => {
+    const done = conqueredSet.has(normName(ap.name));
+    const tCol = trackCols[ap.diff]?.col || '#0284C7';
+    const tGlow = trackCols[ap.diff]?.glow || '#38BDF8';
+    const lblY = (ap.y + (ap.ly || -10)).toFixed(1);
+    return `
+      <g class="sky-ap-pin" data-sky-pin="${ap.iata}">
+        ${done ? `<circle cx="${ap.x}" cy="${ap.y}" r="8.5" fill="rgba(16,185,129,0.26)" stroke="#34D399" stroke-width="0.9"/>` : ''}
+        <circle cx="${ap.x}" cy="${ap.y}" r="${done ? 4.2 : 3.2}" fill="${done ? '#10B981' : tCol}" stroke="#FFFFFF" stroke-width="${done ? 1.2 : 0.85}"/>
+        <text x="${ap.x}" y="${lblY}" text-anchor="middle" fill="${done ? '#A7F3D0' : tGlow}" font-size="6.1" font-weight="800" font-family="IBM Plex Mono, monospace">${ap.iata}</text>
+      </g>
+    `;
+  }).join('');
+
+  const doneCnt = airports.filter((a) => conqueredSet.has(normName(a.name))).length;
+
+  return `
+    <div class="sky-radar-map">
+      <svg class="w-full block" viewBox="0 0 380 166" fill="none" aria-label="Mapa mundial de aeropuertos Sky Team">
+        <line x1="0" y1="42" x2="380" y2="42" stroke="rgba(56,189,248,0.06)" stroke-width="0.7"/>
+        <line x1="0" y1="84" x2="380" y2="84" stroke="rgba(56,189,248,0.10)" stroke-width="0.7" stroke-dasharray="2 4"/>
+        <line x1="0" y1="126" x2="380" y2="126" stroke="rgba(56,189,248,0.06)" stroke-width="0.7"/>
+        <line x1="95" y1="0" x2="95" y2="166" stroke="rgba(56,189,248,0.06)" stroke-width="0.7"/>
+        <line x1="190" y1="0" x2="190" y2="166" stroke="rgba(56,189,248,0.09)" stroke-width="0.7"/>
+        <line x1="285" y1="0" x2="285" y2="166" stroke="rgba(56,189,248,0.06)" stroke-width="0.7"/>
+        ${continentsSvg}
+        ${routesSvg}
+        ${pinsSvg}
+        <g transform="translate(8,7)">
+          <rect x="0" y="0" width="94" height="14" rx="4" fill="rgba(5,11,22,0.82)" stroke="rgba(125,211,252,0.28)" stroke-width="0.75"/>
+          <circle cx="8" cy="7" r="2.3" fill="#38BDF8"/>
+          <text x="14.5" y="9.6" fill="#E0F2FE" font-size="6.6" font-weight="800" font-family="IBM Plex Mono, monospace">ATC · ${doneCnt}/${airports.length} PISTAS</text>
+        </g>
+      </svg>
+    </div>
+  `;
+}
+
+
 function renderTheCrewSpaceBgSvg() {
   return `<div class="crew-space-bg" aria-hidden="true"><svg class="w-full h-full" viewBox="0 0 360 190" preserveAspectRatio="xMaxYMid slice" fill="none"><circle cx="318" cy="48" r="58" stroke="rgba(147,197,253,0.12)" stroke-width="1" stroke-dasharray="3 4"/><circle cx="318" cy="48" r="28" fill="rgba(56,189,248,0.09)" stroke="rgba(125,211,252,0.20)" stroke-width="1"/><ellipse cx="318" cy="48" rx="46" ry="12" transform="rotate(-18 318 48)" stroke="rgba(192,132,252,0.26)" stroke-width="1.2"/><circle cx="44" cy="24" r="1.2" fill="rgba(255,255,255,0.48)"/><circle cx="138" cy="17" r="1" fill="rgba(255,255,255,0.36)"/><circle cx="208" cy="34" r="1.4" fill="rgba(147,197,253,0.58)"/><circle cx="262" cy="16" r="1" fill="rgba(255,255,255,0.42)"/><circle cx="88" cy="156" r="1.1" fill="rgba(192,132,252,0.42)"/><circle cx="342" cy="116" r="1.3" fill="rgba(192,132,252,0.52)"/></svg></div>`;
 }
@@ -5420,9 +5704,9 @@ function ensureCoopUiStyles() {
     .pand-map-box.is-tier-near,.pand-map-box.is-tier-collapse{background:radial-gradient(circle at 50% 42%,#240E16 0%,#0D0508 100%);border-color:rgba(244,63,94,0.30)}
     .pand-map-zone,.pand-map-role-layer{transition:opacity 0.20s ease}
     .pand-role-arc-glow{opacity:0;transition:opacity 0.20s ease}
-    .pand-role-arc-line{opacity:0.42;transition:opacity 0.20s ease,stroke-width 0.20s ease}
-    .pand-role-extra-arc{opacity:0;transition:opacity 0.20s ease;pointer-events:none}
-    .pand-role-marker{opacity:0.86;transition:opacity 0.20s ease}
+    .pand-role-arc-line{opacity:0.48;transition:opacity 0.20s ease,stroke-width 0.20s ease}
+    .pand-role-extra-arc{opacity:0.86;transition:opacity 0.20s ease}
+    .pand-role-marker{opacity:0.90;transition:opacity 0.20s ease}
 
     .pand-map-box.has-focus .pand-map-zone,.pand-map-box.has-focus .pand-map-role-layer{opacity:0.16}
     .pand-map-box.has-focus .pand-map-zone.is-focused,.pand-map-box.has-focus .pand-map-role-layer.is-focused{opacity:1}
@@ -5501,6 +5785,41 @@ function ensureCoopUiStyles() {
     .pand-portrait{width:40px;height:40px;border-radius:11px;background:radial-gradient(circle at 50% 25%,color-mix(in srgb,var(--r-col,#0369A1) 88%,#FFFFFF) 0%,var(--r-col,#0369A1) 60%,color-mix(in srgb,var(--r-col,#0369A1) 62%,#000000) 100%);color:rgba(15,23,42,0.78);display:inline-flex;align-items:flex-end;justify-content:center;overflow:hidden;flex-shrink:0;box-shadow:0 3px 8px color-mix(in srgb,var(--r-col,#0369A1) 30%,transparent),inset 0 1px 2px rgba(255,255,255,0.35)}
     .pand-syn-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;background:color-mix(in srgb,var(--syn-col,#0EA5E9) 14%,transparent);border:1px solid color-mix(in srgb,var(--syn-col,#0EA5E9) 34%,transparent);color:var(--syn-col,#0284C7);white-space:nowrap}
     html.dark .pand-syn-pill{color:#E0F2FE;background:color-mix(in srgb,var(--syn-col,#38BDF8) 22%,transparent)}
+
+    /* Sky Team: Cabina EFIS + ECAM + Radar ATC */
+    .cbd-hero.is-sky-cockpit,.ghs-hero.is-sky-cockpit{background:radial-gradient(circle at 86% 20%,rgba(14,165,233,0.24) 0%,transparent 50%),radial-gradient(circle at 14% 88%,rgba(37,99,235,0.20) 0%,transparent 52%),linear-gradient(148deg,#060F1E 0%,#0B1D36 56%,#102542 100%) !important;border:1px solid rgba(125,211,252,0.24) !important;box-shadow:0 10px 26px rgba(6,15,30,0.28)}
+    .cbd-hero.is-sky-cockpit.is-tier-ace{background:radial-gradient(circle at 84% 20%,rgba(251,191,36,0.22) 0%,transparent 50%),radial-gradient(circle at 16% 88%,rgba(14,165,233,0.22) 0%,transparent 52%),linear-gradient(148deg,#070E1A 0%,#101E34 56%,#17263A 100%) !important;border-color:rgba(253,224,71,0.32) !important}
+    .cbd-hero.is-sky-cockpit.is-tier-incident{background:radial-gradient(circle at 86% 20%,rgba(244,63,94,0.26) 0%,transparent 50%),radial-gradient(circle at 14% 88%,rgba(245,158,11,0.18) 0%,transparent 52%),linear-gradient(148deg,#190910 0%,#2B1019 56%,#35141D 100%) !important;border-color:rgba(251,113,133,0.30) !important}
+    .cbd-hero.is-sky-cockpit .ghs-kpi-cell,.ghs-hero.is-sky-cockpit .ghs-kpi-cell{background:rgba(255,255,255,0.065);border-color:rgba(255,255,255,0.13);backdrop-filter:blur(4px)}
+    .sky-cockpit-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+    .sky-iata-plaque{width:44px;height:44px;border-radius:13px;background:rgba(14,165,233,0.16);border:1px solid rgba(125,211,252,0.34);color:#E0F2FE;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;line-height:1}
+    .cbd-hero.is-sky-cockpit.is-tier-incident .sky-iata-plaque{background:rgba(244,63,94,0.18);border-color:rgba(251,113,133,0.38);color:#FFE4E6}
+    .sky-pfd-box{border-radius:15px;overflow:hidden;background:linear-gradient(180deg,#050C18 0%,#091628 100%);border:1px solid rgba(148,163,184,0.24);box-shadow:inset 0 0 28px rgba(0,0,0,0.48)}
+    .sky-pfd-box.is-loss{border-color:rgba(251,113,133,0.32)}
+    .sky-pfd-readout{padding:6px 10px;background:rgba(4,10,20,0.88);border-top:1px solid rgba(255,255,255,0.08);font-size:9.5px;font-weight:600;color:rgba(203,213,225,0.82);text-align:center;line-height:1.3;transition:color 0.14s ease}
+    .sky-pfd-readout.is-hl{color:#F8FAFC;font-weight:700}
+
+    /* Panel ECAM 2×3 de los 6 sistemas de cabina */
+    .sky-ecam-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .sky-ecam-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 4px;border-radius:11px;border:1px solid rgba(15,23,42,0.08);background:#F6F8FA;color:#64748B;cursor:pointer;transition:transform 0.12s ease,border-color 0.14s ease,box-shadow 0.14s ease}
+    .sky-ecam-btn:active{transform:scale(0.96)}
+    html.dark .sky-ecam-btn{background:rgba(255,255,255,0.04);border-color:rgba(255,255,255,0.08);color:rgba(255,255,255,0.58)}
+    .sky-ecam-btn.is-ok{background:rgba(16,185,129,0.10);border-color:rgba(16,185,129,0.30);color:#047857}
+    html.dark .sky-ecam-btn.is-ok{background:rgba(16,185,129,0.16);border-color:rgba(52,211,153,0.34);color:#6EE7B7}
+    .sky-ecam-btn.is-fail{background:rgba(244,63,94,0.13);border-color:rgba(244,63,94,0.42);color:#BE123C}
+    html.dark .sky-ecam-btn.is-fail{background:rgba(244,63,94,0.20);border-color:rgba(251,113,133,0.46);color:#FDA4AF}
+    .sky-ecam-btn.is-selected{box-shadow:0 0 0 2px #0EA5E9;transform:translateY(-1px)}
+    .sky-ecam-btn.is-fail.is-selected{box-shadow:0 0 0 2px #F43F5E}
+    .sky-ecam-lbl{font-size:10px;font-weight:800;line-height:1.1;white-space:nowrap}
+    .sky-ecam-owner{font-size:8.5px;font-weight:700;opacity:0.72;text-transform:uppercase;letter-spacing:0.04em}
+
+    /* Mapa Mundial ATC en Bitácora */
+    .sky-radar-map{border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 45%,#0B1F36 0%,#050C17 100%);border:1px solid rgba(56,189,248,0.24);box-shadow:inset 0 0 28px rgba(0,0,0,0.48)}
+    .sky-ap-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+    .sky-ap-chip{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:5px 8px;border-radius:10px;background:#F6F8FA;border:1px solid rgba(15,23,42,0.07);font-size:10px;font-weight:700;color:#475569}
+    html.dark .sky-ap-chip{background:rgba(255,255,255,0.038);border-color:rgba(255,255,255,0.075);color:rgba(255,255,255,0.68)}
+    .sky-ap-chip.is-done{background:rgba(16,185,129,0.10);border-color:rgba(16,185,129,0.32);color:#047857}
+    html.dark .sky-ap-chip.is-done{background:rgba(16,185,129,0.16);border-color:rgba(52,211,153,0.34);color:#6EE7B7}
   `;
   document.head.appendChild(st);
 }
@@ -5876,36 +6195,78 @@ function renderCoopBreakdownModalBody(m, g) {
       : (meta.lossReason ? String(meta.lossReason).split(',').map((s) => s.trim()).filter(Boolean) : []);
     const incSet = new Set(incidents.map((s) => normName(s)));
     const systems = typeof SKY_TEAM_INCIDENTS !== 'undefined' ? SKY_TEAM_INCIDENTS : ['Inclinación', 'Colisión', 'Tren', 'Flaps', 'Frenos', 'Pista'];
-    const tracks = [
-      { id: 'Verde',    col: '#16A34A' },
-      { id: 'Amarillo', col: '#D97706' },
-      { id: 'Rojo',     col: '#DC2626' },
-      { id: 'Negro',    col: '#334155' },
-    ];
-    const activeTrackObj = tracks.find((t) => normName(t.id) === normName(track)) || tracks[0];
-    heroMain = air || `Pista ${track}`;
-    heroSub = won
-      ? `Pista ${track} · Aterrizaje seguro en Ronda 7`
-      : `Pista ${track}${incidents.length > 0 ? ` · Fallo: ${incidents.join(', ')}` : ' · Incidente en aproximación'}`;
+    const tMeta = (typeof SKY_TEAM_TRACK_META !== 'undefined' && SKY_TEAM_TRACK_META[track]) || { id: track, tier: 'Estándar', col: '#16A34A', glow: '#34D399' };
+    const apMeta = typeof getSkyTeamAirportMeta === 'function' ? getSkyTeamAirportMeta(air, track) : { iata: track.slice(0, 3).toUpperCase(), city: air || `Pista ${track}`, rwy: 'ILS FINAL', feat: tMeta.tier, isGeneric: !air };
+    const outcome = typeof getSkyTeamOutcomeProfile === 'function'
+      ? getSkyTeamOutcomeProfile({ won, track, airportMeta: apMeta, incidents })
+      : { tier: won ? 'clean' : 'incident', code: won ? 'Aterrizaje' : 'Incidente', title: won ? 'Aterrizaje Seguro' : 'Incidente', sub: apMeta.city, rail: `linear-gradient(90deg,${g.color},${g.color2 || g.color})`, badgeCls: won ? 'is-win' : 'is-loss' };
+
+    const okSystemsCnt = won ? systems.length : Math.max(0, systems.length - incidents.length);
+    const kpi3Val = won ? 'R7' : (incidents.length === 1 ? incidents[0] : (incidents.length > 1 ? `${incidents.length} fallos` : 'Abort'));
+    const kpi3Sub = won ? 'Toma final' : (incidents.length > 0 ? 'Sistema fallido' : 'Incidente');
+
+    customHeroHtml = `
+      <div class="cbd-hero is-sky-cockpit is-tier-${outcome.tier} cover-sheen" style="--g-col:${g.color}; --g-col2:${g.color2 || g.color};">
+        <div class="ghs-hero-rail" style="background:${outcome.rail};"></div>
+        ${renderSkyTeamHeroBgSvg(won)}
+        <div class="relative z-10 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.12em] text-white/70 truncate">${esc(dStr)}${m.duration ? ` · ${m.duration}m` : ''}</span>
+            <span class="cbd-status-pill font-mono-num ${outcome.badgeCls}">${won ? `${LMOD_SVG_PILOT}<span>${esc(outcome.code)}</span>` : `${LMOD_SVG_INCIDENT}<span>${esc(outcome.code)}</span>`}</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="sky-iata-plaque">
+              <span class="font-display text-xs font-extrabold tracking-wide">${esc(apMeta.iata)}</span>
+              <span class="w-4 h-1 rounded-full mt-1" style="background:${tMeta.glow || tMeta.col};"></span>
+            </div>
+            <div class="min-w-0 flex-1 pr-6">
+              <div class="font-display text-lg font-extrabold text-white leading-tight truncate">${esc(outcome.title)}</div>
+              <div class="text-[11px] font-medium text-white/78 mt-0.5 truncate">${esc(outcome.sub)}</div>
+            </div>
+          </div>
+          <div class="ghs-kpi-strip relative z-10">
+            <div class="ghs-kpi-cell">
+              <div class="ghs-kpi-lbl">Pista</div>
+              <div class="ghs-kpi-val" style="color:${tMeta.glow || '#FFFFFF'};">${esc(track)}</div>
+              <div class="ghs-kpi-sub truncate">${esc(tMeta.tier)}</div>
+            </div>
+            <div class="ghs-kpi-cell">
+              <div class="ghs-kpi-lbl">Sistemas</div>
+              <div class="ghs-kpi-val ${won ? 'text-emerald-300' : 'text-white'}">${okSystemsCnt}/${systems.length}</div>
+              <div class="ghs-kpi-sub truncate">${won ? 'Todos OK' : `${incidents.length} ${incidents.length === 1 ? 'fallo' : 'fallos'}`}</div>
+            </div>
+            <div class="ghs-kpi-cell">
+              <div class="ghs-kpi-lbl">${won ? 'Toma' : 'Fallo'}</div>
+              <div class="ghs-kpi-val ${won ? 'text-amber-300' : 'text-coralBrand'} truncate">${esc(kpi3Val)}</div>
+              <div class="ghs-kpi-sub truncate">${esc(kpi3Sub)}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const cockpitSvgHtml = renderSkyTeamCockpitSvg({ won, track, airportMeta: apMeta, incidents });
+    const sysMetaMap = typeof SKY_TEAM_SYSTEM_META !== 'undefined' ? SKY_TEAM_SYSTEM_META : {};
 
     detailCardHtml = `
       <div class="cbd-card space-y-2.5">
-        <div class="cbd-sec-lbl font-mono-num">
-          <span>Panel de cabina</span>
-          <span class="px-2 py-0.5 rounded-md text-white text-[9.5px] font-extrabold" style="background:${activeTrackObj.col};">${esc(track)}</span>
+        <div class="cbd-sec-lbl font-mono-num" style="margin-bottom:0;">
+          <span class="whitespace-nowrap">Cabina EFIS · ${esc(apMeta.rwy)}</span>
+          <span class="px-2 py-0.5 rounded-md text-white text-[9.5px] font-extrabold shrink-0" style="background:${tMeta.col};">${esc(track)}</span>
         </div>
-        <div class="grid grid-cols-3 gap-1.5">
+        ${cockpitSvgHtml}
+        <div class="sky-ecam-grid">
           ${systems.map((sys) => {
             const failed = !won && incSet.has(normName(sys));
-            const okCls = won
-              ? 'bg-emeraldBrand/10 border-emeraldBrand/28 text-emeraldBrand dark:text-emerald-300'
-              : (failed
-                  ? 'bg-coralBrand/14 border-coralBrand/40 text-coralBrand font-extrabold'
-                  : 'bg-canvas dark:bg-surfaceDark border-black/[0.06] dark:border-white/[0.07] text-inkMuted dark:text-white/45 opacity-65');
+            const sMeta = sysMetaMap[sys] || { id: normName(sys), owner: 'ambos', ownerLbl: 'Ambos', okNote: 'Sistema operativo', failNote: 'Fallo registrado' };
+            const cls = won ? 'is-ok' : (failed ? 'is-fail' : '');
+            const noteTxt = `${sys} (${sMeta.ownerLbl}) · ${won ? sMeta.okNote : (failed ? sMeta.failNote : 'Sin incidente registrado')}`;
             return `
-              <div class="py-1.5 px-2 rounded-xl border text-center font-mono-num text-[10.5px] font-bold ${okCls}">
-                ${won ? '✓' : (failed ? '✕' : '·')} ${esc(sys)}
-              </div>
+              <button type="button" data-sky-sys="${esc(sMeta.id)}" data-sky-owner="${esc(sMeta.owner)}" data-sky-note="${esc(noteTxt)}" class="sky-ecam-btn ${cls}">
+                ${renderSkyTeamSystemSvg(sys, 14)}
+                <span class="sky-ecam-lbl">${esc(sys)}</span>
+                <span class="sky-ecam-owner font-mono-num">${won ? 'OK' : (failed ? 'FALLO' : sMeta.ownerLbl)}</span>
+              </button>
             `;
           }).join('')}
         </div>
@@ -5914,8 +6275,37 @@ function renderCoopBreakdownModalBody(m, g) {
   }
 
   const isPandGame = g.extraType === 'pandemic';
+  const isSkyGame = g.extraType === 'sky_team';
   const pandHasAnyRole = isPandGame && players.some((p) => Boolean((p.tag || '').trim()));
-  const playersHtml = isPandGame && pandHasAnyRole ? `
+  const playersHtml = isSkyGame ? `
+    <div class="cbd-card space-y-2.5">
+      <div class="cbd-sec-lbl font-mono-num" style="margin-bottom:0;">
+        <span>Tripulación en cabina</span>
+        <span>${players.length} ${players.length === 1 ? 'aviador' : 'aviadores'}</span>
+      </div>
+      <div class="pand-dossier-grid ${players.length === 1 ? 'is-single' : ''}">
+        ${players.map((p, pIdx) => {
+          const isCopilot = normName(p.tag) === 'copiloto' || (!p.tag && pIdx === 1);
+          const seatKey = isCopilot ? 'copiloto' : 'piloto';
+          const seatLbl = isCopilot ? 'Copiloto' : 'Piloto';
+          const seatCol = isCopilot ? '#D97706' : '#0284C7';
+          const seatDuty = isCopilot ? 'Eje · Flaps · Radio' : 'Eje · Tren · Frenos';
+          const seatNote = `${p.name} (${seatLbl}) · Controla ${seatDuty}`;
+          return `
+            <button type="button" data-sky-crew="${seatKey}" data-sky-note="${esc(seatNote)}" class="pand-dossier-card" style="--r-col:${seatCol};">
+              <span class="pand-portrait" aria-hidden="true">${renderSkyTeamRoleSvg(seatLbl, 38)}</span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-xs font-extrabold text-ink dark:text-white leading-tight truncate">${esc(p.name)}</span>
+                <span class="block font-mono-num text-[9.5px] font-extrabold leading-tight mt-0.5" style="color:${seatCol};">${seatLbl}</span>
+                <span class="block text-[9px] font-semibold text-inkMuted dark:text-white/60 leading-tight mt-0.5">${seatDuty}</span>
+              </span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+      ${m.notes ? `<div class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.07] text-xs italic text-inkMuted dark:text-white/65">“${esc(m.notes)}”</div>` : ''}
+    </div>
+  ` : (isPandGame && pandHasAnyRole ? `
     <div class="cbd-card space-y-2.5">
       <div class="cbd-sec-lbl font-mono-num" style="margin-bottom:0;">
         <span class="whitespace-nowrap">Unidad CDC</span>
@@ -5979,7 +6369,7 @@ function renderCoopBreakdownModalBody(m, g) {
       </div>
       ${m.notes ? `<div class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.07] text-xs italic text-inkMuted dark:text-white/65">“${esc(m.notes)}”</div>` : ''}
     </div>
-  `;
+  `);
 
   const heroHtml = customHeroHtml || `
       <div class="cbd-hero cover-sheen" style="--g-col:${g.color}; --g-col2:${g.color2 || g.color};">
@@ -6111,6 +6501,43 @@ function openHarmoniesBreakdownModal(matchId, initialViewMode = 'round') {
             if (rLayer) rLayer.classList.add('is-focused');
             const noteEl = mapBox.querySelector(`[data-pand-role="${rid}"][data-pand-note]`);
             if (noteEl) setPandReadout(noteEl.dataset.pandNote || '', true);
+          }
+          rbdHaptic(5);
+          return;
+        }
+        const skySysBtn = e.target.closest('[data-sky-sys]');
+        if (skySysBtn) {
+          const wasSel = skySysBtn.classList.contains('is-selected');
+          bEl.querySelectorAll('[data-sky-sys].is-selected, [data-sky-crew].is-selected').forEach((el) => el.classList.remove('is-selected'));
+          const pfd = bEl.querySelector('.sky-pfd-box');
+          const rd = pfd ? pfd.querySelector('[data-sky-readout]') : null;
+          if (!wasSel) {
+            skySysBtn.classList.add('is-selected');
+            if (rd) { rd.textContent = skySysBtn.dataset.skyNote || ''; rd.classList.add('is-hl'); }
+          } else if (rd && pfd) {
+            rd.textContent = pfd.dataset.defaultReadout || '';
+            rd.classList.remove('is-hl');
+          }
+          rbdHaptic(5);
+          return;
+        }
+        const skyCrewBtn = e.target.closest('[data-sky-crew]');
+        if (skyCrewBtn) {
+          const seat = skyCrewBtn.dataset.skyCrew;
+          const wasSel = skyCrewBtn.classList.contains('is-selected');
+          bEl.querySelectorAll('[data-sky-sys].is-selected, [data-sky-crew].is-selected').forEach((el) => el.classList.remove('is-selected'));
+          const pfd = bEl.querySelector('.sky-pfd-box');
+          const rd = pfd ? pfd.querySelector('[data-sky-readout]') : null;
+          if (!wasSel) {
+            skyCrewBtn.classList.add('is-selected');
+            bEl.querySelectorAll('[data-sky-sys]').forEach((sb) => {
+              const ow = sb.dataset.skyOwner || '';
+              if (ow === seat || ow === 'ambos') sb.classList.add('is-selected');
+            });
+            if (rd) { rd.textContent = skyCrewBtn.dataset.skyNote || ''; rd.classList.add('is-hl'); }
+          } else if (rd && pfd) {
+            rd.textContent = pfd.dataset.defaultReadout || '';
+            rd.classList.remove('is-hl');
           }
           rbdHaptic(5);
         }

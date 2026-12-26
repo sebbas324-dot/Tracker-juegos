@@ -511,7 +511,7 @@ function openVeladaEditorModal(existingVeladaId = null) {
   renderModal();
 }
 
-function formatHistoryExtraHtml(extraLabel, { stripCoopOutcome = false } = {}) {
+function formatHistoryExtraHtml(extraLabel, { stripCoopOutcome = false, compact = false } = {}) {
   const raw = String(extraLabel || '').trim();
   if (!raw) return '';
   let parts = raw.split(/\s*·\s*/).filter(Boolean);
@@ -519,13 +519,16 @@ function formatHistoryExtraHtml(extraLabel, { stripCoopOutcome = false } = {}) {
     parts = parts.filter((part) => !/^(superado|derrota)$/i.test(part.trim()));
   }
   if (parts.length === 0) return '';
+  if (compact) {
+    parts = parts.map((p) => p.replace(/\bEpidemias\b/gi, 'Epid.'));
+  }
   return parts.map((part, idx) => {
     const sep = idx > 0 ? `<span class="hist-meta-sep" aria-hidden="true">·</span>` : '';
     const mWin = part.match(/^(Victoria|Objetivo)\s*:\s*(.+)$/i);
     if (mWin) {
       return `${sep}<span class="hist-extra-meta">${esc(mWin[1])}: <strong class="hist-extra-strong">${esc(mWin[2])}</strong></span>`;
     }
-    return `${sep}<span class="hist-extra-strong">${esc(part)}</span>`;
+    return `${sep}<span class="hist-extra-strong whitespace-nowrap">${esc(part)}</span>`;
   }).join('');
 }
 
@@ -541,19 +544,20 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
     ? `hist-match-nested ${isExpanded ? 'is-expanded' : ''}`
     : `card-pro hist-match-card ${isExpanded ? 'is-expanded' : ''}`;
 
-  const dateMeta = !hideDate
-    ? `${formatDisplayDate(m.date, m.createdAtMs)}${m.duration ? ` · ${m.duration}m` : ''}`
-    : (m.duration ? `${m.duration}m` : '');
-  const extraHtml = formatHistoryExtraHtml(m.extraLabel, { stripCoopOutcome: isCoop });
   const rawExtraParts = String(m.extraLabel || '')
     .split(/\s*·\s*/)
     .map((s) => s.trim())
     .filter((s) => s && (!isCoop || !/^(superado|derrota)$/i.test(s)));
-  const splitExtraToOwnRow = Boolean(
-    extraHtml
-    && dateMeta
-    && (g.extraType === 'pandemic' || rawExtraParts.length >= 2 || rawExtraParts.join(' · ').length > 22)
-  );
+  const needsCompactMeta = !hideDate && (rawExtraParts.length >= 2 || rawExtraParts.join(' · ').length > 20);
+  const dispDateStr = !hideDate
+    ? (needsCompactMeta
+        ? formatDisplayDate(m.date, m.createdAtMs).replace(new RegExp(`\\s+${new Date().getFullYear()}$`), '').trim()
+        : formatDisplayDate(m.date, m.createdAtMs))
+    : '';
+  const dateMeta = !hideDate
+    ? `${dispDateStr}${m.duration ? ` · ${m.duration}m` : ''}`
+    : (m.duration ? `${m.duration}m` : '');
+  const extraHtml = formatHistoryExtraHtml(m.extraLabel, { stripCoopOutcome: isCoop, compact: needsCompactMeta });
 
   // Cuerpo de resultados: Acta deportiva limpia (filas hairline alineadas, cero pastillas flotantes)
   let resultsHtml = '';
@@ -628,7 +632,7 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
                   <h3 class="font-display text-[14.5px] font-bold text-ink dark:text-white leading-tight truncate">${esc(m.gameName)}</h3>
                   ${m.pendingSync ? `<span class="font-mono-num px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[9px] font-bold uppercase shrink-0">Pend.</span>` : ''}
                 </div>
-                <div class="hist-meta-row">
+                <div class="hist-meta-row" ${needsCompactMeta ? 'style="font-size:10.5px;column-gap:4px;"' : ''}>
                   ${dateMeta ? `<span class="font-mono-num font-medium whitespace-nowrap">${esc(dateMeta)}</span>` : ''}
                   ${showVeladaBadge && m.meta?.veladaId ? `
                     ${dateMeta ? `<span class="hist-meta-sep" aria-hidden="true">·</span>` : ''}
@@ -636,9 +640,8 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
                       <span>🌙 ${esc(m.meta.veladaName || 'Velada')}</span>
                     </button>
                   ` : ''}
-                  ${extraHtml && !splitExtraToOwnRow ? `${(dateMeta || (showVeladaBadge && m.meta?.veladaId)) ? `<span class="hist-meta-sep" aria-hidden="true">·</span>` : ''}${extraHtml}` : ''}
+                  ${extraHtml ? `${(dateMeta || (showVeladaBadge && m.meta?.veladaId)) ? `<span class="hist-meta-sep" aria-hidden="true">·</span>` : ''}${extraHtml}` : ''}
                 </div>
-                ${extraHtml && splitExtraToOwnRow ? `<div class="hist-meta-row mt-0.5">${extraHtml}</div>` : ''}
               </div>
             </div>
             <span class="hist-match-chev shrink-0 ${isExpanded ? 'is-open' : ''}" aria-hidden="true">

@@ -850,10 +850,14 @@ function openGameHighscoresModal(gameId) {
         const pilotStats = {};
         const eradByColor = {};
         const conqueredAirports = new Set();
+        const attemptedAirports = new Set();
 
         chronoDesc.forEach((m) => {
           const won = (m.players || []).some((p) => p.winner);
-          if (isSky && won && m.meta?.airport) conqueredAirports.add(normName(m.meta.airport));
+          if (isSky && m.meta?.airport) {
+            attemptedAirports.add(normName(m.meta.airport));
+            if (won) conqueredAirports.add(normName(m.meta.airport));
+          }
           if (!isSky && Array.isArray(m.meta?.eradicatedColors)) {
             m.meta.eradicatedColors.forEach((cid) => {
               if (cid) eradByColor[cid] = (eradByColor[cid] || 0) + 1;
@@ -931,20 +935,28 @@ function openGameHighscoresModal(gameId) {
             </div>
 
             ${isSky && allOfficialAirports.length > 0 ? `
-              <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] space-y-1.5">
-                <div class="cbd-sec-lbl font-mono-num mb-0">
-                  <span>Aeropuertos oficiales</span>
-                  <span>${airDoneCount}/${allOfficialAirports.length}</span>
+              <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] space-y-2">
+                <div class="cbd-sec-lbl font-mono-num" style="margin-bottom:0;">
+                  <span>Mapa de rutas · Aeropuertos</span>
+                  <span class="${airDoneCount > 0 ? 'text-emeraldBrand dark:text-emerald-300' : ''}">${airDoneCount}/${allOfficialAirports.length}</span>
                 </div>
-                <div class="flex flex-wrap gap-1">
+                ${typeof renderSkyTeamRoutesMapSvg === 'function' ? renderSkyTeamRoutesMapSvg(conqueredAirports, attemptedAirports) : ''}
+                <div class="sky-ap-grid">
                   ${allOfficialAirports.map((ap) => {
                     const codeM = ap.name.match(/\(([A-Z]{3})\)/);
-                    const shortLbl = codeM ? `${ap.name.split('·')[0].split('(')[0].trim()} ${codeM[1]}` : ap.name;
+                    const cityLbl = ap.name.split('·')[0].split('(')[0].trim();
+                    const iataLbl = codeM ? codeM[1] : '';
                     return `
-                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono-num text-[10px] font-bold border ${ap.done ? 'bg-emeraldBrand/12 border-emeraldBrand/30 text-emeraldBrand dark:text-emerald-300' : 'bg-canvas dark:bg-surfaceDark border-black/[0.06] dark:border-white/[0.07] text-inkMuted dark:text-white/45 opacity-70'}">
-                        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${ap.col};"></span>
-                        <span>${ap.done ? '✓ ' : ''}${esc(shortLbl)}</span>
-                      </span>
+                      <div class="sky-ap-chip ${ap.done ? 'is-done' : ''}">
+                        <span class="flex items-center gap-1.5 min-w-0">
+                          <span class="w-2 h-2 rounded-full shrink-0" style="background:${ap.col};"></span>
+                          <span class="truncate">${esc(cityLbl)}</span>
+                        </span>
+                        <span class="inline-flex items-center gap-1 font-mono-num text-[9.5px] font-extrabold shrink-0">
+                          ${ap.done && typeof LMOD_SVG_CHECK !== 'undefined' ? LMOD_SVG_CHECK : ''}
+                          <span>${esc(iataLbl)}</span>
+                        </span>
+                      </div>
                     `;
                   }).join('')}
                 </div>
@@ -952,9 +964,26 @@ function openGameHighscoresModal(gameId) {
             ` : ''}
 
             ${isSky && pilotsList.length > 0 ? `
-              <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center flex-wrap gap-1.5">
-                <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/45">Como Piloto:</span>
-                ${pilotsList.map((pl) => `<span class="cbd-pill-pilot font-mono-num" style="font-size:10px;padding:3px 8px;"><svg width="11" height="11" style="width:11px;height:11px;flex-shrink:0;" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg><span>${esc(pl.name)} ${pl.wins}/${pl.plays}</span></span>`).join('')}
+              <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.07] space-y-2">
+                <div class="cbd-sec-lbl font-mono-num" style="margin-bottom:0;">
+                  <span>Comandantes en cabina</span>
+                  <span>Como Piloto</span>
+                </div>
+                <div class="pand-dossier-grid ${pilotsList.length === 1 ? 'is-single' : ''}">
+                  ${pilotsList.map((pl) => {
+                    const pWr = Math.round((pl.wins / Math.max(1, pl.plays)) * 100);
+                    const pSvg = typeof renderSkyTeamRoleSvg === 'function' ? renderSkyTeamRoleSvg('Piloto', 34) : '';
+                    return `
+                      <div class="pand-dossier-card" style="--r-col:#0284C7; padding:6px 8px 6px 6px;">
+                        <span class="pand-portrait" style="width:36px;height:36px;border-radius:10px;" aria-hidden="true">${pSvg}</span>
+                        <div class="min-w-0 flex-1">
+                          <div class="text-[11px] font-extrabold text-ink dark:text-white leading-tight truncate">${esc(pl.name)}</div>
+                          <div class="font-mono-num text-[10px] font-extrabold leading-tight mt-0.5 text-sky-700 dark:text-sky-300">${pl.wins}/${pl.plays} · ${pWr}%</div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
               </div>
             ` : ''}
 
@@ -1050,6 +1079,7 @@ function openGameHighscoresModal(gameId) {
 
       const isCrewBitacora = g.extraType === 'the_crew';
       const isPandBitacora = g.extraType === 'pandemic';
+      const isSkyBitacora = g.extraType === 'sky_team';
       const pandTopRoles = isPandBitacora
         ? (() => {
             const cnt = {};
@@ -1060,18 +1090,22 @@ function openGameHighscoresModal(gameId) {
             return Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([r]) => r);
           })()
         : [];
-      const themedHeroCls = isCrewBitacora ? 'is-crew-space' : (isPandBitacora ? 'is-pand-cdc' : '');
+      const themedHeroCls = isCrewBitacora ? 'is-crew-space' : (isPandBitacora ? 'is-pand-cdc' : (isSkyBitacora ? 'is-sky-cockpit' : ''));
       const themedHeroRail = isCrewBitacora
         ? 'linear-gradient(90deg,#38BDF8,#6366F1,#34D399)'
-        : (isPandBitacora ? 'linear-gradient(90deg,#0EA5E9,#10B981,#F59E0B)' : `linear-gradient(90deg, ${g.color}, ${g.color2 || g.color})`);
+        : (isPandBitacora
+            ? 'linear-gradient(90deg,#0EA5E9,#10B981,#F59E0B)'
+            : (isSkyBitacora ? 'linear-gradient(90deg,#38BDF8,#0284C7,#F59E0B)' : `linear-gradient(90deg, ${g.color}, ${g.color2 || g.color})`));
       const themedHeroBg = isCrewBitacora && typeof renderTheCrewSpaceBgSvg === 'function'
         ? renderTheCrewSpaceBgSvg()
         : (isPandBitacora && typeof renderPandemicCdcHeroBgSvg === 'function'
             ? renderPandemicCdcHeroBgSvg(pandTopRoles, 'win', { isBitacora: true })
-            : `<div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>`);
-      const themedIcoCls = isCrewBitacora ? 'crew-hero-ico' : (isPandBitacora ? 'pand-hero-ico' : 'bg-white/14 border border-white/20 text-white');
-      const themedEyeCls = isCrewBitacora || isPandBitacora ? 'crew-hero-eye' : 'text-emerald-300';
-      const themedEyeTxt = isCrewBitacora ? 'Bitácora Orbital' : (isPandBitacora ? 'Centro de Control CDC' : 'Bitácora del Equipo');
+            : (isSkyBitacora && typeof renderSkyTeamHeroBgSvg === 'function'
+                ? renderSkyTeamHeroBgSvg(true, { isBitacora: true })
+                : `<div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>`));
+      const themedIcoCls = isCrewBitacora ? 'crew-hero-ico' : ((isPandBitacora || isSkyBitacora) ? 'pand-hero-ico' : 'bg-white/14 border border-white/20 text-white');
+      const themedEyeCls = (isCrewBitacora || isPandBitacora || isSkyBitacora) ? 'crew-hero-eye' : 'text-emerald-300';
+      const themedEyeTxt = isCrewBitacora ? 'Bitácora Orbital' : (isPandBitacora ? 'Centro de Control CDC' : (isSkyBitacora ? 'Torre de Control' : 'Bitácora del Equipo'));
 
       const bodyHtml = `
         <div class="space-y-3.5">

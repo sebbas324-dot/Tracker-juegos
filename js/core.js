@@ -1340,6 +1340,145 @@ const SKY_TEAM_INCIDENTS = [
   'Inclinación', 'Colisión', 'Tren', 'Flaps', 'Frenos', 'Pista',
 ];
 
+const SKY_TEAM_TRACK_META = {
+  Verde:    { id: 'Verde',    tier: 'Iniciación', col: '#16A34A', glow: '#34D399' },
+  Amarillo: { id: 'Amarillo', tier: 'Intermedio', col: '#D97706', glow: '#FBBF24' },
+  Rojo:     { id: 'Rojo',     tier: 'Difícil',    col: '#DC2626', glow: '#FB7185' },
+  Negro:    { id: 'Negro',    tier: 'Experto',    col: '#334155', glow: '#94A3B8' },
+};
+
+// 11 aeropuertos oficiales con coordenadas calibradas en 380×186 (sin solapes entre HND/KIX, PBH/LUA ni LHR/INN)
+const SKY_TEAM_AIRPORT_META = [
+  { iata: 'YUL', name: 'Montreal · Trudeau (YUL)',   city: 'Montreal',     diff: 'Verde',    rwy: 'RWY 24R', feat: 'Aproximación estándar',    x: 92.8,  y: 46.9,  ly: -10 },
+  { iata: 'LHR', name: 'Heathrow · Londres (LHR)',   city: 'Londres',      diff: 'Amarillo', rwy: 'RWY 27L', feat: 'Niebla y tráfico denso',   x: 174.0, y: 36.0,  ly: -10 },
+  { iata: 'KUL', name: 'Kuala Lumpur (KUL)',         city: 'Kuala Lumpur', diff: 'Amarillo', rwy: 'RWY 32R', feat: 'Tormenta tropical',        x: 296.5, y: 103.2, ly: 13  },
+  { iata: 'HND', name: 'Haneda · Tokio (HND)',       city: 'Tokio',        diff: 'Amarillo', rwy: 'RWY 34L', feat: 'Tráfico intenso en bahía', x: 345.0, y: 56.5,  ly: -10 },
+  { iata: 'KEF', name: 'Reykjavik · Keflavík (KEF)', city: 'Keflavík',     diff: 'Rojo',     rwy: 'RWY 20',  feat: 'Viento cruzado y hielo',   x: 152.1, y: 22.5,  ly: -9  },
+  { iata: 'INN', name: 'Innsbruck (INN)',            city: 'Innsbruck',    diff: 'Rojo',     rwy: 'RWY 26',  feat: 'Valle alpino estrecho',    x: 194.5, y: 48.0,  ly: 13  },
+  { iata: 'PBH', name: 'Paro (PBH)',                 city: 'Paro · Bután', diff: 'Rojo',     rwy: 'RWY 15',  feat: 'Himalaya · descenso ciego',x: 288.0, y: 76.0,  ly: 13  },
+  { iata: 'KIX', name: 'Kansai · Osaka (KIX)',       city: 'Osaka',        diff: 'Rojo',     rwy: 'RWY 06R', feat: 'Isla artificial · viento', x: 330.0, y: 68.0,  ly: 13  },
+  { iata: 'ASE', name: 'Aspen (ASE)',                city: 'Aspen',        diff: 'Negro',    rwy: 'RWY 15',  feat: 'Montañas Rocosas · hielo', x: 54.2,  y: 55.2,  ly: 13  },
+  { iata: 'SXM', name: 'Saint-Martin (SXM)',         city: 'Saint-Martin', diff: 'Negro',    rwy: 'RWY 10',  feat: 'Playa Maho · tráfico',     x: 105.1, y: 83.1,  ly: 13  },
+  { iata: 'LUA', name: 'Lukla (LUA)',                city: 'Lukla · Nepal',diff: 'Negro',    rwy: 'RWY 06',  feat: 'Pista corta en precipicio',x: 272.0, y: 64.0,  ly: -10 },
+];
+
+const SKY_TEAM_SYSTEM_META = {
+  'Inclinación': { id: 'axis',   owner: 'ambos',    ownerLbl: 'Ambos',    okNote: 'Alas niveladas a 0° en toma final',               failNote: 'Pérdida de control lateral · ángulo crítico' },
+  'Colisión':    { id: 'tcas',   owner: 'copiloto', ownerLbl: 'Copiloto', okNote: 'Corredor de aproximación despejado por radio',    failNote: 'Alerta TCAS · tráfico en la senda de descenso' },
+  'Tren':        { id: 'gear',   owner: 'piloto',   ownerLbl: 'Piloto',   okNote: 'Tren de aterrizaje desplegado y bloqueado',       failNote: 'Tren sin asegurar antes del contacto en pista' },
+  'Flaps':       { id: 'flaps',  owner: 'copiloto', ownerLbl: 'Copiloto', okNote: 'Flaps extendidos · sustentación estabilizada',    failNote: 'Configuración de flaps incompleta en final' },
+  'Frenos':      { id: 'brakes', owner: 'piloto',   ownerLbl: 'Piloto',   okNote: 'Frenos aerodinámicos armados al máximo',          failNote: 'Potencia de frenado insuficiente para detenerse' },
+  'Pista':       { id: 'runway', owner: 'ambos',    ownerLbl: 'Ambos',    okNote: 'Velocidad ajustada al umbral exacto de pista',    failNote: 'Salida de pista · velocidad excesiva al final' },
+};
+
+function getSkyTeamAirportMeta(airportName = '', fallbackDiff = 'Verde') {
+  const clean = String(airportName || '').trim();
+  if (clean) {
+    const nk = normName(clean);
+    const codeM = clean.match(/\(([A-Z]{3})\)/);
+    const found = SKY_TEAM_AIRPORT_META.find((a) =>
+      normName(a.name) === nk
+      || normName(a.city) === nk
+      || (codeM && a.iata === codeM[1])
+    );
+    if (found) return found;
+  }
+  const trackObj = SKY_TEAM_TRACK_META[fallbackDiff] || SKY_TEAM_TRACK_META.Verde;
+  return {
+    iata: clean ? 'EXP' : trackObj.id.slice(0, 3).toUpperCase(),
+    name: clean || `Pista ${trackObj.id}`,
+    city: clean || `Pista ${trackObj.id}`,
+    diff: trackObj.id,
+    rwy: 'ILS FINAL',
+    feat: `Aproximación · ${trackObj.tier}`,
+    x: 92.8,
+    y: 46.9,
+    ly: -10,
+    isGeneric: !clean,
+  };
+}
+
+function getSkyTeamOutcomeProfile({ won = false, track = 'Verde', airportMeta = null, incidents = [] } = {}) {
+  const tMeta = SKY_TEAM_TRACK_META[track] || SKY_TEAM_TRACK_META.Verde;
+  const incArr = Array.isArray(incidents) ? incidents : [];
+  const incSet = new Set(incArr.map((s) => normName(s)));
+
+  if (won) {
+    if (track === 'Negro') {
+      return {
+        tier: 'ace',
+        code: 'Toma Experta',
+        title: 'Aterrizaje Legendario',
+        sub: airportMeta && !airportMeta.isGeneric ? `${airportMeta.city} (${airportMeta.iata}) · Pista Negra` : 'Pista Negra · Máxima precisión',
+        rail: 'linear-gradient(90deg,#38BDF8,#10B981,#FBBF24)',
+        badgeCls: 'is-omega',
+      };
+    }
+    if (track === 'Rojo') {
+      return {
+        tier: 'pro',
+        code: 'Aterrizaje',
+        title: 'Toma de Precisión',
+        sub: airportMeta && !airportMeta.isGeneric ? `${airportMeta.city} (${airportMeta.iata}) · Pista Roja` : 'Pista Roja · Vuelo difícil superado',
+        rail: 'linear-gradient(90deg,#38BDF8,#10B981)',
+        badgeCls: 'is-win',
+      };
+    }
+    if (track === 'Amarillo') {
+      return {
+        tier: 'clean',
+        code: 'Aterrizaje',
+        title: 'Aterrizaje Limpio',
+        sub: airportMeta && !airportMeta.isGeneric ? `${airportMeta.city} (${airportMeta.iata}) · Pista Amarilla` : 'Pista Amarilla · Toma estabilizada',
+        rail: 'linear-gradient(90deg,#38BDF8,#10B981)',
+        badgeCls: 'is-win',
+      };
+    }
+    return {
+      tier: 'clean',
+      code: 'Aterrizaje',
+      title: 'Aterrizaje Seguro',
+      sub: airportMeta && !airportMeta.isGeneric ? `${airportMeta.city} (${airportMeta.iata}) · Pista Verde` : 'Pista Verde · Toma segura en R7',
+      rail: 'linear-gradient(90deg,#38BDF8,#10B981)',
+      badgeCls: 'is-win',
+    };
+  }
+
+  let title = 'Aproximación Abortada';
+  let code = 'Incidente';
+  if (incArr.length >= 2) {
+    title = 'Fallo Múltiple en Cabina';
+    code = `${incArr.length} Fallos`;
+  } else if (incSet.has(normName('Inclinación'))) {
+    title = 'Pérdida de Eje';
+    code = 'Bank Angle';
+  } else if (incSet.has(normName('Colisión'))) {
+    title = 'Colisión en Aproximación';
+    code = 'Alerta TCAS';
+  } else if (incSet.has(normName('Pista'))) {
+    title = 'Salida de Pista';
+    code = 'Overrun';
+  } else if (incSet.has(normName('Frenos'))) {
+    title = 'Fallo de Frenado';
+    code = 'Brakes';
+  } else if (incSet.has(normName('Tren'))) {
+    title = 'Sin Tren de Aterrizaje';
+    code = 'Gear Fail';
+  } else if (incSet.has(normName('Flaps'))) {
+    title = 'Fallo de Flaps';
+    code = 'Flaps Fail';
+  }
+  const locSub = airportMeta && !airportMeta.isGeneric ? `${airportMeta.city} (${airportMeta.iata})` : `Pista ${tMeta.id}`;
+  return {
+    tier: 'incident',
+    code,
+    title,
+    sub: incArr.length > 0 ? `${locSub} · ${incArr.join(' + ')}` : `${locSub} · Incidente en aproximación`,
+    rail: 'linear-gradient(90deg,#F59E0B,#E11D48)',
+    badgeCls: 'is-loss',
+  };
+}
+
 const PALETTE_CHOICES = [
   // Rojos, Terracotas y Corales (8)
   { color: '#DC2626', color2: '#991B1B', label: 'Rubí' },
