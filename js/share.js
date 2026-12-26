@@ -971,7 +971,20 @@ function getThemedDuelKind(g) {
   if (g.id === 'lotr_duel' || g.extraType === 'lotr_duel') return 'lotr_duel';
   if (g.id === 'jaipur') return 'jaipur';
   if (g.id === 'azul_duel') return 'azul_duel';
+  if (g.id === 'flamecraft') return 'flamecraft';
   return '';
+}
+
+function pickMatchLoreVariant(match, salt, variants) {
+  if (!Array.isArray(variants) || variants.length === 0) return '';
+  if (variants.length === 1) return variants[0];
+  const seedStr = `${match?.id || ''}|${match?.date || ''}|${match?.createdAtMs || ''}|${match?.winnerLabel || ''}|${salt}`;
+  let h = 2166136261;
+  for (let i = 0; i < seedStr.length; i++) {
+    h ^= seedStr.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return variants[(h >>> 0) % variants.length];
 }
 
 function isThemedDuelShareGame(g) {
@@ -6099,13 +6112,32 @@ function buildClaimDecreeCanvas(match, iconWhiteImg = null, theme = 'dark', asse
   const innerW = W - padX * 2; // 928
 
   const facListStr = claimInfo.hasExplicitFactions ? formatSpanishList(claimInfo.chosenNames) : '';
+  const rNmCl = rival?.name || 'su rival';
   const chronicleTxt = isTie
-    ? `Tras las trece bazas de reclutamiento y el duelo final por el trono, ${winner.name} y ${rival?.name || 'su rival'} igualan el favor de las cinco facciones, compartiendo la corona del reino.`
+    ? pickMatchLoreVariant(match, 'claim_tie', [
+        `Tras las trece bazas de reclutamiento y el duelo final por el trono, ${winner.name} y ${rNmCl} igualan el favor de las cinco facciones, compartiendo la corona del reino.`,
+        `Ni la astucia de la Fase I ni las intrigas del consejo rompen la balanza: ${winner.name} y ${rNmCl} dividen el reino en paz solemne.`,
+      ])
     : (claimInfo.isTiebreak
-        ? `Tras una reñida igualdad en el consejo de las cinco razas${facListStr ? ` (${facListStr})` : ''}, ${winner.name} se impone a ${rival?.name || 'su rival'} por desempate de carta mayor y recibe la corona vacante del reino.`
+        ? pickMatchLoreVariant(match, 'claim_tb', [
+            `Tras una reñida igualdad en el consejo de las cinco razas${facListStr ? ` (${facListStr})` : ''}, ${winner.name} se impone a ${rNmCl} por carta mayor y reclama el trono vacante.`,
+            `Dividido el consejo en dos mitades exactas, el voto supremo de la carta más alta inclina la corona hacia ${winner.name} frente a ${rNmCl}.`,
+            `Con las cinco facciones en vilo hasta la última baza, el desempate real proclama soberano a ${winner.name} sobre ${rNmCl}.`,
+          ])
         : (facListStr
-            ? `Tras el reclutamiento de la Fase I y el duelo decisivo de la Fase II, ${winner.name} conquista la lealtad de ${facListStr} frente a ${rival?.name || 'su rival'}, alzándose con el trono.`
-            : `Tras el reclutamiento de la Fase I y el duelo decisivo de la Fase II, ${winner.name} conquista la lealtad de ${claimInfo.count} de las 5 facciones frente a ${rival?.name || 'su rival'}, alzándose con el trono.`));
+            ? pickMatchLoreVariant(match, 'claim_fac', [
+                `Tras el reclutamiento de la Fase I y el duelo decisivo de la Fase II, ${winner.name} conquista la lealtad de ${facListStr} frente a ${rNmCl}, alzándose con el trono.`,
+                `Bajo los estandartes de ${facListStr}, el consejo aclama a ${winner.name} como legítimo heredero de la corona, dejando atrás las aspiraciones de ${rNmCl}.`,
+                `Las intrigas de palacio culminan con el juramento de ${facListStr} en favor de ${winner.name}, que toma el cetro real tras doblegar a ${rNmCl}.`,
+                `Entre pactos secretos y bazas decisivas, ${winner.name} reúne a ${facListStr} bajo su blasón y arrebata la sucesión a ${rNmCl}.`,
+                `El heraldo anuncia la voluntad del reino: con el respaldo firme de ${facListStr}, ${winner.name} asciende al trono frente a ${rNmCl}.`,
+              ])
+            : pickMatchLoreVariant(match, 'claim_cnt', [
+                `Tras el reclutamiento de la Fase I y el duelo decisivo de la Fase II, ${winner.name} conquista la lealtad de ${claimInfo.count} de las 5 facciones frente a ${rNmCl}, alzándose con el trono.`,
+                `Con ${claimInfo.count} de las 5 razas jurando obediencia a su casa, ${winner.name} recibe la corona del reino y supera en el consejo a ${rNmCl}.`,
+                `El consejo de las cinco razas dicta sentencia: ${winner.name} asegura ${claimInfo.count} mayorías decisivas frente a ${rNmCl} y toma posesión del trono.`,
+                `Tras veintiséis bazas de astucia y engaño, ${winner.name} inclina ${claimInfo.count} de las 5 facciones a su favor y es coronado soberano ante ${rNmCl}.`,
+              ])));
 
   const headerTop = 82;
   const crownY = headerTop + 62;
@@ -6849,11 +6881,11 @@ function buildSplendorDuelGuildCanvas(match, iconWhiteImg = null, theme = 'dark'
   const emCol = isDark ? '#34D399' : '#047857';
   const ruleSoft = isDark ? 'rgba(230,200,130,0.22)' : 'rgba(24,24,34,0.14)';
 
-  const topMetaY = 78;
-  const titleY = 148;
-  const subPillY = 192;
-  const archTop = 236;
-  const archH = 336;
+  const topMetaY = 76;
+  const titleY = 166;
+  const subPillY = 208;
+  const archTop = 252;
+  const archH = 334;
   const guildsTop = archTop + archH + 24;
   const guildsH = 148;
   const noteTop = guildsTop + guildsH + 14;
@@ -7139,9 +7171,28 @@ function parseLotrDuelVictoryInfo(match, winner = null) {
       raw: '6 Razas',
       title: side === 'sauron' ? '6 Razas Sometidas' : 'Alianza de las 6 Razas',
       shortBadge: side === 'sauron' ? 'SAURON · 6 RAZAS' : (side === 'fellowship' ? 'COMUNIDAD · 6 RAZAS' : '6 RAZAS ALIADAS'),
-      chronicle: (w, r) => side === 'sauron'
-        ? `Bajo el poder de Sauron, ${w} doblega el apoyo de las seis razas de la Tierra Media frente a ${r}.`
-        : `Al forjar la alianza de las seis razas libres, ${w} prevalece sobre ${r} y salva la Tierra Media.`,
+      chronicle: (w, r) => pickMatchLoreVariant(match, `lotr_races_${side}`, side === 'sauron' ? [
+        `Desde los salones de Erebor hasta los bosques de Lindon, ${w} doblega la voluntad de las seis razas y somete la Tierra Media ante el avance imparable de ${r}.`,
+        `Mediante promesas envenenadas y temor, ${w} arranca la sumisión de Elfos, Enanos, Hombres, Hobbits, Magos y Ents, sellando el triunfo de Sauron frente a ${r}.`,
+        `Las alianzas del Oeste se quiebran una a una: bajo la bandera oscura de ${w}, las seis razas inclinan la cabeza y dejan sin esperanza la defensa de ${r}.`,
+        `Ni la sabiduría de los Istari ni el orgullo de los Enanos resisten el cerco de ${w}, que ata a las seis razas al destino de Mordor sobre ${r}.`,
+        `El eco de los tambores de guerra silencia los concilios libres: ${w} impone el yugo de la Sombra sobre las seis razas y vence a ${r}.`,
+      ] : [
+        `De los puertos de Lindon a la ciudad blanca de Gondor, ${w} reúne a las seis razas libres en un pacto inquebrantable que detiene la sombra de ${r}.`,
+        `Elfos, Enanos, Hombres, Hobbits, Magos y Ents responden al llamado de ${w}, forjando la gran alianza de la Tercera Edad para prevalecer sobre ${r}.`,
+        `Cuando todo parecía perdido, la diplomacia de ${w} enciende las almenaras y une a las seis razas bajo una misma causa, derrotando el designio de ${r}.`,
+        `Las antiguas rencillas quedan atrás: ${w} entrelaza la fuerza de los seis linajes libres y hace brillar la esperanza en la Tierra Media frente a ${r}.`,
+        `Convocados en concilio solemne, los seis linajes alzan sus estandartes junto a ${w}, sellando una victoria luminosa sobre las huestes de ${r}.`,
+      ]),
+      epilogue: pickMatchLoreVariant(match, `lotr_ep_races_${side}`, side === 'sauron' ? [
+        '«En la oscuridad atarlos, sin un solo concilio que ose alzarse.»',
+        '«Ningún estandarte del Oeste permaneció en pie ante la Sombra.»',
+        '«El Libro Rojo registra en ceniza el día en que callaron las seis razas.»',
+      ] : [
+        '«Hasta la criatura más pequeña puede cambiar el curso del futuro.»',
+        '«Unidos los seis linajes, ninguna sombra prevalece sobre el Oeste.»',
+        '«Inscrito con tinta dorada en el Libro Rojo de la Frontera del Oeste.»',
+      ]),
       accentLight: side === 'sauron' ? '#B91C1C' : '#1E5631',
       accentDark: side === 'sauron' ? '#F87171' : '#4ADE80',
       stampTop: side === 'sauron' ? 'SOMBRA TOTAL' : 'ALIANZA SELLADA',
@@ -7153,11 +7204,28 @@ function parseLotrDuelVictoryInfo(match, winner = null) {
       kind: 'majority',
       side,
       raw: 'Dominio',
-      title: side === 'sauron' ? 'Dominio de la Sombra' : 'Dominio de los Pueblos Libres',
+      title: side === 'sauron' ? 'Dominio de la Sombra' : 'Dominio de la Tierra Media',
       shortBadge: side === 'sauron' ? 'SAURON · DOMINIO' : (side === 'fellowship' ? 'COMUNIDAD · DOMINIO' : 'DOMINIO · CAP. III'),
-      chronicle: (w, r) => side === 'sauron'
-        ? `Al cerrar el Capítulo III, las fuerzas de Sauron guiadas por ${w} superan a ${r} por dominio territorial.`
-        : `Al concluir el Capítulo III, ${w} impone el dominio de la Comunidad sobre las regiones frente a ${r}.`,
+      chronicle: (w, r) => pickMatchLoreVariant(match, `lotr_dom_${side}`, side === 'sauron' ? [
+        `Al cerrarse el tercer capítulo de la guerra, las legiones de Sauron guiadas por ${w} controlan más fortalezas y tierras clave que ${r}, tiñendo el mapa de ceniza.`,
+        `Tras una campaña agotadora de asedios y batallas en la frontera, ${w} asegura la supremacía territorial de Mordor y doblega la resistencia de ${r}.`,
+        `Aunque el Anillo no alcanzó su fin, el peso de los ejércitos de ${w} inclina la balanza al cierre del Capítulo III y deja a ${r} sin dominio en el mapa.`,
+        `Las torres negras vigilan los pasos del Anduin: al terminar la tercera edad del duelo, ${w} impone su dominio estratégico sobre las tierras de ${r}.`,
+        `Sin tregua desde Rohan hasta Rhovanion, ${w} reclama la mayoría de los territorios en disputa y proclama la supremacía oscura ante ${r}.`,
+      ] : [
+        `Al concluir el tercer capítulo sin que caiga el Oeste, los ejércitos libres guiados por ${w} mantienen el dominio sobre la mayoría de regiones frente a ${r}.`,
+        `Fortaleza a fortaleza, ${w} resiste la embestida del Este y cierra la campaña con presencia mayoritaria en el mapa, forzando la retirada de ${r}.`,
+        `Con las almenaras encendidas a lo largo de la frontera, ${w} asegura el control estratégico de la Tierra Media al término del Capítulo III frente a ${r}.`,
+        `La contienda se decide en el tablero de los reinos: la defensa tenaz de ${w} prevalece por dominio territorial y contiene la amenaza de ${r}.`,
+        `Al disiparse el humo del último asedio, los estandartes de ${w} ondean en más tierras que los de ${r}, sellando la paz del Oeste.`,
+      ]),
+      epilogue: pickMatchLoreVariant(match, `lotr_ep_dom_${side}`, side === 'sauron' ? [
+        '«Las fronteras cayeron y el Ojo contempló sus nuevos dominios.»',
+        '«Al caer la noche del Capítulo III, la Sombra era dueña del mapa.»',
+      ] : [
+        '«Mientras queden torres firmes en el Oeste, la esperanza resiste.»',
+        '«El valor en cada frontera decidió el destino del Capítulo III.»',
+      ]),
       accentLight: side === 'sauron' ? '#B91C1C' : '#92400E',
       accentDark: side === 'sauron' ? '#FB7185' : '#FBBF24',
       stampTop: side === 'sauron' ? 'EL OJO PREVALECE' : 'CAPÍTULO III',
@@ -7171,9 +7239,24 @@ function parseLotrDuelVictoryInfo(match, winner = null) {
       raw: '7 Regiones',
       title: side === 'sauron' ? 'Sombra sobre las 7 Regiones' : 'Las 7 Regiones Liberadas',
       shortBadge: side === 'sauron' ? 'SAURON · 7 REGIONES' : (side === 'fellowship' ? 'COMUNIDAD · 7 REGIONES' : '7/7 REGIONES'),
-      chronicle: (w, r) => side === 'sauron'
-        ? `Desde Mordor hasta Lindon, las huestes de Sauron lideradas por ${w} conquistan las siete regiones ante ${r}.`
-        : `De Lindon a Mordor, ${w} extiende los estandartes de la Comunidad por las siete regiones frente a ${r}.`,
+      chronicle: (w, r) => pickMatchLoreVariant(match, `lotr_reg_${side}`, side === 'sauron' ? [
+        `Desde la Puerta Negra hasta los puertos grises de Lindon, las huestes de Sauron al mando de ${w} ocupan las siete regiones y borran toda resistencia de ${r}.`,
+        `Ninguna comarca queda a salvo: ${w} despliega torres oscuras en los siete reinos del mapa y consuma la conquista total de la Tierra Media sobre ${r}.`,
+        `De Arnor a Mordor, el estandarte sin ojos de ${w} domina cada camino y cada fortaleza, sellando una victoria aplastante ante ${r}.`,
+        `Un solo imperio de ceniza cubre ahora las siete tierras: la marcha implacable de ${w} no concede respiro alguno a las fuerzas de ${r}.`,
+      ] : [
+        `De Lindon hasta las mismísimas puertas de Mordor, ${w} extiende los estandartes libres por las siete regiones y expulsa definitivamente la sombra de ${r}.`,
+        `Las siete tierras de la Tierra Media amanecen bajo la guardia de ${w}, cuyas fortalezas y tropas sellan un triunfo total frente a ${r}.`,
+        `Ni una sola región queda en tinieblas: el avance coordinado de ${w} asegura los siete territorios del mapa y desbarata los planes de ${r}.`,
+        `Desde los bosques del Norte hasta la Bahía de Belfalas, los pueblos celebran la liberación completa lograda por ${w} frente a ${r}.`,
+      ]),
+      epilogue: pickMatchLoreVariant(match, `lotr_ep_reg_${side}`, side === 'sauron' ? [
+        '«Siete reinos cayeron bajo la sombra que partió de Barad-dûr.»',
+        '«Del mar occidental al fuego del Este, solo impera una voluntad.»',
+      ] : [
+        '«Siete tierras libres vuelven a respirar bajo el cielo despejado.»',
+        '«De Lindon a Gondor, todos los caminos pertenecen a la luz.»',
+      ]),
       accentLight: side === 'sauron' ? '#991B1B' : '#7C2D12',
       accentDark: side === 'sauron' ? '#F87171' : '#FB923C',
       stampTop: side === 'sauron' ? 'OSCURIDAD TOTAL' : 'TIERRA MEDIA LIBRE',
@@ -7186,11 +7269,24 @@ function parseLotrDuelVictoryInfo(match, winner = null) {
     raw: raw || 'Anillo / Monte',
     title: side === 'sauron' ? 'El Anillo Reclamado' : (side === 'fellowship' ? 'El Anillo Destruido' : 'La Búsqueda del Anillo'),
     shortBadge: side === 'sauron' ? 'SAURON · ANILLO' : (side === 'fellowship' ? 'COMUNIDAD · MONTE' : 'ANILLO · MONTE'),
-    chronicle: (w, r) => side === 'sauron'
-      ? `Los Nazgûl alcanzan al Portador y ${w} devuelve el Anillo Único a Sauron, sellando el destino ante ${r}.`
-      : (side === 'fellowship'
-          ? `Al alcanzar el fuego del Monte del Destino, ${w} destruye el Anillo Único y hace triunfar a la Comunidad frente a ${r}.`
-          : `Al culminar la senda del Anillo Único en el Monte del Destino, ${w} decide el duelo frente a ${r}.`),
+    chronicle: (w, r) => pickMatchLoreVariant(match, `lotr_ring_${side}`, side === 'sauron' ? [
+      `Los Jinetes Negros cierran la cacería antes de que el Portador alcance el volcán: ${w} recupera el Anillo Único para Sauron y frustra la gesta de ${r}.`,
+      `A pocos pasos de su destino, la sombra de los Nazgûl guiados por ${w} atrapa al Portador y devuelve la joya suprema a su amo, derrotando a ${r}.`,
+      `El Ojo descubre la senda oculta a tiempo: ${w} intercepta la misión de la Comunidad y reclama el Anillo Único en una persecución implacable frente a ${r}.`,
+      `Ni el sigilo ni la valentía bastaron frente al acoso de ${w}: el Anillo vuelve a la mano de Sauron y la Tercera Edad se sume en tinieblas ante ${r}.`,
+    ] : [
+      `Tras sortear los peligros de Moria y las llanuras de Mordor, ${w} lleva el Anillo Único hasta las grietas del Monte del Destino y vence a ${r}.`,
+      `El oro forjado en la oscuridad se funde al fin en el fuego que lo creó: la audaz travesía de ${w} hace triunfar a la Comunidad frente al asedio de ${r}.`,
+      `Paso a paso desde La Comarca hasta el corazón de Mordor, ${w} elude a los Nazgûl de ${r} y cumple la mayor gesta de la Tierra Media.`,
+      `Cuando el Ojo miraba hacia otro frente, ${w} culmina el último tramo de la senda del Anillo y derrumba la torre oscura de ${r}.`,
+    ]),
+    epilogue: pickMatchLoreVariant(match, `lotr_ep_ring_${side}`, side === 'sauron' ? [
+      '«Un Anillo para encontrarlos y en la oscuridad atarlos para siempre.»',
+      '«Los Nazgûl no descansaron hasta reclamar lo que pertenecía a su Señor.»',
+    ] : [
+      '«El peso ha terminado: el Anillo regresó al fuego del Monte del Destino.»',
+      '«Así se canta en el Libro Rojo la hazaña del Portador.»',
+    ]),
     accentLight: side === 'sauron' ? '#B91C1C' : '#9A3412',
     accentDark: side === 'sauron' ? '#FB923C' : '#FBBF24',
     stampTop: side === 'sauron' ? 'ANILLO RECLAMADO' : 'ANILLO DESTRUIDO',
@@ -7638,15 +7734,22 @@ function buildLotrDuelChronicleCanvas(match, iconWhiteImg = null, theme = 'dark'
   ctx.fillText(`★  ${info.title.toUpperCase()}`, legPad + 24, legTop + 114);
 
   const chron = isTie
-    ? `El duelo por la Tierra Media cierra en equilibrio entre ${winner.name} y ${rival?.name || 'su rival'}.`
+    ? `El duelo por la Tierra Media cierra en equilibrio entre ${winner.name} y ${rival?.name || 'su rival'}, quedando en suspenso el destino del Anillo y de los pueblos libres.`
     : info.chronicle(winner.name, rival?.name || 'su rival');
-  ctx.font = `italic 500 16.5px ${SHARE_FONT_FOLIO}`; ctx.fillStyle = inkBody;
-  const cLines = canvasWrapParagraph(ctx, chron, splitX - legPad - 48).slice(0, 3);
-  cLines.forEach((ln, i) => ctx.fillText(ln, legPad + 24, legTop + 144 + i * 24));
+  ctx.font = `italic 500 16px ${SHARE_FONT_FOLIO}`; ctx.fillStyle = inkBody;
+  const cLines = canvasWrapParagraph(ctx, chron, splitX - legPad - 46).slice(0, 4);
+  cLines.forEach((ln, i) => ctx.fillText(ln, legPad + 24, legTop + 142 + i * 22.5));
+
+  // Filete dorado y epílogo del Libro Rojo ocupando el hueco inferior izquierdo!
+  const epY = legTop + legH - 36;
+  ctx.fillStyle = rule; ctx.fillRect(legPad + 24, epY - 18, splitX - legPad - 52, 1);
+  ctx.font = `italic 600 13.5px ${SHARE_FONT_FOLIO}`; ctx.fillStyle = gold;
+  ctx.fillText(canvasTruncateText(ctx, info.epilogue || '«Inscrito en el Libro Rojo de la Frontera del Oeste.»', splitX - legPad - 48), legPad + 24, epY + 4);
   ctx.restore();
 
-  canvasDrawRubberStamp(ctx, legPad + 124, legTop + legH - 42, info.stampTop, info.stampBot, {
-    angleDeg: -4, color: accent, bgAlpha: 0.12, width: 208,
+  // Sello oficial estampado sobre las aguas abiertas del Mar Belegaer (esquina inferior izquierda del mapa!)
+  canvasDrawRubberStamp(ctx, 184, 434, info.stampTop, info.stampBot, {
+    angleDeg: -6, color: accent, bgAlpha: 0.14, width: 236,
   });
 
   // Contendientes con su Bando (Comunidad / Sauron)
@@ -8477,11 +8580,20 @@ function buildAzulDuelTileCanvas(match, iconWhiteImg = null, theme = 'dark') {
     ctx.fillText('puntos', rightX + 38 + sw, midTop + 195);
   }
 
+  const rNmAz = rival?.name || 'su rival';
   const descTxt = isTie
     ? 'Igualdad en los muros de Sintra tras cinco rondas de azulejos.'
     : (isBonusTie
-        ? `Victoria en desempate por bonificaciones frente a ${rival?.name || 'su rival'}.`
-        : `Corona la cúpula de Día y Noche frente a ${rival?.name || 'su rival'} en cinco rondas.`);
+        ? pickMatchLoreVariant(match, 'azul_tb', [
+            `Victoria en desempate por fichas de bonificación frente a ${rNmAz}.`,
+            `Tras empatar en los muros de Sintra, los bonos de cúpula coronan su obra ante ${rNmAz}.`,
+          ])
+        : pickMatchLoreVariant(match, 'azul_win', [
+            `Corona la cúpula de Día y Noche frente a ${rNmAz} tras cinco rondas de maestría.`,
+            `Sus azulejos esmaltados iluminan el Palacio de Sintra superando el mosaico de ${rNmAz}.`,
+            `Con precisión artesanal en cada loseta de cúpula, conquista el encargo real frente a ${rNmAz}.`,
+            `Entre reflejos de sol y luna, completa el mural más brillante de Sintra ante ${rNmAz}.`,
+          ]));
   ctx.font = `400 16.5px ${SHARE_FONT_AZULEJO}`; ctx.fillStyle = inkBody;
   const dLines = canvasWrapParagraph(ctx, descTxt, rightW - 56).slice(0, 3);
   dLines.forEach((ln, i) => ctx.fillText(ln, rightX + 28, midTop + 236 + i * 24));
@@ -8663,6 +8775,863 @@ function buildAzulDuelEditorialCanvas(match, iconWhiteImg = null, theme = 'dark'
   return canvas;
 }
 
+// =========================================================================
+// 1G. FLAMECRAFT — CRÓNICA ILUSTRADA DE LA ALDEA DE DRAGONES ARTESANOS
+//     Objeto físico único: Postal / Cartel de Gremio Storybook al atardecer con
+//     guirnaldas de farolillos, 3 tiendas artesanales iluminadas, dragón artesano
+//     adorable, las 6 insignias de dragón (Pan, Carne, Hierro, Poción, Planta,
+//     Cristal), soporte 1–5 jugadores y desglose de Reputación.
+// =========================================================================
+
+// Corazón dorado de Reputación de Flamecraft
+function canvasDrawReputationHeart(ctx, cx, cy, r = 14, { fill0 = '#FEF08A', fill1 = '#F59E0B', stroke = '#92400E' } = {}) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  const s = r / 14;
+  ctx.scale(s, s);
+  ctx.beginPath();
+  ctx.moveTo(0, 11);
+  ctx.bezierCurveTo(-14, 3, -15, -8, -7, -11);
+  ctx.bezierCurveTo(-3, -12.5, 0, -9, 0, -6);
+  ctx.bezierCurveTo(0, -9, 3, -12.5, 7, -11);
+  ctx.bezierCurveTo(15, -8, 14, 3, 0, 11);
+  ctx.closePath();
+  const hg = ctx.createRadialGradient(-3, -5, 1, 0, 0, 15);
+  hg.addColorStop(0, fill0); hg.addColorStop(0.55, fill1); hg.addColorStop(1, stroke);
+  ctx.fillStyle = hg; ctx.fill();
+  ctx.strokeStyle = stroke; ctx.lineWidth = 1.3; ctx.stroke();
+  // Destello cálido
+  ctx.beginPath(); ctx.ellipse(-4.5, -5.5, 2.4, 1.3, -0.5, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.fill();
+  ctx.restore();
+}
+
+// Dibuja los 6 emblemas auténticos de los Dragones Artesanos de Flamecraft
+const FLAMECRAFT_ARTISANS_META = [
+  { id: 'bread',   name: 'Pan',     col: '#EA580C', hi: '#FDBA74', bg: '#431407' },
+  { id: 'meat',    name: 'Carne',   col: '#DC2626', hi: '#FCA5A5', bg: '#450A0A' },
+  { id: 'iron',    name: 'Hierro',  col: '#475569', hi: '#CBD5E1', bg: '#1E293B' },
+  { id: 'potion',  name: 'Poción',  col: '#9333EA', hi: '#E9D5FF', bg: '#3B0764' },
+  { id: 'plant',   name: 'Planta',  col: '#16A34A', hi: '#86EFAC', bg: '#052E16' },
+  { id: 'crystal', name: 'Cristal', col: '#0284C7', hi: '#7DD3FC', bg: '#082F49' },
+];
+
+function canvasDrawFlamecraftGoodIcon(ctx, cx, cy, r = 15, id = 'bread') {
+  ctx.save();
+  ctx.translate(cx, cy);
+  const s = r / 15;
+  ctx.scale(s, s);
+
+  if (id === 'bread') {
+    // Hogaza de pan artesanal dorada recién horneada con cortes
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 11.5, 7.5, 0, Math.PI, Math.PI * 2);
+    ctx.lineTo(11.5, 6.5); ctx.quadraticCurveTo(0, 9.5, -11.5, 6.5); ctx.closePath();
+    const bg = ctx.createLinearGradient(0, -6, 0, 8);
+    bg.addColorStop(0, '#FDE68A'); bg.addColorStop(0.5, '#D97706'); bg.addColorStop(1, '#78350F');
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.strokeStyle = '#78350F'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.strokeStyle = '#FEF9C3'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-5, -2.5); ctx.lineTo(-2, 1.5); ctx.moveTo(0, -3.5); ctx.lineTo(3, 1); ctx.moveTo(5, -2.2); ctx.lineTo(7.2, 1.5); ctx.stroke();
+  } else if (id === 'meat') {
+    // Chuleta/asado a la brasa con hueso blanco
+    ctx.beginPath();
+    ctx.ellipse(-1.5, 0, 9.5, 7.2, -0.25, 0, Math.PI * 2);
+    const mg = ctx.createRadialGradient(-3, -2, 1, 0, 0, 11);
+    mg.addColorStop(0, '#FB7185'); mg.addColorStop(0.55, '#DC2626'); mg.addColorStop(1, '#7F1D1D');
+    ctx.fillStyle = mg; ctx.fill();
+    ctx.strokeStyle = '#FECDD3'; ctx.lineWidth = 1.4; ctx.stroke();
+    // Hueso
+    ctx.beginPath(); ctx.arc(4.2, -1.2, 2.6, 0, Math.PI * 2); ctx.fillStyle = '#FFFDF7'; ctx.fill();
+    ctx.beginPath(); ctx.arc(9.5, 3.8, 2.2, 0, Math.PI * 2); ctx.fillStyle = '#FFFDF7'; ctx.fill();
+    ctx.strokeStyle = '#FFFDF7'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(4.5, -0.5); ctx.lineTo(9, 3.5); ctx.stroke();
+  } else if (id === 'iron') {
+    // Yunque de herrero con chispa dorada
+    ctx.beginPath();
+    ctx.moveTo(-12, -4); ctx.lineTo(10, -4); ctx.lineTo(10, 1); ctx.lineTo(5, 3.5);
+    ctx.lineTo(7.5, 9); ctx.lineTo(-7.5, 9); ctx.lineTo(-5, 3.5); ctx.lineTo(-8, 1); ctx.closePath();
+    const ig = ctx.createLinearGradient(-10, -4, 10, 9);
+    ig.addColorStop(0, '#E2E8F0'); ig.addColorStop(0.5, '#64748B'); ig.addColorStop(1, '#1E293B');
+    ctx.fillStyle = ig; ctx.fill();
+    ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 1.1; ctx.lineJoin = 'round'; ctx.stroke();
+    canvasDrawRoundedStar(ctx, 7, -8.5, 7, '#FDE047');
+  } else if (id === 'potion') {
+    // Frasco alquímico redondo con poción violeta burbujeante
+    ctx.beginPath(); ctx.arc(0, 3, 8.2, 0, Math.PI * 2);
+    const pg = ctx.createRadialGradient(-2.5, 0.5, 1, 0, 3, 9);
+    pg.addColorStop(0, '#F5D0FE'); pg.addColorStop(0.5, '#A855F7'); pg.addColorStop(1, '#4C1D95');
+    ctx.fillStyle = pg; ctx.fill();
+    ctx.strokeStyle = '#E9D5FF'; ctx.lineWidth = 1.2; ctx.stroke();
+    canvasRoundRect(ctx, -3, -9, 6, 5.5, 1.5); ctx.fillStyle = '#E2E8F0'; ctx.fill();
+    canvasRoundRect(ctx, -4, -10.5, 8, 2.4, 1); ctx.fillStyle = '#B45309'; ctx.fill();
+    ctx.beginPath(); ctx.arc(-2.5, 2, 1.8, 0, Math.PI * 2); ctx.arc(2.8, 4.2, 1.2, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.fill();
+  } else if (id === 'plant') {
+    // Hoja botánica esmeralda con nervadura dorada y brote
+    ctx.beginPath();
+    ctx.moveTo(-8, 9); ctx.quadraticCurveTo(-11, -6, 9, -10);
+    ctx.quadraticCurveTo(10, 7, -8, 9); ctx.closePath();
+    const lg = ctx.createLinearGradient(-8, 8, 9, -10);
+    lg.addColorStop(0, '#15803D'); lg.addColorStop(0.55, '#22C55E'); lg.addColorStop(1, '#BBF7D0');
+    ctx.fillStyle = lg; ctx.fill();
+    ctx.strokeStyle = '#DCFCE7'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.strokeStyle = '#FEF08A'; ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-9.5, 10.5); ctx.quadraticCurveTo(0, 0, 6.5, -7); ctx.stroke();
+  } else {
+    // Cristal facetado turquesa brillante
+    canvasDrawFacetedGem(ctx, 0, 0, 11.5, 'sapphire', { customHex: '#06B6D4', sparkle: true });
+  }
+  ctx.restore();
+}
+
+// Dibuja un adorable Dragón Artesano estilo Flamecraft en Canvas 2D Retina (con bufanda, alitas y llamita de corazón!)
+function drawCozyArtisanDragon(ctx, cx, cy, scale = 1) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+
+  // Halo cálido mágico detrás del dragoncito
+  const aura = ctx.createRadialGradient(0, 0, 8, 0, 0, 66);
+  aura.addColorStop(0, 'rgba(254,240,138,0.42)');
+  aura.addColorStop(0.55, 'rgba(249,115,22,0.18)');
+  aura.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(0, 0, 66, 0, Math.PI * 2); ctx.fill();
+
+  // Cola juguetona enroscada con punta en forma de pica/corazón
+  ctx.strokeStyle = '#C2410C'; ctx.lineWidth = 8.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(14, 18); ctx.bezierCurveTo(38, 22, 46, 4, 38, -8); ctx.stroke();
+  ctx.strokeStyle = '#F97316'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(14, 18); ctx.bezierCurveTo(38, 22, 46, 4, 38, -8); ctx.stroke();
+  // Punta de la cola en hoja/llama dorada
+  ctx.beginPath(); ctx.moveTo(38, -8); ctx.lineTo(33, -17); ctx.lineTo(43, -15); ctx.closePath();
+  ctx.fillStyle = '#FACC15'; ctx.fill();
+
+  // Alas simpáticas desplegadas (izquierda y derecha)
+  [[-1, -18], [1, 18]].forEach(([dir]) => {
+    ctx.save();
+    ctx.scale(dir, 1);
+    ctx.beginPath();
+    ctx.moveTo(10, -2);
+    ctx.quadraticCurveTo(34, -28, 44, -10);
+    ctx.quadraticCurveTo(34, -4, 30, 6);
+    ctx.quadraticCurveTo(22, 2, 12, 8);
+    ctx.closePath();
+    const wg = ctx.createLinearGradient(10, -20, 42, 6);
+    wg.addColorStop(0, '#FDBA74'); wg.addColorStop(0.55, '#EA580C'); wg.addColorStop(1, '#9A3412');
+    ctx.fillStyle = wg; ctx.fill();
+    ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = 1.6; ctx.stroke();
+    // Membrana interior clarita del ala
+    ctx.beginPath(); ctx.moveTo(15, 0); ctx.quadraticCurveTo(30, -16, 36, -8); ctx.quadraticCurveTo(28, -2, 15, 5); ctx.closePath();
+    ctx.fillStyle = '#FEF08A'; ctx.globalAlpha = 0.62; ctx.fill();
+    ctx.restore();
+  });
+
+  // Cuerpo regordete y tierno del dragoncito
+  ctx.beginPath(); ctx.ellipse(0, 14, 21, 19, 0, 0, Math.PI * 2);
+  const bodyG = ctx.createRadialGradient(-6, 6, 4, 0, 14, 24);
+  bodyG.addColorStop(0, '#FB923C'); bodyG.addColorStop(0.6, '#EA580C'); bodyG.addColorStop(1, '#9A3412');
+  ctx.fillStyle = bodyG; ctx.fill();
+  ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = 1.8; ctx.stroke();
+
+  // Barriguita crema con rayitas suaves
+  ctx.beginPath(); ctx.ellipse(-2, 16, 12, 13, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#FEF3C7'; ctx.fill();
+  ctx.strokeStyle = 'rgba(217,119,6,0.38)'; ctx.lineWidth = 1.1;
+  [-2, 4, 10].forEach((oy) => {
+    ctx.beginPath(); ctx.moveTo(-10, 14 + oy * 0.55); ctx.quadraticCurveTo(-2, 16 + oy * 0.55, 6, 14 + oy * 0.55); ctx.stroke();
+  });
+
+  // Patitas adorables
+  [-11, 11].forEach((px) => {
+    ctx.beginPath(); ctx.ellipse(px, 31, 6.5, 4.5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#EA580C'; ctx.fill(); ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = 1.4; ctx.stroke();
+  });
+
+  // Bufanda artesana verde bosque con lazo
+  canvasRoundRect(ctx, -15, -3, 30, 8, 4);
+  ctx.fillStyle = '#15803D'; ctx.fill(); ctx.strokeStyle = '#052E16'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(6, 4); ctx.lineTo(14, 17); ctx.lineTo(8, 19); ctx.lineTo(2, 5); ctx.closePath();
+  ctx.fillStyle = '#16A34A'; ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#FDE047'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(-12, 1); ctx.lineTo(12, 1); ctx.stroke();
+
+  // Cabeza adorable con cuernitos dorados y orejitas
+  // Cuernos
+  [[-10, -26, -16, -38, -4, -30], [10, -26, 16, -38, 4, -30]].forEach(([x1, y1, x2, y2, x3, y3]) => {
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(x2, y2, x3, y3); ctx.closePath();
+    ctx.fillStyle = '#FDE68A'; ctx.fill(); ctx.strokeStyle = '#92400E'; ctx.lineWidth = 1.3; ctx.stroke();
+  });
+  // Cabeza redonda + hocico suave hacia la izquierda
+  ctx.beginPath(); ctx.ellipse(-2, -16, 18.5, 15.5, 0, 0, Math.PI * 2);
+  const headG = ctx.createRadialGradient(-7, -22, 3, -2, -16, 20);
+  headG.addColorStop(0, '#FDBA74'); headG.addColorStop(0.55, '#F97316'); headG.addColorStop(1, '#C2410C');
+  ctx.fillStyle = headG; ctx.fill();
+  ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = 1.7; ctx.stroke();
+
+  // Ojos grandes expresivos con brillos blancos + mejillas rosadas
+  [[-10, -17], [4, -17]].forEach(([ex, ey]) => {
+    ctx.beginPath(); ctx.ellipse(ex, ey, 3.6, 4.2, 0, 0, Math.PI * 2); ctx.fillStyle = '#1E1B2E'; ctx.fill();
+    ctx.beginPath(); ctx.arc(ex - 1.1, ey - 1.4, 1.4, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+    ctx.beginPath(); ctx.arc(ex + 1.1, ey + 1.3, 0.7, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+  });
+  ctx.fillStyle = 'rgba(251,113,133,0.52)';
+  ctx.beginPath(); ctx.ellipse(-14.5, -12, 3.2, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(8.5, -12, 3.2, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Sonrisa tierna
+  ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(-3, -12.5, 3.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+
+  // Llamita mágica de corazón soplada suavemente hacia la izquierda!
+  ctx.save();
+  ctx.translate(-34, -16);
+  const fGlow = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
+  fGlow.addColorStop(0, 'rgba(254,240,138,0.92)'); fGlow.addColorStop(0.5, 'rgba(249,115,22,0.52)'); fGlow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = fGlow; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
+  canvasDrawReputationHeart(ctx, 0, 0, 9.5, { fill0: '#FEF9C3', fill1: '#F97316', stroke: '#DC2626' });
+  ctx.restore();
+
+  ctx.restore();
+}
+
+// DIORAMA ILUSTRADO DE LA CALLE DE FLAMECRAFT AL ATARDECER (100% Canvas 2D Storybook!)
+function drawFlamecraftVillageDiorama(ctx, x, y, w, h, dStr, duration) {
+  ctx.save();
+  canvasRoundRect(ctx, x, y, w, h, 22);
+  ctx.clip();
+
+  // 1) Cielo mágico de atardecer en la aldea (Índigo -> Ciruela -> Melocotón -> Oro cálido)
+  const sky = ctx.createLinearGradient(x, y, x, y + h);
+  sky.addColorStop(0, '#171230');
+  sky.addColorStop(0.28, '#3B1E4A');
+  sky.addColorStop(0.56, '#9B3B4E');
+  sky.addColorStop(0.78, '#E67A44');
+  sky.addColorStop(1, '#F9C97C');
+  ctx.fillStyle = sky; ctx.fillRect(x, y, w, h);
+
+  // Luna creciente dorada + estrellitas + luciérnagas cálidas
+  const moonX = x + w - 88, moonY = y + 66;
+  ctx.beginPath(); ctx.arc(moonX, moonY, 22, 0, Math.PI * 2); ctx.fillStyle = '#FEF3C7'; ctx.fill();
+  ctx.beginPath(); ctx.arc(moonX + 9, moonY - 5, 19, 0, Math.PI * 2); ctx.fillStyle = '#23163B'; ctx.fill();
+  [[0.10, 0.14, 7], [0.22, 0.09, 5], [0.34, 0.16, 6], [0.68, 0.10, 6], [0.78, 0.18, 5], [0.86, 0.11, 7], [0.16, 0.28, 4.5], [0.84, 0.30, 5]].forEach(([rx, ry, sr]) => {
+    canvasDrawRoundedStar(ctx, x + w * rx, y + h * ry, sr, 'rgba(254,243,199,0.85)');
+  });
+
+  // Colinas lejanas al atardecer
+  ctx.beginPath();
+  ctx.moveTo(x, y + h);
+  ctx.lineTo(x, y + h * 0.64);
+  ctx.quadraticCurveTo(x + w * 0.22, y + h * 0.48, x + w * 0.48, y + h * 0.60);
+  ctx.quadraticCurveTo(x + w * 0.76, y + h * 0.46, x + w, y + h * 0.62);
+  ctx.lineTo(x + w, y + h); ctx.closePath();
+  ctx.fillStyle = 'rgba(42,18,48,0.52)'; ctx.fill();
+
+  // 2) VOLUTAS DE HUMO ACOGEDOR SALIENDO DE LAS CHIMENEAS
+  const drawSmokePuffs = (sx, sy) => {
+    [[0, 0, 9], [7, -14, 12], [16, -28, 14], [26, -42, 11]].forEach(([dx, dy, sr], idx) => {
+      ctx.beginPath(); ctx.arc(sx + dx, sy + dy, sr, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,245,230,${0.26 - idx * 0.05})`; ctx.fill();
+    });
+  };
+  drawSmokePuffs(x + 258, y + 178);
+  drawSmokePuffs(x + w / 2 + 78, y + 148);
+  drawSmokePuffs(x + w - 216, y + 184);
+
+  const streetY = y + h - 98;
+
+  // 3) TRES TIENDAS ARTESANALES DE MADERA Y PIEDRA (PANADERÍA | FORJA CENTRAL | BOTICA)
+  // --- TIENDA IZQUIERDA: PANADERÍA DEL HOGAR ---
+  const lsX = x + 36, lsW = 278, lsTop = streetY - 196;
+  // Chimenea de piedra
+  ctx.fillStyle = '#57362A'; ctx.fillRect(lsX + 206, lsTop - 24, 30, 60);
+  // Cuerpo crema con entramado de madera (half-timbered)
+  ctx.fillStyle = '#F7E7CE'; ctx.fillRect(lsX + 12, lsTop + 54, lsW - 24, 144);
+  ctx.strokeStyle = '#6B341E'; ctx.lineWidth = 4;
+  ctx.strokeRect(lsX + 12, lsTop + 54, lsW - 24, 144);
+  // Vigas cruzadas de madera
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(lsX + 12, lsTop + 114); ctx.lineTo(lsX + lsW - 12, lsTop + 114);
+  ctx.moveTo(lsX + 94, lsTop + 54); ctx.lineTo(lsX + 94, lsTop + 198);
+  ctx.moveTo(lsX + 184, lsTop + 54); ctx.lineTo(lsX + 184, lsTop + 198);
+  ctx.stroke();
+  // Tejado inclinado terracota
+  ctx.beginPath();
+  ctx.moveTo(lsX - 8, lsTop + 62); ctx.lineTo(lsX + lsW / 2, lsTop - 10); ctx.lineTo(lsX + lsW + 8, lsTop + 62); ctx.closePath();
+  const lrG = ctx.createLinearGradient(lsX, lsTop - 10, lsX, lsTop + 62);
+  lrG.addColorStop(0, '#C2410C'); lrG.addColorStop(1, '#7C2D12');
+  ctx.fillStyle = lrG; ctx.fill(); ctx.strokeStyle = '#431407'; ctx.lineWidth = 2.5; ctx.stroke();
+  // Ventana iluminada cálida de panadería
+  canvasRoundRect(ctx, lsX + 34, lsTop + 128, 72, 54, 8);
+  const lwG = ctx.createRadialGradient(lsX + 70, lsTop + 155, 4, lsX + 70, lsTop + 155, 44);
+  lwG.addColorStop(0, '#FEF9C3'); lwG.addColorStop(0.6, '#F59E0B'); lwG.addColorStop(1, '#B45309');
+  ctx.fillStyle = lwG; ctx.fill(); ctx.strokeStyle = '#5C2C16'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(lsX + 70, lsTop + 128); ctx.lineTo(lsX + 70, lsTop + 182); ctx.moveTo(lsX + 34, lsTop + 155); ctx.lineTo(lsX + 106, lsTop + 155); ctx.stroke();
+  // Puerta de madera + Toldo rayado ámbar/crema
+  canvasRoundRect(ctx, lsX + 198, lsTop + 132, 46, 66, 18);
+  ctx.fillStyle = '#7C3A1E'; ctx.fill(); ctx.strokeStyle = '#431407'; ctx.lineWidth = 2.2; ctx.stroke();
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#EA580C' : '#FEF3C7';
+    ctx.fillRect(lsX + 24 + i * 24, lsTop + 110, 24, 18);
+    ctx.beginPath(); ctx.arc(lsX + 36 + i * 24, lsTop + 128, 12, 0, Math.PI); ctx.fill();
+  }
+
+  // --- TIENDA DERECHA: BOTICA DE POCIONES Y CRISTALES ---
+  const rsW = 278, rsX = x + w - 36 - rsW, rsTop = streetY - 202;
+  ctx.fillStyle = '#473652'; ctx.fillRect(rsX + 44, rsTop - 22, 28, 62);
+  ctx.fillStyle = '#EFE6F5'; ctx.fillRect(rsX + 12, rsTop + 60, rsW - 24, 144);
+  ctx.strokeStyle = '#4C2863'; ctx.lineWidth = 4; ctx.strokeRect(rsX + 12, rsTop + 60, rsW - 24, 144);
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(rsX + 12, rsTop + 120); ctx.lineTo(rsX + rsW - 12, rsTop + 120);
+  ctx.moveTo(rsX + 94, rsTop + 60); ctx.lineTo(rsX + 94, rsTop + 204);
+  ctx.moveTo(rsX + 184, rsTop + 60); ctx.lineTo(rsX + 184, rsTop + 204);
+  ctx.stroke();
+  // Tejado morado puntiagudo de cuento con aguja dorada
+  ctx.beginPath();
+  ctx.moveTo(rsX - 8, rsTop + 68); ctx.lineTo(rsX + rsW / 2, rsTop - 20); ctx.lineTo(rsX + rsW + 8, rsTop + 68); ctx.closePath();
+  const rrG = ctx.createLinearGradient(rsX, rsTop - 20, rsX, rsTop + 68);
+  rrG.addColorStop(0, '#6D28D9'); rrG.addColorStop(1, '#3B0764');
+  ctx.fillStyle = rrG; ctx.fill(); ctx.strokeStyle = '#2E1065'; ctx.lineWidth = 2.5; ctx.stroke();
+  // Ventana brillante de botica (turquesa-ámbar mágica!)
+  canvasRoundRect(ctx, rsX + 168, rsTop + 132, 74, 54, 8);
+  const rwG = ctx.createRadialGradient(rsX + 205, rsTop + 159, 4, rsX + 205, rsTop + 159, 44);
+  rwG.addColorStop(0, '#E0F2FE'); rwG.addColorStop(0.55, '#38BDF8'); rwG.addColorStop(1, '#6D28D9');
+  ctx.fillStyle = rwG; ctx.fill(); ctx.strokeStyle = '#3B0764'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(rsX + 205, rsTop + 132); ctx.lineTo(rsX + 205, rsTop + 186); ctx.moveTo(rsX + 168, rsTop + 159); ctx.lineTo(rsX + 242, rsTop + 159); ctx.stroke();
+  canvasRoundRect(ctx, rsX + 34, rsTop + 136, 46, 66, 18);
+  ctx.fillStyle = '#4C1D95'; ctx.fill(); ctx.strokeStyle = '#2E1065'; ctx.lineWidth = 2.2; ctx.stroke();
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#7C3AED' : '#F3E8FF';
+    ctx.fillRect(rsX + 114 + i * 24, rsTop + 116, 24, 18);
+    ctx.beginPath(); ctx.arc(rsX + 126 + i * 24, rsTop + 134, 12, 0, Math.PI); ctx.fill();
+  }
+
+  // --- TIENDA CENTRAL (PROTAGONISTA): LA GRAN CASA DEL GREMIO DE LLAMAS ---
+  const csW = 344, csX = x + w / 2 - csW / 2, csTop = streetY - 234;
+  ctx.fillStyle = '#57362A'; ctx.fillRect(csX + csW - 88, csTop - 16, 36, 76);
+  // Fachada central de entramado de madera cálido
+  ctx.fillStyle = '#FFF5E1'; ctx.fillRect(csX + 16, csTop + 66, csW - 32, 168);
+  ctx.strokeStyle = '#5C2C16'; ctx.lineWidth = 4.5; ctx.strokeRect(csX + 16, csTop + 66, csW - 32, 168);
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.moveTo(csX + 16, csTop + 130); ctx.lineTo(csX + csW - 16, csTop + 130);
+  ctx.moveTo(csX + 106, csTop + 66); ctx.lineTo(csX + 106, csTop + 234);
+  ctx.moveTo(csX + csW - 106, csTop + 66); ctx.lineTo(csX + csW - 106, csTop + 234);
+  ctx.stroke();
+
+  // Gran tejado a dos aguas verde bosque esmeralda con cenefa de oro
+  ctx.beginPath();
+  ctx.moveTo(csX - 16, csTop + 74); ctx.lineTo(x + w / 2, csTop - 16); ctx.lineTo(csX + csW + 16, csTop + 74); ctx.closePath();
+  const crG = ctx.createLinearGradient(csX, csTop - 16, csX, csTop + 74);
+  crG.addColorStop(0, '#15803D'); crG.addColorStop(1, '#064E3B');
+  ctx.fillStyle = crG; ctx.fill(); ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 2.4; ctx.stroke();
+
+  // Rosetón luminoso en el hastial del tejado
+  ctx.beginPath(); ctx.arc(x + w / 2, csTop + 36, 17, 0, Math.PI * 2);
+  ctx.fillStyle = '#FEF08A'; ctx.fill(); ctx.strokeStyle = '#5C2C16'; ctx.lineWidth = 2.5; ctx.stroke();
+
+  // Gran puerta arqueada iluminada con resplandor cálido de hogar
+  ctx.beginPath();
+  ctx.moveTo(x + w / 2 - 42, streetY); ctx.lineTo(x + w / 2 - 42, streetY - 62);
+  ctx.arc(x + w / 2, streetY - 62, 42, Math.PI, 0); ctx.lineTo(x + w / 2 + 42, streetY); ctx.closePath();
+  const doorG = ctx.createRadialGradient(x + w / 2, streetY - 36, 4, x + w / 2, streetY - 36, 62);
+  doorG.addColorStop(0, '#FEF9C3'); doorG.addColorStop(0.55, '#F59E0B'); doorG.addColorStop(1, '#B45309');
+  ctx.fillStyle = doorG; ctx.fill(); ctx.strokeStyle = '#5C2C16'; ctx.lineWidth = 3.5; ctx.stroke();
+
+  // Ventanas laterales de la casa central
+  [csX + 34, csX + csW - 88].forEach((wx) => {
+    canvasRoundRect(ctx, wx, csTop + 148, 54, 52, 8);
+    ctx.fillStyle = '#FDE68A'; ctx.fill(); ctx.strokeStyle = '#5C2C16'; ctx.lineWidth = 2.8; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(wx + 27, csTop + 148); ctx.lineTo(wx + 27, csTop + 200); ctx.moveTo(wx, csTop + 174); ctx.lineTo(wx + 54, csTop + 174); ctx.stroke();
+  });
+
+  // Toldo rayado carmesí y crema en la tienda central
+  for (let i = 0; i < 10; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#DC2626' : '#FFFBEB';
+    ctx.fillRect(csX + 22 + i * 30, csTop + 118, 30, 20);
+    ctx.beginPath(); ctx.arc(csX + 37 + i * 30, csTop + 138, 15, 0, Math.PI); ctx.fill();
+  }
+
+  // 4) GUIRNALDAS DE FAROLILLOS CÁLIDOS COLGANDO POR TODA LA CALLE!
+  const drawFestoon = (x1, y1, mx, my, x2, y2, count) => {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(42,20,16,0.75)'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
+    for (let i = 1; i < count; i++) {
+      const t = i / count;
+      const lx = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * mx + t * t * x2;
+      const ly = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * my + t * t * y2;
+      const lg = ctx.createRadialGradient(lx, ly + 4, 1, lx, ly + 4, 16);
+      lg.addColorStop(0, 'rgba(254,249,195,0.95)'); lg.addColorStop(0.45, 'rgba(251,191,36,0.42)'); lg.addColorStop(1, 'rgba(251,191,36,0)');
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly + 4, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(lx, ly + 4, 4.4, 0, Math.PI * 2); ctx.fillStyle = '#FEF9C3'; ctx.fill();
+    }
+    ctx.restore();
+  };
+  drawFestoon(x + 12, y + 84, x + w * 0.25, y + 162, x + w * 0.50, y + 96, 8);
+  drawFestoon(x + w * 0.50, y + 96, x + w * 0.75, y + 162, x + w - 12, y + 84, 8);
+
+  // 5) EL ADORABLE DRAGÓN ARTESANO POSADO SOBRE LA TIENDA CENTRAL!
+  drawCozyArtisanDragon(ctx, x + w / 2 + 16, csTop + 88, 1.24);
+
+  // 6) CALLE EMPEDRADA + LAS 6 INSIGNIAS DE LOS DRAGONES ARTESANOS
+  const cobG = ctx.createLinearGradient(x, streetY, x, y + h);
+  cobG.addColorStop(0, '#443238'); cobG.addColorStop(1, '#261B20');
+  ctx.fillStyle = cobG; ctx.fillRect(x, streetY, w, y + h - streetY);
+  ctx.fillStyle = 'rgba(254,240,138,0.22)'; ctx.fillRect(x, streetY, w, 2.5);
+
+  // Adoquines suaves sutiles
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
+  for (let ry = streetY + 14; ry < y + h; ry += 18) {
+    for (let rx = x + ((ry % 36 === 0) ? 10 : 32); rx < x + w; rx += 54) {
+      canvasRoundRect(ctx, rx, ry, 44, 12, 5); ctx.stroke();
+    }
+  }
+
+  // Los 6 Medallones de Dragones Artesanos perfectamente alineados sobre la calle empedrada
+  const mSpan = w - 160, mStep = mSpan / 5, mY = streetY + 42;
+  FLAMECRAFT_ARTISANS_META.forEach((art, i) => {
+    const mx = x + 80 + i * mStep;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+    ctx.beginPath(); ctx.arc(mx, mY, 26, 0, Math.PI * 2);
+    ctx.fillStyle = art.bg; ctx.fill();
+    ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+    canvasDrawFlamecraftGoodIcon(ctx, mx, mY, 15, art.id);
+    ctx.save(); ctx.textAlign = 'center';
+    ctx.font = '800 10px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FEF3C7';
+    ctx.fillText(art.name.toUpperCase(), mx, mY + 40);
+    ctx.restore();
+  });
+
+  // 7) LETRERO COLGANTE DE MADERA TALLADA EN LA PARTE SUPERIOR CENTRAL
+  const sW = 472, sH = 66, sX = x + w / 2 - sW / 2, sY = y + 18;
+  // Cadenas metálicas cortas
+  ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(sX + 46, y); ctx.lineTo(sX + 46, sY); ctx.moveTo(sX + sW - 46, y); ctx.lineTo(sX + sW - 46, sY); ctx.stroke();
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.48)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 5;
+  canvasRoundRect(ctx, sX, sY, sW, sH, 14);
+  const woodG = ctx.createLinearGradient(sX, sY, sX, sY + sH);
+  woodG.addColorStop(0, '#5C2A1A'); woodG.addColorStop(0.5, '#3E1B11'); woodG.addColorStop(1, '#29110A');
+  ctx.fillStyle = woodG; ctx.fill();
+  ctx.restore();
+  canvasRoundRect(ctx, sX, sY, sW, sH, 14); ctx.strokeStyle = '#E6C882'; ctx.lineWidth = 2; ctx.stroke();
+  canvasRoundRect(ctx, sX + 5, sY + 5, sW - 10, sH - 10, 10); ctx.strokeStyle = 'rgba(253,224,71,0.34)'; ctx.lineWidth = 1; ctx.stroke();
+
+  canvasDrawReputationHeart(ctx, sX + 34, sY + sH / 2, 12);
+  canvasDrawReputationHeart(ctx, sX + sW - 34, sY + sH / 2, 12);
+
+  ctx.save(); ctx.textAlign = 'center';
+  ctx.font = `800 28px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = '#FFFDF5';
+  ctx.fillText('FLAMECRAFT', x + w / 2, sY + 34);
+  ctx.font = '700 9.5px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FDE68A';
+  ctx.fillText(`ALDEA DE DRAGONES ARTESANOS  ·  ${dStr}${duration ? `  ·  ${duration}M` : ''}`, x + w / 2, sY + 53);
+  ctx.restore();
+
+  ctx.restore();
+
+  // Marco exterior dorado cálido del diorama
+  canvasRoundRect(ctx, x, y, w, h, 22);
+  ctx.strokeStyle = '#D99B43'; ctx.lineWidth = 2.6; ctx.stroke();
+}
+
+// Helper: obtiene el desglose del ganador en Flamecraft si se usó la calculadora
+function getFlamecraftWinnerBreakdownItems(match, winnerName) {
+  const bd = Array.isArray(match?.meta?.breakdown) ? match.meta.breakdown : [];
+  if (bd.length === 0) return [];
+  const wk = normName(winnerName);
+  const entry = bd.find((b) => normName(b?.jugador) === wk) || bd[0];
+  if (!entry || !Array.isArray(entry.items)) return [];
+  return entry.items.filter((it) => it && it.l && Number(it.v) !== 0).slice(0, 4);
+}
+
+// FLAMECRAFT — MODO ALDEA (POSTAL STORYBOOK DE LA ALDEA + CRÓNICA + TABLA 1–5 JUGADORES)
+function buildFlamecraftVillageCanvas(match, iconWhiteImg = null, theme = 'dark') {
+  const isDark = theme !== 'light';
+  const players = Array.isArray(match.players) ? [...match.players] : [];
+  const perf = computeMatchPerformanceGrades(match);
+  players.sort((a, b) => (b.winner ? 1 : 0) - (a.winner ? 1 : 0) || (Number(b.score) || 0) - (Number(a.score) || 0));
+  const winner = players[0] || { name: 'Jugador', score: '', winner: true };
+  const winners = players.filter((p) => p.winner);
+  const isTie = winners.length > 1;
+  const isSolo = players.length <= 1;
+  const dStr = formatDisplayDate(match.date, match.createdAtMs).toUpperCase();
+  const hasNote = Boolean((match.notes || '').trim());
+  const bdItems = getFlamecraftWinnerBreakdownItems(match, winner.name);
+  const hasBd = bdItems.length > 0;
+
+  const pageBg = isDark ? '#120C14' : '#FBF3E4';
+  const cardBg = isDark ? '#1D1420' : '#FFFFFF';
+  const cardSoft = isDark ? '#271B2B' : '#F6EBD8';
+  const ink = isDark ? '#FFF8EE' : '#2B1712';
+  const inkBody = isDark ? '#DFCFCF' : '#57362B';
+  const inkMuted = isDark ? '#AD94A0' : '#8A6658';
+  const ember = isDark ? '#FB923C' : '#C8441F';
+  const gold = isDark ? '#FBBF24' : '#B45309';
+  const sage = isDark ? '#34D399' : '#15803D';
+  const rule = isDark ? 'rgba(253,224,71,0.18)' : 'rgba(124,58,30,0.16)';
+
+  const wSc = winner.score !== null && winner.score !== undefined && winner.score !== '' ? `${winner.score}` : '';
+  const chronicleTxt = isSolo
+    ? pickMatchLoreVariant(match, 'flm_solo', [
+        `En solitario por la aldea de Flamecraft, ${winner.name} encanta tiendas junto a los dragones artesanos y reúne ${wSc || 'una gran'} reputación.`,
+        `Entre hornos encendidos, pociones brillantes y forjas alegres, ${winner.name} culmina su jornada solitaria con ${wSc ? `${wSc} corazones de reputación` : 'gran maestría'}.`,
+      ])
+    : (isTie
+        ? pickMatchLoreVariant(match, 'flm_tie', [
+            `Las llamas de la aldea arden en perfecta armonía: ${winners.map((w) => w.name).join(' y ')} comparten el título de Guardianes de las Llamas.`,
+            `Tanto los panaderos como los alquimistas aplauden el empate: ${winners.map((w) => w.name).join(' y ')} empatan en lo más alto de la reputación.`,
+          ])
+        : pickMatchLoreVariant(match, 'flm_win', [
+            `Entre hogazas recién salidas del horno, cristales encantados y farolillos encendidos, ${winner.name} conquista el corazón de la aldea como Guardián de las Llamas.`,
+            `Los seis gremios de dragones artesanos celebran el ingenio de ${winner.name}, cuyas tiendas encantadas brillan hoy más alto que ninguna en toda la calle.`,
+            `Con manos hábiles para la forja, la botica y el horno, ${winner.name} gana la reputación de toda la aldea y recibe el aplauso de los dragones selectos.`,
+            `Al caer el atardecer sobre las fachadas de madera, los vecinos proclaman a ${winner.name} Maestro Encantador tras una tarde inolvidable de llamas y pan.`,
+            `Las chimeneas dibujan corazones de humo en el cielo: ${winner.name} lidera la reputación del mercado y se consagra Guardián de las Llamas.`,
+            `Desde la panadería hasta el taller de cristales, cada tienda guarda el sello mágico de ${winner.name}, vencedor indiscutible de la jornada.`,
+          ]));
+
+  const W = 1080, padX = 42, innerW = W - padX * 2; // 996
+  const dioTop = 36, dioH = 446;
+  const champTop = dioTop + dioH + 22;
+
+  const tmpC = document.createElement('canvas').getContext('2d');
+  tmpC.font = `italic 500 17.5px ${SHARE_FONT_CLAIM}`;
+  const cLines = canvasWrapParagraph(tmpC, chronicleTxt, innerW - 72).slice(0, 3);
+  const champH = 128 + cLines.length * 25 + (hasBd ? 42 : 0);
+
+  const listTop = champTop + champH + 18;
+  const useTwoCol = players.length === 2;
+  const rowH = useTwoCol ? 116 : (players.length >= 4 ? 76 : 84);
+  const listBodyH = useTwoCol ? rowH : (players.length * (rowH + 10) - 10);
+  const listH = 46 + listBodyH + 16;
+
+  const noteTop = listTop + listH + 14;
+  const noteH = hasNote ? 48 : 0;
+  const sealTop = (hasNote ? (noteTop + noteH + 16) : (listTop + listH + 18));
+  const sealH = 88;
+  const footerY = sealTop + sealH + 34;
+  const H = footerY + 34;
+
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
+
+  // 1) Fondo cálido de libro ilustrado
+  ctx.fillStyle = pageBg; ctx.fillRect(0, 0, W, H);
+  drawEditorialPaperGrain(ctx, 0, 0, W, H, isDark);
+
+  // 2) DIORAMA ILUSTRADO DE LA ALDEA DE FLAMECRAFT AL ATARDECER
+  drawFlamecraftVillageDiorama(ctx, padX, dioTop, innerW, dioH, dStr, match.duration);
+
+  // 3) TARJETA PROTAGONISTA DEL GUARDIÁN DE LAS LLAMAS + CRÓNICA DE ALDEA
+  ctx.save();
+  ctx.shadowColor = isDark ? 'rgba(0,0,0,0.48)' : 'rgba(92,42,26,0.09)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 6;
+  canvasRoundRect(ctx, padX, champTop, innerW, champH, 20);
+  ctx.fillStyle = cardBg; ctx.fill();
+  ctx.restore();
+  canvasRoundRect(ctx, padX, champTop, innerW, champH, 20);
+  ctx.strokeStyle = isDark ? 'rgba(251,146,60,0.34)' : 'rgba(200,68,31,0.22)'; ctx.lineWidth = 1.6; ctx.stroke();
+
+  // Corazón de Reputación + Nombre del Guardián + Puntuación dorada
+  canvasDrawReputationHeart(ctx, padX + 46, champTop + 56, 22);
+  ctx.save();
+  ctx.font = '800 11px "IBM Plex Mono", monospace'; ctx.fillStyle = ember;
+  ctx.fillText(isSolo ? 'JORNADA EN SOLITARIO · REPUTACIÓN' : (isTie ? 'GUARDIANES DE LAS LLAMAS · EMPATE' : 'GUARDIÁN DE LAS LLAMAS · CAMPEÓN DE LA ALDEA'), padX + 82, champTop + 34);
+
+  const champDisp = isTie ? winners.map((w) => w.name).join(' & ') : winner.name;
+  canvasFitRoyalText(ctx, champDisp, 700, 44, 26, SHARE_FONT_CLAIM, innerW - 290);
+  ctx.fillStyle = ink; ctx.fillText(champDisp, padX + 82, champTop + 76);
+
+  if (wSc) {
+    // Píldora dorada de reputación a la derecha
+    const pTxt = `${wSc} pts`;
+    ctx.font = '800 28px "Space Grotesk", "IBM Plex Mono", sans-serif';
+    const pw = Math.max(134, Math.ceil(ctx.measureText(pTxt).width) + 52);
+    const px = padX + innerW - 26 - pw, py = champTop + 26;
+    canvasRoundRect(ctx, px, py, pw, 56, 16);
+    ctx.fillStyle = isDark ? 'rgba(251,191,36,0.16)' : '#FEF3C7'; ctx.fill();
+    ctx.strokeStyle = gold; ctx.lineWidth = 1.6; ctx.stroke();
+    canvasDrawReputationHeart(ctx, px + 26, py + 28, 12);
+    ctx.textBaseline = 'middle'; ctx.fillStyle = isDark ? '#FEF08A' : '#92400E';
+    ctx.fillText(pTxt, px + 46, py + 29);
+  }
+
+  // Crónica storybook debajo
+  ctx.fillStyle = rule; ctx.fillRect(padX + 26, champTop + 98, innerW - 52, 1);
+  ctx.font = `italic 500 17.5px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = inkBody;
+  cLines.forEach((ln, i) => ctx.fillText(ln, padX + 26, champTop + 124 + i * 25));
+
+  // Desglose opcional del ganador si se usó la calculadora de Flamecraft!
+  if (hasBd) {
+    let bx = padX + 26;
+    const by = champTop + champH - 36;
+    ctx.font = '800 10.5px "IBM Plex Mono", monospace';
+    bdItems.forEach((it) => {
+      const chipTxt = `${it.l}: ${it.v}`;
+      const cw = Math.ceil(ctx.measureText(chipTxt).width) + 20;
+      if (bx + cw <= padX + innerW - 24) {
+        canvasRoundRect(ctx, bx, by, cw, 24, 8);
+        ctx.fillStyle = cardSoft; ctx.fill();
+        ctx.strokeStyle = rule; ctx.lineWidth = 1; ctx.stroke();
+        ctx.textBaseline = 'middle'; ctx.fillStyle = inkBody;
+        ctx.fillText(chipTxt, bx + 10, by + 12.5);
+        bx += cw + 8;
+      }
+    });
+  }
+  ctx.restore();
+
+  // 4) TABLA DE REPUTACIÓN EN LA ALDEA (1–5 JUGADORES)
+  ctx.save();
+  ctx.shadowColor = isDark ? 'rgba(0,0,0,0.44)' : 'rgba(92,42,26,0.07)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+  canvasRoundRect(ctx, padX, listTop, innerW, listH, 20);
+  ctx.fillStyle = cardBg; ctx.fill();
+  ctx.restore();
+  canvasRoundRect(ctx, padX, listTop, innerW, listH, 20);
+  ctx.strokeStyle = rule; ctx.lineWidth = 1.4; ctx.stroke();
+
+  ctx.save();
+  ctx.font = '800 11px "IBM Plex Mono", monospace'; ctx.fillStyle = inkMuted;
+  ctx.fillText(`REPUTACIÓN EN LA ALDEA · ${players.length} ${players.length === 1 ? 'ARTESANO' : 'ARTESANOS'}`, padX + 24, listTop + 28);
+  ctx.textAlign = 'right'; ctx.fillText('CORAZONES · NOTA', padX + innerW - 24, listTop + 28);
+  ctx.restore();
+
+  if (useTwoCol) {
+    const gap = 16, cw = (innerW - 48 - gap) / 2;
+    players.forEach((pl, idx) => {
+      const cxC = padX + 24 + idx * (cw + gap), cyC = listTop + 46;
+      const pPerf = perf.byKey[normName(pl.name)] || {};
+      const prof = getPlayerProfile(pl.name);
+      const isWin = Boolean(pl.winner);
+      const hasSc = pl.score !== null && pl.score !== undefined && pl.score !== '';
+
+      canvasRoundRect(ctx, cxC, cyC, cw, rowH, 16);
+      ctx.fillStyle = isWin ? (isDark ? 'rgba(251,146,60,0.12)' : '#FFF9EC') : cardSoft; ctx.fill();
+      ctx.strokeStyle = isWin ? ember : rule; ctx.lineWidth = isWin ? 1.8 : 1.1; ctx.stroke();
+
+      // Medallón de jugador en color propio con corazón de reputación
+      ctx.beginPath(); ctx.arc(cxC + 46, cyC + rowH / 2, 26, 0, Math.PI * 2);
+      ctx.fillStyle = prof.color; ctx.fill();
+      ctx.strokeStyle = isWin ? '#FDE047' : 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `700 16px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(prof.initials, cxC + 46, cyC + rowH / 2 + 1); ctx.restore();
+
+      ctx.save();
+      ctx.font = '800 9.5px "IBM Plex Mono", monospace'; ctx.fillStyle = isWin ? ember : inkMuted;
+      ctx.fillText(isWin ? '★ GUARDIÁN DE LLAMAS' : 'ARTESANO DE LA ALDEA', cxC + 86, cyC + 32);
+      canvasFitRoyalText(ctx, pl.name, 700, 26, 17, SHARE_FONT_CLAIM, cw - 176);
+      ctx.fillStyle = ink; ctx.fillText(pl.name, cxC + 86, cyC + 64);
+      if (hasSc) {
+        ctx.font = '800 22px "IBM Plex Mono", monospace'; ctx.fillStyle = isWin ? sage : inkBody;
+        ctx.fillText(`♥ ${pl.score}`, cxC + 86, cyC + 94);
+        if (pPerf.marginTxt) {
+          const mw = ctx.measureText(`♥ ${pl.score}`).width;
+          ctx.font = '700 11.5px "IBM Plex Mono", monospace'; ctx.fillStyle = inkMuted;
+          ctx.fillText(`(${pPerf.marginTxt})`, cxC + 94 + mw, cyC + 93);
+        }
+      }
+      ctx.restore();
+
+      if (pPerf.grade) {
+        canvasDrawInkGradeStamp(ctx, cxC + cw - 44, cyC + rowH / 2, pPerf.grade, {
+          radius: 26, isLight: !isDark, seedKey: `flm_${idx}_${pl.name}`, distressIntensity: 0.90,
+        });
+      }
+    });
+  } else {
+    players.forEach((pl, idx) => {
+      const rx = padX + 24, ry = listTop + 46 + idx * (rowH + 10), rw = innerW - 48;
+      const pPerf = perf.byKey[normName(pl.name)] || {};
+      const prof = getPlayerProfile(pl.name);
+      const pCol = isDark ? getPlayerColorOnDark(pl.name) : prof.color;
+      const isWin = Boolean(pl.winner);
+      const hasSc = pl.score !== null && pl.score !== undefined && pl.score !== '';
+
+      canvasRoundRect(ctx, rx, ry, rw, rowH, 14);
+      ctx.fillStyle = isWin ? (isDark ? 'rgba(251,146,60,0.12)' : '#FFF9EC') : cardSoft; ctx.fill();
+      ctx.strokeStyle = isWin ? ember : rule; ctx.lineWidth = isWin ? 1.6 : 1.1; ctx.stroke();
+
+      // Puesto + medallón
+      ctx.save(); ctx.textBaseline = 'middle';
+      ctx.font = '800 13px "IBM Plex Mono", monospace'; ctx.fillStyle = isWin ? gold : inkMuted;
+      ctx.fillText(`#${pl.rank || idx + 1}`, rx + 18, ry + rowH / 2);
+      ctx.restore();
+
+      ctx.beginPath(); ctx.arc(rx + 66, ry + rowH / 2, 21, 0, Math.PI * 2);
+      ctx.fillStyle = prof.color; ctx.fill();
+      ctx.strokeStyle = isWin ? '#FDE047' : 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `700 13px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(prof.initials, rx + 66, ry + rowH / 2 + 1); ctx.restore();
+
+      ctx.save();
+      canvasFitRoyalText(ctx, pl.name, 700, 23, 17, SHARE_FONT_CLAIM, 320);
+      ctx.fillStyle = ink; ctx.fillText(pl.name, rx + 102, ry + rowH / 2 - 4);
+      ctx.restore();
+
+      canvasDrawPlayerScoreBar(ctx, rx + 102, ry + rowH / 2 + 12, Math.max(220, rw - 320), 6, {
+        barPct: pPerf.barPct ?? (isWin ? 1 : 0.6), isNegative: Boolean(pPerf.isNegative), playerColor: pCol,
+        pal: { isLight: !isDark, barTrack: isDark ? 'rgba(255,255,255,0.09)' : 'rgba(43,23,18,0.08)' },
+      });
+
+      if (hasSc) {
+        ctx.save(); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.font = '800 24px "IBM Plex Mono", monospace'; ctx.fillStyle = isWin ? sage : ink;
+        ctx.fillText(`♥ ${pl.score}`, rx + rw - 92, ry + (pPerf.marginTxt ? rowH / 2 - 8 : rowH / 2));
+        if (pPerf.marginTxt) {
+          ctx.font = '700 11px "IBM Plex Mono", monospace'; ctx.fillStyle = inkMuted;
+          ctx.fillText(String(pPerf.marginTxt), rx + rw - 92, ry + rowH / 2 + 13);
+        }
+        ctx.restore();
+      }
+      if (pPerf.grade) {
+        canvasDrawInkGradeStamp(ctx, rx + rw - 42, ry + rowH / 2, pPerf.grade, {
+          radius: 23, isLight: !isDark, seedKey: `flm_${idx}_${pl.name}`, distressIntensity: 0.90,
+        });
+      }
+    });
+  }
+
+  if (hasNote) {
+    canvasRoundRect(ctx, padX, noteTop, innerW, noteH, 12);
+    ctx.fillStyle = cardSoft; ctx.fill(); ctx.strokeStyle = rule; ctx.lineWidth = 1; ctx.stroke();
+    ctx.save(); ctx.textBaseline = 'middle';
+    ctx.font = `italic 500 16px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = inkBody;
+    ctx.fillText(canvasTruncateText(ctx, `DIARIO DE LA ALDEA: “${match.notes.trim()}”`, innerW - 36), padX + 18, noteTop + noteH / 2);
+    ctx.restore();
+  }
+
+  // 5) SELLO DEL GREMIO DE LLAMAS + TAMPÓN DE ENCANTAMIENTO
+  ctx.fillStyle = rule; ctx.fillRect(padX, sealTop, innerW, 1.2);
+  drawRoyalWaxSeal(ctx, padX + 46, sealTop + 48, 36, '♥', 'LLAMA', { c0: '#EA580C', c1: '#C2410C', c2: '#7C2D12', ribbon: '#15803D', inner: '#9A3412' });
+
+  ctx.save();
+  ctx.font = '800 11px "IBM Plex Mono", monospace'; ctx.fillStyle = ember;
+  ctx.fillText('GREMIO DE DRAGONES ARTESANOS · CRÓNICA OFICIAL', padX + 102, sealTop + 34);
+  ctx.font = `italic 500 16.5px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = inkBody;
+  ctx.fillText(`Encantado en la aldea el ${formatDisplayDate(match.date, match.createdAtMs)}`, padX + 102, sealTop + 60);
+  ctx.restore();
+
+  canvasDrawRubberStamp(ctx, padX + innerW - 118, sealTop + 48, isSolo ? 'ALDEA ENCANTADA' : 'GUARDIÁN LLAMAS', wSc ? `${wSc} DE REPUTACIÓN` : 'FLAMECRAFT', {
+    angleDeg: -5, color: ember, bgAlpha: 0.12, width: 226,
+  });
+
+  drawEditorialBrandFooter(ctx, W, footerY, `Aldea de Dragones · Flamecraft · ${dStr}`, isDark, false);
+  return canvas;
+}
+
+// FLAMECRAFT — MODO EDITORIAL
+function buildFlamecraftEditorialCanvas(match, iconWhiteImg = null, theme = 'dark') {
+  const sh = getThemedCoopShellColors(theme, 'editorial');
+  const players = Array.isArray(match.players) ? [...match.players] : [];
+  const perf = computeMatchPerformanceGrades(match);
+  players.sort((a, b) => (b.winner ? 1 : 0) - (a.winner ? 1 : 0) || (Number(b.score) || 0) - (Number(a.score) || 0));
+  const winner = players[0] || { name: 'Jugador', score: '', winner: true };
+  const dStr = formatDisplayDate(match.date, match.createdAtMs);
+  const hasNote = Boolean((match.notes || '').trim());
+
+  const W = 1080, padX = 56, innerW = W - padX * 2, heroH = 318, dioTop = heroH + 26, dioH = 382;
+  const rowH = players.length >= 4 ? 64 : 70;
+  const cardTop = dioTop + dioH + 22;
+  const cardH = 54 + players.length * (rowH + 8) + (hasNote ? 54 : 12);
+  const footerY = cardTop + cardH + 46, H = footerY + 42;
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
+
+  drawEditorialCanvasShell(ctx, W, H, heroH, { isDark: sh.isDark, accent1: '#E05A2B', accent2: '#9333EA' });
+  ctx.save(); ctx.globalAlpha = 0.24; drawCozyArtisanDragon(ctx, W - padX - 78, 124, 0.95); ctx.restore();
+
+  ctx.save(); ctx.textBaseline = 'middle';
+  ctx.beginPath(); ctx.arc(padX + 4.5, 44, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#FB923C'; ctx.fill();
+  ctx.font = '800 13px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FED7AA';
+  ctx.fillText(`ALDEA DE DRAGONES · FLAMECRAFT · ${dStr.toUpperCase()}${match.duration ? ` · ${match.duration}M` : ''}`, padX + 18, 44);
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(padX, 66, innerW, 1);
+
+  canvasRoundRect(ctx, padX, 86, 74, 74, 18);
+  const ig = ctx.createLinearGradient(padX, 86, padX + 74, 160);
+  ig.addColorStop(0, '#E05A2B'); ig.addColorStop(1, '#8C2318');
+  ctx.fillStyle = ig; ctx.fill(); ctx.strokeStyle = 'rgba(253,224,71,0.50)'; ctx.lineWidth = 1.5; ctx.stroke();
+  if (iconWhiteImg) canvasSafeDrawImage(ctx, iconWhiteImg, padX + 14, 100, 46, 46);
+
+  ctx.save();
+  ctx.font = `700 46px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = '#FFFFFF';
+  ctx.fillText('Flamecraft', padX + 94, 126);
+  ctx.font = '600 15px "IBM Plex Mono", monospace'; ctx.fillStyle = 'rgba(226,232,240,0.78)';
+  ctx.fillText(canvasTruncateText(ctx, `Guardián de las Llamas · ${winner.name}`, innerW - 260), padX + 94, 154);
+  ctx.restore();
+
+  const wSc = winner.score !== null && winner.score !== undefined && winner.score !== '' ? `♥ ${winner.score}` : '—';
+  drawThemedCoopHeroKpis(ctx, padX, 186, innerW, [
+    { label: 'GUARDIÁN', val: winner.name, sub: players.length <= 1 ? 'Solitario' : `${players.length} artesanos`, col: '#FDE68A' },
+    { label: 'REPUTACIÓN', val: wSc, sub: 'Corazones ganados', col: '#FDBA74' },
+    { label: 'DURACIÓN', val: match.duration ? `${match.duration}m` : '60m', sub: 'Tiendas y encantos', col: '#6EE7B7' },
+  ]);
+
+  drawFlamecraftVillageDiorama(ctx, padX, dioTop, innerW, dioH, dStr.toUpperCase(), match.duration);
+
+  drawThemedCoopCardBox(ctx, padX, cardTop, innerW, cardH, 20, sh);
+  ctx.save(); ctx.font = '800 13px "IBM Plex Mono", monospace'; ctx.fillStyle = sh.inkMuted;
+  ctx.fillText('ARTESANOS DE LA ALDEA', padX + 26, cardTop + 34);
+  ctx.textAlign = 'right'; ctx.fillText('REPUTACIÓN · NOTA', padX + innerW - 26, cardTop + 34);
+  ctx.restore();
+
+  players.forEach((pl, idx) => {
+    const ry = cardTop + 50 + idx * (rowH + 8), rx = padX + 24, rwW = innerW - 48;
+    const pPerf = perf.byKey[normName(pl.name)] || {};
+    const prof = getPlayerProfile(pl.name);
+    const pCol = sh.isDark ? getPlayerColorOnDark(pl.name) : prof.color;
+    const isWin = Boolean(pl.winner);
+    const hasSc = pl.score !== null && pl.score !== undefined && pl.score !== '';
+
+    canvasRoundRect(ctx, rx, ry, rwW, rowH, 14);
+    ctx.fillStyle = isWin ? (sh.isDark ? 'rgba(251,146,60,0.12)' : '#FFF9EC') : sh.cardBgSoft; ctx.fill();
+    ctx.strokeStyle = isWin ? (sh.isDark ? 'rgba(251,146,60,0.36)' : 'rgba(224,90,43,0.28)') : sh.cardStroke; ctx.lineWidth = 1.2; ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(rx + 34, ry + rowH / 2, 19, 0, Math.PI * 2); ctx.fillStyle = prof.color; ctx.fill();
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `700 12px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = '#FFFFFF'; ctx.fillText(prof.initials, rx + 34, ry + rowH / 2 + 1); ctx.restore();
+
+    ctx.save();
+    ctx.font = `700 21px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = sh.inkStrong; ctx.fillText(pl.name, rx + 68, ry + rowH / 2 - 4);
+    if (isWin) canvasDrawRoundedStar(ctx, rx + 68 + ctx.measureText(pl.name).width + 12, ry + rowH / 2 - 11, 12.5, '#F59E0B');
+    ctx.restore();
+
+    canvasDrawPlayerScoreBar(ctx, rx + 68, ry + rowH / 2 + 10, Math.max(220, rwW - 260), 6, {
+      barPct: pPerf.barPct ?? (isWin ? 1 : 0.6), isNegative: Boolean(pPerf.isNegative), playerColor: pCol,
+      pal: { isLight: !sh.isDark, barTrack: sh.isDark ? 'rgba(255,255,255,0.09)' : 'rgba(20,23,22,0.08)' },
+    });
+
+    if (hasSc) {
+      ctx.save(); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.font = isWin ? '800 25px "IBM Plex Mono", monospace' : '700 22px "IBM Plex Mono", monospace';
+      ctx.fillStyle = isWin ? sh.emText : sh.inkStrong;
+      ctx.fillText(String(pl.score), rx + rwW - 80, ry + (pPerf.marginTxt ? rowH / 2 - 7 : rowH / 2));
+      if (pPerf.marginTxt) {
+        ctx.font = '700 11.5px "IBM Plex Mono", monospace'; ctx.fillStyle = isWin ? sh.emText : sh.inkMuted;
+        ctx.fillText(String(pPerf.marginTxt).replace(/\s*pts$/i, ''), rx + rwW - 80, ry + rowH / 2 + 13);
+      }
+      ctx.restore();
+    }
+    if (pPerf.grade) canvasDrawSwissGrade(ctx, rx + rwW - 14, ry + rowH / 2, pPerf.grade, { fontSize: 24, barH: 25, barW: 4, isLight: !sh.isDark });
+  });
+
+  if (hasNote) {
+    const ny = cardTop + cardH - 44;
+    ctx.fillStyle = sh.rule; ctx.fillRect(padX + 24, ny, innerW - 48, 1.2);
+    ctx.save(); ctx.font = `italic 500 16px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = sh.inkBody;
+    ctx.fillText(canvasTruncateText(ctx, `“${match.notes.trim()}”`, innerW - 48), padX + 24, ny + 28);
+    ctx.restore();
+  }
+
+  drawEditorialBrandFooter(ctx, W, footerY, `Flamecraft · ${dStr}`, sh.isDark, false);
+  return canvas;
+}
+
 function buildMatchCardCanvas(match, iconImg = null, theme = 'dark', style = 'editorial', coopAssets = null) {
   const _gThemed = getGameById(match.gameId);
   if (_gThemed?.extraType === 'the_crew') {
@@ -8705,6 +9674,11 @@ function buildMatchCardCanvas(match, iconImg = null, theme = 'dark', style = 'ed
     return style === 'classic'
       ? buildAzulDuelTileCanvas(match, iconImg, theme)
       : buildAzulDuelEditorialCanvas(match, iconImg, theme);
+  }
+  if (_duelKind === 'flamecraft') {
+    return style === 'classic'
+      ? buildFlamecraftVillageCanvas(match, iconImg, theme)
+      : buildFlamecraftEditorialCanvas(match, iconImg, theme);
   }
   if (style === 'editorial') {
     return buildEditorialMatchCardCanvas(match, iconImg, theme);
@@ -11859,7 +12833,11 @@ async function openShareMatchPngModal(matchId) {
                                   ? (style === 'classic'
                                       ? 'Mural de Sintra (2160px) · marco continuo de azulejos y rosetón esmaltado.'
                                       : 'Mosaico de Sintra (2160px) · cúpula, artesanos y marcador.')
-                                  : 'Alta resolución (2160px) · notas S+–F y margen real de mesa.')))))));
+                                  : (duelKind === 'flamecraft'
+                                      ? (style === 'classic'
+                                          ? 'Postal de la Aldea (2160px) · tiendas al atardecer, dragón y reputación.'
+                                          : 'Crónica de la Aldea (2160px) · panorama, reputación y artesanos.')
+                                      : 'Alta resolución (2160px) · notas S+–F y margen real de mesa.'))))))));
 
     const altModeLabel = g.extraType === 'pandemic'
       ? 'Periódico'
@@ -11875,7 +12853,9 @@ async function openShareMatchPngModal(matchId) {
                           ? 'Mapa'
                           : (duelKind === 'jaipur'
                               ? 'Boleto'
-                              : (duelKind === 'azul_duel' ? 'Mural' : 'Clásico')))))));
+                              : (duelKind === 'azul_duel'
+                                  ? 'Mural'
+                                  : (duelKind === 'flamecraft' ? 'Aldea' : 'Clásico'))))))));
     const bodyHtml = `
       <div class="space-y-3">
         <div class="grid grid-cols-2 gap-1.5">
