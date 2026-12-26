@@ -1349,17 +1349,17 @@ const SKY_TEAM_TRACK_META = {
 
 // 11 aeropuertos oficiales con coordenadas calibradas en 380×176 (cero recortes en bordes ni solapes)
 const SKY_TEAM_AIRPORT_META = [
-  { iata: 'YUL', name: 'Montreal · Trudeau (YUL)',   city: 'Montreal',     diff: 'Verde',    rwy: 'RWY 24R', hdg: 240, feat: 'Aproximación estándar',    x: 92.8,  y: 46.9,  ly: -9.5 },
-  { iata: 'LHR', name: 'Heathrow · Londres (LHR)',   city: 'Londres',      diff: 'Amarillo', rwy: 'RWY 27L', hdg: 270, feat: 'Niebla y tráfico denso',   x: 174.0, y: 36.0,  ly: -9.5 },
-  { iata: 'KUL', name: 'Kuala Lumpur (KUL)',         city: 'Kuala Lumpur', diff: 'Amarillo', rwy: 'RWY 32R', hdg: 320, feat: 'Tormenta tropical',        x: 296.5, y: 102.0, ly: -9.5 },
-  { iata: 'HND', name: 'Haneda · Tokio (HND)',       city: 'Tokio',        diff: 'Amarillo', rwy: 'RWY 34L', hdg: 340, feat: 'Tráfico intenso en bahía', x: 345.0, y: 55.5,  ly: -9.5 },
-  { iata: 'KEF', name: 'Reykjavik · Keflavík (KEF)', city: 'Keflavík',     diff: 'Rojo',     rwy: 'RWY 20',  hdg: 200, feat: 'Viento cruzado y hielo',   x: 152.1, y: 23.0,  ly: -8.5 },
-  { iata: 'INN', name: 'Innsbruck (INN)',            city: 'Innsbruck',    diff: 'Rojo',     rwy: 'RWY 26',  hdg: 260, feat: 'Valle alpino estrecho',    x: 194.5, y: 48.0,  ly: 12.5 },
-  { iata: 'PBH', name: 'Paro (PBH)',                 city: 'Paro · Bután', diff: 'Rojo',     rwy: 'RWY 15',  hdg: 150, feat: 'Himalaya · descenso ciego',x: 288.0, y: 76.0,  ly: 12.5 },
-  { iata: 'KIX', name: 'Kansai · Osaka (KIX)',       city: 'Osaka',        diff: 'Rojo',     rwy: 'RWY 06R', hdg: 60,  feat: 'Isla artificial · viento', x: 330.0, y: 69.0,  ly: 12.5 },
-  { iata: 'ASE', name: 'Aspen (ASE)',                city: 'Aspen',        diff: 'Negro',    rwy: 'RWY 15',  hdg: 150, feat: 'Montañas Rocosas · hielo', x: 54.2,  y: 55.2,  ly: 12.5 },
-  { iata: 'SXM', name: 'Saint-Martin (SXM)',         city: 'Saint-Martin', diff: 'Negro',    rwy: 'RWY 10',  hdg: 100, feat: 'Playa Maho · tráfico',     x: 105.1, y: 83.1,  ly: 12.5 },
-  { iata: 'LUA', name: 'Lukla (LUA)',                city: 'Lukla · Nepal',diff: 'Negro',    rwy: 'RWY 06',  hdg: 60,  feat: 'Pista corta en precipicio',x: 272.0, y: 63.0,  ly: -9.5 },
+  { iata: 'YUL', name: 'Montreal · Trudeau (YUL)',   city: 'Montreal',     diff: 'Verde',    rwy: 'RWY 24R', hdg: 240, terrain: 'city',     feat: 'Aproximación estándar',    x: 92.8,  y: 46.9,  ly: -9.5 },
+  { iata: 'LHR', name: 'Heathrow · Londres (LHR)',   city: 'Londres',      diff: 'Amarillo', rwy: 'RWY 27L', hdg: 270, terrain: 'city',     feat: 'Niebla y tráfico denso',   x: 174.0, y: 36.0,  ly: -9.5 },
+  { iata: 'KUL', name: 'Kuala Lumpur (KUL)',         city: 'Kuala Lumpur', diff: 'Amarillo', rwy: 'RWY 32R', hdg: 320, terrain: 'city',     feat: 'Tormenta tropical',        x: 296.5, y: 102.0, ly: -9.5 },
+  { iata: 'HND', name: 'Haneda · Tokio (HND)',       city: 'Tokio',        diff: 'Amarillo', rwy: 'RWY 34L', hdg: 340, terrain: 'coastal',  feat: 'Tráfico intenso en bahía', x: 345.0, y: 55.5,  ly: -9.5 },
+  { iata: 'KEF', name: 'Reykjavik · Keflavík (KEF)', city: 'Keflavík',     diff: 'Rojo',     rwy: 'RWY 20',  hdg: 200, terrain: 'coastal',  feat: 'Viento cruzado y hielo',   x: 152.1, y: 23.0,  ly: -8.5 },
+  { iata: 'INN', name: 'Innsbruck (INN)',            city: 'Innsbruck',    diff: 'Rojo',     rwy: 'RWY 26',  hdg: 260, terrain: 'mountain', feat: 'Valle alpino estrecho',    x: 194.5, y: 48.0,  ly: 12.5 },
+  { iata: 'PBH', name: 'Paro (PBH)',                 city: 'Paro · Bután', diff: 'Rojo',     rwy: 'RWY 15',  hdg: 150, terrain: 'mountain', feat: 'Himalaya · descenso ciego',x: 288.0, y: 76.0,  ly: 12.5 },
+  { iata: 'KIX', name: 'Kansai · Osaka (KIX)',       city: 'Osaka',        diff: 'Rojo',     rwy: 'RWY 06R', hdg: 60,  terrain: 'coastal',  feat: 'Isla artificial · viento', x: 330.0, y: 69.0,  ly: 12.5 },
+  { iata: 'ASE', name: 'Aspen (ASE)',                city: 'Aspen',        diff: 'Negro',    rwy: 'RWY 15',  hdg: 150, terrain: 'mountain', feat: 'Montañas Rocosas · hielo', x: 54.2,  y: 55.2,  ly: 12.5 },
+  { iata: 'SXM', name: 'Saint-Martin (SXM)',         city: 'Saint-Martin', diff: 'Negro',    rwy: 'RWY 10',  hdg: 100, terrain: 'coastal',  feat: 'Playa Maho · tráfico',     x: 105.1, y: 83.1,  ly: 12.5 },
+  { iata: 'LUA', name: 'Lukla (LUA)',                city: 'Lukla · Nepal',diff: 'Negro',    rwy: 'RWY 06',  hdg: 60,  terrain: 'mountain', feat: 'Pista corta en precipicio',x: 272.0, y: 63.0,  ly: -9.5 },
 ];
 
 const SKY_TEAM_SYSTEM_META = {
