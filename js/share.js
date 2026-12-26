@@ -2043,7 +2043,7 @@ function buildTheCrewShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
   ctx.fillText(`${dStr}${match.duration ? ` · ${match.duration}m` : ''} · THE CREW`.toUpperCase(), hix, hTopBarY);
   ctx.restore();
 
-  canvasDrawSwissGrade(ctx, hix + hiw, hTopBarY, perf.teamGrade, { fontSize: 24, barH: 26, barW: 4, isLight: false });
+  canvasDrawInkGradeStamp(ctx, hix + hiw - 24, hTopBarY + 2, perf.teamGrade, { radius: 22, isLight: false, seedKey: 'crew_ed' });
   drawThemedStatusPill(ctx, hix + hiw - 64, hTopBarY, won ? 'SUPERADO' : 'DERROTA', {
     bg: won ? 'rgba(16,185,129,0.24)' : 'rgba(244,63,94,0.24)',
     stroke: won ? 'rgba(52,211,153,0.52)' : 'rgba(251,113,133,0.50)',
@@ -2527,7 +2527,7 @@ function buildPandemicShareCanvas(match, iconWhiteImg = null, theme = 'dark', st
   ctx.fillText(`${dStr}${match.duration ? ` · ${match.duration}m` : ''} · PANDEMIC CDC`.toUpperCase(), hix, hTopBarY);
   ctx.restore();
 
-  canvasDrawSwissGrade(ctx, hix + hiw, hTopBarY, perf.teamGrade, { fontSize: 24, barH: 26, barW: 4, isLight: false });
+  canvasDrawInkGradeStamp(ctx, hix + hiw - 24, hTopBarY + 2, perf.teamGrade, { radius: 22, isLight: false, seedKey: 'pand_ed' });
   drawThemedStatusPill(ctx, hix + hiw - 64, hTopBarY, String(outcome.code || (won ? 'CURA GLOBAL' : 'CÓDIGO ROJO')).toUpperCase(), {
     bg: outcome.tier === 'omega' ? 'rgba(251,191,36,0.24)' : (won ? 'rgba(16,185,129,0.24)' : 'rgba(244,63,94,0.24)'),
     stroke: outcome.tier === 'omega' ? 'rgba(253,224,71,0.52)' : (won ? 'rgba(52,211,153,0.50)' : 'rgba(251,113,133,0.50)'),
@@ -2999,7 +2999,7 @@ function buildSkyTeamShareCanvas(match, iconWhiteImg = null, theme = 'dark', sty
   ctx.fillText(`${dStr}${match.duration ? ` · ${match.duration}m` : ''} · SKY TEAM`.toUpperCase(), hix, hTopBarY);
   ctx.restore();
 
-  canvasDrawSwissGrade(ctx, hix + hiw, hTopBarY, perf.teamGrade, { fontSize: 24, barH: 26, barW: 4, isLight: false });
+  canvasDrawInkGradeStamp(ctx, hix + hiw - 24, hTopBarY + 2, perf.teamGrade, { radius: 22, isLight: false, seedKey: 'sky_ed' });
   drawThemedStatusPill(ctx, hix + hiw - 64, hTopBarY, String(outcome.code || (won ? 'ATERRIZAJE' : 'INCIDENTE')).toUpperCase(), {
     bg: outcome.tier === 'ace' ? 'rgba(251,191,36,0.24)' : (won ? 'rgba(16,185,129,0.24)' : 'rgba(244,63,94,0.24)'),
     stroke: outcome.tier === 'ace' ? 'rgba(253,224,71,0.52)' : (won ? 'rgba(52,211,153,0.50)' : 'rgba(251,113,133,0.50)'),
@@ -3330,38 +3330,247 @@ function formatSpanishList(items = []) {
   return `${arr.slice(0, -1).join(', ')} y ${arr[arr.length - 1]}`;
 }
 
+const INK_GRADE_STAMP_PALETTE = {
+  'S+': { light: '#6D28D9', dark: '#C084FC', angle: -9 },
+  'S':  { light: '#B45309', dark: '#FBBF24', angle: -8 },
+  'A':  { light: '#047857', dark: '#34D399', angle: -8 },
+  'B':  { light: '#1D4ED8', dark: '#60A5FA', angle: -7 },
+  'C':  { light: '#475569', dark: '#CBD5E1', angle: -6 },
+  'D':  { light: '#C2410C', dark: '#FB923C', angle: -9 },
+  'F':  { light: '#B91C1C', dark: '#FB7185', angle: -10 },
+};
+
+function applyInkStampDistress(sctx, w, h, seedInit = 1337, { intensity = 1 } = {}) {
+  let seed = (seedInit >>> 0) || 1337;
+  const rand = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return (seed >>> 8) / 16777216;
+  };
+
+  sctx.save();
+  sctx.globalCompositeOperation = 'destination-out';
+
+  // 1) Presión irregular del tampón de madera (1–2 zonas ligeramente más secas en el borde)
+  for (let p = 0; p < 2; p++) {
+    const px = w * (0.12 + rand() * 0.76);
+    const py = h * (0.12 + rand() * 0.76);
+    const pr = Math.max(w, h) * (0.24 + rand() * 0.22);
+    const pg = sctx.createRadialGradient(px, py, pr * 0.1, px, py, pr);
+    pg.addColorStop(0, `rgba(0,0,0,${(0.24 * intensity).toFixed(2)})`);
+    pg.addColorStop(1, 'rgba(0,0,0,0)');
+    sctx.fillStyle = pg;
+    sctx.fillRect(0, 0, w, h);
+  }
+
+  // 2) Micro-poros y grano de tinta seca sobre papel (imperfecciones orgánicas reales)
+  const area = w * h;
+  const speckCount = Math.min(540, Math.max(150, Math.round((area / 28) * intensity)));
+  for (let i = 0; i < speckCount; i++) {
+    const sx = rand() * w;
+    const sy = rand() * h;
+    const rx = 0.45 + rand() * 1.55;
+    const ry = 0.35 + rand() * 1.05;
+    const rot = rand() * Math.PI;
+    const al = (0.34 + rand() * 0.56) * Math.min(1.15, intensity);
+    sctx.fillStyle = `rgba(0,0,0,${Math.min(0.92, al).toFixed(2)})`;
+    sctx.beginPath();
+    sctx.ellipse(sx, sy, rx, ry, rot, 0, Math.PI * 2);
+    sctx.fill();
+  }
+
+  // 3) Micro-vetas finas de goma seca cruzando el trazo
+  const scratchCount = Math.max(10, Math.round(16 * intensity));
+  sctx.lineCap = 'round';
+  for (let k = 0; k < scratchCount; k++) {
+    const x1 = rand() * w;
+    const y1 = rand() * h;
+    const len = 3 + rand() * 9;
+    const ang = rand() * Math.PI * 2;
+    sctx.strokeStyle = `rgba(0,0,0,${(0.32 + rand() * 0.42).toFixed(2)})`;
+    sctx.lineWidth = 0.45 + rand() * 0.65;
+    sctx.beginPath();
+    sctx.moveTo(x1, y1);
+    sctx.lineTo(x1 + Math.cos(ang) * len, y1 + Math.sin(ang) * len);
+    sctx.stroke();
+  }
+
+  sctx.restore();
+}
+
+// Sello circular de tinta real con doble aro orgánico e imperfecciones de tampón (S+ · S · A · B · C · D · F)
+function canvasDrawInkGradeStamp(ctx, cx, cy, gradeId, { radius = 25, angleDeg = null, isLight = true, seedKey = '' } = {}) {
+  const rawId = String(gradeId || 'A').trim();
+  const hasPlus = rawId.endsWith('+');
+  const baseChar = hasPlus ? rawId.slice(0, -1) : rawId;
+  const spec = INK_GRADE_STAMP_PALETTE[rawId] || INK_GRADE_STAMP_PALETTE.A;
+  const inkCol = isLight ? spec.light : spec.dark;
+  const tilt = angleDeg !== null ? angleDeg : spec.angle;
+
+  const pad = 10;
+  const logicalSz = Math.ceil((radius + pad) * 2);
+  const half = logicalSz / 2;
+  const dpr = 2;
+
+  const off = document.createElement('canvas');
+  off.width = Math.round(logicalSz * dpr);
+  off.height = Math.round(logicalSz * dpr);
+  const sctx = off.getContext('2d');
+  sctx.scale(dpr, dpr);
+
+  // Semilla determinista por nota + clave
+  let hSeed = 2166136261;
+  const seedTxt = `${rawId}:${seedKey || 'std'}`;
+  for (let i = 0; i < seedTxt.length; i++) {
+    hSeed ^= seedTxt.charCodeAt(i);
+    hSeed = Math.imul(hSeed, 16777619) >>> 0;
+  }
+
+  sctx.save();
+  sctx.translate(half, half);
+  sctx.rotate((tilt * Math.PI) / 180);
+
+  // Traza un aro circular con ligera irregularidad orgánica de sello de goma presionado a mano
+  const traceOrganicRing = (rBase, startAng = -0.32, endAng = Math.PI * 2 - 0.14, wobble = 0.55) => {
+    const steps = 64;
+    sctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const a = startAng + t * (endAng - startAng);
+      const dw = (Math.sin(a * 3 + 0.6) * 0.52 + Math.cos(a * 5 + 1.9) * 0.34 + Math.sin(a * 7 + 0.2) * 0.18) * wobble;
+      const rr = rBase + dw;
+      const px = Math.cos(a) * rr;
+      const py = Math.sin(a) * rr;
+      if (i === 0) sctx.moveTo(px, py);
+      else sctx.lineTo(px, py);
+    }
+  };
+
+  // Fondo tintado muy suave de absorción de tinta
+  sctx.save();
+  sctx.beginPath();
+  sctx.arc(0, 0, radius - 1.5, 0, Math.PI * 2);
+  sctx.fillStyle = inkCol;
+  sctx.globalAlpha = isLight ? 0.065 : 0.10;
+  sctx.fill();
+  sctx.restore();
+
+  // 1) Aro exterior principal grueso (con pequeño solape/apertura manual al estilo tampón real)
+  const outerW = Math.max(2.6, radius * 0.135);
+  sctx.strokeStyle = inkCol;
+  sctx.lineCap = 'round';
+  sctx.lineJoin = 'round';
+  sctx.lineWidth = outerW;
+  traceOrganicRing(radius - outerW * 0.45, -0.45, Math.PI * 2 - 0.10, 0.58);
+  sctx.stroke();
+
+  // Segunda pasada fina desplazada para simular borde irregular de goma entintada
+  sctx.save();
+  sctx.globalAlpha = 0.58;
+  sctx.lineWidth = Math.max(1.2, outerW * 0.46);
+  traceOrganicRing(radius - outerW * 0.45 + 0.45, -0.18, Math.PI * 2 + 0.14, 0.72);
+  sctx.stroke();
+  sctx.restore();
+
+  // 2) Aro concéntrico fino interior (como los sellos redondos de laboratorio/oficina)
+  sctx.save();
+  sctx.globalAlpha = 0.76;
+  sctx.lineWidth = Math.max(1.0, radius * 0.044);
+  traceOrganicRing(radius * 0.78, 0.12, Math.PI * 2 + 0.02, 0.32);
+  sctx.stroke();
+  sctx.restore();
+
+  // 3) Letra de calificación con grosor de imprenta/sello centrada dentro del círculo
+  sctx.fillStyle = inkCol;
+  sctx.textBaseline = 'middle';
+  const mainFontPx = Math.round(radius * (hasPlus ? 0.98 : 1.12));
+  const letterX = hasPlus ? -radius * 0.16 : 0;
+
+  // Ligero "bleed" de tinta en papel
+  sctx.save();
+  sctx.globalAlpha = 0.24;
+  sctx.font = `900 ${mainFontPx}px "Space Grotesk", "Manrope", sans-serif`;
+  sctx.textAlign = 'center';
+  sctx.fillText(baseChar, letterX + 0.5, 1.4);
+  sctx.restore();
+
+  sctx.font = `900 ${mainFontPx}px "Space Grotesk", "Manrope", sans-serif`;
+  sctx.textAlign = 'center';
+  sctx.fillText(baseChar, letterX, 1.0);
+
+  if (hasPlus) {
+    const plusPx = Math.round(radius * 0.66);
+    sctx.font = `900 ${plusPx}px "Space Grotesk", "Manrope", sans-serif`;
+    sctx.textAlign = 'center';
+    sctx.fillText('+', radius * 0.36, -radius * 0.10);
+  }
+  sctx.restore();
+
+  // 4) Erosión real de tinta con `destination-out` (imperfecciones de tampón auténticas!)
+  applyInkStampDistress(sctx, logicalSz, logicalSz, hSeed, { intensity: 1.08 });
+
+  // Estampado final sobre el lienzo principal
+  ctx.save();
+  ctx.globalAlpha = isLight ? 0.92 : 0.95;
+  ctx.drawImage(off, cx - half, cy - half, logicalSz, logicalSz);
+  ctx.restore();
+}
+
 function canvasDrawRubberStamp(ctx, cx, cy, topLine, botLine = '', { angleDeg = -7, color = '#B91C1C', bgAlpha = 0.12, width = 224 } = {}) {
+  const h = botLine ? 64 : 42;
+  const w = width;
+  const pad = 12;
+  const offW = Math.ceil(w + pad * 2);
+  const offH = Math.ceil(h + pad * 2);
+  const dpr = 2;
+
+  const off = document.createElement('canvas');
+  off.width = Math.round(offW * dpr);
+  off.height = Math.round(offH * dpr);
+  const sctx = off.getContext('2d');
+  sctx.scale(dpr, dpr);
+
+  sctx.save();
+  sctx.translate(offW / 2, offH / 2);
+
+  canvasRoundRect(sctx, -w / 2, -h / 2, w, h, 8);
+  sctx.fillStyle = color;
+  sctx.globalAlpha = bgAlpha;
+  sctx.fill();
+  sctx.globalAlpha = 0.95;
+  sctx.strokeStyle = color;
+  sctx.lineWidth = 3;
+  sctx.stroke();
+
+  canvasRoundRect(sctx, -w / 2 + 5, -h / 2 + 5, w - 10, h - 10, 4);
+  sctx.lineWidth = 1.2;
+  sctx.stroke();
+
+  sctx.textAlign = 'center';
+  sctx.textBaseline = 'middle';
+  sctx.fillStyle = color;
+  if (botLine) {
+    sctx.font = '800 16.5px "IBM Plex Mono", monospace';
+    sctx.fillText(canvasTruncateText(sctx, topLine, w - 24), 0, -9.5);
+    sctx.font = '700 11.5px "IBM Plex Mono", monospace';
+    sctx.fillText(canvasTruncateText(sctx, botLine, w - 24), 0, 11.5);
+  } else {
+    sctx.font = '800 17.5px "IBM Plex Mono", monospace';
+    sctx.fillText(canvasTruncateText(sctx, topLine, w - 24), 0, 1);
+  }
+  sctx.restore();
+
+  let hSeed = 98765;
+  const seedStr = `${topLine}:${botLine}`;
+  for (let i = 0; i < seedStr.length; i++) {
+    hSeed = (Math.imul(hSeed ^ seedStr.charCodeAt(i), 16777619)) >>> 0;
+  }
+  applyInkStampDistress(sctx, offW, offH, hSeed, { intensity: 0.92 });
+
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate((angleDeg * Math.PI) / 180);
-  const h = botLine ? 64 : 42;
-  const w = width;
-
-  canvasRoundRect(ctx, -w / 2, -h / 2, w, h, 8);
-  ctx.fillStyle = color;
-  ctx.globalAlpha = bgAlpha;
-  ctx.fill();
   ctx.globalAlpha = 0.94;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  canvasRoundRect(ctx, -w / 2 + 5, -h / 2 + 5, w - 10, h - 10, 4);
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = color;
-  if (botLine) {
-    ctx.font = '800 16.5px "IBM Plex Mono", monospace';
-    ctx.fillText(canvasTruncateText(ctx, topLine, w - 24), 0, -9.5);
-    ctx.font = '700 11.5px "IBM Plex Mono", monospace';
-    ctx.fillText(canvasTruncateText(ctx, botLine, w - 24), 0, 11.5);
-  } else {
-    ctx.font = '800 17.5px "IBM Plex Mono", monospace';
-    ctx.fillText(canvasTruncateText(ctx, topLine, w - 24), 0, 1);
-  }
+  ctx.drawImage(off, -offW / 2, -offH / 2, offW, offH);
   ctx.restore();
 }
 
@@ -3557,8 +3766,8 @@ function buildPandemicNewspaperCanvas(match, iconWhiteImg = null, theme = 'dark'
   ctx.fillRect(padX, topFolioY + 16, innerW, 1);
 
   const earW = 128;
-  const earH = 68;
-  const earY = mastheadY + 12;
+  const earH = 74;
+  const earY = mastheadY + 10;
 
   ctx.fillStyle = cardTint;
   ctx.fillRect(padX, earY, earW, earH);
@@ -3585,11 +3794,11 @@ function buildPandemicNewspaperCanvas(match, iconWhiteImg = null, theme = 'dark'
   ctx.strokeRect(rEarX, earY, earW, earH);
   ctx.save();
   ctx.textAlign = 'center';
-  ctx.font = '700 10px "IBM Plex Mono", monospace';
+  ctx.font = '700 9.5px "IBM Plex Mono", monospace';
   ctx.fillStyle = inkMuted;
-  ctx.fillText('CALIFICACIÓN', rEarX + earW / 2, earY + 20);
+  ctx.fillText('CALIFICACIÓN', rEarX + earW / 2, earY + 15);
   ctx.restore();
-  canvasDrawSwissGrade(ctx, rEarX + earW / 2 + 24, earY + 46, perf.teamGrade, { fontSize: 27, barH: 25, barW: 4, isLight: !isDark });
+  canvasDrawInkGradeStamp(ctx, rEarX + earW / 2, earY + 46, perf.teamGrade, { radius: 23.5, isLight: !isDark, seedKey: 'pand_news' });
 
   ctx.save();
   ctx.textAlign = 'center';
@@ -3961,13 +4170,13 @@ function buildSkyTeamBoardingPassCanvas(match, iconWhiteImg = null, theme = 'dar
   ctx.textAlign = 'right';
   ctx.font = '800 12px "IBM Plex Mono", monospace';
   ctx.fillStyle = 'rgba(255,255,255,0.62)';
-  ctx.fillText('VUELO', tkX + tkW - 102, tkY + 37);
+  ctx.fillText('VUELO', tkX + tkW - 106, tkY + 37);
   ctx.font = '800 24px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText(fltNo, tkX + tkW - 102, tkY + 67);
+  ctx.fillText(fltNo, tkX + tkW - 106, tkY + 67);
   ctx.restore();
 
-  canvasDrawSwissGrade(ctx, tkX + tkW - 34, tkY + 47, perf.teamGrade, { fontSize: 26, barH: 28, barW: 4, isLight: false });
+  canvasDrawInkGradeStamp(ctx, tkX + tkW - 56, tkY + 46, perf.teamGrade, { radius: 26, isLight: false, seedKey: 'sky_pass' });
 
   const rY = tkY + hdrH;
   const destCode = hasRealIata ? apMeta.iata : track.slice(0, 3).toUpperCase();
@@ -4497,8 +4706,8 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
   ctx.restore();
 
   // Sub-fila inferior dentro del bloque izquierdo: [ ESTADO DE VUELO | EVALUACIÓN | INTEGRIDAD ]
-  const subRowY = formTopY + 158;
-  const subRowH = formMainH - 158;
+  const subRowY = formTopY + 154;
+  const subRowH = formMainH - 154;
   ctx.fillStyle = ruleSoft;
   ctx.fillRect(ix, subRowY, infoColW, 1.2);
 
@@ -4516,13 +4725,14 @@ function buildTheCrewArchiveCanvas(match, iconWhiteImg = null, theme = 'dark', a
   ctx.fillText(won ? (fails === 0 ? '✓ VUELO LIMPIO' : '✓ CUMPLIDA') : `✕ REINTENTAR M${mTo}`, ix + 18, subRowY + 48);
   ctx.restore();
 
-  // Subcelda 2: Evaluación (Nota Suiza)
+  // Subcelda 2: Evaluación (Sello circular de tinta)
   ctx.save();
-  ctx.font = '800 10.5px "IBM Plex Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.font = '800 10px "IBM Plex Mono", monospace';
   ctx.fillStyle = inkMuted;
-  ctx.fillText('EVALUACIÓN', ix + sr1W + 18, subRowY + 20);
+  ctx.fillText('EVALUACIÓN', ix + sr1W + sr2W / 2, subRowY + 15);
   ctx.restore();
-  canvasDrawSwissGrade(ctx, ix + sr1W + sr2W - 26, subRowY + 46, perf.teamGrade, { fontSize: 27, barH: 25, barW: 4, isLight: !isDark });
+  canvasDrawInkGradeStamp(ctx, ix + sr1W + sr2W / 2, subRowY + 46, perf.teamGrade, { radius: 23.5, isLight: !isDark, seedKey: 'crew_arc' });
 
   // Subcelda 3: Integridad
   ctx.save();
