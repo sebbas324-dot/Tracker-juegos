@@ -4054,6 +4054,7 @@ function computeDefaultInitials(name) {
 // =========================================================================
 const PLAYER_AVATAR_CATEGORIES = [
   { id: 'common',   label: 'Comunes' },
+  { id: 'games',    label: 'Videojuegos' },
   { id: 'music',    label: 'Música' },
   { id: 'jojo',     label: "JoJo's" },
   { id: 'onepiece', label: 'One Piece' },
@@ -4085,7 +4086,27 @@ const PLAYER_AVATAR_THEMES = [
   { id: 'freddie',         cat: 'music',    label: 'Freddie M.',    aura: 'music' },
   { id: 'billie',          cat: 'music',    label: 'Billie E.',     aura: 'music' },
   { id: 'badbunny',        cat: 'music',    label: 'Bad Bunny',     aura: 'music' },
+  { id: 'olivia',          cat: 'music',    label: 'Olivia R.',     aura: 'confetti' },
+  { id: 'coldplay',        cat: 'music',    label: 'Coldplay',      aura: 'confetti' },
   { id: 'dj',              cat: 'music',    label: 'DJ / Rock',     aura: 'music' },
+
+  // === VIDEOJUEGOS (16) ===
+  { id: 'hk_knight',       cat: 'games',    label: 'Hollow Knight', aura: 'void' },
+  { id: 'hk_hornet',       cat: 'games',    label: 'Hornet',        aura: 'sparks' },
+  { id: 'sts_ironclad',    cat: 'games',    label: 'Ironclad · StS',aura: 'flames' },
+  { id: 'sts_silent',      cat: 'games',    label: 'Silent · StS',  aura: 'void' },
+  { id: 'sts_defect',      cat: 'games',    label: 'Defect · StS',  aura: 'orbit' },
+  { id: 'val_jett',        cat: 'games',    label: 'Jett · Val',    aura: 'wings' },
+  { id: 'val_omen',        cat: 'games',    label: 'Omen · Val',    aura: 'void' },
+  { id: 'val_cypher',      cat: 'games',    label: 'Cypher · Val',  aura: 'arcane' },
+  { id: 'val_reyna',       cat: 'games',    label: 'Reyna · Val',   aura: 'void' },
+  { id: 'lol_jinx',        cat: 'games',    label: 'Jinx · LoL',    aura: 'sparks' },
+  { id: 'lol_yasuo',       cat: 'games',    label: 'Yasuo · LoL',   aura: 'wings' },
+  { id: 'lol_teemo',       cat: 'games',    label: 'Teemo · LoL',   aura: 'stars' },
+  { id: 'link',            cat: 'games',    label: 'Link · Zelda',  aura: 'stars' },
+  { id: 'masterchief',     cat: 'games',    label: 'Master Chief',  aura: 'orbit' },
+  { id: 'kratos',          cat: 'games',    label: 'Kratos',        aura: 'flames' },
+  { id: 'minecraft',       cat: 'games',    label: 'Diamante MC',   aura: 'stars' },
 
   // === JOJO'S (6) ===
   { id: 'jotaro',          cat: 'jojo',     label: 'Jotaro',        aura: 'menacing' },
@@ -4128,6 +4149,8 @@ const PLAYER_AVATAR_THEMES = [
   { id: 'thor',            cat: 'comics',   label: 'Thor',          aura: 'sparks' },
   { id: 'joker',           cat: 'comics',   label: 'Joker',         aura: 'none' },
   { id: 'blackpanther',    cat: 'comics',   label: 'B. Panther',    aura: 'arcane' },
+  { id: 'loki',            cat: 'comics',   label: 'Loki',          aura: 'arcane' },
+  { id: 'strange',         cat: 'comics',   label: 'Dr. Strange',   aura: 'arcane' },
 
   // === CINE & SERIES (10) ===
   { id: 'vader',           cat: 'screen',   label: 'Darth Vader',   aura: 'orbit' },
@@ -4153,6 +4176,8 @@ const PLAYER_AVATAR_AURAS = [
   { id: 'orbit',    label: 'Órbita' },
   { id: 'arcane',   label: 'Arcano' },
   { id: 'stars',    label: 'Estrellas' },
+  { id: 'void',     label: 'Sombra / Void' },
+  { id: 'confetti', label: 'Confeti / Pop' },
 ];
 
 const PLAYER_AVATAR_HEADS_SVG = {
@@ -4289,13 +4314,15 @@ const PLAYER_AVATAR_HEADS_SVG = {
     <path d="M26 28.8q6-3 12 0-6 2.2-12 0Z" fill="#18181B" stroke="#475569" stroke-width="0.6"/>
   `,
   billie: `
-    <circle cx="32" cy="24.5" r="9.8" fill="currentColor"/>
-    <!-- Beanie negro con puño acanalado visible + raíces/mechones verde neón -->
-    <path d="M20.5 19.2c.8-7.4 5-11 11.5-11s10.7 3.6 11.5 11Z" fill="#232836" stroke="#64748B" stroke-width="1.1"/>
-    <rect x="19.6" y="15.8" width="24.8" height="5" rx="2.5" fill="#2D3343" stroke="#84CC16" stroke-width="1"/>
-    <path d="M21.2 20.8c-1.8 5.2-1.2 10.2.8 13.8M42.8 20.8c1.8 5.2 1.2 10.2-.8 13.8" fill="none" stroke="#84CC16" stroke-width="3.6" stroke-linecap="round"/>
-    <rect x="23.6" y="21.8" width="7.2" height="3.8" rx="1.6" fill="#090D16" stroke="#84CC16" stroke-width="1.2"/>
-    <rect x="33.2" y="21.8" width="7.2" height="3.8" rx="1.6" fill="#090D16" stroke="#84CC16" stroke-width="1.2"/>
+    <!-- Melena larga negra con icónicas raíces verde neón eléctrico en la coronilla + gafas streetwear -->
+    <path d="M18.2 24.5c0-9.2 5.4-14.8 13.8-14.8s13.8 5.6 13.8 14.8l1.2 11.5h-5.8V25.5c0-4.2-3.2-7.8-9.2-7.8s-9.2 3.6-9.2 7.8V36H17Z" fill="#1F2430" stroke="#475569" stroke-width="0.95" stroke-linejoin="round"/>
+    <circle cx="32" cy="24.2" r="9.6" fill="currentColor"/>
+    <!-- Raíces verde neón icónicas en el nacimiento superior y raya media -->
+    <path d="M21 19.5c1.6-6.2 5.4-9.8 11-9.8s9.4 3.6 11 9.8c-2.6-2.4-6-3.8-11-3.8s-8.4 1.4-11 3.8Z" fill="#84CC16" stroke="#BEF264" stroke-width="0.8"/>
+    <line x1="32" y1="9.8" x2="32" y2="16.2" stroke="#1F2430" stroke-width="1.3"/>
+    <rect x="23.5" y="21.5" width="7.4" height="4.2" rx="2" fill="#0F172A" stroke="#84CC16" stroke-width="1.15"/>
+    <rect x="33.1" y="21.5" width="7.4" height="4.2" rx="2" fill="#0F172A" stroke="#84CC16" stroke-width="1.15"/>
+    <line x1="30.9" y1="23.4" x2="33.1" y2="23.4" stroke="#84CC16" stroke-width="1.15"/>
   `,
   badbunny: `
     <circle cx="32" cy="24.2" r="9.8" fill="currentColor"/>
@@ -4433,17 +4460,26 @@ const PLAYER_AVATAR_HEADS_SVG = {
     <path d="M21 21.5c2.8-4.5 6.5-6.5 11-6.5s8.2 2 11 6.5c-3.5-2.2-7.2-3-11-3s-7.5.8-11 3Z" fill="#052E16" opacity="0.72"/>
   `,
   goku: `
-    <circle cx="32" cy="24.5" r="9.6" fill="currentColor"/>
-    <path d="M32 3 36.2 11.2 45 7 41.8 14.8 50 16.8 43.2 21.8 46.5 26 41.5 23.5c-2.5-4.5-5.5-6.5-9.5-6.5s-7 2-9.5 6.5L17.5 26l3.3-4.2L14 16.8l8.2-2L19 7l8.8 4.2Z" fill="#FACC15" stroke="#CA8A04" stroke-width="0.9" stroke-linejoin="round"/>
+    <circle cx="32" cy="25.2" r="9.4" fill="currentColor"/>
+    <!-- Pelo Super Saiyajin asimétrico auténtico (grandes mechones barridos arriba + 2 flequillos en frente) -->
+    <path d="M19 22.8 12.2 14.5 21 14 17.2 5.2 26.8 10.6 32.5 2.4 37 10.2 46.8 5.5 43.2 13.8 51.8 14.5 44.5 22.8 41.2 19.5c-2.4-2.2-5.4-3.4-9.2-3.4s-6.8 1.2-9.2 3.4Z" fill="#FACC15" stroke="#CA8A04" stroke-width="0.95" stroke-linejoin="round"/>
+    <!-- Dos mechones característicos cayendo sobre la frente -->
+    <path d="M26.5 16.2 28.5 23.2 31.2 17Z M37.5 16.2 35.5 22.8 32.8 17Z" fill="#FDE047" stroke="#CA8A04" stroke-width="0.7" stroke-linejoin="round"/>
+    <!-- Destellos cian de mirada SSJ -->
+    <path d="M25.5 23.2h4.4M34.1 23.2h4.4" stroke="#2DD4BF" stroke-width="2" stroke-linecap="round"/>
   `,
   naruto: `
-    <circle cx="32" cy="24.2" r="10" fill="currentColor"/>
-    <!-- Puntas rubias asimétricas + banda frontal Konoha azul/metal -->
-    <path d="M18.5 19.2 21.2 10.5 25 13 27.8 5.5 32.5 11.2 37.5 6.2 39.5 12.8 44 10.8 45.5 19.2Z" fill="#FACC15" stroke="#CA8A04" stroke-width="0.9" stroke-linejoin="round"/>
-    <rect x="21" y="15.8" width="22" height="5" rx="1.6" fill="#1E3A8A"/>
-    <rect x="25.4" y="16.2" width="13.2" height="4.2" rx="1" fill="#E2E8F0"/>
-    <path d="M30.2 18.3c0-.9.8-1.4 1.8-1.4s1.8.6 1.8 1.4-.8 1.3-1.6 1.3" fill="none" stroke="#0F172A" stroke-width="1.3" stroke-linecap="round"/>
-    <path d="M24 26.2h2.8M24.2 28.4h2.4M37.2 26.2h2.8M37.4 28.4h2.4" stroke="#18181B" stroke-width="1.1" stroke-linecap="round" opacity="0.52"/>
+    <circle cx="32" cy="24.8" r="9.6" fill="currentColor"/>
+    <!-- Cabello rubio despeinado envolviendo ambos lados y hacia afuera (no corona rígida) -->
+    <path d="M18.2 22.5 13 17.2 19.2 15.8 16.5 9.2 24.2 11.4 28.8 5 33.8 10.2 40 5.6 41.8 11.6 48.2 9.8 45.2 16 50.8 17.5 45.2 22.5Z" fill="#FACC15" stroke="#CA8A04" stroke-width="0.9" stroke-linejoin="round"/>
+    <!-- Cintas flotantes de la banda Konoha detrás de la cabeza -->
+    <path d="M43 17.8l7.5-2.2M43 19.8l6.8 2.4" stroke="#1E3A8A" stroke-width="2.4" stroke-linecap="round"/>
+    <!-- Banda frontal azul marino + placa metálica de Konoha -->
+    <path d="M20.6 17.5q11.4-2.6 22.8 0v4.8q-11.4-2.2-22.8 0Z" fill="#1E3A8A"/>
+    <rect x="25.5" y="16.8" width="13" height="4.4" rx="1.1" fill="#E2E8F0" stroke="#64748B" stroke-width="0.7"/>
+    <path d="M30.4 19c0-.9.8-1.4 1.7-1.4s1.7.6 1.7 1.4-.7 1.3-1.5 1.3" fill="none" stroke="#0F172A" stroke-width="1.3" stroke-linecap="round"/>
+    <!-- Bigotes característicos -->
+    <path d="M23.6 25.8h2.8M23.4 27.6h3M24 29.4h2.4M37.6 25.8h2.8M37.6 27.6h3M37.6 29.4h2.4" stroke="#18181B" stroke-width="1.05" stroke-linecap="round" opacity="0.62"/>
   `,
   gojo: `
     <circle cx="32" cy="24.2" r="10" fill="currentColor"/>
@@ -4522,18 +4558,24 @@ const PLAYER_AVATAR_HEADS_SVG = {
     <path d="M25.2 20.6l3.4 1.2-2.6 1.2Z M38.8 20.6l-3.4 1.2 2.6 1.2Z" fill="#FFFFFF"/>
   `,
   cap: `
-    <circle cx="32" cy="22.5" r="11" fill="#1D4ED8" stroke="#60A5FA" stroke-width="0.9"/>
-    <path d="M24.2 26.8q7.8 5.2 15.6 0v2.6q-7.8 4.2-15.6 0Z" fill="currentColor"/>
-    <path d="M21.2 19.2 14 14.5l3.5 6.8 3.2-.6Z M42.8 19.2 50 14.5l-3.5 6.8-3.2-.6Z" fill="#F8FAFC"/>
-    <path d="M29.2 18.2 32 12l2.8 6.2M30.2 16.4h3.6" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M25.5 21.5h4.2M34.3 21.5h4.2" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+    <!-- Casco azul del Capitán América con alas esculpidas pegadas a las sienes y barbiquejo plateado -->
+    <circle cx="32" cy="22.8" r="10.8" fill="#1D4ED8" stroke="#60A5FA" stroke-width="1"/>
+    <path d="M24 27.2q8 5.4 16 0v2.8q-8 4.4-16 0Z" fill="currentColor"/>
+    <path d="M24.2 27.2q7.8 4.8 15.6 0" fill="none" stroke="#CBD5E1" stroke-width="1.5"/>
+    <!-- Alas laterales estilizadas (no orejas de conejo) -->
+    <path d="M21.2 19.5c-2.5-.8-4.5-2.6-5.2-4.6 1.8.2 3.8 1.4 5.4 2.8Z M21 21.8c-2.2-.2-3.8-1.2-4.6-2.4 1.6 0 3.2.4 4.6 1Z" fill="#F8FAFC"/>
+    <path d="M42.8 19.5c2.5-.8 4.5-2.6 5.2-4.6-1.8.2-3.8 1.4-5.4 2.8Z M43 21.8c2.2-.2 3.8-1.2 4.6-2.4-1.6 0-3.2.4-4.6 1Z" fill="#F8FAFC"/>
+    <path d="M29.4 18.4 32 12.2l2.6 6.2M30.2 16.6h3.6" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="25.2" y="21.4" width="4.4" height="2" rx="1" fill="#FFFFFF"/>
+    <rect x="34.4" y="21.4" width="4.4" height="2" rx="1" fill="#FFFFFF"/>
   `,
   wolverine: `
-    <path d="M21 22.5c0-7.2 4.8-12 11-12s11 4.8 11 12c0 6.4-4.8 11.4-11 12S21 28.9 21 22.5Z" fill="#FACC15" stroke="#CA8A04" stroke-width="0.9"/>
-    <!-- Aletas negras largas y dramáticas de Wolverine hacia afuera -->
-    <path d="M23.5 23.2 10.5 7.5 22.2 13.5 29.5 21.8Z M40.5 23.2 53.5 7.5 41.8 13.5 34.5 21.8Z" fill="#181C26" stroke="#64748B" stroke-width="0.95" stroke-linejoin="round"/>
-    <path d="M24.8 20.5l4.8 1.8-3.8 1.1Z M39.2 20.5l-4.8 1.8 3.8 1.1Z" fill="#FFFFFF"/>
-    <path d="M25.5 27.6c2.4 3.2 10.6 3.2 13 0v2.8c-2.6 2.6-10.4 2.6-13 0Z" fill="currentColor"/>
+    <!-- Máscara clásica amarilla con aletas negras continuas, esculpidas y agresivas -->
+    <path d="M21 22.8c0-7.2 4.8-12 11-12s11 4.8 11 12c0 6.2-4.8 11.2-11 11.8S21 29 21 22.8Z" fill="#FACC15" stroke="#CA8A04" stroke-width="0.95"/>
+    <path d="M21.8 24.5C17 20 12 13.5 9.5 6.8c5.5 2.4 11.2 6.8 16.5 11.8l3.5 3.6-4.2 3.5Z" fill="#181C26" stroke="#64748B" stroke-width="0.95" stroke-linejoin="round"/>
+    <path d="M42.2 24.5C47 20 52 13.5 54.5 6.8c-5.5 2.4-11.2 6.8-16.5 11.8l-3.5 3.6 4.2 3.5Z" fill="#181C26" stroke="#64748B" stroke-width="0.95" stroke-linejoin="round"/>
+    <path d="M24.2 20.6l5.2 2-4.2 1.2Z M39.8 20.6l-5.2 2 4.2 1.2Z" fill="#FFFFFF"/>
+    <path d="M25.2 27.6c2.6 3.2 11 3.2 13.6 0v2.8c-2.6 2.8-11 2.8-13.6 0Z" fill="currentColor"/>
   `,
   venom: `
     <path d="M20.5 20.5c0-7.5 5-12.2 11.5-12.2s11.5 4.7 11.5 12.2c0 7-4.8 12.8-11.5 13.8-6.7-1-11.5-6.8-11.5-13.8Z" fill="#0F172A" stroke="#475569" stroke-width="0.9"/>
@@ -4541,18 +4583,19 @@ const PLAYER_AVATAR_HEADS_SVG = {
     <path d="M24.5 27.8l2 2.6 1.8-2.2 1.8 2.6 1.9-2.4 1.9 2.4 1.8-2.6 1.8 2.2 2-2.6" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
   `,
   thor: `
-    <circle cx="32" cy="24.2" r="9.8" fill="currentColor"/>
-    <path d="M20.5 21.5c0-7.4 5-11.8 11.5-11.8s11.5 4.4 11.5 11.8Z" fill="#94A3B8" stroke="#E2E8F0" stroke-width="1.15"/>
-    <!-- Alas plateadas emplumadas grandes del casco de Thor -->
-    <path d="M20.8 19.5 10.2 7.5 15.5 19.2 12.2 21.8 21.2 22Z M43.2 19.5 53.8 7.5 48.5 19.2 51.8 21.8 42.8 22Z" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.8" stroke-linejoin="round"/>
-    <line x1="32" y1="9.8" x2="32" y2="21.5" stroke="#F8FAFC" stroke-width="2"/>
-    <line x1="20.8" y1="21.2" x2="43.2" y2="21.2" stroke="#E2E8F0" stroke-width="1.8"/>
+    <!-- Cabellera rubia cayendo a los lados + yelmo plateado con alas grandes y limpias -->
+    <path d="M19.5 23.5c-.5 5.5 0 10.5 2.2 13.2h20.6c2.2-2.7 2.7-7.7 2.2-13.2Z" fill="#FACC15"/>
+    <circle cx="32" cy="24.5" r="9.6" fill="currentColor"/>
+    <path d="M20.4 21.8c0-7.4 5-11.8 11.6-11.8s11.6 4.4 11.6 11.8Z" fill="#94A3B8" stroke="#E2E8F0" stroke-width="1.2"/>
+    <path d="M20.6 19.8 9.8 7.2 14.8 18.8 11.8 22.2 21.2 22.2Z M43.4 19.8 54.2 7.2 49.2 18.8 52.2 22.2 42.8 22.2Z" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9" stroke-linejoin="round"/>
+    <line x1="32" y1="10" x2="32" y2="21.8" stroke="#F8FAFC" stroke-width="2.1"/>
+    <line x1="20.6" y1="21.4" x2="43.4" y2="21.4" stroke="#E2E8F0" stroke-width="1.8"/>
   `,
   joker: `
     <circle cx="32" cy="24.2" r="10" fill="currentColor"/>
-    <!-- Cabello verde salvaje peinado hacia atrás -->
-    <path d="M19 22.5c-1.5-7 3.8-13.5 13-13.5s14.5 6.5 13 13.5l-3.2-4-4.2 1.8-5.6-3.8-5.6 3.8-4.2-1.8Z" fill="#16A34A" stroke="#4ADE80" stroke-width="0.9" stroke-linejoin="round"/>
-    <path d="M25 27.6q7 5.2 14 0" fill="none" stroke="#DC2626" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M18.2 22.8c-1.8-7.4 4-14.2 13.8-14.2s15.6 6.8 13.8 14.2l-3.4-4.2-4.2 2-6.2-4.4-6.2 4.4-4.2-2Z" fill="#16A34A" stroke="#4ADE80" stroke-width="0.95" stroke-linejoin="round"/>
+    <path d="M24.2 26.8q7.8 6.4 15.6 0" fill="none" stroke="#DC2626" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M26.5 28.4q5.5 2.4 11 0" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round"/>
   `,
   blackpanther: `
     <path d="M20.8 20.5 22.8 8.2l4.4 4c1.5-.6 3.2-.9 4.8-.9s3.3.3 4.8.9l4.4-4 2 12.3c0 7-4.8 12.4-11.2 13.2-6.4-.8-11.2-6.2-11.2-13.2Z" fill="#232836" stroke="#94A3B8" stroke-width="1.2"/>
@@ -4636,6 +4679,165 @@ const PLAYER_AVATAR_HEADS_SVG = {
     <circle cx="32" cy="12.5" r="3.8" fill="#FFFFFF"/>
     <path d="M30 14.2v-3.2l2 2 2-2v3.2" fill="none" stroke="#DC2626" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M25.5 28.2q6.5-2.6 13 0-6.5 2.4-13 0Z" fill="#451A03"/>
+  `,
+
+  // --- NUEVOS MÚSICA (Olivia Rodrigo & Coldplay) ---
+  olivia: `
+    <!-- Melena oscura ondulada con brillo lavanda + horquillas de estrella y mariposa (era SOUR / GUTS) -->
+    <path d="M18.2 25c0-9.6 5.4-15.2 13.8-15.2s13.8 5.6 13.8 15.2c1.2 4.5.8 9-1.2 11.8h-25.2c-2-2.8-2.4-7.3-1.2-11.8Z" fill="#271E35" stroke="#A78BFA" stroke-width="1"/>
+    <circle cx="32" cy="24.2" r="9.6" fill="currentColor"/>
+    <path d="M21.8 21.5c1.6-4.8 5.2-7 10.2-7s8.6 2.2 10.2 7c-2.6-2.4-6.2-3.4-10.2-3.4s-7.6 1-10.2 3.4Z" fill="#271E35"/>
+    <!-- Horquillas plateadas/lila de estrella y mariposa GUTS -->
+    <path d="M24 14.5l1 2.2 2.4.4-1.8 1.6.4 2.4-2-1.1-2 1.1.4-2.4-1.8-1.6 2.4-.4Z" fill="#E9D5FF"/>
+    <path d="M40.5 16.5c-1.8-1.8-3.8-1-3.2.8.5 1.5 2.2 1.2 3.2 0 1 1.2 2.7 1.5 3.2 0 .6-1.8-1.4-2.6-3.2-.8Z" fill="#C084FC" stroke="#FFFFFF" stroke-width="0.6"/>
+  `,
+  coldplay: `
+    <!-- Gafas cósmicas prismáticas Music of the Spheres / Moon Music (corazón + estrella neón) -->
+    <circle cx="32" cy="23.8" r="10" fill="currentColor"/>
+    <path d="M21 21.5c0-7.2 4.8-11.2 11-11.2s11 4 11 11.2c-2.6-3.4-6-4.8-11-4.8s-8.4 1.4-11 4.8Z" fill="#2D2A3A" stroke="#64748B" stroke-width="1"/>
+    <!-- Lentes prismáticas arcoíris (cian y magenta brillante con puente amarillo) -->
+    <rect x="22.4" y="19.6" width="8.6" height="6.2" rx="2.8" fill="#0EA5E9" fill-opacity="0.88" stroke="#FDE047" stroke-width="1.35"/>
+    <rect x="33" y="19.6" width="8.6" height="6.2" rx="2.8" fill="#EC4899" fill-opacity="0.88" stroke="#FDE047" stroke-width="1.35"/>
+    <line x1="31" y1="22.2" x2="33" y2="22.2" stroke="#FDE047" stroke-width="1.5"/>
+    <circle cx="26.7" cy="22.7" r="1.4" fill="#FFFFFF"/><circle cx="37.3" cy="22.7" r="1.4" fill="#FFFFFF"/>
+  `,
+
+  // --- NUEVOS MARVEL (Loki & Dr. Strange) ---
+  loki: `
+    <!-- Icónico casco dorado de Loki con enormes cuernos curvados hacia arriba -->
+    <path d="M24 16.5C15 14 10.5 7.5 13 2.5c2 4.2 6.8 7.5 13.2 8.2Z M40 16.5C49 14 53.5 7.5 51 2.5c-2 4.2-6.8 7.5-13.2 8.2Z" fill="#F59E0B" stroke="#FEF08A" stroke-width="1" stroke-linejoin="round"/>
+    <circle cx="32" cy="24.5" r="9.6" fill="currentColor"/>
+    <path d="M21.2 21.8c0-6.8 4.8-10.5 10.8-10.5s10.8 3.7 10.8 10.5l-2.6-3.2-8.2-2.2-8.2 2.2Z" fill="#D97706" stroke="#FEF08A" stroke-width="1"/>
+    <polygon points="32,12 34.4,17.2 32,19 29.6,17.2" fill="#FDE047"/>
+  `,
+  strange: `
+    <circle cx="32" cy="23.8" r="10" fill="currentColor"/>
+    <!-- Cabello oscuro peinado atrás con icónicas sienes plateadas + perilla elegante -->
+    <path d="M20.5 22.8c0-8 5-12.5 11.5-12.5s11.5 4.5 11.5 12.5c-2.6-4.2-6.2-6-11.5-6s-8.9 1.8-11.5 6Z" fill="#232836" stroke="#64748B" stroke-width="1"/>
+    <path d="M21.2 22.2c.6-2.5 1.8-4.2 3.2-5M42.8 22.2c-.6-2.5-1.8-4.2-3.2-5" fill="none" stroke="#E2E8F0" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M28.5 30.2q3.5 2.4 7 0l-3.5 3.4Z" fill="#232836"/>
+  `,
+
+  // --- NUEVOS VIDEOJUEGOS (16) ---
+  hk_knight: `
+    <!-- El Caballero (Hollow Knight): máscara blanca pura con dos cuernos curvados y ojos huecos negros -->
+    <path d="M22.5 16.5C19 11 19.5 5.2 24.2 3.5c-1.2 3.6 0 7.2 3.6 9.8C29.2 12.6 30.6 12.3 32 12.3s2.8.3 4.2 1c3.6-2.6 4.8-6.2 3.6-9.8 4.7 1.7 5.2 7.5 1.7 13 1.4 2.2 2 4.6 2 7.2 0 6.2-5 10.6-11.5 10.6S20.5 29.9 20.5 23.7c0-2.6.6-5 2-7.2Z" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.15" stroke-linejoin="round"/>
+    <ellipse cx="27.2" cy="24.2" rx="2.7" ry="3.8" fill="#090D16"/>
+    <ellipse cx="36.8" cy="24.2" rx="2.7" ry="3.8" fill="#090D16"/>
+  `,
+  hk_hornet: `
+    <!-- Hornet (Hollow Knight / Silksong): máscara blanca alta en media luna de dos puntas -->
+    <path d="M20.5 22.5C18.5 13 21.5 4.2 27.5 2.6c-2.2 5.2-.8 10.2 4.5 11.4 5.3-1.2 6.7-6.2 4.5-11.4 6 1.6 9 10.4 7 19.9-1.4 6.5-5.6 11.4-11.5 12-5.9-.6-10.1-5.5-11.5-12Z" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.15" stroke-linejoin="round"/>
+    <ellipse cx="27.4" cy="24.8" rx="2.4" ry="3.6" transform="rotate(-14 27.4 24.8)" fill="#090D16"/>
+    <ellipse cx="36.6" cy="24.8" rx="2.4" ry="3.6" transform="rotate(14 36.6 24.8)" fill="#090D16"/>
+  `,
+  sts_ironclad: `
+    <!-- Ironclad (Slay the Spire): máscara demoníaca marfil agrietada con cuernos curvos y melena carmesí -->
+    <path d="M20 18.5c-4.5-3.2-6-8-4-12.2 2.4 3 5.5 5 9.2 5.6Z M44 18.5c4.5-3.2 6-8 4-12.2-2.4 3-5.5 5-9.2 5.6Z" fill="#E7E0CE" stroke="#B45309" stroke-width="0.95" stroke-linejoin="round"/>
+    <path d="M21 19.5c0-6.5 4.8-10 11-10s11 3.5 11 10l-1.8 9.2c-2.8 3.6-6 5.2-9.2 5.2s-6.4-1.6-9.2-5.2Z" fill="#F5F0E6" stroke="#A8A29E" stroke-width="1.1"/>
+    <path d="M24.2 20.5l5.4 2-4.6 1.6Z M39.8 20.5l-5.4 2 4.6 1.6Z" fill="#DC2626"/>
+    <path d="M28 11.5l1.8 4.2-1.2 2.4M27.5 29h9" fill="none" stroke="#78716C" stroke-width="1.2" stroke-linecap="round"/>
+  `,
+  sts_silent: `
+    <!-- The Silent (Slay the Spire): capucha verde bosque + cráneo bestial blanco con cuernos arriba -->
+    <path d="M16.5 26c0-10.5 6.8-17 15.5-17s15.5 6.5 15.5 17l-3 10.5H19.5Z" fill="#14532D" stroke="#22C55E" stroke-width="1.1"/>
+    <circle cx="32" cy="25.5" r="8.8" fill="currentColor"/>
+    <!-- Cráneo de cazadora sobre la capucha -->
+    <path d="M22.5 11.2 16 5.5l4.2 8.8Z M41.5 11.2 48 5.5l-4.2 8.8Z" fill="#E7E0CE"/>
+    <path d="M22.5 13.5c0-4.2 4.2-7 9.5-7s9.5 2.8 9.5 7l-2.5 5.8h-14Z" fill="#F5F0E6" stroke="#A8A29E" stroke-width="0.9"/>
+    <circle cx="28.2" cy="14.2" r="1.7" fill="#090D16"/><circle cx="35.8" cy="14.2" r="1.7" fill="#090D16"/>
+  `,
+  sts_defect: `
+    <!-- The Defect (Slay the Spire): cabeza autómata azul cobalto agrietada con 1 gran ojo óptico dorado -->
+    <path d="M21 19.5c0-6.8 4.8-11 11-11s11 4.2 11 11v6.5c0 4.5-4.8 7.8-11 7.8s-11-3.3-11-7.8v-6.5Z" fill="#1D4ED8" stroke="#60A5FA" stroke-width="1.15"/>
+    <path d="M22 16.5h20M28 9l3.2 4.5-1.5 2.5" fill="none" stroke="#93C5FD" stroke-width="1.2" opacity="0.72"/>
+    <circle cx="32" cy="22.8" r="5.2" fill="#090D16" stroke="#FBBF24" stroke-width="1.5"/>
+    <circle cx="32" cy="22.8" r="2.6" fill="#FDE047"/>
+  `,
+  val_jett: `
+    <!-- Jett (Valorant): moño alto blanco nieve + flequillo barrido al viento -->
+    <circle cx="32" cy="8.2" r="4.8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.9"/>
+    <circle cx="32" cy="24.5" r="9.6" fill="currentColor"/>
+    <path d="M18.8 23.2c0-8.4 5.4-13 13.2-13s13.2 4.6 13.2 13l-3.4-4-4.2 1.8-5.6-4.2-5.6 4.2-4.2-1.8Z" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.95" stroke-linejoin="round"/>
+    <path d="M16.5 25.5l4-3.5M47.5 25.5l-4-3.5" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round"/>
+  `,
+  val_omen: `
+    <!-- Omen (Valorant): capucha espectral índigo oscuro + rostro de vacío con 3 rendijas cian brillantes -->
+    <path d="M16.5 24.5c0-10.2 6.6-16.8 15.5-16.8s15.5 6.6 15.5 16.8l-2.8 11H19.3Z" fill="#1E1B4B" stroke="#818CF8" stroke-width="1.25"/>
+    <path d="M22.2 24.5c0-6.2 4.2-10.2 9.8-10.2s9.8 4 9.8 10.2c0 5.4-4.2 9.2-9.8 9.2s-9.8-3.8-9.8-9.2Z" fill="#050814"/>
+    <line x1="27.2" y1="20.5" x2="27.2" y2="27.2" stroke="#38BDF8" stroke-width="2.1" stroke-linecap="round"/>
+    <line x1="32" y1="19.2" x2="32" y2="28.5" stroke="#7DD3FC" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="36.8" y1="20.5" x2="36.8" y2="27.2" stroke="#38BDF8" stroke-width="2.1" stroke-linecap="round"/>
+  `,
+  val_cypher: `
+    <!-- Cypher (Valorant): sombrero fedora blanco táctico + máscara negra con visor vertical cian -->
+    <circle cx="32" cy="24.5" r="9.8" fill="#181C26" stroke="#64748B" stroke-width="1"/>
+    <ellipse cx="32" cy="15.8" rx="18.5" ry="3.4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <path d="M21.2 15.5 23.6 7c3-1.2 13.8-1.2 16.8 0l2.4 8.5Z" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <line x1="22" y1="13.8" x2="42" y2="13.8" stroke="#1E293B" stroke-width="2.4"/>
+    <rect x="25.2" y="20.2" width="13.6" height="4.4" rx="2.2" fill="#090D16" stroke="#38BDF8" stroke-width="1.5"/>
+    <circle cx="32" cy="22.4" r="1.4" fill="#7DD3FC"/>
+  `,
+  val_reyna: `
+    <!-- Reyna (Valorant): melena oscura con puntas degradadas fucsia/morado + ojos amatista brillantes -->
+    <path d="M18.5 25c0-9.6 5.2-15 13.5-15s13.5 5.4 13.5 15l1.6 10.5H16.9Z" fill="#231932" stroke="#C026D3" stroke-width="1.15"/>
+    <path d="M17.2 31h5.5l-.6 4.5h-4.5Z M41.3 31h5.5l-.4 4.5h-4.5Z" fill="#C026D3"/>
+    <circle cx="32" cy="24.2" r="9.6" fill="currentColor"/>
+    <path d="M22.2 21c1.8-4.5 5.2-6.6 9.8-6.6s8 2.1 9.8 6.6c-2.8-2.2-6-3-9.8-3s-7 .8-9.8 3Z" fill="#231932"/>
+    <path d="M25.5 23.2l4.2 1.2-3.4 1Z M38.5 23.2l-4.2 1.2 3.4 1Z" fill="#F0ABFC"/>
+  `,
+  lol_jinx: `
+    <!-- Jinx (LoL / Arcane): 2 trenzas largas azul cian eléctrico + flequillo asimétrico + lazos rosas -->
+    <path d="M20.5 24.5 16.5 42.5M43.5 24.5 47.5 42.5" stroke="#06B6D4" stroke-width="5.2" stroke-linecap="round"/>
+    <path d="M20.5 24.5 16.5 42.5M43.5 24.5 47.5 42.5" stroke="#67E8F9" stroke-width="1.2" stroke-dasharray="2.6 3.2" stroke-linecap="round"/>
+    <rect x="14.8" y="37.5" width="4.4" height="2.4" rx="1" fill="#EC4899"/>
+    <rect x="44.8" y="37.5" width="4.4" height="2.4" rx="1" fill="#EC4899"/>
+    <circle cx="32" cy="24" r="9.8" fill="currentColor"/>
+    <path d="M19.8 22.5c0-8 5.2-12.8 12.2-12.8s12.2 4.8 12.2 12.8l-3.4-3.6-4.5 2.4-4.3-4.6-4.3 4.6-4.5-2.4Z" fill="#06B6D4" stroke="#67E8F9" stroke-width="0.95" stroke-linejoin="round"/>
+    <circle cx="28" cy="24.2" r="1.4" fill="#EC4899"/><circle cx="36" cy="24.2" r="1.4" fill="#EC4899"/>
+  `,
+  lol_yasuo: `
+    <!-- Yasuo (LoL): coleta alta puntiaguda salvaje sobre la coronilla + mechones al viento -->
+    <path d="M32 12.5 26 2.5 32.5 6.8 39 2.2 36.2 12.5Z" fill="#232836" stroke="#64748B" stroke-width="1.05" stroke-linejoin="round"/>
+    <rect x="28.8" y="10.8" width="6.4" height="2.6" rx="1.2" fill="#38BDF8"/>
+    <circle cx="32" cy="24.5" r="9.8" fill="currentColor"/>
+    <path d="M19.5 23.2c0-7.8 5.2-11.8 12.5-11.8s12.5 4 12.5 11.8l-3.2-3.4-5 1.8-4.3-3.6-4.3 3.6-5-1.8Z" fill="#232836" stroke="#64748B" stroke-width="1"/>
+  `,
+  lol_teemo: `
+    <!-- Teemo (LoL): gorro verde explorador con gafas de aviador + pluma roja + orejitas -->
+    <circle cx="21" cy="14.5" r="3.6" fill="#B45309"/><circle cx="43" cy="14.5" r="3.6" fill="#B45309"/>
+    <path d="M40.5 12.5c3.5-4.5 7.2-6 10-5.8-1.4 3.4-4 6.2-7.5 7.8Z" fill="#DC2626"/>
+    <circle cx="32" cy="25" r="9.4" fill="currentColor"/>
+    <path d="M20.2 21.2c0-7.6 5.2-11.8 11.8-11.8s11.8 4.2 11.8 11.8Z" fill="#15803D" stroke="#4ADE80" stroke-width="0.9"/>
+    <circle cx="27.2" cy="17.8" r="3.8" fill="#38BDF8" stroke="#FACC15" stroke-width="1.5"/>
+    <circle cx="36.8" cy="17.8" r="3.8" fill="#38BDF8" stroke="#FACC15" stroke-width="1.5"/>
+    <line x1="31" y1="17.8" x2="33" y2="17.8" stroke="#FACC15" stroke-width="1.5"/>
+  `,
+  link: `
+    <!-- Link (Zelda): gorro verde puntiagudo cayendo al lado + orejas hylianas + mechones rubios -->
+    <path d="M21 17.5C22 9.2 27.5 6.2 35.5 6.5c6 .2 11 3.8 14.2 8.2-4.2-1.2-7.8-.2-8.2 3.2Z" fill="#16A34A" stroke="#4ADE80" stroke-width="0.95" stroke-linejoin="round"/>
+    <path d="M18.5 23l3.6-1.8v4.6Z M45.5 23l-3.6-1.8v4.6Z" fill="currentColor"/>
+    <circle cx="32" cy="24.5" r="9.6" fill="currentColor"/>
+    <path d="M21.2 22.8c.8-5.2 5-8 10.8-8s10 2.8 10.8 8l-2.6-3-4 1.6-4.2-3.4-4.2 3.4-4-1.6Z" fill="#FACC15" stroke="#CA8A04" stroke-width="0.8"/>
+  `,
+  masterchief: `
+    <!-- Master Chief (Halo): casco espartano verde oliva + gran visor dorado angular reflectante -->
+    <path d="M20 20c0-7.2 5.2-11.8 12-11.8S44 12.8 44 20l1.4 7.8c-3.2 4.2-8.2 6.2-13.4 6.2s-10.2-2-13.4-6.2Z" fill="#4D7C0F" stroke="#84CC16" stroke-width="1.05" stroke-linejoin="round"/>
+    <rect x="26" y="8.2" width="12" height="3.2" rx="1" fill="#365314"/>
+    <path d="M22.5 17.8h19l-1.8 7.8-4.2 1.8h-7l-4.2-1.8Z" fill="#F59E0B" stroke="#FEF08A" stroke-width="1.15" stroke-linejoin="round"/>
+    <path d="M25.5 20h13" stroke="#FEF9C3" stroke-width="1.5" stroke-linecap="round" opacity="0.8"/>
+  `,
+  kratos: `
+    <!-- Kratos (God of War): cabeza limpia con icónica franja espartana carmesí + barba espesa oscura -->
+    <circle cx="32" cy="22.8" r="10.4" fill="currentColor"/>
+    <path d="M24 14.5c2.2 2.4 3.4 5.2 3.4 9.5v4.5" fill="none" stroke="#DC2626" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M22 25.2c0 6.2 4.4 10.6 10 10.6s10-4.4 10-10.6c-2.6 2.8-6 4.2-10 4.2s-7.4-1.4-10-4.2Z" fill="#232836" stroke="#64748B" stroke-width="0.9"/>
+  `,
+  minecraft: `
+    <!-- Casco de Diamante pixelado de Minecraft (bloques cuadrados cian con brillo) -->
+    <rect x="21.5" y="13" width="21" height="20.5" rx="1.5" fill="currentColor"/>
+    <path d="M20 11.5h24v12.5h-4v-5.5h-6v3.5h-4v-3.5h-6V24h-4Z" fill="#06B6D4" stroke="#67E8F9" stroke-width="1.2" stroke-linejoin="miter"/>
+    <rect x="22.5" y="13.5" width="5.5" height="2.4" fill="#CFFAFE" opacity="0.85"/>
   `,
 };
 
@@ -4741,9 +4943,11 @@ const PLAYER_AVATAR_BODIES_SVG = {
     <rect x="30" y="52.8" width="4" height="2.4" fill="#92400E"/>
   `,
   billie: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#232836" stroke="#84CC16" stroke-width="1.15"/>
-    <path d="M22 39.5q10 5 20 0" fill="none" stroke="#84CC16" stroke-width="3" stroke-linecap="round"/>
-    <path d="M26 49.5 32 45l6 4.5-6 4.5Z" fill="#84CC16"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#1F2430" stroke="#64748B" stroke-width="1.1"/>
+    <!-- Cadena plateada gruesa + silueta Blohsh verde neón -->
+    <path d="M21.5 39.5q10.5 6.8 21 0" fill="none" stroke="#CBD5E1" stroke-width="2.4" stroke-dasharray="2.4 1.8" stroke-linecap="round"/>
+    <circle cx="32" cy="46.2" r="2.2" fill="#84CC16"/>
+    <path d="M28.5 54.5l3.5-5.5 3.5 5.5M29.2 50.8l5.6-1.8" fill="none" stroke="#84CC16" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
   `,
   badbunny: `
     <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#F97316"/>
@@ -4848,9 +5052,10 @@ const PLAYER_AVATAR_BODIES_SVG = {
   `,
   goku: `
     <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#EA580C"/>
-    <polygon points="24,38 32,48.5 40,38" fill="#1E3A8A"/>
-    <circle cx="39.5" cy="49.5" r="4.2" fill="#F8FAFC"/>
-    <path d="M37.8 49.5h3.4M39.5 47.8v3.4" stroke="#18181B" stroke-width="1.3" stroke-linecap="round"/>
+    <polygon points="23.5,38 32,49.5 40.5,38" fill="#1D4ED8"/>
+    <rect x="14" y="53.5" width="36" height="4.5" fill="#1D4ED8"/>
+    <circle cx="40" cy="47.5" r="4.3" fill="#F8FAFC"/>
+    <path d="M38.2 47.5h3.6M40 45.7v3.6" stroke="#18181B" stroke-width="1.4" stroke-linecap="round"/>
   `,
   naruto: `
     <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#F97316"/>
@@ -4926,16 +5131,25 @@ const PLAYER_AVATAR_BODIES_SVG = {
     <circle cx="30.6" cy="49.5" r="0.8" fill="#FFFFFF"/><circle cx="33.4" cy="49.5" r="0.8" fill="#FFFFFF"/>
   `,
   cap: `
+    <!-- Escudo icónico de Vibranio asomando por detrás del hombro derecho -->
+    <circle cx="47.5" cy="46" r="10.5" fill="#DC2626" stroke="#F8FAFC" stroke-width="1.2"/>
+    <circle cx="47.5" cy="46" r="7.5" fill="#F8FAFC"/>
+    <circle cx="47.5" cy="46" r="5" fill="#DC2626"/>
+    <circle cx="47.5" cy="46" r="2.8" fill="#1D4ED8"/>
     <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#1D4ED8"/>
-    <path d="M32 41.5l1.6 3.2 3.5.5-2.5 2.5.6 3.5-3.2-1.7-3.2 1.7.6-3.5-2.5-2.5 3.5-.5L32 41.5Z" fill="#FFFFFF"/>
+    <path d="M32 41.2l1.6 3.2 3.5.5-2.5 2.5.6 3.5-3.2-1.7-3.2 1.7.6-3.5-2.5-2.5 3.5-.5L32 41.2Z" fill="#FFFFFF"/>
     <rect x="20" y="53.5" width="5" height="4.5" fill="#DC2626"/><rect x="25" y="53.5" width="4.5" height="4.5" fill="#F8FAFC"/>
     <rect x="29.5" y="53.5" width="5" height="4.5" fill="#DC2626"/><rect x="34.5" y="53.5" width="4.5" height="4.5" fill="#F8FAFC"/>
     <rect x="39" y="53.5" width="5" height="4.5" fill="#DC2626"/>
   `,
   wolverine: `
     <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#FACC15"/>
-    <path d="M11.5 54c1.2-6 4.5-11 9.5-14.2l1.5 18.2H11.5Z M52.5 54c-1.2-6-4.5-11-9.5-14.2l-1.5 18.2h11Z" fill="#1D4ED8"/>
-    <path d="M27.5 44v10.5M32 43v11.5M36.5 44v10.5" stroke="#CBD5E1" stroke-width="2" stroke-linecap="round"/>
+    <path d="M11.2 54.5c1.2-6 4.5-11 9.5-14.5l1.8 18H11.2Z M52.8 54.5c-1.2-6-4.5-11-9.5-14.5l-1.8 18h11.3Z" fill="#1D4ED8"/>
+    <!-- Rayas negras de tigre en los costados + cinturón rojo X + 3 garras de adamantium -->
+    <path d="M21 44.5l5.5 2M20 49.5l6.5 1.5M43 44.5l-5.5 2M44 49.5l-6.5 1.5" stroke="#18181B" stroke-width="2.2" stroke-linecap="round"/>
+    <rect x="19" y="54" width="26" height="4" fill="#DC2626"/>
+    <circle cx="32" cy="56" r="2.6" fill="#FACC15" stroke="#18181B" stroke-width="0.9"/>
+    <path d="M46 42l6.5-8M48 45.5l6.5-8M50 49l6-7.5" stroke="#E2E8F0" stroke-width="1.9" stroke-linecap="round"/>
   `,
   venom: `
     <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#1E2430" stroke="#64748B" stroke-width="1.15"/>
@@ -4943,16 +5157,20 @@ const PLAYER_AVATAR_BODIES_SVG = {
     <path d="M29.2 46l-6.5-4.5M28.8 48.5l-7.5-.5M29.2 51l-6.2 4M34.8 46l6.5-4.5M35.2 48.5l7.5-.5M34.8 51l6.2 4" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
   `,
   thor: `
-    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#1E293B"/>
-    <path d="M12 58c1-7 4-13 9-17.5l-2 17.5Z M52 58c-1-7-4-13-9-17.5l2 17.5Z" fill="#DC2626"/>
-    <circle cx="25.5" cy="45.5" r="3" fill="#CBD5E1"/><circle cx="38.5" cy="45.5" r="3" fill="#CBD5E1"/>
-    <circle cx="26.5" cy="53" r="2.4" fill="#94A3B8"/><circle cx="37.5" cy="53" r="2.4" fill="#94A3B8"/>
+    <!-- Mjolnir (martillo asgardiano) asomando detrás del hombro -->
+    <rect x="44" y="34" width="11" height="7" rx="1.6" transform="rotate(-18 49.5 37.5)" fill="#CBD5E1" stroke="#64748B" stroke-width="1"/>
+    <line x1="48" y1="41" x2="45" y2="50" stroke="#92400E" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#1E293B" stroke="#64748B" stroke-width="1"/>
+    <path d="M11.5 58c1-7 4-13.5 9.2-18l-2 18Z M52.5 58c-1-7-4-13.5-9.2-18l2 18Z" fill="#DC2626"/>
+    <circle cx="25.5" cy="44.5" r="2.8" fill="#E2E8F0"/><circle cx="38.5" cy="44.5" r="2.8" fill="#E2E8F0"/>
+    <circle cx="26.5" cy="52" r="2.6" fill="#CBD5E1"/><circle cx="37.5" cy="52" r="2.6" fill="#CBD5E1"/>
   `,
   joker: `
     <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#7E22CE"/>
-    <polygon points="25,38 32,54 39,38" fill="#16A34A"/>
-    <polygon points="32,42 28.5,40.2 28.5,43.8" fill="#F97316"/><polygon points="32,42 35.5,40.2 35.5,43.8" fill="#F97316"/>
-    <circle cx="40.5" cy="46.5" r="2.2" fill="#FACC15"/>
+    <polygon points="24.5,38 32,55 39.5,38" fill="#FACC15"/>
+    <path d="M24.5 38 28 53M39.5 38 36 53" stroke="#581C87" stroke-width="2"/>
+    <polygon points="32,42 28.2,40 28.2,44" fill="#16A34A"/><polygon points="32,42 35.8,40 35.8,44" fill="#16A34A"/>
+    <circle cx="41.5" cy="46.5" r="2.6" fill="#FDE047" stroke="#FFFFFF" stroke-width="0.9"/>
   `,
   blackpanther: `
     <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#232836" stroke="#A855F7" stroke-width="1.15"/>
@@ -5020,6 +5238,142 @@ const PLAYER_AVATAR_BODIES_SVG = {
     <rect x="22" y="48.5" width="20" height="9.5" fill="#2563EB"/>
     <circle cx="24.4" cy="51" r="2" fill="#FACC15"/><circle cx="39.6" cy="51" r="2" fill="#FACC15"/>
   `,
+
+  // --- NUEVOS MÚSICA (Olivia Rodrigo & Coldplay) ---
+  olivia: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#6D28D9" stroke="#C4B5FD" stroke-width="1"/>
+    <!-- Choker negro con estrella plateada + tirantes grunge GUTS -->
+    <path d="M22 39.2q10 3.2 20 0" fill="none" stroke="#18181B" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="32" cy="42.2" r="2.2" fill="#F8FAFC"/>
+    <path d="M21 43v15M43 43v15M18 50h28" stroke="#A78BFA" stroke-width="1.5" opacity="0.65"/>
+    <path d="M32 46.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4Z" fill="#F8FAFC"/>
+  `,
+  coldplay: `
+    <!-- Chaqueta oscura Music of the Spheres / Mylo Xyloto con rayas arcoíris y corazón planeta -->
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#1E2433" stroke="#64748B" stroke-width="1.1"/>
+    <path d="M17 47.5h30" stroke="#EC4899" stroke-width="2.6"/>
+    <path d="M15.5 50.5h33" stroke="#FACC15" stroke-width="2.6"/>
+    <path d="M14 53.5h36" stroke="#38BDF8" stroke-width="2.6"/>
+    <circle cx="32" cy="49" r="5" fill="#1E2433" stroke="#F8FAFC" stroke-width="1.3"/>
+    <path d="M32 51.8c-2.2-1.8-3.4-3.2-2.2-4.4.9-.9 2.2-.1 2.2.9 0-1 1.3-1.8 2.2-.9 1.2 1.2 0 2.6-2.2 4.4Z" fill="#EC4899"/>
+  `,
+
+  // --- NUEVOS MARVEL (Loki & Dr. Strange) ---
+  loki: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#14532D" stroke="#4ADE80" stroke-width="1"/>
+    <path d="M21 38.5 32 49l11-10.5" fill="none" stroke="#F59E0B" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M19 45l13 8 13-8" fill="none" stroke="#FBBF24" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="32" cy="49" r="2.4" fill="#FEF08A"/>
+  `,
+  strange: `
+    <!-- Capa de Levitación carmesí con cuello alto dramático + Ojo de Agamotto verde brillante -->
+    <path d="M13 40 18 28.5l8.5 11M51 40 46 28.5l-8.5 11" fill="#B91C1C" stroke="#FBBF24" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#1E3A8A"/>
+    <path d="M20 40.5l12 10 12-10" fill="none" stroke="#DC2626" stroke-width="3.2" stroke-linejoin="round"/>
+    <circle cx="32" cy="48.5" r="4.6" fill="#D97706" stroke="#FEF08A" stroke-width="1.2"/>
+    <ellipse cx="32" cy="48.5" rx="2.6" ry="1.6" fill="#22C55E"/>
+  `,
+
+  // --- NUEVOS VIDEOJUEGOS (16) ---
+  hk_knight: `
+    <!-- Aguijón (Old Nail) asomando detrás + capa desgarrada azul pizarra -->
+    <path d="M42 40l9.5-10.5" stroke="#CBD5E1" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#334155" stroke="#94A3B8" stroke-width="1.1"/>
+    <path d="M22 39 18 58M32 40v18M42 39l4 19" stroke="#1E293B" stroke-width="1.8"/>
+    <path d="M21 40.5q11 4.5 22 0" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round"/>
+  `,
+  hk_hornet: `
+    <!-- Aguja plateada con aro + capa carmesí ondeante -->
+    <line x1="42" y1="41" x2="50.5" y2="30.5" stroke="#E2E8F0" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="51.8" cy="29" r="2.6" fill="none" stroke="#E2E8F0" stroke-width="1.6"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#DC2626" stroke="#FCA5A5" stroke-width="0.9"/>
+    <path d="M20 42 15 58M32 39v19M44 42l5 16" stroke="#991B1B" stroke-width="1.8"/>
+  `,
+  sts_ironclad: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#334155" stroke="#94A3B8" stroke-width="1.1"/>
+    <path d="M15 41q17 6.5 34 0l-3 7q-14 5-28 0Z" fill="#B91C1C"/>
+    <circle cx="32" cy="51.5" r="3.4" fill="#DC2626" stroke="#FBBF24" stroke-width="1.3"/>
+  `,
+  sts_silent: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#14532D" stroke="#4ADE80" stroke-width="1"/>
+    <path d="M20 42l24 14M44 42 20 56" stroke="#052E16" stroke-width="2.8"/>
+    <path d="M27.5 46l9 7.5M36.5 46l-9 7.5" stroke="#84CC16" stroke-width="2.2" stroke-linecap="round"/>
+  `,
+  sts_defect: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#1E3A8A" stroke="#60A5FA" stroke-width="1.1"/>
+    <path d="M21 39.5q11 4.5 22 0" fill="none" stroke="#93C5FD" stroke-width="2"/>
+    <!-- 3 Orbes clásicos: Rayo, Escarcha y Oscuridad -->
+    <circle cx="24" cy="49.5" r="3.4" fill="#FACC15" stroke="#FEF9C3" stroke-width="0.9"/>
+    <circle cx="32" cy="47.5" r="3.4" fill="#38BDF8" stroke="#E0F2FE" stroke-width="0.9"/>
+    <circle cx="40" cy="49.5" r="3.4" fill="#9333EA" stroke="#E9D5FF" stroke-width="0.9"/>
+  `,
+  val_jett: `
+    <!-- Kunais cian flotantes + chaqueta táctica blanca y azul de Jett -->
+    <path d="M11 44l5-6M53 44l-5-6" stroke="#7DD3FC" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#0284C7"/>
+    <path d="M16 41c4-2.5 10-3.8 16-3.8s12 1.3 16 3.8l-5 17H21Z" fill="#F8FAFC"/>
+    <path d="M23 38.5q9 5.5 18 0" fill="none" stroke="#0EA5E9" stroke-width="2.8" stroke-linecap="round"/>
+    <line x1="32" y1="43" x2="32" y2="58" stroke="#0284C7" stroke-width="1.8"/>
+  `,
+  val_omen: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#1E1B4B" stroke="#818CF8" stroke-width="1.15"/>
+    <path d="M15 47l10-3M14 52l11-2M49 47l-10-3M50 52l-11-2" stroke="#94A3B8" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="32" cy="49.5" r="4" fill="#050814" stroke="#38BDF8" stroke-width="1.6"/>
+  `,
+  val_cypher: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <polygon points="24,38 32,54 40,38" fill="#1E293B"/>
+    <path d="M24 38 28 54M40 38 36 54" stroke="#38BDF8" stroke-width="1.5"/>
+  `,
+  val_reyna: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#231932" stroke="#C026D3" stroke-width="1.15"/>
+    <path d="M22 38.5 32 49l10-10.5" fill="none" stroke="#E879F9" stroke-width="2.2"/>
+    <circle cx="32" cy="50" r="4.2" fill="#C026D3" stroke="#F5D0FE" stroke-width="1.3"/>
+  `,
+  lol_jinx: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#1F2430" stroke="#64748B" stroke-width="1.1"/>
+    <path d="M20 40 44 57M44 40 20 57" stroke="#EC4899" stroke-width="3.6"/>
+    <circle cx="32" cy="48.5" r="3" fill="#06B6D4" stroke="#F8FAFC" stroke-width="1.1"/>
+  `,
+  lol_yasuo: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#1E3A5F" stroke="#60A5FA" stroke-width="1"/>
+    <!-- Hombrera blindada asimétrica + banda de viento azul cielo -->
+    <path d="M11 49c1.5-5.5 5.5-9.5 11.5-11.2l3 8.2-13 5Z" fill="#94A3B8" stroke="#E2E8F0" stroke-width="0.9"/>
+    <path d="M21 41l24 14" stroke="#38BDF8" stroke-width="3.6" stroke-linecap="round"/>
+  `,
+  lol_teemo: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#15803D"/>
+    <path d="M21 39.2q11 6 22 0l-4 7q-7 3.5-14 0Z" fill="#DC2626"/>
+    <circle cx="32" cy="49.5" r="3.4" fill="#FACC15" stroke="#92400E" stroke-width="1"/>
+  `,
+  link: `
+    <!-- Espada Maestra asomando detrás del hombro -->
+    <path d="M43 40l7-10" stroke="#1D4ED8" stroke-width="3" stroke-linecap="round"/>
+    <path d="M45 33l5 3.5" stroke="#FACC15" stroke-width="2" stroke-linecap="round"/>
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#16A34A"/>
+    <line x1="18" y1="56" x2="43" y2="39" stroke="#92400E" stroke-width="3.6" stroke-linecap="round"/>
+    <polygon points="32,44 35.5,50 28.5,50" fill="#FACC15"/>
+  `,
+  masterchief: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="#3F6212" stroke="#84CC16" stroke-width="1.05"/>
+    <path d="M19 42h26l-3 10H22Z" fill="#4D7C0F" stroke="#1A2E05" stroke-width="1.2" stroke-linejoin="round"/>
+    <rect x="27" y="45" width="10" height="4.2" rx="1" fill="#1A2E05"/>
+    <line x1="29.5" y1="47.1" x2="34.5" y2="47.1" stroke="#FEF08A" stroke-width="1.4"/>
+  `,
+  kratos: `
+    <path d="M10.5 58c1.4-12.5 9-20.8 21.5-20.8S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+    <!-- Tatuaje espartano carmesí + hombrera de piel y correa de cuero -->
+    <path d="M22 39.5l14 18.5" stroke="#DC2626" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M40 38.5c6 2.5 11 8 13.5 16.5l-9.5-2.5-6-11.5Z" fill="#57534E" stroke="#A8A29E" stroke-width="1.1"/>
+    <line x1="17" y1="54" x2="44" y2="40" stroke="#78350F" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="38" cy="43.5" r="2.4" fill="#FBBF24"/>
+  `,
+  minecraft: `
+    <!-- Peto de Diamante cuadrado pixelado -->
+    <path d="M13 58V42h6v-3.5h26V42h6v16H13Z" fill="#06B6D4" stroke="#67E8F9" stroke-width="1.2" stroke-linejoin="miter"/>
+    <rect x="24" y="38.5" width="16" height="5" fill="#164E63"/>
+    <rect x="17" y="45" width="8" height="3.5" fill="#CFFAFE" opacity="0.8"/>
+  `,
 };
 
 const PLAYER_AVATAR_AURAS_SVG = {
@@ -5086,6 +5440,26 @@ const PLAYER_AVATAR_AURAS_SVG = {
       <path d="M53 16l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z"/>
       <circle cx="13" cy="36" r="1.5" fill="#FFFFFF" opacity="0.72"/>
       <circle cx="52" cy="35" r="1.5" fill="#FFFFFF" opacity="0.72"/>
+    </g>
+  `,
+
+  void: `
+    <g fill="none" stroke="#818CF8" stroke-width="1.5" stroke-linecap="round" opacity="0.72">
+      <path d="M9 44c-2-6 1-11 4-14M55 44c2-6-1-11-4-14"/>
+      <circle cx="10.5" cy="18" r="2.2" fill="#38BDF8" stroke="none"/>
+      <circle cx="53.5" cy="20" r="2.2" fill="#C084FC" stroke="none"/>
+      <circle cx="14" cy="31" r="1.4" fill="#818CF8" stroke="none"/>
+      <circle cx="50" cy="33" r="1.4" fill="#38BDF8" stroke="none"/>
+    </g>
+  `,
+  confetti: `
+    <g opacity="0.88">
+      <circle cx="10" cy="16" r="2.1" fill="#EC4899"/>
+      <rect x="50" y="13" width="4.2" height="2.4" rx="0.8" transform="rotate(-24 52 14)" fill="#38BDF8"/>
+      <circle cx="53.5" cy="28" r="2.1" fill="#FACC15"/>
+      <rect x="8" y="30" width="4.4" height="2.4" rx="0.8" transform="rotate(28 10 31)" fill="#A78BFA"/>
+      <path d="M13 40l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1Z" fill="#34D399"/>
+      <path d="M51 39l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1Z" fill="#F472B6"/>
     </g>
   `,
 };
@@ -5535,7 +5909,7 @@ function openPlayerProfilesModal() {
                 <div class="text-xs font-extrabold text-white">Silueta en Acta PNG</div>
                 <div class="text-[11px] font-extrabold truncate mt-0.5" style="color:#FDE68A;">${esc(comboCaption)}</div>
                 <p class="text-[10px] leading-snug mt-0.5" style="color:rgba(255,255,255,0.66);">
-                  64 personajes · mezcla cualquier cabeza, cuerpo y aura.
+                  ${PLAYER_AVATAR_THEMES.length} personajes · mezcla cualquier cabeza, cuerpo y aura.
                 </p>
                 <div class="flex items-center gap-1.5 mt-2">
                   <button type="button" data-pp="av-random"
