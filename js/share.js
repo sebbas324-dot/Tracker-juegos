@@ -12958,12 +12958,12 @@ function canvasFillWyrmspanLoraBold(ctx, text, x, cy, fontSize, color, { align =
   ctx.restore();
 }
 
-// Símbolo oficial de puntuación de las cartas de Wyrmspan (cola continua ahusada con escamas + mismo tamaño 2 y 3 dígitos!)
-function canvasDrawWyrmspanCardVpCrest(ctx, cx, cy, scoreStr, { scale = 1.0, inkColor = '#4B3224', fillBand = '#F2E2BD', scoreColor = '#3E1E12' } = {}) {
+// Símbolo oficial de puntuación de las cartas de Wyrmspan (cola continua ahusada con escamas + color propio de cada tarjeta!)
+function canvasDrawWyrmspanCardVpCrest(ctx, cx, cy, scoreStr, { scale = 1.0, inkColor = '#4B3224', fillBand = '#F2E2BD', fillBandEnd = '#D9BC84', scoreColor = '#3E1E12' } = {}) {
   const txt = String(scoreStr ?? '').trim();
   const is3Digits = txt.length >= 3;
   const rx = (is3Digits ? 27.5 : 22.5) * scale;
-  const ry = 16.5 * scale;
+  const ry = 14.2 * scale;
 
   ctx.save();
   ctx.translate(cx, cy);
@@ -12974,12 +12974,12 @@ function canvasDrawWyrmspanCardVpCrest(ctx, cx, cy, scoreStr, { scale = 1.0, ink
     const t = i / N;
     const deg = 194 - t * 214;
     const rad = (deg * Math.PI) / 180;
-    const curlIn = t > 0.80 ? Math.pow((t - 0.80) / 0.20, 1.8) * 3.8 * scale : 0;
-    centerPts.push([Math.cos(rad) * (rx - curlIn), Math.sin(rad) * (ry - curlIn * 0.45) + 1.5 * scale]);
+    const curlIn = t > 0.80 ? Math.pow((t - 0.80) / 0.20, 1.8) * 3.6 * scale : 0;
+    centerPts.push([Math.cos(rad) * (rx - curlIn), Math.sin(rad) * (ry - curlIn * 0.42) + 1.2 * scale]);
     let hw;
-    if (t < 0.08) hw = (3.4 + (t / 0.08) * 1.0) * scale;
-    else if (t < 0.52) hw = (4.4 + Math.sin(((t - 0.08) / 0.44) * Math.PI) * 0.65) * scale;
-    else hw = Math.max(0.35 * scale, 4.4 * Math.pow(1 - (t - 0.52) / 0.48, 1.35) * scale);
+    if (t < 0.08) hw = (3.2 + (t / 0.08) * 0.9) * scale;
+    else if (t < 0.52) hw = (4.1 + Math.sin(((t - 0.08) / 0.44) * Math.PI) * 0.55) * scale;
+    else hw = Math.max(0.35 * scale, 4.1 * Math.pow(1 - (t - 0.52) / 0.48, 1.35) * scale);
     halfWidths.push(hw);
   }
   for (let i = 0; i <= N; i++) {
@@ -12999,39 +12999,50 @@ function canvasDrawWyrmspanCardVpCrest(ctx, cx, cy, scoreStr, { scale = 1.0, ink
   ctx.closePath();
 
   const bg = ctx.createLinearGradient(-rx, -ry, rx, ry);
-  bg.addColorStop(0, '#FFFDF7'); bg.addColorStop(0.55, fillBand); bg.addColorStop(1, '#D9BC84');
+  bg.addColorStop(0, '#FFFDF9');
+  bg.addColorStop(0.52, fillBand);
+  bg.addColorStop(1, fillBandEnd);
   ctx.fillStyle = bg; ctx.fill();
 
   ctx.save(); ctx.clip();
-  ctx.strokeStyle = inkColor; ctx.globalAlpha = 0.60; ctx.lineWidth = 1.12 * scale; ctx.lineCap = 'round';
+  ctx.strokeStyle = inkColor; ctx.globalAlpha = 0.58; ctx.lineWidth = 1.08 * scale; ctx.lineCap = 'round';
   for (let idx = 4; idx <= N - 7; idx += 4) {
     const o = outerPts[idx], inn = innerPts[idx];
     ctx.beginPath();
     ctx.moveTo(inn[0], inn[1]);
-    ctx.quadraticCurveTo((o[0] + inn[0]) * 0.5 + 1.0 * scale, (o[1] + inn[1]) * 0.5 + 0.6 * scale, o[0], o[1]);
+    ctx.quadraticCurveTo((o[0] + inn[0]) * 0.5 + 0.9 * scale, (o[1] + inn[1]) * 0.5 + 0.5 * scale, o[0], o[1]);
     ctx.stroke();
   }
   ctx.restore();
 
-  ctx.strokeStyle = inkColor; ctx.lineWidth = 1.55 * scale; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
+  ctx.strokeStyle = inkColor; ctx.lineWidth = 1.48 * scale; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
 
   if (txt) {
-    const fSz = Math.round(22.5 * scale);
-    canvasFillWyrmspanLoraBold(ctx, txt, 0, -2.2 * scale, fSz, scoreColor, { align: 'center', weightBoost: 0.032 });
+    const fSz = Math.round(22.0 * scale);
+    canvasFillWyrmspanLoraBold(ctx, txt, 0, -2.0 * scale, fSz, scoreColor, { align: 'center', weightBoost: 0.032 });
   }
   ctx.restore();
 }
 
-// Cubo de madera 3D isométrico (idéntico a los cubos de puntuación del tablero real de Wyrmspan!)
+// Cubo de madera 3D compacto y proporcionado (centrado exactamente en (cx, cy) sin alargarse!)
 function drawWyrmspanWoodenCube(ctx, cx, cy, sz, baseCol) {
-  const s = sz * 0.5;
-  const isoY = s * 0.44;
+  const rx = sz * 0.50;      // semiancho total = 0.50 * sz (ancho = sz)
+  const topH = sz * 0.21;    // semialtura de la cara superior en perspectiva de mesa
+  const sideH = sz * 0.48;   // altura compacta de las caras laterales (cubo rechoncho real!)
+  // Altura total = 2*topH + sideH = 0.90*sz -> centro exacto en y = 0:
+  const yTop    = -(topH + sideH * 0.5);       // -0.45 * sz
+  const yMidTop = yTop + topH;                  // -0.24 * sz (esquinas izq/der superiores)
+  const yFrontT = yTop + topH * 2;              // -0.03 * sz (esquina frontal superior)
+  const yMidBot = yMidTop + sideH;              // +0.24 * sz (esquinas izq/der inferiores)
+  const yBot    = yFrontT + sideH;              // +0.45 * sz (vértice inferior)
+
   ctx.save();
   ctx.translate(cx, cy);
-  // Sombra suave proyectada sobre el tablero
-  ctx.fillStyle = 'rgba(42,28,18,0.22)';
+
+  // Sombra suave bajo la base del cubo
+  ctx.fillStyle = 'rgba(42,28,18,0.18)';
   ctx.beginPath();
-  ctx.ellipse(1.2, s + isoY * 0.55, s * 1.02, isoY * 0.65, 0, 0, Math.PI * 2);
+  ctx.ellipse(0.8, yBot + 1.0, rx * 0.96, topH * 0.62, 0, 0, Math.PI * 2);
   ctx.fill();
 
   const topCol   = shiftHexColor(baseCol, 0.28);
@@ -13041,33 +13052,33 @@ function drawWyrmspanWoodenCube(ctx, cx, cy, sz, baseCol) {
 
   // Cara superior
   ctx.beginPath();
-  ctx.moveTo(0, -s - isoY * 0.35);
-  ctx.lineTo(s * 0.94, -s + isoY * 0.35);
-  ctx.lineTo(0, -s + isoY * 1.05);
-  ctx.lineTo(-s * 0.94, -s + isoY * 0.35);
+  ctx.moveTo(0, yTop);
+  ctx.lineTo(rx, yMidTop);
+  ctx.lineTo(0, yFrontT);
+  ctx.lineTo(-rx, yMidTop);
   ctx.closePath();
   ctx.fillStyle = topCol; ctx.fill();
-  ctx.strokeStyle = edgeCol; ctx.lineWidth = 0.8; ctx.stroke();
+  ctx.strokeStyle = edgeCol; ctx.lineWidth = 0.78; ctx.stroke();
 
   // Cara izquierda
   ctx.beginPath();
-  ctx.moveTo(-s * 0.94, -s + isoY * 0.35);
-  ctx.lineTo(0, -s + isoY * 1.05);
-  ctx.lineTo(0, s * 0.65 + isoY * 0.55);
-  ctx.lineTo(-s * 0.94, s * 0.65 - isoY * 0.15);
+  ctx.moveTo(-rx, yMidTop);
+  ctx.lineTo(0, yFrontT);
+  ctx.lineTo(0, yBot);
+  ctx.lineTo(-rx, yMidBot);
   ctx.closePath();
   ctx.fillStyle = leftCol; ctx.fill();
-  ctx.strokeStyle = edgeCol; ctx.lineWidth = 0.8; ctx.stroke();
+  ctx.strokeStyle = edgeCol; ctx.lineWidth = 0.78; ctx.stroke();
 
-  // Cara derecha (más sombreada)
+  // Cara derecha
   ctx.beginPath();
-  ctx.moveTo(0, -s + isoY * 1.05);
-  ctx.lineTo(s * 0.94, -s + isoY * 0.35);
-  ctx.lineTo(s * 0.94, s * 0.65 - isoY * 0.15);
-  ctx.lineTo(0, s * 0.65 + isoY * 0.55);
+  ctx.moveTo(0, yFrontT);
+  ctx.lineTo(rx, yMidTop);
+  ctx.lineTo(rx, yMidBot);
+  ctx.lineTo(0, yBot);
   ctx.closePath();
   ctx.fillStyle = rightCol; ctx.fill();
-  ctx.strokeStyle = edgeCol; ctx.lineWidth = 0.8; ctx.stroke();
+  ctx.strokeStyle = edgeCol; ctx.lineWidth = 0.78; ctx.stroke();
 
   ctx.restore();
 }
@@ -13320,11 +13331,12 @@ function drawWyrmspanCodexPlayerCard(ctx, baseImg, match, pl, pPerf, dMeta, x, y
     ctx.restore();
 
     if (hasSc) {
-      canvasDrawWyrmspanCardVpCrest(ctx, x + w - 12 - crestReserve * 0.5, topY + 1, scStr, {
+      canvasDrawWyrmspanCardVpCrest(ctx, x + w - 12 - crestReserve * 0.5, topY - 1, scStr, {
         scale: crestScale,
-        inkColor: isWinner ? '#5A3214' : '#4E4148',
-        fillBand: isWinner ? '#F4DFB0' : '#E7DFE3',
-        scoreColor: isWinner ? '#7A2614' : '#3A2E34',
+        inkColor: isWinner ? '#5A3214' : '#534452',
+        fillBand: isWinner ? '#F4DFB0' : '#EAE1E8',
+        fillBandEnd: isWinner ? '#D9BC84' : '#CEC0CA',
+        scoreColor: isWinner ? '#7A2614' : '#3B2C38',
       });
     }
 
@@ -13365,9 +13377,9 @@ function drawWyrmspanCodexPlayerCard(ctx, baseImg, match, pl, pPerf, dMeta, x, y
   const rightPad = x + w - 14;
   const availW = Math.max(120, rightPad - leftTxt);
 
-  const row1Y = (hasMetrics || (hasSc && pPerf?.marginTxt)) ? (bodyMidY - (h >= 104 ? 17 : 15)) : bodyMidY;
-  const crestScale = h >= 104 ? 1.00 : 0.88;
-  const crestReserveW = hasSc ? (scStr.length >= 3 ? 64 : 56) * crestScale : 0;
+  const row1Y = (hasMetrics || (hasSc && pPerf?.marginTxt)) ? (bodyMidY - (h >= 104 ? 20 : 17)) : bodyMidY;
+  const crestScale = h >= 104 ? 0.94 : 0.84;
+  const crestReserveW = hasSc ? (scStr.length >= 3 ? 62 : 54) * crestScale : 0;
 
   ctx.save();
   const maxNameW = Math.max(88, availW - crestReserveW - 10);
@@ -13383,17 +13395,18 @@ function drawWyrmspanCodexPlayerCard(ctx, baseImg, match, pl, pPerf, dMeta, x, y
   ctx.restore();
 
   if (hasSc) {
-    const crestCx = rightPad - (scStr.length >= 3 ? 30 : 25) * crestScale;
-    canvasDrawWyrmspanCardVpCrest(ctx, crestCx, row1Y - 0.5, scStr, {
+    const crestCx = rightPad - (scStr.length >= 3 ? 29 : 24) * crestScale;
+    canvasDrawWyrmspanCardVpCrest(ctx, crestCx, row1Y - 2.0, scStr, {
       scale: crestScale,
-      inkColor: isWinner ? '#5A3214' : '#4E4148',
-      fillBand: isWinner ? '#F4DFB0' : '#E7DFE3',
-      scoreColor: isWinner ? '#7A2614' : '#3A2E34',
+      inkColor: isWinner ? '#5A3214' : '#534452',
+      fillBand: isWinner ? '#F4DFB0' : '#EAE1E8',
+      fillBandEnd: isWinner ? '#D9BC84' : '#CEC0CA',
+      scoreColor: isWinner ? '#7A2614' : '#3B2C38',
     });
   }
 
-  const dividerY = bodyMidY + 5;
-  const row2Y = bodyMidY + (h >= 104 ? 21 : 18);
+  const dividerY = bodyMidY + 7;
+  const row2Y = bodyMidY + (h >= 104 ? 23 : 19.5);
   ctx.save();
   ctx.strokeStyle = isWinner ? 'rgba(184,134,53,0.32)' : 'rgba(134,116,112,0.24)'; ctx.lineWidth = 0.9;
   ctx.beginPath(); ctx.moveTo(leftTxt, dividerY); ctx.lineTo(rightPad, dividerY); ctx.stroke();
@@ -13443,16 +13456,13 @@ function buildWyrmspanObjectivesBoardData(match, players, allStats) {
   ];
   const romans = ['I', 'II', 'III', 'IV'];
 
-  // 1) FUENTE PRINCIPAL: Lee directamente `meta.calcSnapshot` de la calculadora de Wyrmspan!
-  //    Funciona automáticamente tanto para partidas nuevas como para TODAS las partidas ya guardadas con calculadora!
+  // 1) Lee directamente los puestos de las 4 rondas desde `meta.calcSnapshot` de la calculadora de Wyrmspan!
+  //    Usa títulos limpios y generales ("Objetivo 1", "Objetivo 2", "Objetivo 3", "Objetivo 4") sin pedir seleccionar losetas.
   const snap = match?.meta?.calcSnapshot;
   const snapState = (snap && snap.kind === 'wyrmspan' && snap.state && Array.isArray(snap.state.players)) ? snap.state : null;
   if (snapState) {
     const hasAnyRank = snapState.players.some((sp) => Array.isArray(sp?.objRanks) && sp.objRanks.some((r) => Number(r) > 0));
-    const snapTitles = Array.isArray(snapState.objTitles) ? snapState.objTitles : [];
-    const hasAnyTitle = snapTitles.some((t) => String(t || '').trim().length > 0);
-
-    if (hasAnyRank || hasAnyTitle) {
+    if (hasAnyRank) {
       return {
         mode: 'objectives',
         header: 'OBJETIVOS DE RONDA · PUESTOS EN TABLERO',
@@ -13469,10 +13479,9 @@ function buildWyrmspanObjectivesBoardData(match, players, allStats) {
             else if (rk === 2) p2.push(finalName);
             else if (rk === 3) p3.push(finalName);
           });
-          const customTitle = String(snapTitles[rIdx] || '').trim();
           return {
             tag: `RONDA ${romans[rIdx]}`,
-            title: customTitle || `Objetivo de Ronda ${romans[rIdx]}`,
+            title: `Objetivo ${rIdx + 1}`,
             pts: officialPts[rIdx],
             p1, p2, p3,
           };
@@ -13481,34 +13490,13 @@ function buildWyrmspanObjectivesBoardData(match, players, allStats) {
     }
   }
 
-  // 2) Compatibilidad con meta.wyrmspanObjectives si existiera en alguna partida previa
-  const saved = Array.isArray(match?.meta?.wyrmspanObjectives) ? match.meta.wyrmspanObjectives : [];
-  const hasSaved = saved.some((o) => o && (o.title || (o.p1 && o.p1.length) || (o.p2 && o.p2.length) || (o.p3 && o.p3.length)));
-  if (hasSaved) {
-    return {
-      mode: 'objectives',
-      header: 'OBJETIVOS DE RONDA · PUESTOS EN TABLERO',
-      cols: [0, 1, 2, 3].map((i) => {
-        const o = saved[i] || {};
-        return {
-          tag: `RONDA ${romans[i]}`,
-          title: String(o.title || `Objetivo de Ronda ${romans[i]}`),
-          pts: officialPts[i],
-          p1: Array.isArray(o.p1) ? o.p1 : [],
-          p2: Array.isArray(o.p2) ? o.p2 : [],
-          p3: Array.isArray(o.p3) ? o.p3 : [],
-        };
-      }),
-    };
-  }
-
-  // 3) Fallback automático si la partida se registró sin calculadora ni objetivos: Podio por 4 Pilares
+  // 2) Fallback automático para partidas antiguas sin calculadora: Podio por 4 Pilares de la partida
   const validWithStats = players.map((pl, idx) => ({ pl, st: allStats[idx] })).filter((x) => x.st);
   const pillars = [
-    { tag: 'PILAR I',   title: 'Dragones y hab. de fin', fn: (st) => st.five[0].num },
-    { tag: 'PILAR II',  title: 'Gremio y obj. de ronda', fn: (st) => st.five[3].num },
-    { tag: 'PILAR III', title: 'Huevos en las cavernas', fn: (st) => st.five[1].num },
-    { tag: 'PILAR IV',  title: 'Cartas y tesoro final',  fn: (st) => st.five[4].num + st.five[2].num },
+    { tag: 'PILAR I',   title: 'Dragones', fn: (st) => st.five[0].num },
+    { tag: 'PILAR II',  title: 'Gremio',   fn: (st) => st.five[3].num },
+    { tag: 'PILAR III', title: 'Huevos',   fn: (st) => st.five[1].num },
+    { tag: 'PILAR IV',  title: 'Cartas',   fn: (st) => st.five[4].num + st.five[2].num },
   ];
 
   const cols = pillars.map((pil) => {
@@ -13543,7 +13531,6 @@ function drawWyrmspanRoundObjectivesBoard(ctx, match, players, allStats, x, y, w
   const data = buildWyrmspanObjectivesBoardData(match, players, allStats);
   const compact = h < 135;
 
-  // Mapa rápido nombre -> color acuarela del jugador
   const colMap = {};
   players.forEach((p) => {
     colMap[normName(p.name)] = getWyrmspanWatercolorPlayerColor(getPlayerProfile(p.name).color);
@@ -13557,8 +13544,7 @@ function drawWyrmspanRoundObjectivesBoard(ctx, match, players, allStats, x, y, w
   ctx.strokeStyle = '#B8A793'; ctx.lineWidth = 1.3; ctx.stroke();
   ctx.restore();
 
-  // Cabecera sutil del tablero
-  const hdrH = compact ? 18 : 22;
+  const hdrH = compact ? 18 : 23;
   ctx.save();
   ctx.font = `700 ${compact ? 8.8 : 9.6}px ${SHARE_FONT_WYRMSPAN}`;
   ctx.fillStyle = '#6E5A4C';
@@ -13566,20 +13552,49 @@ function drawWyrmspanRoundObjectivesBoard(ctx, match, players, allStats, x, y, w
   ctx.restore();
 
   const innerX = x + 10, innerW = w - 20;
-  const labelColW = 54; // Columna izquierda fija con los 3 aros oficiales (1.º, 2.º, 3.º)
+  const labelColW = 64; // Columna izquierda con insignia "PUESTO" arriba y aros 1.º / 2.º (/ 3.º) abajo
   const gridX = innerX + labelColW;
   const gridW = innerW - labelColW;
   const colW = gridW / 4;
 
-  // 1) FILA SUPERIOR DE 4 LOSETAS DE PERGAMINO (con el rayado diagonal clásico de las losetas reales de Wyrmspan!)
+  // 1) FILA SUPERIOR: INSIGNIA DE ESQUINA "PUESTO" A LA IZQUIERDA + 4 LOSETAS DE PERGAMINO A LA DERECHA
   const tileTop = y + hdrH + 2;
-  const tileH = compact ? 30 : 48;
+  const tileH = compact ? 30 : 44;
 
+  // Celda de esquina izquierda (llena el hueco en blanco a la izquierda de los cuadros de objetivo!)
+  const cornerW = labelColW - 6;
+  ctx.save();
+  canvasRoundRect(ctx, innerX, tileTop, cornerW, tileH, 5);
+  const cg = ctx.createLinearGradient(innerX, tileTop, innerX, tileTop + tileH);
+  cg.addColorStop(0, '#F5ECDA'); cg.addColorStop(1, '#E8DAC1');
+  ctx.fillStyle = cg; ctx.fill();
+  ctx.strokeStyle = '#B59E82'; ctx.lineWidth = 1.0; ctx.stroke();
+  // Pequeño emblema de estrella-rombo dorado + rótulo "PUESTO"
+  const cCx = innerX + cornerW / 2;
+  if (!compact) {
+    const syStar = tileTop + 13;
+    ctx.beginPath();
+    ctx.moveTo(cCx, syStar - 5.5); ctx.lineTo(cCx + 4.2, syStar); ctx.lineTo(cCx, syStar + 5.5); ctx.lineTo(cCx - 4.2, syStar);
+    ctx.closePath();
+    ctx.fillStyle = '#B6832D'; ctx.fill();
+    ctx.strokeStyle = 'rgba(138,94,30,0.45)'; ctx.lineWidth = 0.85;
+    ctx.beginPath(); ctx.moveTo(cCx - 16, syStar); ctx.lineTo(cCx - 7, syStar); ctx.moveTo(cCx + 7, syStar); ctx.lineTo(cCx + 16, syStar); ctx.stroke();
+    ctx.font = `700 8.5px ${SHARE_FONT_WYRMSPAN}`;
+    ctx.fillStyle = '#5E432C';
+    canvasFillTextExactBoxCenter(ctx, 'PUESTO', cCx, tileTop + 30.5, { ignoreAccentsY: true });
+  } else {
+    ctx.font = `700 8.0px ${SHARE_FONT_WYRMSPAN}`;
+    ctx.fillStyle = '#5E432C';
+    canvasFillTextExactBoxCenter(ctx, 'PUESTO', cCx, tileTop + tileH / 2, { ignoreAccentsY: true });
+  }
+  ctx.restore();
+
+  // Las 4 losetas generales de objetivo (RONDA I–IV · Objetivo 1–4)
   data.cols.forEach((col, i) => {
     const tx = gridX + i * colW + 4;
     const tw = colW - 8;
     ctx.save();
-    ctx.shadowColor = 'rgba(54,38,24,0.10)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1.5;
+    ctx.shadowColor = 'rgba(54,38,24,0.09)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1.5;
     canvasRoundRect(ctx, tx, tileTop, tw, tileH, 5);
     const tg = ctx.createLinearGradient(tx, tileTop, tx, tileTop + tileH);
     tg.addColorStop(0, '#FDFBF5'); tg.addColorStop(1, '#EFE8D8');
@@ -13589,7 +13604,7 @@ function drawWyrmspanRoundObjectivesBoard(ctx, match, players, allStats, x, y, w
     canvasRoundRect(ctx, tx, tileTop, tw, tileH, 5);
     ctx.strokeStyle = '#AA9884'; ctx.lineWidth = 1.0; ctx.stroke();
 
-    // Rayado manual característico en las esquinas de la loseta (guiño directo al tablero real!)
+    // Rayado manual característico en las esquinas de la loseta
     ctx.save();
     ctx.strokeStyle = 'rgba(110,92,76,0.34)'; ctx.lineWidth = 0.85;
     for (let k = 0; k < 5; k++) {
@@ -13600,34 +13615,31 @@ function drawWyrmspanRoundObjectivesBoard(ctx, match, players, allStats, x, y, w
     }
     ctx.restore();
 
-    // Etiqueta de ronda + título del objetivo en 1–2 líneas
     ctx.save();
-    ctx.textAlign = 'center';
     if (!compact) {
-      ctx.font = `700 8.2px ${SHARE_FONT_WYRMSPAN}`;
+      ctx.font = `700 8.5px ${SHARE_FONT_WYRMSPAN}`;
       ctx.fillStyle = '#8C5B24';
-      canvasFillTextExactBoxCenter(ctx, col.tag, tx + tw / 2, tileTop + 10.5, { ignoreAccentsY: true });
-      ctx.font = `italic 600 11.4px ${SHARE_FONT_STORY_NUM}`;
+      canvasFillTextExactBoxCenter(ctx, col.tag, tx + tw / 2, tileTop + 12.5, { ignoreAccentsY: true });
+      ctx.font = `italic 700 13.5px ${SHARE_FONT_STORY_NUM}`;
       ctx.fillStyle = '#3B281E';
-      const lines = canvasWrapParagraph(ctx, col.title, tw - 12).slice(0, 2);
-      if (lines.length === 1) {
-        canvasFillTextExactBoxCenter(ctx, lines[0], tx + tw / 2, tileTop + 31);
-      } else {
-        canvasFillTextExactBoxCenter(ctx, lines[0], tx + tw / 2, tileTop + 24.5);
-        canvasFillTextExactBoxCenter(ctx, lines[1], tx + tw / 2, tileTop + 38.5);
-      }
+      canvasFillTextExactBoxCenter(ctx, col.title, tx + tw / 2, tileTop + 30.5);
     } else {
-      ctx.font = `italic 700 10.6px ${SHARE_FONT_STORY_NUM}`;
+      ctx.font = `italic 700 11.5px ${SHARE_FONT_STORY_NUM}`;
       ctx.fillStyle = '#3B281E';
-      canvasFillTextExactBoxCenter(ctx, canvasTruncateText(ctx, col.title, tw - 10), tx + tw / 2, tileTop + tileH / 2);
+      canvasFillTextExactBoxCenter(ctx, col.title, tx + tw / 2, tileTop + tileH / 2);
     }
     ctx.restore();
   });
 
-  // 2) TRES CARRILES HORIZONTALES ACUARELA (1.º ORO · 2.º PLATA · 3.º BRONCE) CON CUBOS 3D!
-  const lanesTop = tileTop + tileH + 5;
-  const lanesH = (y + h - 8) - lanesTop;
-  const laneCount = (players.length <= 2 && compact) ? 2 : 3;
+  // 2) CARRILES ADAPTATIVOS AL NÚMERO REAL DE JUGADORES:
+  //    1P -> 1 fila (1.º) | 2P -> 2 filas (1.º y 2.º) | 3P+ -> 3 filas (1.º, 2.º y 3.º)!
+  const anyP3 = data.cols.some((c) => (c.p3 || []).length > 0);
+  const laneCount = anyP3
+    ? 3
+    : (players.length <= 1 ? 1 : (players.length === 2 ? 2 : 3));
+
+  const lanesTop = tileTop + tileH + 7;
+  const lanesH = (y + h - 9) - lanesTop;
   const laneH = lanesH / laneCount;
 
   const laneSpecs = [
@@ -13641,59 +13653,57 @@ function drawWyrmspanRoundObjectivesBoard(ctx, match, players, allStats, x, y, w
     const ly = lanesTop + lIdx * laneH;
     const lMidY = ly + laneH / 2;
 
-    // Franja horizontal acuarela del puesto
     ctx.save();
-    canvasRoundRect(ctx, innerX, ly + 1.5, innerW, laneH - 3, 5);
+    canvasRoundRect(ctx, innerX, ly + 2.5, innerW, laneH - 5, 6);
     ctx.fillStyle = sp.bg; ctx.fill();
     ctx.restore();
 
-    // Aro oficial 1.º / 2.º / 3.º en la columna izquierda (igual que el tablero físico!)
-    const badgeR = Math.min(12.5, (laneH - 7) / 2);
-    const badgeCx = innerX + labelColW / 2 - 2;
+    // Aro oficial 1.º / 2.º / 3.º centrado exactamente bajo la insignia "PUESTO"
+    const badgeR = Math.min(14.5, (laneH - 10) / 2);
+    const badgeCx = innerX + cornerW / 2;
     ctx.save();
     ctx.beginPath(); ctx.arc(badgeCx, lMidY, badgeR, 0, Math.PI * 2);
     ctx.fillStyle = '#FCF9F0'; ctx.fill();
     ctx.strokeStyle = sp.ring; ctx.lineWidth = 2.4; ctx.stroke();
-    ctx.font = `italic 700 ${compact ? 10 : 11}px ${SHARE_FONT_STORY_NUM}`;
+    ctx.font = `italic 700 ${badgeR >= 13 ? 12.2 : 10.5}px ${SHARE_FONT_STORY_NUM}`;
     ctx.fillStyle = sp.txtCol;
     canvasFillTextExactBoxCenter(ctx, sp.label, badgeCx, lMidY);
     ctx.restore();
 
-    // Celdas de las 4 rondas dentro de este carril
+    // Celdas de las 4 rondas — número fijo en columna vertical recta + cubos 3D compactos centrados!
     data.cols.forEach((col, cIdx) => {
       const cxCell = gridX + cIdx * colW;
       const centerColX = cxCell + colW / 2;
-      // Separador vertical sutil entre rondas
       if (cIdx > 0) {
         ctx.save();
         ctx.strokeStyle = 'rgba(120,104,88,0.22)'; ctx.lineWidth = 0.85;
-        ctx.beginPath(); ctx.moveTo(cxCell, ly + 4); ctx.lineTo(cxCell, ly + laneH - 4); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cxCell, ly + 5); ctx.lineTo(cxCell, ly + laneH - 5); ctx.stroke();
         ctx.restore();
       }
 
       const ptTxt = col.pts[lIdx] || '';
       const rankedPlayers = col[sp.rankKey] || [];
       const hasCubes = rankedPlayers.length > 0;
+      const numFontSz = laneCount <= 2 && !compact ? 17.5 : (compact ? 13.5 : 15.5);
+      const cubeSz = laneCount <= 2 && !compact ? 19.5 : (compact ? 14.5 : 16.5);
 
-      // Puntos de esa casilla (izquierda del centro) + Cubos de madera 3D de los jugadores en ese puesto!
-      if (hasCubes) {
-        const cubeSz = compact ? 13 : 16.5;
-        const cubeStep = cubeSz * 1.18;
-        const cubesTotW = rankedPlayers.length * cubeStep;
-        const ptX = ptTxt ? (centerColX - cubesTotW * 0.5 - 14) : centerColX;
-        if (ptTxt) {
-          canvasFillWyrmspanLoraBold(ctx, ptTxt, ptX, lMidY, compact ? 13 : 15, sp.txtCol, { align: 'center', weightBoost: 0.025 });
-        }
-        const cubesStartX = ptTxt ? (ptX + 20) : (centerColX - (cubesTotW - cubeStep) / 2);
-        rankedPlayers.forEach((pName, pIdx) => {
-          drawWyrmspanWoodenCube(ctx, cubesStartX + pIdx * cubeStep, lMidY + 0.5, cubeSz, colorFor(pName));
-        });
-      } else if (ptTxt) {
-        // Casilla vacía: muestra solo su valor en tono suave
+      // Posición X fija del número en todas las filas de esta columna -> alineación vertical perfecta (4 / 1 / 0)!
+      const numX = centerColX - 18;
+      if (ptTxt) {
         ctx.save();
-        ctx.globalAlpha = 0.55;
-        canvasFillWyrmspanLoraBold(ctx, ptTxt, centerColX, lMidY, compact ? 12.5 : 14.5, sp.txtCol, { align: 'center', weightBoost: 0.02 });
+        if (!hasCubes) ctx.globalAlpha = 0.56;
+        canvasFillWyrmspanLoraBold(ctx, ptTxt, numX, lMidY, numFontSz, sp.txtCol, { align: 'center', weightBoost: hasCubes ? 0.028 : 0.020 });
         ctx.restore();
+      }
+
+      if (hasCubes) {
+        const step = cubeSz * 1.15;
+        const firstCubeX = rankedPlayers.length === 1
+          ? (centerColX + 12)
+          : (centerColX + 12 - ((rankedPlayers.length - 1) * step) * 0.35);
+        rankedPlayers.forEach((pName, pIdx) => {
+          drawWyrmspanWoodenCube(ctx, firstCubeX + pIdx * step, lMidY, cubeSz, colorFor(pName));
+        });
       }
     });
   }
@@ -13787,11 +13797,11 @@ function drawWyrmspanComparativeBottomBar(ctx, players, allStats, numY) {
 // Textos nítidos y perfectamente centrados dentro de la caja nativa "LEYENDA DE SÍMBOLOS"
 function drawWyrmspanNativeLegendTexts(ctx, yBase = 1350.0) {
   const items = [
-    { x: 150, maxW: 114, l1: 'Dragones',        l2: 'y hab. de fin' },
-    { x: 322, maxW: 120, l1: 'Huevos puestos',  l2: '1 pt por huevo' },
-    { x: 515, maxW: 109, l1: 'Monedas, almac.', l2: 'y sobrantes' },
-    { x: 685, maxW: 117, l1: 'Gremio',          l2: 'y obj. de ronda' },
-    { x: 864, maxW: 118, l1: 'Solapadas',       l2: '1 pt por carta' },
+    { x: 152, maxW: 112, l1: 'Dragones',        l2: 'y hab. de fin' },
+    { x: 325, maxW: 118, l1: 'Huevos puestos',  l2: '1 pt por huevo' },
+    { x: 505, maxW: 118, l1: 'Monedas, almac.', l2: 'y sobrantes' },
+    { x: 687, maxW: 115, l1: 'Gremio',          l2: 'y obj. de ronda' },
+    { x: 867, maxW: 115, l1: 'Solapadas',       l2: '1 pt por carta' },
   ];
 
   items.forEach((it) => {

@@ -2695,33 +2695,6 @@ const WYRMSPAN_OBJ_TABLE = [
   [7, 4, 3], // Ronda 4
 ];
 
-const WYRMSPAN_ROUND_OBJECTIVES = [
-  'Dragones pequeños en tu tablero',
-  'Dragones medianos en tu tablero',
-  'Dragones grandes en tu tablero',
-  'Crías en tu tablero',
-  'Dragones amables en tu tablero',
-  'Dragones tímidos en tu tablero',
-  'Dragones juguetones en tu tablero',
-  'Dragones agresivos en tu tablero',
-  'Cartas de Cueva en tu tablero',
-  'Dragones en Caverna Carmesí',
-  'Dragones en Gruta Dorada',
-  'Dragones en Abismo Amatista',
-  'Huevos en Caverna Carmesí',
-  'Huevos en Gruta Dorada',
-  'Huevos en Abismo Amatista',
-  'Huevos totales en tu tablero',
-  'Recursos almacenados',
-  'Cartas solapadas bajo dragones',
-  'Dragones con hab. «Al activar»',
-  'Dragones con hab. «Fin de partida»',
-  'Dragones con hab. «Una vez por ronda»',
-  'Dragones con hab. «Al jugar»',
-  'Espacios excavados en cuevas',
-  'Avance en el Gremio de Dragones',
-];
-
 const WYRMSPAN_GROUPS = [
   {
     id: 'dragons',
@@ -2838,16 +2811,12 @@ function openWyrmspanScorer() {
       stepIdx: 0,
       subIdx: 0,
       tiebreakOpen: false,
-      objTitles: ['', '', '', ''],
       players: names.map((name) => normalizeWyrmspanPlayer({}, name)),
     };
   } else {
     wyrmspanState.stepIdx = Math.max(0, Math.min(WYRMSPAN_GROUPS.length - 1, Number(wyrmspanState.stepIdx) || 0));
     const maxSub = WYRMSPAN_GROUPS[wyrmspanState.stepIdx].subs.length - 1;
     wyrmspanState.subIdx = Math.max(0, Math.min(maxSub, Number(wyrmspanState.subIdx) || 0));
-    if (!Array.isArray(wyrmspanState.objTitles) || wyrmspanState.objTitles.length !== 4) {
-      wyrmspanState.objTitles = [0, 1, 2, 3].map((i) => String(wyrmspanState.objTitles?.[i] || ''));
-    }
     wyrmspanState.players = wyrmspanState.players.map((p, i) => normalizeWyrmspanPlayer(p, names[i]));
   }
   renderWyrmspanModal(0);
@@ -3015,19 +2984,6 @@ function renderWyrmspanModal(restoreY = null) {
             <span>Ronda ${oR + 1} · <strong>1.º</strong> ${ptsTable[0]} · <strong>2.º</strong> ${ptsTable[1]} · <strong>3.º</strong> ${ptsTable[2]}</span>
             ${hasTieThisRound ? `<span class="wiz-tie-badge">Empate ÷</span>` : `<span class="opacity-65">Toca para marcar</span>`}
           </div>
-          ${(() => {
-            const curTitle = String(wyrmspanState.objTitles?.[oR] || '');
-            const inCat = !curTitle || WYRMSPAN_ROUND_OBJECTIVES.includes(curTitle);
-            return `
-              <div class="pt-2 mt-1.5 border-t border-black/[0.06] dark:border-white/10">
-                <select data-wy-obj-title="${oR}" class="lmod-select w-full text-xs" aria-label="Loseta de objetivo Ronda ${oR + 1}">
-                  <option value="" ${!curTitle ? 'selected' : ''}>Loseta de Ronda ${oR + 1} (opcional para PNG)…</option>
-                  ${!inCat ? `<option value="${esc(curTitle)}" selected>${esc(curTitle)}</option>` : ''}
-                  ${WYRMSPAN_ROUND_OBJECTIVES.map((opt) => `<option value="${esc(opt)}" ${curTitle === opt ? 'selected' : ''}>${esc(opt)}</option>`).join('')}
-                </select>
-              </div>
-            `;
-          })()}
         </div>
 
         <div class="space-y-3">
@@ -3325,19 +3281,6 @@ function renderWyrmspanModal(restoreY = null) {
       if (resEl) resEl.textContent = `+${upd[i].remResPts} pts (÷4)`;
     });
   });
-
-  const objTitleSel = bodyEl.querySelector('[data-wy-obj-title]');
-  if (objTitleSel) {
-    objTitleSel.addEventListener('change', (e) => {
-      const rI = Number(e.target.dataset.wyObjTitle);
-      if (!Array.isArray(wyrmspanState.objTitles) || wyrmspanState.objTitles.length !== 4) {
-        wyrmspanState.objTitles = ['', '', '', ''];
-      }
-      if (rI >= 0 && rI < 4) {
-        wyrmspanState.objTitles[rI] = String(e.target.value || '').trim();
-      }
-    });
-  }
 }
 
 // -------------------------------------------------------------------------
