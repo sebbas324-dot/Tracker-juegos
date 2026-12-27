@@ -567,9 +567,9 @@ const DEFAULT_GAMES = [
     color: '#EA580C',
     color2: '#9A3412',
     icon: 'ballot',
-    scoringType: 'winner_only',
+    scoringType: 'points',
     weight: 'light',
-    minPlayers: 3,
+    minPlayers: 2,
     maxPlayers: 8,
     defaultDuration: 25,
     extraType: 'none',
@@ -3557,6 +3557,16 @@ function migrateBundledGameDefaults(gameList) {
       const hasOld = g.winModes.includes('6 Pueblos') || g.winModes.includes('Mayoría de Regiones') || !g.winModes.includes('Dominio');
       if (hasOld) {
         g.winModes = ['Anillo / Monte', '6 Razas', '7 Regiones', 'Dominio'];
+        changed = true;
+      }
+    }
+    if (g.id === 'ext_demo_crazy') {
+      if (g.scoringType !== 'points') {
+        g.scoringType = 'points';
+        changed = true;
+      }
+      if ((Number(g.minPlayers) || 3) > 2) {
+        g.minPlayers = 2;
         changed = true;
       }
     }
