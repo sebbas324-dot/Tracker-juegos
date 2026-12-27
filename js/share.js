@@ -15566,75 +15566,27 @@ function buildTraitorsEditorialCanvas(match, iconWhiteImg = null, theme = 'dark'
 }
 
 function buildMatchCardCanvas(match, iconImg = null, theme = 'dark', style = 'editorial', coopAssets = null) {
-  const _gThemed = getGameById(match.gameId);
-  if (_gThemed?.extraType === 'the_crew') {
-    return style === 'classic'
-      ? buildTheCrewArchiveCanvas(match, iconImg, theme, coopAssets)
-      : buildTheCrewShareCanvas(match, iconImg, theme, 'editorial', coopAssets);
-  }
-  if (_gThemed?.extraType === 'pandemic') {
-    return style === 'classic'
-      ? buildPandemicNewspaperCanvas(match, iconImg, theme, coopAssets)
-      : buildPandemicShareCanvas(match, iconImg, theme, 'editorial', coopAssets);
-  }
-  if (_gThemed?.extraType === 'sky_team') {
-    return style === 'classic'
-      ? buildSkyTeamBoardingPassCanvas(match, iconImg, theme, coopAssets)
-      : buildSkyTeamShareCanvas(match, iconImg, theme, 'editorial', coopAssets);
-  }
-  const _duelKind = getThemedDuelKind(_gThemed);
-  if (_duelKind === 'claim') {
-    return style === 'classic'
-      ? buildClaimDecreeCanvas(match, iconImg, theme, coopAssets)
-      : buildClaimEditorialCanvas(match, iconImg, theme, coopAssets);
-  }
-  if (_duelKind === 'splendor_duel') {
-    return style === 'classic'
-      ? buildSplendorDuelGuildCanvas(match, iconImg, theme, coopAssets)
-      : buildSplendorDuelEditorialCanvas(match, iconImg, theme, coopAssets);
-  }
-  if (_duelKind === 'lotr_duel') {
-    return style === 'classic'
-      ? buildLotrDuelChronicleCanvas(match, iconImg, theme, coopAssets)
-      : buildLotrDuelEditorialCanvas(match, iconImg, theme, coopAssets);
-  }
-  if (_duelKind === 'jaipur') {
-    return style === 'classic'
-      ? buildJaipurBazaarCanvas(match, iconImg, theme)
-      : buildJaipurEditorialCanvas(match, iconImg, theme);
-  }
-  if (_duelKind === 'azul_duel') {
-    return style === 'classic'
-      ? buildAzulDuelTileCanvas(match, iconImg, theme)
-      : buildAzulDuelEditorialCanvas(match, iconImg, theme);
-  }
-  if (_duelKind === 'flamecraft') {
-    return style === 'classic'
-      ? buildFlamecraftVillageCanvas(match, iconImg, theme, coopAssets)
-      : buildFlamecraftEditorialCanvas(match, iconImg, theme, coopAssets);
-  }
-  if (_duelKind === 'wyrmspan') {
-    return style === 'classic'
-      ? buildWyrmspanCodexCanvas(match, iconImg, theme, coopAssets)
-      : buildWyrmspanEditorialCanvas(match, iconImg, theme, coopAssets);
-  }
-  if (_duelKind === 'demo_crazy') {
-    return style === 'classic'
-      ? buildDemoCrazyCongressCanvas(match, iconImg, theme, coopAssets)
-      : buildDemoCrazyEditorialCanvas(match, iconImg, theme);
-  }
-  if (_duelKind === 'traitors_on_board') {
-    return style === 'classic'
-      ? buildTraitorsMapCanvas(match, iconImg, theme)
-      : buildTraitorsEditorialCanvas(match, iconImg, theme);
-  }
-  if (_duelKind && COLLECTION_POSTER_REGISTRY[_duelKind]) {
-    return style === 'classic'
-      ? buildCollectionThemedCanvas(match, _duelKind, iconImg, theme)
-      : buildCollectionEditorialCanvas(match, _duelKind, iconImg, theme);
-  }
+  // Modo Editorial unificado: TODOS los juegos comparten exactamente el mismo diseño editorial limpio (claro/oscuro)
   if (style === 'editorial') {
     return buildEditorialMatchCardCanvas(match, iconImg, theme);
+  }
+  // Modo Temático (style === 'classic'): cada juego mantiene su diseño característico único!
+  const _gThemed = getGameById(match.gameId);
+  if (_gThemed?.extraType === 'the_crew') return buildTheCrewArchiveCanvas(match, iconImg, theme, coopAssets);
+  if (_gThemed?.extraType === 'pandemic') return buildPandemicNewspaperCanvas(match, iconImg, theme, coopAssets);
+  if (_gThemed?.extraType === 'sky_team') return buildSkyTeamBoardingPassCanvas(match, iconImg, theme, coopAssets);
+  const _duelKind = getThemedDuelKind(_gThemed);
+  if (_duelKind === 'claim') return buildClaimDecreeCanvas(match, iconImg, theme, coopAssets);
+  if (_duelKind === 'splendor_duel') return buildSplendorDuelGuildCanvas(match, iconImg, theme, coopAssets);
+  if (_duelKind === 'lotr_duel') return buildLotrDuelChronicleCanvas(match, iconImg, theme, coopAssets);
+  if (_duelKind === 'jaipur') return buildJaipurBazaarCanvas(match, iconImg, theme);
+  if (_duelKind === 'azul_duel') return buildAzulDuelTileCanvas(match, iconImg, theme);
+  if (_duelKind === 'flamecraft') return buildFlamecraftVillageCanvas(match, iconImg, theme, coopAssets);
+  if (_duelKind === 'wyrmspan') return buildWyrmspanCodexCanvas(match, iconImg, theme, coopAssets);
+  if (_duelKind === 'demo_crazy') return buildDemoCrazyCongressCanvas(match, iconImg, theme, coopAssets);
+  if (_duelKind === 'traitors_on_board') return buildTraitorsMapCanvas(match, iconImg, theme);
+  if (_duelKind && COLLECTION_POSTER_REGISTRY[_duelKind]) {
+    return buildCollectionThemedCanvas(match, _duelKind, iconImg, theme);
   }
   const pal = getShareThemePalette(theme);
   const g = getGameById(match.gameId);
@@ -18755,45 +18707,22 @@ async function openShareMatchPngModal(matchId) {
       return;
     }
     const footerHint = (() => {
-      if (g.extraType === 'the_crew') return style === 'classic'
-        ? 'Archivo NASA (2160px) · parche de misión, carta estelar y manifiesto.'
-        : 'Expediente Orbital (2160px) · trayectoria, misiones y tripulación.';
-      if (g.extraType === 'pandemic') return style === 'classic'
-        ? 'Edición Periódico (2160px) · crónica de portada, mapa CDC y parte oficial.'
-        : 'Informe CDC (2160px) · mapa epidemiológico, cepas y especialistas.';
-      if (g.extraType === 'sky_team') return style === 'classic'
-        ? 'Tarjeta de Embarque (2160px) · vuelo, cabina EFIS, sello y código de barras.'
-        : 'Registro EFIS (2160px) · cabina, sistemas ECAM y tripulación.';
-      if (duelKind === 'claim') return style === 'classic'
-        ? 'Pergamino Real (2160px) · 5 banderas temáticas, crónica y sello de lacre.'
-        : 'Crónica Real (2160px) · consejo de facciones y pretendientes.';
-      if (duelKind === 'splendor_duel') return style === 'classic'
-        ? 'Patente Veneciana (2160px) · arco de terciopelo, gremios y punzón 24K.'
-        : 'Crónica de la Corte (2160px) · victoria real, gremios y marcador.';
-      if (duelKind === 'lotr_duel') return style === 'classic'
-        ? 'Mapa de Tierra Media (2160px) · cartografía a sangre, rosa de vientos y leyenda.'
-        : 'Crónica de Tierra Media (2160px) · mapa y contendientes.';
-      if (duelKind === 'jaipur') return style === 'classic'
-        ? 'Boleto del Bazar (2160px) · ticket indio con talón perforado y sellos.'
-        : 'Crónica del Bazar (2160px) · sellos, mercancías y rupias.';
-      if (duelKind === 'azul_duel') return style === 'classic'
-        ? 'Mural de Sintra (2160px) · marco continuo de azulejos y rosetón esmaltado.'
-        : 'Mosaico de Sintra (2160px) · cúpula, artesanos y marcador.';
-      if (duelKind === 'flamecraft') return style === 'classic'
-        ? 'Guía Ilustrada (2160px) · los 6 dragones artesanos, reputación y huella de dragón.'
-        : 'Crónica de la Aldea (2160px) · modo claro/oscuro, 6 dragones y reputación.';
-      if (duelKind === 'wyrmspan') return style === 'classic'
-        ? 'Códice de las Cavernas (2160px) · dragón real, huevo dorado y 1–5 dracólogos.'
-        : 'Expediente Dracónico (2160px) · tres cavernas, puntuación y notas.';
-      if (duelKind === 'demo_crazy') return style === 'classic'
-        ? 'Congreso Caótico (2160px) · parlamento ilustrado, medalla presidencial y escaños.'
-        : 'Pleno Demo Crazy (2160px) · modo claro/oscuro, votos y diputados.';
-      if (duelKind === 'traitors_on_board') return style === 'classic'
-        ? 'Carta Náutica del Motín (2160px) · mapa pirata rasgado, tesoro y tripulación.'
-        : 'Crónica de Cubierta (2160px) · mapa del tesoro, bandos y tripulación.';
-      if (duelKind && COLLECTION_POSTER_REGISTRY[duelKind]) return style === 'classic'
-        ? COLLECTION_POSTER_REGISTRY[duelKind].hintClassic
-        : COLLECTION_POSTER_REGISTRY[duelKind].hintEditorial;
+      if (style !== 'classic') {
+        return 'Edición Editorial unificada (2160px) · notas S+–F y mismo diseño para toda la colección.';
+      }
+      if (g.extraType === 'the_crew') return 'Archivo NASA (2160px) · parche de misión, carta estelar y manifiesto.';
+      if (g.extraType === 'pandemic') return 'Edición Periódico (2160px) · crónica de portada, mapa CDC y parte oficial.';
+      if (g.extraType === 'sky_team') return 'Tarjeta de Embarque (2160px) · vuelo, cabina EFIS, sello y código de barras.';
+      if (duelKind === 'claim') return 'Pergamino Real (2160px) · 5 banderas temáticas, crónica y sello de lacre.';
+      if (duelKind === 'splendor_duel') return 'Patente Veneciana (2160px) · arco de terciopelo, gremios y punzón 24K.';
+      if (duelKind === 'lotr_duel') return 'Mapa de Tierra Media (2160px) · cartografía a sangre, rosa de vientos y leyenda.';
+      if (duelKind === 'jaipur') return 'Boleto del Bazar (2160px) · ticket indio con talón perforado y sellos.';
+      if (duelKind === 'azul_duel') return 'Mural de Sintra (2160px) · marco continuo de azulejos y rosetón esmaltado.';
+      if (duelKind === 'flamecraft') return 'Guía Ilustrada (2160px) · los 6 dragones artesanos, reputación y huella de dragón.';
+      if (duelKind === 'wyrmspan') return 'Códice de las Cavernas (2160px) · dragón real, huevo dorado y objetivos de ronda.';
+      if (duelKind === 'demo_crazy') return 'Congreso Caótico (2160px) · parlamento ilustrado, medalla presidencial y escaños.';
+      if (duelKind === 'traitors_on_board') return 'Carta Náutica del Motín (2160px) · mapa pirata rasgado, tesoro y tripulación.';
+      if (duelKind && COLLECTION_POSTER_REGISTRY[duelKind]) return COLLECTION_POSTER_REGISTRY[duelKind].hintClassic;
       return 'Alta resolución (2160px) · notas S+–F y margen real de mesa.';
     })();
 
