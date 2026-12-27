@@ -5365,6 +5365,30 @@ function extractDuelMatchSides(match) {
   return { players: sorted, winner, rival, isTie, perf, wPerf, rPerf };
 }
 
+// Helper: centra texto verticalmente por su caja real de glifos (actualBoundingBox),
+// evitando el desfase de 1.5–3px de textBaseline='middle' en Safari iOS!
+function canvasFillTextOpticalCenter(ctx, text, x, cy, { strokeToo = false } = {}) {
+  const prevBase = ctx.textBaseline;
+  ctx.textBaseline = 'alphabetic';
+  let drawY = cy;
+  try {
+    const m = ctx.measureText(text);
+    if (Number.isFinite(m.actualBoundingBoxAscent) && Number.isFinite(m.actualBoundingBoxDescent) && (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) > 0) {
+      drawY = cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    } else {
+      ctx.textBaseline = 'middle';
+      drawY = cy;
+    }
+  } catch (e) {
+    ctx.textBaseline = 'middle';
+    drawY = cy;
+  }
+  if (strokeToo) ctx.strokeText(text, x, drawY);
+  ctx.fillText(text, x, drawY);
+  ctx.textBaseline = prevBase;
+  return drawY;
+}
+
 // Helper: ajusta tamaño de fuente automáticamente para evitar recortes en titulares y nombres largos
 function canvasFitRoyalText(ctx, text, weight, maxPx, minPx, fontFamily, maxW, { italic = false } = {}) {
   let sz = maxPx;
@@ -7933,38 +7957,172 @@ function drawMiddleEarthParchmentMap(ctx, x, y, w, h, info, { isDark = false } =
 
     races.forEach((rc) => {
       const rx = x + w * rc.rx, ry = y + h * rc.ry;
+      const rM = 28;
+      // 1) Medallón esmaltado con bisel metálico dorado y sombra realista sobre el mapa
       ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.34)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
-      ctx.beginPath(); ctx.arc(rx, ry, 26, 0, Math.PI * 2);
-      ctx.fillStyle = isSauron ? '#450A0A' : rc.col; ctx.fill();
-      ctx.strokeStyle = isSauron ? '#F87171' : '#FEF08A'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.shadowColor = 'rgba(20,12,6,0.42)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
+      ctx.beginPath(); ctx.arc(rx, ry, rM, 0, Math.PI * 2);
+      const rimG = ctx.createLinearGradient(rx - rM, ry - rM, rx + rM, ry + rM);
+      if (isSauron) { rimG.addColorStop(0, '#FCA5A5'); rimG.addColorStop(0.5, '#B91C1C'); rimG.addColorStop(1, '#450A0A'); }
+      else { rimG.addColorStop(0, '#FEF9C3'); rimG.addColorStop(0.45, '#D99B26'); rimG.addColorStop(1, '#78460C'); }
+      ctx.fillStyle = rimG; ctx.fill();
       ctx.restore();
 
-      ctx.save(); ctx.translate(rx, ry);
-      ctx.strokeStyle = '#FFFDF7'; ctx.fillStyle = '#FFFDF7'; ctx.lineWidth = 1.9; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      if (rc.sym === 'leaf') {
-        ctx.beginPath(); ctx.moveTo(0, -11); ctx.quadraticCurveTo(10, -2, 0, 11); ctx.quadraticCurveTo(-10, -2, 0, -11); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(0, 11); ctx.stroke();
-      } else if (rc.sym === 'door') {
-        ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.stroke();
-        ctx.beginPath(); ctx.arc(0, 0, 2, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(10, 0); ctx.moveTo(0, -10); ctx.lineTo(0, 10); ctx.stroke();
-      } else if (rc.sym === 'hammer') {
-        ctx.strokeRect(-9, -9, 18, 7); ctx.beginPath(); ctx.moveTo(0, -2); ctx.lineTo(0, 11); ctx.stroke();
-      } else if (rc.sym === 'star') {
-        canvasDrawRoundedStar(ctx, 0, 0, 16, '#FFFDF7');
-      } else if (rc.sym === 'tree') {
-        ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, -7); ctx.moveTo(0, 1); ctx.lineTo(-8, -6); ctx.moveTo(0, -1); ctx.lineTo(8, -8); ctx.stroke();
+      ctx.save();
+      ctx.beginPath(); ctx.arc(rx, ry, rM - 3.2, 0, Math.PI * 2);
+      const enamelG = ctx.createRadialGradient(rx - 7, ry - 8, 3, rx, ry, rM - 3);
+      if (isSauron) {
+        enamelG.addColorStop(0, '#7F1D1D'); enamelG.addColorStop(0.65, '#3B080A'); enamelG.addColorStop(1, '#140304');
       } else {
-        ctx.beginPath(); ctx.moveTo(-9, 6); ctx.lineTo(-10, -5); ctx.lineTo(-4, 1); ctx.lineTo(0, -9); ctx.lineTo(4, 1); ctx.lineTo(10, -5); ctx.lineTo(9, 6); ctx.closePath(); ctx.stroke();
+        enamelG.addColorStop(0, rc.col); enamelG.addColorStop(0.72, rc.col); enamelG.addColorStop(1, '#0F172A');
+      }
+      ctx.fillStyle = enamelG; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,250,220,0.45)'; ctx.lineWidth = 0.9; ctx.stroke();
+
+      // 2) Emblema ilustrado detallado propio de cada una de las 6 Razas de la Tierra Media!
+      ctx.translate(rx, ry);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+      if (rc.sym === 'leaf') {
+        // ELFOS (LINDON): Broche de Hoja de Mallorn de Lórien con nervaduras plateadas y espiral dorada
+        const lg = ctx.createLinearGradient(-10, -14, 10, 14);
+        lg.addColorStop(0, '#D1FAE5'); lg.addColorStop(0.55, '#34D399'); lg.addColorStop(1, '#065F46');
+        ctx.beginPath();
+        ctx.moveTo(0, -15);
+        ctx.bezierCurveTo(12, -8, 13, 6, 0, 13);
+        ctx.bezierCurveTo(-13, 6, -12, -8, 0, -15);
+        ctx.closePath();
+        ctx.fillStyle = lg; ctx.fill();
+        ctx.strokeStyle = '#FEF08A'; ctx.lineWidth = 1.6; ctx.stroke();
+        // Nervio central y venas élficas + tallo en espiral
+        ctx.strokeStyle = '#FFFBEB'; ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(0, -13); ctx.lineTo(0, 15);
+        ctx.moveTo(0, -5); ctx.quadraticCurveTo(5, -6, 7.5, -9);
+        ctx.moveTo(0, -5); ctx.quadraticCurveTo(-5, -6, -7.5, -9);
+        ctx.moveTo(0, 2); ctx.quadraticCurveTo(6, 0.5, 8.5, -2.5);
+        ctx.moveTo(0, 2); ctx.quadraticCurveTo(-6, 0.5, -8.5, -2.5);
+        ctx.stroke();
+        ctx.beginPath(); ctx.arc(3, 15, 2.5, Math.PI, Math.PI * 2.4); ctx.strokeStyle = '#FEF08A'; ctx.stroke();
+
+      } else if (rc.sym === 'door') {
+        // HOBBITS (COMARCA): Puerta redonda de Bolsón Cerrado con tablas de madera, marco de piedra y pomo de latón!
+        ctx.beginPath(); ctx.arc(0, 0.5, 14, 0, Math.PI * 2);
+        ctx.fillStyle = '#78350F'; ctx.fill(); // marco de madera exterior
+        ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0.5, 11.4, 0, Math.PI * 2);
+        const dg = ctx.createRadialGradient(-3, -3, 1, 0, 0.5, 12);
+        dg.addColorStop(0, '#84CC16'); dg.addColorStop(1, '#365314');
+        ctx.fillStyle = dg; ctx.fill();
+        // Tablas verticales de la puerta
+        ctx.save();
+        ctx.beginPath(); ctx.arc(0, 0.5, 11.2, 0, Math.PI * 2); ctx.clip();
+        ctx.strokeStyle = 'rgba(20,40,8,0.45)'; ctx.lineWidth = 1.1;
+        [-6, -2, 2, 6].forEach((tx) => { ctx.beginPath(); ctx.moveTo(tx, -12); ctx.lineTo(tx, 13); ctx.stroke(); });
+        // Bisagras de hierro a la izquierda
+        ctx.strokeStyle = '#1E293B'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(-11, -4); ctx.lineTo(-5, -4); ctx.moveTo(-11, 5); ctx.lineTo(-5, 5); ctx.stroke();
+        ctx.restore();
+        // Pomo central brillante de latón dorado
+        ctx.beginPath(); ctx.arc(0, 0.5, 3.1, 0, Math.PI * 2);
+        ctx.fillStyle = '#FEF08A'; ctx.fill();
+        ctx.strokeStyle = '#92400E'; ctx.lineWidth = 1; ctx.stroke();
+
+      } else if (rc.sym === 'hammer') {
+        // ENANOS (EREBOR): Martillo de Guerra Khazad de acero biselado con runa de oro y pomo
+        // Mango de roble reforzado
+        ctx.fillStyle = '#FDE68A'; ctx.strokeStyle = '#451A03'; ctx.lineWidth = 1.2;
+        canvasRoundRect(ctx, -2.5, -4, 5, 19, 1.5); ctx.fill(); ctx.stroke();
+        // Pomo inferior dorado
+        ctx.beginPath(); ctx.moveTo(-5, 13.5); ctx.lineTo(5, 13.5); ctx.lineTo(3.2, 16.8); ctx.lineTo(-3.2, 16.8); ctx.closePath();
+        ctx.fillStyle = '#F59E0B'; ctx.fill(); ctx.stroke();
+        // Remate piramidal superior
+        ctx.beginPath(); ctx.moveTo(-4.5, -13); ctx.lineTo(0, -17); ctx.lineTo(4.5, -13); ctx.closePath();
+        ctx.fillStyle = '#FEF08A'; ctx.fill(); ctx.stroke();
+        // Cabezal macizo biselado de acero enano
+        ctx.beginPath();
+        ctx.moveTo(-11, -13); ctx.lineTo(11, -13); ctx.lineTo(14.5, -10); ctx.lineTo(14.5, -3.5);
+        ctx.lineTo(11, -0.5); ctx.lineTo(-11, -0.5); ctx.lineTo(-14.5, -3.5); ctx.lineTo(-14.5, -10); ctx.closePath();
+        const hg = ctx.createLinearGradient(-14, -13, 14, -1);
+        hg.addColorStop(0, '#F8FAFC'); hg.addColorStop(0.5, '#CBD5E1'); hg.addColorStop(1, '#64748B');
+        ctx.fillStyle = hg; ctx.fill(); ctx.strokeStyle = '#1E293B'; ctx.lineWidth = 1.3; ctx.stroke();
+        // Runa geométrica dorada en el centro del cabezal
+        ctx.beginPath(); ctx.moveTo(0, -10.5); ctx.lineTo(3.8, -6.8); ctx.lineTo(0, -3.1); ctx.lineTo(-3.8, -6.8); ctx.closePath();
+        ctx.fillStyle = '#F59E0B'; ctx.fill();
+
+      } else if (rc.sym === 'star') {
+        // MAGOS (ISENGARD): Sombrero puntiagudo de Mago Istari con banda de oro y estrella arcana destellando!
+        // Ala ancha curva del sombrero
+        ctx.beginPath(); ctx.ellipse(0, 8.5, 15.5, 5.2, -0.06, 0, Math.PI * 2);
+        ctx.fillStyle = '#E9D5FF'; ctx.fill(); ctx.strokeStyle = '#2E1065'; ctx.lineWidth = 1.3; ctx.stroke();
+        // Copa cónica inclinada con punta doblada de mago
+        ctx.beginPath();
+        ctx.moveTo(-10, 7.5); ctx.quadraticCurveTo(-8, -6, 3, -16);
+        ctx.quadraticCurveTo(9, -14, 13, -8); ctx.quadraticCurveTo(6, -9, 6, -4);
+        ctx.quadraticCurveTo(8, 2, 10, 7.5); ctx.closePath();
+        const wg = ctx.createLinearGradient(-8, -14, 10, 8);
+        wg.addColorStop(0, '#F5D0FE'); wg.addColorStop(0.5, '#A855F7'); wg.addColorStop(1, '#3B0764');
+        ctx.fillStyle = wg; ctx.fill(); ctx.strokeStyle = '#FEF08A'; ctx.lineWidth = 1.2; ctx.stroke();
+        // Banda dorada en la base del sombrero
+        ctx.strokeStyle = '#FDE047'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(-9.5, 6.2); ctx.quadraticCurveTo(0, 9.2, 9.5, 6.2); ctx.stroke();
+        // Estrella arcana brillante flotando junto a la punta
+        canvasDrawRoundedStar(ctx, -10.5, -8.5, 9.5, '#FEF08A');
+
+      } else if (rc.sym === 'tree') {
+        // ENTS (FANGORN): Árbol Ancestral Ent con raíces nudosas, copa frondosa y 2 ojitos ámbar brillantes!
+        // Copa de hojas en 3 lóbulos exuberantes
+        ctx.fillStyle = '#86EFAC'; ctx.strokeStyle = '#052E16'; ctx.lineWidth = 1.2;
+        [[-7, -5, 6.5], [7, -5, 6.5], [0, -10, 8]].forEach(([cxL, cyL, rL]) => {
+          ctx.beginPath(); ctx.arc(cxL, cyL, rL, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        });
+        ctx.fillStyle = '#4ADE80';
+        ctx.beginPath(); ctx.arc(0, -6.5, 7.2, 0, Math.PI * 2); ctx.fill();
+        // Tronco y raíces nudosas del Ent
+        ctx.beginPath();
+        ctx.moveTo(-4.5, -2); ctx.lineTo(-5.5, 10); ctx.lineTo(-10, 14); ctx.lineTo(-3, 12.5);
+        ctx.lineTo(0, 15); ctx.lineTo(3, 12.5); ctx.lineTo(10, 14); ctx.lineTo(5.5, 10); ctx.lineTo(4.5, -2); ctx.closePath();
+        ctx.fillStyle = '#B45309'; ctx.fill(); ctx.strokeStyle = '#451A03'; ctx.lineWidth = 1.2; ctx.stroke();
+        // Dos ojitos sabios ámbar luminosos en el tronco del Ent!
+        ctx.fillStyle = '#FEF08A';
+        ctx.beginPath(); ctx.arc(-2.2, 3.5, 1.45, 0, Math.PI * 2); ctx.arc(2.2, 3.5, 1.45, 0, Math.PI * 2); ctx.fill();
+
+      } else {
+        // HOMBRES (GONDOR): Corona Alada de los Reyes de Gondor (yelmo plateado + alas de cisne + estrella!)
+        // Dos alas de cisne estilizadas a izquierda y derecha
+        [-1, 1].forEach((dir) => {
+          ctx.beginPath();
+          ctx.moveTo(dir * 5, 6);
+          ctx.bezierCurveTo(dir * 16, 4, dir * 18, -8, dir * 11, -14);
+          ctx.quadraticCurveTo(dir * 11, -5, dir * 5.5, -1);
+          ctx.closePath();
+          ctx.fillStyle = '#F8FAFC'; ctx.fill();
+          ctx.strokeStyle = '#1E3A8A'; ctx.lineWidth = 1.1; ctx.stroke();
+        });
+        // Yelmo/corona central cónica de Gondor
+        ctx.beginPath();
+        ctx.moveTo(-6.5, 9); ctx.lineTo(-5.5, -5); ctx.quadraticCurveTo(0, -14.5, 5.5, -5); ctx.lineTo(6.5, 9); ctx.closePath();
+        const cg = ctx.createLinearGradient(-6, -12, 6, 9);
+        cg.addColorStop(0, '#FFFFFF'); cg.addColorStop(0.55, '#DBEAFE'); cg.addColorStop(1, '#93C5FD');
+        ctx.fillStyle = cg; ctx.fill(); ctx.strokeStyle = '#1E3A8A'; ctx.lineWidth = 1.2; ctx.stroke();
+        // Diadema dorada en la base + estrella real en el frente
+        canvasRoundRect(ctx, -7.5, 6.5, 15, 3.8, 1.8); ctx.fillStyle = '#FACC15'; ctx.fill(); ctx.strokeStyle = '#92400E'; ctx.lineWidth = 0.9; ctx.stroke();
+        canvasDrawRoundedStar(ctx, 0, -2, 7.5, '#FEF08A');
       }
       ctx.restore();
 
+      // 3) Píldora cartográfica limpia debajo de cada raza para legibilidad impecable sobre cualquier relieve!
       ctx.save(); ctx.textAlign = 'center';
-      ctx.font = `700 15.5px ${SHARE_FONT_FOLIO}`; ctx.fillStyle = inkMain;
-      ctx.fillText(rc.name, rx, ry + 41);
-      ctx.font = '700 9px "IBM Plex Mono", monospace'; ctx.fillStyle = accent;
-      ctx.fillText(rc.sub.toUpperCase(), rx, ry + 54);
+      ctx.font = `700 14.5px ${SHARE_FONT_FOLIO}`;
+      const nw = Math.max(64, Math.ceil(ctx.measureText(rc.name).width) + 20);
+      canvasRoundRect(ctx, rx - nw / 2, ry + 32, nw, 31, 7);
+      ctx.fillStyle = darkMap ? 'rgba(20,12,10,0.82)' : 'rgba(250,244,228,0.88)'; ctx.fill();
+      ctx.strokeStyle = isSauron ? 'rgba(248,113,113,0.45)' : 'rgba(120,86,42,0.34)'; ctx.lineWidth = 0.9; ctx.stroke();
+
+      ctx.fillStyle = inkMain;
+      ctx.fillText(rc.name, rx, ry + 46);
+      ctx.font = '800 8.5px "IBM Plex Mono", monospace'; ctx.fillStyle = accent;
+      ctx.fillText(rc.sub.toUpperCase(), rx, ry + 58);
       ctx.restore();
     });
 
@@ -8195,72 +8353,99 @@ function buildLotrDuelChronicleCanvas(match, iconWhiteImg = null, theme = 'dark'
 
   const { canvas, ctx } = createHiDpiShareCanvas(W, H);
 
-  // 1) Mesa de madera envejecida / piedra oscura bajo la hoja del mapa antiguo
-  const deskBg = isSauronWin ? '#090404' : (isDark ? '#0B0907' : '#3C2C1E');
-  ctx.fillStyle = deskBg; ctx.fillRect(0, 0, W, H);
-  const deskVig = ctx.createRadialGradient(W / 2, H / 2, W * 0.2, W / 2, H / 2, H * 0.72);
-  deskVig.addColorStop(0, isSauronWin ? 'rgba(127,29,29,0.22)' : 'rgba(255,235,195,0.08)');
-  deskVig.addColorStop(1, 'rgba(0,0,0,0.48)');
-  ctx.fillStyle = deskVig; ctx.fillRect(0, 0, W, H);
+  // 1) FOLIO EXTERIOR ELEGANTE DEL LIBRO ROJO (limpio, señorial, SIN borde rasgado exterior!)
+  const folioOuterBg = isSauronWin ? '#0A0506' : (isDark ? '#0B0908' : '#D2C5AE');
+  const folioPageBg  = isSauronWin ? '#170D0E' : (isDark ? '#181410' : '#F4EBDA');
+  const fPad = 20;
+  ctx.fillStyle = folioOuterBg; ctx.fillRect(0, 0, W, H);
+  drawEditorialPaperGrain(ctx, 0, 0, W, H, isDark);
 
-  // 2) Hoja física de mapa antiguo con BORDES RASGADOS / ENVEJECIDOS (deckled parchment!)
-  const shPad = 16;
+  // Hoja del folio con sombra limpia y doble marco dorado/sepia refinado
   ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.62)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
-  traceAntiqueDeckledParchment(ctx, shPad, shPad, W - shPad * 2, H - shPad * 2, 137);
+  ctx.shadowColor = isDark ? 'rgba(0,0,0,0.65)' : 'rgba(42,28,14,0.22)';
+  ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+  canvasRoundRect(ctx, fPad, fPad, W - fPad * 2, H - fPad * 2, 14);
+  ctx.fillStyle = folioPageBg; ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  canvasRoundRect(ctx, fPad, fPad, W - fPad * 2, H - fPad * 2, 14); ctx.clip();
+  ctx.fillStyle = folioPageBg; ctx.fillRect(fPad, fPad, W - fPad * 2, H - fPad * 2);
+  drawEditorialPaperGrain(ctx, fPad, fPad, W - fPad * 2, H - fPad * 2, isDark);
+  ctx.restore();
+
+  // Doble marco perimetral fino del Libro Rojo + pequeños rombos dorados en las 4 esquinas del folio
+  const fb1 = fPad + 10, fb2 = fPad + 16;
+  ctx.save();
+  canvasRoundRect(ctx, fb1, fb1, W - fb1 * 2, H - fb1 * 2, 8);
+  ctx.strokeStyle = isSauronWin ? 'rgba(220,38,38,0.52)' : (isDark ? 'rgba(226,192,120,0.42)' : 'rgba(92,62,32,0.48)');
+  ctx.lineWidth = 1.8; ctx.stroke();
+  canvasRoundRect(ctx, fb2, fb2, W - fb2 * 2, H - fb2 * 2, 5);
+  ctx.strokeStyle = gold; ctx.lineWidth = 0.9; ctx.globalAlpha = 0.72; ctx.stroke();
+  ctx.globalAlpha = 1;
+  [[fb2 + 9, fb2 + 9], [W - fb2 - 9, fb2 + 9], [fb2 + 9, H - fb2 - 9], [W - fb2 - 9, H - fb2 - 9]].forEach(([qx, qy]) => {
+    ctx.beginPath(); ctx.moveTo(qx, qy - 4.5); ctx.lineTo(qx + 4.5, qy); ctx.lineTo(qx, qy + 4.5); ctx.lineTo(qx - 4.5, qy); ctx.closePath();
+    ctx.fillStyle = gold; ctx.fill();
+  });
+  ctx.restore();
+
+  // 2) SOLO EL MAPA DE TIERRA MEDIA TIENE EFECTO DE PERGAMINO ANTIGUO RASGADO Y ENVEJECIDO!
+  //    Montado físicamente sobre la mitad superior del folio con sombra proyectada, bordes tostados y pliegues!
+  const mapX = 44, mapY = 46, mapW = W - 88, mapInnerH = mapH - 52;
+
+  // Sombra física del mapa antiguo apoyado sobre el folio del Libro Rojo
+  ctx.save();
+  ctx.shadowColor = isDark ? 'rgba(0,0,0,0.72)' : 'rgba(46,28,12,0.34)';
+  ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+  traceAntiqueDeckledParchment(ctx, mapX, mapY, mapW, mapInnerH, 137);
   ctx.fillStyle = mapBg; ctx.fill();
   ctx.restore();
 
+  // Interior del mapa recortado exactamente a su silueta rasgada de mapa antiguo
   ctx.save();
-  traceAntiqueDeckledParchment(ctx, shPad, shPad, W - shPad * 2, H - shPad * 2, 137);
+  traceAntiqueDeckledParchment(ctx, mapX, mapY, mapW, mapInnerH, 137);
   ctx.clip();
 
-  ctx.fillStyle = mapBg; ctx.fillRect(0, 0, W, H);
-  const vig = ctx.createRadialGradient(W / 2, H * 0.44, W * 0.18, W / 2, H * 0.5, H * 0.68);
-  vig.addColorStop(0, 'rgba(0,0,0,0)');
-  vig.addColorStop(0.72, isSauronWin ? 'rgba(90,18,14,0.22)' : (isDark ? 'rgba(0,0,0,0.22)' : 'rgba(138,94,42,0.12)'));
-  vig.addColorStop(1, isSauronWin ? 'rgba(20,4,4,0.68)' : (isDark ? 'rgba(0,0,0,0.58)' : 'rgba(92,56,22,0.34)'));
-  ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
-  drawEditorialPaperGrain(ctx, 0, 0, W, H, isDark);
+  ctx.fillStyle = mapBg; ctx.fillRect(mapX, mapY, mapW, mapInnerH);
+  drawEditorialPaperGrain(ctx, mapX, mapY, mapW, mapInnerH, isDark);
 
-  const mapX = 28, mapY = 26, mapW = W - 56, mapInnerH = mapH - 26;
+  // Cartografía detallada de la Tierra Media dentro del mapa rasgado
   drawMiddleEarthParchmentMap(ctx, mapX, mapY, mapW, mapInnerH, info, { isDark });
 
-  // Borde tostado envejecido alrededor de toda la hoja del mapa
-  const edgeTint = isSauronWin ? 'rgba(185,28,28,0.28)' : (isDark ? 'rgba(0,0,0,0.38)' : 'rgba(110,70,28,0.24)');
-  const gTop = ctx.createLinearGradient(0, shPad, 0, shPad + 34);
+  // Pátina tostada/quemada perimetral SOLO en los bordes del mapa antiguo!
+  const edgeTint = isSauronWin ? 'rgba(185,28,28,0.34)' : (isDark ? 'rgba(0,0,0,0.44)' : 'rgba(116,72,26,0.28)');
+  const gTop = ctx.createLinearGradient(0, mapY, 0, mapY + 26);
   gTop.addColorStop(0, edgeTint); gTop.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = gTop; ctx.fillRect(0, shPad, W, 34);
-  const gBot = ctx.createLinearGradient(0, H - shPad, 0, H - shPad - 34);
+  ctx.fillStyle = gTop; ctx.fillRect(mapX, mapY, mapW, 26);
+  const gBot = ctx.createLinearGradient(0, mapY + mapInnerH, 0, mapY + mapInnerH - 26);
   gBot.addColorStop(0, edgeTint); gBot.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = gBot; ctx.fillRect(0, H - shPad - 34, W, 34);
-  const gLft = ctx.createLinearGradient(shPad, 0, shPad + 32, 0);
+  ctx.fillStyle = gBot; ctx.fillRect(mapX, mapY + mapInnerH - 26, mapW, 26);
+  const gLft = ctx.createLinearGradient(mapX, 0, mapX + 26, 0);
   gLft.addColorStop(0, edgeTint); gLft.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = gLft; ctx.fillRect(shPad, 0, 32, H);
-  const gRgt = ctx.createLinearGradient(W - shPad, 0, W - shPad - 32, 0);
+  ctx.fillStyle = gLft; ctx.fillRect(mapX, mapY, 26, mapInnerH);
+  const gRgt = ctx.createLinearGradient(mapX + mapW, 0, mapX + mapW - 26, 0);
   gRgt.addColorStop(0, edgeTint); gRgt.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = gRgt; ctx.fillRect(W - shPad - 32, 0, 32, H);
+  ctx.fillStyle = gRgt; ctx.fillRect(mapX + mapW - 26, mapY, 26, mapInnerH);
 
-  // Pliegues sutiles de mapa antiguo doblado en cuadrantes
+  // Pliegues sutiles de mapa antiguo doblado en cuadrantes (solo en el mapa!)
   ctx.save();
-  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(72,46,20,0.08)';
+  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(72,44,18,0.11)';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.moveTo(W / 2, shPad + 10); ctx.lineTo(W / 2, mapH);
-  ctx.moveTo(shPad + 10, mapY + mapInnerH * 0.5); ctx.lineTo(W - shPad - 10, mapY + mapInnerH * 0.5);
+  ctx.moveTo(mapX + mapW * 0.5, mapY + 6); ctx.lineTo(mapX + mapW * 0.5, mapY + mapInnerH - 6);
+  ctx.moveTo(mapX + 6, mapY + mapInnerH * 0.5); ctx.lineTo(mapX + mapW - 6, mapY + mapInnerH * 0.5);
   ctx.stroke();
   ctx.restore();
 
-  // Filete fino ornamental sepia + filigranas barrocas en las 4 esquinas del mapa (adiós bloques negros!)
-  ctx.save();
-  const fineInk = isSauronWin ? 'rgba(248,113,113,0.48)' : (isDark ? 'rgba(230,216,188,0.42)' : 'rgba(68,44,22,0.52)');
-  ctx.strokeStyle = fineInk; ctx.lineWidth = 1.6;
-  ctx.strokeRect(mapX, mapY, mapW, mapInnerH);
-  ctx.strokeStyle = gold; ctx.lineWidth = 0.9; ctx.globalAlpha = 0.72;
-  ctx.strokeRect(mapX + 5, mapY + 5, mapW - 10, mapInnerH - 10);
-  ctx.globalAlpha = 1;
-  drawAntiqueMapCornerScrollwork(ctx, mapX + 8, mapY + 8, mapW - 16, mapInnerH - 16, fineInk, gold);
+  // Filigranas cartográficas delicadas en las 4 esquinas internas del mapa
+  const fineInk = isSauronWin ? 'rgba(248,113,113,0.48)' : (isDark ? 'rgba(230,216,188,0.42)' : 'rgba(68,44,22,0.48)');
+  drawAntiqueMapCornerScrollwork(ctx, mapX + 12, mapY + 12, mapW - 24, mapInnerH - 24, fineInk, gold);
   ctx.restore();
+
+  // Contorno quemado/entintado exterior SOLO rodeando la silueta rasgada del mapa!
+  traceAntiqueDeckledParchment(ctx, mapX, mapY, mapW, mapInnerH, 137);
+  ctx.strokeStyle = isSauronWin ? 'rgba(185,28,28,0.68)' : (isDark ? 'rgba(226,192,120,0.44)' : 'rgba(78,46,18,0.66)');
+  ctx.lineWidth = 1.7; ctx.stroke();
 
   // Leyenda del Cartógrafo
   ctx.save();
@@ -8299,9 +8484,9 @@ function buildLotrDuelChronicleCanvas(match, iconWhiteImg = null, theme = 'dark'
   ctx.fillText(canvasTruncateText(ctx, info.epilogue || '«Inscrito en el Libro Rojo de la Frontera del Oeste.»', splitX - legPad - 48), legPad + 24, epY + 4);
   ctx.restore();
 
-  // Sello oficial estampado sobre las aguas abiertas del Mar Belegaer (esquina inferior izquierda del mapa!)
-  canvasDrawRubberStamp(ctx, 184, 434, info.stampTop, info.stampBot, {
-    angleDeg: -6, color: accent, bgAlpha: 0.14, width: 236,
+  // Sello oficial estampado sobre las aguas abiertas del Mar Belegaer (dentro del mapa rasgado!)
+  canvasDrawRubberStamp(ctx, 198, 424, info.stampTop, info.stampBot, {
+    angleDeg: -6, color: accent, bgAlpha: 0.14, width: 226,
   });
 
   // Contendientes con su Bando (Comunidad / Sauron)
@@ -8350,13 +8535,7 @@ function buildLotrDuelChronicleCanvas(match, iconWhiteImg = null, theme = 'dark'
     ctx.restore();
   }
 
-  drawParchmentInnerFooter(ctx, legPad, legW, footerY - 6, `MAPA DE LA TIERRA MEDIA · LOTR: DUEL · ${dStr}`, { isDark, inkMuted, ruleSoft: rule });
-  ctx.restore();
-
-  traceAntiqueDeckledParchment(ctx, shPad, shPad, W - shPad * 2, H - shPad * 2, 137);
-  ctx.strokeStyle = isSauronWin ? 'rgba(185,28,28,0.55)' : (isDark ? 'rgba(226,192,120,0.34)' : 'rgba(72,44,18,0.62)');
-  ctx.lineWidth = 1.6; ctx.stroke();
-
+  drawParchmentInnerFooter(ctx, legPad, legW, footerY - 10, `MAPA DE LA TIERRA MEDIA · LOTR: DUEL · ${dStr}`, { isDark, inkMuted, ruleSoft: rule });
   return canvas;
 }
 
@@ -10239,22 +10418,22 @@ function drawFlamecraftStorybookPlayerCard(ctx, baseImg, pl, pPerf, dragonMeta, 
   const totalRow1W = nameW + gapNameScore + heartBlockW;
   const startX1 = midCx - totalRow1W / 2;
 
-  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
   ctx.fillStyle = isWinner ? '#4F1E0A' : '#213B47';
-  ctx.fillText(pl.name, startX1, row1Y);
+  canvasFillTextOpticalCenter(ctx, pl.name, startX1, row1Y);
 
   if (hasSc) {
     const hCx = startX1 + nameW + gapNameScore + 11;
-    canvasDrawReputationHeart(ctx, hCx, row1Y - 1, h >= 118 ? 11.5 : 9.5, isWinner
+    canvasDrawReputationHeart(ctx, hCx, row1Y + 0.5, h >= 118 ? 11.5 : 9.5, isWinner
       ? { fill0: '#FEF9C3', fill1: '#F59E0B', stroke: '#92400E' }
       : { fill0: '#E0F2FE', fill1: '#5E8CA0', stroke: '#2F4F5E' });
     ctx.font = `800 ${scFontPx}px "IBM Plex Mono", monospace`;
     ctx.fillStyle = isWinner ? '#9E4B0A' : '#2D4D5B';
-    ctx.fillText(scStr, hCx + 15, row1Y + 1);
+    canvasFillTextOpticalCenter(ctx, scStr, hCx + 15, row1Y);
   }
   ctx.restore();
 
-  // Fila 2 centrada: Mini-iconos esculpidos de Reputación, Monedas y Dragones Luna / Recursos de ESTE jugador
+  // Fila 2 centrada: Mini-iconos esculpidos + dígitos alineados al medio píxel exacto por actualBoundingBox!
   const row2Y = bodyMidY + (h >= 118 ? 24 : 18);
   if (hasMetrics) {
     ctx.save();
@@ -10264,19 +10443,20 @@ function drawFlamecraftStorybookPlayerCard(ctx, baseImg, pl, pPerf, dragonMeta, 
     ctx.restore();
 
     ctx.save();
-    const itemFontPx = h >= 118 ? 13.5 : 11.5;
+    const itemFontPx = h >= 118 ? 14 : 12;
     const iconR = h >= 118 ? 8.5 : 7.2;
+    const iconTxtGap = 6;
+    ctx.textAlign = 'left';
     ctx.font = `800 ${itemFontPx}px "IBM Plex Mono", monospace`;
-    const gapBetween = metrics.length >= 4 ? 10 : 16;
-    const itemWidths = metrics.map((m) => (iconR * 2 + 5 + ctx.measureText(m.val).width));
+    const gapBetween = metrics.length >= 4 ? 10 : 17;
+    const itemWidths = metrics.map((m) => (iconR * 2 + iconTxtGap + ctx.measureText(m.val).width));
     const totW = itemWidths.reduce((a, b) => a + b, 0) + (metrics.length - 1) * gapBetween;
     let mx = midCx - totW / 2;
 
-    ctx.textBaseline = 'middle';
     metrics.forEach((m, idx) => {
       const icx = mx + iconR;
       if (m.kind === 'heart') {
-        canvasDrawReputationHeart(ctx, icx, row2Y, iconR, { fill0: '#FECDD3', fill1: '#E11D48', stroke: '#881337' });
+        canvasDrawReputationHeart(ctx, icx, row2Y + 0.8, iconR, { fill0: '#FECDD3', fill1: '#E11D48', stroke: '#881337' });
       } else if (m.kind === 'coin') {
         canvasDrawFlamecraftMiniCoin(ctx, icx, row2Y, iconR);
       } else if (m.kind === 'moon') {
@@ -10285,7 +10465,7 @@ function drawFlamecraftStorybookPlayerCard(ctx, baseImg, pl, pPerf, dragonMeta, 
         canvasDrawFlamecraftMiniResource(ctx, icx, row2Y, iconR);
       }
       ctx.fillStyle = isWinner ? '#6E3A14' : '#355463';
-      ctx.fillText(m.val, mx + iconR * 2 + 5, row2Y + 0.5);
+      canvasFillTextOpticalCenter(ctx, m.val, mx + iconR * 2 + iconTxtGap, row2Y);
       mx += itemWidths[idx] + gapBetween;
     });
     ctx.restore();
@@ -10431,13 +10611,48 @@ function buildFlamecraftVillageCanvas(match, iconWhiteImg = null, theme = 'dark'
   ctx.shadowColor = 'transparent';
   ctx.shadowOffsetY = 0;
 
-  // Puntuación dentro del Corazón Dorado Esculpido (cx=540, cy=732)
+  // Puntuación esculpida y en relieve dentro del centro óptico del Corazón Dorado (cy = 724!)
   if (wSc) {
-    ctx.textBaseline = 'middle';
-    const scSz = wSc.length >= 3 ? 35 : 45;
-    ctx.font = `800 ${scSz}px ${SHARE_FONT_CLAIM}`;
-    ctx.fillStyle = '#3E1608';
-    ctx.fillText(wSc, W / 2, 734);
+    const heartCx = W / 2;
+    const heartCy = 724;
+    const scSz = wSc.length >= 3 ? 40 : 52;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = `400 ${scSz}px ${SHARE_FONT_FLAMECRAFT}`;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    // 1) Halo cálido de oro + bisel claro brillante alrededor del número
+    ctx.shadowColor = 'rgba(255,248,200,0.88)';
+    ctx.shadowBlur = 9;
+    ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = '#FFF8DC';
+    ctx.lineWidth = 4.6;
+    canvasFillTextOpticalCenter(ctx, wSc, heartCx, heartCy, { strokeToo: true });
+
+    // 2) Sombra grabada cálida hacia abajo + relleno metálico caoba-ámbar con degradado
+    ctx.shadowColor = 'rgba(92,32,8,0.34)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 2.2;
+    const numG = ctx.createLinearGradient(heartCx, heartCy - scSz * 0.45, heartCx, heartCy + scSz * 0.45);
+    numG.addColorStop(0, '#963A12');
+    numG.addColorStop(0.48, '#4F1807');
+    numG.addColorStop(1, '#7D2C0D');
+    ctx.fillStyle = numG;
+    canvasFillTextOpticalCenter(ctx, wSc, heartCx, heartCy);
+
+    // 3) Brillo fino superior (efecto grabado joyero)
+    ctx.shadowColor = 'transparent';
+    ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = 'rgba(254,243,199,0.38)';
+    ctx.lineWidth = 0.85;
+    const prevB = ctx.textBaseline;
+    ctx.textBaseline = 'alphabetic';
+    const mm = ctx.measureText(wSc);
+    const dy = heartCy + ((mm.actualBoundingBoxAscent || scSz * 0.7) - (mm.actualBoundingBoxDescent || 0)) / 2;
+    ctx.strokeText(wSc, heartCx, dy - 0.6);
+    ctx.textBaseline = prevB;
+    ctx.restore();
   }
 
   // Crónica storybook contenida al 100% dentro del corazón crema de la llama (wrapWidth 266px)
@@ -10508,17 +10723,20 @@ function buildFlamecraftVillageCanvas(match, iconWhiteImg = null, theme = 'dark'
     ctx.restore();
   }
 
-  // 6) PIE DE PÁGINA MÁS GRANDE Y LEGIBLE ENCIMA DE LA LÍNEA INFERIOR
-  const footY = 1364 + extraH;
+  // 6) PIE DE PÁGINA MINIMALISTA: SOLO EL EMBLEMA DE LUDOTECA CENTRADO CON FLORES DORADAS
+  const footY = 1358 + extraH;
   ctx.save();
-  ctx.font = '800 14px "IBM Plex Mono", monospace';
-  ctx.fillStyle = '#553826';
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'center';
-  const fTxt = `ALDEA DE DRAGONES  ·  FLAMECRAFT  ·  ${dStr}`;
-  ctx.fillText(fTxt, W / 2 - 14, footY);
-  const fw = ctx.measureText(fTxt).width;
-  canvasDrawBrandHex(ctx, W / 2 + fw / 2 + 10, footY, 16, true);
+  ctx.strokeStyle = 'rgba(135,107,86,0.42)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - 108, footY); ctx.lineTo(W / 2 - 34, footY);
+  ctx.moveTo(W / 2 + 34, footY); ctx.lineTo(W / 2 + 108, footY);
+  ctx.stroke();
+  [W / 2 - 114, W / 2 + 114].forEach((dx) => {
+    ctx.beginPath(); ctx.moveTo(dx, footY - 3.5); ctx.lineTo(dx + 3.5, footY); ctx.lineTo(dx, footY + 3.5); ctx.lineTo(dx - 3.5, footY); ctx.closePath();
+    ctx.fillStyle = '#B88948'; ctx.fill();
+  });
+  canvasDrawBrandHex(ctx, W / 2, footY, 18.5, true);
   ctx.restore();
 
   return canvas;
