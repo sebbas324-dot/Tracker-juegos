@@ -5464,6 +5464,105 @@ function canvasFillAlignedStorybookText(ctx, text, x, cy, { strokeToo = false, f
   return cy;
 }
 
+// Helper: centra texto en X e Y usando la caja real de píxeles de tinta (actualBoundingBoxLeft/Right/Ascent/Descent),
+// eliminando el desplazamiento horizontal de fuentes cursivas/inclinadas como Bangers ("15")!
+function canvasFillTextExactBoxCenter(ctx, text, cx, cy, { strokeToo = false, fillToo = true } = {}) {
+  const str = String(text ?? '');
+  if (!str) return;
+  const prevAlign = ctx.textAlign;
+  const prevBase = ctx.textBaseline;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  let drawX = cx;
+  let drawY = cy;
+  try {
+    const m = ctx.measureText(str);
+    if (Number.isFinite(m.actualBoundingBoxLeft) && Number.isFinite(m.actualBoundingBoxRight)) {
+      const inkW = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+      drawX = cx - inkW / 2 + m.actualBoundingBoxLeft;
+    } else {
+      drawX = cx - m.width / 2;
+    }
+    if (Number.isFinite(m.actualBoundingBoxAscent) && Number.isFinite(m.actualBoundingBoxDescent) && (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) > 0) {
+      drawY = cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    } else {
+      ctx.textBaseline = 'middle';
+      drawY = cy;
+    }
+  } catch (e) {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    drawX = cx;
+    drawY = cy;
+  }
+  if (strokeToo) ctx.strokeText(str, drawX, drawY);
+  if (fillToo) ctx.fillText(str, drawX, drawY);
+  ctx.textAlign = prevAlign;
+  ctx.textBaseline = prevBase;
+}
+
+// Helper: dibuja texto curvado siguiendo suavemente un arco o sonrisa (y = cy + quadK * dx^2)
+// quadK > 0 -> arco convexo (baja en los extremos, ej. TARJETA DE PARTIDA)
+// quadK < 0 -> sonrisa cóncava (sube en los extremos, ej. VOTOS EN EL PLENO / PUNTOS DE DRAGONOLOGÍA)
+function canvasDrawCurvedRibbonText(ctx, text, cx, cy, quadK = 0, { letterSpacing = 0.6, strokeToo = false, fillToo = true } = {}) {
+  const str = String(text ?? '');
+  if (!str) return;
+  if (Math.abs(quadK) < 1e-7) {
+    canvasFillTextExactBoxCenter(ctx, str, cx, cy, { strokeToo, fillToo });
+    return;
+  }
+  const chars = [...str];
+  const widths = chars.map((ch) => ctx.measureText(ch).width);
+  const totalW = widths.reduce((a, b) => a + b, 0) + Math.max(0, chars.length - 1) * letterSpacing;
+  let curX = -totalW / 2;
+  const prevAlign = ctx.textAlign;
+  const prevBase = ctx.textBaseline;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+
+  const refM = ctx.measureText('H');
+  const refOffY = (Number.isFinite(refM.actualBoundingBoxAscent) && Number.isFinite(refM.actualBoundingBoxDescent))
+    ? (refM.actualBoundingBoxAscent - refM.actualBoundingBoxDescent) / 2
+    : 5;
+
+  chars.forEach((ch, idx) => {
+    const cw = widths[idx];
+    const dx = curX + cw / 2;
+    const py = cy + quadK * dx * dx;
+    const ang = Math.atan(2 * quadK * dx);
+    ctx.save();
+    ctx.translate(cx + dx, py);
+    ctx.rotate(ang);
+    if (strokeToo) ctx.strokeText(ch, 0, refOffY);
+    if (fillToo) ctx.fillText(ch, 0, refOffY);
+    ctx.restore();
+    curX += cw + letterSpacing;
+  });
+
+  ctx.textAlign = prevAlign;
+  ctx.textBaseline = prevBase;
+}
+
+// Helper: aclara (amount > 0) u oscurece (amount < 0) un color hexadecimal para gradientes cómic del jugador
+function shiftHexColor(hex, amount = 0) {
+  const m = String(hex || '#2563EB').trim().match(/^#?([0-9a-f]{6})$/i);
+  if (!m) return '#2563EB';
+  const n = parseInt(m[1], 16);
+  let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  if (amount >= 0) {
+    r = Math.round(r + (255 - r) * amount);
+    g = Math.round(g + (255 - g) * amount);
+    b = Math.round(b + (255 - b) * amount);
+  } else {
+    const k = 1 + amount;
+    r = Math.round(r * k);
+    g = Math.round(g * k);
+    b = Math.round(b * k);
+  }
+  const cl = (v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0');
+  return `#${cl(r)}${cl(g)}${cl(b)}`;
+}
+
 function canvasFillTextOpticalCenter(ctx, text, x, cy, { strokeToo = false } = {}) {
   const prevBase = ctx.textBaseline;
   ctx.textBaseline = 'alphabetic';
@@ -10499,8 +10598,8 @@ function drawFlamecraftStorybookPlayerCard(ctx, baseImg, pl, pPerf, dragonMeta, 
   ctx.save();
   let nameSz = h >= 118 ? 35 : 26;
   const scStr = hasSc ? String(pl.score) : '';
-  const scFontPx = h >= 118 ? 26 : 21;
-  ctx.font = `700 ${scFontPx}px ${SHARE_FONT_FLAMECRAFT}`;
+  const scFontPx = h >= 118 ? 24 : 19;
+  ctx.font = `800 ${scFontPx}px ${SHARE_FONT_CLAIM}`;
   const scNumW = hasSc ? ctx.measureText(scStr).width : 0;
   const heartBlockW = hasSc ? (27 + scNumW) : 0;
   const gapNameScore = hasSc ? 14 : 0;
@@ -10524,13 +10623,13 @@ function drawFlamecraftStorybookPlayerCard(ctx, baseImg, pl, pPerf, dragonMeta, 
     canvasDrawReputationHeart(ctx, hCx, row1Y + 0.5, h >= 118 ? 11.5 : 9.5, isWinner
       ? { fill0: '#FEF9C3', fill1: '#F59E0B', stroke: '#92400E' }
       : { fill0: '#E0F2FE', fill1: '#5E8CA0', stroke: '#2F4F5E' });
-    ctx.font = `700 ${scFontPx}px ${SHARE_FONT_FLAMECRAFT}`;
+    ctx.font = `800 ${scFontPx}px ${SHARE_FONT_CLAIM}`;
     ctx.fillStyle = isWinner ? '#B45309' : '#255E75';
-    canvasFillAlignedStorybookText(ctx, scStr, hCx + 16, row1Y);
+    canvasFillTextOpticalCenter(ctx, scStr, hCx + 16, row1Y);
   }
   ctx.restore();
 
-  // Fila 2 centrada: Mini-iconos esculpidos + dígitos en Berkshire Swash plana con color acorde a cada icono!
+  // Fila 2 centrada: Mini-iconos esculpidos + dígitos nítidos en Fraunces 800 con color acorde a cada icono!
   const row2Y = bodyMidY + (h >= 118 ? 24 : 18);
   if (hasMetrics) {
     ctx.save();
@@ -10540,11 +10639,11 @@ function drawFlamecraftStorybookPlayerCard(ctx, baseImg, pl, pPerf, dragonMeta, 
     ctx.restore();
 
     ctx.save();
-    const itemFontPx = h >= 118 ? 17.5 : 14.5;
+    const itemFontPx = h >= 118 ? 16 : 13.5;
     const iconR = h >= 118 ? 8.5 : 7.2;
     const iconTxtGap = 6;
     ctx.textAlign = 'left';
-    ctx.font = `700 ${itemFontPx}px ${SHARE_FONT_FLAMECRAFT}`;
+    ctx.font = `800 ${itemFontPx}px ${SHARE_FONT_CLAIM}`;
     const gapBetween = metrics.length >= 4 ? 10 : 18;
     const itemWidths = metrics.map((m) => (iconR * 2 + iconTxtGap + ctx.measureText(m.val).width));
     const totW = itemWidths.reduce((a, b) => a + b, 0) + (metrics.length - 1) * gapBetween;
@@ -10567,7 +10666,7 @@ function drawFlamecraftStorybookPlayerCard(ctx, baseImg, pl, pPerf, dragonMeta, 
         valCol = '#047857';
       }
       ctx.fillStyle = valCol;
-      canvasFillAlignedStorybookText(ctx, m.val, mx + iconR * 2 + iconTxtGap, row2Y);
+      canvasFillTextOpticalCenter(ctx, m.val, mx + iconR * 2 + iconTxtGap, row2Y);
       mx += itemWidths[idx] + gapBetween;
     });
     ctx.restore();
@@ -10713,30 +10812,32 @@ function buildFlamecraftVillageCanvas(match, iconWhiteImg = null, theme = 'dark'
   ctx.shadowColor = 'transparent';
   ctx.shadowOffsetY = 0;
 
-  // Puntuación en Berkshire Swash 700 (mismo trazo grueso estilizado de "Sebas"!) con dígitos nivelados en cy=724
+  // Puntuación esculpida en Fraunces 800 (cifras elegantes, nítidas y sin saltos!) en el centro exacto del corazón
   if (wSc) {
     const heartCx = W / 2;
     const heartCy = 724;
-    const scSz = wSc.length >= 3 ? 42 : 54;
+    const scSz = wSc.length >= 3 ? 38 : 48;
     ctx.save();
-    ctx.textAlign = 'center';
-    ctx.font = `700 ${scSz}px ${SHARE_FONT_FLAMECRAFT}`;
+    ctx.font = `800 ${scSz}px ${SHARE_FONT_CLAIM}`;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
 
-    // Sutil bisel marfil exterior + trazo caoba profundo (respeta al 100% el grosor caligráfico de Berkshire Swash 700!)
-    ctx.shadowColor = 'rgba(255,248,210,0.85)';
-    ctx.shadowBlur = 5;
+    ctx.shadowColor = 'rgba(255,248,210,0.88)';
+    ctx.shadowBlur = 6;
     ctx.shadowOffsetY = 0;
-    ctx.strokeStyle = 'rgba(255,248,220,0.82)';
-    ctx.lineWidth = 2.6;
-    canvasFillAlignedStorybookText(ctx, wSc, heartCx, heartCy, { strokeToo: true, fillToo: false });
+    ctx.strokeStyle = 'rgba(255,248,220,0.86)';
+    ctx.lineWidth = 3.2;
+    canvasFillTextExactBoxCenter(ctx, wSc, heartCx, heartCy, { strokeToo: true, fillToo: false });
 
-    ctx.shadowColor = 'rgba(72,22,6,0.28)';
-    ctx.shadowBlur = 3;
+    ctx.shadowColor = 'rgba(72,22,6,0.32)';
+    ctx.shadowBlur = 3.5;
     ctx.shadowOffsetY = 2;
-    ctx.fillStyle = '#4A1708';
-    canvasFillAlignedStorybookText(ctx, wSc, heartCx, heartCy, { strokeToo: false, fillToo: true });
+    const numG = ctx.createLinearGradient(heartCx, heartCy - scSz * 0.45, heartCx, heartCy + scSz * 0.45);
+    numG.addColorStop(0, '#8A3310');
+    numG.addColorStop(0.5, '#4A1608');
+    numG.addColorStop(1, '#75270C');
+    ctx.fillStyle = numG;
+    canvasFillTextExactBoxCenter(ctx, wSc, heartCx, heartCy, { strokeToo: false, fillToo: true });
     ctx.restore();
   }
 
@@ -10750,7 +10851,7 @@ function buildFlamecraftVillageCanvas(match, iconWhiteImg = null, theme = 'dark'
   cLines.forEach((ln, i) => ctx.fillText(ln, W / 2, blockTopY + i * lineH));
   ctx.restore();
 
-  // 4) PERGAMINO DE DESGLOSE BAJO LOS 3 ICONOS (fuente Berkshire Swash plana + color acorde a cada icono!)
+  // 4) PERGAMINO DE DESGLOSE BAJO LOS 3 ICONOS (Fraunces 700 limpia + color acorde a cada icono!)
   const triplet = extractFlamecraftScrollTriplet(match, winner, players, wPerf);
   ctx.save();
   ctx.textAlign = 'center';
@@ -10758,14 +10859,14 @@ function buildFlamecraftVillageCanvas(match, iconWhiteImg = null, theme = 'dark'
   const triCols = ['#B91C1C', '#B45309', '#1D4ED8'];
   triplet.forEach((txt, i) => {
     if (!txt) return;
-    let sz = 16.5;
-    while (sz > 12.5) {
-      ctx.font = `700 ${sz.toFixed(1)}px ${SHARE_FONT_FLAMECRAFT}`;
+    let sz = 15.0;
+    while (sz > 11.5) {
+      ctx.font = `700 ${sz.toFixed(1)}px ${SHARE_FONT_CLAIM}`;
       if (ctx.measureText(txt).width <= 136) break;
       sz -= 0.5;
     }
     ctx.fillStyle = triCols[i] || '#3D2112';
-    canvasFillAlignedStorybookText(ctx, txt, triX[i], 1103);
+    canvasFillTextExactBoxCenter(ctx, txt, triX[i], 1103);
   });
   ctx.restore();
 
@@ -12706,7 +12807,8 @@ function buildCollectionEditorialCanvas(match, gameId, iconWhiteImg = null, them
 }
 
 // =========================================================================
-// 1I. WYRMSPAN — CÓDICE ILUSTRADO 2K DE DRAGONOLOGÍA (DÍGITOS NIVELADOS!)
+// 1I. WYRMSPAN — CÓDICE ILUSTRADO 2K (CURVAS EXACTAS, 5 ICONOS FIELES,
+//     DESGLOSE POR JUGADOR CON MINI-ICONOS Y CIFRAS EN FRAUNCES!)
 // =========================================================================
 
 const WYRMSPAN_DRAGON_CROPS = [
@@ -12717,6 +12819,46 @@ const WYRMSPAN_DRAGON_CROPS = [
   { id: 'meadow',  name: 'Pradera',  col: '#65A30D', hi: '#BEF264', box: [0.081, 0.584, 0.190, 0.163] },
   { id: 'mosaic',  name: 'Mosaico',  col: '#7E22CE', hi: '#D8B4FE', box: [0.710, 0.584, 0.212, 0.153] },
 ];
+
+// 5 Mini-iconos esculpidos de Wyrmspan (Dragón, Huevo, Moneda, Gremio/Cueva, Cartas)
+function canvasDrawWyrmspanMiniIcon(ctx, cx, cy, r = 8.2, kind = 'egg') {
+  ctx.save();
+  ctx.translate(cx, cy);
+  const s = r / 9;
+  ctx.scale(s, s);
+  if (kind === 'dragon') {
+    // Emblema de dragón carmesí alado
+    ctx.beginPath();
+    ctx.moveTo(0, -8.5); ctx.quadraticCurveTo(8, -5, 8.5, 3); ctx.lineTo(3, 1.5);
+    ctx.lineTo(0, 8.5); ctx.lineTo(-3, 1.5); ctx.lineTo(-8.5, 3); ctx.quadraticCurveTo(-8, -5, 0, -8.5);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(-8, -8, 8, 8);
+    g.addColorStop(0, '#FCA5A5'); g.addColorStop(0.5, '#DC2626'); g.addColorStop(1, '#7F1D1D');
+    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#7F1D1D'; ctx.lineWidth = 1.1; ctx.stroke();
+  } else if (kind === 'egg') {
+    // Huevo dorado moteado de Wyrmspan
+    ctx.beginPath(); ctx.ellipse(0, 0.5, 6.8, 8.8, 0, 0, Math.PI * 2);
+    const g = ctx.createRadialGradient(-2.4, -3, 1, 0, 0, 9);
+    g.addColorStop(0, '#FEF9C3'); g.addColorStop(0.55, '#F59E0B'); g.addColorStop(1, '#92400E');
+    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#78350F'; ctx.lineWidth = 1.15; ctx.stroke();
+    ctx.fillStyle = 'rgba(120,53,15,0.45)';
+    ctx.beginPath(); ctx.arc(-2, -1.5, 1.3, 0, Math.PI * 2); ctx.arc(2.5, 1.8, 1.5, 0, Math.PI * 2); ctx.arc(-1, 4.5, 1.1, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'coin') {
+    canvasDrawFlamecraftMiniCoin(ctx, 0, 0, 8.5);
+  } else if (kind === 'guild') {
+    // Marco / Insignia del Gremio de Dragones en amatista-oro
+    canvasRoundRect(ctx, -7, -7, 14, 14, 2.5);
+    const g = ctx.createLinearGradient(-7, -7, 7, 7);
+    g.addColorStop(0, '#E9D5FF'); g.addColorStop(0.55, '#7C3AED'); g.addColorStop(1, '#3B0764');
+    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 1.3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, Math.PI * 2); ctx.fillStyle = '#FEF08A'; ctx.fill();
+  } else {
+    // Cartas escondidas / de cueva en índigo
+    canvasRoundRect(ctx, -7, -6.5, 9.5, 13, 1.8); ctx.fillStyle = '#C7D2FE'; ctx.fill(); ctx.strokeStyle = '#312E81'; ctx.lineWidth = 1.1; ctx.stroke();
+    canvasRoundRect(ctx, -2.2, -5.5, 9.5, 13, 1.8); ctx.fillStyle = '#6366F1'; ctx.fill(); ctx.strokeStyle = '#1E1B4B'; ctx.lineWidth = 1.1; ctx.stroke();
+  }
+  ctx.restore();
+}
 
 function drawWyrmspanDragonPortrait(ctx, baseImg, dMeta, cx, cy, r, { isWinner = false } = {}) {
   ctx.save();
@@ -12742,43 +12884,132 @@ function drawWyrmspanDragonPortrait(ctx, baseImg, dMeta, cx, cy, r, { isWinner =
   ctx.restore();
 }
 
-function extractWyrmspanFiveScroll(match, winner, players) {
+// Clasifica las 5 categorías auténticas de Wyrmspan para cualquier jugador (estrictamente acordes a los 5 iconos!)
+function extractWyrmspanFiveForPlayer(match, playerName) {
   const bd = Array.isArray(match?.meta?.breakdown) ? match.meta.breakdown : [];
-  const entry = bd.find((b) => normName(b?.jugador) === normName(winner?.name)) || bd[0] || null;
-  const items = Array.isArray(entry?.items) ? entry.items : [];
-  if (items.length > 0) {
-    const findVal = (re) => {
-      const it = items.find((x) => x && re.test(String(x.l || '')));
-      return it ? `${it.v}` : null;
-    };
-    const vDrag = findVal(/drag/i);
-    const vEgg  = findVal(/huevo/i);
-    const vCoin = findVal(/moned|oro/i);
-    const vRes  = findVal(/recurs|alij|cueva|grem/i);
-    const vCard = findVal(/carta|escond|obj/i);
-    if (vDrag || vEgg || vCoin || vRes || vCard) {
-      return [
-        vDrag !== null ? `Dragones: ${vDrag}` : (items[0] ? `${items[0].l}: ${items[0].v}` : 'Dragones: —'),
-        vEgg  !== null ? `Huevos: ${vEgg}`    : (items[1] ? `${items[1].l}: ${items[1].v}` : 'Huevos: —'),
-        vCoin !== null ? `Monedas: ${vCoin}`  : (items[2] ? `${items[2].l}: ${items[2].v}` : 'Monedas: —'),
-        vRes  !== null ? `Gremio: ${vRes}`    : (items[3] ? `${items[3].l}: ${items[3].v}` : 'Recursos: —'),
-        vCard !== null ? `Cartas: ${vCard}`   : (items[4] ? `${items[4].l}: ${items[4].v}` : 'Cartas: —'),
-      ];
-    }
-    return [0, 1, 2, 3, 4].map((i) => (items[i] ? `${items[i].l}: ${items[i].v}` : ''));
-  }
-  const wSc = winner?.score !== null && winner?.score !== undefined && winner?.score !== '' ? `${winner.score} pts` : '—';
+  if (bd.length === 0) return null;
+  const pk = normName(playerName);
+  const entry = bd.find((b) => normName(b?.jugador) === pk);
+  if (!entry || !Array.isArray(entry.items) || entry.items.length === 0) return null;
+
+  let dragon = null, egg = null, coin = null, guild = null, cards = null;
+  const addTo = (cur, v) => (cur === null ? v : cur + v);
+  entry.items.forEach((it) => {
+    if (!it || !it.l) return;
+    const lbl = String(it.l);
+    const val = Number(it.v) || 0;
+    if (/gremio|objetiv|ronda|cueva|fin/i.test(lbl)) guild = addTo(guild, val);
+    else if (/drag/i.test(lbl)) dragon = addTo(dragon, val);
+    else if (/huevo|nid/i.test(lbl)) egg = addTo(egg, val);
+    else if (/moned|oro|recurs|alij/i.test(lbl)) coin = addTo(coin, val);
+    else if (/carta|escond|bajo|mano/i.test(lbl)) cards = addTo(cards, val);
+    else guild = addTo(guild, val);
+  });
+
   return [
-    `Total: ${wSc}`,
-    '3 Cavernas',
-    '4 Rondas',
-    `${players.length} ${players.length === 1 ? 'Explorador' : 'Exploradores'}`,
-    match.duration ? `${match.duration} min` : 'Gremio',
+    { kind: 'dragon', label: 'Dragones', val: dragon !== null ? String(dragon) : '0', col: '#B91C1C' },
+    { kind: 'egg',    label: 'Huevos',   val: egg    !== null ? String(egg)    : '0', col: '#B45309' },
+    { kind: 'coin',   label: 'Monedas',  val: coin   !== null ? String(coin)   : '0', col: '#92400E' },
+    { kind: 'guild',  label: 'Gremio',   val: guild  !== null ? String(guild)  : '0', col: '#6D28D9' },
+    { kind: 'cards',  label: 'Cartas',   val: cards  !== null ? String(cards)  : '0', col: '#3730A3' },
   ];
 }
 
-function drawWyrmspanExtraPlayerCard(ctx, baseImg, pl, pPerf, dMeta, x, y, w, h, { isWinner = false, rankNum = 1, showRank = false } = {}) {
+// Pergamino superior de 5 iconos: NUNCA pone textos que no corresponden al icono (si no hay calculadora, muestra los 5 nombres reales!)
+function extractWyrmspanFiveScroll(match, winner) {
+  const real5 = extractWyrmspanFiveForPlayer(match, winner?.name);
+  if (real5) {
+    return real5.map((it) => ({ txt: `${it.label}: ${it.val}`, col: it.col }));
+  }
+  return [
+    { txt: 'Dragones', col: '#B91C1C' },
+    { txt: 'Huevos',   col: '#B45309' },
+    { txt: 'Monedas',  col: '#92400E' },
+    { txt: 'Gremio',   col: '#6D28D9' },
+    { txt: 'Cartas',   col: '#3730A3' },
+  ];
+}
+
+// Dibuja el interior equilibrado de una tarjeta de jugador de Wyrmspan (Nombre Berkshire Swash + Huevo/Score Fraunces + 5 mini-iconos abajo!)
+function drawWyrmspanPlayerInterior(ctx, pl, pPerf, metrics5, midLeft, midRight, midY, { isWinner = false, compact = false } = {}) {
   const hasSc = pl.score !== null && pl.score !== undefined && pl.score !== '';
+  const midCx = (midLeft + midRight) / 2;
+  const midW = Math.max(120, midRight - midLeft);
+  const hasMetrics = Array.isArray(metrics5) && metrics5.length > 0;
+  const row1Y = (hasMetrics || (hasSc && pPerf?.marginTxt)) ? (midY - (compact ? 11 : 15)) : midY;
+
+  ctx.save();
+  let nameSz = compact ? 25 : 33;
+  const scStr = hasSc ? String(pl.score) : '';
+  const scFontPx = compact ? 19 : 23;
+  ctx.font = `800 ${scFontPx}px ${SHARE_FONT_CLAIM}`;
+  const scW = hasSc ? ctx.measureText(scStr).width : 0;
+  const eggBlockW = hasSc ? (26 + scW) : 0;
+  const gapNS = hasSc ? 12 : 0;
+
+  while (nameSz > 17) {
+    ctx.font = `700 ${nameSz}px ${SHARE_FONT_FLAMECRAFT}`;
+    if (ctx.measureText(pl.name).width + gapNS + eggBlockW <= midW - 6) break;
+    nameSz -= 2;
+  }
+  ctx.font = `700 ${nameSz}px ${SHARE_FONT_FLAMECRAFT}`;
+  const nameW = ctx.measureText(pl.name).width;
+  const startX = midCx - (nameW + gapNS + eggBlockW) / 2;
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = isWinner ? '#4B1F0B' : '#2B1B47';
+  canvasFillTextOpticalCenter(ctx, pl.name, startX, row1Y);
+
+  if (hasSc) {
+    const eCx = startX + nameW + gapNS + 9;
+    canvasDrawWyrmspanMiniIcon(ctx, eCx, row1Y + 0.5, compact ? 8.5 : 10, 'egg');
+    ctx.font = `800 ${scFontPx}px ${SHARE_FONT_CLAIM}`;
+    ctx.fillStyle = isWinner ? '#A6520B' : '#5B3E82';
+    canvasFillTextOpticalCenter(ctx, scStr, eCx + 13, row1Y);
+  }
+  ctx.restore();
+
+  // Fila 2 centrada: 5 mini-iconos esculpidos de Wyrmspan (si hubo calculadora) O margen limpio!
+  const row2Y = midY + (compact ? 17 : 22);
+  if (hasMetrics) {
+    ctx.save();
+    ctx.strokeStyle = isWinner ? 'rgba(194,130,38,0.24)' : 'rgba(126,95,166,0.24)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(midLeft + 8, midY + 4); ctx.lineTo(midRight - 8, midY + 4); ctx.stroke();
+    ctx.restore();
+
+    // Filtra a los hasta 4-5 valores (si todos caben en el ancho, muestra los 5!)
+    ctx.save();
+    const iconR = compact ? 6.4 : 7.0;
+    const fPx = compact ? 12.0 : 13.5;
+    const gap = compact ? 7 : 9;
+    const iGap = 4;
+    ctx.font = `800 ${fPx}px ${SHARE_FONT_CLAIM}`;
+    ctx.textAlign = 'left';
+    const ws = metrics5.map((m) => iconR * 2 + iGap + ctx.measureText(m.val).width);
+    const totW = ws.reduce((a, b) => a + b, 0) + (metrics5.length - 1) * gap;
+    let mx = midCx - totW / 2;
+    metrics5.forEach((m, idx) => {
+      canvasDrawWyrmspanMiniIcon(ctx, mx + iconR, row2Y, iconR, m.kind);
+      ctx.fillStyle = m.col;
+      canvasFillTextOpticalCenter(ctx, m.val, mx + iconR * 2 + iGap, row2Y);
+      mx += ws[idx] + gap;
+    });
+    ctx.restore();
+  } else if (hasSc && pPerf?.marginTxt) {
+    ctx.save();
+    ctx.strokeStyle = isWinner ? 'rgba(194,130,38,0.22)' : 'rgba(126,95,166,0.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(midLeft + 18, midY + 5); ctx.lineTo(midRight - 18, midY + 5); ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.font = `700 ${compact ? 11.5 : 13}px ${SHARE_FONT_CLAIM}`;
+    ctx.fillStyle = isWinner ? '#8C521B' : '#634B87';
+    canvasFillTextOpticalCenter(ctx, `${pPerf.marginTxt}  ·  ${isWinner ? '1º en el Gremio' : `#${pl.rank || 2} en mesa`}`, midCx, row2Y);
+    ctx.restore();
+  }
+}
+
+function drawWyrmspanExtraPlayerCard(ctx, baseImg, match, pl, pPerf, dMeta, x, y, w, h, { isWinner = false, rankNum = 1, showRank = false } = {}) {
   const bOut = isWinner ? '#C9953B' : '#8E79A8';
   ctx.save();
   ctx.shadowColor = 'rgba(60,38,18,0.12)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
@@ -12801,21 +13032,11 @@ function drawWyrmspanExtraPlayerCard(ctx, baseImg, pl, pPerf, dMeta, x, y, w, h,
   }
   drawWyrmspanDragonPortrait(ctx, baseImg, dMeta, avX, midY, avR, { isWinner });
 
-  const tx = avX + avR + 14;
-  ctx.save();
-  canvasFitRoyalText(ctx, pl.name, 700, h >= 106 ? 28 : 22, 16, SHARE_FONT_FLAMECRAFT, w - (tx - x) - 120);
-  ctx.fillStyle = isWinner ? '#4B220B' : '#2A1D3D';
-  canvasFillTextOpticalCenter(ctx, pl.name, tx, hasSc ? midY - 11 : midY);
-  if (hasSc) {
-    ctx.font = `700 ${h >= 106 ? 22 : 19}px ${SHARE_FONT_FLAMECRAFT}`;
-    ctx.fillStyle = isWinner ? '#B45309' : '#5B3E82';
-    const scTxt = `${pl.score} pts${pPerf?.marginTxt ? `  (${pPerf.marginTxt})` : ''}`;
-    canvasFillAlignedStorybookText(ctx, scTxt, tx, midY + 16);
-  }
-  ctx.restore();
+  const metrics5 = extractWyrmspanFiveForPlayer(match, pl.name);
+  drawWyrmspanPlayerInterior(ctx, pl, pPerf, metrics5, avX + avR + 10, x + w - 76, midY, { isWinner, compact: h < 106 });
 
   if (pPerf?.grade) {
-    canvasDrawInkGradeStamp(ctx, x + w - 42, midY, pPerf.grade, {
+    canvasDrawInkGradeStamp(ctx, x + w - 40, midY, pPerf.grade, {
       radius: h >= 106 ? 24 : 20, isLight: true, seedKey: `wyrm_${pl.name}`, distressIntensity: 0.88,
     });
   }
@@ -12884,138 +13105,124 @@ function buildWyrmspanCodexCanvas(match, iconWhiteImg = null, theme = 'dark', as
       canvasSafeDrawImageCrop(ctx, baseImg, 0, srcBot, iw, ih - srcBot, 0, topCut + midSpanH, W, baseH - botStart);
     }
   } else {
-    // Fallback elegante de pergamino si la imagen aún no está subida en assets/wyrmspan/codice-base.webp
     drawEditorialPaperGrain(ctx, 0, 0, W, H, false);
     canvasRoundRect(ctx, 28, 28, W - 56, H - 56, 18);
     ctx.strokeStyle = '#B88948'; ctx.lineWidth = 2.4; ctx.stroke();
-    canvasRoundRect(ctx, 36, 36, W - 72, H - 72, 12);
-    ctx.strokeStyle = 'rgba(131,24,67,0.28)'; ctx.lineWidth = 1.2; ctx.stroke();
     ctx.save(); ctx.textAlign = 'center';
     ctx.font = `700 66px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = '#6E261B';
-    ctx.fillText('WYRMSPAN', W / 2, 268);
-    ctx.restore();
+    ctx.fillText('WYRMSPAN', W / 2, 268); ctx.restore();
   }
 
-  // 1) CINTA SUPERIOR CURVA -> "TARJETA DE PARTIDA"
-  ctx.save(); ctx.textAlign = 'center';
-  ctx.font = `700 32px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = '#4B2814';
-  canvasFillTextOpticalCenter(ctx, 'TARJETA DE PARTIDA', W / 2, 92);
+  // 1) CINTA SUPERIOR CURVA -> "TARJETA DE PARTIDA" SIGUIENDO EL ARCO EXACTO DE LA CINTA!
+  ctx.save();
+  ctx.font = `700 32px ${SHARE_FONT_CLAIM}`;
+  ctx.fillStyle = '#4B2814';
+  canvasDrawCurvedRibbonText(ctx, 'TARJETA DE PARTIDA', W / 2, 92.8, 1 / 1950, { letterSpacing: 1.4 });
   ctx.restore();
 
   // 2) CINTA SUBTÍTULO BAJO "WYRMSPAN" (y = 349)
-  ctx.save(); ctx.textAlign = 'center';
+  ctx.save();
   const subTxt = `CÓDICE DE DRAGONOLOGÍA · ${dStr}${match.duration ? ` · ${match.duration} MIN` : ''}`;
-  ctx.font = '800 13.5px "IBM Plex Mono", monospace'; ctx.fillStyle = '#4A2B18';
-  canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, subTxt, 444), W / 2, 349);
+  ctx.font = '800 13.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#4A2B18';
+  canvasFillTextExactBoxCenter(ctx, canvasTruncateText(ctx, subTxt, 444), W / 2, 349.5);
   ctx.restore();
 
-  // 3) MEDALLÓN CENTRAL DEL HUEVO DORADO (DÍGITOS 100% NIVELADOS!)
-  ctx.save(); ctx.textAlign = 'center';
-  ctx.font = '800 13px "IBM Plex Mono", monospace'; ctx.fillStyle = '#5C2C14';
-  canvasFillTextOpticalCenter(ctx, isSolo ? 'EXPEDICIÓN SOLITARIA' : (isTie ? 'MAESTROS DEL GREMIO' : 'GRAN DRAGONÓLOGO'), W / 2, 532);
+  // 3) MEDALLÓN CENTRAL DEL HUEVO DORADO (CINTAS CURVADAS + NOMBRE BERKSHIRE + CIFRA FRAUNCES 800!)
+  ctx.save();
+  ctx.font = '800 12.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#5C2C14';
+  canvasDrawCurvedRibbonText(ctx, isSolo ? 'EXPEDICIÓN SOLITARIA' : (isTie ? 'MAESTROS DEL GREMIO' : 'GRAN DRAGONÓLOGO'), W / 2, 533.0, 1 / 1400, { letterSpacing: 0.7 });
 
   const champDisp = isTie ? winners.map((w) => w.name).join(' & ') : winner.name;
   canvasFitRoyalText(ctx, champDisp, 700, 66, 32, SHARE_FONT_FLAMECRAFT, 320);
   ctx.shadowColor = 'rgba(255,246,218,0.92)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 2;
   ctx.fillStyle = '#541D0D';
-  canvasFillTextOpticalCenter(ctx, champDisp, W / 2, 608);
+  canvasFillTextExactBoxCenter(ctx, champDisp, W / 2, 608);
   ctx.shadowColor = 'transparent'; ctx.shadowOffsetY = 0;
 
+  // Gran puntuación dentro del Huevo Dorado en Fraunces 800 (limpia, elegante y sin saltos!)
   if (wSc) {
     const eggCy = 720;
-    const scSz = wSc.length >= 3 ? 40 : 52;
-    ctx.font = `700 ${scSz}px ${SHARE_FONT_FLAMECRAFT}`;
+    const scSz = wSc.length >= 3 ? 38 : 48;
+    ctx.font = `800 ${scSz}px ${SHARE_FONT_CLAIM}`;
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.shadowColor = 'rgba(255,248,200,0.85)'; ctx.shadowBlur = 5;
-    ctx.strokeStyle = 'rgba(255,248,220,0.82)'; ctx.lineWidth = 2.6;
-    canvasFillAlignedStorybookText(ctx, wSc, W / 2, eggCy, { strokeToo: true, fillToo: false });
-    ctx.shadowColor = 'rgba(84,29,13,0.30)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 2;
-    ctx.fillStyle = '#4A1708';
-    canvasFillAlignedStorybookText(ctx, wSc, W / 2, eggCy, { strokeToo: false, fillToo: true });
+    ctx.shadowColor = 'rgba(255,248,200,0.88)'; ctx.shadowBlur = 6;
+    ctx.strokeStyle = 'rgba(255,248,220,0.86)'; ctx.lineWidth = 3.2;
+    canvasFillTextExactBoxCenter(ctx, wSc, W / 2, eggCy, { strokeToo: true, fillToo: false });
+    ctx.shadowColor = 'rgba(84,29,13,0.32)'; ctx.shadowBlur = 3.5; ctx.shadowOffsetY = 2;
+    const eg = ctx.createLinearGradient(W / 2, eggCy - 22, W / 2, eggCy + 22);
+    eg.addColorStop(0, '#8A3310'); eg.addColorStop(0.5, '#4A1608'); eg.addColorStop(1, '#75270C');
+    ctx.fillStyle = eg;
+    canvasFillTextExactBoxCenter(ctx, wSc, W / 2, eggCy, { strokeToo: false, fillToo: true });
     ctx.shadowColor = 'transparent'; ctx.shadowOffsetY = 0;
   }
 
-  ctx.font = '800 12.5px "IBM Plex Mono", monospace'; ctx.fillStyle = '#5A2C14';
-  canvasFillTextOpticalCenter(ctx, 'PUNTOS DE DRAGONOLOGÍA', W / 2, 816);
+  // Cinta curvada en sonrisa debajo del huevo ("PUNTOS DE DRAGONOLOGÍA")
+  ctx.font = '800 12px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#5A2C14';
+  canvasDrawCurvedRibbonText(ctx, 'PUNTOS DE DRAGONOLOGÍA', W / 2, 817.2, -1 / 880, { letterSpacing: 0.6 });
 
+  ctx.textAlign = 'center';
   ctx.font = `italic 600 16.5px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = '#402214';
   const cLines = canvasWrapParagraph(ctx, chronicleTxt, 286).slice(0, 4);
   const startY = cLines.length >= 4 ? 866 : (cLines.length === 3 ? 878 : 892);
   cLines.forEach((ln, i) => ctx.fillText(ln, W / 2, startY + i * 22.5));
   ctx.restore();
 
-  // 4) PERGAMINO DE 5 ICONOS (DÍGITOS NIVELADOS Y COLORIDOS!)
-  const five = extractWyrmspanFiveScroll(match, winner, players);
+  // 4) PERGAMINO DE 5 ICONOS (ESTRICTAMENTE FIEL A CADA ICONO + FRAUNCES 700!)
+  const five = extractWyrmspanFiveScroll(match, winner);
   const fiveX = [297, 417, 534, 654, 788];
-  const fiveCols = ['#B91C1C', '#B45309', '#92400E', '#6D28D9', '#3730A3'];
-  ctx.save(); ctx.textAlign = 'center';
-  five.forEach((txt, i) => {
-    if (!txt) return;
-    let sz = 15;
+  ctx.save();
+  five.forEach((it, i) => {
+    if (!it?.txt) return;
+    let sz = 14.0;
     while (sz > 10.5) {
-      ctx.font = `700 ${sz.toFixed(1)}px ${SHARE_FONT_FLAMECRAFT}`;
-      if (ctx.measureText(txt).width <= 112) break;
+      ctx.font = `700 ${sz.toFixed(1)}px ${SHARE_FONT_CLAIM}`;
+      if (ctx.measureText(it.txt).width <= 112) break;
       sz -= 0.5;
     }
-    ctx.fillStyle = fiveCols[i];
-    canvasFillAlignedStorybookText(ctx, txt, fiveX[i], 1114);
+    ctx.fillStyle = it.col;
+    canvasFillTextExactBoxCenter(ctx, it.txt, fiveX[i], 1114);
   });
   ctx.restore();
 
-  // 5) TARJETAS DE JUGADORES (CON DÍGITOS 100% NIVELADOS!)
+  // 5) TARJETAS DE JUGADORES (CON NOMBRE BERKSHIRE + HUEVO/SCORE FRAUNCES + 5 MINI-ICONOS ABAJO!)
   if (usePreDrawn2P) {
     const slots = [
       { pl: players[0], pPerf: perf.byKey[normName(players[0].name)] || {}, dMeta: WYRMSPAN_DRAGON_CROPS[0], x0: 108, w: 420, cxAv: 163.5, cyAv: 1260, isWin: Boolean(players[0].winner), ribTxt: '★ GRAN DRAGONÓLOGO ★' },
       { pl: players[1], pPerf: perf.byKey[normName(players[1].name)] || {}, dMeta: WYRMSPAN_DRAGON_CROPS[1], x0: 551, w: 420, cxAv: 606.5, cyAv: 1260, isWin: Boolean(players[1].winner), ribTxt: isTie ? '★ GRAN DRAGONÓLOGO ★' : 'EXPLORADOR DE CAVERNAS' },
     ];
     slots.forEach((sl) => {
-      const hasSc = sl.pl.score !== null && sl.pl.score !== undefined && sl.pl.score !== '';
       drawWyrmspanDragonPortrait(ctx, baseImg, sl.dMeta, sl.cxAv, sl.cyAv, 33, { isWinner: sl.isWin });
 
-      ctx.save(); ctx.textAlign = 'center';
+      ctx.save();
       ctx.font = '800 9.8px "IBM Plex Mono", monospace';
       ctx.fillStyle = sl.isWin ? '#5C310C' : '#3E2B5E';
-      canvasFillTextOpticalCenter(ctx, sl.ribTxt, sl.x0 + sl.w / 2, 1190);
+      canvasFillTextExactBoxCenter(ctx, sl.ribTxt, sl.x0 + sl.w / 2, 1189.5);
       ctx.restore();
 
-      const midCx = sl.x0 + 212;
-      ctx.save();
-      let nSz = 33;
-      const scStr = hasSc ? `${sl.pl.score}` : '';
-      while (nSz > 18) {
-        ctx.font = `700 ${nSz}px ${SHARE_FONT_FLAMECRAFT}`;
-        if (ctx.measureText(sl.pl.name).width <= 216) break;
-        nSz -= 2;
-      }
-      ctx.textAlign = 'center';
-      ctx.fillStyle = sl.isWin ? '#4E1D0C' : '#2C1B47';
-      canvasFillTextOpticalCenter(ctx, sl.pl.name, midCx, hasSc ? 1244 : 1260);
-      if (hasSc) {
-        ctx.font = `700 23px ${SHARE_FONT_FLAMECRAFT}`;
-        ctx.fillStyle = sl.isWin ? '#B45309' : '#5B3E82';
-        const line2 = `${scStr} pts${sl.pPerf?.marginTxt ? `  (${sl.pPerf.marginTxt})` : ''}`;
-        canvasFillAlignedStorybookText(ctx, line2, midCx, 1280);
-      }
-      ctx.restore();
+      const metrics5 = extractWyrmspanFiveForPlayer(match, sl.pl.name);
+      drawWyrmspanPlayerInterior(ctx, sl.pl, sl.pPerf, metrics5, sl.x0 + 96, sl.x0 + 332, 1262, { isWinner: sl.isWin, compact: false });
     });
   } else {
     const cTop = 1172, areaX = 108, areaW = 864;
     if (nP === 1) {
-      drawWyrmspanExtraPlayerCard(ctx, baseImg, players[0], perf.byKey[normName(players[0].name)] || {}, WYRMSPAN_DRAGON_CROPS[0], W / 2 - 270, cTop, 540, 126, { isWinner: true, rankNum: 1 });
+      drawWyrmspanExtraPlayerCard(ctx, baseImg, match, players[0], perf.byKey[normName(players[0].name)] || {}, WYRMSPAN_DRAGON_CROPS[0], W / 2 - 270, cTop, 540, 126, { isWinner: true, rankNum: 1 });
     } else if (nP === 2) {
       const gap = 20, cw = (areaW - gap) / 2;
-      players.forEach((pl, idx) => drawWyrmspanExtraPlayerCard(ctx, baseImg, pl, perf.byKey[normName(pl.name)] || {}, WYRMSPAN_DRAGON_CROPS[idx % 6], areaX + idx * (cw + gap), cTop, cw, 128, { isWinner: Boolean(pl.winner), rankNum: pl.rank || idx + 1 }));
+      players.forEach((pl, idx) => drawWyrmspanExtraPlayerCard(ctx, baseImg, match, pl, perf.byKey[normName(pl.name)] || {}, WYRMSPAN_DRAGON_CROPS[idx % 6], areaX + idx * (cw + gap), cTop, cw, 128, { isWinner: Boolean(pl.winner), rankNum: pl.rank || idx + 1 }));
     } else if (nP === 4) {
       const gx = 20, gy = 16, cw = (areaW - gx) / 2, ch = 116;
-      players.forEach((pl, idx) => drawWyrmspanExtraPlayerCard(ctx, baseImg, pl, perf.byKey[normName(pl.name)] || {}, WYRMSPAN_DRAGON_CROPS[idx % 6], areaX + (idx % 2) * (cw + gx), cTop + Math.floor(idx / 2) * (ch + gy), cw, ch, { isWinner: Boolean(pl.winner), rankNum: pl.rank || idx + 1 }));
+      players.forEach((pl, idx) => drawWyrmspanExtraPlayerCard(ctx, baseImg, match, pl, perf.byKey[normName(pl.name)] || {}, WYRMSPAN_DRAGON_CROPS[idx % 6], areaX + (idx % 2) * (cw + gx), cTop + Math.floor(idx / 2) * (ch + gy), cw, ch, { isWinner: Boolean(pl.winner), rankNum: pl.rank || idx + 1 }));
     } else {
       const rh = 84, gap = 10;
-      players.forEach((pl, idx) => drawWyrmspanExtraPlayerCard(ctx, baseImg, pl, perf.byKey[normName(pl.name)] || {}, WYRMSPAN_DRAGON_CROPS[idx % 6], areaX, cTop + idx * (rh + gap), areaW, rh, { isWinner: Boolean(pl.winner), rankNum: pl.rank || idx + 1, showRank: true }));
+      players.forEach((pl, idx) => drawWyrmspanExtraPlayerCard(ctx, baseImg, match, pl, perf.byKey[normName(pl.name)] || {}, WYRMSPAN_DRAGON_CROPS[idx % 6], areaX, cTop + idx * (rh + gap), areaW, rh, { isWinner: Boolean(pl.winner), rankNum: pl.rank || idx + 1, showRank: true }));
     }
     if (hasNote) {
-      ctx.save(); ctx.textAlign = 'center';
+      ctx.save();
       ctx.font = `italic 600 16px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = '#4B2B18';
-      canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, `“${match.notes.trim()}”`, 680), W / 2, cTop + customBlockH + 22);
+      canvasFillTextExactBoxCenter(ctx, canvasTruncateText(ctx, `“${match.notes.trim()}”`, 680), W / 2, cTop + customBlockH + 22);
       ctx.restore();
     }
   }
@@ -13146,28 +13353,31 @@ function buildWyrmspanEditorialCanvas(match, iconWhiteImg = null, theme = 'dark'
 }
 
 // =========================================================================
-// 1J. DEMO CRAZY — CONGRESO CÓMICO 2K (BANGERS + FREDOKA + 2–8 DIPUTADOS!)
-//     · Tipografía cómic real (Bangers + Fredoka) con contornos negros y sombra.
-//     · Extensión vertical invisible del pergamino del Congreso para 5–8 diputados.
-//     · Tarjetas de partido político con banda de color, puntos cómic y sellos
-//       satíricos ("¡ELECTO!" / "OPOSICIÓN" / "VETADO") — ¡CERO S/B genéricos!
+// 1J. DEMO CRAZY — CONGRESO CÓMICO 2K CALIBRADO AL PÍXEL
+//     · Color real del jugador ganador en "PRESIDENTE DEL PLENO", en el gran
+//       nombre estilo logo "CRAZY" (degradado vivo + trazo negro + sombra dura),
+//       y en su tarjeta y sello "¡ELECTO!".
+//     · "15" centrado al medio píxel por caja real de tinta dentro de la moneda.
+//     · "VOTOS EN EL PLENO" curvado siguiendo exactamente la sonrisa de su cinta.
+//     · Todos los textos de cintas y barra inferior centrados con precisión exacta!
 // =========================================================================
 
 function drawDemoCrazyPartyBadge(ctx, cx, cy, r, idx, playerColor, isWinner = false) {
   ctx.save();
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fillStyle = isWinner ? '#FACC15' : (playerColor || '#2563EB'); ctx.fill();
+  ctx.fillStyle = playerColor || (isWinner ? '#2563EB' : '#475569'); ctx.fill();
   ctx.strokeStyle = '#18181B'; ctx.lineWidth = 2.4; ctx.stroke();
 
   ctx.translate(cx, cy);
   const s = r / 22;
   ctx.scale(s, s);
-  const ink = isWinner ? '#18181B' : '#FFFFFF';
+  const ink = '#FFFFFF';
   ctx.fillStyle = ink; ctx.strokeStyle = ink; ctx.lineWidth = 2.1; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
   const kind = isWinner ? 0 : ((idx % 6) + 1);
   if (kind === 0) {
-    canvasDrawRoyalCrown(ctx, 0, 1, 22, { fill: '#DC2626', fillHi: '#F87171', stroke: '#18181B' });
+    // Corona dorada brillante sobre el color característico del ganador!
+    canvasDrawRoyalCrown(ctx, 0, 1, 23, { fill: '#FACC15', fillHi: '#FEF9C3', stroke: '#18181B' });
   } else if (kind === 1) {
     canvasRoundRect(ctx, -9, -2, 18, 12, 2); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-4, -2); ctx.lineTo(-4, -10); ctx.lineTo(4, -10); ctx.lineTo(4, -2); ctx.stroke();
@@ -13184,7 +13394,6 @@ function drawDemoCrazyPartyBadge(ctx, cx, cy, r, idx, playerColor, isWinner = fa
     ctx.beginPath(); ctx.moveTo(-4, -5); ctx.lineTo(-4, -9); ctx.lineTo(4, -9); ctx.lineTo(4, -5); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-10, 1); ctx.lineTo(10, 1); ctx.stroke();
   } else if (kind === 5) {
-    // Corbata política cómica
     ctx.beginPath(); ctx.moveTo(-3.5, -10); ctx.lineTo(3.5, -10); ctx.lineTo(2, -5); ctx.lineTo(5, 6); ctx.lineTo(0, 11); ctx.lineTo(-5, 6); ctx.lineTo(-2, -5); ctx.closePath(); ctx.fill();
   } else {
     canvasDrawRoundedStar(ctx, 0, 0, 15, ink);
@@ -13192,26 +13401,67 @@ function drawDemoCrazyPartyBadge(ctx, cx, cy, r, idx, playerColor, isWinner = fa
   ctx.restore();
 }
 
-// Sello satírico cómic de Demo Crazy ("¡ELECTO!" en carmesí-oro | "OPOSICIÓN" / "VETADO" / "MOCIÓN" en pizarra!)
-function drawDemoCrazySatiricalStamp(ctx, cx, cy, { isWinner = false, rankIdx = 1, compact = false } = {}) {
+function drawDemoCrazySatiricalStamp(ctx, cx, cy, { isWinner = false, winnerColor = '#2563EB', rankIdx = 1, compact = false } = {}) {
   const rivalLabels = ['OPOSICIÓN', 'VETADO', 'ENMIENDA', 'MOCIÓN', 'MINORÍA', 'COALICIÓN', 'EXILIO'];
   const txt = isWinner ? '¡ELECTO!' : rivalLabels[(Math.max(1, rankIdx) - 1) % rivalLabels.length];
-  const col = isWinner ? '#DC2626' : '#334155';
-  const bg  = isWinner ? 'rgba(250,204,21,0.22)' : 'rgba(51,65,85,0.08)';
+  const col = isWinner ? shiftHexColor(winnerColor, -0.15) : '#334155';
+  const bg  = isWinner ? (winnerColor + '1F') : 'rgba(51,65,85,0.08)';
   const w = compact ? 74 : 92;
   const h = compact ? 24 : 30;
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.rotate((isWinner ? -11 : 8) * Math.PI / 180);
+  ctx.rotate((isWinner ? -10 : 8) * Math.PI / 180);
   canvasRoundRect(ctx, -w / 2, -h / 2, w, h, 5);
   ctx.fillStyle = bg; ctx.fill();
   ctx.strokeStyle = col; ctx.lineWidth = compact ? 1.8 : 2.3; ctx.stroke();
   canvasRoundRect(ctx, -w / 2 + 2.5, -h / 2 + 2.5, w - 5, h - 5, 3);
   ctx.strokeStyle = col; ctx.lineWidth = 0.8; ctx.setLineDash([2.5, 2]); ctx.stroke(); ctx.setLineDash([]);
-  ctx.textAlign = 'center';
   ctx.font = `400 ${compact ? 13.5 : 17}px ${SHARE_FONT_COMIC}`;
   ctx.fillStyle = col;
-  canvasFillTextOpticalCenter(ctx, txt, 0, 0.5);
+  canvasFillTextExactBoxCenter(ctx, txt, 0, 0);
+  ctx.restore();
+}
+
+// Dibuja el nombre del ganador en el ESTILO CÓMIC EXACTO DEL LOGO "CRAZY" (inclinado -2.5°, sombra dura negra, borde negro grueso y degradado en su color característico!)
+function drawDemoCrazyComicHeroTitle(ctx, text, cx, cy, baseColor, maxW = 236) {
+  const disp = String(text || '').toUpperCase();
+  ctx.save();
+  let sz = 58;
+  while (sz > 26) {
+    ctx.font = `400 ${sz}px ${SHARE_FONT_COMIC}`;
+    if (ctx.measureText(disp).width <= maxW) break;
+    sz -= 2;
+  }
+  ctx.font = `400 ${sz}px ${SHARE_FONT_COMIC}`;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  ctx.translate(cx, cy);
+  ctx.rotate((-2.6 * Math.PI) / 180);
+
+  // 1) Sombra cómic sólida desplazada (mismo efecto 3D extruido del logo "CRAZY"!)
+  ctx.fillStyle = '#18181B';
+  ctx.strokeStyle = '#18181B';
+  ctx.lineWidth = 7.2;
+  canvasFillTextExactBoxCenter(ctx, disp, 4.0, 5.2, { strokeToo: true, fillToo: true });
+
+  // 2) Contorno negro grueso estilo entintado cómic
+  ctx.strokeStyle = '#18181B';
+  ctx.lineWidth = 7.0;
+  canvasFillTextExactBoxCenter(ctx, disp, 0, 0, { strokeToo: true, fillToo: false });
+
+  // 3) Degradado vivo en el color característico del ganador (arriba luminoso -> centro puro -> base rica)
+  const g = ctx.createLinearGradient(0, -sz * 0.48, 0, sz * 0.48);
+  g.addColorStop(0, shiftHexColor(baseColor, 0.42));
+  g.addColorStop(0.46, baseColor);
+  g.addColorStop(1, shiftHexColor(baseColor, -0.24));
+  ctx.fillStyle = g;
+  canvasFillTextExactBoxCenter(ctx, disp, 0, 0, { strokeToo: false, fillToo: true });
+
+  // 4) Brillo sutil superior tipo tinta brillante cómic
+  ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+  ctx.lineWidth = 1.2;
+  canvasFillTextExactBoxCenter(ctx, disp, -0.5, -1.2, { strokeToo: true, fillToo: false });
   ctx.restore();
 }
 
@@ -13223,6 +13473,8 @@ function buildDemoCrazyCongressCanvas(match, iconWhiteImg = null, theme = 'dark'
   const winner = players[0] || { name: 'Diputado', score: '', winner: true };
   const winners = players.filter((p) => p.winner);
   const isTie = winners.length > 1;
+  const winnerProf = getPlayerProfile(winner.name);
+  const winnerCol = winnerProf.color || '#2563EB';
   const dStr = formatDisplayDate(match.date, match.createdAtMs).toUpperCase();
   const hasNote = Boolean((match.notes || '').trim());
   const wSc = winner.score !== null && winner.score !== undefined && winner.score !== '' ? String(winner.score) : '';
@@ -13242,7 +13494,6 @@ function buildDemoCrazyCongressCanvas(match, iconWhiteImg = null, theme = 'dark'
       ]);
 
   const W = 1080, baseH = 1440;
-  // Extensión vertical limpia del pergamino inferior del Congreso para 5–8 diputados (o 4P + nota!)
   const cols = nP <= 1 ? 1 : 2;
   const rows = Math.ceil(nP / cols);
   const targetCardH = rows <= 1 ? 156 : (rows === 2 ? 108 : 92);
@@ -13260,7 +13511,6 @@ function buildDemoCrazyCongressCanvas(match, iconWhiteImg = null, theme = 'dark'
     if (extraH <= 0) {
       canvasSafeDrawImage(ctx, baseImg, 0, 0, W, baseH);
     } else {
-      // Corte limpio en y = 1238..1246 (banda más limpia del borde del pergamino inferior!)
       const splitY = 1242;
       const srcSplit = Math.round((splitY / baseH) * ih);
       const srcBandY = Math.round((1237 / baseH) * ih);
@@ -13273,70 +13523,80 @@ function buildDemoCrazyCongressCanvas(match, iconWhiteImg = null, theme = 'dark'
     drawEditorialPaperGrain(ctx, 0, 0, W, H, false);
   }
 
-  // 1) CINTA HORIZONTAL BAJO "DEMO CRAZY" (y = 473.5)
-  ctx.save(); ctx.textAlign = 'center';
-  ctx.font = `700 15px ${SHARE_FONT_COMIC_BODY}`; ctx.fillStyle = '#18181B';
+  // 1) CINTA HORIZONTAL BAJO "DEMO CRAZY" (exacto cy = 472.8)
+  ctx.save();
+  ctx.font = `700 14.5px ${SHARE_FONT_COMIC_BODY}`;
+  ctx.fillStyle = '#18181B';
   const topMeta = `PARLAMENTO CAÓTICO  ·  ${dStr}${match.duration ? `  ·  ${match.duration} MIN` : ''}`;
-  canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, topMeta, 434), W / 2, 473.5);
+  canvasFillTextExactBoxCenter(ctx, canvasTruncateText(ctx, topMeta, 434), W / 2, 472.8);
   ctx.restore();
 
-  // 2) MEDALLÓN PRESIDENCIAL ROJO Y ORO — TIPOGRAFÍA CÓMIC REAL (BANGERS!)
-  ctx.save(); ctx.textAlign = 'center';
-  ctx.font = `400 20px ${SHARE_FONT_COMIC}`; ctx.fillStyle = '#B91C1C';
-  canvasFillTextOpticalCenter(ctx, isTie ? 'COALICIÓN EN EMPATE' : 'PRESIDENTE DEL PLENO', W / 2, 584);
+  // 2) MEDALLÓN PRESIDENCIAL ROJO Y ORO — CON EL COLOR CARACTERÍSTICO DEL GANADOR!
+  // Cinta superior: "PRESIDENTE DEL PLENO" (cy = 585.0, en el color característico del ganador!)
+  ctx.save();
+  ctx.font = `400 20.5px ${SHARE_FONT_COMIC}`;
+  ctx.fillStyle = shiftHexColor(winnerCol, -0.14);
+  canvasFillTextExactBoxCenter(ctx, isTie ? 'COALICIÓN EN EMPATE' : 'PRESIDENTE DEL PLENO', W / 2, 585.0);
+  ctx.restore();
 
-  // Nombre del Presidente en Bangers con contorno crema + sombra sólida cómic!
+  // Gran Nombre del Ganador en ESTILO LOGO "CRAZY" con su color característico (cy = 635.5)!
   const champDisp = isTie ? winners.map((w) => w.name).join(' & ') : winner.name;
-  canvasFitRoyalText(ctx, champDisp, 400, 52, 26, SHARE_FONT_COMIC, 240);
-  ctx.lineJoin = 'round';
-  ctx.fillStyle = '#18181B';
-  canvasFillTextOpticalCenter(ctx, champDisp, W / 2 + 2.5, 639.5);
-  ctx.strokeStyle = '#18181B'; ctx.lineWidth = 4;
-  canvasFillTextOpticalCenter(ctx, champDisp, W / 2, 637, { strokeToo: true });
-  ctx.fillStyle = '#DC2626';
-  canvasFillTextOpticalCenter(ctx, champDisp, W / 2, 637);
+  drawDemoCrazyComicHeroTitle(ctx, champDisp, W / 2, 635.5, winnerCol, 232);
 
-  // Gran puntuación cómic dentro de la Medalla Dorada con laureles (cy = 725)
+  // Puntuación centrada AL MEDIO PÍXEL EXACTO dentro de la Moneda Dorada (cx = 539.7, cy = 725.1!)
   if (wSc) {
+    ctx.save();
     const scSz = wSc.length >= 3 ? 42 : 56;
     ctx.font = `400 ${scSz}px ${SHARE_FONT_COMIC}`;
-    ctx.lineJoin = 'round';
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ctx.fillStyle = '#18181B';
-    canvasFillTextOpticalCenter(ctx, wSc, W / 2 + 2.5, 728);
-    ctx.strokeStyle = '#18181B'; ctx.lineWidth = 4.5;
-    canvasFillTextOpticalCenter(ctx, wSc, W / 2, 725, { strokeToo: true });
+    ctx.strokeStyle = '#18181B'; ctx.lineWidth = 5.0;
+    canvasFillTextExactBoxCenter(ctx, wSc, 542.2, 728.0, { strokeToo: true, fillToo: true });
+    ctx.strokeStyle = '#18181B'; ctx.lineWidth = 5.0;
+    canvasFillTextExactBoxCenter(ctx, wSc, 539.7, 725.1, { strokeToo: true, fillToo: false });
     ctx.fillStyle = '#FFFBEB';
-    canvasFillTextOpticalCenter(ctx, wSc, W / 2, 725);
+    canvasFillTextExactBoxCenter(ctx, wSc, 539.7, 725.1, { strokeToo: false, fillToo: true });
+    ctx.restore();
   } else {
-    canvasDrawRoundedStar(ctx, W / 2, 724, 34, '#92400E');
-    canvasDrawRoundedStar(ctx, W / 2, 724, 24, '#FEF08A');
+    canvasDrawRoundedStar(ctx, 539.7, 725.1, 34, '#92400E');
+    canvasDrawRoundedStar(ctx, 539.7, 725.1, 24, '#FEF08A');
   }
 
-  // Cinta debajo de la medalla dorada (y = 797)
-  ctx.font = `400 18px ${SHARE_FONT_COMIC}`; ctx.fillStyle = '#18181B';
-  canvasFillTextOpticalCenter(ctx, wSc ? 'VOTOS EN EL PLENO' : 'MAYORÍA ABSOLUTA', W / 2, 797);
-
-  // Crónica satírica dentro del recuadro crema bajo la medalla (y = 824..920)
-  ctx.font = `600 14.5px ${SHARE_FONT_COMIC_BODY}`; ctx.fillStyle = '#27272A';
-  const lLines = canvasWrapParagraph(ctx, loreTxt, 246).slice(0, 4);
-  const lStart = lLines.length >= 4 ? 838 : (lLines.length === 3 ? 850 : 862);
-  lLines.forEach((ln, i) => ctx.fillText(ln, W / 2, lStart + i * 20));
+  // Cinta curvada en sonrisa debajo de la moneda ("VOTOS EN EL PLENO" siguiendo el arco exacto!)
+  ctx.save();
+  ctx.font = `400 17.5px ${SHARE_FONT_COMIC}`;
+  ctx.fillStyle = '#18181B';
+  canvasDrawCurvedRibbonText(ctx, wSc ? 'VOTOS EN EL PLENO' : 'MAYORÍA ABSOLUTA', W / 2, 797.8, -1 / 560, { letterSpacing: 0.7 });
   ctx.restore();
 
-  // 3) ESCAÑOS DEL CONGRESO — TARJETAS DE PARTIDO CÓMIC (2 A 8+ DIPUTADOS!)
-  ctx.save(); ctx.textAlign = 'center';
-  ctx.font = `400 22px ${SHARE_FONT_COMIC}`; ctx.fillStyle = '#18181B';
-  canvasFillTextOpticalCenter(ctx, `ESCAÑOS DEL CONGRESO · ${nP} DIPUTADOS`, W / 2, 999);
+  // Crónica satírica centrada dentro del recuadro crema bajo la medalla (y = 824..920)
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = `600 14.5px ${SHARE_FONT_COMIC_BODY}`;
+  ctx.fillStyle = '#27272A';
+  const lLines = canvasWrapParagraph(ctx, loreTxt, 244).slice(0, 4);
+  const lineH = 20;
+  const blockH = lLines.length * lineH;
+  const midBoxY = 873;
+  const firstY = midBoxY - blockH / 2 + 14;
+  lLines.forEach((ln, i) => ctx.fillText(ln, W / 2, firstY + i * lineH));
   ctx.restore();
 
-  const pX = 156, pY = 1034, pW = 768, pH = 248 + extraH - (hasNote ? 38 : 0);
+  // 3) ESCAÑOS DEL CONGRESO — CINTA EXACTA (cy = 999.4) + TARJETAS CON COLOR REAL DE CADA JUGADOR!
+  ctx.save();
+  ctx.font = `400 22px ${SHARE_FONT_COMIC}`;
+  ctx.fillStyle = '#18181B';
+  canvasFillTextExactBoxCenter(ctx, `ESCAÑOS DEL CONGRESO · ${nP} DIPUTADOS`, W / 2, 999.4);
+  ctx.restore();
+
+  const pX = 156, pY = 1030, pW = 768, pH = 256 + extraH - (hasNote ? 36 : 0);
   const gapX = 18;
   const cardW = cols === 1 ? 540 : (pW - gapX) / 2;
   const cardH = Math.min(targetCardH, Math.floor((pH - gapY * (rows - 1)) / rows));
   const startY = pY + Math.max(0, Math.floor((pH - (rows * cardH + (rows - 1) * gapY)) / 2));
 
   const partyTitles = ['★ PARTIDO EN EL PODER ★', 'LÍDER OPOSICIÓN', 'COALICIÓN', 'BANCADA SUR', 'PARTIDO CAOS', 'GRUPO MIXTO', 'MOCIÓN LIBRE', 'SENADO EXTRA'];
-  const partyColors = ['#DC2626', '#2563EB', '#7C3AED', '#059669', '#D97706', '#0891B2', '#DB2777', '#475569'];
+  const partyColors = ['#2563EB', '#9333EA', '#DC2626', '#059669', '#D97706', '#0891B2', '#DB2777', '#475569'];
 
   players.forEach((pl, idx) => {
     const col = idx % cols, row = Math.floor(idx / cols);
@@ -13346,23 +13606,21 @@ function buildDemoCrazyCongressCanvas(match, iconWhiteImg = null, theme = 'dark'
     const prof = getPlayerProfile(pl.name);
     const isWin = Boolean(pl.winner);
     const hasSc = pl.score !== null && pl.score !== undefined && pl.score !== '';
-    const hdrCol = isWin ? '#DC2626' : (prof.color || partyColors[idx % partyColors.length]);
+    // ¡Usa SIEMPRE el color característico del jugador (también para el ganador)!
+    const hdrCol = prof.color || partyColors[idx % partyColors.length];
     const hdrH = cardH >= 120 ? 28 : 22;
 
-    // Sombra cómic negra desplazada + cuerpo de tarjeta con banda superior de partido!
     ctx.save();
     canvasRoundRect(ctx, cxC + 4, cyC + 4, cardW, cardH, 12);
     ctx.fillStyle = '#18181B'; ctx.fill();
 
     canvasRoundRect(ctx, cxC, cyC, cardW, cardH, 12);
-    ctx.fillStyle = isWin ? '#FEF7DC' : '#FFFFFF'; ctx.fill();
+    ctx.fillStyle = isWin ? '#FEF9E7' : '#FFFFFF'; ctx.fill();
     ctx.save();
     ctx.clip();
-    // Banda superior del partido político
     ctx.fillStyle = hdrCol; ctx.fillRect(cxC, cyC, cardW, hdrH);
     ctx.fillStyle = '#18181B'; ctx.fillRect(cxC, cyC + hdrH, cardW, 2);
-    // Puntos halftone cómic sutiles en la esquina inferior derecha
-    ctx.fillStyle = isWin ? 'rgba(220,38,38,0.08)' : 'rgba(24,24,27,0.045)';
+    ctx.fillStyle = isWin ? (hdrCol + '14') : 'rgba(24,24,27,0.045)';
     for (let hy = cyC + hdrH + 12; hy < cyC + cardH - 6; hy += 11) {
       for (let hx = cxC + cardW - 96; hx < cxC + cardW - 8; hx += 11) {
         ctx.beginPath(); ctx.arc(hx, hy, 2, 0, Math.PI * 2); ctx.fill();
@@ -13374,27 +13632,25 @@ function buildDemoCrazyCongressCanvas(match, iconWhiteImg = null, theme = 'dark'
     ctx.strokeStyle = '#18181B'; ctx.lineWidth = isWin ? 2.8 : 2.2; ctx.stroke();
     ctx.restore();
 
-    // Texto de la banda del partido político
     ctx.save();
     ctx.font = `400 ${cardH >= 120 ? 15.5 : 13}px ${SHARE_FONT_COMIC}`;
     ctx.fillStyle = isWin ? '#FEF08A' : '#FFFFFF';
     ctx.textAlign = 'left';
-    canvasFillTextOpticalCenter(ctx, isWin ? partyTitles[0] : partyTitles[idx % partyTitles.length], cxC + 12, cyC + hdrH / 2 + 0.5);
+    canvasFillTextOpticalCenter(ctx, isWin ? partyTitles[0] : partyTitles[idx % partyTitles.length], cxC + 12, cyC + hdrH / 2);
     ctx.textAlign = 'right';
     ctx.font = '800 9.5px "IBM Plex Mono", monospace';
-    ctx.fillStyle = 'rgba(255,255,255,0.88)';
-    canvasFillTextOpticalCenter(ctx, `ESCAÑO #${pl.rank || idx + 1}`, cxC + cardW - 12, cyC + hdrH / 2 + 0.5);
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    canvasFillTextOpticalCenter(ctx, `ESCAÑO #${pl.rank || idx + 1}`, cxC + cardW - 12, cyC + hdrH / 2);
     ctx.restore();
 
     const bodyMidY = cyC + hdrH + 2 + (cardH - hdrH - 2) / 2;
     const rAv = cardH >= 130 ? 30 : (cardH >= 100 ? 23 : 19);
-    drawDemoCrazyPartyBadge(ctx, cxC + rAv + 14, bodyMidY, rAv, idx, prof.color, isWin);
+    drawDemoCrazyPartyBadge(ctx, cxC + rAv + 14, bodyMidY, rAv, idx, hdrCol, isWin);
 
     const tx = cxC + rAv * 2 + 24;
     const rightSlot = cardH >= 100 ? 114 : 96;
     const maxNW = Math.max(88, cardW - (tx - cxC) - rightSlot);
 
-    // Nombre en Fredoka Bold + Píldora cómic de puntuación debajo (¡cero espacios vacíos!)
     ctx.save();
     canvasFitRoyalText(ctx, pl.name, 700, cardH >= 130 ? 29 : (cardH >= 100 ? 23 : 19), 15, SHARE_FONT_COMIC_BODY, maxNW);
     ctx.fillStyle = '#18181B';
@@ -13409,36 +13665,36 @@ function buildDemoCrazyCongressCanvas(match, iconWhiteImg = null, theme = 'dark'
       canvasRoundRect(ctx, tx, py2, pW2, pH, 7);
       ctx.fillStyle = isWin ? '#FACC15' : '#F1F5F9'; ctx.fill();
       ctx.strokeStyle = '#18181B'; ctx.lineWidth = 1.6; ctx.stroke();
-      ctx.fillStyle = isWin ? '#991B1B' : '#1E293B';
+      ctx.fillStyle = isWin ? shiftHexColor(hdrCol, -0.25) : '#1E293B';
       canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, pTxt, pW2 - 12), tx + 10, py2 + pH / 2);
     }
     ctx.restore();
 
-    // Sello satírico cómic a la derecha (¡ELECTO! / OPOSICIÓN / VETADO — cero S/B genéricos!)
     drawDemoCrazySatiricalStamp(ctx, cxC + cardW - (cardH >= 100 ? 54 : 45), bodyMidY, {
       isWinner: isWin,
+      winnerColor: hdrCol,
       rankIdx: idx,
       compact: cardH < 100,
     });
   });
 
   if (hasNote) {
-    ctx.save(); ctx.textAlign = 'center';
+    ctx.save();
     ctx.font = `600 14.5px ${SHARE_FONT_COMIC_BODY}`; ctx.fillStyle = '#27272A';
-    canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, `ACTA DEL PLENO: “${match.notes.trim()}”`, pW - 24), W / 2, 1272 + extraH);
+    canvasFillTextExactBoxCenter(ctx, canvasTruncateText(ctx, `ACTA DEL PLENO: “${match.notes.trim()}”`, pW - 24), W / 2, 1272 + extraH);
     ctx.restore();
   }
 
-  // 4) TIRA INFERIOR CALIBRADA AL PÍXEL ENTRE LOS 5 ICONOS (CERO SOLAPES!)
-  const stripY = 1319 + extraH;
+  // 4) TIRA INFERIOR CALIBRADA AL PÍXEL EN cy = 1314.0 (centro exacto de 1292..1336!)
+  const stripY = 1314.0 + extraH;
   const wPerf = perf.byKey[normName(winner.name)] || {};
   ctx.save(); ctx.textAlign = 'left';
   ctx.font = `700 12px ${SHARE_FONT_COMIC_BODY}`; ctx.fillStyle = '#18181B';
-  canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, `LÍDER: ${winner.name.toUpperCase()}`, 146), 169, stripY);
-  canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, wSc ? `PTS: ${wSc}` : 'MAYORÍA', 88), 351, stripY);
-  canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, wPerf.marginTxt ? `DIF ${wPerf.marginTxt}` : `${nP} ESCAÑOS`, 96), 474, stripY);
-  canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, match.duration ? `SESIÓN: ${match.duration} MIN` : dStr, 158), 605, stripY);
-  canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, 'PLENO CERRADO', 132), 800, stripY);
+  canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, `LÍDER: ${winner.name.toUpperCase()}`, 146), 170, stripY);
+  canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, wSc ? `PTS: ${wSc}` : 'MAYORÍA', 88), 352, stripY);
+  canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, wPerf.marginTxt ? `DIF ${wPerf.marginTxt}` : `${nP} ESCAÑOS`, 96), 475, stripY);
+  canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, match.duration ? `SESIÓN: ${match.duration} MIN` : dStr, 158), 606, stripY);
+  canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, 'PLENO CERRADO', 132), 801, stripY);
   ctx.restore();
 
   return canvas;
