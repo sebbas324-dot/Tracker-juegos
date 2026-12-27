@@ -12961,82 +12961,106 @@ function canvasFillWyrmspanLoraBold(ctx, text, x, cy, fontSize, color, { align =
 }
 
 // =========================================================================
-// SÍMBOLO OFICIAL DE PUNTUACIÓN DE LAS CARTAS DE WYRMSPAN ("ESE 3 CUBIERTO")
-// Versión limpia en 2 trazos sin auto-intersecciones:
-//   1) Cuerpo en media luna escamada abrazando el número por debajo
-//   2) Rizo de cola en "S" nítido brotando limpiamente hacia arriba-derecha
+// SÍMBOLO OFICIAL DE PUNTUACIÓN DE LAS CARTAS DE WYRMSPAN
+// Cola/cuerpo de dragón continuo y ahusado (trazo paramétrico único cerrado
+// con escamas ventrales grabadas — cero costuras, cero forma de gusano/?)
+// y MISMO tamaño de número exacto tanto para 2 dígitos (69) como 3 dígitos (103)!
 // =========================================================================
 function canvasDrawWyrmspanCardVpCrest(ctx, cx, cy, scoreStr, { scale = 1.0, inkColor = '#4B3224', fillBand = '#F2E2BD', scoreColor = '#3E1E12' } = {}) {
   const txt = String(scoreStr ?? '').trim();
   const is3Digits = txt.length >= 3;
-  const sx = scale * (is3Digits ? 1.18 : 1.0);
-  const sy = scale;
+  // Ensancha suavemente la cuna para 3 dígitos manteniendo el número al MISMO tamaño exacto que 2 dígitos!
+  const rx = (is3Digits ? 27.5 : 22.5) * scale;
+  const ry = 16.5 * scale;
 
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.save();
-  ctx.scale(sx, sy);
 
-  // 1) Media luna escamada (cuerpo de wyrm que acuna la cifra por debajo y los costados)
+  // Construye una cola/media luna de dragón continua que nace ancha a la izquierda (9:30),
+  // acuna el número por debajo con volumen uniforme y se ahusa suavemente al curvarse
+  // por la derecha (2:30 -> pequeño remate elegante en punta hacia dentro)
+  const N = 44;
+  const outerPts = [];
+  const innerPts = [];
+  const centerPts = [];
+  const halfWidths = [];
+
+  for (let i = 0; i <= N; i++) {
+    const t = i / N; // 0 = extremo izquierdo (192°), 1 = punta refinada derecha (-14°)
+    const deg = 194 - t * 214; // recorre suavemente de izquierda por abajo hasta arriba-derecha
+    const rad = (deg * Math.PI) / 180;
+    // Ligero repliegue elegante hacia el interior en el último 18% para rematar en punta fina de cola
+    const curlIn = t > 0.80 ? Math.pow((t - 0.80) / 0.20, 1.8) * 3.8 * scale : 0;
+    const px = Math.cos(rad) * (rx - curlIn);
+    const py = Math.sin(rad) * (ry - curlIn * 0.45) + 1.5 * scale;
+    centerPts.push([px, py]);
+
+    // Grosor orgánico ahusado: empieza firme en izquierda (~4.2), se llena abajo (~4.6) y muere en punta fina (0.4) a la derecha!
+    let hw;
+    if (t < 0.08) hw = (3.4 + (t / 0.08) * 1.0) * scale;
+    else if (t < 0.52) hw = (4.4 + Math.sin(((t - 0.08) / 0.44) * Math.PI) * 0.65) * scale;
+    else hw = Math.max(0.35 * scale, 4.4 * Math.pow(1 - (t - 0.52) / 0.48, 1.35) * scale);
+    halfWidths.push(hw);
+  }
+
+  for (let i = 0; i <= N; i++) {
+    const pPrev = centerPts[Math.max(0, i - 1)];
+    const pNext = centerPts[Math.min(N, i + 1)];
+    const tx = pNext[0] - pPrev[0];
+    const ty = pNext[1] - pPrev[1];
+    const len = Math.hypot(tx, ty) || 1;
+    // Normal apuntando hacia fuera de la cuna (hacia abajo/exterior)
+    const nx = ty / len;
+    const ny = -tx / len;
+    const hw = halfWidths[i];
+    outerPts.push([centerPts[i][0] + nx * hw, centerPts[i][1] + ny * hw]);
+    innerPts.push([centerPts[i][0] - nx * hw, centerPts[i][1] - ny * hw]);
+  }
+
+  // Traza el contorno único cerrado del cuerpo de dragón
   ctx.beginPath();
-  ctx.moveTo(-22, -6);
-  ctx.bezierCurveTo(-23, 8, -13, 18.5, 0, 18.5);
-  ctx.bezierCurveTo(13, 18.5, 22, 8.5, 22, -5.5);
-  ctx.quadraticCurveTo(19.5, -6.5, 17, -5.0);
-  ctx.bezierCurveTo(16, 6.2, 9.5, 12.2, 0, 12.2);
-  ctx.bezierCurveTo(-9.5, 12.2, -16.5, 6.0, -16.2, -5.5);
-  ctx.quadraticCurveTo(-19.0, -6.8, -22, -6);
+  ctx.moveTo(outerPts[0][0], outerPts[0][1]);
+  for (let i = 1; i <= N; i++) ctx.lineTo(outerPts[i][0], outerPts[i][1]);
+  for (let i = N; i >= 0; i--) ctx.lineTo(innerPts[i][0], innerPts[i][1]);
   ctx.closePath();
 
-  const bg = ctx.createLinearGradient(-22, -6, 22, 18);
+  const bg = ctx.createLinearGradient(-rx, -ry, rx, ry);
   bg.addColorStop(0, '#FFFDF7');
   bg.addColorStop(0.55, fillBand);
-  bg.addColorStop(1, '#DFC694');
+  bg.addColorStop(1, '#DCC18C');
   ctx.fillStyle = bg;
   ctx.fill();
 
-  // Escamas ventrales transversales grabadas a pluma dentro de la media luna
+  // Escamas ventrales transversales grabadas a pluma siguiendo el cuerpo del dragón
   ctx.save();
   ctx.clip();
   ctx.strokeStyle = inkColor;
-  ctx.globalAlpha = 0.55;
-  ctx.lineWidth = 1.05;
+  ctx.globalAlpha = 0.54;
+  ctx.lineWidth = 1.05 * scale;
   ctx.lineCap = 'round';
-  [168, 148, 128, 108, 90, 72, 52, 32, 12].forEach((deg) => {
-    const a = (deg * Math.PI) / 180;
-    const ix = Math.cos(a) * 12.0, iy = Math.sin(a) * 10.5;
-    const ox = Math.cos(a) * 24.5, oy = Math.sin(a) * 20.5;
+  for (let idx = 4; idx <= N - 7; idx += 4) {
+    const o = outerPts[idx];
+    const inn = innerPts[idx];
+    const mx = (o[0] + inn[0]) * 0.5 + 1.0 * scale;
+    const my = (o[1] + inn[1]) * 0.5 + 0.6 * scale;
     ctx.beginPath();
-    ctx.moveTo(ix, iy);
-    ctx.quadraticCurveTo((ix + ox) * 0.5 + 1.0, (iy + oy) * 0.5 + 0.8, ox, oy);
+    ctx.moveTo(inn[0], inn[1]);
+    ctx.quadraticCurveTo(mx, my, o[0], o[1]);
     ctx.stroke();
-  });
+  }
   ctx.restore();
 
-  // Contorno nítido de la cuna escamada
+  // Contorno entintado nítido (una sola pieza orgánica)
   ctx.strokeStyle = inkColor;
-  ctx.lineWidth = 1.4;
+  ctx.lineWidth = 1.45 * scale;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.stroke();
 
-  // 2) Elegante rizo de cola en "S" nítido saliendo de la punta derecha hacia arriba (sin cruces!)
-  ctx.beginPath();
-  ctx.moveTo(19.6, -5.6);
-  ctx.bezierCurveTo(21.5, -11.5, 25.8, -14.5, 22.8, -18.5);
-  ctx.bezierCurveTo(20.2, -21.6, 14.5, -19.8, 15.2, -15.6);
-  ctx.quadraticCurveTo(15.6, -13.6, 17.6, -14.2);
-  ctx.strokeStyle = inkColor;
-  ctx.lineWidth = 1.85;
-  ctx.lineCap = 'round';
-  ctx.stroke();
-
-  ctx.restore(); // fin scale(sx, sy)
-
-  // 3) Puntuación centrada limpiamente dentro de la cuna abierta
+  // Puntuación centrada en la cuna con el MISMO TAMAÑO EXACTO para 2 y 3 dígitos!
   if (txt) {
-    const fSz = Math.round((is3Digits ? 17.5 : 21.5) * scale);
-    canvasFillWyrmspanLoraBold(ctx, txt, -0.5 * scale, -2.0 * scale, fSz, scoreColor, { align: 'center', weightBoost: 0.032 });
+    const fSz = Math.round(22.5 * scale);
+    canvasFillWyrmspanLoraBold(ctx, txt, 0, -2.2 * scale, fSz, scoreColor, { align: 'center', weightBoost: 0.032 });
   }
   ctx.restore();
 }
@@ -13151,17 +13175,35 @@ function extractWyrmspanDetailedStats(match, playerName, fallbackTotalScore = nu
   };
 }
 
-function buildWyrmspanDynamicAchievements(match, winner, players, wPerf, winStats) {
+// Genera logros dinámicos y el PUNTO FUERTE del ganador (cambia en cada partida — cero abreviaturas feas!)
+function buildWyrmspanDynamicAchievements(match, winner, players, wPerf, allStats) {
   const wSc = Number(winner?.score) || 0;
   const nP = players.length;
   const winners = players.filter((p) => p.winner);
   const isTie = winners.length > 1;
+  const winStats = Array.isArray(allStats) ? allStats[0] : null;
   const s = winStats?.raw || null;
+  const five = winStats?.five || null;
 
+  // Calcula en cuántas de las 5 categorías lideró el ganador (en partidas 2P+)
+  let catsLed = 0;
+  if (nP >= 2 && five && Array.isArray(allStats)) {
+    const others = allStats.slice(1).filter((st) => st && Array.isArray(st.five));
+    if (others.length > 0) {
+      for (let i = 0; i < 5; i++) {
+        const myV = five[i].num;
+        const maxOther = Math.max(...others.map((o) => o.five[i].num));
+        if (myV > maxOther) catsLed += 1;
+      }
+    }
+  }
+
+  // 1) Hazaña principal del ganador
   let badge = '★ Victoria en Cavernas';
   if (isTie) badge = '★ Empate en el Gremio';
   else if (wSc >= 120) badge = '★ Leyenda Dracónica';
   else if (wSc >= 100) badge = '★ Centurión (+100 pts)';
+  else if (catsLed >= 4) badge = `★ Dominio en ${catsLed}/5 Áreas`;
   else if (s && (s.dragons + s.abilities) >= 48) badge = '★ Señor de los Dragones';
   else if (s && (s.guild + s.objectives) >= 26) badge = '★ Maestro del Gremio';
   else if (s && s.eggs >= 10) badge = '★ Gran Nidada Dorada';
@@ -13173,20 +13215,30 @@ function buildWyrmspanDynamicAchievements(match, winner, players, wPerf, winStat
     else if (diff > 0) badge = `★ Ventaja de +${diff} pts`;
   }
 
-  const detailParts = [];
-  if (s) {
-    if (s.objectives > 0) detailParts.push(`Obj. Ronda: ${s.objectives}`);
-    if (s.cached > 0) detailParts.push(`Almac.: ${s.cached}`);
-    if (detailParts.length < 2 && s.guild > 0) detailParts.push(`Gremio: ${s.guild}`);
+  // 2) Punto fuerte del ganador (su mayor motor de puntuación y % del total!)
+  const prettyNames = { dragon: 'Dragones', egg: 'Huevos', coin: 'Tesoro', guild: 'Gremio', cards: 'Cartas' };
+  let line2 = '';
+  if (five && five.length > 0) {
+    const totalPts = Math.max(1, wSc || five.reduce((a, x) => a + Math.max(0, x.num), 0));
+    const sorted5 = [...five].sort((a, b) => b.num - a.num);
+    const best = sorted5[0];
+    if (best && best.num > 0) {
+      const pct = Math.round((best.num / totalPts) * 100);
+      line2 = `Fuerte: ${prettyNames[best.kind] || 'Dragones'} (${pct}%)`;
+    }
   }
   const dStr = formatDisplayDate(match.date, match.createdAtMs);
-  const line2 = detailParts.length > 0 ? detailParts.join(' · ') : `${dStr}${match.duration ? ` · ${match.duration}m` : ''}`;
+  if (!line2) {
+    line2 = catsLed >= 3 ? `Líder en ${catsLed}/5 áreas` : `${dStr}${match.duration ? ` · ${match.duration}m` : ''}`;
+  }
+
+  // 3) Nota personal si existe, o dominio por categorías / fecha limpia
   const rawNote = String(match.notes || '').trim();
   const line3 = rawNote
     ? `“${rawNote}”`
-    : (detailParts.length > 0
-        ? `${dStr}${match.duration ? ` · ${match.duration} min` : ''}`
-        : `${nP <= 1 ? 'Solitario' : `${nP} Dracólogos`} · 4 Rondas`);
+    : (catsLed >= 3
+        ? `Líder en ${catsLed}/5 áreas · ${match.duration || 90} min`
+        : `${dStr}${match.duration ? ` · ${match.duration} min` : ''}`);
 
   return { badge, line2, line3 };
 }
@@ -13434,66 +13486,66 @@ function drawWyrmspanComparativeBottomBar(ctx, players, allStats, barMidY) {
 }
 
 // =========================================================================
-// CUADRO INFERIOR DE LEYENDA DE SÍMBOLOS (ESTÉTICA NATIVA DEL CÓDICE!)
+// CUADRO INFERIOR DE LEYENDA DE SÍMBOLOS (GRANDE, NÍTIDO Y LEGIBLE EN MÓVIL!)
 // Explica con claridad qué puntos suma cada uno de los 5 iconos oficiales
 // =========================================================================
 function drawWyrmspanSymbolLegendBox(ctx, baseImg, x, y, w, h) {
   ctx.save();
   ctx.shadowColor = 'rgba(26,14,18,0.28)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
-  canvasRoundRect(ctx, x, y, w, h, 4);
+  canvasRoundRect(ctx, x, y, w, h, 5);
   ctx.fillStyle = '#F7F1E4'; ctx.fill();
   ctx.restore();
 
-  canvasRoundRect(ctx, x, y, w, h, 4);
+  canvasRoundRect(ctx, x, y, w, h, 5);
   ctx.strokeStyle = '#9D8768'; ctx.lineWidth = 1.6; ctx.stroke();
-  canvasRoundRect(ctx, x + 3.5, y + 3.5, w - 7, h - 7, 2.5);
+  canvasRoundRect(ctx, x + 3.5, y + 3.5, w - 7, h - 7, 3);
   ctx.strokeStyle = 'rgba(157,135,104,0.34)'; ctx.lineWidth = 0.85; ctx.stroke();
 
-  // Pequeña pestaña centrada sobre el borde superior: "LEYENDA DE SÍMBOLOS"
+  // Pestaña superior centrada más nítida
   const tabTxt = 'LEYENDA DE SÍMBOLOS';
   ctx.save();
-  ctx.font = `700 8.2px ${SHARE_FONT_WYRMSPAN}`;
-  const tW = Math.ceil(ctx.measureText(tabTxt).width) + 20;
-  const tH = 14;
-  const tX = x + w / 2 - tW / 2, tY = y - 7;
+  ctx.font = `700 9.6px ${SHARE_FONT_WYRMSPAN}`;
+  const tW = Math.ceil(ctx.measureText(tabTxt).width) + 24;
+  const tH = 16;
+  const tX = x + w / 2 - tW / 2, tY = y - 8;
   canvasRoundRect(ctx, tX, tY, tW, tH, 4);
   ctx.fillStyle = '#EFE5CE'; ctx.fill();
-  ctx.strokeStyle = '#9D8768'; ctx.lineWidth = 1.0; ctx.stroke();
-  ctx.fillStyle = '#5B4230';
+  ctx.strokeStyle = '#9D8768'; ctx.lineWidth = 1.05; ctx.stroke();
+  ctx.fillStyle = '#523B2A';
   canvasFillTextExactBoxCenter(ctx, tabTxt, x + w / 2, tY + tH / 2, { ignoreAccentsY: true });
   ctx.restore();
 
   // 5 columnas alineadas exactamente con las 5 divisiones de la barra superior (x = 89..991)
   const items = [
-    { kind: 'dragon', l1: 'Puntos impresos',    l2: 'y habilidades de fin' },
-    { kind: 'egg',    l1: 'Huevos puestos',     l2: '(1 pt por huevo)' },
-    { kind: 'coin',   l1: 'Monedas, almac.',    l2: 'y rec. sobrantes' },
-    { kind: 'guild',  l1: 'Gremio de Dragones', l2: 'y obj. de ronda' },
-    { kind: 'cards',  l1: 'Cartas solapadas',   l2: '(1 pt por carta)' },
+    { kind: 'dragon', l1: 'Dragones',         l2: 'y hab. de fin' },
+    { kind: 'egg',    l1: 'Huevos puestos',   l2: '1 pt por huevo' },
+    { kind: 'coin',   l1: 'Monedas, almac.',  l2: 'y sobrantes' },
+    { kind: 'guild',  l1: 'Gremio',           l2: 'y obj. de ronda' },
+    { kind: 'cards',  l1: 'Solapadas',        l2: '1 pt por carta' },
   ];
   const colW = w / 5;
-  const midY = y + h / 2 + 2;
+  const midY = y + h / 2 + 3;
 
   items.forEach((it, idx) => {
     const cx0 = x + idx * colW;
     if (idx > 0) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(130,112,92,0.38)'; ctx.lineWidth = 1.0;
-      ctx.beginPath(); ctx.moveTo(cx0, y + 12); ctx.lineTo(cx0, y + h - 10); ctx.stroke();
+      ctx.strokeStyle = 'rgba(130,112,92,0.38)'; ctx.lineWidth = 1.05;
+      ctx.beginPath(); ctx.moveTo(cx0, y + 13); ctx.lineTo(cx0, y + h - 11); ctx.stroke();
       ctx.restore();
     }
-    // Icono acuarela real en miniatura a la izquierda de cada columna
-    drawWyrmspanRealAssetIcon(ctx, baseImg, it.kind, cx0 + 22, midY, 21);
+    // Icono acuarela real más grande a la izquierda de cada columna
+    drawWyrmspanRealAssetIcon(ctx, baseImg, it.kind, cx0 + 23, midY, 25);
 
-    // Descripción en dos líneas limpias en Lora cursiva
+    // Texto de leyenda más grande y de alto contraste (13.6px / 12.6px en Lora cursiva)
     ctx.save();
     ctx.textAlign = 'left';
-    ctx.font = `italic 600 11.2px ${SHARE_FONT_STORY_NUM}`;
-    ctx.fillStyle = '#4B392E';
-    canvasFillTextOpticalCenter(ctx, it.l1, cx0 + 38, midY - 7.5);
-    ctx.font = `italic 500 10.6px ${SHARE_FONT_STORY_NUM}`;
-    ctx.fillStyle = '#705D51';
-    canvasFillTextOpticalCenter(ctx, it.l2, cx0 + 38, midY + 7.5);
+    ctx.font = `italic 700 13.6px ${SHARE_FONT_STORY_NUM}`;
+    ctx.fillStyle = '#3D2A20';
+    canvasFillTextOpticalCenter(ctx, it.l1, cx0 + 41, midY - 9.5);
+    ctx.font = `italic 600 12.4px ${SHARE_FONT_STORY_NUM}`;
+    ctx.fillStyle = '#5D483C';
+    canvasFillTextOpticalCenter(ctx, it.l2, cx0 + 41, midY + 9.5);
     ctx.restore();
   });
 }
@@ -13514,7 +13566,7 @@ function buildWyrmspanCodexCanvas(match, iconWhiteImg = null, theme = 'dark', as
 
   const allStats = players.map((pl) => extractWyrmspanDetailedStats(match, pl.name, pl.score));
   const winStats = allStats[0] || null;
-  const ach = buildWyrmspanDynamicAchievements(match, winner, players, wPerf, winStats);
+  const ach = buildWyrmspanDynamicAchievements(match, winner, players, wPerf, allStats);
 
   // Extensión vertical 1 (panel de jugadores para 3–5+P en y=1218..1230)
   // + Extensión vertical 2 (+68px de piso de caverna bajo la barra de 5 iconos para la Leyenda de Símbolos!)
@@ -13524,7 +13576,7 @@ function buildWyrmspanCodexCanvas(match, iconWhiteImg = null, theme = 'dark', as
   const gapY = 16;
   const neededInnerH = rows * cardH + (rows - 1) * gapY + 26;
   const extraH = Math.max(0, neededInnerH - 131);
-  const legendExtraH = 68;
+  const legendExtraH = 88;
   const H = baseH + extraH + legendExtraH;
 
   const { canvas, ctx } = createHiDpiShareCanvas(W, H);
@@ -13563,17 +13615,27 @@ function buildWyrmspanCodexCanvas(match, iconWhiteImg = null, theme = 'dark', as
     ctx.fillText('WYRMSPAN', W / 2, 540); ctx.restore();
   }
 
-  // 1) NOMBRE DEL GANADOR EN LA CINTA BAJO "GANADOR · DRACÓLOGO" — LORA CURSIVA 700
+  // 1) NOMBRE DEL GANADOR EN LA CINTA BAJO "GANADOR · DRACÓLOGO" (y=767..803, centro=785.0)
+  //    Usa la altura de cuerpo/mayúsculas (+ solo 25% del descendente de letras como 'q','g','p')
+  //    para que "Raquel" quede ópticamente centrada sin subirse ni rozar la línea inferior!
   const champDisp = isTie ? winners.map((w) => w.name).join(' & ') : winner.name;
   ctx.save();
-  let cSz = 33;
-  while (cSz > 18) {
-    ctx.font = `italic 700 ${cSz}px ${SHARE_FONT_STORY_NUM}`;
-    if (ctx.measureText(champDisp).width <= 264) break;
+  let cSz = 30.5;
+  while (cSz > 17) {
+    ctx.font = `italic 700 ${cSz.toFixed(1)}px ${SHARE_FONT_STORY_NUM}`;
+    if (ctx.measureText(champDisp).width <= 262) break;
     cSz -= 1;
   }
   ctx.fillStyle = '#3A1D12';
-  canvasFillTextExactBoxCenter(ctx, champDisp, 539.7, 784.0);
+  const mFull = ctx.measureText(champDisp);
+  const mRef  = ctx.measureText('H');
+  const capAsc = Number.isFinite(mRef.actualBoundingBoxAscent) && mRef.actualBoundingBoxAscent > 0 ? mRef.actualBoundingBoxAscent : (cSz * 0.70);
+  const desc   = Number.isFinite(mFull.actualBoundingBoxDescent) ? mFull.actualBoundingBoxDescent : 0;
+  // Base centrada por altura de cuerpo con ligera compensación (22%) si lleva descendente ('q', 'g', 'y')
+  const drawY = Math.min(801.0 - desc, 785.5 + capAsc / 2 - desc * 0.22);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(champDisp, 539.7, drawY);
   ctx.restore();
 
   // 2) GRAN PUNTUACIÓN SOBRE EL HUEVO DORADO — BAJADA AL CENTRO ÓPTICO DE LA PANZA DEL HUEVO (cy = 862.5!)
@@ -13659,7 +13721,7 @@ function buildWyrmspanCodexCanvas(match, iconWhiteImg = null, theme = 'dark', as
   drawWyrmspanComparativeBottomBar(ctx, players, allStats, 1347.0 + extraH);
 
   // 7) CUADRO DE LEYENDA DE SÍMBOLOS ALINEADO JUSTO DEBAJO DE LA BARRA DE 5 ICONOS!
-  drawWyrmspanSymbolLegendBox(ctx, baseImg, 89, 1392 + extraH, 902, 58);
+  drawWyrmspanSymbolLegendBox(ctx, baseImg, 89, 1393 + extraH, 902, 76);
 
   return canvas;
 }
