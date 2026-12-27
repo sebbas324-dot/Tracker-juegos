@@ -19997,12 +19997,8 @@ function buildActaBreakdownCardCanvas(match, { viewMode = 'round', iconImg = nul
     players.forEach((p, idx) => {
       const colX = padX + leftColW + idx * plColW;
       const colCx = colX + plColW / 2;
-      if (p.isWinner) {
-        ctx.fillStyle = lp.surfaceWin;
-        ctx.fillRect(colX, footY + 1.8, plColW, tfootH - 1.8);
-      }
       ctx.font = `800 ${nPl >= 6 ? 22 : 26}px "IBM Plex Mono", monospace`;
-      ctx.fillStyle = p.isWinner ? lp.emText : lp.inkStrong;
+      ctx.fillStyle = p.isWinner ? lp.gdText : lp.inkStrong;
       ctx.textAlign = 'center';
       ctx.fillText(String(p.total), colCx, footY + tfootH / 2 + 1);
     });
@@ -20635,10 +20631,6 @@ function buildEditorialBreakdownCardCanvas(match, { viewMode = 'round', iconImg 
     players.forEach((p, idx) => {
       const colX = padX + leftColW + idx * plColW;
       const colCx = colX + plColW / 2;
-      if (p.isWinner) {
-        ctx.fillStyle = isDark ? 'rgba(52,211,153,0.09)' : 'rgba(4,120,87,0.06)';
-        ctx.fillRect(colX, footY + 1.8, plColW, tfootH - 1.8);
-      }
       ctx.font = `800 ${nPl >= 6 ? 22 : 26}px "IBM Plex Mono", monospace`;
       ctx.fillStyle = p.isWinner ? emText : inkStrong;
       ctx.textAlign = 'center';
