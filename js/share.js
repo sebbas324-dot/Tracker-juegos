@@ -974,6 +974,7 @@ function getThemedDuelKind(g) {
   if (g.id === 'jaipur') return 'jaipur';
   if (g.id === 'azul_duel') return 'azul_duel';
   if (g.id === 'flamecraft') return 'flamecraft';
+  if (typeof COLLECTION_POSTER_REGISTRY !== 'undefined' && COLLECTION_POSTER_REGISTRY[g.id]) return g.id;
   return '';
 }
 
@@ -10402,10 +10403,10 @@ function drawFlamecraftStorybookPlayerCard(ctx, baseImg, pl, pPerf, dragonMeta, 
   ctx.save();
   let nameSz = h >= 118 ? 35 : 26;
   const scStr = hasSc ? String(pl.score) : '';
-  const scFontPx = h >= 118 ? 22 : 18;
-  ctx.font = `800 ${scFontPx}px "IBM Plex Mono", monospace`;
+  const scFontPx = h >= 118 ? 26 : 21;
+  ctx.font = `400 ${scFontPx}px ${SHARE_FONT_FLAMECRAFT}`;
   const scNumW = hasSc ? ctx.measureText(scStr).width : 0;
-  const heartBlockW = hasSc ? (26 + scNumW) : 0;
+  const heartBlockW = hasSc ? (27 + scNumW) : 0;
   const gapNameScore = hasSc ? 14 : 0;
 
   while (nameSz > 18) {
@@ -10427,13 +10428,13 @@ function drawFlamecraftStorybookPlayerCard(ctx, baseImg, pl, pPerf, dragonMeta, 
     canvasDrawReputationHeart(ctx, hCx, row1Y + 0.5, h >= 118 ? 11.5 : 9.5, isWinner
       ? { fill0: '#FEF9C3', fill1: '#F59E0B', stroke: '#92400E' }
       : { fill0: '#E0F2FE', fill1: '#5E8CA0', stroke: '#2F4F5E' });
-    ctx.font = `800 ${scFontPx}px "IBM Plex Mono", monospace`;
-    ctx.fillStyle = isWinner ? '#9E4B0A' : '#2D4D5B';
-    canvasFillTextOpticalCenter(ctx, scStr, hCx + 15, row1Y);
+    ctx.font = `400 ${scFontPx}px ${SHARE_FONT_FLAMECRAFT}`;
+    ctx.fillStyle = isWinner ? '#B45309' : '#255E75';
+    canvasFillTextOpticalCenter(ctx, scStr, hCx + 16, row1Y);
   }
   ctx.restore();
 
-  // Fila 2 centrada: Mini-iconos esculpidos + dígitos alineados al medio píxel exacto por actualBoundingBox!
+  // Fila 2 centrada: Mini-iconos esculpidos + dígitos en Berkshire Swash plana con color acorde a cada icono!
   const row2Y = bodyMidY + (h >= 118 ? 24 : 18);
   if (hasMetrics) {
     ctx.save();
@@ -10443,28 +10444,33 @@ function drawFlamecraftStorybookPlayerCard(ctx, baseImg, pl, pPerf, dragonMeta, 
     ctx.restore();
 
     ctx.save();
-    const itemFontPx = h >= 118 ? 14 : 12;
+    const itemFontPx = h >= 118 ? 17.5 : 14.5;
     const iconR = h >= 118 ? 8.5 : 7.2;
     const iconTxtGap = 6;
     ctx.textAlign = 'left';
-    ctx.font = `800 ${itemFontPx}px "IBM Plex Mono", monospace`;
-    const gapBetween = metrics.length >= 4 ? 10 : 17;
+    ctx.font = `400 ${itemFontPx}px ${SHARE_FONT_FLAMECRAFT}`;
+    const gapBetween = metrics.length >= 4 ? 10 : 18;
     const itemWidths = metrics.map((m) => (iconR * 2 + iconTxtGap + ctx.measureText(m.val).width));
     const totW = itemWidths.reduce((a, b) => a + b, 0) + (metrics.length - 1) * gapBetween;
     let mx = midCx - totW / 2;
 
     metrics.forEach((m, idx) => {
       const icx = mx + iconR;
+      let valCol = '#6E3A14';
       if (m.kind === 'heart') {
         canvasDrawReputationHeart(ctx, icx, row2Y + 0.8, iconR, { fill0: '#FECDD3', fill1: '#E11D48', stroke: '#881337' });
+        valCol = '#BE123C';
       } else if (m.kind === 'coin') {
         canvasDrawFlamecraftMiniCoin(ctx, icx, row2Y, iconR);
+        valCol = '#B45309';
       } else if (m.kind === 'moon') {
         canvasDrawFlamecraftMiniMoon(ctx, icx, row2Y, iconR);
+        valCol = '#1D4ED8';
       } else {
         canvasDrawFlamecraftMiniResource(ctx, icx, row2Y, iconR);
+        valCol = '#047857';
       }
-      ctx.fillStyle = isWinner ? '#6E3A14' : '#355463';
+      ctx.fillStyle = valCol;
       canvasFillTextOpticalCenter(ctx, m.val, mx + iconR * 2 + iconTxtGap, row2Y);
       mx += itemWidths[idx] + gapBetween;
     });
@@ -10665,15 +10671,22 @@ function buildFlamecraftVillageCanvas(match, iconWhiteImg = null, theme = 'dark'
   cLines.forEach((ln, i) => ctx.fillText(ln, W / 2, blockTopY + i * lineH));
   ctx.restore();
 
-  // 4) PERGAMINO DE DESGLOSE BAJO LOS 3 ICONOS (más grande y contrastado!)
+  // 4) PERGAMINO DE DESGLOSE BAJO LOS 3 ICONOS (fuente Berkshire Swash plana + color acorde a cada icono!)
   const triplet = extractFlamecraftScrollTriplet(match, winner, players, wPerf);
   ctx.save();
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = '800 14.5px "Manrope", "IBM Plex Mono", sans-serif';
-  ctx.fillStyle = '#3D2112';
+  ctx.textAlign = 'center';
   const triX = [405, 539, 672];
+  const triCols = ['#B91C1C', '#B45309', '#1D4ED8'];
   triplet.forEach((txt, i) => {
-    if (txt) ctx.fillText(canvasTruncateText(ctx, txt, 138), triX[i], 1103);
+    if (!txt) return;
+    let sz = 16.5;
+    while (sz > 12.5) {
+      ctx.font = `400 ${sz.toFixed(1)}px ${SHARE_FONT_FLAMECRAFT}`;
+      if (ctx.measureText(txt).width <= 136) break;
+      sz -= 0.5;
+    }
+    ctx.fillStyle = triCols[i] || '#3D2112';
+    canvasFillTextOpticalCenter(ctx, txt, triX[i], 1103);
   });
   ctx.restore();
 
@@ -10870,6 +10883,1749 @@ function buildFlamecraftEditorialCanvas(match, iconWhiteImg = null, theme = 'dar
   return canvas;
 }
 
+// =========================================================================
+// 1H. COLECCIÓN COMPLETA DE PÓSTERES TEMÁTICOS ÚNICOS (24 JUEGOS RESTANTES)
+//     Cada juego posee su propio objeto físico, ilustración Canvas 2D exclusiva,
+//     emblema de jugador sin iniciales, sello temático y crónicas variables!
+// =========================================================================
+
+const COLLECTION_POSTER_REGISTRY = {
+  wyrmspan: {
+    modeLabel: 'Códice',
+    hintClassic: 'Códice de Dragonología (2160px) · 3 cavernas, huevos, gremio y crónica.',
+    hintEditorial: 'Expediente Dracónico (2160px) · cavernas, puntuación y notas.',
+    shell: 'field_journal',
+    eyebrow: 'SOCIEDAD REAL DE DRAGONOLOGÍA · WYRMSPAN',
+    kicker: 'EXPEDICIÓN DE CAMPO · TRES CAVERNAS',
+    badgeKind: 'egg',
+    fontDisp: SHARE_FONT_CLAIM,
+    light: { desk: '#CFC2AB', page: '#F6EEDF', card: '#FCF8EE', alt: '#EAE0C9', ink: '#261812', body: '#493429', muted: '#7A6454', accent: '#9B2226', accent2: '#B45309', rule: 'rgba(104,70,44,0.22)' },
+    dark:  { desk: '#080607', page: '#151013', card: '#1F171C', alt: '#291F25', ink: '#FAF2E6', body: '#D9CBBF', muted: '#9F8D84', accent: '#F87171', accent2: '#FBBF24', rule: 'rgba(251,191,36,0.20)' },
+    edAcc1: '#9B2226', edAcc2: '#D97706',
+    stampTop: 'GREMIO DRAGONES', stampBot: 'CAVERNA COMPLETADA',
+    loreWin: [
+      (w, s) => `Explorando la Caverna Carmesí, la Gruta Dorada y el Abismo Amatista, ${w} consolida el santuario más célebre del Gremio de Dragones${s}.`,
+      (w, s) => `Entre nidadas de huevos moteados y dragones ancianos, el cuaderno de campo de ${w} brilla en lo más alto de la Dragonología${s}.`,
+      (w, s) => `Con excavaciones impecables y el favor del Gremio, ${w} atrae a las criaturas más majestuosas hacia sus grutas${s}.`,
+      (w, s) => `Tras cuatro rondas de expediciones subterráneas, ${w} corona el catálogo dracónico de la sociedad científica${s}.`,
+    ],
+  },
+  ttr_europa: {
+    modeLabel: 'Billete',
+    hintClassic: 'Billete Ferroviario Belle Époque (2160px) · ruta europea, vagones y revisor.',
+    hintEditorial: 'Registro Ferroviario (2160px) · red europea, trayectos y clasificación.',
+    shell: 'railway_ticket',
+    eyebrow: 'COMPAGNIE INTERNATIONALE DES WAGONS-LITS · 1900',
+    kicker: 'GRAN EXPRESO TRANS-EUROPEO',
+    badgeKind: 'train',
+    fontDisp: SHARE_FONT_CLAIM,
+    light: { desk: '#C9BEA9', page: '#F8F0DD', card: '#FFFDF6', alt: '#EDE1C5', ink: '#1D222B', body: '#3B4250', muted: '#6D6B62', accent: '#1D4ED8', accent2: '#B45309', rule: 'rgba(29,34,43,0.18)' },
+    dark:  { desk: '#070A10', page: '#101622', card: '#172032', alt: '#1F2A40', ink: '#FAF5E8', body: '#CBD5E1', muted: '#8E9CB4', accent: '#60A5FA', accent2: '#FBBF24', rule: 'rgba(251,191,36,0.20)' },
+    edAcc1: '#1D4ED8', edAcc2: '#B45309',
+    stampTop: 'BILLETE VALIDADO', stampBot: 'EXPRESO DE EUROPA',
+    loreWin: [
+      (w, s) => `Enlazando capitales entre túneles alpinos, ferris y estaciones monumentales, ${w} domina la red ferroviaria europea${s}.`,
+      (w, s) => `A todo vapor de Lisboa a Constantinopla, el expreso de ${w} completa los billetes más codiciados del continente${s}.`,
+      (w, s) => `Con rutas impecables y estaciones estratégicas, ${w} conquista el Gran Expreso Europeo ante el aplauso del revisor${s}.`,
+      (w, s) => `De los muelles del Atlántico a los puentes del Danubio, ${w} traza la trayectoria ferroviaria más brillante${s}.`,
+    ],
+  },
+  terraforming_mars: {
+    modeLabel: 'Dossier',
+    hintClassic: 'Dossier de Terraformación (2160px) · globo de Marte, parámetros y corporaciones.',
+    hintEditorial: 'Informe Marciano (2160px) · globo, generación y valoraciones.',
+    shell: 'mars_dossier',
+    eyebrow: 'COMITÉ DE TERRAFORMACIÓN DE MARTE · ARCHIVO OFICIAL',
+    kicker: 'INFORME DE HABITABILIDAD PLANETARIA',
+    badgeKind: 'hex_corp',
+    fontDisp: '"Space Grotesk", sans-serif',
+    light: { desk: '#C5BAB2', page: '#F4F0EC', card: '#FFFFFF', alt: '#EAE3DC', ink: '#18181B', body: '#3F3F46', muted: '#71717A', accent: '#C2410C', accent2: '#0284C7', rule: 'rgba(24,24,27,0.15)' },
+    dark:  { desk: '#06070B', page: '#0D1017', card: '#141925', alt: '#1B2232', ink: '#F8FAFC', body: '#CBD5E1', muted: '#8B97AD', accent: '#FB923C', accent2: '#38BDF8', rule: 'rgba(251,146,60,0.22)' },
+    edAcc1: '#C2410C', edAcc2: '#0284C7',
+    stampTop: 'MARTE HABITABLE', stampBot: 'COMITÉ PLANETARIO',
+    loreWin: [
+      (w, s) => `Elevando oxígeno, temperatura y océanos sobre las llanuras rojizas, la corporación de ${w} lidera la nueva era marciana${s}.`,
+      (w, s) => `Entre hitos conquistados, ciudades abovedadas y bosques en expansión, ${w} marca el rumbo de la terraformación${s}.`,
+      (w, s) => `El Comité de Marte certifica el triunfo corporativo de ${w}, principal arquitecto del cielo azul sobre el planeta rojo${s}.`,
+      (w, s) => `Generación tras generación, los proyectos científicos de ${w} transforman el desierto marciano en un nuevo hogar${s}.`,
+    ],
+  },
+  harmonies: {
+    modeLabel: 'Tapiz',
+    hintClassic: 'Tapiz de Ecosistemas (2160px) · isla hexagonal 3D, hábitats y fauna.',
+    hintEditorial: 'Crónica Naturalista (2160px) · ecosistema hexagonal y puntuaciones.',
+    shell: 'botanical_tapestry',
+    eyebrow: 'ATLAS DE BIODIVERSIDAD · HARMONIES',
+    kicker: 'PAISAJE DE HÁBITATS EN EQUILIBRIO',
+    badgeKind: 'hex_nature',
+    fontDisp: SHARE_FONT_CLAIM,
+    light: { desk: '#CBD3C5', page: '#F6F7F0', card: '#FFFFFF', alt: '#EBF0E4', ink: '#1B2A22', body: '#3B4D42', muted: '#697B70', accent: '#15803D', accent2: '#0284C7', rule: 'rgba(27,42,34,0.15)' },
+    dark:  { desk: '#070C0A', page: '#0F1814', card: '#16231D', alt: '#1E2E27', ink: '#F4F7F4', body: '#CBD8D0', muted: '#8BA295', accent: '#4ADE80', accent2: '#38BDF8', rule: 'rgba(74,222,128,0.20)' },
+    edAcc1: '#15803D', edAcc2: '#0284C7',
+    stampTop: 'ARMONÍA NATURAL', stampBot: 'ECOSISTEMA VIVO',
+    loreWin: [
+      (w, s) => `Esculpiendo montañas, ríos cristalinos y bosques dorados, ${w} crea el santuario de fauna más armonioso${s}.`,
+      (w, s) => `Cada ficha de terreno encaja en paz perfecta: el paisaje de ${w} atrae a las criaturas más extraordinarias${s}.`,
+      (w, s) => `Entre campos de trigo, aldeas apacibles y corrientes de agua, ${w} teje un ecosistema digno de leyenda${s}.`,
+      (w, s) => `La naturaleza responde al equilibrio de ${w}, coronando su tablero como el hábitat más próspero${s}.`,
+    ],
+  },
+  oceanos_de_papel: {
+    modeLabel: 'Origami',
+    hintClassic: 'Postal de Origami (2160px) · océano plegado, figuras de papel y marea.',
+    hintEditorial: 'Crónica de Origami (2160px) · escena marina plegada y marcador.',
+    shell: 'origami_postcard',
+    eyebrow: 'POSTAL NÁUTICA · SEA SALT & PAPER',
+    kicker: 'OCÉANO DE PAPEL PLEGADO',
+    badgeKind: 'origami',
+    fontDisp: SHARE_FONT_CLAIM,
+    light: { desk: '#C6D4E0', page: '#F7FAFC', card: '#FFFFFF', alt: '#E8F1F8', ink: '#0F243C', body: '#2E4763', muted: '#647C96', accent: '#0369A1', accent2: '#EA580C', rule: 'rgba(15,36,60,0.15)' },
+    dark:  { desk: '#060B12', page: '#0C1624', card: '#132236', alt: '#1B2E47', ink: '#F0F7FF', body: '#C7DAEE', muted: '#84A0BD', accent: '#38BDF8', accent2: '#FB923C', rule: 'rgba(56,189,248,0.22)' },
+    edAcc1: '#0369A1', edAcc2: '#EA580C',
+    stampTop: 'OCÉANO PLEGADO', stampBot: 'CORREO MARÍTIMO',
+    loreWin: [
+      (w, s) => `Entre barcos de papel, cangrejos veloces y el canto de las sirenas, ${w} domina las mareas de origami${s}.`,
+      (w, s) => `Con el último pliegue maestro y la apuesta precisa en la ronda decisiva, ${w} conquista el océano${s}.`,
+      (w, s) => `Navegando entre tiburones, conchas y cardúmenes de colores, ${w} supera todas las colecciones marinas${s}.`,
+      (w, s) => `El viento sopla a favor de las velas de papel de ${w}, alzándose con la victoria sobre las olas${s}.`,
+    ],
+  },
+  skull_king: {
+    modeLabel: 'Bitácora',
+    hintClassic: 'Carta Pirata (2160px) · Skull King, triángulo de bazas y botín.',
+    hintEditorial: 'Diario Corsario (2160px) · bazas, doblones y tripulación.',
+    shell: 'pirate_chart',
+    eyebrow: 'CUADERNO DE BITÁCORA · SKULL KING',
+    kicker: 'LEY DE LOS SIETE MARES · 10 RONDAS',
+    badgeKind: 'doubloon',
+    fontDisp: SHARE_FONT_CLAIM,
+    light: { desk: '#BEB098', page: '#F1E5CB', card: '#FAF2E1', alt: '#E3D3B3', ink: '#1E1410', body: '#412D23', muted: '#755D4B', accent: '#991B1B', accent2: '#B45309', rule: 'rgba(65,45,35,0.24)' },
+    dark:  { desk: '#070606', page: '#14100E', card: '#1F1916', alt: '#2A221E', ink: '#FAF2E1', body: '#D9CBB9', muted: '#9F8E7F', accent: '#F87171', accent2: '#FBBF24', rule: 'rgba(251,191,36,0.22)' },
+    edAcc1: '#991B1B', edAcc2: '#D97706',
+    stampTop: 'REY DE LOS MARES', stampBot: 'BOTÍN RECLAMADO',
+    loreWin: [
+      (w, s) => `Clavando apuestas arriesgadas entre piratas, sirenas y el temible Skull King, ${w} reclama el botín de los siete mares${s}.`,
+      (w, s) => `Ni el Kraken ni los motines de cubierta pudieron frenar la astucia de ${w} tras diez rondas de alta mar${s}.`,
+      (w, s) => `¡Yo-ho-ho! Con nervios de acero en las bazas decisivas, ${w} se corona capitán indiscutible del navío${s}.`,
+      (w, s) => `Entre capturas legendarias y apuestas a cero perfectas, ${w} se alza con el cofre de doblones${s}.`,
+    ],
+  },
+  sushi_go: {
+    modeLabel: 'Menú',
+    hintClassic: 'Carta Izakaya (2160px) · farolillos, 6 platos de sushi y sello Hanko.',
+    hintEditorial: 'Barra Sushi (2160px) · platos ilustrados, rondas y cuenta.',
+    shell: 'izakaya_menu',
+    eyebrow: 'BARRA IZAKAYA · SUSHI GO!',
+    kicker: 'MENÚ DEGUSTACIÓN · 3 RONDAS',
+    badgeKind: 'sushi_badge',
+    fontDisp: SHARE_FONT_CLAIM,
+    light: { desk: '#D6C8BE', page: '#FAF4EA', card: '#FFFFFF', alt: '#F2E7D8', ink: '#241414', body: '#4E3131', muted: '#856565', accent: '#DC2626', accent2: '#D97706', rule: 'rgba(220,38,38,0.20)' },
+    dark:  { desk: '#0A0708', page: '#161012', card: '#21181B', alt: '#2C2024', ink: '#FFF8F2', body: '#E0CFCF', muted: '#A68E92', accent: '#FB7185', accent2: '#FBBF24', rule: 'rgba(251,113,133,0.22)' },
+    edAcc1: '#DC2626', edAcc2: '#F59E0B',
+    stampTop: 'ITADAKIMASU', stampBot: 'CHEF DEL MENÚ',
+    loreWin: [
+      (w, s) => `Combinando tempura crujiente, sashimi perfecto y pudines de caramelo, ${w} domina la cinta giratoria${s}.`,
+      (w, s) => `Con palillos rápidos y el toque exacto de wasabi sobre el nigiri, ${w} se lleva los honores de la barra${s}.`,
+      (w, s) => `Desde los rollos de maki hasta el último postre de la tercera ronda, ${w} firma el menú ganador${s}.`,
+      (w, s) => `El maestro sushi aplaude el festín de ${w}, imbatible eligiendo cada plato al vuelo${s}.`,
+    ],
+  },
+  faraway: {
+    modeLabel: 'Diario',
+    hintClassic: 'Diario de Alula (2160px) · horizonte místico, viaje VIII→I y biomas.',
+    hintEditorial: 'Expedición Alula (2160px) · 8 regiones, santuarios y marcador.',
+    shell: 'alula_journal',
+    eyebrow: 'DIARIO DE EXPEDICIÓN · CONTINENTE DE ALULA',
+    kicker: 'VIAJE DE IDA Y VUELTA · VIII → I',
+    badgeKind: 'alula_gem',
+    fontDisp: SHARE_FONT_CLAIM,
+    light: { desk: '#C9C4D6', page: '#F7F4FA', card: '#FFFFFF', alt: '#ECE6F4', ink: '#1D1833', body: '#423B5C', muted: '#766F91', accent: '#4F46E5', accent2: '#D97706', rule: 'rgba(79,70,229,0.18)' },
+    dark:  { desk: '#080712', page: '#121024', card: '#1B1836', alt: '#242047', ink: '#F6F4FF', body: '#D3CEF0', muted: '#9791BA', accent: '#818CF8', accent2: '#FBBF24', rule: 'rgba(129,140,248,0.22)' },
+    edAcc1: '#4F46E5', edAcc2: '#F59E0B',
+    stampTop: 'EXPLORADOR ALULA', stampBot: '8 REGIONES · VIII→I',
+    loreWin: [
+      (w, s) => `Descifrando los secretos del continente al volver sobre sus pasos (VIII → I), ${w} firma la expedición más sabia de Alula${s}.`,
+      (w, s) => `Entre santuarios ocultos, quimeras y piedras rúnicas, el diario de ${w} deslumbra al Consejo de Exploradores${s}.`,
+      (w, s) => `De los bosques dorados a los desiertos nocturnos, ${w} encadena las ocho regiones en orden perfecto${s}.`,
+      (w, s) => `Bajo las lunas cambiantes de Alula, ${w} regresa con más fama que ningún otro viajero${s}.`,
+    ],
+  },
+  propolis: {
+    modeLabel: 'Colmena',
+    hintClassic: 'Crónica de la Colmena (2160px) · miel goteando, panal hexagonal y reina.',
+    hintEditorial: 'Registro Apícola (2160px) · panal hexagonal, flores y clasificación.',
+    shell: 'honeycomb_charter',
+    eyebrow: 'PALACIO DE LA COLMENA · PROPOLIS',
+    kicker: 'COSECHA DE NÉCTAR, POLEN Y PROPÓLEO',
+    badgeKind: 'honey_hex',
+    fontDisp: SHARE_FONT_CLAIM,
+    light: { desk: '#D8C7A4', page: '#FBF4E0', card: '#FFFDF7', alt: '#F3E5BF', ink: '#2B1B07', body: '#523815', muted: '#85663A', accent: '#B45309', accent2: '#15803D', rule: 'rgba(180,83,9,0.22)' },
+    dark:  { desk: '#0A0704', page: '#171108', card: '#221A0D', alt: '#2E2312', ink: '#FFF7E4', body: '#E5D3B3', muted: '#A8916A', accent: '#FBBF24', accent2: '#4ADE80', rule: 'rgba(251,191,36,0.24)' },
+    edAcc1: '#D97706', edAcc2: '#15803D',
+    stampTop: 'COLMENA REAL', stampBot: 'MIEL DORADA',
+    loreWin: [
+      (w, s) => `Edificando celdas hexagonales rebosantes de polen y miel dorada, el enjambre de ${w} levanta el mayor palacio apícola${s}.`,
+      (w, s) => `De pradera en pradera, las abejas de ${w} recolectan el néctar más puro y conquistan la corona de la colmena${s}.`,
+      (w, s) => `Con arquitectura perfecta en cera y propóleo, ${w} asegura la prosperidad de su reina frente al resto del prado${s}.`,
+    ],
+  },
+  take_time: {
+    modeLabel: 'Reloj',
+    hintClassic: 'Esfera Astronómica (2160px) · reloj romano, capítulo, sol/luna y equipo.',
+    hintEditorial: 'Registro Horológico (2160px) · esfera astral, capítulo y equipo.',
+    shell: 'horology_dial',
+    eyebrow: 'OBSERVATORIO DEL TIEMPO · TAKE TIME',
+    kicker: 'CRONÓMETRO COOPERATIVO DE SOL Y LUNA',
+    badgeKind: 'clock_gear',
+    fontDisp: SHARE_FONT_CLAIM,
+    light: { desk: '#C3C9D4', page: '#F4F5F8', card: '#FFFFFF', alt: '#E6EAF2', ink: '#12192E', body: '#344061', muted: '#697594', accent: '#1D4ED8', accent2: '#B45309', rule: 'rgba(18,25,46,0.16)' },
+    dark:  { desk: '#05070E', page: '#0B1020', card: '#121A33', alt: '#192445', ink: '#F8FAFC', body: '#CBD5E1', muted: '#8E9CB8', accent: '#FBBF24', accent2: '#60A5FA', rule: 'rgba(251,191,36,0.22)' },
+    edAcc1: '#1E3A8A', edAcc2: '#D97706',
+    stampTop: 'RELOJ SUPERADO', stampBot: 'SINCRONÍA ASTRAL',
+    loreWin: [
+      (w, s) => `En silencio absoluto y perfecta sintonía, el equipo resuelve las doce horas del reloj antes de que se detenga el tiempo${s}.`,
+      (w, s) => `Sol y luna alinean sus manecillas: la coordinación del grupo conquista este capítulo del reloj astral${s}.`,
+    ],
+    loreLoss: [
+      (w, s) => `Las manecillas se detuvieron antes de completar el cuadrante; el reloj guarda su secreto para el próximo intento${s}.`,
+      (w, s) => `Un desajuste en las horas frenó el engranaje astral; el equipo volverá a desafiar al tiempo${s}.`,
+    ],
+  },
+  the_mind: {
+    modeLabel: 'Sincro',
+    hintClassic: 'Registro Telepático (2160px) · ondas mentales, nivel, vidas y shurikens.',
+    hintEditorial: 'Informe Telepático (2160px) · nivel alcanzado, mentes y sincronía.',
+    shell: 'psychic_plate',
+    eyebrow: 'EXPERIENCIA TELEPÁTICA · THE MIND',
+    kicker: 'CONEXIÓN MENTAL SIN PALABRAS',
+    badgeKind: 'mind_orb',
+    fontDisp: '"Space Grotesk", sans-serif',
+    light: { desk: '#C8C2D8', page: '#F4F2FA', card: '#FFFFFF', alt: '#EAE5F5', ink: '#19132E', body: '#3E345E', muted: '#756A96', accent: '#6D28D9', accent2: '#DB2777', rule: 'rgba(109,40,217,0.18)' },
+    dark:  { desk: '#05040D', page: '#0D0A1F', card: '#161133', alt: '#201947', ink: '#FAF8FF', body: '#D6CFF2', muted: '#998EC2', accent: '#A78BFA', accent2: '#F472B6', rule: 'rgba(167,139,250,0.24)' },
+    edAcc1: '#6D28D9', edAcc2: '#DB2777',
+    stampTop: 'MENTES UNIDAS', stampBot: 'SINCRONÍA TOTAL',
+    loreWin: [
+      (w, s) => `Sin cruzar una sola palabra ni gesto, las mentes del equipo fluyen al unísono y completan todos los niveles${s}.`,
+      (w, s) => `El silencio se convirtió en telepatía pura: cada carta cayó en el instante exacto hasta conquistar la prueba${s}.`,
+    ],
+    loreLoss: [
+      (w, s) => `El pulso colectivo alcanzó un gran nivel antes de perder la sintonía; la conexión telepática volverá más fuerte${s}.`,
+    ],
+  },
+  splendor_marvel: {
+    modeLabel: 'Portada',
+    hintClassic: 'Portada de Cómic (2160px) · 6 Gemas del Infinito, halftone y Vengadores.',
+    hintEditorial: 'Archivo Vengadores (2160px) · Gemas del Infinito y clasificación.',
+    shell: 'comic_cover',
+    eyebrow: 'EDICIÓN ESPECIAL · SPLENDOR MARVEL',
+    kicker: 'LA BÚSQUEDA DEL GUANTELETE DEL INFINITO',
+    badgeKind: 'infinity_gem',
+    fontDisp: '"Space Grotesk", sans-serif',
+    light: { desk: '#C9C0B6', page: '#FAF7F0', card: '#FFFFFF', alt: '#F2EDE2', ink: '#141418', body: '#32323D', muted: '#646475', accent: '#DC2626', accent2: '#1D4ED8', rule: 'rgba(20,20,24,0.18)' },
+    dark:  { desk: '#06070B', page: '#10121B', card: '#181C2B', alt: '#21273B', ink: '#FFFFFF', body: '#D4DBE8', muted: '#8E99B2', accent: '#F87171', accent2: '#FBBF24', rule: 'rgba(248,113,113,0.24)' },
+    edAcc1: '#DC2626', edAcc2: '#1D4ED8',
+    stampTop: '¡ENSAMBLADOS!', stampBot: 'GUANTELETE COMPLETO',
+    loreWin: [
+      (w, s) => `Reuniendo a los héroes más poderosos y reclamando las Gemas del Infinito, ${w} empuña el Guantelete vencedor${s}.`,
+      (w, s) => `Con un escuadrón imparable de Vengadores y el poder cósmico de las gemas, ${w} firma un número histórico${s}.`,
+      (w, s) => `De Nueva York a Asgard, la alianza liderada por ${w} completa el Guantelete antes que ningún rival${s}.`,
+    ],
+  },
+  virus: {
+    modeLabel: 'Clínica',
+    hintClassic: 'Parte Hospitalario (2160px) · portapapeles clínico, 4 órganos y alta médica.',
+    hintEditorial: 'Informe Clínico (2160px) · órganos inmunes y resultados.',
+    shell: 'medical_clipboard',
+    eyebrow: 'HOSPITAL GENERAL · PARTE DE INMUNOLOGÍA',
+    kicker: 'PROTOCOLO VIRUS! · CUATRO ÓRGANOS SANOS',
+    badgeKind: 'medical_shield',
+    fontDisp: '"Space Grotesk", sans-serif',
+    light: { desk: '#BFCFD8', page: '#F6FAFC', card: '#FFFFFF', alt: '#E6F2F7', ink: '#0E2433', body: '#2E4C61', muted: '#628094', accent: '#059669', accent2: '#DC2626', rule: 'rgba(14,36,51,0.14)' },
+    dark:  { desk: '#050B10', page: '#0C1821', card: '#132430', alt: '#1A3040', ink: '#F0F9FF', body: '#C4DCEB', muted: '#7FA3B8', accent: '#34D399', accent2: '#FB7185', rule: 'rgba(52,211,153,0.22)' },
+    edAcc1: '#059669', edAcc2: '#DC2626',
+    stampTop: 'ALTA MÉDICA', stampBot: '4 ÓRGANOS SANOS',
+    loreWin: [
+      (w, s) => `Superando contagios, trasplantes y errores médicos de último segundo, ${w} completa un cuerpo sano e inmune${s}.`,
+      (w, s) => `Con vacunas a tiempo y bisturí afilado, el equipo clínico de ${w} erradica el brote y logra el alta total${s}.`,
+      (w, s) => `Corazón, cerebro, hueso y estómago fuera de peligro: ${w} firma la victoria médica más limpia de la sala${s}.`,
+    ],
+  },
+  unstable_unicorns: {
+    modeLabel: 'Establo',
+    hintClassic: 'Certificado del Establo (2160px) · arcoíris mágico, unicornio y herraduras.',
+    hintEditorial: 'Crónica Mágica (2160px) · arcoíris del establo y jugadores.',
+    shell: 'rainbow_certificate',
+    eyebrow: 'CONSEJO MÁGICO DEL ESTABLO · UNSTABLE UNICORNS',
+    kicker: 'CERTIFICADO DE ESTABLO COMPLETO',
+    badgeKind: 'horseshoe',
+    fontDisp: SHARE_FONT_FLAMECRAFT,
+    light: { desk: '#D8C7DE', page: '#FDF6FB', card: '#FFFFFF', alt: '#F6E8F5', ink: '#2B1438', body: '#523063', muted: '#856594', accent: '#A21CAF', accent2: '#0284C7', rule: 'rgba(162,28,175,0.18)' },
+    dark:  { desk: '#0B0612', page: '#170E24', card: '#221536', alt: '#2D1D47', ink: '#FDF7FF', body: '#E2D0ED', muted: '#A58CB5', accent: '#E879F9', accent2: '#38BDF8', rule: 'rgba(232,121,249,0.24)' },
+    edAcc1: '#A21CAF', edAcc2: '#0284C7',
+    stampTop: '¡ESTABLO LLENO!', stampBot: 'ARMY OF UNICORNS',
+    loreWin: [
+      (w, s) => `Esquivando relinchos y destrucciones traicioneras, ${w} llena su establo con el ejército de unicornios más brillante${s}.`,
+      (w, s) => `Entre mejoras arcanas, magia caótica y alianzas rotas, ${w} conquista el reino del arcoíris${s}.`,
+      (w, s) => `¡Nada pudo detener la estampida mágica! ${w} completa su establo ganador entre destellos y confeti${s}.`,
+    ],
+  },
+  odin: {
+    modeLabel: 'Runas',
+    hintClassic: 'Piedra Rúnica (2160px) · cuervos Huginn y Muninn, Valknut y menor puntaje.',
+    hintEditorial: 'Saga Vikinga (2160px) · cuervos de Odín y clasificación.',
+    shell: 'nordic_runestone',
+    eyebrow: 'SAGA DEL NORTE · PIEDRA RÚNICA DE ODÍN',
+    kicker: 'EL FAVOR DEL PADRE DE TODOS · MENOR PUNTAJE GANA',
+    badgeKind: 'rune_stone',
+    fontDisp: SHARE_FONT_CLAIM,
+    light: { desk: '#BEBDB8', page: '#EEECE5', card: '#F9F8F4', alt: '#E2DFD6', ink: '#1B1E23', body: '#3C414A', muted: '#6D727C', accent: '#9A3412', accent2: '#1E3A8A', rule: 'rgba(27,30,35,0.18)' },
+    dark:  { desk: '#07080A', page: '#12151C', card: '#1B1F29', alt: '#242A36', ink: '#F4F5F7', body: '#CBD2DC', muted: '#8B94A4', accent: '#FB923C', accent2: '#93C5FD', rule: 'rgba(251,146,60,0.22)' },
+    edAcc1: '#334155', edAcc2: '#C2410C',
+    stampTop: 'FAVOR DE ODÍN', stampBot: 'SAGA DEL VALHALLA',
+    loreWin: [
+      (w, s) => `Vaciando su mano con precisión vikinga bajo la mirada de Huginn y Muninn, ${w} logra el menor puntaje y gana el favor de Odín${s}.`,
+      (w, s) => `Jugando cada clan en el instante oportuno, ${w} supera las rondas con la mínima carga y graba su nombre en la piedra rúnica${s}.`,
+      (w, s) => `Los cuervos anuncian la gesta en Asgard: ${w} domina las cartas nórdicas con maestría impecable${s}.`,
+    ],
+  },
+  flip_7: {
+    modeLabel: 'Casino',
+    hintClassic: 'Boleto Lucky 7 (2160px) · 7 cartas en abanico, modificadores y marcador.',
+    hintEditorial: 'Salón Flip 7 (2160px) · abanico de cartas, puntos y notas.',
+    shell: 'casino_marquee',
+    eyebrow: 'GRAN SALÓN · FLIP 7 · TIENTA TU SUERTE',
+    kicker: 'SIETE CARTAS ÚNICAS · JACKPOT DE MESA',
+    badgeKind: 'lucky_card',
+    fontDisp: SHARE_FONT_BAZAAR,
+    light: { desk: '#D4C2B2', page: '#FBF5E8', card: '#FFFFFF', alt: '#F4E8D1', ink: '#261414', body: '#4D2B2B', muted: '#87635B', accent: '#BE123C', accent2: '#D97706', rule: 'rgba(190,18,60,0.20)' },
+    dark:  { desk: '#0A0607', page: '#180D10', card: '#241318', alt: '#301A21', ink: '#FFF8EC', body: '#E5D1D4', muted: '#AB8C92', accent: '#FB7185', accent2: '#FBBF24', rule: 'rgba(251,113,133,0.24)' },
+    edAcc1: '#BE123C', edAcc2: '#F59E0B',
+    stampTop: '¡LUCKY FLIP 7!', stampBot: 'BANCA GANADA',
+    loreWin: [
+      (w, s) => `Tentando la suerte al límite sin repetir carta y aprovechando cada bonificador, ${w} rompe la banca en Flip 7${s}.`,
+      (w, s) => `Entre segundas oportunidades, congelaciones y multiplicadores ×2, ${w} alcanza la cumbre del salón${s}.`,
+      (w, s) => `Con sangre fría para plantarse en el segundo exacto, ${w} firma una partida memorable${s}.`,
+    ],
+  },
+  exploding_kittens: {
+    modeLabel: 'Alerta',
+    hintClassic: 'Informe de Desactivación (2160px) · cinta de peligro, gato-bomba y superviviente.',
+    hintEditorial: 'Archivo Explosivo (2160px) · alerta felina y superviviente.',
+    shell: 'hazard_dossier',
+    eyebrow: 'UNIDAD ANTI-EXPLOSIVOS FELINOS · EXPLODING KITTENS',
+    kicker: 'INFORME DE DESACTIVACIÓN CONFIRMADA',
+    badgeKind: 'cat_paw',
+    fontDisp: '"Space Grotesk", sans-serif',
+    light: { desk: '#CEC7B8', page: '#FAF7EE', card: '#FFFFFF', alt: '#F2ECD9', ink: '#18181B', body: '#3F3F46', muted: '#71717A', accent: '#DC2626', accent2: '#D97706', rule: 'rgba(24,24,27,0.18)' },
+    dark:  { desk: '#08080A', page: '#141418', card: '#1E1E24', alt: '#292932', ink: '#FAFAFA', body: '#D4D4D8', muted: '#9CA3AF', accent: '#F87171', accent2: '#FACC15', rule: 'rgba(250,204,21,0.24)' },
+    edAcc1: '#DC2626', edAcc2: '#EAB308',
+    stampTop: 'DESACTIVADO', stampBot: 'ÚNICO SUPERVIVIENTE',
+    loreWin: [
+      (w, s) => `Con puntero láser, hierba gatera y nervios de acero, ${w} desactiva la amenaza y sobrevive a la explosión felina${s}.`,
+      (w, s) => `Mientras los demás saltaban por los aires entre ¡Nopes! y ataques, ${w} quedó en pie como único superviviente${s}.`,
+      (w, s) => `Ver el futuro funcionó a la perfección: ${w} esquivó hasta el último gatito explosivo del mazo${s}.`,
+    ],
+  },
+  monopoly_deal: {
+    modeLabel: 'Escritura',
+    hintClassic: 'Título de Propiedad (2160px) · escritura legal, 3 sets completos y banca.',
+    hintEditorial: 'Balance Inmobiliario (2160px) · sets de propiedad y ganador.',
+    shell: 'title_deed',
+    eyebrow: 'REGISTRO DE LA PROPIEDAD · MONOPOLY DEAL',
+    kicker: 'ESCRITURA DE TRES GRUPOS COMPLETOS',
+    badgeKind: 'house_token',
+    fontDisp: '"Space Grotesk", sans-serif',
+    light: { desk: '#C6D4CA', page: '#F7FAF7', card: '#FFFFFF', alt: '#EAF2EC', ink: '#111827', body: '#374151', muted: '#6B7280', accent: '#15803D', accent2: '#DC2626', rule: 'rgba(17,24,39,0.18)' },
+    dark:  { desk: '#060B08', page: '#0E1712', card: '#15221B', alt: '#1D2E25', ink: '#F8FAFC', body: '#CBD5E1', muted: '#8EA396', accent: '#4ADE80', accent2: '#F87171', rule: 'rgba(74,222,128,0.22)' },
+    edAcc1: '#15803D', edAcc2: '#DC2626',
+    stampTop: '3 SETS COMPLETOS', stampBot: 'ESCRITURA SELLADA',
+    loreWin: [
+      (w, s) => `Entre cobros de alquiler, acuerdos forzosos y un Deal Breaker demoledor, ${w} cierra tres grupos completos de propiedades${s}.`,
+      (w, s) => `Con la banca llena y el «¡Solo Di No!» guardado para el momento clave, ${w} se corona magnate de la mesa${s}.`,
+      (w, s) => `Escrituras firmadas sin apelación: ${w} completa su imperio inmobiliario antes que el resto${s}.`,
+    ],
+  },
+  trio: {
+    modeLabel: 'Trío',
+    hintClassic: 'Carta de Tres Coronas (2160px) · abanico de 3 cartas, memoria y deducción.',
+    hintEditorial: 'Crónica Trío (2160px) · cartas coincidentes y mesa.',
+    shell: 'trio_frieze',
+    eyebrow: 'CORTE DE LAS TRES CARTAS · TRÍO',
+    kicker: 'DEDUCCIÓN Y MEMORIA EN MESA',
+    badgeKind: 'crown_three',
+    fontDisp: SHARE_FONT_CLAIM,
+    light: { desk: '#C9D0DC', page: '#F6F8FC', card: '#FFFFFF', alt: '#E8EEF8', ink: '#141E36', body: '#344466', muted: '#6A7A9C', accent: '#2563EB', accent2: '#D97706', rule: 'rgba(37,99,235,0.18)' },
+    dark:  { desk: '#060912', page: '#0E1426', card: '#151F38', alt: '#1E2B4D', ink: '#F8FAFF', body: '#CBD6EC', muted: '#8C9DC2', accent: '#60A5FA', accent2: '#FBBF24', rule: 'rgba(96,165,250,0.24)' },
+    edAcc1: '#2563EB', edAcc2: '#F59E0B',
+    stampTop: '¡TRÍO PERFECTO!', stampBot: 'MEMORIA INFALIBLE',
+    loreWin: [
+      (w, s) => `Leyendo cada mano con memoria quirúrgica entre la carta más alta y la más baja, ${w} reúne los tríos ganadores${s}.`,
+      (w, s) => `Sin fallar una sola deducción sobre la mesa, ${w} completa la jugada maestra de Trío${s}.`,
+      (w, s) => `Tres cartas iguales reveladas al unísono: la intuición de ${w} decide la partida${s}.`,
+    ],
+  },
+  sleeping_queens: {
+    modeLabel: 'Reino',
+    hintClassic: 'Crónica del Reino Dormido (2160px) · luna mágica, coronas reales y hechizos.',
+    hintEditorial: 'Cuento de Reinas (2160px) · coronas despertadas y puntuación.',
+    shell: 'storybook_slumber',
+    eyebrow: 'CRÓNICA DEL REINO DORMIDO · SLEEPING QUEENS',
+    kicker: 'HECHIZO ROTO · REINAS DESPERTADAS',
+    badgeKind: 'queen_crown',
+    fontDisp: SHARE_FONT_FLAMECRAFT,
+    light: { desk: '#CCC3DA', page: '#F7F3FB', card: '#FFFFFF', alt: '#ECE4F6', ink: '#221638', body: '#483566', muted: '#7D6A9C', accent: '#7C3AED', accent2: '#DB2777', rule: 'rgba(124,58,237,0.18)' },
+    dark:  { desk: '#080512', page: '#120C24', card: '#1B1336', alt: '#251B47', ink: '#FAF7FF', body: '#D9CEEE', muted: '#9C8CC0', accent: '#C084FC', accent2: '#F472B6', rule: 'rgba(192,132,252,0.24)' },
+    edAcc1: '#7C3AED', edAcc2: '#DB2777',
+    stampTop: 'REINO DESPIERTO', stampBot: 'CORONAS REALES',
+    loreWin: [
+      (w, s) => `Despertando a las reinas con reyes valientes y defendiendo su corte con dragones y varitas, ${w} rompe el hechizo real${s}.`,
+      (w, s) => `Entre pociones somníferas, caballeros y cuentas rápidas, ${w} reúne la corte más luminosa del reino${s}.`,
+    ],
+  },
+  traitors_on_board: {
+    modeLabel: 'Motín',
+    hintClassic: 'Manifiesto de Cubierta (2160px) · timón pirata, bandos y tesoro.',
+    hintEditorial: 'Parte de Motín (2160px) · cubierta, bandos y tripulación.',
+    shell: 'ship_manifest',
+    eyebrow: 'MANIFIESTO DE CUBIERTA · TRAIDORES A BORDO',
+    kicker: 'PIRATAS LEALES CONTRA AMOTINADOS',
+    badgeKind: 'anchor_coin',
+    fontDisp: SHARE_FONT_CLAIM,
+    light: { desk: '#C4B7A4', page: '#F3EAD9', card: '#FBF6EC', alt: '#E6D9C2', ink: '#1E1510', body: '#453226', muted: '#7A6352', accent: '#991B1B', accent2: '#1D4ED8', rule: 'rgba(69,50,38,0.22)' },
+    dark:  { desk: '#070606', page: '#14100D', card: '#1F1914', alt: '#2A221B', ink: '#FAF3E6', body: '#DACDBB', muted: '#9F8E7B', accent: '#F87171', accent2: '#60A5FA', rule: 'rgba(248,113,113,0.22)' },
+    edAcc1: '#7C2D12', edAcc2: '#1D4ED8',
+    stampTop: 'CUBIERTA DECIDIDA', stampBot: 'LEY DEL NAVÍO',
+    loreWin: [
+      (w, s) => `Entre acusaciones cruzadas, cofres ocultos y giros de lealtad en alta mar, el bando de ${w} toma el timón del barco${s}.`,
+      (w, s) => `La verdad sale a flote sobre la cubierta: ${w} se impone en la intriga pirata y reclama el tesoro${s}.`,
+    ],
+  },
+  last_bullet: {
+    modeLabel: 'Duelo',
+    hintClassic: 'Cartel Se Busca (2160px) · tambor de revólver, estrella y último en pie.',
+    hintEditorial: 'Crónica del Oeste (2160px) · tambor de 6 balas y duelo.',
+    shell: 'wanted_poster',
+    eyebrow: 'TERRITORIO DE LA FRONTERA · LAST BULLET',
+    kicker: 'SEIS RECÁMARAS · SOLO UNO QUEDA EN PIE',
+    badgeKind: 'sheriff_star',
+    fontDisp: SHARE_FONT_CLAIM,
+    light: { desk: '#C2B199', page: '#F1E3CB', card: '#FAF1DF', alt: '#E4D1B1', ink: '#24150D', body: '#4A2F1F', muted: '#7D5E49', accent: '#9A3412', accent2: '#B45309', rule: 'rgba(74,47,31,0.24)' },
+    dark:  { desk: '#090605', page: '#16100C', card: '#221812', alt: '#2E2119', ink: '#FAF0E1', body: '#DCCBB6', muted: '#A38C76', accent: '#FB923C', accent2: '#FBBF24', rule: 'rgba(251,146,60,0.24)' },
+    edAcc1: '#9A3412', edAcc2: '#D97706',
+    stampTop: 'ÚLTIMO EN PIE', stampBot: 'LEY DEL OESTE',
+    loreWin: [
+      (w, s) => `Con pulso de acero al girar el tambor en el mediodía de la frontera, ${w} sobrevive al duelo como el último pistolero en pie${s}.`,
+      (w, s) => `Entre faroles, disparos al vacío y la bala decisiva, ${w} se adueña del salón del Oeste${s}.`,
+    ],
+  },
+  got_five: {
+    modeLabel: 'Póker',
+    hintClassic: 'Tapete de Club (2160px) · 5 cartas doradas, fichas de club y ganador.',
+    hintEditorial: 'Mesa Got Five! (2160px) · tapete esmeralda y clasificación.',
+    shell: 'poker_felt',
+    eyebrow: 'CLUB PRIVADO DE CARTAS · GOT FIVE!',
+    kicker: 'CINCO CARTAS · RAPIDEZ Y REFLEJOS',
+    badgeKind: 'poker_chip',
+    fontDisp: SHARE_FONT_CLAIM,
+    light: { desk: '#BDD0C6', page: '#F3F8F5', card: '#FFFFFF', alt: '#E2EFE8', ink: '#0E241A', body: '#2C4A3C', muted: '#607D6F', accent: '#047857', accent2: '#B45309', rule: 'rgba(14,36,26,0.16)' },
+    dark:  { desk: '#040A07', page: '#0A1912', card: '#10261C', alt: '#173427', ink: '#F2FAF6', body: '#C6DED2', muted: '#82A695', accent: '#34D399', accent2: '#FBBF24', rule: 'rgba(52,211,153,0.22)' },
+    edAcc1: '#047857', edAcc2: '#D97706',
+    stampTop: '¡GOT FIVE!', stampBot: 'MESA CONQUISTADA',
+    loreWin: [
+      (w, s) => `Reuniendo la jugada exacta sobre el tapete verde antes que nadie, ${w} canta «¡Got Five!» y se lleva la mesa${s}.`,
+      (w, s) => `Con reflejos felinos y lectura perfecta de la ronda, ${w} domina el club de cartas${s}.`,
+    ],
+  },
+  lotr_battle: {
+    modeLabel: 'Batalla',
+    hintClassic: 'Estandarte de Batalla (2160px) · espadas de Gondor, puntos y crónica.',
+    hintEditorial: 'Parte de Batalla (2160px) · campaña de la Tierra Media y tabla.',
+    shell: 'war_banner',
+    eyebrow: 'CRÓNICA DE CAMPAÑA · BATTLE FOR MIDDLE-EARTH',
+    kicker: 'BATALLA POR LA TIERRA MEDIA',
+    badgeKind: 'war_crest',
+    fontDisp: SHARE_FONT_CLAIM,
+    light: { desk: '#C6BEA8', page: '#F4EEDB', card: '#FCF8EC', alt: '#E7DEC4', ink: '#1E1A12', body: '#423A2A', muted: '#756A54', accent: '#4D6B1E', accent2: '#9A6316', rule: 'rgba(66,58,42,0.22)' },
+    dark:  { desk: '#070805', page: '#13160E', card: '#1C2115', alt: '#262C1D', ink: '#F8F5EA', body: '#D6D2C0', muted: '#9B9682', accent: '#A3E635', accent2: '#FBBF24', rule: 'rgba(163,230,53,0.22)' },
+    edAcc1: '#4D6B1E', edAcc2: '#B45309',
+    stampTop: 'BATALLA DECIDIDA', stampBot: 'TIERRA MEDIA',
+    loreWin: [
+      (w, s) => `Derrotando villanos temibles y defendiendo las tierras libres de la Tierra Media, ${w} encabeza el recuento de honor${s}.`,
+      (w, s) => `Espada en alto frente a la sombra, ${w} suma más victorias en campaña que ningún otro comandante${s}.`,
+    ],
+  },
+};
+
+function isCollectionPosterGame(g) {
+  return Boolean(g && COLLECTION_POSTER_REGISTRY[g.id]);
+}
+
+function drawCollectionPhysicalShell(ctx, W, H, shell, pal, isDark, pad) {
+  const x = pad, y = pad, w = W - pad * 2, h = H - pad * 2;
+  ctx.fillStyle = pal.desk;
+  ctx.fillRect(0, 0, W, H);
+  drawEditorialPaperGrain(ctx, 0, 0, W, H, isDark);
+
+  const traceBase = () => {
+    if (shell === 'railway_ticket') {
+      const r = 18, py = y + 356, nr = 20;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, py - nr); ctx.arc(x + w, py, nr, -Math.PI / 2, Math.PI / 2, true);
+      ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, py + nr); ctx.arc(x, py, nr, Math.PI / 2, -Math.PI / 2, true);
+      ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+    } else if (shell === 'casino_marquee') {
+      const n = 22;
+      ctx.beginPath();
+      ctx.moveTo(x + n, y); ctx.lineTo(x + w - n, y); ctx.arc(x + w, y, n, Math.PI, Math.PI * 0.5, true);
+      ctx.lineTo(x + w, y + h - n); ctx.arc(x + w, y + h, n, -Math.PI * 0.5, Math.PI, true);
+      ctx.lineTo(x + n, y + h); ctx.arc(x, y + h, n, 0, -Math.PI * 0.5, true);
+      ctx.lineTo(x, y + n); ctx.arc(x, y, n, Math.PI * 0.5, 0, true); ctx.closePath();
+    } else if (shell === 'origami_postcard') {
+      const fold = 62;
+      ctx.beginPath();
+      ctx.moveTo(x + 12, y); ctx.lineTo(x + w - fold, y); ctx.lineTo(x + w, y + fold);
+      ctx.lineTo(x + w, y + h - 12); ctx.quadraticCurveTo(x + w, y + h, x + w - 12, y + h);
+      ctx.lineTo(x + 12, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - 12);
+      ctx.lineTo(x, y + 12); ctx.quadraticCurveTo(x, y, x + 12, y); ctx.closePath();
+    } else {
+      canvasRoundRect(ctx, x, y, w, h, shell === 'comic_cover' || shell === 'title_deed' ? 6 : 16);
+    }
+  };
+
+  ctx.save();
+  ctx.shadowColor = isDark ? 'rgba(0,0,0,0.70)' : 'rgba(20,16,12,0.22)';
+  ctx.shadowBlur = 28; ctx.shadowOffsetY = 10;
+  traceBase();
+  ctx.fillStyle = pal.page; ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  traceBase(); ctx.clip();
+  ctx.fillStyle = pal.page; ctx.fillRect(x, y, w, h);
+  drawEditorialPaperGrain(ctx, x, y, w, h, isDark);
+
+  if (shell === 'mars_dossier') {
+    ctx.strokeStyle = isDark ? 'rgba(56,189,248,0.06)' : 'rgba(24,24,27,0.045)';
+    ctx.lineWidth = 1;
+    for (let gx = x + 40; gx < x + w; gx += 40) { ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx, y + h); ctx.stroke(); }
+    for (let gy = y + 40; gy < y + h; gy += 40) { ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x + w, gy); ctx.stroke(); }
+    ctx.fillStyle = pal.accent; ctx.fillRect(x, y, w, 8);
+  } else if (shell === 'hazard_dossier') {
+    [y, y + h - 24].forEach((by) => {
+      ctx.fillStyle = '#FACC15'; ctx.fillRect(x, by, w, 24);
+      ctx.fillStyle = '#18181B';
+      for (let sx = x - 30; sx < x + w + 30; sx += 38) {
+        ctx.beginPath(); ctx.moveTo(sx, by + 24); ctx.lineTo(sx + 18, by + 24); ctx.lineTo(sx + 32, by); ctx.lineTo(sx + 14, by); ctx.closePath(); ctx.fill();
+      }
+    });
+  } else if (shell === 'honeycomb_charter') {
+    const hg = ctx.createLinearGradient(x, y, x, y + 66);
+    hg.addColorStop(0, '#D97706'); hg.addColorStop(0.55, '#F59E0B'); hg.addColorStop(1, '#FDE047');
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + 24);
+    const drips = [0.94, 0.86, 0.77, 0.68, 0.56, 0.44, 0.33, 0.22, 0.13, 0.05];
+    for (let i = 0; i < drips.length; i++) {
+      const dx = x + w * drips[i];
+      const depth = 26 + ((i * 17) % 28);
+      ctx.quadraticCurveTo(dx + 22, y + 18, dx + 10, y + depth);
+      ctx.quadraticCurveTo(dx, y + depth + 12, dx - 10, y + depth);
+      ctx.quadraticCurveTo(dx - 22, y + 18, dx - 34, y + 22);
+    }
+    ctx.lineTo(x, y + 22); ctx.closePath(); ctx.fill();
+  } else if (shell === 'izakaya_menu') {
+    ctx.fillStyle = '#B91C1C'; ctx.fillRect(x, y, w, 22); ctx.fillRect(x, y + h - 22, w, 22);
+    ctx.fillStyle = '#F59E0B'; ctx.fillRect(x, y + 22, w, 3); ctx.fillRect(x, y + h - 25, w, 3);
+  } else if (shell === 'title_deed') {
+    ctx.fillStyle = pal.accent; ctx.fillRect(x + 14, y + 14, w - 28, 16);
+  } else if (shell === 'comic_cover') {
+    ctx.fillStyle = isDark ? 'rgba(248,113,113,0.08)' : 'rgba(220,38,38,0.06)';
+    for (let gy = y + 18; gy < y + 160; gy += 14) {
+      for (let gx = x + 18; gx < x + w - 18; gx += 14) {
+        ctx.beginPath(); ctx.arc(gx, gy, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  } else if (shell === 'medical_clipboard') {
+    ctx.strokeStyle = isDark ? 'rgba(52,211,153,0.05)' : 'rgba(5,150,105,0.055)';
+    ctx.lineWidth = 1;
+    for (let gy = y + 36; gy < y + h; gy += 28) { ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x + w, gy); ctx.stroke(); }
+  } else if (shell === 'poker_felt') {
+    const fg = ctx.createRadialGradient(W / 2, H * 0.42, 40, W / 2, H * 0.48, H * 0.65);
+    fg.addColorStop(0, isDark ? 'rgba(16,185,129,0.14)' : 'rgba(5,150,105,0.07)');
+    fg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = fg; ctx.fillRect(x, y, w, h);
+  } else if (shell === 'rainbow_certificate') {
+    const pastel = ['#F472B6', '#FBBF24', '#34D399', '#38BDF8', '#C084FC'];
+    for (let i = 0; i < 18; i++) {
+      const sx = x + 44 + ((i * 197) % (w - 88));
+      const sy = y + 40 + ((i * 131) % (h - 80));
+      canvasDrawRoundedStar(ctx, sx, sy, 6 + (i % 4), pastel[i % pastel.length] + '55');
+    }
+  }
+  ctx.restore();
+
+  ctx.save();
+  traceBase();
+  ctx.strokeStyle = shell === 'comic_cover' ? (isDark ? '#F87171' : '#141418') : (isDark ? 'rgba(255,255,255,0.16)' : pal.accent);
+  ctx.lineWidth = shell === 'comic_cover' ? 4 : (shell === 'pirate_chart' ? 3 : 2);
+  ctx.stroke();
+
+  if (shell === 'origami_postcard') {
+    const fold = 62;
+    ctx.beginPath(); ctx.moveTo(x + w - fold, y); ctx.lineTo(x + w - fold, y + fold); ctx.lineTo(x + w, y + fold); ctx.closePath();
+    ctx.fillStyle = isDark ? '#1E344D' : '#D9E7F2'; ctx.fill();
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.6; ctx.stroke();
+  } else if (shell === 'medical_clipboard') {
+    const cw = 204, cx = W / 2 - cw / 2, cy = y - 10;
+    canvasRoundRect(ctx, cx, cy, cw, 34, 10);
+    const mg = ctx.createLinearGradient(cx, cy, cx, cy + 34);
+    mg.addColorStop(0, '#E2E8F0'); mg.addColorStop(0.5, '#94A3B8'); mg.addColorStop(1, '#475569');
+    ctx.fillStyle = mg; ctx.fill(); ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.beginPath(); ctx.arc(W / 2, cy + 12, 7, 0, Math.PI * 2); ctx.fillStyle = pal.desk; ctx.fill();
+  } else if (shell === 'field_journal' || shell === 'wanted_poster' || shell === 'ship_manifest') {
+    [[x + 22, y + 22], [x + w - 22, y + 22], [x + 22, y + h - 22], [x + w - 22, y + h - 22]].forEach(([rx, ry]) => {
+      ctx.beginPath(); ctx.arc(rx, ry, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#C9963A'; ctx.fill();
+      ctx.strokeStyle = '#451A03'; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.beginPath(); ctx.arc(rx - 1.5, ry - 1.5, 1.8, 0, Math.PI * 2); ctx.fillStyle = '#FEF9C3'; ctx.fill();
+    });
+  } else if (shell === 'pirate_chart') {
+    canvasRoundRect(ctx, x + 11, y + 11, w - 22, h - 22, 10);
+    ctx.strokeStyle = isDark ? 'rgba(251,191,36,0.42)' : 'rgba(120,76,34,0.52)';
+    ctx.lineWidth = 2.6; ctx.setLineDash([10, 6]); ctx.stroke(); ctx.setLineDash([]);
+  } else if (shell === 'nordic_runestone') {
+    ctx.strokeRect(x + 12, y + 12, w - 24, h - 24);
+    ctx.strokeStyle = pal.accent2; ctx.lineWidth = 1.1; ctx.strokeRect(x + 18, y + 18, w - 36, h - 36);
+  } else {
+    canvasRoundRect(ctx, x + 10, y + 10, w - 20, h - 20, 10);
+    ctx.strokeStyle = pal.rule; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawCollectionPlayerEmblem(ctx, cx, cy, r, badgeKind, playerName, { isWinner = false, isDark = false } = {}) {
+  const prof = getPlayerProfile(playerName);
+  const pCol = prof.color || '#1D4ED8';
+
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  const bg = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.25, 2, cx, cy, r);
+  bg.addColorStop(0, pCol); bg.addColorStop(1, '#0F172A');
+  ctx.fillStyle = bg; ctx.fill();
+  ctx.strokeStyle = isWinner ? '#FBBF24' : 'rgba(255,255,255,0.48)';
+  ctx.lineWidth = isWinner ? 2.4 : 1.5; ctx.stroke();
+
+  ctx.translate(cx, cy);
+  const s = r / 22;
+  ctx.scale(s, s);
+  ctx.fillStyle = '#FFFDF7'; ctx.strokeStyle = '#FFFDF7'; ctx.lineWidth = 1.9; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+  if (badgeKind === 'egg') {
+    ctx.beginPath(); ctx.ellipse(0, 1, 8.5, 11.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = pCol;
+    ctx.beginPath(); ctx.arc(-3, -2, 2, 0, Math.PI * 2); ctx.arc(3.5, 2.5, 2.2, 0, Math.PI * 2); ctx.arc(-1, 6, 1.5, 0, Math.PI * 2); ctx.fill();
+  } else if (badgeKind === 'train') {
+    canvasRoundRect(ctx, -10, -5, 20, 10, 2.5); ctx.fill();
+    ctx.fillRect(-10, -8, 6, 3);
+    ctx.fillStyle = pCol; ctx.fillRect(-3, -3, 11, 4);
+    ctx.fillStyle = '#FEF08A';
+    ctx.beginPath(); ctx.arc(-6, 7.5, 2.4, 0, Math.PI * 2); ctx.arc(6, 7.5, 2.4, 0, Math.PI * 2); ctx.fill();
+  } else if (badgeKind === 'hex_corp' || badgeKind === 'hex_nature' || badgeKind === 'honey_hex') {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 - Math.PI / 6;
+      const px = Math.cos(a) * 11, py = Math.sin(a) * 11;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+  } else if (badgeKind === 'origami') {
+    ctx.beginPath(); ctx.moveTo(-11, 5); ctx.lineTo(11, 5); ctx.lineTo(7, 10); ctx.lineTo(-7, 10); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-1, 3); ctx.lineTo(-1, -11); ctx.lineTo(9, 3); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-3, 3); ctx.lineTo(-3, -7); ctx.lineTo(-9, 3); ctx.closePath(); ctx.globalAlpha = 0.72; ctx.fill();
+  } else if (badgeKind === 'doubloon' || badgeKind === 'anchor_coin') {
+    ctx.beginPath(); ctx.arc(0, -2, 7.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(-4.5, 4, 9, 5);
+    ctx.fillStyle = pCol;
+    ctx.beginPath(); ctx.arc(-2.6, -2, 1.8, 0, Math.PI * 2); ctx.arc(2.6, -2, 1.8, 0, Math.PI * 2); ctx.fill();
+  } else if (badgeKind === 'sushi_badge') {
+    ctx.beginPath(); ctx.ellipse(0, 0, 11, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 0, 7.5, 5, 0, 0, Math.PI * 2); ctx.fillStyle = '#FB923C'; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 2.8, 0, Math.PI * 2); ctx.fillStyle = '#22C55E'; ctx.fill();
+  } else if (badgeKind === 'infinity_gem' || badgeKind === 'alula_gem') {
+    canvasDrawFacetedGem(ctx, 0, 0, 11, 'sapphire', { customHex: isWinner ? '#F59E0B' : '#38BDF8', sparkle: true });
+  } else if (badgeKind === 'medical_shield') {
+    ctx.fillRect(-3.2, -9.5, 6.4, 19); ctx.fillRect(-9.5, -3.2, 19, 6.4);
+  } else if (badgeKind === 'horseshoe') {
+    ctx.lineWidth = 3.2; ctx.beginPath(); ctx.arc(0, 0, 9, Math.PI * 0.8, Math.PI * 2.2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-7.5, 5.5, 2, 0, Math.PI * 2); ctx.arc(7.5, 5.5, 2, 0, Math.PI * 2); ctx.fill();
+  } else if (badgeKind === 'rune_stone') {
+    ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-2, -11); ctx.lineTo(-2, 11); ctx.moveTo(-2, -9); ctx.lineTo(8, -3); ctx.lineTo(-2, 2); ctx.moveTo(-2, 1); ctx.lineTo(8, 10); ctx.stroke();
+  } else if (badgeKind === 'lucky_card' || badgeKind === 'poker_chip') {
+    canvasRoundRect(ctx, -7.5, -10.5, 15, 21, 2.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(4.5, 0); ctx.lineTo(0, 5); ctx.lineTo(-4.5, 0); ctx.closePath(); ctx.fill();
+  } else if (badgeKind === 'cat_paw') {
+    ctx.beginPath(); ctx.ellipse(0, 4, 6.5, 5, 0, 0, Math.PI * 2); ctx.fill();
+    [[-6, -4], [0, -7], [6, -4]].forEach(([px, py]) => { ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill(); });
+  } else if (badgeKind === 'house_token') {
+    ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(10, -1); ctx.lineTo(7, -1); ctx.lineTo(7, 9); ctx.lineTo(-7, 9); ctx.lineTo(-7, -1); ctx.lineTo(-10, -1); ctx.closePath(); ctx.fill();
+  } else if (badgeKind === 'clock_gear') {
+    ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -6); ctx.moveTo(0, 0); ctx.lineTo(5, 2); ctx.stroke();
+  } else if (badgeKind === 'mind_orb') {
+    ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+  } else if (badgeKind === 'sheriff_star') {
+    canvasDrawRoundedStar(ctx, 0, 0, 16, '#FEF08A');
+  } else if (badgeKind === 'war_crest') {
+    ctx.beginPath(); ctx.moveTo(-8, -8); ctx.lineTo(8, 8); ctx.moveTo(8, -8); ctx.lineTo(-8, 8); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+  } else {
+    canvasDrawRoyalCrown(ctx, 0, 1, 21, { fill: '#FEF08A', fillHi: '#FFFFFF', stroke: '#92400E' });
+  }
+  ctx.restore();
+}
+
+function drawCollectionGameCenterpiece(ctx, gameId, x, y, w, h, match, winner, pal, isDark) {
+  const cx = x + w / 2, cy = y + h / 2;
+  const meta = match.meta || {};
+  ctx.save();
+  canvasRoundRect(ctx, x, y, w, h, 16);
+  ctx.clip();
+
+  if (gameId === 'wyrmspan') {
+    const bg = ctx.createLinearGradient(x, y, x, y + h);
+    bg.addColorStop(0, '#1C1116'); bg.addColorStop(1, '#0F090C');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+    const caves = [
+      { name: 'CAVERNA CARMESÍ',  c0: '#991B1B', c1: '#450A0A', egg: '#FCA5A5', dot: '#7F1D1D' },
+      { name: 'GRUTA DORADA',     c0: '#B45309', c1: '#451A03', egg: '#FDE68A', dot: '#92400E' },
+      { name: 'ABISMO AMATISTA',  c0: '#6B21A8', c1: '#2E1065', egg: '#D8B4FE', dot: '#581C87' },
+    ];
+    const cw = (w - 64) / 3;
+    caves.forEach((cv, i) => {
+      const gx = x + 20 + i * (cw + 12), gy = y + 24, gh = h - 48;
+      ctx.beginPath();
+      ctx.moveTo(gx, gy + gh); ctx.lineTo(gx, gy + 72);
+      ctx.quadraticCurveTo(gx + cw / 2, gy - 12, gx + cw, gy + 72);
+      ctx.lineTo(gx + cw, gy + gh); ctx.closePath();
+      const cg = ctx.createRadialGradient(gx + cw / 2, gy + gh * 0.45, 10, gx + cw / 2, gy + gh * 0.5, cw * 0.72);
+      cg.addColorStop(0, cv.c0); cg.addColorStop(1, cv.c1);
+      ctx.fillStyle = cg; ctx.fill();
+      ctx.strokeStyle = 'rgba(253,224,71,0.52)'; ctx.lineWidth = 1.6; ctx.stroke();
+
+      [[-32, 18, -0.22, 17], [32, 18, 0.22, 17], [0, 8, 0, 22]].forEach(([dx, dy, rot, er]) => {
+        ctx.save(); ctx.translate(gx + cw / 2 + dx, gy + gh * 0.55 + dy); ctx.rotate(rot);
+        ctx.beginPath(); ctx.ellipse(0, 0, er * 0.76, er, 0, 0, Math.PI * 2);
+        const eg = ctx.createRadialGradient(-er * 0.25, -er * 0.3, 2, 0, 0, er);
+        eg.addColorStop(0, '#FFFDF7'); eg.addColorStop(0.55, cv.egg); eg.addColorStop(1, cv.dot);
+        ctx.fillStyle = eg; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = cv.dot; ctx.globalAlpha = 0.55;
+        ctx.beginPath(); ctx.arc(-3, -4, 2.6, 0, Math.PI * 2); ctx.arc(4, 3, 3, 0, Math.PI * 2); ctx.arc(-2, 7, 2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      [0.32, 0.50, 0.68].forEach((f) => {
+        ctx.beginPath(); ctx.moveTo(gx + cw * f - 8, gy + 36); ctx.lineTo(gx + cw * f, gy + 58); ctx.lineTo(gx + cw * f + 8, gy + 36); ctx.closePath(); ctx.fill();
+      });
+      ctx.textAlign = 'center'; ctx.font = '800 10.5px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FEF08A';
+      ctx.fillText(cv.name, gx + cw / 2, gy + gh - 14);
+    });
+
+  } else if (gameId === 'ttr_europa') {
+    const bg = ctx.createLinearGradient(x, y, x + w, y + h);
+    bg.addColorStop(0, '#102242'); bg.addColorStop(0.55, '#19355E'); bg.addColorStop(1, '#0C1A33');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(253,224,71,0.10)'; ctx.lineWidth = 1;
+    for (let gy = y + 40; gy < y + h; gy += 48) { ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x + w, gy); ctx.stroke(); }
+
+    const cities = [
+      { n: 'LISBOA',    rx: 0.09, ry: 0.72 }, { n: 'MADRID',    rx: 0.21, ry: 0.68 },
+      { n: 'LONDRES',   rx: 0.26, ry: 0.24 }, { n: 'PARÍS',     rx: 0.36, ry: 0.44 },
+      { n: 'ÁMSTERDAM', rx: 0.44, ry: 0.22 }, { n: 'ZÚRICH',    rx: 0.50, ry: 0.56 },
+      { n: 'BERLÍN',    rx: 0.61, ry: 0.26 }, { n: 'ROMA',      rx: 0.57, ry: 0.78 },
+      { n: 'VIENA',     rx: 0.70, ry: 0.48 }, { n: 'ESTAMBUL',  rx: 0.89, ry: 0.70 },
+    ];
+    const routes = [
+      [0,1,'#F59E0B'], [1,3,'#EF4444'], [2,3,'#38BDF8'], [2,4,'#22C55E'], [3,5,'#F59E0B'],
+      [4,6,'#A855F7'], [3,6,'#38BDF8'], [5,7,'#22C55E'], [5,8,'#EF4444'], [6,8,'#F59E0B'], [7,9,'#38BDF8'], [8,9,'#EF4444'],
+    ];
+    const pt = (c) => [x + c.rx * w, y + c.ry * (h - 26) + 8];
+    routes.forEach(([a, b, col]) => {
+      const [ax, ay] = pt(cities[a]), [bx, by] = pt(cities[b]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = 4.2; ctx.setLineDash([12, 6]);
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.setLineDash([]);
+    });
+    cities.forEach((c) => {
+      const [px, py] = pt(c);
+      ctx.beginPath(); ctx.arc(px, py, 7.5, 0, Math.PI * 2); ctx.fillStyle = '#FEF08A'; ctx.fill();
+      ctx.strokeStyle = '#78350F'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.font = '800 9.5px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FFFDF7';
+      ctx.fillText(c.n, px, py + 19);
+    });
+    ctx.textAlign = 'center'; ctx.font = '800 10.5px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FDE68A';
+    ctx.fillText('ORIENT EXPRESS  ·  RED FERROVIARIA DE EUROPA  ·  1900', cx, y + h - 14);
+
+  } else if (gameId === 'terraforming_mars') {
+    const bg = ctx.createRadialGradient(cx, cy, 24, cx, cy, w * 0.6);
+    bg.addColorStop(0, '#1D1426'); bg.addColorStop(1, '#080A12');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+    for (let i = 0; i < 36; i++) {
+      const sx = x + ((i * 197) % w), sy = y + ((i * 89) % h);
+      ctx.fillStyle = `rgba(255,255,255,${0.25 + (i % 4) * 0.15})`;
+      ctx.beginPath(); ctx.arc(sx, sy, 1.1 + (i % 2) * 0.6, 0, Math.PI * 2); ctx.fill();
+    }
+    const mr = Math.min(96, h * 0.36);
+    ctx.save();
+    const atm = ctx.createRadialGradient(cx, cy, mr * 0.88, cx, cy, mr * 1.28);
+    atm.addColorStop(0, 'rgba(56,189,248,0.44)'); atm.addColorStop(1, 'rgba(56,189,248,0)');
+    ctx.fillStyle = atm; ctx.beginPath(); ctx.arc(cx, cy, mr * 1.28, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, mr, 0, Math.PI * 2);
+    const mg = ctx.createRadialGradient(cx - mr * 0.32, cy - mr * 0.32, mr * 0.1, cx, cy, mr);
+    mg.addColorStop(0, '#FB923C'); mg.addColorStop(0.55, '#C2410C'); mg.addColorStop(1, '#45120A');
+    ctx.fillStyle = mg; ctx.fill(); ctx.clip();
+    ctx.fillStyle = 'rgba(14,165,233,0.72)';
+    ctx.beginPath(); ctx.ellipse(cx - 28, cy + 16, 44, 24, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx + 38, cy - 26, 32, 18, 0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(34,197,94,0.68)';
+    ctx.beginPath(); ctx.ellipse(cx + 12, cy + 28, 34, 16, 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx - 32, cy - 24, 26, 14, -0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(248,250,252,0.78)';
+    ctx.beginPath(); ctx.ellipse(cx, cy - mr + 8, 38, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    const mapNm = String(meta.map || 'Tharsis').toUpperCase();
+    const genStr = meta.generations ? `GEN ${meta.generations}` : 'MARTE';
+    const drawTeleBox = (bx, by, bw, bh, lbl, val, col) => {
+      canvasRoundRect(ctx, bx, by, bw, bh, 10);
+      ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fill();
+      ctx.strokeStyle = col + '66'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.textAlign = 'left'; ctx.font = '800 9.5px "IBM Plex Mono", monospace'; ctx.fillStyle = col;
+      ctx.fillText(lbl, bx + 14, by + 20);
+      ctx.font = '800 20px "Space Grotesk", sans-serif'; ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(val, bx + 14, by + 46);
+    };
+    drawTeleBox(x + 26, y + 48, 214, 62, 'SECTOR PLANETARIO', mapNm, '#FB923C');
+    drawTeleBox(x + 26, y + 126, 214, 62, 'CRONOLOGÍA', genStr, '#FDE047');
+    drawTeleBox(x + w - 240, y + 32, 214, 54, 'OXÍGENO ATM.', '14 %  ●', '#4ADE80');
+    drawTeleBox(x + w - 240, y + 98, 214, 54, 'TEMPERATURA', '+8 °C  ●', '#FB923C');
+    drawTeleBox(x + w - 240, y + 164, 214, 54, 'OCÉANOS', '9 / 9  ●', '#38BDF8');
+
+  } else if (gameId === 'harmonies') {
+    const bg = ctx.createRadialGradient(cx, cy, 20, cx, cy, w * 0.62);
+    bg.addColorStop(0, '#1D4D4A'); bg.addColorStop(1, '#0C2528');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+
+    const drawHex3D = (hx, hy, hr, colTop, colSide, kind) => {
+      ctx.save(); ctx.translate(hx, hy);
+      const hexPath = (dy, r) => {
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 - Math.PI / 6;
+          const px = Math.cos(a) * r, py = Math.sin(a) * r + dy;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      };
+      hexPath(8, hr); ctx.fillStyle = colSide; ctx.fill();
+      hexPath(0, hr); ctx.fillStyle = colTop; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.lineWidth = 1.4; ctx.stroke();
+
+      if (kind === 'tree') {
+        ctx.fillStyle = '#92400E'; ctx.fillRect(-5, -4, 10, 14);
+        ctx.beginPath(); ctx.arc(0, -10, 14, 0, Math.PI * 2); ctx.fillStyle = '#16A34A'; ctx.fill();
+        ctx.strokeStyle = '#BBF7D0'; ctx.lineWidth = 1.2; ctx.stroke();
+      } else if (kind === 'mountain') {
+        ctx.beginPath(); ctx.moveTo(-16, 10); ctx.lineTo(0, -16); ctx.lineTo(16, 10); ctx.closePath();
+        ctx.fillStyle = '#94A3B8'; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-5, -8); ctx.lineTo(0, -16); ctx.lineTo(5, -8); ctx.closePath(); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+      } else if (kind === 'house') {
+        ctx.fillStyle = '#DC2626'; ctx.fillRect(-11, -4, 22, 14);
+        ctx.beginPath(); ctx.moveTo(-14, -4); ctx.lineTo(0, -15); ctx.lineTo(14, -4); ctx.closePath(); ctx.fillStyle = '#991B1B'; ctx.fill();
+      } else if (kind === 'field') {
+        ctx.strokeStyle = '#FEF08A'; ctx.lineWidth = 2;
+        [-8, 0, 8].forEach((ox) => { ctx.beginPath(); ctx.moveTo(ox, 9); ctx.lineTo(ox, -9); ctx.stroke(); });
+      } else {
+        ctx.strokeStyle = '#BAE6FD'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(-14, 2); ctx.quadraticCurveTo(-5, -6, 0, 2); ctx.quadraticCurveTo(6, 9, 14, 0); ctx.stroke();
+      }
+      ctx.restore();
+    };
+    const hr = 42, dx = hr * 1.78, dy = hr * 1.54;
+    [
+      [cx - dx, cy, '#38BDF8', '#0369A1', 'water'],
+      [cx - dx / 2, cy - dy, '#86EFAC', '#15803D', 'tree'],
+      [cx + dx / 2, cy - dy, '#CBD5E1', '#475569', 'mountain'],
+      [cx, cy, '#FDE047', '#B45309', 'field'],
+      [cx + dx, cy, '#FCA5A5', '#991B1B', 'house'],
+      [cx - dx / 2, cy + dy, '#38BDF8', '#0369A1', 'water'],
+      [cx + dx / 2, cy + dy, '#86EFAC', '#15803D', 'tree'],
+    ].forEach(([tx, ty, c1, c2, k]) => drawHex3D(tx, ty, hr, c1, c2, k));
+
+    const sideTxt = meta.boardSide === 'B' ? 'CARA B · ISLAS' : 'CARA A · RÍO';
+    ctx.textAlign = 'center'; ctx.font = '800 10.5px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FEF08A';
+    ctx.fillText(`${sideTxt}${meta.spirit ? '  ·  ✦ ESPÍRITU ACTIVO' : ''}  ·  5 HÁBITATS`, cx, y + h - 14);
+
+  } else if (gameId === 'oceanos_de_papel') {
+    const bg = ctx.createLinearGradient(x, y, x, y + h);
+    bg.addColorStop(0, '#0C2D57'); bg.addColorStop(0.55, '#0E4D82'); bg.addColorStop(1, '#072240');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+    [[0.62, '#1D6FA5', '#155885'], [0.74, '#0284C7', '#0369A1'], [0.86, '#38BDF8', '#0EA5E9']].forEach(([yf, cA, cB], row) => {
+      const wy = y + h * yf;
+      for (let i = 0; i < 9; i++) {
+        const bx = x + i * (w / 8) - 20;
+        ctx.beginPath(); ctx.moveTo(bx, wy + 55); ctx.lineTo(bx + w / 16, wy - (row % 2 === 0 ? 18 : 12)); ctx.lineTo(bx + w / 8, wy + 55); ctx.closePath();
+        ctx.fillStyle = i % 2 === 0 ? cA : cB; ctx.fill();
+      }
+    });
+    ctx.beginPath(); ctx.arc(x + 98, y + 66, 26, 0, Math.PI * 2); ctx.fillStyle = '#FDE047'; ctx.fill();
+
+    ctx.save(); ctx.translate(cx, cy - 6);
+    ctx.beginPath(); ctx.moveTo(-64, 18); ctx.lineTo(64, 18); ctx.lineTo(42, 48); ctx.lineTo(-42, 48); ctx.closePath();
+    ctx.fillStyle = '#F8FAFC'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(64, 18); ctx.lineTo(42, 48); ctx.lineTo(0, 48); ctx.closePath();
+    ctx.fillStyle = '#CBD5E1'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-4, 15); ctx.lineTo(-4, -56); ctx.lineTo(52, 15); ctx.closePath();
+    ctx.fillStyle = '#FFFFFF'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-10, 15); ctx.lineTo(-10, -38); ctx.lineTo(-48, 15); ctx.closePath();
+    ctx.fillStyle = '#E2E8F0'; ctx.fill();
+    ctx.restore();
+
+    ctx.save(); ctx.translate(x + 170, cy + 28);
+    ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(28, 0); ctx.lineTo(18, 22); ctx.lineTo(-18, 22); ctx.lineTo(-28, 0); ctx.closePath();
+    ctx.fillStyle = '#F97316'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-26, -2); ctx.lineTo(-42, -24); ctx.lineTo(-20, -18); ctx.closePath();
+    ctx.moveTo(26, -2); ctx.lineTo(42, -24); ctx.lineTo(20, -18); ctx.closePath();
+    ctx.fillStyle = '#EA580C'; ctx.fill();
+    ctx.restore();
+
+    ctx.save(); ctx.translate(x + w - 170, cy + 16);
+    ctx.beginPath(); ctx.moveTo(-36, 0); ctx.lineTo(12, -26); ctx.lineTo(40, 0); ctx.lineTo(12, 26); ctx.closePath();
+    ctx.fillStyle = '#38BDF8'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-36, 0); ctx.lineTo(-56, -20); ctx.lineTo(-48, 0); ctx.lineTo(-56, 20); ctx.closePath();
+    ctx.fillStyle = '#0284C7'; ctx.fill();
+    ctx.restore();
+
+  } else if (gameId === 'skull_king') {
+    const bg = ctx.createRadialGradient(cx, cy, 18, cx, cy, w * 0.62);
+    bg.addColorStop(0, '#361214'); bg.addColorStop(1, '#12080A');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+
+    ctx.save(); ctx.translate(cx, cy);
+    [-1, 1].forEach((dir) => {
+      ctx.save(); ctx.rotate(dir * 0.68);
+      ctx.fillStyle = '#CBD5E1';
+      ctx.beginPath(); ctx.moveTo(-5, -82); ctx.quadraticCurveTo(10, -30, 5, 42); ctx.lineTo(-5, 42); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#D97706'; ctx.fillRect(-14, 38, 28, 7); ctx.fillRect(-4, 44, 8, 22);
+      ctx.restore();
+    });
+    ctx.beginPath(); ctx.arc(0, -10, 38, 0, Math.PI * 2); ctx.fillStyle = '#FAF3E1'; ctx.fill();
+    ctx.strokeStyle = '#78350F'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.fillRect(-20, 22, 40, 20); ctx.strokeRect(-20, 22, 40, 20);
+    ctx.fillStyle = '#18100E';
+    ctx.beginPath(); ctx.arc(-14, -8, 9, 0, Math.PI * 2); ctx.arc(14, -8, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(-5, 14); ctx.lineTo(5, 14); ctx.closePath(); ctx.fill();
+    [-10, 0, 10].forEach((tx) => { ctx.fillRect(tx - 1, 24, 2, 16); });
+    canvasDrawRoyalCrown(ctx, 0, -52, 46, { fill: '#F59E0B', fillHi: '#FEF08A', stroke: '#78350F' });
+    ctx.restore();
+
+    [[x + 150, 'PIRATAS', 'Vencen a Sirenas', '#DC2626'], [x + w - 150, 'SIRENAS', 'Capturan al Rey', '#0284C7']].forEach(([px, t1, t2, col]) => {
+      canvasRoundRect(ctx, px - 92, cy - 36, 184, 72, 12);
+      ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.font = '800 13px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FEF08A'; ctx.fillText(t1, px, cy - 4);
+      ctx.font = '700 10.5px "IBM Plex Mono", monospace'; ctx.fillStyle = '#E2E8F0'; ctx.fillText(t2, px, cy + 18);
+    });
+
+  } else if (gameId === 'sushi_go') {
+    const bg = ctx.createLinearGradient(x, y, x, y + h);
+    bg.addColorStop(0, '#2B1418'); bg.addColorStop(1, '#1A0B0E');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+
+    [0.16, 0.38, 0.62, 0.84].forEach((f) => {
+      const lx = x + w * f;
+      ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(lx, y); ctx.lineTo(lx, y + 18); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(lx, y + 36, 17, 20, 0, 0, Math.PI * 2);
+      const lg = ctx.createRadialGradient(lx, y + 34, 2, lx, y + 36, 22);
+      lg.addColorStop(0, '#FEF08A'); lg.addColorStop(0.45, '#EF4444'); lg.addColorStop(1, '#991B1B');
+      ctx.fillStyle = lg; ctx.fill();
+      ctx.fillStyle = '#18181B'; ctx.fillRect(lx - 9, y + 15, 18, 4); ctx.fillRect(lx - 9, y + 54, 18, 4);
+    });
+
+    const dishes = ['MAKI', 'TEMPURA', 'SASHIMI', 'NIGIRI', 'GYOZA', 'PUDDING'];
+    const step = (w - 84) / 6;
+    const py = y + h * 0.64;
+    ctx.fillStyle = '#6B341E'; ctx.fillRect(x, py + 24, w, h - (py + 24 - y));
+    ctx.fillStyle = '#F59E0B'; ctx.fillRect(x, py + 24, w, 2.5);
+
+    dishes.forEach((nm, i) => {
+      const dx = x + 42 + (i + 0.5) * step;
+      ctx.beginPath(); ctx.ellipse(dx, py + 18, 42, 11, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#F8FAFC'; ctx.fill(); ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 1.4; ctx.stroke();
+
+      ctx.save(); ctx.translate(dx, py + 4);
+      if (i === 0) {
+        ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.fillStyle = '#14261C'; ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fillStyle = '#FFFDF7'; ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fillStyle = '#FB7185'; ctx.fill();
+      } else if (i === 1) {
+        ctx.beginPath(); ctx.ellipse(0, 0, 22, 11, -0.2, 0, Math.PI * 2); ctx.fillStyle = '#F59E0B'; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(18, -2); ctx.lineTo(30, -10); ctx.lineTo(28, 4); ctx.closePath(); ctx.fillStyle = '#EF4444'; ctx.fill();
+      } else if (i === 2) {
+        canvasRoundRect(ctx, -22, -10, 44, 20, 8); ctx.fillStyle = '#FB923C'; ctx.fill();
+        ctx.strokeStyle = '#FFF7ED'; ctx.lineWidth = 2;
+        [-12, -2, 8].forEach((ox) => { ctx.beginPath(); ctx.moveTo(ox, -9); ctx.lineTo(ox + 6, 9); ctx.stroke(); });
+      } else if (i === 3) {
+        canvasRoundRect(ctx, -18, 0, 36, 13, 6); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        canvasRoundRect(ctx, -20, -10, 40, 13, 6); ctx.fillStyle = '#EF4444'; ctx.fill();
+        ctx.fillStyle = '#18181B'; ctx.fillRect(-4, -10, 8, 23);
+      } else if (i === 4) {
+        ctx.beginPath(); ctx.arc(0, 8, 21, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#FDE68A'; ctx.fill();
+        ctx.strokeStyle = '#B45309'; ctx.lineWidth = 1.6; ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(-16, 12); ctx.lineTo(-12, -12); ctx.lineTo(12, -12); ctx.lineTo(16, 12); ctx.closePath();
+        ctx.fillStyle = '#FDE047'; ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, -12, 12, 4.5, 0, 0, Math.PI * 2); ctx.fillStyle = '#92400E'; ctx.fill();
+      }
+      ctx.restore();
+      ctx.textAlign = 'center'; ctx.font = '800 9.5px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FEF3C7';
+      ctx.fillText(nm, dx, py + 44);
+    });
+
+  } else if (gameId === 'faraway') {
+    const sky = ctx.createLinearGradient(x, y, x, y + h);
+    sky.addColorStop(0, '#1E1B4B'); sky.addColorStop(0.5, '#6D28D9'); sky.addColorStop(0.85, '#F59E0B'); sky.addColorStop(1, '#FEF3C7');
+    ctx.fillStyle = sky; ctx.fillRect(x, y, w, h);
+
+    ctx.beginPath(); ctx.arc(cx - 56, y + 72, 28, 0, Math.PI * 2); ctx.fillStyle = '#FEF08A'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + 56, y + 72, 24, 0, Math.PI * 2); ctx.fillStyle = '#E0E7FF'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + 66, y + 66, 20, 0, Math.PI * 2); ctx.fillStyle = '#3730A3'; ctx.fill();
+
+    ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + h * 0.56);
+    ctx.quadraticCurveTo(x + w * 0.24, y + h * 0.42, cx, y + h * 0.58);
+    ctx.quadraticCurveTo(x + w * 0.78, y + h * 0.40, x + w, y + h * 0.54);
+    ctx.lineTo(x + w, y + h); ctx.closePath();
+    ctx.fillStyle = '#1E163B'; ctx.fill();
+
+    const romans = ['VIII', 'VII', 'VI', 'V', 'IV', 'III', 'II', 'I'];
+    const biCols = ['#EF4444', '#22C55E', '#38BDF8', '#F59E0B'];
+    const ty = y + h * 0.72;
+    ctx.strokeStyle = 'rgba(254,240,138,0.65)'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(x + 70, ty); ctx.lineTo(x + w - 70, ty); ctx.stroke();
+    romans.forEach((rm, i) => {
+      const rx = x + 70 + (i / 7) * (w - 140);
+      ctx.beginPath(); ctx.arc(rx, ty, 20, 0, Math.PI * 2);
+      ctx.fillStyle = biCols[i % 4]; ctx.fill();
+      ctx.strokeStyle = '#FEF08A'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '800 12px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(rm, rx, ty + 0.5);
+    });
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = '800 10.5px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FEF08A';
+    ctx.fillText('RECORRIDO INVERSO DE PUNTUACIÓN  ·  VIII  →  I', cx, y + h - 16);
+
+  } else if (gameId === 'propolis') {
+    const bg = ctx.createRadialGradient(cx, cy, 20, cx, cy, w * 0.6);
+    bg.addColorStop(0, '#5C3409'); bg.addColorStop(1, '#241203');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+
+    const hr = 44, dx = hr * 1.80, dy = hr * 1.56;
+    [
+      [cx, cy, '#F59E0B', true],
+      [cx - dx, cy, '#D97706', false], [cx + dx, cy, '#D97706', false],
+      [cx - dx / 2, cy - dy, '#B45309', false], [cx + dx / 2, cy - dy, '#B45309', false],
+      [cx - dx / 2, cy + dy, '#B45309', false], [cx + dx / 2, cy + dy, '#B45309', false],
+    ].forEach(([hx, hy, fill, isCenter]) => {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 - Math.PI / 6;
+        const px = hx + Math.cos(a) * hr, py = hy + Math.sin(a) * hr;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.strokeStyle = '#FEF08A'; ctx.lineWidth = isCenter ? 3 : 1.6; ctx.stroke();
+    });
+
+    ctx.save(); ctx.translate(cx, cy);
+    ctx.fillStyle = 'rgba(255,255,255,0.78)';
+    ctx.beginPath(); ctx.ellipse(-15, -10, 14, 7, -0.5, 0, Math.PI * 2); ctx.ellipse(15, -10, 14, 7, 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 4, 13, 18, 0, 0, Math.PI * 2); ctx.fillStyle = '#FACC15'; ctx.fill();
+    ctx.fillStyle = '#1C1104'; ctx.fillRect(-12, -2, 24, 4); ctx.fillRect(-11, 6, 22, 4);
+    ctx.beginPath(); ctx.arc(0, -14, 8, 0, Math.PI * 2); ctx.fillStyle = '#1C1104'; ctx.fill();
+    canvasDrawRoyalCrown(ctx, 0, -24, 18, { fill: '#FEF08A', fillHi: '#FFFFFF', stroke: '#92400E' });
+    ctx.restore();
+
+  } else if (gameId === 'take_time') {
+    const bg = ctx.createRadialGradient(cx, cy, 16, cx, cy, w * 0.62);
+    bg.addColorStop(0, '#1B2D63'); bg.addColorStop(1, '#070C1F');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+
+    const dr = Math.min(108, h * 0.41);
+    ctx.beginPath(); ctx.arc(cx, cy, dr, 0, Math.PI * 2); ctx.fillStyle = '#0D1736'; ctx.fill();
+    ctx.strokeStyle = '#E6C882'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, dr - 10, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(253,224,71,0.45)'; ctx.lineWidth = 1; ctx.stroke();
+
+    const rom = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 12px "IBM Plex Mono", monospace';
+    rom.forEach((rTxt, i) => {
+      const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+      ctx.fillStyle = i % 3 === 0 ? '#FEF08A' : 'rgba(226,232,240,0.75)';
+      ctx.fillText(rTxt, cx + Math.cos(a) * (dr - 22), cy + Math.sin(a) * (dr - 22));
+    });
+    const clkNum = Number(meta.clock) || 3;
+    const chpNum = Number(meta.chapter) || 1;
+    const hAng = ((chpNum % 12) / 12) * Math.PI * 2 - Math.PI / 2;
+    const mAng = ((clkNum % 12) / 12) * Math.PI * 2 - Math.PI / 2;
+    ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(hAng) * (dr * 0.48), cy + Math.sin(hAng) * (dr * 0.48)); ctx.stroke();
+    ctx.strokeStyle = '#BAE6FD'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(mAng) * (dr * 0.68), cy + Math.sin(mAng) * (dr * 0.68)); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 6.5, 0, Math.PI * 2); ctx.fillStyle = '#FEF08A'; ctx.fill();
+
+    [[x + 146, 'CAPÍTULO', `CAP. ${chpNum}`, '#FDE047'], [x + w - 146, 'RELOJ', `RELOJ ${clkNum}`, '#93C5FD']].forEach(([px, l1, v1, col]) => {
+      canvasRoundRect(ctx, px - 86, cy - 34, 172, 68, 12);
+      ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fill(); ctx.strokeStyle = col + '66'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.font = '800 10px "IBM Plex Mono", monospace'; ctx.fillStyle = col; ctx.fillText(l1, px, cy - 12);
+      ctx.font = `700 24px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = '#FFFFFF'; ctx.fillText(v1, px, cy + 14);
+    });
+
+  } else if (gameId === 'the_mind') {
+    const bg = ctx.createRadialGradient(cx, cy, 12, cx, cy, w * 0.6);
+    bg.addColorStop(0, '#311B69'); bg.addColorStop(1, '#09061A');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+
+    [46, 78, 112, 148, 186].forEach((rr, idx) => {
+      ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+      ctx.strokeStyle = idx % 2 === 0 ? 'rgba(167,139,250,0.34)' : 'rgba(244,114,182,0.22)';
+      ctx.lineWidth = 1.5; ctx.stroke();
+    });
+    const lvl = Number(meta.level) || 8;
+    const tgt = Number(meta.targetLevel) || 12;
+    ctx.beginPath(); ctx.arc(cx, cy, 56, 0, Math.PI * 2); ctx.fillStyle = '#1E1145'; ctx.fill();
+    ctx.strokeStyle = '#F472B6'; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '800 10px "IBM Plex Mono", monospace'; ctx.fillStyle = '#F9A8D4'; ctx.fillText('NIVEL', cx, cy - 22);
+    ctx.font = '800 38px "Space Grotesk", sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(`${lvl}/${tgt}`, cx, cy + 8);
+
+    const lives = meta.livesLeft !== undefined ? `${meta.livesLeft} ♥` : '♥';
+    const shur = meta.shurikensLeft !== undefined ? `${meta.shurikensLeft} ✦` : '✦';
+    [[x + 150, 'VIDAS RESTANTES', lives, '#FB7185'], [x + w - 150, 'SHURIKENS', shur, '#38BDF8']].forEach(([px, l1, v1, col]) => {
+      canvasRoundRect(ctx, px - 86, cy - 34, 172, 68, 12);
+      ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fill(); ctx.strokeStyle = col + '66'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.font = '800 9.5px "IBM Plex Mono", monospace'; ctx.fillStyle = col; ctx.fillText(l1, px, cy - 12);
+      ctx.font = '800 24px "Space Grotesk", sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(v1, px, cy + 14);
+    });
+
+  } else if (gameId === 'splendor_marvel') {
+    const bg = ctx.createRadialGradient(cx, cy, 18, cx, cy, w * 0.62);
+    bg.addColorStop(0, '#3B111C'); bg.addColorStop(0.55, '#17122B'); bg.addColorStop(1, '#090914');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2;
+      ctx.strokeStyle = 'rgba(251,191,36,0.14)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * w, cy + Math.sin(a) * w); ctx.stroke();
+    }
+    const stones = [
+      { n: 'ESPACIO', hex: '#2563EB' }, { n: 'REALIDAD', hex: '#DC2626' }, { n: 'PODER', hex: '#9333EA' },
+      { n: 'TIEMPO',  hex: '#16A34A' }, { n: 'ALMA',     hex: '#EA580C' }, { n: 'MENTE', hex: '#EAB308' },
+    ];
+    const span = w - 160;
+    stones.forEach((st, i) => {
+      const gx = x + 80 + (i / 5) * span;
+      const gy = cy + Math.sin((i / 5) * Math.PI) * -32 + 6;
+      const gl = ctx.createRadialGradient(gx, gy, 4, gx, gy, 40);
+      gl.addColorStop(0, st.hex + 'AA'); gl.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(gx, gy, 40, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(gx, gy, 28, 0, Math.PI * 2); ctx.fillStyle = '#120F1C'; ctx.fill();
+      ctx.strokeStyle = '#FDE047'; ctx.lineWidth = 2.2; ctx.stroke();
+      canvasDrawFacetedGem(ctx, gx, gy, 20, 'sapphire', { customHex: st.hex, sparkle: true });
+      ctx.textAlign = 'center'; ctx.font = '800 9.5px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FEF08A';
+      ctx.fillText(st.n, gx, gy + 44);
+    });
+
+  } else if (gameId === 'virus') {
+    ctx.fillStyle = '#071B24'; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(52,211,153,0.45)'; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(x, cy - 58); ctx.lineTo(x + w * 0.22, cy - 58); ctx.lineTo(x + w * 0.25, cy - 92);
+    ctx.lineTo(x + w * 0.28, cy - 32); ctx.lineTo(x + w * 0.31, cy - 58); ctx.lineTo(x + w * 0.68, cy - 58);
+    ctx.lineTo(x + w * 0.71, cy - 92); ctx.lineTo(x + w * 0.74, cy - 32); ctx.lineTo(x + w * 0.77, cy - 58); ctx.lineTo(x + w, cy - 58);
+    ctx.stroke();
+
+    const organs = [
+      { n: 'CORAZÓN', col: '#EF4444', sym: 'heart' }, { n: 'CEREBRO', col: '#3B82F6', sym: 'brain' },
+      { n: 'HUESO',   col: '#EAB308', sym: 'bone' },  { n: 'ESTÓMAGO', col: '#22C55E', sym: 'stomach' },
+    ];
+    const step = (w - 110) / 4;
+    organs.forEach((og, i) => {
+      const ox = x + 55 + (i + 0.5) * step, oy = cy + 12;
+      ctx.beginPath(); ctx.arc(ox, oy, 42, 0, Math.PI * 2);
+      ctx.fillStyle = og.col + '26'; ctx.fill();
+      ctx.strokeStyle = og.col; ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.save(); ctx.translate(ox, oy);
+      ctx.fillStyle = og.col; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.6;
+      if (og.sym === 'heart') {
+        canvasDrawReputationHeart(ctx, 0, 2, 19, { fill0: '#FECDD3', fill1: '#EF4444', stroke: '#991B1B' });
+      } else if (og.sym === 'brain') {
+        ctx.beginPath(); ctx.arc(-7, -2, 11, 0, Math.PI * 2); ctx.arc(7, -2, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (og.sym === 'bone') {
+        ctx.fillRect(-13, -4, 26, 8);
+        [[-13, -4], [-13, 4], [13, -4], [13, 4]].forEach(([bx, by]) => { ctx.beginPath(); ctx.arc(bx, by, 5, 0, Math.PI * 2); ctx.fill(); });
+      } else {
+        ctx.beginPath(); ctx.arc(0, 2, 14, -0.3, Math.PI * 1.4); ctx.quadraticCurveTo(10, -14, 14, -2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+      ctx.textAlign = 'center'; ctx.font = '800 10px "IBM Plex Mono", monospace'; ctx.fillStyle = '#E0F2FE';
+      ctx.fillText(`✓ ${og.n}`, ox, oy + 58);
+    });
+
+  } else if (gameId === 'unstable_unicorns') {
+    const bg = ctx.createLinearGradient(x, y, x + w, y + h);
+    bg.addColorStop(0, '#2D1047'); bg.addColorStop(0.5, '#4A186B'); bg.addColorStop(1, '#1A2456');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+
+    ['#EF4444', '#F97316', '#FACC15', '#22C55E', '#38BDF8', '#A855F7'].forEach((c, idx) => {
+      ctx.beginPath(); ctx.arc(cx, y + h + 18, 224 - idx * 14, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.strokeStyle = c; ctx.lineWidth = 12; ctx.globalAlpha = 0.78; ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+
+    ctx.beginPath(); ctx.arc(cx, cy + 12, 62, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFFDF9'; ctx.fill(); ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 3.2; ctx.stroke();
+    ctx.save(); ctx.translate(cx, cy + 16);
+    ctx.beginPath(); ctx.moveTo(4, -24); ctx.lineTo(24, -52); ctx.lineTo(13, -18); ctx.closePath();
+    ctx.fillStyle = '#F59E0B'; ctx.fill(); ctx.strokeStyle = '#92400E'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-22, 30); ctx.quadraticCurveTo(-24, -18, 4, -26); ctx.lineTo(28, -4);
+    ctx.quadraticCurveTo(28, 8, 14, 10); ctx.lineTo(4, 30); ctx.closePath();
+    ctx.fillStyle = '#E879F9'; ctx.fill(); ctx.strokeStyle = '#701A75'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(8, -10, 3.2, 0, Math.PI * 2); ctx.fillStyle = '#1E1033'; ctx.fill();
+    ctx.restore();
+
+  } else if (gameId === 'odin') {
+    const bg = ctx.createRadialGradient(cx, cy, 18, cx, cy, w * 0.62);
+    bg.addColorStop(0, '#252B36'); bg.addColorStop(1, '#0E1117');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+
+    ctx.save(); ctx.translate(cx, cy - 6);
+    ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 5; ctx.lineJoin = 'round';
+    [[0, -24], [-22, 16], [22, 16]].forEach(([tx, ty]) => {
+      ctx.beginPath(); ctx.moveTo(tx, ty - 34); ctx.lineTo(tx + 34, ty + 24); ctx.lineTo(tx - 34, ty + 24); ctx.closePath(); ctx.stroke();
+    });
+    ctx.restore();
+
+    [-1, 1].forEach((dir) => {
+      ctx.save(); ctx.translate(cx + dir * 210, cy - 10); ctx.scale(dir, 1);
+      ctx.fillStyle = '#090B0F'; ctx.strokeStyle = 'rgba(251,191,36,0.55)'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-40, 26); ctx.quadraticCurveTo(-12, -26, 42, -32); ctx.quadraticCurveTo(18, 2, 12, 24);
+      ctx.quadraticCurveTo(-8, 12, -40, 26); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    });
+    ctx.textAlign = 'center'; ctx.font = '800 11px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FDE68A';
+    ctx.fillText('ᚠ  ᚢ  ᚦ  ᚨ  ᚱ  ᚲ   ·   HUGINN & MUNINN   ·   ᚷ  ᚹ  ᚺ  ᚾ  ᛁ  ᛃ', cx, y + h - 16);
+
+  } else if (gameId === 'flip_7') {
+    const bg = ctx.createRadialGradient(cx, cy, 18, cx, cy, w * 0.6);
+    bg.addColorStop(0, '#5A1123'); bg.addColorStop(1, '#1F060D');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+
+    const cardCols = ['#0284C7', '#16A34A', '#EA580C', '#9333EA', '#E11D48', '#D97706', '#0F172A'];
+    for (let i = 0; i < 7; i++) {
+      const ang = ((i - 3) * 11 * Math.PI) / 180;
+      ctx.save();
+      ctx.translate(cx + (i - 3) * 66, cy + Math.abs(i - 3) * 10);
+      ctx.rotate(ang);
+      ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 5;
+      canvasRoundRect(ctx, -38, -56, 76, 112, 10);
+      ctx.fillStyle = '#FFFDF7'; ctx.fill();
+      ctx.strokeStyle = '#FDE047'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(cx + (i - 3) * 66, cy + Math.abs(i - 3) * 10);
+      ctx.rotate(ang);
+      canvasRoundRect(ctx, -31, -49, 62, 98, 7);
+      ctx.fillStyle = cardCols[i]; ctx.fill();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `400 42px ${SHARE_FONT_BAZAAR}`; ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(String(i + 1), 0, 2);
+      ctx.restore();
+    }
+
+  } else if (gameId === 'exploding_kittens') {
+    const bg = ctx.createRadialGradient(cx, cy, 18, cx, cy, w * 0.6);
+    bg.addColorStop(0, '#4A120E'); bg.addColorStop(1, '#170707');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+
+    ctx.save(); ctx.translate(cx, cy + 16);
+    ctx.beginPath(); ctx.moveTo(-36, -34); ctx.lineTo(-46, -64); ctx.lineTo(-14, -46); ctx.closePath();
+    ctx.moveTo(36, -34); ctx.lineTo(46, -64); ctx.lineTo(14, -46); ctx.closePath();
+    ctx.fillStyle = '#18181B'; ctx.fill(); ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 54, 0, Math.PI * 2);
+    const bg2 = ctx.createRadialGradient(-16, -18, 6, 0, 0, 56);
+    bg2.addColorStop(0, '#52525B'); bg2.addColorStop(0.5, '#18181B'); bg2.addColorStop(1, '#09090B');
+    ctx.fillStyle = bg2; ctx.fill(); ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.fillStyle = '#FEF08A';
+    ctx.beginPath(); ctx.arc(-18, -6, 9, 0, Math.PI * 2); ctx.arc(18, -6, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#09090B';
+    ctx.beginPath(); ctx.ellipse(-18, -6, 3, 7, 0, 0, Math.PI * 2); ctx.ellipse(18, -6, 3, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#E5D3B3'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, -54); ctx.quadraticCurveTo(18, -82, 46, -78); ctx.stroke();
+    canvasDrawRoundedStar(ctx, 50, -78, 22, '#F97316');
+    canvasDrawRoundedStar(ctx, 50, -78, 12, '#FEF08A');
+    ctx.restore();
+
+  } else if (gameId === 'monopoly_deal') {
+    ctx.fillStyle = '#0E2418'; ctx.fillRect(x, y, w, h);
+    const sets = [
+      { name: 'SET AZUL', col: '#1D4ED8', n: 2 }, { name: 'SET VERDE', col: '#16A34A', n: 3 }, { name: 'SET ROJO', col: '#DC2626', n: 3 },
+    ];
+    sets.forEach((st, idx) => {
+      const sx = x + 130 + idx * 310, sy = cy + 6;
+      for (let k = 0; k < st.n; k++) {
+        canvasRoundRect(ctx, sx - 64 + k * 14, sy - 66 + k * 12, 118, 134, 9);
+        ctx.fillStyle = '#FFFDF7'; ctx.fill(); ctx.strokeStyle = '#18181B'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = st.col; ctx.fillRect(sx - 58 + k * 14, sy - 60 + k * 12, 106, 28);
+      }
+      ctx.textAlign = 'center'; ctx.font = '800 10.5px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(st.name, sx - 5 + (st.n - 1) * 14, sy - 42 + (st.n - 1) * 12);
+    });
+
+  } else if (gameId === 'trio') {
+    const bg = ctx.createRadialGradient(cx, cy, 16, cx, cy, w * 0.6);
+    bg.addColorStop(0, '#1D3E8A'); bg.addColorStop(1, '#0B1638');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+    const isSeven = /7/.test(String(meta.winType || ''));
+    const vals = isSeven ? ['7', '7', '7'] : ['I', 'II', 'III'];
+    [-1, 0, 1].forEach((pos, idx) => {
+      ctx.save(); ctx.translate(cx + pos * 116, cy + Math.abs(pos) * 14); ctx.rotate(pos * 0.16);
+      canvasRoundRect(ctx, -56, -78, 112, 156, 14);
+      ctx.fillStyle = '#FFFDF7'; ctx.fill(); ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 3; ctx.stroke();
+      canvasRoundRect(ctx, -46, -68, 92, 136, 9);
+      ctx.fillStyle = isSeven ? '#D97706' : ['#2563EB', '#059669', '#9333EA'][idx]; ctx.fill();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `700 54px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = '#FFFFFF'; ctx.fillText(vals[idx], 0, 6);
+      ctx.restore();
+    });
+
+  } else if (gameId === 'sleeping_queens') {
+    const bg = ctx.createLinearGradient(x, y, x, y + h);
+    bg.addColorStop(0, '#1B0E3D'); bg.addColorStop(1, '#4C1D95');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+    [[0.15, 0.25, 10], [0.30, 0.18, 7], [0.72, 0.22, 9], [0.86, 0.30, 8]].forEach(([rx, ry, sr]) => {
+      canvasDrawRoundedStar(ctx, x + w * rx, y + h * ry, sr, '#FEF08A');
+    });
+    [
+      { n: 'REINA ROSA', col: '#EC4899', dx: -185, dy: 14 },
+      { n: 'REINA CORONA', col: '#F59E0B', dx: 0, dy: -8 },
+      { n: 'REINA LUNA', col: '#38BDF8', dx: 185, dy: 14 },
+    ].forEach((q) => {
+      const qx = cx + q.dx, qy = cy + q.dy;
+      ctx.beginPath(); ctx.arc(qx, qy, 50, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fill(); ctx.strokeStyle = q.col; ctx.lineWidth = 2.2; ctx.stroke();
+      canvasDrawRoyalCrown(ctx, qx, qy - 4, 48, { fill: q.col, fillHi: '#FEF9C3', stroke: '#78350F' });
+      ctx.textAlign = 'center'; ctx.font = '800 10px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FEF3C7';
+      ctx.fillText(q.n, qx, qy + 68);
+    });
+
+  } else if (gameId === 'traitors_on_board') {
+    const bg = ctx.createRadialGradient(cx, cy, 16, cx, cy, w * 0.62);
+    bg.addColorStop(0, '#362116'); bg.addColorStop(1, '#120A07');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+    ctx.save(); ctx.translate(cx, cy);
+    for (let i = 0; i < 8; i++) {
+      ctx.save(); ctx.rotate((i / 8) * Math.PI * 2);
+      ctx.fillStyle = '#B45309'; ctx.fillRect(-4, -92, 8, 92);
+      ctx.beginPath(); ctx.arc(0, -94, 6, 0, Math.PI * 2); ctx.fillStyle = '#FDE047'; ctx.fill();
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.strokeStyle = '#92400E'; ctx.lineWidth = 14; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fillStyle = '#D97706'; ctx.fill();
+    ctx.restore();
+
+  } else if (gameId === 'last_bullet') {
+    const bg = ctx.createRadialGradient(cx, cy, 16, cx, cy, w * 0.62);
+    bg.addColorStop(0, '#3D2114'); bg.addColorStop(1, '#140A06');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+    ctx.save(); ctx.translate(cx, cy);
+    ctx.beginPath(); ctx.arc(0, 0, 88, 0, Math.PI * 2);
+    const cg = ctx.createRadialGradient(-20, -20, 8, 0, 0, 90);
+    cg.addColorStop(0, '#94A3B8'); cg.addColorStop(0.6, '#475569'); cg.addColorStop(1, '#1E293B');
+    ctx.fillStyle = cg; ctx.fill(); ctx.strokeStyle = '#FDE047'; ctx.lineWidth = 3; ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+      const bx = Math.cos(a) * 52, by = Math.sin(a) * 52;
+      ctx.beginPath(); ctx.arc(bx, by, 20, 0, Math.PI * 2);
+      ctx.fillStyle = i === 0 ? '#F59E0B' : '#090D16'; ctx.fill();
+      ctx.strokeStyle = i === 0 ? '#FEF08A' : '#334155'; ctx.lineWidth = 2; ctx.stroke();
+      if (i === 0) { ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fillStyle = '#FEF9C3'; ctx.fill(); }
+    }
+    ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fillStyle = '#0F172A'; ctx.fill();
+    ctx.restore();
+
+  } else if (gameId === 'got_five') {
+    const bg = ctx.createRadialGradient(cx, cy, 20, cx, cy, w * 0.6);
+    bg.addColorStop(0, '#0D5C3B'); bg.addColorStop(1, '#042416');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+    for (let i = 0; i < 5; i++) {
+      const pos = i - 2;
+      ctx.save(); ctx.translate(cx + pos * 74, cy + Math.abs(pos) * 10); ctx.rotate(pos * 0.14);
+      canvasRoundRect(ctx, -40, -58, 80, 116, 10);
+      ctx.fillStyle = '#FFFDF7'; ctx.fill(); ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `700 44px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = i % 2 === 0 ? '#DC2626' : '#0F172A';
+      ctx.fillText('5', 0, 2);
+      ctx.restore();
+    }
+
+  } else {
+    const bg = ctx.createRadialGradient(cx, cy, 20, cx, cy, w * 0.62);
+    bg.addColorStop(0, '#2B3A14'); bg.addColorStop(1, '#101409');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+    ctx.save(); ctx.translate(cx, cy);
+    [-1, 1].forEach((dir) => {
+      ctx.save(); ctx.rotate(dir * 0.65);
+      ctx.fillStyle = '#E2E8F0'; ctx.fillRect(-4, -84, 8, 116);
+      ctx.fillStyle = '#D97706'; ctx.fillRect(-18, 28, 36, 7); ctx.fillRect(-4, 34, 8, 24);
+      ctx.restore();
+    });
+    canvasDrawRoyalCrown(ctx, 0, -14, 58, { fill: '#F59E0B', fillHi: '#FEF08A', stroke: '#78350F', imperial: true });
+    ctx.restore();
+  }
+
+  ctx.restore();
+  canvasRoundRect(ctx, x, y, w, h, 16);
+  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.16)' : pal.rule;
+  ctx.lineWidth = 1.6; ctx.stroke();
+}
+
+function buildCollectionThemedCanvas(match, gameId, iconWhiteImg = null, theme = 'dark') {
+  const spec = COLLECTION_POSTER_REGISTRY[gameId];
+  if (!spec) return null;
+  const g = getGameById(gameId) || { id: gameId, name: match.gameName || gameId };
+  const isDark = theme !== 'light';
+  const pal = isDark ? spec.dark : spec.light;
+  const meta = match.meta || {};
+  const isCoop = getEffectiveScoringType(g) === 'coop';
+  const coopWon = Boolean(meta.coopWon || (match.players || []).some((p) => p.winner));
+
+  const players = Array.isArray(match.players) ? [...match.players] : [];
+  const perf = computeMatchPerformanceGrades(match);
+  players.sort((a, b) => (b.winner ? 1 : 0) - (a.winner ? 1 : 0) || (Number(a.rank) || 99) - (Number(b.rank) || 99));
+  const winner = players[0] || { name: 'Jugador', score: '', winner: true };
+  const winners = players.filter((p) => p.winner);
+  const isTie = !isCoop && winners.length > 1;
+  const dStr = formatDisplayDate(match.date, match.createdAtMs).toUpperCase();
+  const hasNote = Boolean((match.notes || '').trim());
+
+  const wScStr = winner.score !== null && winner.score !== undefined && winner.score !== '' ? ` con ${winner.score} puntos` : '';
+  const winDisp = isCoop
+    ? (coopWon ? '¡Misión Cumplida!' : 'Intento Registrado')
+    : (isTie ? winners.map((p) => p.name).join(' & ') : winner.name);
+
+  const lorePool = (isCoop && !coopWon && spec.loreLoss) ? spec.loreLoss : spec.loreWin;
+  const loreFn = pickMatchLoreVariant(match, `col_${gameId}_${coopWon ? 'w' : 'l'}`, lorePool);
+  const chronicleTxt = typeof loreFn === 'function' ? loreFn(winDisp, wScStr) : '';
+
+  const bdList = Array.isArray(meta.breakdown) ? meta.breakdown : [];
+  const wBdEntry = bdList.find((b) => normName(b?.jugador) === normName(winner.name)) || bdList[0] || null;
+  const bdChips = Array.isArray(wBdEntry?.items)
+    ? wBdEntry.items.filter((it) => it && it.l && Number(it.v) !== 0).slice(0, 4)
+    : [];
+  const hasBd = bdChips.length > 0;
+
+  const W = 1080, pad = 28, inPadX = 68, innerW = W - inPadX * 2;
+  const topOffset = spec.shell === 'honeycomb_charter' ? 42 : (spec.shell === 'hazard_dossier' || spec.shell === 'izakaya_menu' ? 28 : 16);
+  const hdrY = pad + topOffset + 34;
+  const titleY = hdrY + 86;
+
+  const tmpC = document.createElement('canvas').getContext('2d');
+  tmpC.font = `italic 500 18px ${SHARE_FONT_CLAIM}`;
+  const cLines = canvasWrapParagraph(tmpC, chronicleTxt, innerW - 60).slice(0, 3);
+  const chronTop = titleY + 34;
+  const chronH = cLines.length * 25 + 10;
+
+  const stageTop = chronTop + chronH + 14;
+  const stageH = 266;
+  const bdTop = stageTop + stageH + 14;
+  const bdH = hasBd ? 34 : 0;
+
+  const listTop = bdTop + bdH + 18;
+  const useTwoCol = players.length === 2;
+  const useGrid4 = players.length === 4;
+  const rowH = useTwoCol ? 116 : (useGrid4 ? 104 : (players.length >= 6 ? 62 : 76));
+  const listBodyH = useTwoCol ? rowH : (useGrid4 ? (rowH * 2 + 14) : (players.length * (rowH + 9) - 9));
+  const listH = 42 + listBodyH + 16;
+
+  const noteTop = listTop + listH + 14;
+  const noteH = hasNote ? 48 : 0;
+  const stampRowTop = hasNote ? (noteTop + noteH + 16) : (listTop + listH + 18);
+  const stampRowH = 82;
+  const footerY = stampRowTop + stampRowH + 34;
+  const H = footerY + pad + (spec.shell === 'hazard_dossier' || spec.shell === 'izakaya_menu' ? 42 : 34);
+
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
+  drawCollectionPhysicalShell(ctx, W, H, spec.shell, pal, isDark, pad);
+
+  ctx.save(); ctx.textBaseline = 'middle';
+  ctx.font = '800 11px "IBM Plex Mono", monospace'; ctx.fillStyle = pal.accent;
+  ctx.fillText(spec.eyebrow, inPadX, hdrY);
+  ctx.textAlign = 'right'; ctx.fillStyle = pal.muted;
+  ctx.fillText(`${dStr}${match.duration ? ` · ${match.duration} MIN` : ''}`, W - inPadX, hdrY);
+  ctx.restore();
+  ctx.fillStyle = pal.accent; ctx.fillRect(inPadX, hdrY + 15, innerW, 1.8);
+  ctx.fillStyle = pal.rule; ctx.fillRect(inPadX, hdrY + 19, innerW, 1);
+
+  ctx.save(); ctx.textAlign = 'center';
+  ctx.font = '800 11.5px "IBM Plex Mono", monospace'; ctx.fillStyle = pal.accent2;
+  const extraPill = match.extraLabel ? `${spec.kicker}  ·  ${String(match.extraLabel).toUpperCase()}` : spec.kicker;
+  ctx.fillText(canvasTruncateText(ctx, extraPill, innerW - 40), W / 2, hdrY + 38);
+
+  canvasFitRoyalText(ctx, winDisp, 700, 56, 30, spec.fontDisp, innerW - 110);
+  ctx.fillStyle = pal.ink;
+  const cw = ctx.measureText(winDisp).width;
+  ctx.fillText(winDisp, W / 2, titleY);
+
+  const sideSpan = Math.min(150, Math.max(20, (innerW - cw - 48) / 2));
+  if (sideSpan > 22) {
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - cw / 2 - 18 - sideSpan, titleY - 16); ctx.lineTo(W / 2 - cw / 2 - 18, titleY - 16);
+    ctx.moveTo(W / 2 + cw / 2 + 18, titleY - 16); ctx.lineTo(W / 2 + cw / 2 + 18 + sideSpan, titleY - 16);
+    ctx.stroke();
+  }
+
+  ctx.font = `italic 500 18px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = pal.body;
+  cLines.forEach((ln, i) => ctx.fillText(ln, W / 2, chronTop + 10 + i * 25));
+  ctx.restore();
+
+  drawCollectionGameCenterpiece(ctx, gameId, inPadX, stageTop, innerW, stageH, match, winner, pal, isDark);
+
+  if (hasBd) {
+    ctx.save(); ctx.font = '800 10.5px "IBM Plex Mono", monospace';
+    const ws = bdChips.map((it) => Math.ceil(ctx.measureText(`${it.l}: ${it.v}`).width) + 22);
+    const tot = ws.reduce((a, b) => a + b, 0) + (bdChips.length - 1) * 8;
+    let bx = W / 2 - tot / 2;
+    bdChips.forEach((it, i) => {
+      canvasRoundRect(ctx, bx, bdTop, ws[i], 28, 14);
+      ctx.fillStyle = pal.alt; ctx.fill(); ctx.strokeStyle = pal.rule; ctx.lineWidth = 1; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.fillStyle = pal.ink;
+      canvasFillTextOpticalCenter(ctx, `${it.l}: ${it.v}`, bx + ws[i] / 2, bdTop + 14);
+      bx += ws[i] + 8;
+    });
+    ctx.restore();
+  }
+
+  canvasRoundRect(ctx, inPadX, listTop, innerW, listH, 16);
+  ctx.fillStyle = pal.card; ctx.fill(); ctx.strokeStyle = pal.rule; ctx.lineWidth = 1.4; ctx.stroke();
+
+  ctx.save(); ctx.font = '800 10.5px "IBM Plex Mono", monospace'; ctx.fillStyle = pal.muted;
+  ctx.fillText(isCoop ? `EQUIPO EN MESA · ${players.length} JUGADORES` : `CLASIFICACIÓN EN MESA · ${players.length} JUGADORES`, inPadX + 20, listTop + 26);
+  ctx.textAlign = 'right'; ctx.fillText(isCoop ? (coopWon ? 'VICTORIA' : 'INTENTO') : 'PUNTOS · NOTA', inPadX + innerW - 20, listTop + 26);
+  ctx.restore();
+
+  const renderPlayerCard = (pl, idx, cxC, cyC, cwC, chC) => {
+    const pPerf = perf.byKey[normName(pl.name)] || {};
+    const isWin = isCoop ? coopWon : Boolean(pl.winner);
+    const hasSc = pl.score !== null && pl.score !== undefined && pl.score !== '';
+    const tagTxt = String(pl.tag || '').trim();
+
+    canvasRoundRect(ctx, cxC, cyC, cwC, chC, 13);
+    ctx.fillStyle = isWin ? (isDark ? pal.accent + '22' : pal.alt) : (isDark ? 'rgba(255,255,255,0.03)' : '#F8FAFC');
+    ctx.fill();
+    ctx.strokeStyle = isWin ? pal.accent : pal.rule; ctx.lineWidth = isWin ? 1.8 : 1.1; ctx.stroke();
+
+    const midY = cyC + chC / 2;
+    const embR = chC >= 100 ? 26 : (chC >= 70 ? 21 : 17);
+    drawCollectionPlayerEmblem(ctx, cxC + embR + 18, midY, embR, spec.badgeKind, pl.name, { isWinner: isWin, isDark });
+
+    const tx = cxC + embR * 2 + 30;
+    const maxNW = Math.max(100, (cxC + cwC - (hasSc ? 148 : 88)) - tx);
+    ctx.save();
+    canvasFitRoyalText(ctx, pl.name, 700, chC >= 100 ? 25 : (chC >= 70 ? 21 : 18), 15, SHARE_FONT_CLAIM, maxNW);
+    ctx.fillStyle = pal.ink;
+    const subStr = tagTxt || (isCoop ? (coopWon ? 'Equipo vencedor' : 'Equipo') : (isWin ? '★ Ganador' : `#${pl.rank || idx + 1} en mesa`));
+    canvasFillTextOpticalCenter(ctx, pl.name, tx, chC >= 70 ? midY - 10 : midY);
+    if (chC >= 70) {
+      ctx.font = '700 11px "IBM Plex Mono", monospace';
+      ctx.fillStyle = isWin ? pal.accent : pal.muted;
+      canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, subStr, maxNW), tx, midY + 15);
+    }
+    ctx.restore();
+
+    if (hasSc) {
+      ctx.save(); ctx.textAlign = 'right';
+      ctx.font = `800 ${chC >= 100 ? 26 : 22}px "IBM Plex Mono", monospace`;
+      ctx.fillStyle = isWin ? pal.accent : pal.ink;
+      canvasFillTextOpticalCenter(ctx, String(pl.score), cxC + cwC - 74, pPerf.marginTxt && chC >= 70 ? midY - 8 : midY);
+      if (pPerf.marginTxt && chC >= 70) {
+        ctx.font = '700 11px "IBM Plex Mono", monospace'; ctx.fillStyle = pal.muted;
+        canvasFillTextOpticalCenter(ctx, String(pPerf.marginTxt), cxC + cwC - 74, midY + 14);
+      }
+      ctx.restore();
+    }
+    if (pPerf.grade && !isCoop) {
+      canvasDrawInkGradeStamp(ctx, cxC + cwC - 38, midY, pPerf.grade, {
+        radius: chC >= 100 ? 24 : 20, isLight: !isDark, seedKey: `col_${gameId}_${idx}_${pl.name}`, distressIntensity: 0.90,
+      });
+    }
+  };
+
+  if (useTwoCol) {
+    const gap = 16, cwC = (innerW - 40 - gap) / 2;
+    players.forEach((pl, idx) => renderPlayerCard(pl, idx, inPadX + 20 + idx * (cwC + gap), listTop + 42, cwC, rowH));
+  } else if (useGrid4) {
+    const gap = 14, cwC = (innerW - 40 - gap) / 2;
+    players.forEach((pl, idx) => renderPlayerCard(pl, idx, inPadX + 20 + (idx % 2) * (cwC + gap), listTop + 42 + Math.floor(idx / 2) * (rowH + 14), cwC, rowH));
+  } else {
+    players.forEach((pl, idx) => renderPlayerCard(pl, idx, inPadX + 20, listTop + 42 + idx * (rowH + 9), innerW - 40, rowH));
+  }
+
+  if (hasNote) {
+    canvasRoundRect(ctx, inPadX, noteTop, innerW, noteH, 10);
+    ctx.fillStyle = pal.alt; ctx.fill(); ctx.strokeStyle = pal.rule; ctx.lineWidth = 1; ctx.stroke();
+    ctx.save(); ctx.textAlign = 'center';
+    ctx.font = `italic 500 16px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = pal.body;
+    canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, `“${match.notes.trim()}”`, innerW - 36), W / 2, noteTop + noteH / 2);
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.font = '800 11px "IBM Plex Mono", monospace'; ctx.fillStyle = pal.accent;
+  ctx.fillText(`ARCHIVO OFICIAL · ${g.name.toUpperCase()}`, inPadX, stampRowTop + 26);
+  ctx.font = `italic 500 16.5px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = pal.body;
+  ctx.fillText(`Registrado en mesa el ${formatDisplayDate(match.date, match.createdAtMs)}`, inPadX, stampRowTop + 52);
+  ctx.restore();
+
+  const stTop = isCoop ? (coopWon ? spec.stampTop : 'INTENTO GUARDADO') : spec.stampTop;
+  canvasDrawRubberStamp(ctx, W - inPadX - 116, stampRowTop + 40, stTop, spec.stampBot, {
+    angleDeg: -5, color: pal.accent, bgAlpha: 0.12, width: 224,
+  });
+
+  drawParchmentInnerFooter(ctx, inPadX, innerW, footerY, `${g.name.toUpperCase()} · ${dStr}`, { isDark, inkMuted: pal.muted, ruleSoft: pal.rule });
+  return canvas;
+}
+
+function buildCollectionEditorialCanvas(match, gameId, iconWhiteImg = null, theme = 'dark') {
+  const spec = COLLECTION_POSTER_REGISTRY[gameId];
+  if (!spec) return null;
+  const g = getGameById(gameId) || { id: gameId, name: match.gameName || gameId };
+  const sh = getThemedCoopShellColors(theme, 'editorial');
+  const pal = sh.isDark ? spec.dark : spec.light;
+  const isCoop = getEffectiveScoringType(g) === 'coop';
+  const coopWon = Boolean(match.meta?.coopWon || (match.players || []).some((p) => p.winner));
+
+  const players = Array.isArray(match.players) ? [...match.players] : [];
+  const perf = computeMatchPerformanceGrades(match);
+  players.sort((a, b) => (b.winner ? 1 : 0) - (a.winner ? 1 : 0) || (Number(a.rank) || 99) - (Number(b.rank) || 99));
+  const winner = players[0] || { name: 'Jugador', score: '', winner: true };
+  const dStr = formatDisplayDate(match.date, match.createdAtMs);
+  const hasNote = Boolean((match.notes || '').trim());
+
+  const W = 1080, padX = 56, innerW = W - padX * 2, heroH = 318, stageTop = heroH + 26, stageH = 264;
+  const rowH = players.length >= 5 ? 58 : 68;
+  const cardTop = stageTop + stageH + 22;
+  const cardH = 54 + players.length * (rowH + 8) + (hasNote ? 52 : 12);
+  const footerY = cardTop + cardH + 46, H = footerY + 42;
+
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
+  drawEditorialCanvasShell(ctx, W, H, heroH, { isDark: sh.isDark, accent1: spec.edAcc1, accent2: spec.edAcc2 });
+
+  ctx.save(); ctx.textBaseline = 'middle';
+  ctx.beginPath(); ctx.arc(padX + 4.5, 44, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#FBBF24'; ctx.fill();
+  ctx.font = '800 13px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FDE68A';
+  ctx.fillText(`${spec.kicker} · ${dStr.toUpperCase()}${match.duration ? ` · ${match.duration}M` : ''}`, padX + 18, 44);
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(padX, 66, innerW, 1);
+
+  canvasRoundRect(ctx, padX, 86, 74, 74, 18);
+  const ig = ctx.createLinearGradient(padX, 86, padX + 74, 160);
+  ig.addColorStop(0, spec.edAcc1); ig.addColorStop(1, '#0F172A');
+  ctx.fillStyle = ig; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.34)'; ctx.lineWidth = 1.5; ctx.stroke();
+  if (iconWhiteImg) canvasSafeDrawImage(ctx, iconWhiteImg, padX + 14, 100, 46, 46);
+
+  ctx.save();
+  canvasFitRoyalText(ctx, g.name, 700, 44, 28, spec.fontDisp, innerW - 220);
+  ctx.fillStyle = '#FFFFFF'; ctx.fillText(g.name, padX + 94, 126);
+  ctx.font = '600 14.5px "IBM Plex Mono", monospace'; ctx.fillStyle = 'rgba(226,232,240,0.80)';
+  ctx.fillText(canvasTruncateText(ctx, match.extraLabel || (isCoop ? (coopWon ? 'Victoria del equipo' : 'Intento registrado') : `Ganador · ${winner.name}`), innerW - 220), padX + 94, 154);
+  ctx.restore();
+
+  const wSc = winner.score !== null && winner.score !== undefined && winner.score !== '' ? `${winner.score} pts` : (isCoop ? (coopWon ? 'Superado' : 'Derrota') : 'Victoria');
+  drawThemedCoopHeroKpis(ctx, padX, 186, innerW, [
+    { label: isCoop ? 'RESULTADO' : 'GANADOR', val: isCoop ? (coopWon ? 'Victoria' : 'Derrota') : winner.name, sub: `${players.length} jugadores`, col: '#FDE68A' },
+    { label: isCoop ? 'DETALLE' : 'MARCADOR', val: isCoop ? (match.extraLabel ? String(match.extraLabel).slice(0, 14) : wSc) : wSc, sub: g.name, col: '#93C5FD' },
+    { label: 'DURACIÓN', val: match.duration ? `${match.duration}m` : `${g.defaultDuration || 30}m`, sub: dStr, col: '#6EE7B7' },
+  ]);
+
+  drawCollectionGameCenterpiece(ctx, gameId, padX, stageTop, innerW, stageH, match, winner, pal, sh.isDark);
+
+  drawThemedCoopCardBox(ctx, padX, cardTop, innerW, cardH, 20, sh);
+  ctx.save(); ctx.font = '800 13px "IBM Plex Mono", monospace'; ctx.fillStyle = sh.inkMuted;
+  ctx.fillText(isCoop ? 'EQUIPO' : 'CLASIFICACIÓN', padX + 26, cardTop + 34);
+  ctx.textAlign = 'right'; ctx.fillText(isCoop ? 'ROL' : 'PUNTOS · NOTA', padX + innerW - 26, cardTop + 34);
+  ctx.restore();
+
+  players.forEach((pl, idx) => {
+    const ry = cardTop + 50 + idx * (rowH + 8), rx = padX + 24, rwW = innerW - 48;
+    const pPerf = perf.byKey[normName(pl.name)] || {};
+    const prof = getPlayerProfile(pl.name);
+    const pCol = sh.isDark ? getPlayerColorOnDark(pl.name) : prof.color;
+    const isWin = isCoop ? coopWon : Boolean(pl.winner);
+    const hasSc = pl.score !== null && pl.score !== undefined && pl.score !== '';
+
+    canvasRoundRect(ctx, rx, ry, rwW, rowH, 14);
+    ctx.fillStyle = isWin ? (sh.isDark ? 'rgba(251,191,36,0.10)' : '#FDF8EC') : sh.cardBgSoft; ctx.fill();
+    ctx.strokeStyle = isWin ? (sh.isDark ? 'rgba(251,191,36,0.34)' : 'rgba(217,119,6,0.28)') : sh.cardStroke; ctx.lineWidth = 1.2; ctx.stroke();
+
+    drawCollectionPlayerEmblem(ctx, rx + 34, ry + rowH / 2, 19, spec.badgeKind, pl.name, { isWinner: isWin, isDark: sh.isDark });
+    ctx.save();
+    ctx.font = `700 ${rowH >= 64 ? 21 : 18.5}px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = sh.inkStrong;
+    ctx.fillText(pl.name, rx + 68, ry + rowH / 2 - (hasSc ? 4 : -6));
+    if (isWin && !isCoop) canvasDrawRoundedStar(ctx, rx + 68 + ctx.measureText(pl.name).width + 12, ry + rowH / 2 - 11, 12, '#F59E0B');
+    ctx.restore();
+
+    if (hasSc) {
+      canvasDrawPlayerScoreBar(ctx, rx + 68, ry + rowH / 2 + 10, Math.max(200, rwW - 260), 6, {
+        barPct: pPerf.barPct ?? (isWin ? 1 : 0.6), isNegative: Boolean(pPerf.isNegative), playerColor: pCol,
+        pal: { isLight: !sh.isDark, barTrack: sh.isDark ? 'rgba(255,255,255,0.09)' : 'rgba(20,23,22,0.08)' },
+      });
+      ctx.save(); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.font = isWin ? '800 24px "IBM Plex Mono", monospace' : '700 21px "IBM Plex Mono", monospace';
+      ctx.fillStyle = isWin ? sh.emText : sh.inkStrong;
+      ctx.fillText(String(pl.score), rx + rwW - 80, ry + (pPerf.marginTxt ? rowH / 2 - 7 : rowH / 2));
+      if (pPerf.marginTxt) {
+        ctx.font = '700 11.5px "IBM Plex Mono", monospace'; ctx.fillStyle = isWin ? sh.emText : sh.inkMuted;
+        ctx.fillText(String(pPerf.marginTxt).replace(/\s*pts$/i, ''), rx + rwW - 80, ry + rowH / 2 + 13);
+      }
+      ctx.restore();
+    }
+    if (pPerf.grade && !isCoop) canvasDrawSwissGrade(ctx, rx + rwW - 14, ry + rowH / 2, pPerf.grade, { fontSize: 23, barH: 24, barW: 4, isLight: !sh.isDark });
+  });
+
+  if (hasNote) {
+    const ny = cardTop + cardH - 42;
+    ctx.fillStyle = sh.rule; ctx.fillRect(padX + 24, ny, innerW - 48, 1.2);
+    ctx.save(); ctx.font = `italic 500 16px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = sh.inkBody;
+    ctx.fillText(canvasTruncateText(ctx, `“${match.notes.trim()}”`, innerW - 48), padX + 24, ny + 26);
+    ctx.restore();
+  }
+
+  drawEditorialBrandFooter(ctx, W, footerY, `${g.name} · ${dStr}`, sh.isDark, false);
+  return canvas;
+}
+
 function buildMatchCardCanvas(match, iconImg = null, theme = 'dark', style = 'editorial', coopAssets = null) {
   const _gThemed = getGameById(match.gameId);
   if (_gThemed?.extraType === 'the_crew') {
@@ -10917,6 +12673,11 @@ function buildMatchCardCanvas(match, iconImg = null, theme = 'dark', style = 'ed
     return style === 'classic'
       ? buildFlamecraftVillageCanvas(match, iconImg, theme, coopAssets)
       : buildFlamecraftEditorialCanvas(match, iconImg, theme, coopAssets);
+  }
+  if (_duelKind && COLLECTION_POSTER_REGISTRY[_duelKind]) {
+    return style === 'classic'
+      ? buildCollectionThemedCanvas(match, _duelKind, iconImg, theme)
+      : buildCollectionEditorialCanvas(match, _duelKind, iconImg, theme);
   }
   if (style === 'editorial') {
     return buildEditorialMatchCardCanvas(match, iconImg, theme);
@@ -14039,61 +15800,53 @@ async function openShareMatchPngModal(matchId) {
       showToast('Error al generar PNG: ' + (err?.message || 'reintenta'), 'danger');
       return;
     }
-    const footerHint = g.extraType === 'the_crew'
-      ? (style === 'classic'
-          ? 'Archivo NASA (2160px) · parche de misión, carta estelar y manifiesto.'
-          : 'Expediente Orbital (2160px) · trayectoria, misiones y tripulación.')
-      : (g.extraType === 'pandemic'
-          ? (style === 'classic'
-              ? 'Edición Periódico (2160px) · crónica de portada, mapa CDC y parte oficial.'
-              : 'Informe CDC (2160px) · mapa epidemiológico, cepas y especialistas.')
-          : (g.extraType === 'sky_team'
-              ? (style === 'classic'
-                  ? 'Tarjeta de Embarque (2160px) · vuelo, cabina EFIS, sello y código de barras.'
-                  : 'Registro EFIS (2160px) · cabina, sistemas ECAM y tripulación.')
-              : (duelKind === 'claim'
-                  ? (style === 'classic'
-                      ? 'Pergamino Real (2160px) · 5 banderas temáticas, crónica y sello de lacre.'
-                      : 'Crónica Real (2160px) · consejo de facciones y pretendientes.')
-                  : (duelKind === 'splendor_duel'
-                      ? (style === 'classic'
-                          ? 'Patente Veneciana (2160px) · arco de terciopelo, gremios y punzón 24K.'
-                          : 'Crónica de la Corte (2160px) · victoria real, gremios y marcador.')
-                      : (duelKind === 'lotr_duel'
-                          ? (style === 'classic'
-                              ? 'Mapa de Tierra Media (2160px) · cartografía a sangre, rosa de vientos y leyenda.'
-                              : 'Crónica de Tierra Media (2160px) · mapa y contendientes.')
-                          : (duelKind === 'jaipur'
-                              ? (style === 'classic'
-                                  ? 'Boleto del Bazar (2160px) · ticket indio con talón perforado y sellos.'
-                                  : 'Crónica del Bazar (2160px) · sellos, mercancías y rupias.')
-                              : (duelKind === 'azul_duel'
-                                  ? (style === 'classic'
-                                      ? 'Mural de Sintra (2160px) · marco continuo de azulejos y rosetón esmaltado.'
-                                      : 'Mosaico de Sintra (2160px) · cúpula, artesanos y marcador.')
-                                  : (duelKind === 'flamecraft'
-                                      ? (style === 'classic'
-                                          ? 'Guía Ilustrada (2160px) · los 6 dragones artesanos, reputación y huella de dragón.'
-                                          : 'Crónica de la Aldea (2160px) · modo claro/oscuro, 6 dragones y reputación.')
-                                      : 'Alta resolución (2160px) · notas S+–F y margen real de mesa.'))))))));
+    const footerHint = (() => {
+      if (g.extraType === 'the_crew') return style === 'classic'
+        ? 'Archivo NASA (2160px) · parche de misión, carta estelar y manifiesto.'
+        : 'Expediente Orbital (2160px) · trayectoria, misiones y tripulación.';
+      if (g.extraType === 'pandemic') return style === 'classic'
+        ? 'Edición Periódico (2160px) · crónica de portada, mapa CDC y parte oficial.'
+        : 'Informe CDC (2160px) · mapa epidemiológico, cepas y especialistas.';
+      if (g.extraType === 'sky_team') return style === 'classic'
+        ? 'Tarjeta de Embarque (2160px) · vuelo, cabina EFIS, sello y código de barras.'
+        : 'Registro EFIS (2160px) · cabina, sistemas ECAM y tripulación.';
+      if (duelKind === 'claim') return style === 'classic'
+        ? 'Pergamino Real (2160px) · 5 banderas temáticas, crónica y sello de lacre.'
+        : 'Crónica Real (2160px) · consejo de facciones y pretendientes.';
+      if (duelKind === 'splendor_duel') return style === 'classic'
+        ? 'Patente Veneciana (2160px) · arco de terciopelo, gremios y punzón 24K.'
+        : 'Crónica de la Corte (2160px) · victoria real, gremios y marcador.';
+      if (duelKind === 'lotr_duel') return style === 'classic'
+        ? 'Mapa de Tierra Media (2160px) · cartografía a sangre, rosa de vientos y leyenda.'
+        : 'Crónica de Tierra Media (2160px) · mapa y contendientes.';
+      if (duelKind === 'jaipur') return style === 'classic'
+        ? 'Boleto del Bazar (2160px) · ticket indio con talón perforado y sellos.'
+        : 'Crónica del Bazar (2160px) · sellos, mercancías y rupias.';
+      if (duelKind === 'azul_duel') return style === 'classic'
+        ? 'Mural de Sintra (2160px) · marco continuo de azulejos y rosetón esmaltado.'
+        : 'Mosaico de Sintra (2160px) · cúpula, artesanos y marcador.';
+      if (duelKind === 'flamecraft') return style === 'classic'
+        ? 'Guía Ilustrada (2160px) · los 6 dragones artesanos, reputación y huella de dragón.'
+        : 'Crónica de la Aldea (2160px) · modo claro/oscuro, 6 dragones y reputación.';
+      if (duelKind && COLLECTION_POSTER_REGISTRY[duelKind]) return style === 'classic'
+        ? COLLECTION_POSTER_REGISTRY[duelKind].hintClassic
+        : COLLECTION_POSTER_REGISTRY[duelKind].hintEditorial;
+      return 'Alta resolución (2160px) · notas S+–F y margen real de mesa.';
+    })();
 
-    const altModeLabel = g.extraType === 'pandemic'
-      ? 'Periódico'
-      : (g.extraType === 'sky_team'
-          ? 'Embarque'
-          : (g.extraType === 'the_crew'
-              ? 'Archivo'
-              : (duelKind === 'claim'
-                  ? 'Decreto'
-                  : (duelKind === 'splendor_duel'
-                      ? 'Corte'
-                      : (duelKind === 'lotr_duel'
-                          ? 'Mapa'
-                          : (duelKind === 'jaipur'
-                              ? 'Boleto'
-                              : (duelKind === 'azul_duel'
-                                  ? 'Mural'
-                                  : (duelKind === 'flamecraft' ? 'Aldea' : 'Clásico'))))))));
+    const altModeLabel = (() => {
+      if (g.extraType === 'pandemic') return 'Periódico';
+      if (g.extraType === 'sky_team') return 'Embarque';
+      if (g.extraType === 'the_crew') return 'Archivo';
+      if (duelKind === 'claim') return 'Decreto';
+      if (duelKind === 'splendor_duel') return 'Corte';
+      if (duelKind === 'lotr_duel') return 'Mapa';
+      if (duelKind === 'jaipur') return 'Boleto';
+      if (duelKind === 'azul_duel') return 'Mural';
+      if (duelKind === 'flamecraft') return 'Aldea';
+      if (duelKind && COLLECTION_POSTER_REGISTRY[duelKind]) return COLLECTION_POSTER_REGISTRY[duelKind].modeLabel;
+      return 'Clásico';
+    })();
     const bodyHtml = `
       <div class="space-y-3">
         <div class="grid grid-cols-2 gap-1.5">
