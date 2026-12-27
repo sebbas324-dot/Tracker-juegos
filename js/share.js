@@ -13546,37 +13546,40 @@ function drawDemoCrazyMintedGoldCoin(ctx, cx, cy, scoreStr) {
   ctx.beginPath(); ctx.arc(cx, cy, 37.8, 0, Math.PI * 2);
   ctx.strokeStyle = 'rgba(138,72,10,0.34)'; ctx.lineWidth = 1.1; ctx.stroke();
 
-  // 3) Cifra acuñada en RELIEVE METÁLICO DE ORO (misma fuente Fredoka 700, sin cambiarla!)
+  // 3) Cifra acuñada en RELIEVE METÁLICO DE ORO centrada ópticamente en el disco (compensando sombra y forma del "1"!)
   if (scoreStr) {
     const scSz = scoreStr.length >= 3 ? 35 : 46;
     ctx.font = `700 ${scSz}px ${SHARE_FONT_COMIC_BODY}`;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
+    // Compensa el peso óptico de la sombra abajo-derecha (+1.4, +1.6) y el cuerpo estrecho del '1' inicial
+    const nCx = cx - (scoreStr.startsWith('1') && scoreStr.length === 2 ? 1.8 : 0.7);
+    const nCy = cy - 1.4;
 
     // Sombra proyectada por el relieve troquelado hacia abajo-derecha
-    ctx.fillStyle = 'rgba(92,40,6,0.68)';
-    ctx.strokeStyle = 'rgba(92,40,6,0.62)';
-    ctx.lineWidth = 2.6;
-    canvasFillTextExactBoxCenter(ctx, scoreStr, cx + 2.0, cy + 2.4, { strokeToo: true, fillToo: true });
+    ctx.fillStyle = 'rgba(92,40,6,0.66)';
+    ctx.strokeStyle = 'rgba(92,40,6,0.60)';
+    ctx.lineWidth = 2.4;
+    canvasFillTextExactBoxCenter(ctx, scoreStr, nCx + 1.5, nCy + 1.8, { strokeToo: true, fillToo: true });
 
     // Filo luminoso de oro pulido en el borde superior-izquierdo del relieve
     ctx.strokeStyle = 'rgba(255,253,230,0.92)';
-    ctx.lineWidth = 2.4;
-    canvasFillTextExactBoxCenter(ctx, scoreStr, cx - 1.2, cy - 1.3, { strokeToo: true, fillToo: false });
+    ctx.lineWidth = 2.2;
+    canvasFillTextExactBoxCenter(ctx, scoreStr, nCx - 1.0, nCy - 1.1, { strokeToo: true, fillToo: false });
 
     // Perfil fino grabado en bronce oscuro para máxima nitidez
     ctx.strokeStyle = '#7A3E08';
-    ctx.lineWidth = 2.1;
-    canvasFillTextExactBoxCenter(ctx, scoreStr, cx, cy, { strokeToo: true, fillToo: false });
+    ctx.lineWidth = 2.0;
+    canvasFillTextExactBoxCenter(ctx, scoreStr, nCx, nCy, { strokeToo: true, fillToo: false });
 
     // Cara superior metálica del relieve (oro bruñido con gradiente real!)
-    const mg = ctx.createLinearGradient(cx - scSz * 0.3, cy - scSz * 0.45, cx + scSz * 0.3, cy + scSz * 0.45);
+    const mg = ctx.createLinearGradient(nCx - scSz * 0.3, nCy - scSz * 0.45, nCx + scSz * 0.3, nCy + scSz * 0.45);
     mg.addColorStop(0.00, '#FFF8C9');
     mg.addColorStop(0.32, '#F7C948');
     mg.addColorStop(0.68, '#CF8212');
     mg.addColorStop(1.00, '#8A4807');
     ctx.fillStyle = mg;
-    canvasFillTextExactBoxCenter(ctx, scoreStr, cx, cy, { strokeToo: false, fillToo: true });
+    canvasFillTextExactBoxCenter(ctx, scoreStr, nCx, nCy, { strokeToo: false, fillToo: true });
   } else {
     canvasDrawRoundedStar(ctx, cx, cy, 32, '#8A4807');
     canvasDrawRoundedStar(ctx, cx - 1, cy - 1, 24, '#FEF08A');
@@ -13652,7 +13655,7 @@ function buildDemoCrazyCongressCanvas(match, iconWhiteImg = null, theme = 'dark'
     tmSz -= 0.5;
   }
   ctx.fillStyle = '#18181B';
-  canvasFillTextExactBoxCenter(ctx, topMeta, 539.1, 471.5, { ignoreAccentsY: true });
+  canvasFillTextExactBoxCenter(ctx, topMeta, 539.1, 473.5, { ignoreAccentsY: true });
   ctx.restore();
 
   // 2) MEDALLÓN PRESIDENCIAL ROJO Y ORO — CON EL COLOR CARACTERÍSTICO DEL GANADOR!
@@ -13667,7 +13670,7 @@ function buildDemoCrazyCongressCanvas(match, iconWhiteImg = null, theme = 'dark'
   drawDemoCrazyComicHeroTitle(ctx, champDisp, 539.7, 636.0, winnerCol, 196);
 
   // Moneda Dorada con efecto de MONEDA REAL ACUÑADA (misma fuente Fredoka 700, relieve metálico!)
-  drawDemoCrazyMintedGoldCoin(ctx, 539.0, 728.5, wSc);
+  drawDemoCrazyMintedGoldCoin(ctx, 540.0, 728.0, wSc);
 
   // Cinta curvada en sonrisa debajo de la moneda ("VOTOS EN EL PLENO" siguiendo el arco exacto!)
   ctx.save();
@@ -14442,8 +14445,9 @@ function buildTraitorsMapCanvas(match, iconWhiteImg = null, theme = 'dark') {
   const noteBlockH = hasNote ? 46 : 0;
   const legH = hdrBlockH + winSecH + loseSecH + noteBlockH + 24;
 
-  const footerY = legTop + legH + 40;
-  const H = footerY + 46;
+  // Franja inferior exactamente simétrica (66px entre caja de bitácora y marco punteado interior H-37)
+  const footerY = legTop + legH + 33;
+  const H = legTop + legH + 103;
 
   const { canvas, ctx } = createHiDpiShareCanvas(W, H);
 
@@ -14620,18 +14624,18 @@ function buildTraitorsMapCanvas(match, iconWhiteImg = null, theme = 'dark') {
     ctx.restore();
   }
 
-  // Pie limpio y minimalista: SOLO el emblema de Ludoteca centrado con filetes y rombos dorados!
+  // Pie limpio y minimalista: SOLO el emblema de Ludoteca centrado exactamente en el medio de la franja!
   ctx.save();
   ctx.strokeStyle = rule; ctx.lineWidth = 1.25;
   ctx.beginPath();
-  ctx.moveTo(W / 2 - 118, footerY - 2); ctx.lineTo(W / 2 - 34, footerY - 2);
-  ctx.moveTo(W / 2 + 34, footerY - 2); ctx.lineTo(W / 2 + 118, footerY - 2);
+  ctx.moveTo(W / 2 - 114, footerY); ctx.lineTo(W / 2 - 30, footerY);
+  ctx.moveTo(W / 2 + 30, footerY); ctx.lineTo(W / 2 + 114, footerY);
   ctx.stroke();
-  [W / 2 - 124, W / 2 + 124].forEach((dx) => {
-    ctx.beginPath(); ctx.moveTo(dx, footerY - 5.5); ctx.lineTo(dx + 3.5, footerY - 2); ctx.lineTo(dx, footerY + 1.5); ctx.lineTo(dx - 3.5, footerY - 2); ctx.closePath();
+  [W / 2 - 120, W / 2 + 120].forEach((dx) => {
+    ctx.beginPath(); ctx.moveTo(dx, footerY - 3.5); ctx.lineTo(dx + 3.5, footerY); ctx.lineTo(dx, footerY + 3.5); ctx.lineTo(dx - 3.5, footerY); ctx.closePath();
     ctx.fillStyle = gold; ctx.fill();
   });
-  canvasDrawBrandHex(ctx, W / 2, footerY - 2, 18.5, !isDark);
+  canvasDrawBrandHex(ctx, W / 2, footerY, 16.5, !isDark);
   ctx.restore();
   return canvas;
 }
