@@ -12888,7 +12888,8 @@ const WYRMSPAN_CAVERN_DRAGONS = [
 
 // Cajas normalizadas EXACTAS (0..1) de los 5 iconos reales de la franja comparativa (y = 1228..1284)
 const WYRMSPAN_REAL_ICON_BOXES = {
-  dragon: [0.0944, 0.8556, 0.0516, 0.0360],
+  // Recorte del dragón desde la Leyenda inferior (100% limpio sobre pergamino, cero rayas de esquina!)
+  dragon: [0.0929, 0.9253, 0.0398, 0.0251],
   egg:    [0.2626, 0.8539, 0.0402, 0.0353],
   coin:   [0.4273, 0.8565, 0.0436, 0.0310],
   guild:  [0.5928, 0.8552, 0.0442, 0.0332],
@@ -13024,61 +13025,55 @@ function canvasDrawWyrmspanCardVpCrest(ctx, cx, cy, scoreStr, { scale = 1.0, ink
   ctx.restore();
 }
 
-// Cubo de madera 3D compacto y proporcionado (centrado exactamente en (cx, cy) sin alargarse!)
+// Cubo de madera 3D isométrico 100% geométrico (todas las aristas de igual longitud E + sombra centrada en x=0!)
 function drawWyrmspanWoodenCube(ctx, cx, cy, sz, baseCol) {
-  const rx = sz * 0.50;      // semiancho total = 0.50 * sz (ancho = sz)
-  const topH = sz * 0.21;    // semialtura de la cara superior en perspectiva de mesa
-  const sideH = sz * 0.48;   // altura compacta de las caras laterales (cubo rechoncho real!)
-  // Altura total = 2*topH + sideH = 0.90*sz -> centro exacto en y = 0:
-  const yTop    = -(topH + sideH * 0.5);       // -0.45 * sz
-  const yMidTop = yTop + topH;                  // -0.24 * sz (esquinas izq/der superiores)
-  const yFrontT = yTop + topH * 2;              // -0.03 * sz (esquina frontal superior)
-  const yMidBot = yMidTop + sideH;              // +0.24 * sz (esquinas izq/der inferiores)
-  const yBot    = yFrontT + sideH;              // +0.45 * sz (vértice inferior)
+  const E = sz * 0.50;              // arista proyectada exacta (las 9 aristas visibles miden exactamente E)
+  const dx = E * 0.8660254;         // cos(30°) * E -> ancho total = 1.732 * E
+  const dy = E * 0.5;               // sin(30°) * E -> alto total = 2.000 * E (hexágono regular perfecto!)
 
   ctx.save();
   ctx.translate(cx, cy);
 
-  // Sombra suave bajo la base del cubo
-  ctx.fillStyle = 'rgba(42,28,18,0.18)';
+  // Sombra de contacto perfectamente centrada en x = 0 justo bajo la base del cubo
+  ctx.fillStyle = 'rgba(42,28,18,0.20)';
   ctx.beginPath();
-  ctx.ellipse(0.8, yBot + 1.0, rx * 0.96, topH * 0.62, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, E * 0.72, dx * 1.02, dy * 0.86, 0, 0, Math.PI * 2);
   ctx.fill();
 
   const topCol   = shiftHexColor(baseCol, 0.28);
   const leftCol  = baseCol;
   const rightCol = shiftHexColor(baseCol, -0.26);
-  const edgeCol  = shiftHexColor(baseCol, -0.42);
+  const edgeCol  = shiftHexColor(baseCol, -0.44);
 
-  // Cara superior
+  // Cara superior (rombo equilátero)
   ctx.beginPath();
-  ctx.moveTo(0, yTop);
-  ctx.lineTo(rx, yMidTop);
-  ctx.lineTo(0, yFrontT);
-  ctx.lineTo(-rx, yMidTop);
+  ctx.moveTo(0, -E);
+  ctx.lineTo(dx, -dy);
+  ctx.lineTo(0, 0);
+  ctx.lineTo(-dx, -dy);
   ctx.closePath();
   ctx.fillStyle = topCol; ctx.fill();
-  ctx.strokeStyle = edgeCol; ctx.lineWidth = 0.78; ctx.stroke();
+  ctx.strokeStyle = edgeCol; ctx.lineWidth = 0.78; ctx.lineJoin = 'round'; ctx.stroke();
 
-  // Cara izquierda
+  // Cara izquierda (rombo equilátero)
   ctx.beginPath();
-  ctx.moveTo(-rx, yMidTop);
-  ctx.lineTo(0, yFrontT);
-  ctx.lineTo(0, yBot);
-  ctx.lineTo(-rx, yMidBot);
+  ctx.moveTo(-dx, -dy);
+  ctx.lineTo(0, 0);
+  ctx.lineTo(0, E);
+  ctx.lineTo(-dx, dy);
   ctx.closePath();
   ctx.fillStyle = leftCol; ctx.fill();
-  ctx.strokeStyle = edgeCol; ctx.lineWidth = 0.78; ctx.stroke();
+  ctx.strokeStyle = edgeCol; ctx.lineWidth = 0.78; ctx.lineJoin = 'round'; ctx.stroke();
 
-  // Cara derecha
+  // Cara derecha (rombo equilátero más sombreado)
   ctx.beginPath();
-  ctx.moveTo(0, yFrontT);
-  ctx.lineTo(rx, yMidTop);
-  ctx.lineTo(rx, yMidBot);
-  ctx.lineTo(0, yBot);
+  ctx.moveTo(0, 0);
+  ctx.lineTo(dx, -dy);
+  ctx.lineTo(dx, dy);
+  ctx.lineTo(0, E);
   ctx.closePath();
   ctx.fillStyle = rightCol; ctx.fill();
-  ctx.strokeStyle = edgeCol; ctx.lineWidth = 0.78; ctx.stroke();
+  ctx.strokeStyle = edgeCol; ctx.lineWidth = 0.78; ctx.lineJoin = 'round'; ctx.stroke();
 
   ctx.restore();
 }
@@ -13250,10 +13245,79 @@ function buildWyrmspanDynamicAchievements(match, winner, players, wPerf, allStat
   return { badge, line2, line3 };
 }
 
+// Calcula un apodo/epíteto dinámico y único para CADA jugador según su rendimiento real en esta partida!
+function computeWyrmspanPlayerEpithets(players, allStats) {
+  const used = new Set();
+  const scores = players.map((p) => Number(p.score)).filter((v) => !isNaN(v));
+  const maxSc = scores.length > 0 ? Math.max(...scores) : 0;
+
+  // Máximo de cada una de las 5 categorías en la mesa para detectar al especialista de cada área
+  const validSt = (allStats || []).filter((st) => st && Array.isArray(st.five));
+  const catMax = [0, 1, 2, 3, 4].map((ci) =>
+    validSt.length > 0 ? Math.max(...validSt.map((st) => st.five[ci].num)) : 0
+  );
+
+  return players.map((pl, idx) => {
+    const isWin = Boolean(pl.winner);
+    const sc = Number(pl.score) || 0;
+    const st = allStats?.[idx] || null;
+    const candidates = [];
+
+    if (st && Array.isArray(st.five)) {
+      const [dr, eg, co, gu, ca] = st.five.map((x) => x.num);
+      const tot = Math.max(1, sc || (dr + eg + co + gu + ca));
+
+      // 1) Especialidades sobresalientes según rendimiento real en esta partida
+      if (eg >= 9 && eg === catMax[1]) candidates.push('Nidada Dorada');
+      if (gu >= 24 && gu === catMax[3]) candidates.push('Voz del Gremio');
+      if (co >= 10 && co === catMax[2]) candidates.push('Caudal de Oro');
+      if (ca >= 10 && ca === catMax[4]) candidates.push('Archivo Secreto');
+      if (dr >= 46 && dr === catMax[0]) candidates.push('Legión Alada');
+
+      // 2) Hazañas por puntaje o duelo reñido
+      if (sc >= 120) candidates.push('Leyenda Alada');
+      else if (sc >= 100 && isWin) candidates.push('Centurión Real');
+      if (!isWin && maxSc > 0 && (maxSc - sc) > 0 && (maxSc - sc) <= 5) candidates.push('A un Suspiro');
+
+      // 3) Motor proporcional principal del jugador
+      const shares = [
+        { k: 'eg', ratio: eg / tot, title: 'Nidada Dorada',    val: eg },
+        { k: 'gu', ratio: gu / tot, title: 'Voz del Gremio',   val: gu },
+        { k: 'ca', ratio: ca / tot, title: 'Archivo Secreto',  val: ca },
+        { k: 'co', ratio: co / tot, title: 'Caudal de Oro',    val: co },
+        { k: 'dr', ratio: dr / tot, title: 'Fuerza Dracónica', val: dr },
+      ].filter((x) => x.val > 0);
+      // Prioriza especialidad distintiva (huevos/gremio/cartas/oro si destacan, si no dragones)
+      if (eg / tot >= 0.14) candidates.push('Nidada Dorada');
+      if (gu / tot >= 0.28) candidates.push('Voz del Gremio');
+      if (ca / tot >= 0.12) candidates.push('Archivo Secreto');
+      if (co / tot >= 0.12) candidates.push('Caudal de Oro');
+      shares.sort((a, b) => b.ratio - a.ratio);
+      shares.forEach((sh) => candidates.push(sh.title));
+      candidates.push('Senda Equilibrada');
+    } else {
+      // Sin calculadora: apodos según resultado y margen
+      if (isWin && sc >= 100) candidates.push('Centurión Real');
+      if (isWin && scores.length >= 2) {
+        const sorted = [...scores].sort((a, b) => b - a);
+        const diff = sorted[0] - sorted[1];
+        if (diff >= 20) candidates.push('Dominio Total');
+        else if (diff <= 5) candidates.push('Victoria al Límite');
+      }
+      if (!isWin && maxSc > 0 && (maxSc - sc) <= 5) candidates.push('A un Suspiro');
+      candidates.push(isWin ? 'Llama Suprema' : 'Senda de Cavernas', 'Vuelo Certero', 'Aliento Ancestral', 'Eco de Gruta');
+    }
+
+    const picked = candidates.find((c) => c && !used.has(c)) || candidates[0] || '';
+    if (picked) used.add(picked);
+    return picked;
+  });
+}
+
 // =========================================================================
 // TARJETA COMPACTA DE DRACÓLOGO (LADO A LADO — CERO ESPACIO EN BLANCO!)
 // =========================================================================
-function drawWyrmspanCodexPlayerCard(ctx, baseImg, match, pl, pPerf, dMeta, x, y, w, h, { isWinner = false, rankNum = 1, ultraCompact = false } = {}) {
+function drawWyrmspanCodexPlayerCard(ctx, baseImg, match, pl, pPerf, dMeta, x, y, w, h, { isWinner = false, rankNum = 1, ultraCompact = false, epithet = '' } = {}) {
   const hasSc = pl.score !== null && pl.score !== undefined && pl.score !== '';
   const stats = extractWyrmspanDetailedStats(match, pl.name, pl.score);
   const metrics5 = stats?.five || null;
@@ -13391,7 +13455,32 @@ function drawWyrmspanCodexPlayerCard(ctx, baseImg, match, pl, pPerf, dMeta, x, y
   }
   ctx.textAlign = 'left';
   ctx.fillStyle = isWinner ? '#3F1C10' : '#32262C';
+  const nameActualW = ctx.measureText(pl.name).width;
   canvasFillTextOpticalCenter(ctx, pl.name, leftTxt, row1Y);
+
+  // Epíteto / apodo dinámico según el rendimiento del jugador en esta partida (rellena con clase el espacio tras el nombre!)
+  const epClean = String(epithet || '').trim();
+  const remSpace = (availW - crestReserveW - 12) - nameActualW;
+  if (epClean && remSpace >= 74) {
+    const sepX = leftTxt + nameActualW + 10;
+    // Pequeño rombo ornamental en bronce/dorado separando nombre y apodo
+    ctx.beginPath();
+    ctx.moveTo(sepX, row1Y - 2.6); ctx.lineTo(sepX + 2.6, row1Y); ctx.lineTo(sepX, row1Y + 2.6); ctx.lineTo(sepX - 2.6, row1Y);
+    ctx.closePath();
+    ctx.fillStyle = isWinner ? 'rgba(182,131,45,0.68)' : 'rgba(130,108,122,0.58)';
+    ctx.fill();
+
+    const epX = sepX + 9;
+    const maxEpW = Math.max(54, remSpace - 22);
+    let epSz = h >= 104 ? 13.4 : 11.8;
+    while (epSz > 10.2) {
+      ctx.font = `italic 600 ${epSz.toFixed(1)}px ${SHARE_FONT_STORY_NUM}`;
+      if (ctx.measureText(epClean).width <= maxEpW) break;
+      epSz -= 0.4;
+    }
+    ctx.fillStyle = isWinner ? '#8C6226' : '#76616F';
+    canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, epClean, maxEpW), epX, row1Y + 0.8);
+  }
   ctx.restore();
 
   if (hasSc) {
@@ -13844,6 +13933,7 @@ function buildWyrmspanCodexCanvas(match, iconWhiteImg = null, theme = 'dark', as
 
   const allStats = players.map((pl) => extractWyrmspanDetailedStats(match, pl.name, pl.score));
   const ach = buildWyrmspanDynamicAchievements(match, winner, players, wPerf, allStats);
+  const epithets = computeWyrmspanPlayerEpithets(players, allStats);
 
   // 1–4P encajan 100% en 3:4 NATIVO con Fichas lado a lado + Tablero de Objetivos de Ronda debajo!
   // 5–6P extiende suavemente (+156px) para mostrar también el Tablero de Objetivos sin apretar las 3 filas de fichas!
@@ -13951,7 +14041,7 @@ function buildWyrmspanCodexCanvas(match, iconWhiteImg = null, theme = 'dark', as
     drawWyrmspanCodexPlayerCard(
       ctx, baseImg, match, players[0], wPerf,
       WYRMSPAN_CAVERN_DRAGONS[0], W / 2 - cW / 2, 896, cW, cH,
-      { isWinner: true, rankNum: 1 }
+      { isWinner: true, rankNum: 1, epithet: epithets[0] }
     );
     objTopY = 1018; objH = 186;
   } else if (nP === 2) {
@@ -13963,7 +14053,7 @@ function buildWyrmspanCodexCanvas(match, iconWhiteImg = null, theme = 'dark', as
         ctx, baseImg, match, pl, pPerf,
         WYRMSPAN_CAVERN_DRAGONS[idx % WYRMSPAN_CAVERN_DRAGONS.length],
         areaX + idx * (cW + gapX), 896, cW, cH,
-        { isWinner: Boolean(pl.winner), rankNum: pl.rank || idx + 1 }
+        { isWinner: Boolean(pl.winner), rankNum: pl.rank || idx + 1, epithet: epithets[idx] }
       );
     });
     objTopY = 1018; objH = 186;
@@ -13989,7 +14079,7 @@ function buildWyrmspanCodexCanvas(match, iconWhiteImg = null, theme = 'dark', as
         ctx, baseImg, match, pl, pPerf,
         WYRMSPAN_CAVERN_DRAGONS[idx % WYRMSPAN_CAVERN_DRAGONS.length],
         areaX + (idx % 2) * (cW + gapX), 894 + Math.floor(idx / 2) * (cH + gapY), cW, cH,
-        { isWinner: Boolean(pl.winner), rankNum: pl.rank || idx + 1 }
+        { isWinner: Boolean(pl.winner), rankNum: pl.rank || idx + 1, epithet: epithets[idx] }
       );
     });
     objTopY = 1098; objH = 108;
@@ -14005,7 +14095,7 @@ function buildWyrmspanCodexCanvas(match, iconWhiteImg = null, theme = 'dark', as
         ctx, baseImg, match, pl, pPerf,
         WYRMSPAN_CAVERN_DRAGONS[idx % WYRMSPAN_CAVERN_DRAGONS.length],
         cxC, 894 + row * (cH + gapY), cW, cH,
-        { isWinner: Boolean(pl.winner), rankNum: pl.rank || idx + 1 }
+        { isWinner: Boolean(pl.winner), rankNum: pl.rank || idx + 1, epithet: epithets[idx] }
       );
     });
     const rows56 = Math.ceil(nP / 2);
