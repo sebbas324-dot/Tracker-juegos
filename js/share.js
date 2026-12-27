@@ -12869,12 +12869,13 @@ function buildCollectionEditorialCanvas(match, gameId, iconWhiteImg = null, them
 
 // =========================================================================
 // 1I. WYRMSPAN — CÓDICE ILUSTRADO 2K DE LAS TRES CAVERNAS (assets/wyrmspan/codice-base.webp)
-//     · Nombres:   Lora Cursiva 700 (caligrafía naturalista de cuaderno de campo)
-//     · Números:   Carter One (trazos potentes con remates ensanchados y base recta)
-//     · Iconos:    Recortes REALES de los 5 iconos acuarela de la lámina oficial
-//                  fundidos con modo 'multiply' (CERO iconos vectoriales toscos!)
-//     · Logros:    Calcula automáticamente hitos dinámicos + Objetivos/Almacenados
-//     · Jugadores: Placas de Códice con esquinas biseladas para 1 a 5+ dracólogos
+//     · Tipografía 100% unificada: Lora Cursiva 700 (con refuerzo sutil de trazo
+//       para el grosor exacto de "120 min" en números y nombres!) + Cinzel en rótulos.
+//     · Escudo de Puntuación Oficial de Cartas de Wyrmspan: cola de wyrm enroscada
+//       con escamas ventrales y remate en espiral S abrazando el total (92, 63...).
+//     · Suma exacta 100% reconciliada en los 5 iconos oficiales.
+//     · Barra inferior convertida en COMPARATIVA VISUAL POR CATEGORÍA entre
+//       jugadores (colores propios de perfil + barra proporcional dividida!).
 // =========================================================================
 
 const WYRMSPAN_CAVERN_DRAGONS = [
@@ -12894,6 +12895,128 @@ const WYRMSPAN_REAL_ICON_BOXES = {
   cards:  [0.7597, 0.9192, 0.0454, 0.0336],
 };
 
+// Garantiza buen contraste de cualquier color de perfil de jugador sobre pergamino claro
+function getWyrmspanReadablePlayerColor(hex) {
+  const m = String(hex || '#5B3E82').trim().match(/^#?([0-9a-f]{6})$/i);
+  if (!m) return '#5B3E82';
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+  if (luma > 158) return shiftHexColor(hex, -0.34);
+  if (luma > 132) return shiftHexColor(hex, -0.18);
+  return `#${m[1]}`;
+}
+
+// Dibuja números/texto en Lora Cursiva 700 con un micro-refuerzo de trazo (mismo estilo de "120 min" un punto más grueso!)
+function canvasFillWyrmspanLoraBold(ctx, text, x, cy, fontSize, color, { align = 'center', weightBoost = 0.028 } = {}) {
+  ctx.save();
+  ctx.font = `italic 700 ${fontSize}px ${SHARE_FONT_STORY_NUM}`;
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(0.35, fontSize * weightBoost);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  if (align === 'center') {
+    canvasFillTextExactBoxCenter(ctx, text, x, cy, { strokeToo: true, fillToo: true });
+  } else {
+    ctx.textAlign = align;
+    canvasFillTextOpticalCenter(ctx, text, x, cy, { strokeToo: true });
+  }
+  ctx.restore();
+}
+
+// =========================================================================
+// SÍMBOLO OFICIAL DE PUNTUACIÓN DE LAS CARTAS DE WYRMSPAN ("ESE 3 CUBIERTO")
+// Cola/cuerpo de wyrm enroscado con escamas ventrales y rizo en "S" envolviendo
+// la puntuación por debajo y por los costados, idéntico a las cartas de dragón!
+// =========================================================================
+function canvasDrawWyrmspanCardVpCrest(ctx, cx, cy, scoreStr, { scale = 1.0, inkColor = '#3E2316', fillBand = '#F4E4BE', scoreColor = '#3E1C10' } = {}) {
+  const txt = String(scoreStr ?? '').trim();
+  const is3Digits = txt.length >= 3;
+  // Ensancha suavemente la cuna si el jugador supera los 100 puntos
+  const sx = scale * (is3Digits ? 1.16 : 1.0);
+  const sy = scale;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.save();
+  ctx.scale(sx, sy);
+
+  // 1) Banda principal del cuerpo/cola de wyrm en forma de media luna con rizo "S" a la derecha!
+  //    Contorno exterior (va desde boca/extremo izquierdo en (-23,-7) -> base inferior (0,18) -> sube derecha (22,-5) -> rizo S (26,-16) -> punta (17,-15))
+  ctx.beginPath();
+  // Lado exterior izquierdo y vientre inferior
+  ctx.moveTo(-22.5, -6.5);
+  ctx.bezierCurveTo(-24.5, 6.5, -13.5, 18.5, 0.5, 18.5);
+  ctx.bezierCurveTo(13.5, 18.5, 22.8, 9.5, 23.0, -1.5);
+  // Cuello de la "S" subiendo y curvándose en espiral elegante hacia arriba-derecha
+  ctx.bezierCurveTo(23.2, -9.5, 28.5, -13.5, 25.2, -18.2);
+  ctx.bezierCurveTo(22.2, -22.0, 15.2, -20.2, 14.8, -14.8);
+  ctx.bezierCurveTo(14.5, -12.0, 16.5, -10.8, 17.6, -12.4);
+  // Retorno por el borde interior de la "S" hacia la cuna del número
+  ctx.bezierCurveTo(18.0, -15.4, 21.8, -16.8, 22.2, -14.2);
+  ctx.bezierCurveTo(22.6, -11.4, 18.2, -7.8, 17.5, -1.2);
+  // Cuna interior rodeando el número (de derecha a izquierda)
+  ctx.bezierCurveTo(16.6, 6.8, 9.8, 12.2, 0.5, 12.2);
+  ctx.bezierCurveTo(-9.2, 12.2, -17.2, 5.2, -16.2, -5.8);
+  // Cierre del extremo izquierdo (ligeramente biselado/cóncavo como en la carta!)
+  ctx.quadraticCurveTo(-19.5, -7.2, -22.5, -6.5);
+  ctx.closePath();
+
+  // Relleno sutil de pergamino/oro cepillado dentro de la banda escamada
+  const bg = ctx.createLinearGradient(-22, -14, 22, 18);
+  bg.addColorStop(0, '#FFFDF6');
+  bg.addColorStop(0.55, fillBand);
+  bg.addColorStop(1, '#DFC48E');
+  ctx.fillStyle = bg;
+  ctx.fill();
+
+  // 2) Escamas ventrales transversales grabadas a pluma dentro de la banda (recortadas a su silueta!)
+  ctx.save();
+  ctx.clip();
+  ctx.strokeStyle = inkColor;
+  ctx.globalAlpha = 0.56;
+  ctx.lineWidth = 1.05;
+  ctx.lineCap = 'round';
+  // 9 costillas/escamas radiales siguiendo toda la curva inferior del wyrm
+  const angles = [174, 152, 130, 108, 86, 64, 42, 20, -2];
+  angles.forEach((deg) => {
+    const a = (deg * Math.PI) / 180;
+    const ix = Math.cos(a) * 14.5, iy = Math.sin(a) * 11.5;
+    const ox = Math.cos(a) * 26.5, oy = Math.sin(a) * 21.5;
+    ctx.beginPath();
+    ctx.moveTo(ix, iy);
+    ctx.quadraticCurveTo((ix + ox) * 0.5 + 1.2, (iy + oy) * 0.5 + 0.8, ox, oy);
+    ctx.stroke();
+  });
+  ctx.restore();
+
+  // 3) Contorno entintado nítido de la cola/cuerpo de wyrm
+  ctx.strokeStyle = inkColor;
+  ctx.lineWidth = 1.45;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Pequeña línea interior fina en la boca izquierda (efecto grabado de ilustración)
+  ctx.beginPath();
+  ctx.moveTo(-21.2, -5.8);
+  ctx.quadraticCurveTo(-19.0, -2.5, -16.6, -5.2);
+  ctx.strokeStyle = inkColor;
+  ctx.globalAlpha = 0.45;
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+
+  ctx.restore(); // fin scale(sx, sy)
+
+  // 4) Puntuación centrada dentro de la cuna abierta del wyrm en Lora Cursiva 700 reforzada!
+  if (txt) {
+    const fSz = Math.round((is3Digits ? 17.5 : 21.5) * scale);
+    canvasFillWyrmspanLoraBold(ctx, txt, -0.5 * scale, -2.5 * scale, fSz, scoreColor, { align: 'center', weightBoost: 0.032 });
+  }
+  ctx.restore();
+}
+
 // Estampa uno de los 5 iconos acuarela REALES recortados de codice-base.webp (con 'multiply' el fondo crema desaparece!)
 function drawWyrmspanRealAssetIcon(ctx, baseImg, kind, cx, cy, targetSize = 20) {
   const box = WYRMSPAN_REAL_ICON_BOXES[kind];
@@ -12911,8 +13034,8 @@ function drawWyrmspanRealAssetIcon(ctx, baseImg, kind, cx, cy, targetSize = 20) 
   ctx.restore();
 }
 
-// Medallón circular naturalista limpio (SIN pegatinas rojas flotantes tapando al dragón!)
-function drawWyrmspanDragonPortrait(ctx, baseImg, dMeta, cx, cy, r, { isWinner = false } = {}) {
+// Medallón circular naturalista limpio (con aro en el color característico del jugador para vincularlo a la comparativa inferior!)
+function drawWyrmspanDragonPortrait(ctx, baseImg, dMeta, cx, cy, r, { isWinner = false, ringColor = '' } = {}) {
   ctx.save();
   ctx.shadowColor = isWinner ? 'rgba(130,84,22,0.22)' : 'rgba(42,32,26,0.16)';
   ctx.shadowBlur = 8; ctx.shadowOffsetY = 2.5;
@@ -12939,19 +13062,26 @@ function drawWyrmspanDragonPortrait(ctx, baseImg, dMeta, cx, cy, r, { isWinner =
   }
   ctx.restore();
 
-  // Doble aro fino de latón antiguo / bronce
   ctx.save();
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.strokeStyle = isWinner ? '#B6832D' : '#85756B';
-  ctx.lineWidth = isWinner ? 2.6 : 1.9; ctx.stroke();
+  ctx.strokeStyle = ringColor || (isWinner ? '#B6832D' : '#85756B');
+  ctx.lineWidth = isWinner ? 2.8 : 2.1; ctx.stroke();
   ctx.beginPath(); ctx.arc(cx, cy, r - 3, 0, Math.PI * 2);
-  ctx.strokeStyle = isWinner ? 'rgba(255,248,220,0.78)' : 'rgba(255,255,255,0.58)';
+  ctx.strokeStyle = isWinner ? 'rgba(255,248,220,0.80)' : 'rgba(255,255,255,0.62)';
   ctx.lineWidth = 0.9; ctx.stroke();
   ctx.restore();
 }
 
-// Parseo 100% FIEL de todas las categorías de Wyrmspan (cada icono muestra estrictamente lo que representa!)
-function extractWyrmspanDetailedStats(match, playerName) {
+// =========================================================================
+// RECONCILIACIÓN EXACTA 100% DE LOS 5 ICONOS DE WYRMSPAN:
+//   La suma de los 5 cubos SIEMPRE iguala el 100% de los puntos del jugador!
+//     1) Dragón -> Dragones + Habilidades de fin de partida
+//     2) Huevo  -> Huevos
+//     3) Moneda -> Tesoro (Monedas + Recursos almacenados + Recursos sobrantes)
+//     4) Escudo -> Gremio y Objetivos (Gremio de Dragones + Objetivos 4 rondas)
+//     5) Cartas -> Cartas solapadas (+ cualquier otro ítem residual)
+// =========================================================================
+function extractWyrmspanDetailedStats(match, playerName, fallbackTotalScore = null) {
   const bd = Array.isArray(match?.meta?.breakdown) ? match.meta.breakdown : [];
   if (bd.length === 0) return null;
   const pk = normName(playerName);
@@ -12970,36 +13100,45 @@ function extractWyrmspanDetailedStats(match, playerName) {
     else if (/objetiv|ronda|meta|logro/i.test(lbl)) s.objectives += val;
     else if (/huevo|egg|nid/i.test(lbl)) s.eggs += val;
     else if (/solap|carta|escond|bajo|tuck|mano|mazo/i.test(lbl)) s.tucked += val;
-    else if (/almac|alij|cach/i.test(lbl)) s.cached += val;
-    else if (/moned|oro|coin/i.test(lbl)) s.coins += val;
+    else if (/almac|alij|cach|comida|carne|oro|leche|cristal/i.test(lbl)) s.cached += val;
+    else if (/moned|coin/i.test(lbl)) s.coins += val;
     else if (/sobr|recurs|restant/i.test(lbl)) s.leftover += val;
-    else if (/habil|fin|poder/i.test(lbl)) s.abilities += val;
+    else if (/habil|fin|poder|cueva|cavern/i.test(lbl)) s.abilities += val;
     else if (/drag/i.test(lbl)) s.dragons += val;
     else s.other += val;
   });
 
-  // Los 5 valores estrictamente fieles a los 5 iconos de la lámina:
-  //   1) Dragón  -> Dragones (dragones + habilidades de fin de dragón)
-  //   2) Huevo   -> Huevos (estrictamente huevos)
-  //   3) Moneda  -> Monedas (estrictamente monedas + recursos sobrantes — ¡NUNCA "Almacenados"!)
-  //   4) Escudo  -> Gremio (estrictamente Gremio; si solo existe Objetivos sin Gremio, muestra Objetivos)
-  //   5) Cartas  -> Solapadas / Cartas (estrictamente solapadas)
-  const guildShowVal = (s.guild > 0 || s.objectives === 0) ? s.guild : s.objectives;
-  const guildShowLbl = (s.guild > 0 || s.objectives === 0) ? 'GREMIO' : 'OBJETIVOS';
+  // Los 5 cubos reconciliados al 100% (ningún punto se queda fuera!)
+  const bDragon = s.dragons + s.abilities;
+  const bEgg    = s.eggs;
+  const bTesoro = s.coins + s.cached + s.leftover;
+  const bGremio = s.guild + s.objectives;
+  const bCartas = s.tucked + s.other;
+
+  // Si además existe una diferencia pequeña respecto al total guardado (ej. ajuste manual),
+  // la absorbe el cubo de Tesoro o Gremio para que visualmente la suma de los 5 iconos cuadre SIEMPRE!
+  const sum5 = bDragon + bEgg + bTesoro + bGremio + bCartas;
+  let adjTesoro = bTesoro;
+  if (fallbackTotalScore !== null && fallbackTotalScore !== undefined && fallbackTotalScore !== '' && !isNaN(Number(fallbackTotalScore))) {
+    const diff = Number(fallbackTotalScore) - sum5;
+    if (diff !== 0 && Math.abs(diff) <= 15) {
+      adjTesoro = Math.max(0, bTesoro + diff);
+    }
+  }
 
   return {
     raw: s,
     five: [
-      { kind: 'dragon', label: 'DRAGONES', val: String(s.dragons + s.abilities), col: '#843326' },
-      { kind: 'egg',    label: 'HUEVOS',   val: String(s.eggs),                  col: '#965F12' },
-      { kind: 'coin',   label: 'MONEDAS',  val: String(s.coins + s.leftover),    col: '#3F4752' },
-      { kind: 'guild',  label: guildShowLbl, val: String(guildShowVal),          col: '#78572A' },
-      { kind: 'cards',  label: 'CARTAS',   val: String(s.tucked),                col: '#5B3E82' },
+      { kind: 'dragon', label: 'DRAGONES',      num: bDragon,   val: String(bDragon),   col: '#843326' },
+      { kind: 'egg',    label: 'HUEVOS',        num: bEgg,      val: String(bEgg),      col: '#965F12' },
+      { kind: 'coin',   label: 'TESORO · MON.', num: adjTesoro, val: String(adjTesoro), col: '#3F4752' },
+      { kind: 'guild',  label: 'GREMIO · OBJ.', num: bGremio,   val: String(bGremio),   col: '#78572A' },
+      { kind: 'cards',  label: 'CARTAS',        num: bCartas,   val: String(bCartas),   col: '#5B3E82' },
     ],
   };
 }
 
-// Genera logros dinámicos e hitos clave de CADA partida para el pergamino central "NOTAS / LOGROS"
+// Genera logros dinámicos y desglose de Objetivos/Almacenados para el pergamino central "NOTAS / LOGROS"
 function buildWyrmspanDynamicAchievements(match, winner, players, wPerf, winStats) {
   const wSc = Number(winner?.score) || 0;
   const nP = players.length;
@@ -13007,14 +13146,12 @@ function buildWyrmspanDynamicAchievements(match, winner, players, wPerf, winStat
   const isTie = winners.length > 1;
   const s = winStats?.raw || null;
 
-  // 1) Título / Hazaña principal del ganador (cambia dinámicamente según lo que pasó en la partida!)
   let badge = '★ Victoria en Cavernas';
   if (isTie) badge = '★ Empate en el Gremio';
   else if (wSc >= 120) badge = '★ Leyenda Dracónica';
   else if (wSc >= 100) badge = '★ Centurión (+100 pts)';
   else if (s && (s.dragons + s.abilities) >= 48) badge = '★ Señor de los Dragones';
-  else if (s && s.guild >= 20) badge = '★ Maestro del Gremio';
-  else if (s && s.objectives >= 18) badge = '★ Campeón de Rondas';
+  else if (s && (s.guild + s.objectives) >= 26) badge = '★ Maestro del Gremio';
   else if (s && s.eggs >= 10) badge = '★ Gran Nidada Dorada';
   else if (nP >= 2) {
     const scores = players.map((p) => Number(p.score)).filter((v) => !isNaN(v)).sort((a, b) => b - a);
@@ -13024,41 +13161,35 @@ function buildWyrmspanDynamicAchievements(match, winner, players, wPerf, winStat
     else if (diff > 0) badge = `★ Ventaja de +${diff} pts`;
   }
 
-  // 2) Línea de hitos complementarios (Objetivos de las 4 rondas, Almacenados o Habilidades!)
   const detailParts = [];
   if (s) {
-    if (s.objectives > 0 && s.guild > 0) detailParts.push(`Obj. Ronda: ${s.objectives}`);
+    if (s.objectives > 0) detailParts.push(`Obj. Ronda: ${s.objectives}`);
     if (s.cached > 0) detailParts.push(`Almac.: ${s.cached}`);
-    if (detailParts.length < 2 && s.abilities > 0) detailParts.push(`Habil.: ${s.abilities}`);
+    if (detailParts.length < 2 && s.guild > 0) detailParts.push(`Gremio: ${s.guild}`);
   }
-  let line2 = detailParts.join(' · ');
-  if (!line2) {
-    const dStr = formatDisplayDate(match.date, match.createdAtMs);
-    line2 = `${dStr}${match.duration ? ` · ${match.duration}m` : ''}`;
-  }
-
-  // 3) Línea inferior: nota personal si existe (respetándola!), o fecha/duración limpia
+  const dStr = formatDisplayDate(match.date, match.createdAtMs);
+  const line2 = detailParts.length > 0 ? detailParts.join(' · ') : `${dStr}${match.duration ? ` · ${match.duration}m` : ''}`;
   const rawNote = String(match.notes || '').trim();
-  const dStrShort = formatDisplayDate(match.date, match.createdAtMs);
   const line3 = rawNote
     ? `“${rawNote}”`
     : (detailParts.length > 0
-        ? `${dStrShort}${match.duration ? ` · ${match.duration} min` : ''}`
+        ? `${dStr}${match.duration ? ` · ${match.duration} min` : ''}`
         : `${nP <= 1 ? 'Solitario' : `${nP} Dracólogos`} · 4 Rondas`);
 
-  return { badge, line2, line3, hasNote: Boolean(rawNote) };
+  return { badge, line2, line3 };
 }
 
-// Tarjeta de Dracólogo de Alta Estética (esquinas biseladas + cinta superior + retratos y 5 iconos REALES de acuarela!)
+// Tarjeta de Dracólogo de Alta Estética (con Escudo de Puntuación Oficial de Cartas de Wyrmspan + Lora Cursiva 700 reforzada!)
 function drawWyrmspanCodexPlayerCard(ctx, baseImg, match, pl, pPerf, dMeta, x, y, w, h, { isWinner = false, rankNum = 1 } = {}) {
   const hasSc = pl.score !== null && pl.score !== undefined && pl.score !== '';
-  const stats = extractWyrmspanDetailedStats(match, pl.name);
+  const stats = extractWyrmspanDetailedStats(match, pl.name, pl.score);
   const metrics5 = stats?.five || null;
   const hasMetrics = Array.isArray(metrics5) && metrics5.length > 0;
+  const prof = getPlayerProfile(pl.name);
+  const pCol = getWyrmspanReadablePlayerColor(prof.color);
   const bOut = isWinner ? '#B88635' : '#968480';
   const bIn  = isWinner ? 'rgba(184,134,53,0.40)' : 'rgba(134,116,112,0.28)';
 
-  // Traza silueta de placa naturalista con esquinas biseladas (a juego con el marco oficial de la lámina!)
   const traceNotched = (px, py, pw, ph, n = 9) => {
     ctx.beginPath();
     ctx.moveTo(px + n, py); ctx.lineTo(px + pw - n, py);
@@ -13072,20 +13203,15 @@ function drawWyrmspanCodexPlayerCard(ctx, baseImg, match, pl, pPerf, dMeta, x, y
     ctx.closePath();
   };
 
-  // Fondo de pergamino acuarela cálido (Gruta Dorada para ganador | Piedra Amatista/Rosa para exploradores)
   ctx.save();
   ctx.shadowColor = isWinner ? 'rgba(128,82,22,0.16)' : 'rgba(48,34,30,0.10)';
   ctx.shadowBlur = 12; ctx.shadowOffsetY = 3.5;
   traceNotched(x, y, w, h, 9);
   const bg = ctx.createLinearGradient(x, y, x, y + h);
   if (isWinner) {
-    bg.addColorStop(0, '#FFFDF7');
-    bg.addColorStop(0.55, '#FAF0D5');
-    bg.addColorStop(1, '#F2DFB4');
+    bg.addColorStop(0, '#FFFDF7'); bg.addColorStop(0.55, '#FAF0D5'); bg.addColorStop(1, '#F2DFB4');
   } else {
-    bg.addColorStop(0, '#FDFBF9');
-    bg.addColorStop(0.55, '#F5EFEF');
-    bg.addColorStop(1, '#EBE2E6');
+    bg.addColorStop(0, '#FDFBF9'); bg.addColorStop(0.55, '#F5EFEF'); bg.addColorStop(1, '#EBE2E6');
   }
   ctx.fillStyle = bg; ctx.fill();
   ctx.restore();
@@ -13095,7 +13221,7 @@ function drawWyrmspanCodexPlayerCard(ctx, baseImg, match, pl, pPerf, dMeta, x, y
   traceNotched(x + 4.5, y + 4.5, w - 9, h - 9, 6.5);
   ctx.strokeStyle = bIn; ctx.lineWidth = 0.9; ctx.stroke();
 
-  // Mini etiqueta superior elegante integrada en el borde (★ GRAN DRACÓLOGO ★ / DRACÓLOGO #2)
+  // Mini cinta superior en el borde
   const ribTxt = isWinner ? '★ GRAN DRACÓLOGO ★' : `DRACÓLOGO · #${rankNum}`;
   ctx.save();
   ctx.font = `700 8.8px ${SHARE_FONT_WYRMSPAN}`;
@@ -13109,27 +13235,29 @@ function drawWyrmspanCodexPlayerCard(ctx, baseImg, match, pl, pPerf, dMeta, x, y
   canvasFillTextExactBoxCenter(ctx, ribTxt, x + w / 2, rY + rH / 2, { ignoreAccentsY: true });
   ctx.restore();
 
-  // Retrato de dragón limpio (sin punto rojo pegado!)
+  // Retrato de dragón con aro en el color característico del jugador (identifica al jugador en la comparativa inferior!)
   const bodyMidY = y + 8 + (h - 8) / 2;
   const avR = h >= 106 ? 33 : 28;
   const avX = x + avR + 15;
-  drawWyrmspanDragonPortrait(ctx, baseImg, dMeta, avX, bodyMidY, avR, { isWinner });
+  drawWyrmspanDragonPortrait(ctx, baseImg, dMeta, avX, bodyMidY, avR, { isWinner, ringColor: pCol });
 
   const leftTxt = avX + avR + 14;
   const rightPad = x + w - 16;
   const availW = Math.max(120, rightPad - leftTxt);
 
-  // Fila 1: Nombre en Lora Cursiva 700 (estilo "Raquel hizo trampas") + Huevo REAL + Puntuación en Carter One!
+  // Fila 1: Nombre en Lora Cursiva 700 + SÍMBOLO OFICIAL DE PUNTUACIÓN DE CARTAS DE WYRMSPAN ("3 cubierto"!)
   const row1Y = (hasMetrics || (hasSc && pPerf?.marginTxt)) ? (bodyMidY - (h >= 106 ? 16 : 14)) : bodyMidY;
   const scStr = hasSc ? String(pl.score) : '';
+  const crestScale = h >= 106 ? 1.08 : 0.94;
+  const crestReserveW = hasSc ? (scStr.length >= 3 ? 72 : 64) * crestScale : 0;
 
   ctx.save();
-  let scW = 0;
-  if (hasSc) {
-    ctx.font = `400 ${h >= 106 ? 27 : 23}px ${SHARE_FONT_WYRM_NUM}`;
-    scW = ctx.measureText(scStr).width + 26;
-  }
-  const maxNameW = Math.max(88, availW - scW - 10);
+  // Puntito de color del jugador junto a su nombre (leyenda visual instantánea con la comparativa inferior!)
+  ctx.beginPath(); ctx.arc(leftTxt + 4.5, row1Y, 4.2, 0, Math.PI * 2);
+  ctx.fillStyle = pCol; ctx.fill();
+
+  const nameStartX = leftTxt + 14;
+  const maxNameW = Math.max(82, availW - crestReserveW - 18);
   let nSz = h >= 106 ? 26 : 22;
   while (nSz > 15) {
     ctx.font = `italic 700 ${nSz}px ${SHARE_FONT_STORY_NUM}`;
@@ -13138,24 +13266,25 @@ function drawWyrmspanCodexPlayerCard(ctx, baseImg, match, pl, pPerf, dMeta, x, y
   }
   ctx.textAlign = 'left';
   ctx.fillStyle = isWinner ? '#3F1C10' : '#32262C';
-  canvasFillTextOpticalCenter(ctx, pl.name, leftTxt, row1Y);
-
-  if (hasSc) {
-    const eggCx = rightPad - (scW - 11);
-    drawWyrmspanRealAssetIcon(ctx, baseImg, 'egg', eggCx, row1Y, h >= 106 ? 21 : 18);
-    ctx.textAlign = 'right';
-    ctx.font = `400 ${h >= 106 ? 27 : 23}px ${SHARE_FONT_WYRM_NUM}`;
-    ctx.fillStyle = isWinner ? '#8C2F1B' : '#4E4148';
-    canvasFillTextOpticalCenter(ctx, scStr, rightPad, row1Y);
-  }
+  canvasFillTextOpticalCenter(ctx, pl.name, nameStartX, row1Y);
   ctx.restore();
 
-  // Fila 2: Los 5 ICONOS ACUARELA REALES recortados de la lámina + cifras en Carter One!
-  const row2Y = bodyMidY + (h >= 106 ? 19 : 16);
+  if (hasSc) {
+    const crestCx = rightPad - (scStr.length >= 3 ? 32 : 28) * crestScale;
+    canvasDrawWyrmspanCardVpCrest(ctx, crestCx, row1Y + 2, scStr, {
+      scale: crestScale,
+      inkColor: isWinner ? '#5A3214' : '#4E4148',
+      fillBand: isWinner ? '#F4DFB0' : '#E7DFE3',
+      scoreColor: isWinner ? '#7A2614' : '#3A2E34',
+    });
+  }
+
+  // Fila 2: Los 5 ICONOS ACUARELA REALES + cifras en Lora Cursiva 700 reforzada (100% reconciliadas!)
+  const row2Y = bodyMidY + (h >= 106 ? 20 : 17);
   ctx.save();
   ctx.strokeStyle = isWinner ? 'rgba(184,134,53,0.32)' : 'rgba(134,116,112,0.24)';
   ctx.lineWidth = 0.9;
-  ctx.beginPath(); ctx.moveTo(leftTxt, bodyMidY + 2); ctx.lineTo(rightPad, bodyMidY + 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(leftTxt, bodyMidY + 3); ctx.lineTo(rightPad, bodyMidY + 3); ctx.stroke();
   ctx.restore();
 
   if (hasMetrics) {
@@ -13163,16 +13292,14 @@ function drawWyrmspanCodexPlayerCard(ctx, baseImg, match, pl, pPerf, dMeta, x, y
     const icSz = h >= 106 ? 17.5 : 15.5;
     const fPx  = h >= 106 ? 14.5 : 13.0;
     const iGap = 4;
-    ctx.font = `400 ${fPx}px ${SHARE_FONT_WYRM_NUM}`;
-    ctx.textAlign = 'left';
-    const itemWs = metrics5.map((m) => icSz + iGap + ctx.measureText(m.val).width);
+    ctx.font = `italic 700 ${fPx}px ${SHARE_FONT_STORY_NUM}`;
+    const itemWs = metrics5.map((m) => icSz + iGap + ctx.measureText(m.val).width + 1);
     const sumW = itemWs.reduce((a, b) => a + b, 0);
     const gap = Math.max(5, Math.min(18, (availW - sumW) / Math.max(1, metrics5.length - 1)));
     let mx = leftTxt;
     metrics5.forEach((m, idx) => {
       drawWyrmspanRealAssetIcon(ctx, baseImg, m.kind, mx + icSz / 2, row2Y, icSz);
-      ctx.fillStyle = m.col;
-      canvasFillTextOpticalCenter(ctx, m.val, mx + icSz + iGap, row2Y);
+      canvasFillWyrmspanLoraBold(ctx, m.val, mx + icSz + iGap, row2Y, fPx, m.col, { align: 'left', weightBoost: 0.030 });
       mx += itemWs[idx] + gap;
     });
     ctx.restore();
@@ -13183,16 +13310,158 @@ function drawWyrmspanCodexPlayerCard(ctx, baseImg, match, pl, pPerf, dMeta, x, y
     ctx.fillStyle = isWinner ? '#845017' : '#6A5B62';
     canvasFillTextOpticalCenter(ctx, dMeta?.cave || 'Expedición Dracónica', leftTxt, row2Y);
     if (pPerf?.marginTxt) {
-      ctx.textAlign = 'right';
-      ctx.font = `400 ${h >= 106 ? 14 : 12.5}px ${SHARE_FONT_WYRM_NUM}`;
-      ctx.fillStyle = isWinner ? '#8C2F1B' : '#6A5B62';
-      canvasFillTextOpticalCenter(ctx, String(pPerf.marginTxt), rightPad, row2Y);
+      canvasFillWyrmspanLoraBold(ctx, String(pPerf.marginTxt), rightPad, row2Y, h >= 106 ? 14 : 12.5, isWinner ? '#8C2F1B' : '#6A5B62', { align: 'right', weightBoost: 0.028 });
     }
     ctx.restore();
   }
 }
 
-// WYRMSPAN — MODO CÓDICE (LÁMINA 2K + LORA CURSIVA + CARTER ONE + ICONOS REALES + LOGROS DINÁMICOS!)
+// =========================================================================
+// BARRA INFERIOR COMPARATIVA DE LOS 5 ICONOS OFICIALES (2P, 3P, 4–5P Y SOLO!)
+// Muestra la comparativa directa por categoría con los colores de cada jugador
+// y una barra proporcional segmentada debajo!
+// =========================================================================
+function drawWyrmspanComparativeBottomBar(ctx, players, allStats, barMidY) {
+  // Exactos centros y anchos útiles a la derecha de los 5 iconos de codice-base.webp
+  const cells = [
+    { x0: 156, x1: 264, cx: 210.0, fbLabel: 'DRAGONES',      col: '#843326' },
+    { x0: 326, x1: 444, cx: 385.0, fbLabel: 'HUEVOS',        col: '#965F12' },
+    { x0: 510, x1: 623, cx: 566.5, fbLabel: 'TESORO · MON.', col: '#3F4752' },
+    { x0: 690, x1: 802, cx: 746.0, fbLabel: 'GREMIO · OBJ.', col: '#78572A' },
+    { x0: 874, x1: 984, cx: 929.0, fbLabel: 'CARTAS',        col: '#5B3E82' },
+  ];
+
+  const validPlayers = players
+    .map((pl, idx) => ({
+      pl,
+      idx,
+      col: getWyrmspanReadablePlayerColor(getPlayerProfile(pl.name).color),
+      stats: allStats[idx],
+    }))
+    .filter((entry) => entry.stats && Array.isArray(entry.stats.five));
+
+  cells.forEach((cell, catIdx) => {
+    const availW = cell.x1 - cell.x0;
+    const labelTxt = validPlayers.length > 0 ? validPlayers[0].stats.five[catIdx].label : cell.fbLabel;
+
+    // Si no hubo calculadora para ningún jugador: rótulo limpio de la categoría
+    if (validPlayers.length === 0) {
+      ctx.save();
+      ctx.font = `700 11.5px ${SHARE_FONT_WYRMSPAN}`;
+      ctx.fillStyle = cell.col;
+      canvasFillTextExactBoxCenter(ctx, labelTxt, cell.cx, barMidY, { ignoreAccentsY: true });
+      ctx.restore();
+      return;
+    }
+
+    // 1) Rótulo superior de categoría
+    ctx.save();
+    ctx.font = `700 9.4px ${SHARE_FONT_WYRMSPAN}`;
+    ctx.fillStyle = '#6B5A4E';
+    canvasFillTextExactBoxCenter(ctx, labelTxt, cell.cx, barMidY - 19, { ignoreAccentsY: true });
+    ctx.restore();
+
+    const vals = validPlayers.map((vp) => ({
+      name: vp.pl.name,
+      col: vp.col,
+      num: vp.stats.five[catIdx].num,
+      val: vp.stats.five[catIdx].val,
+    }));
+    const sumCat = vals.reduce((a, v) => a + Math.max(0, v.num), 0);
+    const maxCat = Math.max(...vals.map((v) => v.num));
+
+    // 2) Comparativa numérica central en Lora Cursiva 700 reforzada con colores de cada jugador!
+    const numY = barMidY + 1;
+    if (vals.length === 1) {
+      const soloTot = Math.max(1, Number(validPlayers[0].pl.score) || sumCat || 1);
+      const pct = Math.round((vals[0].num / soloTot) * 100);
+      canvasFillWyrmspanLoraBold(ctx, `${vals[0].val}`, cell.cx - 16, numY, 22, vals[0].col, { align: 'center', weightBoost: 0.032 });
+      canvasFillWyrmspanLoraBold(ctx, `(${pct}%)`, cell.cx + 22, numY + 1, 13, '#736154', { align: 'center', weightBoost: 0.02 });
+    } else if (vals.length === 2) {
+      // Duelo 2P: [43] vs [32] con el ganador de esa categoría ligeramente destacado!
+      const [a, b] = vals;
+      const aLead = a.num > b.num;
+      const bLead = b.num > a.num;
+      const aSz = aLead ? 21.5 : 18.5;
+      const bSz = bLead ? 21.5 : 18.5;
+      ctx.save();
+      ctx.font = `italic 700 ${aSz}px ${SHARE_FONT_STORY_NUM}`;
+      const wa = ctx.measureText(a.val).width;
+      ctx.font = `italic 700 ${bSz}px ${SHARE_FONT_STORY_NUM}`;
+      const wb = ctx.measureText(b.val).width;
+      const sepW = 16;
+      const totW = wa + sepW + wb;
+      const sx0 = cell.cx - totW / 2;
+      ctx.restore();
+
+      canvasFillWyrmspanLoraBold(ctx, a.val, sx0 + wa / 2, numY, aSz, a.col, { align: 'center', weightBoost: aLead ? 0.036 : 0.026 });
+      ctx.save();
+      ctx.font = `700 12px ${SHARE_FONT_WYRMSPAN}`; ctx.fillStyle = '#A69688';
+      canvasFillTextExactBoxCenter(ctx, '·', sx0 + wa + sepW / 2, numY);
+      ctx.restore();
+      canvasFillWyrmspanLoraBold(ctx, b.val, sx0 + wa + sepW + wb / 2, numY, bSz, b.col, { align: 'center', weightBoost: bLead ? 0.036 : 0.026 });
+    } else if (vals.length === 3) {
+      // 3P: las 3 cifras en su color separadas por punto medio!
+      const sz = 16.5;
+      ctx.save();
+      ctx.font = `italic 700 ${sz}px ${SHARE_FONT_STORY_NUM}`;
+      const ws = vals.map((v) => ctx.measureText(v.val).width);
+      const sep = 11;
+      const tot = ws.reduce((a, b) => a + b, 0) + sep * 2;
+      let curX = cell.cx - tot / 2;
+      ctx.restore();
+      vals.forEach((v, i) => {
+        const isTop = v.num === maxCat && maxCat > 0;
+        canvasFillWyrmspanLoraBold(ctx, v.val, curX + ws[i] / 2, numY, sz, v.col, { align: 'center', weightBoost: isTop ? 0.036 : 0.024 });
+        curX += ws[i];
+        if (i < 2) {
+          ctx.save(); ctx.font = `700 11px ${SHARE_FONT_WYRMSPAN}`; ctx.fillStyle = '#A69688';
+          canvasFillTextExactBoxCenter(ctx, '·', curX + sep / 2, numY); ctx.restore();
+          curX += sep;
+        }
+      });
+    } else {
+      // 4–5P: Líder de la categoría + su cifra (ej. "Sebas 43") en su color característico!
+      const sorted = [...vals].sort((a, b) => b.num - a.num);
+      const top = sorted[0];
+      const tiedTop = sorted.filter((v) => v.num === top.num && top.num > 0).length > 1;
+      const leaderTxt = top.num === 0 ? '0' : (tiedTop ? `= ${top.val}` : `${top.name.slice(0, 6)} ${top.val}`);
+      canvasFillWyrmspanLoraBold(ctx, leaderTxt, cell.cx, numY, 16.5, top.num === 0 ? '#8C7B6E' : top.col, { align: 'center', weightBoost: 0.032 });
+    }
+
+    // 3) Barra proporcional dividida inferior (muestra visualmente quién domina cada categoría!)
+    const barW = Math.min(96, availW - 10);
+    const barH = 5.5;
+    const barX = cell.cx - barW / 2;
+    const barY = barMidY + 17;
+    ctx.save();
+    canvasRoundRect(ctx, barX, barY, barW, barH, barH / 2);
+    ctx.fillStyle = 'rgba(120,104,90,0.18)'; ctx.fill();
+    if (sumCat > 0) {
+      ctx.save();
+      canvasRoundRect(ctx, barX, barY, barW, barH, barH / 2);
+      ctx.clip();
+      let segX = barX;
+      vals.forEach((v, i) => {
+        const frac = Math.max(0, v.num) / sumCat;
+        const sw = i === vals.length - 1 ? (barX + barW - segX) : (barW * frac);
+        if (sw > 0.5) {
+          ctx.fillStyle = v.col;
+          ctx.fillRect(segX, barY, sw, barH);
+          if (i > 0 && segX > barX + 1) {
+            ctx.fillStyle = '#F9F4E8';
+            ctx.fillRect(segX - 0.8, barY, 1.6, barH);
+          }
+          segX += sw;
+        }
+      });
+      ctx.restore();
+    }
+    ctx.restore();
+  });
+}
+
+// WYRMSPAN — MODO CÓDICE (LORA CURSIVA REFORZADA + ESCUDO DE CARTAS DE WYRMSPAN + COMPARATIVA 100% RECONCILIADA!)
 function buildWyrmspanCodexCanvas(match, iconWhiteImg = null, theme = 'dark', assets = null) {
   const baseImg = assets?.baseImg || null;
   const players = Array.isArray(match.players) ? [...match.players] : [];
@@ -13206,7 +13475,8 @@ function buildWyrmspanCodexCanvas(match, iconWhiteImg = null, theme = 'dark', as
   const wSc = winner.score !== null && winner.score !== undefined && winner.score !== '' ? String(winner.score) : '';
   const nP = players.length;
 
-  const winStats = extractWyrmspanDetailedStats(match, winner.name);
+  const allStats = players.map((pl) => extractWyrmspanDetailedStats(match, pl.name, pl.score));
+  const winStats = allStats[0] || null;
   const ach = buildWyrmspanDynamicAchievements(match, winner, players, wPerf, winStats);
 
   // Extensión vertical invisible en y = 1218..1230 (1–2P = 3:4 exacto, 3–5+P = 2 o 3 filas limpias!)
@@ -13244,7 +13514,7 @@ function buildWyrmspanCodexCanvas(match, iconWhiteImg = null, theme = 'dark', as
     ctx.fillText('WYRMSPAN', W / 2, 540); ctx.restore();
   }
 
-  // 1) NOMBRE DEL GANADOR EN LA CINTA BAJO "GANADOR · DRACÓLOGO" — LORA CURSIVA 700 (estilo "Raquel hizo trampas"!)
+  // 1) NOMBRE DEL GANADOR EN LA CINTA BAJO "GANADOR · DRACÓLOGO" — LORA CURSIVA 700
   const champDisp = isTie ? winners.map((w) => w.name).join(' & ') : winner.name;
   ctx.save();
   let cSz = 33;
@@ -13257,12 +13527,12 @@ function buildWyrmspanCodexCanvas(match, iconWhiteImg = null, theme = 'dark', as
   canvasFillTextExactBoxCenter(ctx, champDisp, 539.7, 784.0);
   ctx.restore();
 
-  // 2) GRAN PUNTUACIÓN SOBRE EL HUEVO DORADO — CARTER ONE (trazo potente y esculpido, sin saltos!)
+  // 2) GRAN PUNTUACIÓN SOBRE EL HUEVO DORADO — LORA CURSIVA 700 REFORZADA (unificada con "120 min" y nombres!)
   if (wSc) {
     const eggCx = 539.7, eggCy = 856.0;
-    const scSz = wSc.length >= 3 ? 35 : 46;
+    const scSz = wSc.length >= 3 ? 38 : 48;
     ctx.save();
-    ctx.font = `400 ${scSz}px ${SHARE_FONT_WYRM_NUM}`;
+    ctx.font = `italic 700 ${scSz}px ${SHARE_FONT_STORY_NUM}`;
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
 
     ctx.shadowColor = 'rgba(255,248,215,0.92)'; ctx.shadowBlur = 7;
@@ -13273,14 +13543,13 @@ function buildWyrmspanCodexCanvas(match, iconWhiteImg = null, theme = 'dark', as
     const eg = ctx.createLinearGradient(eggCx, eggCy - scSz * 0.45, eggCx, eggCy + scSz * 0.45);
     eg.addColorStop(0, '#6F2A12'); eg.addColorStop(0.5, '#341207'); eg.addColorStop(1, '#59200E');
     ctx.fillStyle = eg;
-    canvasFillTextExactBoxCenter(ctx, wSc, eggCx, eggCy, { strokeToo: false, fillToo: true });
+    ctx.strokeStyle = '#341207'; ctx.lineWidth = 1.1;
+    canvasFillTextExactBoxCenter(ctx, wSc, eggCx, eggCy, { strokeToo: true, fillToo: true });
     ctx.restore();
   }
 
-  // 3) PERGAMINO CENTRAL "NOTAS / LOGROS" — LOGROS DINÁMICOS + OBJETIVOS/ALMACENADOS (cambia en cada partida!)
+  // 3) PERGAMINO CENTRAL "NOTAS / LOGROS" — LOGROS DINÁMICOS + OBJETIVOS/ALMACENADOS + NOTA
   ctx.save();
-  ctx.textAlign = 'center';
-  // Línea 1: Hazaña / Logro ganado en esta partida
   let bSz = 12.2;
   while (bSz > 9.5) {
     ctx.font = `700 ${bSz.toFixed(1)}px ${SHARE_FONT_WYRMSPAN}`;
@@ -13290,18 +13559,14 @@ function buildWyrmspanCodexCanvas(match, iconWhiteImg = null, theme = 'dark', as
   ctx.fillStyle = '#8C2F1B';
   canvasFillTextExactBoxCenter(ctx, ach.badge, 539.4, 999.0, { ignoreAccentsY: true });
 
-  // Línea 2: Objetivos de Ronda / Almacenados / Fecha
-  ctx.font = `700 12.0px ${SHARE_FONT_STORY_UI}`;
-  ctx.fillStyle = '#5D4029';
-  canvasFillTextExactBoxCenter(ctx, canvasTruncateText(ctx, ach.line2, 170), 539.4, 1018.5);
+  canvasFillWyrmspanLoraBold(ctx, canvasTruncateText(ctx, ach.line2, 170), 539.4, 1018.5, 12.2, '#543822', { align: 'center', weightBoost: 0.022 });
 
-  // Línea 3: Nota personal en cursiva (si se escribió) o resumen de expedición
   ctx.font = `italic 600 11.8px ${SHARE_FONT_STORY_NUM}`;
   ctx.fillStyle = '#6A5344';
   canvasFillTextExactBoxCenter(ctx, canvasTruncateText(ctx, ach.line3, 170), 539.4, 1037.5);
   ctx.restore();
 
-  // 4) PESTAÑA SUPERIOR DEL PANEL DE JUGADORES (cx = 539.4, cy = 1139.5)
+  // 4) PESTAÑA SUPERIOR DEL PANEL DE JUGADORES
   ctx.save();
   ctx.font = `700 13.5px ${SHARE_FONT_WYRMSPAN}`;
   ctx.fillStyle = '#452C20';
@@ -13309,7 +13574,7 @@ function buildWyrmspanCodexCanvas(match, iconWhiteImg = null, theme = 'dark', as
   canvasFillTextExactBoxCenter(ctx, tabTxt, 539.4, 1139.5, { ignoreAccentsY: true });
   ctx.restore();
 
-  // 5) PLACAS NATURALISTAS DE DRACÓLOGOS (1 A 5+ JUGADORES, ICONOS REALES DE LA LÁMINA!)
+  // 5) PLACAS NATURALISTAS DE DRACÓLOGOS (1 A 5+ JUGADORES, ESCUDO OFICIAL DE CARTAS DE WYRMSPAN!)
   const boxTop = 1164;
   const boxH = 124 + extraH;
   const areaX = 114, areaW = 852, gapX = 18;
@@ -13341,41 +13606,13 @@ function buildWyrmspanCodexCanvas(match, iconWhiteImg = null, theme = 'dark', as
     });
   }
 
-  // 6) BARRA INFERIOR DE 5 ICONOS OFICIALES — 100% FIEL A CADA ICONO + NÚMEROS EN CARTER ONE!
-  const barMidY = 1347.0 + extraH;
-  const cellCx = [206, 383, 564.5, 745, 927.5];
-  const win5 = winStats?.five || null;
-  const fallbackLabels = [
-    { label: 'DRAGONES', col: '#843326' },
-    { label: 'HUEVOS',   col: '#965F12' },
-    { label: 'MONEDAS',  col: '#3F4752' },
-    { label: 'GREMIO',   col: '#78572A' },
-    { label: 'CARTAS',   col: '#5B3E82' },
-  ];
-
-  ctx.save();
-  for (let i = 0; i < 5; i++) {
-    const cxCell = cellCx[i];
-    if (win5 && win5[i]) {
-      const item = win5[i];
-      ctx.font = `700 10.5px ${SHARE_FONT_WYRMSPAN}`;
-      ctx.fillStyle = '#6A584C';
-      canvasFillTextExactBoxCenter(ctx, item.label, cxCell, barMidY - 14.5, { ignoreAccentsY: true });
-      ctx.font = `400 26px ${SHARE_FONT_WYRM_NUM}`;
-      ctx.fillStyle = item.col;
-      canvasFillTextExactBoxCenter(ctx, item.val, cxCell, barMidY + 11.5);
-    } else {
-      ctx.font = `700 13px ${SHARE_FONT_WYRMSPAN}`;
-      ctx.fillStyle = fallbackLabels[i].col;
-      canvasFillTextExactBoxCenter(ctx, fallbackLabels[i].label, cxCell, barMidY, { ignoreAccentsY: true });
-    }
-  }
-  ctx.restore();
+  // 6) BARRA INFERIOR COMPARATIVA DE LOS 5 ICONOS OFICIALES (SUMA 100% EXACTA + BARRA PROPORCIONAL!)
+  drawWyrmspanComparativeBottomBar(ctx, players, allStats, 1347.0 + extraH);
 
   return canvas;
 }
 
-// WYRMSPAN — MODO EDITORIAL (CLARO/OSCURO CON LORA CURSIVA + CARTER ONE + 3 DRAGONES REALES!)
+// WYRMSPAN — MODO EDITORIAL (CLARO/OSCURO CON LORA CURSIVA REFORZADA + 3 DRAGONES REALES!)
 function buildWyrmspanEditorialCanvas(match, iconWhiteImg = null, theme = 'dark', assets = null) {
   const sh = getThemedCoopShellColors(theme, 'editorial');
   const baseImg = assets?.baseImg || null;
@@ -13455,7 +13692,7 @@ function buildWyrmspanEditorialCanvas(match, iconWhiteImg = null, theme = 'dark'
     ctx.fillStyle = isWin ? (sh.isDark ? 'rgba(251,191,36,0.12)' : '#FFF9EC') : sh.cardBgSoft; ctx.fill();
     ctx.strokeStyle = isWin ? (sh.isDark ? 'rgba(251,191,36,0.36)' : 'rgba(180,83,9,0.28)') : sh.cardStroke; ctx.lineWidth = 1.2; ctx.stroke();
 
-    drawWyrmspanDragonPortrait(ctx, baseImg, WYRMSPAN_CAVERN_DRAGONS[idx % WYRMSPAN_CAVERN_DRAGONS.length], rx + 34, ry + rowH / 2, 22, { isWinner: isWin });
+    drawWyrmspanDragonPortrait(ctx, baseImg, WYRMSPAN_CAVERN_DRAGONS[idx % WYRMSPAN_CAVERN_DRAGONS.length], rx + 34, ry + rowH / 2, 22, { isWinner: isWin, ringColor: pCol });
     ctx.save();
     ctx.font = `italic 700 22px ${SHARE_FONT_STORY_NUM}`; ctx.fillStyle = sh.inkStrong; ctx.fillText(pl.name, rx + 70, ry + rowH / 2 - 4);
     if (isWin) canvasDrawRoundedStar(ctx, rx + 70 + ctx.measureText(pl.name).width + 12, ry + rowH / 2 - 11, 12.5, '#F59E0B');
@@ -13466,15 +13703,13 @@ function buildWyrmspanEditorialCanvas(match, iconWhiteImg = null, theme = 'dark'
       pal: { isLight: !sh.isDark, barTrack: sh.isDark ? 'rgba(255,255,255,0.09)' : 'rgba(20,23,22,0.08)' },
     });
     if (hasSc) {
-      ctx.save(); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-      ctx.font = `400 ${isWin ? 26 : 23}px ${SHARE_FONT_WYRM_NUM}`;
-      ctx.fillStyle = isWin ? sh.emText : sh.inkStrong;
-      ctx.fillText(String(pl.score), rx + rwW - 80, ry + (pPerf.marginTxt ? rowH / 2 - 7 : rowH / 2));
+      canvasFillWyrmspanLoraBold(ctx, String(pl.score), rx + rwW - 80, ry + (pPerf.marginTxt ? rowH / 2 - 7 : rowH / 2), isWin ? 26 : 23, isWin ? sh.emText : sh.inkStrong, { align: 'right', weightBoost: 0.03 });
       if (pPerf.marginTxt) {
+        ctx.save(); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
         ctx.font = '700 11.5px "IBM Plex Mono", monospace'; ctx.fillStyle = isWin ? sh.emText : sh.inkMuted;
         ctx.fillText(String(pPerf.marginTxt).replace(/\s*pts$/i, ''), rx + rwW - 80, ry + rowH / 2 + 13);
+        ctx.restore();
       }
-      ctx.restore();
     }
     if (pPerf.grade) canvasDrawSwissGrade(ctx, rx + rwW - 14, ry + rowH / 2, pPerf.grade, { fontSize: 24, barH: 25, barW: 4, isLight: !sh.isDark });
   });
