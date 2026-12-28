@@ -1,4 +1,4 @@
-// Ludoteca v3.0 — Módulo Lazy: Guías de Mesa Editoriales (36 juegos, sub-opciones A/B/C/D, tablas, enfundado y expansiones)
+// Ludoteca v3.0 — Módulo Lazy: Guías de Mesa Editoriales (38 juegos, sub-opciones A/B/C/D, tablas, enfundado y expansiones)
 window.GAME_RULES_LIBRARY = {
   "skull_king": {
     "edition": "Edición clásica · 1–13",
@@ -3962,6 +3962,188 @@ window.GAME_RULES_LIBRARY = {
         "format": "Tarot",
         "qty": 34,
         "note": "Tiendas"
+      }
+    ]
+  },
+  "castle_combo": {
+    "edition": "Cuadrícula 3×3 · 9 rondas",
+    "quick": [
+      {
+        "k": "Rondas",
+        "v": "9 (cuadrícula 3×3)"
+      },
+      {
+        "k": "Inicio",
+        "v": "15 oro y 2 llaves"
+      },
+      {
+        "k": "Boca abajo",
+        "v": "+6 oro y +2 llaves"
+      },
+      {
+        "k": "Llave final",
+        "v": "+1 pt c/u"
+      }
+    ],
+    "setup": [
+      "**Recursos iniciales:** cada jugador recibe **15 monedas de oro** y **2 llaves**.",
+      "**Dos mercados:** separa el mazo de **Castillo** (39 cartas) y el mazo de **Aldea** (39 cartas). Revela **3 cartas** en la fila superior (Castillo) y **3 cartas** en la fila inferior (Aldea).",
+      "**El Mensajero:** coloca el peón del **Mensajero** junto a la fila de la **Aldea** (es la única fila disponible para comprar en cada turno)."
+    ],
+    "turn": [
+      {
+        "text": "**Opcional — Gastar 1 Llave (antes de elegir carta):**",
+        "options": [
+          {
+            "tag": "A",
+            "text": "**Mover al Mensajero:** cámbialo a la otra fila (Castillo ↔ Aldea)."
+          },
+          {
+            "tag": "B",
+            "text": "**Renovar mercado:** descarta las 3 cartas de la fila donde está el Mensajero y revela 3 nuevas."
+          }
+        ]
+      },
+      {
+        "text": "**Obligatorio — Elegir 1 carta de la fila del Mensajero:**",
+        "options": [
+          {
+            "tag": "A",
+            "text": "**Reclutarla boca arriba:** paga su coste en oro *(aplicando tus descuentos permanentes de Castillo/Aldea)* y colócala en tu cuadrícula **3×3** adyacente ortogonalmente a otra carta."
+          },
+          {
+            "tag": "B",
+            "text": "**Colocarla boca abajo:** gratis; recibes **6 monedas de oro y 2 llaves** *(esa casilla cuenta como 0 puntos y sin escudos ni poderes)*."
+          }
+        ]
+      },
+      "**Resolver efectos y Mensajero:** activa el efecto inmediato de la carta recién jugada (ganar llaves, oro, descuentos o colocar monedas sobre cartas con monedero). Si la carta muestra el **icono de Mensajero**, muévelo a la otra fila. Repón el hueco del mercado."
+    ],
+    "scoringTitle": "Puntuación de la Cuadrícula 3×3",
+    "scoring": [
+      {
+        "k": "Condiciones de las 9 cartas",
+        "v": "Según cuadrícula",
+        "note": "Cada personaje puntúa por su fila, columna, adyacencias, escudos de gremio, cartas boca abajo o mayorías"
+      },
+      {
+        "k": "Monedas en cartas (Monedero)",
+        "v": "Según carta",
+        "note": "Algunas cartas acumulan oro encima (hasta su tope) y puntúan por ese oro al final"
+      },
+      {
+        "k": "Llaves sobrantes",
+        "v": "+1 pt cada una",
+        "note": "Cada llave no gastada al completar tu 3×3 suma 1 punto"
+      },
+      {
+        "k": "Oro sobrante en reserva",
+        "v": "Solo desempate",
+        "note": "Las monedas de tu reserva NO dan puntos, pero rompen cualquier empate"
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Puedo gastar más de 1 llave en el mismo turno?",
+        "a": "**Sí**, puedes gastar varias llaves antes de reclutar (por ejemplo, 1 para mover al Mensajero y otra para refrescar esa fila)."
+      },
+      {
+        "q": "¿Las cartas colocadas boca abajo pueden recibir descuentos o contar como Castillo/Aldea?",
+        "a": "**No.** Una carta boca abajo no tiene color, coste ni escudos; solo cuenta para habilidades que mencionen explícitamente cartas boca abajo o posición en la cuadrícula."
+      },
+      {
+        "q": "¿Si una carta reduce el coste a menos de 0, gano dinero?",
+        "a": "**No**, el coste mínimo al comprar una carta siempre es **0 monedas**."
+      }
+    ],
+    "end": "La partida dura exactamente **9 rondas**, terminando en cuanto todos completan su **cuadrícula 3×3**. Gana quien sume más puntos.",
+    "tiebreak": "Más monedas de oro sobrantes en tu reserva personal; si persiste, victoria compartida.",
+    "scoringTab": "Puntos",
+    "sleeves": [
+      {
+        "size": "63.5×88 mm",
+        "format": "Estándar",
+        "qty": 78,
+        "note": "39 Castillo + 39 Aldea"
+      }
+    ]
+  },
+  "fliptoons": {
+    "edition": "Deckbuilding cartoon 3×2 · 1–4 jug",
+    "quick": [
+      {
+        "k": "Elenco",
+        "v": "Cuadrícula 3×2 (6 c.)"
+      },
+      {
+        "k": "Juego",
+        "v": "Turnos simultáneos"
+      },
+      {
+        "k": "Meta Fama",
+        "v": "30+ Fama (Críticos)"
+      },
+      {
+        "k": "Modos",
+        "v": "1–4 jug (inc. Solo)"
+      }
+    ],
+    "setup": [
+      "**Mazo inicial:** cada jugador recibe su **mazo inicial de 6 cartas** idénticas, lo baraja y lo deja boca abajo frente a sí.",
+      "**Estudio y Mercado:** baraja el mazo principal de personajes cartoon y revela la fila del **mercado** en el centro. Coloca cerca la ficha de **Favorito de los Críticos** (meta de **30+ de Fama**) y los marcadores de Fama."
+    ],
+    "turn": [
+      "**1. Revelar el Elenco (3×2 en simultáneo):** voltea una a una las **6 primeras cartas** de tu mazo formando una cuadrícula de **3 columnas × 2 filas**, de izquierda a derecha y de arriba abajo *(sin reordenarlas salvo que una habilidad lo permita)*.",
+      "**2. Resolver habilidades y sumar Fama:** aplica los efectos de adyacencia, fila, columna, etiquetas y combos de tus 6 personajes revelados para calcular tu **Fama total** de la ronda.",
+      "**3. Reclutar y depurar mazo:** gasta la Fama obtenida en esta ronda para **contratar 1 personaje** del mercado (va directo a tu descarte) y aplica efectos que te permitan **despedir (retirar)** cartas débiles de tu elenco.",
+      "**4. Limpieza:** descarta tu cuadrícula 3×2 y repón el mercado. Siempre que tu mazo se quede sin cartas al revelar, baraja tu descarte para seguir completando las 6 cartas."
+    ],
+    "scoringTitle": "Fama, Críticos y Final",
+    "scoring": [
+      {
+        "k": "Fama de la cuadrícula 3×2",
+        "v": "Valor + Combos",
+        "note": "Suma la Fama base de tus 6 personajes más todos los bonos de adyacencia y sinergias"
+      },
+      {
+        "k": "Favorito de los Críticos",
+        "v": "Al llegar a 30+ Fama",
+        "note": "El primero en alcanzar 30+ Fama en una ronda reclama la ficha de Críticos y activa el desenlace"
+      },
+      {
+        "k": "Depurar (Despedir cartas)",
+        "v": "Clave del motor",
+        "note": "Retirar cartas débiles hace que tus personajes estrella salgan juntos cada ronda"
+      },
+      {
+        "k": "Modo Solitario",
+        "v": "Reto por rondas",
+        "note": "Maximiza la Fama de tu elenco en el límite de rondas del escenario"
+      }
+    ],
+    "faq": [
+      {
+        "q": "¿Puedo elegir en qué hueco del 3×2 coloco cada carta al revelarla?",
+        "a": "**No.** Las 6 cartas entran estrictamente en el orden en que salen del mazo (fila superior de izquierda a derecha, luego fila inferior), salvo que el poder de una carta te permita intercambiar posiciones."
+      },
+      {
+        "q": "¿Si no gasto toda mi Fama al comprar en el mercado, me la guardo para la siguiente ronda?",
+        "a": "**No.** La Fama que sobra tras contratar se pierde al final de la ronda; lo importante es construir un mazo capaz de explotar en la puntuación final."
+      },
+      {
+        "q": "¿Qué pasa si dos jugadores alcanzan 30+ Fama en la misma ronda?",
+        "a": "Se lleva la ficha de **Favorito de los Críticos** quien haya logrado la **Fama más alta** en esa ronda."
+      }
+    ],
+    "end": "Al alcanzarse el umbral de **30+ de Fama** (Favorito de los Críticos), se completa la resolución final y gana quien consiga la **mayor puntuación de Fama** en su elenco final (sumando bonos de Críticos).",
+    "tiebreak": "Quien posea la ficha de Favorito de los Críticos > menos cartas totales en su mazo.",
+    "scoringTab": "Fama",
+    "sleeves": [
+      {
+        "size": "63.5×88 mm",
+        "format": "Estándar",
+        "qty": 120,
+        "note": "Mazos iniciales y personajes"
       }
     ]
   }

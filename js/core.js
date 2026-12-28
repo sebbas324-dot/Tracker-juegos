@@ -541,6 +541,38 @@ const DEFAULT_GAMES = [
     tagline: 'Dragones artesanos, tiendas y encantamientos',
   },
   {
+    id: 'castle_combo',
+    name: 'Castle Combo',
+    shortCode: 'CMB',
+    color: '#1D4ED8',
+    color2: '#B45309',
+    icon: 'castle',
+    scoringType: 'points',
+    weight: 'light',
+    minPlayers: 2,
+    maxPlayers: 5,
+    defaultDuration: 25,
+    extraType: 'none',
+    quickCalc: 'castlecombo',
+    tagline: 'Cuadrícula 3×3, Castillo y Aldea, llaves y combos',
+  },
+  {
+    id: 'fliptoons',
+    name: 'Fliptoons',
+    shortCode: 'FLT',
+    color: '#DC2626',
+    color2: '#F59E0B',
+    icon: 'cartoon',
+    scoringType: 'points',
+    weight: 'light',
+    minPlayers: 1,
+    maxPlayers: 4,
+    defaultDuration: 25,
+    extraType: 'none',
+    playModes: ['Multijugador', 'Solitario'],
+    tagline: 'Deckbuilding cartoon 3×2 · Fama y combos en simultáneo',
+  },
+  {
     id: 'ext_uno_flip',
     name: 'UNO Flip!',
     shortCode: 'UNF',
@@ -863,6 +895,18 @@ const DEFAULT_RULES_NOTES = {
     '• Fin: Cuando se agota el mazo de Artesanos o de Encantamientos, todos juegan 1 último turno. Suma Reputación + 1 pt por moneda sobrante + Dragones Selectos de Luna.',
     '• Desempate: Más Dragones Artesanos en mano > más bienes sobrantes.',
   ].join('\n'),
+  castle_combo: [
+    '• Setup: 15 de oro y 2 llaves por jugador. Dos filas de 3 cartas visibles (Castillo arriba, Aldea abajo) con el Mensajero empezando en la Aldea.',
+    '• Turno (9 rondas): Opcional gasta 1 llave para mover al Mensajero de fila o refrescar sus 3 cartas. Luego compra 1 carta de esa fila pagando su oro (o colócala boca abajo para ganar 6 de oro y 2 llaves) y añádela adyacente en tu cuadrícula 3×3 resolviendo su efecto.',
+    '• Fin: Tras colocar las 9 cartas (3×3), suma los puntos de condición de tus cartas + 1 pt por cada llave sobrante.',
+    '• Desempate: Más monedas de oro sobrantes.',
+  ].join('\n'),
+  fliptoons: [
+    '• Setup: Cada jugador comienza con su mazo inicial de 6 cartas de elenco. Despliega el mercado de personajes cartoon y la ficha de Favorito de los Críticos (30+ de Fama).',
+    '• Ronda simultánea: Revela las 6 primeras cartas de tu mazo en una cuadrícula 3×2 sin cambiar el orden, activa las habilidades y suma la Fama total de tu elenco.',
+    '• Mercado: Gasta tu Fama de la ronda para reclutar nuevas cartas del mercado (y depurar tu mazo según efectos). Todo el elenco vuelve al descarte.',
+    '• Fin: Al alcanzar 30+ de Fama se dispara el tramo final; vence quien logre la mayor puntuación de Fama en el reparto final.',
+  ].join('\n'),
 };
 
 // =========================================================================
@@ -919,6 +963,8 @@ const DEFAULT_GAME_TAGS = {
   traitors_on_board: ['deduction', 'takethat', 'hand'],
   take_time:         ['coop', 'deduction', 'hand'],
   flamecraft:        ['worker', 'engine', 'sets'],
+  castle_combo:      ['draft', 'sets', 'engine'],
+  fliptoons:         ['draft', 'engine', 'hand'],
   ext_uno_flip:      ['takethat', 'hand'],
   ext_demo_crazy:    ['takethat'],
   ext_monopoly_cheaters: ['takethat', 'push'],
@@ -1676,6 +1722,7 @@ const ICON_ITEMS_META = [
   { id: 'trio_cards',cat: 'tabletop' },
   { id: 'gotfive',   cat: 'tabletop' },
   { id: 'ballot',    cat: 'tabletop' },
+  { id: 'cartoon',   cat: 'tabletop' },
 ];
 
 const ICON_CHOICES = ICON_ITEMS_META.map((x) => x.id);
@@ -2007,6 +2054,7 @@ let ttrState = null;
 let propolisState = null;
 let sspState = null;
 let flamecraftState = null;
+let castleComboState = null;
 
 function resetAllCalculators() {
   flip7State = null;
@@ -2021,6 +2069,7 @@ function resetAllCalculators() {
   propolisState = null;
   sspState = null;
   flamecraftState = null;
+  castleComboState = null;
 }
 
 
@@ -2288,6 +2337,8 @@ const GAME_SHORT_CODES_BY_ID = {
   claim: 'CLM',
   take_time: 'TT',
   flamecraft: 'FLM',
+  castle_combo: 'CMB',
+  fliptoons: 'FLT',
 };
 
 const GAME_SHORT_CODES_BY_NAME = {
@@ -2328,6 +2379,8 @@ const GAME_SHORT_CODES_BY_NAME = {
   'claim': 'CLM',
   'take time': 'TT',
   'flamecraft': 'FLM',
+  'castle combo': 'CMB',
+  'fliptoons': 'FLT',
 };
 
 function normalizeShortCodeKey(str) {
@@ -2504,6 +2557,8 @@ function gameIconSvg(iconName, cls = 'w-5 h-5') {
     trio_cards: `<path d="M7.2 17.6 4 8.2a1.4 1.4 0 0 1 .9-1.8l2.5-.8M16.8 17.6 20 8.2a1.4 1.4 0 0 0-.9-1.8l-2.5-.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><rect x="7.4" y="4.2" width="9.2" height="15.6" rx="2" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8"/><path d="M10.1 9.2h3.9l-2.2 5.6" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>`,
     queen_moon: `<path d="M18.4 15.6A7.6 7.6 0 0 1 8.8 5.2a7.6 7.6 0 1 0 9.6 10.4Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/><path d="M16.6 3.6l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9.9-2.3Z" fill="currentColor"/><circle cx="19.8" cy="11.2" r="1.05" fill="currentColor"/>`,
     cockpit: `<circle cx="12" cy="12" r="8.6" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.85"/><path d="M3.6 12a8.4 8.4 0 0 0 16.8 0H3.6Z" fill="currentColor" fill-opacity="0.20"/><path d="M4.4 12h15.2" stroke="currentColor" stroke-width="1.4" stroke-opacity="0.65"/><path d="M7.2 12h3.1l1.7 1.8 1.7-1.8h3.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.4 8.2h3.2M10.4 15.8h3.2M12 3.6v1.6" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/>`,
+    // Fliptoons: claqueta / fotograma cartoon con estrella de Fama
+    cartoon: `<path d="M4 9.2h16v9.4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9.2Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 9.2 3.4 6.2a1.4 1.4 0 0 1 1.1-1.6l13.6-2.2a1.4 1.4 0 0 1 1.6 1.1l.6 3L4 9.2Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="m8.2 4.1 1.8 4.2M13.4 3.3l1.8 4.2" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/><polygon points="12,11.6 13.1,13.9 15.6,14.2 13.8,16 14.2,18.4 12,17.2 9.8,18.4 10.2,16 8.4,14.2 10.9,13.9" fill="currentColor"/>`,
     dice: `<rect x="4" y="4" width="16" height="16" rx="3.6" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.85"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/>`,
   };
   return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${icons[iconName] || icons.dice}</svg>`;

@@ -11595,6 +11595,42 @@ const COLLECTION_POSTER_REGISTRY = {
       (w, s) => `Espada en alto frente a la sombra, ${w} suma más victorias en campaña que ningún otro comandante${s}.`,
     ],
   },
+  castle_combo: {
+    modeLabel: 'Corte',
+    hintClassic: 'Edicto de la Corte (2160px) · cuadrícula 3×3, Castillo y Aldea, llaves y oro.',
+    hintEditorial: 'Edición Editorial unificada (2160px) · notas S+–F y mismo diseño para toda la colección.',
+    shell: 'storybook_slumber',
+    eyebrow: 'CRÓNICA DE LA CORTE · CASTLE COMBO',
+    kicker: 'NUEVE RONDAS · CASTILLO Y ALDEA',
+    badgeKind: 'queen_crown',
+    fontDisp: SHARE_FONT_CLAIM,
+    light: { desk: '#C9C4B8', page: '#F6F2E8', card: '#FFFFFF', alt: '#EBE4D4', ink: '#172138', body: '#37425C', muted: '#69748C', accent: '#1D4ED8', accent2: '#B45309', rule: 'rgba(29,78,216,0.20)' },
+    dark:  { desk: '#070B14', page: '#0F1629', card: '#172038', alt: '#1F2B4A', ink: '#F8FAFC', body: '#CBD5E1', muted: '#94A3B8', accent: '#60A5FA', accent2: '#FBBF24', rule: 'rgba(96,165,250,0.24)' },
+    edAcc1: '#1D4ED8', edAcc2: '#B45309',
+    stampTop: 'CUADRÍCULA 3×3', stampBot: 'CORTE COMPLETA',
+    loreWin: [
+      (w, s) => `Tejiendo sinergias entre el Castillo y la Aldea con llaves medidas al milímetro, ${w} levanta la corte más brillante del reino${s}.`,
+      (w, s) => `Guiando al Mensajero en los turnos decisivos, ${w} cierra su cuadrícula 3×3 con una cadena de combos imparable${s}.`,
+    ],
+  },
+  fliptoons: {
+    modeLabel: 'Estudio',
+    hintClassic: 'Cartel de Estudio (2160px) · elenco cartoon 3×2, estrella de Fama y estética años 30.',
+    hintEditorial: 'Edición Editorial unificada (2160px) · notas S+–F y mismo diseño para toda la colección.',
+    shell: 'comic_cover',
+    eyebrow: 'ESTUDIO DE ANIMACIÓN · FLIPTOONS',
+    kicker: 'ELENCO 3×2 · FAVORITO DE LOS CRÍTICOS',
+    badgeKind: 'lucky_card',
+    fontDisp: SHARE_FONT_COMIC,
+    light: { desk: '#D8CDB8', page: '#FDF8EC', card: '#FFFFFF', alt: '#F5EBD6', ink: '#181412', body: '#3D322C', muted: '#7A6B61', accent: '#DC2626', accent2: '#D97706', rule: 'rgba(220,38,38,0.22)' },
+    dark:  { desk: '#0D0908', page: '#1A1311', card: '#241B18', alt: '#302420', ink: '#FFFBEB', body: '#E7DCD0', muted: '#A8978A', accent: '#F87171', accent2: '#FBBF24', rule: 'rgba(251,191,36,0.24)' },
+    edAcc1: '#DC2626', edAcc2: '#F59E0B',
+    stampTop: '¡EN CARTELERA!', stampBot: '30+ FAMA CRÍTICOS',
+    loreWin: [
+      (w, s) => `Con un elenco 3×2 digno de estreno de gala, ${w} conquista a los críticos y arrasa en taquilla${s}.`,
+      (w, s) => `Encadenando personajes estrella y gags de estudio en cada tirada, ${w} se lleva todos los aplausos de la noche${s}.`,
+    ],
+  }
 };
 
 function isCollectionPosterGame(g) {
@@ -12527,6 +12563,101 @@ function drawCollectionGameCenterpiece(ctx, gameId, x, y, w, h, match, winner, p
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = `700 44px ${SHARE_FONT_CLAIM}`; ctx.fillStyle = i % 2 === 0 ? '#DC2626' : '#0F172A';
       ctx.fillText('5', 0, 2);
+      ctx.restore();
+    }
+
+  } else if (gameId === 'castle_combo') {
+    const bg = ctx.createLinearGradient(x, y, x + w, y + h);
+    bg.addColorStop(0, '#0F1B3D'); bg.addColorStop(0.5, '#1E3A8A'); bg.addColorStop(1, '#451A03');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+
+    // Intenta recuperar la cuadrícula 3×3 real del ganador desde meta.calcSnapshot
+    const snap = match?.meta?.calcSnapshot;
+    let winGrid = null;
+    if (snap && snap.kind === 'castlecombo' && Array.isArray(snap.state?.players)) {
+      const sp = snap.state.players.find((p) => normName(p.name) === normName(winner?.name)) || snap.state.players[0];
+      if (sp && Array.isArray(sp.grid) && sp.grid.length === 9) winGrid = sp.grid;
+    }
+
+    // Dibuja la cuadrícula 3×3 centrada con cartas de Castillo (azul real) y Aldea (terracota/oro)
+    const cw = 82, ch = 64, gx = 12, gy = 10;
+    const gridW = cw * 3 + gx * 2, gridH = ch * 3 + gy * 2;
+    const x0 = cx - gridW / 2, y0 = cy - gridH / 2;
+    for (let i = 0; i < 9; i++) {
+      const r = Math.floor(i / 3), c = i % 3;
+      const rx = x0 + c * (cw + gx), ry = y0 + r * (ch + gy);
+      const isCastle = (r + c) % 2 === 0;
+      const val = winGrid ? (Number(winGrid[i]) || 0) : null;
+      canvasRoundRect(ctx, rx, ry, cw, ch, 9);
+      ctx.fillStyle = isCastle ? 'rgba(37,99,235,0.28)' : 'rgba(217,119,6,0.28)';
+      ctx.fill();
+      ctx.strokeStyle = isCastle ? '#93C5FD' : '#FCD34D';
+      ctx.lineWidth = 1.6; ctx.stroke();
+
+      ctx.save();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (val !== null) {
+        ctx.font = `800 22px "IBM Plex Mono", monospace`;
+        ctx.fillStyle = val > 0 ? '#FFFFFF' : 'rgba(255,255,255,0.42)';
+        ctx.fillText(val > 0 ? `+${val}` : '—', rx + cw / 2, ry + ch / 2);
+      } else {
+        ctx.font = `700 13px ${SHARE_FONT_CLAIM}`;
+        ctx.fillStyle = isCastle ? '#DBEAFE' : '#FEF3C7';
+        ctx.fillText(isCastle ? 'CASTILLO' : 'ALDEA', rx + cw / 2, ry + ch / 2);
+      }
+      ctx.restore();
+    }
+
+    // Emblemas laterales decorativos: Corona (izq) y Llave dorada (der)
+    canvasDrawRoyalCrown(ctx, x + 110, cy, 46, { fill: '#F59E0B', fillHi: '#FEF08A', stroke: '#78350F', imperial: true });
+    ctx.save();
+    ctx.translate(x + w - 110, cy);
+    ctx.strokeStyle = '#FCD34D'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(-14, 0, 14, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(32, 0); ctx.moveTo(20, 0); ctx.lineTo(20, 11); ctx.moveTo(29, 0); ctx.lineTo(29, 9); ctx.stroke();
+    ctx.restore();
+
+  } else if (gameId === 'fliptoons') {
+    const bg = ctx.createRadialGradient(cx, cy, 24, cx, cy, w * 0.62);
+    bg.addColorStop(0, '#FEF3C7'); bg.addColorStop(0.55, '#DC2626'); bg.addColorStop(1, '#450A0A');
+    ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+
+    // Rayos sunburst de estudio cartoon clásico de los años 30
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = 'rgba(255,251,235,0.11)';
+    for (let k = 0; k < 12; k++) {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      const a0 = (k * Math.PI) / 6;
+      ctx.arc(0, 0, w * 0.65, a0, a0 + Math.PI / 12);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+
+    // Cuadrícula 3×2 de 6 cartas de Elenco Cartoon inclinadas con dinamismo
+    const cw = 96, ch = 84, gx = 16, gy = 14;
+    const gridW = cw * 3 + gx * 2, gridH = ch * 2 + gy;
+    const x0 = cx - gridW / 2, y0 = cy - gridH / 2;
+    const cardCols = ['#FBBF24', '#FB7185', '#38BDF8', '#34D399', '#A78BFA', '#F97316'];
+    const labels = ['★', '🎬', '★', '★', '★', '30+'];
+    for (let i = 0; i < 6; i++) {
+      const r = Math.floor(i / 3), c = i % 3;
+      const rx = x0 + c * (cw + gx) + cw / 2;
+      const ry = y0 + r * (ch + gy) + ch / 2;
+      ctx.save();
+      ctx.translate(rx, ry);
+      ctx.rotate(((i % 3) - 1) * 0.045);
+      canvasRoundRect(ctx, -cw / 2, -ch / 2, cw, ch, 10);
+      ctx.fillStyle = '#FFFDF5'; ctx.fill();
+      ctx.strokeStyle = '#181412'; ctx.lineWidth = 2.8; ctx.stroke();
+      canvasRoundRect(ctx, -cw / 2 + 6, -ch / 2 + 6, cw - 12, ch - 12, 6);
+      ctx.fillStyle = cardCols[i]; ctx.globalAlpha = 0.24; ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `700 ${i === 5 ? 24 : 28}px ${SHARE_FONT_COMIC}`;
+      ctx.fillStyle = '#181412';
+      ctx.fillText(labels[i], 0, 2);
       ctx.restore();
     }
 

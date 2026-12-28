@@ -1,4 +1,4 @@
-// Ludoteca v9.2 — Módulo Lazy: 11 Calculadoras «Instrumento de Mesa» (Carcasa Oscura Unificada + Asistentes de 5 Pestañas)
+// Ludoteca v9.3 — Módulo Lazy: 12 Calculadoras «Instrumento de Mesa» (Carcasa Oscura Unificada + Castle Combo 3×3)
 
 // =========================================================================
 // UTILIDADES VISUALES, TEMA POR JUEGO Y CARCASA OSCURA UNIFICADA (v9.0)
@@ -15,7 +15,8 @@ const CALC_THEME_META = {
   odin:      { color: '#4338CA', color2: '#6366F1', icon: 'helmet'  },
   propolis:  { color: '#D97706', color2: '#92400E', icon: 'bee'     },
   ssp:       { color: '#035388', color2: '#083354', icon: 'origami' },
-  flamecraft:{ color: '#E05A2B', color2: '#8C2318', icon: 'flame'   },
+  flamecraft:  { color: '#E05A2B', color2: '#8C2318', icon: 'flame'   },
+  castlecombo: { color: '#1D4ED8', color2: '#B45309', icon: 'castle'  },
 };
 
 function tapHaptic(ms = 6) {
@@ -557,6 +558,7 @@ function hydrateCalculatorFromDraft(kind) {
     if (kind === 'propolis') { propolisState = st; return true; }
     if (kind === 'ssp') { sspState = st; return true; }
     if (kind === 'flamecraft') { flamecraftState = st; return true; }
+    if (kind === 'castlecombo') { castleComboState = st; return true; }
   }
 
   const bd = (kind === 'harmonies' && Array.isArray(draft.harmoniesBreakdown) && draft.harmoniesBreakdown.length > 0)
@@ -654,6 +656,28 @@ function hydrateCalculatorFromDraft(kind) {
           moonCards: moonVal > 0 ? [moonVal] : [],
           handDragons: tieM ? Number(tieM[1]) : 0,
           remGoods: tieM ? Number(tieM[2]) : 0,
+        };
+      }),
+    };
+    return true;
+  }
+
+  if (kind === 'castlecombo' && bd[0]?.kind === 'castlecombo') {
+    castleComboState = {
+      activeIdx: 0,
+      tabIdx: 0,
+      activeSlot: 0,
+      tiebreakOpen: false,
+      players: bd.map((b, i) => {
+        const gM = String(b.tieNote || '').match(/(\d+)/);
+        const r1 = findItem(b, 'Fila sup.');
+        const r2 = findItem(b, 'Fila media');
+        const r3 = findItem(b, 'Fila inf.');
+        return {
+          name: draft.players[i]?.name?.trim() || b.jugador || `Jugador ${i + 1}`,
+          grid: [r1, 0, 0, r2, 0, 0, r3, 0, 0],
+          keys: findItem(b, 'Llaves'),
+          gold: gM ? Number(gM[1]) : 0,
         };
       }),
     };
@@ -6525,4 +6549,476 @@ function renderFlamecraftModal(restoreY = null) {
       }
     });
   }
+}
+
+
+// -------------------------------------------------------------------------
+// MARCADOR EN VIVO: CASTLE COMBO v1.0 (CUADRÍCULA 3×3 INTERACTIVA + LLAVES + DESEMPATE POR ORO)
+// -------------------------------------------------------------------------
+const CASTLE_COMBO_TABS = [
+  { id: 'grid',    label: 'Cuadrícula 3×3' },
+  { id: 'summary', label: 'Final' },
+];
+
+const CASTLE_COMBO_SLOT_LABELS = [
+  'F1 · Izq', 'F1 · Cen', 'F1 · Der',
+  'F2 · Izq', 'F2 · Cen', 'F2 · Der',
+  'F3 · Izq', 'F3 · Cen', 'F3 · Der',
+];
+
+function makeEmptyCastleComboPlayer(name) {
+  return {
+    name,
+    grid: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    keys: 0,
+    gold: 0,
+  };
+}
+
+function normalizeCastleComboPlayer(raw, fallbackName) {
+  const base = makeEmptyCastleComboPlayer(fallbackName || raw?.name || 'Jugador');
+  if (!raw || typeof raw !== 'object') return base;
+  if (Array.isArray(raw.grid)) {
+    base.grid = Array.from({ length: 9 }, (_, idx) => Math.max(0, Number(raw.grid[idx]) || 0));
+  }
+  base.keys = Math.max(0, Number(raw.keys) || 0);
+  base.gold = Math.max(0, Number(raw.gold) || 0);
+  return base;
+}
+
+function calcCastleComboPlayer(p) {
+  const g = Array.isArray(p.grid) ? p.grid : [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const row1 = (Number(g[0]) || 0) + (Number(g[1]) || 0) + (Number(g[2]) || 0);
+  const row2 = (Number(g[3]) || 0) + (Number(g[4]) || 0) + (Number(g[5]) || 0);
+  const row3 = (Number(g[6]) || 0) + (Number(g[7]) || 0) + (Number(g[8]) || 0);
+  const cardsPts = row1 + row2 + row3;
+  const keys = Math.max(0, Number(p.keys) || 0);
+  const gold = Math.max(0, Number(p.gold) || 0);
+  const filledCount = g.filter((v) => (Number(v) || 0) > 0).length;
+  const total = cardsPts + keys;
+  return { row1, row2, row3, cardsPts, keys, gold, filledCount, total };
+}
+
+function openCastleComboScorer() {
+  if (!castleComboState) hydrateCalculatorFromDraft('castlecombo');
+  const names = draft.players.map((p, i) => p.name.trim() || `Jugador ${i + 1}`);
+  if (!castleComboState || !Array.isArray(castleComboState.players) || castleComboState.players.length !== names.length) {
+    castleComboState = {
+      activeIdx: 0,
+      tabIdx: 0,
+      activeSlot: 0,
+      tiebreakOpen: false,
+      players: names.map((name) => makeEmptyCastleComboPlayer(name)),
+    };
+  } else {
+    castleComboState.tabIdx = Math.max(0, Math.min(1, Number(castleComboState.tabIdx) || 0));
+    castleComboState.activeIdx = Math.max(0, Math.min(names.length - 1, Number(castleComboState.activeIdx) || 0));
+    castleComboState.activeSlot = Math.max(0, Math.min(8, Number(castleComboState.activeSlot) || 0));
+    castleComboState.players = castleComboState.players.map((p, i) => normalizeCastleComboPlayer(p, names[i]));
+  }
+  renderCastleComboModal(0);
+}
+
+function applyCastleComboToDraft() {
+  draft.calcSnapshot = { kind: 'castlecombo', state: JSON.parse(JSON.stringify(castleComboState)) };
+  const calcs = castleComboState.players.map(calcCastleComboPlayer);
+  draft.scoreBreakdown = castleComboState.players.map((p, idx) => {
+    const c = calcs[idx];
+    return {
+      kind: 'castlecombo',
+      jugador: p.name,
+      total: c.total,
+      items: [
+        { l: 'Fila sup.', v: c.row1 },
+        { l: 'Fila media', v: c.row2 },
+        { l: 'Fila inf.', v: c.row3 },
+        { l: 'Llaves', v: c.keys },
+      ],
+      tieNote: c.gold > 0 ? `Oro sobrante: ${c.gold}` : '',
+    };
+  });
+
+  calcs.forEach((c, idx) => {
+    if (draft.players[idx]) draft.players[idx].score = String(c.total);
+  });
+
+  const maxScore = Math.max(...calcs.map((c) => c.total));
+  const tied = calcs.map((c, idx) => (c.total === maxScore ? idx : -1)).filter((i) => i >= 0);
+  if (tied.length > 1) {
+    const bestGold = Math.max(...tied.map((i) => calcs[i].gold));
+    const minGold = Math.min(...tied.map((i) => calcs[i].gold));
+    if (bestGold > minGold) {
+      draft.manualWinnerOverride = true;
+      draft.players.forEach((p, idx) => {
+        p.winner = tied.includes(idx) && calcs[idx].gold === bestGold;
+      });
+      showToast('Totales de Castle Combo pasados (desempate por oro)', 'success');
+    } else {
+      draft.manualWinnerOverride = false;
+      syncAutoWinners();
+      showToast('Totales y cuadrícula de Castle Combo pasados', 'success');
+    }
+  } else {
+    draft.manualWinnerOverride = false;
+    syncAutoWinners();
+    showToast('Totales y cuadrícula de Castle Combo pasados', 'success');
+  }
+
+  saveDraftLocal();
+  renderLogTab();
+}
+
+function renderCastleComboModal(restoreY = null) {
+  const tabIdx = Math.max(0, Math.min(1, Number(castleComboState.tabIdx) || 0));
+  castleComboState.tabIdx = tabIdx;
+  const players = castleComboState.players;
+  const pl = players[castleComboState.activeIdx];
+  const slotIdx = Math.max(0, Math.min(8, Number(castleComboState.activeSlot) || 0));
+  castleComboState.activeSlot = slotIdx;
+
+  const allCalcs = players.map(calcCastleComboPlayer);
+  const cur = allCalcs[castleComboState.activeIdx];
+  const totals = allCalcs.map((c) => c.total);
+  const maxVal = totals.length > 0 ? Math.max(...totals) : 0;
+  const minVal = totals.length > 0 ? Math.min(...totals) : 0;
+  const soleLeader = totals.length > 1 && maxVal > minVal && totals.filter((v) => v === maxVal).length === 1;
+
+  const dockPlayersHtml = `
+    <div class="wiz-live-row">
+      <div class="wiz-live-scroll no-scrollbar flex-1">
+        ${players.map((p, i) => {
+          const isSel = tabIdx === 0 && i === castleComboState.activeIdx;
+          const isLead = soleLeader && allCalcs[i].total === maxVal;
+          return `
+            <button type="button" data-cc="player" data-idx="${i}" data-wiz-live-chip="${i}"
+              class="btn-tap wiz-live-chip ttr-p-chip ${isSel ? 'is-selected' : (isLead ? 'is-leader' : '')}">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${isSel ? '#FFFFFF' : getPlayerColor(p.name)};"></span>
+              <span class="wiz-live-name">${esc(p.name)}</span>
+              <strong class="font-mono-num wiz-live-val" data-wiz-live-val="${i}">${allCalcs[i].total}</strong>
+            </button>
+          `;
+        }).join('')}
+      </div>
+      <button type="button" data-cc="reset-all" class="btn-tap wiz-dark-ico shrink-0" title="Reiniciar Castle Combo" aria-label="Reiniciar">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+    </div>
+  `;
+
+  const dockHtml = `
+    <div class="calc-sticky-dock">
+      ${dockPlayersHtml}
+      <div class="wiz-tabs-bar" style="grid-template-columns: repeat(2, minmax(0, 1fr));" role="tablist">
+        ${CASTLE_COMBO_TABS.map((t, idx) => `
+          <button type="button" data-cc="tab" data-idx="${idx}" role="tab" aria-selected="${idx === tabIdx ? 'true' : 'false'}"
+            class="btn-tap wiz-tab-btn ${idx === tabIdx ? 'is-active' : ''}">
+            <span>${t.label}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  let contentHtml = '';
+  if (tabIdx === 0) {
+    const slotVal = Number(pl.grid[slotIdx]) || 0;
+    const quickVals = [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14];
+
+    contentHtml = `
+      <div class="space-y-3 anim-in">
+        <!-- Tablero visual interactivo 3×3 -->
+        <div class="wiz-card" style="--p-col:${getPlayerColor(pl.name)};">
+          <div class="wiz-card-head">
+            <div class="flex items-center gap-2 min-w-0">
+              ${renderPlayerAvatarHtml(pl.name, 'w-7 h-7 text-[10px]')}
+              <div class="min-w-0">
+                <div class="font-display text-xs font-extrabold text-ink dark:text-white truncate">Cuadrícula 3×3 · ${esc(pl.name)}</div>
+                <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55">Toca una carta para anotar sus puntos</div>
+              </div>
+            </div>
+            <span class="font-mono-num text-xs font-extrabold text-[#1D4ED8] dark:text-blue-300 shrink-0" data-cc-cards="${castleComboState.activeIdx}">${cur.cardsPts} pts</span>
+          </div>
+
+          <div class="p-3 pt-2.5 space-y-2.5">
+            <div class="grid grid-cols-3 gap-2">
+              ${pl.grid.map((v, sIdx) => {
+                const isAct = sIdx === slotIdx;
+                const valNum = Number(v) || 0;
+                const rowTag = Math.floor(sIdx / 3) + 1;
+                const colTag = (sIdx % 3) + 1;
+                return `
+                  <button type="button" data-cc="select-slot" data-slot="${sIdx}"
+                    class="btn-tap p-2.5 rounded-xl border text-center transition-all ${
+                      isAct
+                        ? 'text-white border-transparent shadow-sm'
+                        : (valNum > 0
+                            ? 'bg-blue-50/75 dark:bg-blue-500/15 text-ink dark:text-white border-blue-500/35'
+                            : 'bg-canvas dark:bg-surfaceDark text-inkMuted dark:text-white/60 border-black/[0.08] dark:border-white/10')
+                    }" style="${isAct ? 'background:linear-gradient(135deg,#1D4ED8,#1E3A8A);' : ''}">
+                    <div class="font-mono-num text-[9.5px] font-bold uppercase tracking-wider ${isAct ? 'text-blue-100' : 'opacity-60'}">F${rowTag}·C${colTag}</div>
+                    <div class="font-display text-xl font-extrabold tabular-nums mt-0.5 leading-tight" data-cc-slot-val="${sIdx}">${valNum}</div>
+                    <div class="font-mono-num text-[9px] font-semibold mt-0.5 ${isAct ? 'text-amber-200' : 'opacity-55'}">${valNum === 0 ? 'boca abajo' : 'pts'}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Editor rápido de la casilla seleccionada -->
+            <div class="p-3 rounded-xl bg-canvas/90 dark:bg-surfaceDark border border-black/[0.07] dark:border-white/10 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono-num text-[10.5px] font-extrabold uppercase tracking-wider text-ink dark:text-white">
+                  Editando: ${CASTLE_COMBO_SLOT_LABELS[slotIdx]}
+                </span>
+                <button type="button" data-cc="next-slot"
+                  class="btn-tap px-2.5 py-1 rounded-lg bg-[#1D4ED8]/12 text-[#1D4ED8] dark:text-blue-300 font-mono-num text-[10.5px] font-extrabold">
+                  Sig. carta →
+                </button>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button type="button" data-cc="bump-slot" data-delta="-1" class="btn-tap wiz-v9-btn is-lg">−</button>
+                <input type="number" inputmode="numeric" min="0" max="99" data-cc-in="slot" value="${slotVal || ''}" placeholder="0"
+                  class="wiz-v9-input is-hero flex-1 tabular-nums" />
+                <button type="button" data-cc="bump-slot" data-delta="1" class="btn-tap wiz-v9-btn is-lg">+</button>
+                <button type="button" data-cc="bump-slot" data-delta="5" class="btn-tap wiz-v9-quick" style="--q-col:#1D4ED8;">+5</button>
+              </div>
+
+              <div class="grid grid-cols-6 gap-1.5">
+                ${quickVals.map((qv) => `
+                  <button type="button" data-cc="set-slot-val" data-val="${qv}"
+                    class="btn-tap h-8 rounded-lg font-mono-num text-xs font-extrabold tabular-nums border ${
+                      slotVal === qv
+                        ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
+                        : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-black/[0.08] dark:border-white/12'
+                    }">${qv}</button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Llaves sobrantes (+1 pt cada una) -->
+        <div class="wiz-card" style="--p-col:#B45309;">
+          <div class="wiz-card-row">
+            <div class="min-w-0 flex-1">
+              <div class="font-display text-xs font-extrabold text-ink dark:text-white">Llaves sobrantes</div>
+              <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5">+1 punto por cada llave sin gastar</div>
+            </div>
+            <div class="wiz-stepper-v9 shrink-0">
+              <button type="button" data-cc="bump-keys" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
+              <input type="number" inputmode="numeric" min="0" max="40" data-cc-in="keys" value="${pl.keys || ''}" placeholder="0"
+                class="wiz-v9-input is-inline tabular-nums" />
+              <button type="button" data-cc="bump-keys" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  } else {
+    const maxScore = Math.max(1, ...allCalcs.map((c) => c.total));
+    const ranked = players.map((p, i) => ({
+      idx: i,
+      name: p.name,
+      calc: allCalcs[i],
+    })).sort((a, b) => (b.calc.total - a.calc.total) || (b.calc.gold - a.calc.gold) || a.name.localeCompare(b.name, 'es'));
+
+    const topTotal = ranked[0]?.calc.total || 0;
+    const topGold = ranked[0]?.calc.gold || 0;
+    const hasTopTie = ranked.filter((r) => r.calc.total === topTotal && topTotal > 0).length > 1;
+    const showTieBlock = hasTopTie || Boolean(castleComboState.tiebreakOpen);
+
+    contentHtml = `
+      <div class="space-y-3 anim-in">
+        <div class="wiz-board-card">
+          <div class="wiz-board-head">
+            <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.11em] text-inkMuted dark:text-white/55">Clasificación Final · Castle Combo</span>
+            <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">Puntos</span>
+          </div>
+          <div class="wiz-board-list">
+            ${ranked.map((row, pos) => {
+              const c = row.calc;
+              const isWin = c.total === topTotal && c.gold === topGold && topTotal > 0;
+              return `
+                <div class="wiz-board-row ${isWin ? 'is-leader' : ''}">
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <span class="wiz-board-rank">
+                      ${isWin
+                        ? `<span class="star-glyph text-[14px] text-amber-500 leading-none">★</span>`
+                        : `<span class="font-mono-num text-[11px] font-bold text-inkMuted/70 dark:text-white/45">#${pos + 1}</span>`}
+                    </span>
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getPlayerColor(row.name)};"></span>
+                    <div class="min-w-0 flex-1">
+                      <div class="font-display text-[14.5px] ${isWin ? 'font-extrabold text-ink dark:text-white' : 'font-bold text-ink/85 dark:text-white/85'} truncate leading-tight">${esc(row.name)}</div>
+                      <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50 mt-0.5 truncate">
+                        F1:${c.row1} · F2:${c.row2} · F3:${c.row3} · Llav:${c.keys}${c.gold > 0 ? ` · Oro:${c.gold}` : ''}
+                      </div>
+                      ${renderWizBreakdownBarHtml([
+                        { label: 'Fila sup.', val: c.row1, color: '#1D4ED8' },
+                        { label: 'Fila media', val: c.row2, color: '#0284C7' },
+                        { label: 'Fila inf.', val: c.row3, color: '#EA580C' },
+                        { label: 'Llaves', val: c.keys, color: '#D97706' },
+                      ], maxScore)}
+                    </div>
+                  </div>
+                  <span class="wiz-board-total tabular-nums ${isWin ? 'is-leader' : ''}">${c.total}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="wiz-board-legend font-mono-num">
+            <span><i style="background:#1D4ED8;"></i>Fila 1</span>
+            <span><i style="background:#0284C7;"></i>Fila 2</span>
+            <span><i style="background:#EA580C;"></i>Fila 3</span>
+            <span><i style="background:#D97706;"></i>Llaves</span>
+          </div>
+        </div>
+
+        ${showTieBlock ? `
+          <div class="wiz-card ${hasTopTie ? 'is-tie-card' : ''}" style="--p-col:#B45309;">
+            <div class="wiz-card-head">
+              <div>
+                <div class="font-display text-xs font-bold text-ink dark:text-white">${hasTopTie ? 'Empate en cabeza · Oro sobrante' : 'Oro sobrante (desempate oficial)'}</div>
+                <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50">No suma puntos · desempata quien conserve más monedas de oro</div>
+              </div>
+            </div>
+            <div class="wiz-card-list">
+              ${players.map((p, i) => `
+                <div class="wiz-card-subrow">
+                  <span class="text-xs font-bold text-ink dark:text-white truncate flex-1">${esc(p.name)}</span>
+                  <div class="wiz-stepper-v9 is-compact shrink-0">
+                    <button type="button" data-cc="bump-gold" data-idx="${i}" data-delta="-1" class="btn-tap wiz-v9-btn">−</button>
+                    <span class="wiz-v9-val tabular-nums ${p.gold > 0 ? 'is-set' : ''}">${p.gold}</span>
+                    <button type="button" data-cc="bump-gold" data-idx="${i}" data-delta="1" class="btn-tap wiz-v9-btn">+</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : `
+          <button type="button" data-cc="toggle-tiebreak"
+            class="btn-tap w-full py-2.5 px-3 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 text-[11px] font-bold text-inkMuted dark:text-white/60">
+            + Anotar oro sobrante (desempate opcional)
+          </button>
+        `}
+      </div>
+    `;
+  }
+
+  const actions = [
+    {
+      label: tabIdx === 0 ? 'Cerrar' : '← Cuadrícula 3×3',
+      keepOpen: tabIdx > 0,
+      onClick: () => {
+        if (tabIdx > 0) {
+          castleComboState.tabIdx = 0;
+          tapHaptic(5);
+          renderCastleComboModal(0);
+        }
+      },
+    },
+    tabIdx === 0
+      ? {
+          label: 'Ver clasificación →',
+          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white',
+          style: 'background:#1D4ED8;',
+          keepOpen: true,
+          onClick: () => {
+            castleComboState.tabIdx = 1;
+            tapHaptic(6);
+            renderCastleComboModal(0);
+          },
+        }
+      : {
+          label: 'Pasar totales al registro',
+          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+          onClick: () => applyCastleComboToDraft(),
+        },
+  ];
+
+  openCalcModal({
+    kind: 'castlecombo',
+    resetScroll: restoreY === 0,
+    syncActions: true,
+    title: 'Castle Combo',
+    subtitle: tabIdx === 1 ? 'Resumen final y desempate por oro' : `Cuadrícula 3×3 · ${pl.name}`,
+    bodyHtml: `<div>${dockHtml}${contentHtml}</div>`,
+    actions,
+    onSwipeStep: (delta) => {
+      const nextT = Math.max(0, Math.min(1, tabIdx + delta));
+      if (nextT !== tabIdx) {
+        castleComboState.tabIdx = nextT;
+        tapHaptic(6);
+        renderCastleComboModal(0);
+      }
+    },
+  });
+
+  const bodyEl = document.getElementById('modal-body');
+  bodyEl.onclick = (e) => {
+    const el = e.target.closest('[data-cc]');
+    if (!el) return;
+    tapHaptic(6);
+    const act = el.dataset.cc;
+    const p = castleComboState.players[castleComboState.activeIdx];
+    const sIdx = castleComboState.activeSlot;
+
+    if (act === 'tab') {
+      castleComboState.tabIdx = Number(el.dataset.idx) || 0;
+      renderCastleComboModal(0);
+    } else if (act === 'player') {
+      castleComboState.activeIdx = Number(el.dataset.idx) || 0;
+      castleComboState.activeSlot = 0;
+      if (castleComboState.tabIdx === 1) castleComboState.tabIdx = 0;
+      renderCastleComboModal();
+    } else if (act === 'select-slot') {
+      castleComboState.activeSlot = Math.max(0, Math.min(8, Number(el.dataset.slot) || 0));
+      renderCastleComboModal();
+    } else if (act === 'next-slot') {
+      castleComboState.activeSlot = (sIdx + 1) % 9;
+      renderCastleComboModal();
+    } else if (act === 'set-slot-val') {
+      p.grid[sIdx] = Math.max(0, Number(el.dataset.val) || 0);
+      // Avanza automáticamente a la siguiente casilla (hasta la 9.ª) para agilizar el recuento!
+      if (sIdx < 8) castleComboState.activeSlot = sIdx + 1;
+      renderCastleComboModal();
+    } else if (act === 'bump-slot') {
+      const d = Number(el.dataset.delta) || 0;
+      p.grid[sIdx] = Math.max(0, Math.min(99, (Number(p.grid[sIdx]) || 0) + d));
+      renderCastleComboModal();
+    } else if (act === 'bump-keys') {
+      const d = Number(el.dataset.delta) || 0;
+      p.keys = Math.max(0, Math.min(40, (Number(p.keys) || 0) + d));
+      renderCastleComboModal();
+    } else if (act === 'bump-gold') {
+      const i = Number(el.dataset.idx);
+      const d = Number(el.dataset.delta) || 0;
+      castleComboState.players[i].gold = Math.max(0, Math.min(99, (Number(castleComboState.players[i].gold) || 0) + d));
+      renderCastleComboModal();
+    } else if (act === 'toggle-tiebreak') {
+      castleComboState.tiebreakOpen = !castleComboState.tiebreakOpen;
+      renderCastleComboModal();
+    } else if (act === 'reset-all') {
+      castleComboState = null;
+      openCastleComboScorer();
+    }
+  };
+
+  bodyEl.querySelectorAll('[data-cc-in]').forEach((inp) => {
+    inp.addEventListener('input', (e) => {
+      const k = e.target.dataset.ccIn;
+      const p = castleComboState.players[castleComboState.activeIdx];
+      const v = Math.max(0, Math.min(99, Number(e.target.value) || 0));
+      if (k === 'slot') {
+        p.grid[castleComboState.activeSlot] = v;
+        const cellValEl = bodyEl.querySelector(`[data-cc-slot-val="${castleComboState.activeSlot}"]`);
+        if (cellValEl) cellValEl.textContent = String(v);
+      } else if (k === 'keys') {
+        p.keys = Math.min(40, v);
+      }
+      const upd = castleComboState.players.map(calcCastleComboPlayer);
+      syncWizLiveBoardDom(upd.map((c) => c.total));
+      const cEl = bodyEl.querySelector(`[data-cc-cards="${castleComboState.activeIdx}"]`);
+      if (cEl) cEl.textContent = `${upd[castleComboState.activeIdx].cardsPts} pts`;
+    });
+  });
 }
