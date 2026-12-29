@@ -1043,6 +1043,7 @@ function getThemedDuelKind(g) {
   if (g.id === 'wyrmspan') return 'wyrmspan';
   if (g.id === 'ext_demo_crazy') return 'demo_crazy';
   if (g.id === 'traitors_on_board') return 'traitors_on_board';
+  if (g.id === 'fliptoons') return 'fliptoons';
   if (typeof COLLECTION_POSTER_REGISTRY !== 'undefined' && COLLECTION_POSTER_REGISTRY[g.id]) return g.id;
   return '';
 }
@@ -1217,6 +1218,14 @@ async function loadThemedCoopShareAssets(match, g) {
       'assets/congreso-base.webp?v=3',
     ]).catch(() => null);
     return { kind: 'demo_crazy', baseImg };
+  }
+  if (g && g.id === 'fliptoons') {
+    const baseImg = await loadShareAssetImage([
+      'assets/fliptoons/estudio-atlas.webp?v=1',
+      './assets/fliptoons/estudio-atlas.webp?v=1',
+      'assets/estudio-atlas.webp?v=1',
+    ]).catch(() => null);
+    return { kind: 'fliptoons', baseImg };
   }
   if (!isThemedCoopShareGame(g)) return null;
   const meta = match.meta || {};
@@ -15696,6 +15705,409 @@ function buildTraitorsEditorialCanvas(match, iconWhiteImg = null, theme = 'dark'
   return canvas;
 }
 
+// =========================================================================
+// 1L. FLIPTOONS — MODO ESTUDIO MODULAR (ATLAS RECORTABLE 2K: assets/fliptoons/estudio-atlas.webp)
+//     · Ensambla dinámicamente Cabecera + Director Ganador + 1 a 6 fichas de
+//       Director (sin huecos muertos ni estiramientos) + Barra de Producción.
+//     · Modo Editorial intacto y unificado en buildEditorialMatchCardCanvas().
+// =========================================================================
+
+const FLIPTOONS_ATLAS_RECTS = {
+  header: [0.0146, 0.0094, 0.9708, 0.2371], // 1398 x 403
+  winner: [0.0681, 0.2582, 0.8639, 0.2382], // 1244 x 405
+  dirs: [
+    { box: [0.0326, 0.5082, 0.2931, 0.2306], col: '#1F868B', name: 'Gallo Héroe'   }, // #1 Teal
+    { box: [0.3535, 0.5082, 0.2931, 0.2306], col: '#BE652A', name: 'Cabra Rebelde' }, // #2 Naranja
+    { box: [0.6743, 0.5082, 0.2931, 0.2306], col: '#BA424B', name: 'Tigre Chef'    }, // #3 Carmesí
+    { box: [0.0326, 0.7529, 0.2931, 0.2306], col: '#6B8040', name: 'Cocodrilo'     }, // #4 Oliva
+    { box: [0.3535, 0.7529, 0.2931, 0.2306], col: '#C7586D', name: 'Conejo Estelar'}, // #5 Rosa
+    { box: [0.6743, 0.7529, 0.2931, 0.2306], col: '#4E7690', name: 'Gato Cantante' }, // #6 Acero
+  ],
+};
+
+function drawFliptoonsAtlasPiece(ctx, atlasImg, normRect, dx, dy, dw, dh, { shadow = false } = {}) {
+  if (!atlasImg || !normRect) return;
+  const iw = atlasImg.naturalWidth || atlasImg.width;
+  const ih = atlasImg.naturalHeight || atlasImg.height;
+  const [nx, ny, nw, nh] = normRect;
+  ctx.save();
+  if (shadow) {
+    ctx.shadowColor = 'rgba(42,28,18,0.13)';
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 4;
+  }
+  canvasSafeDrawImageCrop(ctx, atlasImg, nx * iw, ny * ih, nw * iw, nh * ih, dx, dy, dw, dh);
+  ctx.restore();
+}
+
+function drawFliptoonsMiniClapperIcon(ctx, cx, cy, sz = 18) {
+  const w = sz, h = sz * 0.84;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = '#2B211A';
+  canvasRoundRect(ctx, -w / 2, -h * 0.25, w, h * 0.75, 2.5); ctx.fill();
+  ctx.save();
+  ctx.translate(-w / 2, -h * 0.25);
+  ctx.rotate(-0.18);
+  canvasRoundRect(ctx, 0, -h * 0.34, w, h * 0.32, 1.8); ctx.fill();
+  ctx.fillStyle = '#FAF0E4';
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(2.5 + i * 5.2, -h * 0.32);
+    ctx.lineTo(5.0 + i * 5.2, -h * 0.32);
+    ctx.lineTo(3.6 + i * 5.2, -h * 0.04);
+    ctx.lineTo(1.1 + i * 5.2, -h * 0.04);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  ctx.fillStyle = '#FAF0E4';
+  ctx.fillRect(-w * 0.34, h * 0.06, w * 0.68, 1.6);
+  ctx.fillRect(-w * 0.34, h * 0.26, w * 0.44, 1.6);
+  ctx.restore();
+}
+
+function drawFliptoonsMiniFilmIcon(ctx, cx, cy, sz = 17) {
+  const w = sz, h = sz * 0.76;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = '#2B211A';
+  canvasRoundRect(ctx, -w / 2, -h / 2, w, h, 2.5); ctx.fill();
+  ctx.fillStyle = '#FAF0E4';
+  [-w * 0.33, 0, w * 0.33].forEach((px) => {
+    ctx.fillRect(px - 1.4, -h * 0.38, 2.8, 2.2);
+    ctx.fillRect(px - 1.4, h * 0.20, 2.8, 2.2);
+  });
+  ctx.beginPath();
+  ctx.moveTo(-2.2, -2.8); ctx.lineTo(3.8, 0); ctx.lineTo(-2.2, 2.8); ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawFliptoonsMiniClockIcon(ctx, cx, cy, sz = 17) {
+  const r = sz * 0.44;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = '#2B211A'; ctx.lineWidth = 1.9;
+  ctx.beginPath(); ctx.arc(0, 1, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-3, -r - 1.5); ctx.lineTo(3, -r - 1.5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, 1); ctx.lineTo(0, -r * 0.45); ctx.moveTo(0, 1); ctx.lineTo(r * 0.48, 2.6); ctx.stroke();
+  ctx.restore();
+}
+
+function drawFliptoonsMiniTrophyIcon(ctx, cx, cy, sz = 17, col = '#2B211A') {
+  const s = sz * 0.5;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = col;
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.65, -s * 0.72); ctx.lineTo(s * 0.65, -s * 0.72);
+  ctx.lineTo(s * 0.46, s * 0.14);
+  ctx.quadraticCurveTo(0, s * 0.45, -s * 0.46, s * 0.14);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0, s * 0.25); ctx.lineTo(0, s * 0.72);
+  ctx.moveTo(-s * 0.48, s * 0.76); ctx.lineTo(s * 0.48, s * 0.76);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function buildFliptoonsDynamicFilmSubtitle(match, winner, players) {
+  const rawNote = String(match?.notes || '').trim();
+  if (rawNote) return rawNote;
+  const wSc = Number(winner?.score);
+  const scores = players.map((p) => Number(p.score)).filter((v) => !isNaN(v)).sort((a, b) => b - a);
+  const diff = scores.length >= 2 ? (scores[0] - scores[1]) : 0;
+  if (players.length <= 1) return wSc >= 30 ? 'Estreno Solitario 30+' : 'Estudio en Solitario';
+  if (!isNaN(wSc) && wSc >= 40) return 'Superproducción de Oro';
+  if (!isNaN(wSc) && wSc >= 30) return 'Favorito de los Críticos';
+  if (diff >= 10) return `Taquillazo (+${diff} pts)`;
+  if (diff > 0 && diff <= 3) return `Final de Infarto (+${diff})`;
+  return 'Estreno de Gala';
+}
+
+function buildFliptoonsStudioCanvas(match, iconWhiteImg = null, theme = 'dark', assets = null) {
+  const atlasImg = assets?.baseImg || null;
+  const players = Array.isArray(match.players) ? [...match.players] : [];
+  const perf = computeMatchPerformanceGrades(match);
+  players.sort((a, b) => (b.winner ? 1 : 0) - (a.winner ? 1 : 0) || (Number(b.score) || 0) - (Number(a.score) || 0));
+  const winner = players[0] || { name: 'Director', score: '', winner: true };
+  const winners = players.filter((p) => p.winner);
+  const isTie = winners.length > 1;
+  const isSolo = players.length <= 1;
+  const nP = Math.max(1, Math.min(6, players.length));
+  const visPlayers = players.slice(0, 6);
+  const wScNum = winner.score !== null && winner.score !== undefined && winner.score !== '' ? Number(winner.score) : NaN;
+  const hasWinSc = !isNaN(wScNum);
+  const hitCritics = hasWinSc && wScNum >= 30;
+  const dStr = formatDisplayDate(match.date, match.createdAtMs).toUpperCase();
+
+  // Geometría modular adaptable a 1, 2, 3, 4, 5 ó 6 directores (sin espacios muertos ni recortes!)
+  const W = 1080;
+  const hdrX = 46, hdrY = 34, hdrW = 988, hdrH = 285;
+  const winX = 60, winY = hdrY + hdrH + 20, winW = 960, winH = 313;
+  const gridTop = winY + winH + 24;
+
+  let cardW = 468, cardH = 435, gapX = 24, gapY = 20, cols = 2;
+  if (nP === 1) {
+    cardW = 440; cardH = 409; cols = 1;
+  } else if (nP === 2) {
+    cardW = 468; cardH = 435; gapX = 24; cols = 2;
+  } else if (nP === 3) {
+    cardW = 308; cardH = 286; gapX = 18; cols = 3;
+  } else if (nP === 4) {
+    cardW = 436; cardH = 405; gapX = 24; gapY = 20; cols = 2;
+  } else {
+    cardW = 308; cardH = 286; gapX = 18; gapY = 18; cols = 3;
+  }
+  const rows = Math.ceil(nP / cols);
+  const gridH = rows * cardH + (rows - 1) * gapY;
+
+  const barTop = gridTop + gridH + 26;
+  const barH = 62;
+  const H = barTop + barH + 46;
+
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
+
+  // 1) Fondo papel crema estudio vintage (#FAF0E4 — coincide al píxel con el atlas!)
+  ctx.fillStyle = '#FAF0E4';
+  ctx.fillRect(0, 0, W, H);
+  drawEditorialPaperGrain(ctx, 0, 0, W, H, false);
+
+  // Doble marco editorial retro alrededor de toda la lámina ensamblada
+  ctx.save();
+  canvasRoundRect(ctx, 18, 18, W - 36, H - 36, 18);
+  ctx.strokeStyle = 'rgba(43,33,26,0.22)'; ctx.lineWidth = 2.0; ctx.stroke();
+  canvasRoundRect(ctx, 25, 25, W - 50, H - 50, 13);
+  ctx.strokeStyle = 'rgba(186,66,75,0.20)'; ctx.lineWidth = 1.0; ctx.stroke();
+  ctx.restore();
+
+  // 2) MÓDULO 1 — CABECERA FLIPTOONS + CINTA DE PRODUCCIÓN
+  if (atlasImg) {
+    drawFliptoonsAtlasPiece(ctx, atlasImg, FLIPTOONS_ATLAS_RECTS.header, hdrX, hdrY, hdrW, hdrH, { shadow: false });
+  } else {
+    canvasRoundRect(ctx, hdrX, hdrY, hdrW, hdrH, 16);
+    ctx.fillStyle = '#F5E4C8'; ctx.fill();
+    ctx.font = `800 58px ${SHARE_FONT_COMIC}`; ctx.fillStyle = '#BA424B'; ctx.textAlign = 'center';
+    ctx.fillText('FLIPTOONS', W / 2, hdrY + 135);
+  }
+  // Texto limpio dentro de la cinta blanca inferior de la cabecera
+  const modeTxt = isSolo ? 'SOLITARIO' : `${nP} DIRECTORES`;
+  const durTxt = match.duration ? `${match.duration} MIN` : '';
+  const hdrLine = [dStr, durTxt, modeTxt].filter(Boolean).join('  ·  ');
+  ctx.save();
+  ctx.font = '800 14.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#2B211A';
+  canvasFillTextExactBoxCenter(ctx, canvasTruncateText(ctx, hdrLine, hdrW * 0.47), hdrX + hdrW * 0.500, hdrY + hdrH * 0.800, { ignoreAccentsY: true });
+  ctx.restore();
+
+  // 3) MÓDULO 2 — TARJETA DE DIRECTOR GANADOR
+  if (atlasImg) {
+    drawFliptoonsAtlasPiece(ctx, atlasImg, FLIPTOONS_ATLAS_RECTS.winner, winX, winY, winW, winH, { shadow: true });
+  } else {
+    canvasRoundRect(ctx, winX, winY, winW, winH, 16);
+    ctx.fillStyle = '#F5E4C8'; ctx.fill();
+  }
+  // 3A) Nombre del ganador centrado en la gran cinta blanca superior
+  const champDisp = isTie ? winners.map((w) => w.name).join(' & ') : winner.name;
+  ctx.save();
+  let cSz = 36;
+  const maxChampW = winW * 0.52;
+  while (cSz > 18) {
+    ctx.font = `700 ${cSz}px ${SHARE_FONT_COMIC}`;
+    if (ctx.measureText(champDisp).width <= maxChampW) break;
+    cSz -= 1;
+  }
+  ctx.fillStyle = '#231A15';
+  canvasFillTextExactBoxCenter(ctx, champDisp, winX + winW * 0.6696, winY + winH * 0.1309);
+  ctx.restore();
+
+  // 3B) Puntos de Fama centrados en la cinta bajo el trofeo dorado
+  const vpTxt = hasWinSc ? `${winner.score} PUNTOS DE FAMA` : 'DIRECTOR GANADOR';
+  ctx.save();
+  let vpSz = 16.5;
+  while (vpSz > 11.5) {
+    ctx.font = `800 ${vpSz.toFixed(1)}px "IBM Plex Mono", monospace`;
+    if (ctx.measureText(vpTxt).width <= winW * 0.29) break;
+    vpSz -= 0.5;
+  }
+  ctx.fillStyle = '#9F2B25';
+  canvasFillTextExactBoxCenter(ctx, vpTxt, winX + winW * 0.6773, winY + winH * 0.6531, { ignoreAccentsY: true });
+
+  // 3C) Subtítulo dinámico de gala bajo la cinta de puntos
+  const winScores = players.map((p) => Number(p.score)).filter((v) => !isNaN(v)).sort((a, b) => b - a);
+  const winDiff = winScores.length >= 2 ? (winScores[0] - winScores[1]) : 0;
+  const galaTag = isTie
+    ? '★ EMPATE EN LA GALA ★'
+    : (hitCritics
+        ? '★ FAVORITO DE LOS CRÍTICOS (30+) ★'
+        : (winDiff >= 8
+            ? `★ TAQUILLAZO (+${winDiff} PTS) ★`
+            : (winDiff > 0 ? `★ ESTRENO GANADOR (+${winDiff} PTS) ★` : '★ ESTRENO DE ESTUDIO ★')));
+  ctx.font = '800 12.2px "IBM Plex Mono", monospace';
+  ctx.fillStyle = hitCritics ? '#B45309' : '#7A5C43';
+  canvasFillTextExactBoxCenter(ctx, galaTag, winX + winW * 0.6773, winY + winH * 0.838, { ignoreAccentsY: true });
+  ctx.restore();
+
+  // 4) MÓDULO 3 — FICHAS MODULARES DE DIRECTOR (#1 A #6, ADAPTADAS A 1–6 JUGADORES!)
+  visPlayers.forEach((pl, idx) => {
+    const row = Math.floor(idx / cols);
+    const col = idx % cols;
+    const itemsInRow = (row === rows - 1 && (nP % cols) !== 0) ? (nP % cols) : cols;
+    const rowW = itemsInRow * cardW + (itemsInRow - 1) * gapX;
+    const rowStartX = (W - rowW) / 2;
+    const cxCard = rowStartX + col * (cardW + gapX);
+    const cyCard = gridTop + row * (cardH + gapY);
+
+    const dirMeta = FLIPTOONS_ATLAS_RECTS.dirs[idx % FLIPTOONS_ATLAS_RECTS.dirs.length];
+    const pPerf = perf.byKey[normName(pl.name)] || {};
+    const isWin = Boolean(pl.winner);
+    const hasSc = pl.score !== null && pl.score !== undefined && pl.score !== '';
+
+    if (atlasImg) {
+      drawFliptoonsAtlasPiece(ctx, atlasImg, dirMeta.box, cxCard, cyCard, cardW, cardH, { shadow: true });
+    } else {
+      canvasRoundRect(ctx, cxCard, cyCard, cardW, cardH, 16);
+      ctx.fillStyle = dirMeta.col; ctx.fill();
+    }
+
+    // Coordenadas exactas del cajón crema limpio inferior de la tarjeta
+    const npX = cxCard + cardW * 0.055;
+    const npW = cardW * 0.89;
+    const npTop = cyCard + cardH * 0.642;
+    const npH = cardH * 0.316;
+    const npCx = cxCard + cardW / 2;
+
+    // Nombre del director (mitad superior del cajón crema)
+    const isCompactCard = cardW < 340;
+    ctx.save();
+    let nSz = isCompactCard ? 23 : 30;
+    while (nSz > 14) {
+      ctx.font = `700 ${nSz}px ${SHARE_FONT_COMIC}`;
+      if (ctx.measureText(pl.name).width <= npW - 18) break;
+      nSz -= 1;
+    }
+    ctx.fillStyle = '#231A15';
+    canvasFillTextExactBoxCenter(ctx, pl.name, npCx, npTop + npH * 0.30);
+
+    // Línea divisoria cálida fina
+    ctx.strokeStyle = 'rgba(43,33,26,0.16)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(npX + 10, npTop + npH * 0.56);
+    ctx.lineTo(npX + npW - 10, npTop + npH * 0.56);
+    ctx.stroke();
+
+    // Fila inferior: Puntuación grande + insignia limpia (★ Ganador / margen)
+    const scoreY = npTop + npH * 0.785;
+    const scLabel = hasSc ? `${pl.score} pts` : '—';
+    const badgeTxt = isWin
+      ? (Number(pl.score) >= 30 ? '★ 30+' : '★ Ganador')
+      : (pPerf.marginTxt ? String(pPerf.marginTxt).replace(/\s*pts$/i, '') : `#${pl.rank || idx + 1}`);
+
+    const scSz = isCompactCard ? 21 : 27;
+    ctx.font = `800 ${scSz}px "IBM Plex Mono", monospace`;
+    const scW = ctx.measureText(scLabel).width;
+    ctx.font = `800 ${isCompactCard ? 10.5 : 12.5}px "IBM Plex Mono", monospace`;
+    const bgW = Math.ceil(ctx.measureText(badgeTxt).width) + (isCompactCard ? 14 : 18);
+    const bgH = isCompactCard ? 21 : 25;
+    const gapB = isCompactCard ? 10 : 14;
+    const groupW = scW + gapB + bgW;
+    const startX = npCx - groupW / 2;
+
+    // Puntuación en el color propio del personaje/ficha
+    ctx.font = `800 ${scSz}px "IBM Plex Mono", monospace`;
+    ctx.fillStyle = dirMeta.col;
+    ctx.textAlign = 'left';
+    canvasFillTextOpticalCenter(ctx, scLabel, startX, scoreY);
+
+    // Pastilla compacta de estado/margen a la derecha del puntaje
+    const pillX = startX + scW + gapB;
+    const pillY = scoreY - bgH / 2;
+    canvasRoundRect(ctx, pillX, pillY, bgW, bgH, 6);
+    ctx.fillStyle = isWin ? dirMeta.col : 'rgba(43,33,26,0.09)';
+    ctx.fill();
+    ctx.font = `800 ${isCompactCard ? 10.5 : 12.5}px "IBM Plex Mono", monospace`;
+    ctx.fillStyle = isWin ? '#FFFFFF' : '#5E4D42';
+    canvasFillTextExactBoxCenter(ctx, badgeTxt, pillX + bgW / 2, scoreY, { ignoreAccentsY: true });
+    ctx.restore();
+  });
+
+  // 5) MÓDULO 4 — BARRA INFERIOR DE RESUMEN DE PRODUCCIÓN (ESTILO ORIGINAL EN ALTA NITIDEZ!)
+  const barX = 60, barW = 960, barMidY = barTop + barH / 2;
+  ctx.save();
+  ctx.shadowColor = 'rgba(42,28,18,0.10)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+  canvasRoundRect(ctx, barX, barTop, barW, barH, 10);
+  ctx.fillStyle = '#FFFDF7'; ctx.fill();
+  ctx.restore();
+  canvasRoundRect(ctx, barX, barTop, barW, barH, 10);
+  ctx.strokeStyle = '#2B211A'; ctx.lineWidth = 2.0; ctx.stroke();
+
+  // 4 bloques proporcionados: PELÍCULA (38%) | DIRECTORES (20%) | SESIÓN (21%) | GALA/CRÍTICOS (21%)
+  const div1 = barX + 372;
+  const div2 = barX + 566;
+  const div3 = barX + 762;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(43,33,26,0.28)'; ctx.lineWidth = 1.4;
+  [div1, div2, div3].forEach((dx) => {
+    ctx.beginPath(); ctx.moveTo(dx, barTop + 14); ctx.lineTo(dx, barTop + barH - 14); ctx.stroke();
+  });
+  ctx.restore();
+
+  // Bloque 1: Claqueta + PELÍCULA
+  drawFliptoonsMiniClapperIcon(ctx, barX + 26, barMidY, 19);
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.font = '800 11.5px "IBM Plex Mono", monospace'; ctx.fillStyle = '#7A6758';
+  canvasFillTextOpticalCenter(ctx, 'PELÍCULA:', barX + 44, barMidY - 8.5);
+  ctx.font = `700 15px ${SHARE_FONT_COMIC}`; ctx.fillStyle = '#231A15';
+  const filmTxt = buildFliptoonsDynamicFilmSubtitle(match, winner, players);
+  canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, filmTxt, div1 - (barX + 54)), barX + 44, barMidY + 9.5);
+  ctx.restore();
+
+  // Bloque 2: Fotograma + DIRECTORES
+  drawFliptoonsMiniFilmIcon(ctx, div1 + 24, barMidY, 18);
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.font = '800 11px "IBM Plex Mono", monospace'; ctx.fillStyle = '#7A6758';
+  canvasFillTextOpticalCenter(ctx, 'DIRECTORES', div1 + 42, barMidY - 8.5);
+  ctx.font = '800 16px "IBM Plex Mono", monospace'; ctx.fillStyle = '#231A15';
+  canvasFillTextOpticalCenter(ctx, `${nP} ${nP === 1 ? 'en estudio' : 'en mesa'}`, div1 + 42, barMidY + 9.5);
+  ctx.restore();
+
+  // Bloque 3: Cronómetro + SESIÓN
+  drawFliptoonsMiniClockIcon(ctx, div2 + 24, barMidY, 18);
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.font = '800 11px "IBM Plex Mono", monospace'; ctx.fillStyle = '#7A6758';
+  canvasFillTextOpticalCenter(ctx, 'SESIÓN', div2 + 42, barMidY - 8.5);
+  ctx.font = '800 16px "IBM Plex Mono", monospace'; ctx.fillStyle = '#231A15';
+  canvasFillTextOpticalCenter(ctx, match.duration ? `${match.duration} MIN` : dStr, div2 + 42, barMidY + 9.5);
+  ctx.restore();
+
+  // Bloque 4: Trofeo + CRÍTICOS 30+ o GALA FINAL
+  drawFliptoonsMiniTrophyIcon(ctx, div3 + 24, barMidY, 18, hitCritics ? '#BA424B' : '#2B211A');
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.font = '800 11px "IBM Plex Mono", monospace'; ctx.fillStyle = hitCritics ? '#BA424B' : '#7A6758';
+  canvasFillTextOpticalCenter(ctx, hitCritics ? 'CRÍTICOS' : 'ESTUDIO', div3 + 42, barMidY - 8.5);
+  ctx.font = '800 15px "IBM Plex Mono", monospace'; ctx.fillStyle = hitCritics ? '#9F2B25' : '#231A15';
+  canvasFillTextOpticalCenter(ctx, hitCritics ? '★ 30+ FAMA' : 'GALA FINAL', div3 + 42, barMidY + 9.5);
+  ctx.restore();
+
+  // Sello minimalista inferior
+  canvasDrawBrandHex(ctx, W - 46, H - 26, 12, true);
+  ctx.save();
+  ctx.font = '700 10.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = 'rgba(43,33,26,0.42)';
+  ctx.textAlign = 'left';
+  canvasFillTextOpticalCenter(ctx, `FLIPTOONS · ESTUDIO DE ANIMACIÓN · ${dStr}`, 44, H - 26);
+  ctx.restore();
+
+  return canvas;
+}
+
 function buildMatchCardCanvas(match, iconImg = null, theme = 'dark', style = 'editorial', coopAssets = null) {
   // Modo Editorial unificado: TODOS los juegos comparten exactamente el mismo diseño editorial limpio (claro/oscuro)
   if (style === 'editorial') {
@@ -15716,6 +16128,7 @@ function buildMatchCardCanvas(match, iconImg = null, theme = 'dark', style = 'ed
   if (_duelKind === 'wyrmspan') return buildWyrmspanCodexCanvas(match, iconImg, theme, coopAssets);
   if (_duelKind === 'demo_crazy') return buildDemoCrazyCongressCanvas(match, iconImg, theme, coopAssets);
   if (_duelKind === 'traitors_on_board') return buildTraitorsMapCanvas(match, iconImg, theme);
+  if (_duelKind === 'fliptoons') return buildFliptoonsStudioCanvas(match, iconImg, theme, coopAssets);
   if (_duelKind && COLLECTION_POSTER_REGISTRY[_duelKind]) {
     return buildCollectionThemedCanvas(match, _duelKind, iconImg, theme);
   }
@@ -18853,6 +19266,7 @@ async function openShareMatchPngModal(matchId) {
       if (duelKind === 'wyrmspan') return 'Códice de las Cavernas (2160px) · dragón real, huevo dorado y objetivos de ronda.';
       if (duelKind === 'demo_crazy') return 'Congreso Caótico (2160px) · parlamento ilustrado, medalla presidencial y escaños.';
       if (duelKind === 'traitors_on_board') return 'Carta Náutica del Motín (2160px) · mapa pirata rasgado, tesoro y tripulación.';
+      if (duelKind === 'fliptoons') return 'Estudio Fliptoons (2160px) · tarjetas modulares, director ganador y elenco ilustrado.';
       if (duelKind && COLLECTION_POSTER_REGISTRY[duelKind]) return COLLECTION_POSTER_REGISTRY[duelKind].hintClassic;
       return 'Alta resolución (2160px) · notas S+–F y margen real de mesa.';
     })();
@@ -18870,6 +19284,7 @@ async function openShareMatchPngModal(matchId) {
       if (duelKind === 'wyrmspan') return 'Códice';
       if (duelKind === 'demo_crazy') return 'Congreso';
       if (duelKind === 'traitors_on_board') return 'Motín';
+      if (duelKind === 'fliptoons') return 'Estudio';
       if (duelKind && COLLECTION_POSTER_REGISTRY[duelKind]) return COLLECTION_POSTER_REGISTRY[duelKind].modeLabel;
       return 'Clásico';
     })();
