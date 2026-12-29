@@ -17591,69 +17591,113 @@ async function loadActaPlayerAvatars(playerNames = []) {
   return map;
 }
 
-// Escuadrón atmosférico de siluetas temáticas con fundido inferior suave (estilo Pandemic / The Crew)
-function drawActaHeaderCharacterSquad(ctx, rightEdgeX, bottomLineY, entries = [], avatarMap = {}, { maxCount = 5, maxHeight = 122 } = {}) {
+// Marca de agua atmosférica de personajes en cabecera (estilo The Crew: baja opacidad, sin halos neón y fundido suave)
+function drawActaHeaderCharacterSquad(ctx, rightEdgeX, bottomLineY, entries = [], avatarMap = {}, { maxCount = 5, maxHeight = 110, topClipY = 67 } = {}) {
   const list = (Array.isArray(entries) ? entries : []).slice(0, maxCount);
   if (list.length === 0) return 0;
 
+  const availH = Math.max(76, bottomLineY - topClipY);
   const n = list.length;
-  const sz = Math.min(maxHeight, n <= 3 ? 124 : (n === 4 ? 112 : (n === 5 ? 102 : 90)));
-  const stepX = Math.round(sz * (n <= 3 ? 0.80 : (n === 4 ? 0.76 : 0.72)));
+  const baseTarget = n <= 3 ? 108 : (n === 4 ? 100 : (n === 5 ? 92 : 84));
+  const sz = Math.min(maxHeight, availH + 6, baseTarget);
+  const stepX = Math.round(sz * (n <= 3 ? 0.78 : (n === 4 ? 0.74 : 0.70)));
   const totalW = sz + (n - 1) * stepX;
-  const startX = rightEdgeX - totalW + 8;
-  const drawY = bottomLineY - Math.round(sz * (57 / 64));
+  const startX = rightEdgeX - totalW + 4;
+  const drawY = bottomLineY - Math.round(sz * 0.90);
+
+  // Composición única en lienzo auxiliar (2×) para evitar solapes translúcidos entre avatares
+  const dpr = 2;
+  const padL = 8;
+  const compW = totalW + padL;
+  const compH = Math.max(sz, bottomLineY - Math.min(drawY, topClipY));
+  const compTopY = Math.min(drawY, topClipY);
+
+  const off = document.createElement('canvas');
+  off.width = Math.max(1, Math.round(compW * dpr));
+  off.height = Math.max(1, Math.round(compH * dpr));
+  const octx = off.getContext('2d');
+  octx.scale(dpr, dpr);
 
   const ordered = list.map((e, i) => ({ ...e, origIdx: i }));
   ordered.sort((a, b) => (a.isWinner ? 1 : 0) - (b.isWinner ? 1 : 0));
 
+  let drawnAny = false;
   ordered.forEach((entry) => {
-    const idx = entry.origIdx;
-    const dx = startX + idx * stepX;
-    const cx = dx + sz / 2;
-    const cy = drawY + sz * 0.50;
     const key = normName(entry.name);
-    const pCol = typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(entry.name) : getPlayerColor(entry.name);
     const img = avatarMap && avatarMap[key];
-    const isChamp = Boolean(entry.isWinner);
-
-    ctx.save();
-    const glow = ctx.createRadialGradient(cx, cy, sz * 0.08, cx, cy, sz * 0.62);
-    glow.addColorStop(0, pCol + (isChamp ? '46' : '2E'));
-    glow.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(cx, cy, sz * 0.62, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    if (img) {
-      const dpr = 2;
-      const off = document.createElement('canvas');
-      off.width = Math.round(sz * dpr);
-      off.height = Math.round(sz * dpr);
-      const octx = off.getContext('2d');
-      octx.scale(dpr, dpr);
-      canvasSafeDrawImage(octx, img, 0, 0, sz, sz);
-
-      octx.save();
-      octx.globalCompositeOperation = 'destination-in';
-      const fadeG = octx.createLinearGradient(0, 0, 0, sz);
-      fadeG.addColorStop(0, 'rgba(0,0,0,1)');
-      fadeG.addColorStop(0.74, 'rgba(0,0,0,1)');
-      fadeG.addColorStop(0.93, 'rgba(0,0,0,0.38)');
-      fadeG.addColorStop(1, 'rgba(0,0,0,0)');
-      octx.fillStyle = fadeG;
-      octx.fillRect(0, 0, sz, sz);
-      octx.restore();
-
-      ctx.save();
-      ctx.globalAlpha = isChamp ? 0.88 : 0.72;
-      canvasSafeDrawImage(ctx, off, dx, drawY, sz, sz);
-      ctx.restore();
-    }
+    if (!img) return;
+    drawnAny = true;
+    const dx = padL + entry.origIdx * stepX;
+    const dy = drawY - compTopY;
+    octx.save();
+    octx.globalAlpha = entry.isWinner ? 1.0 : 0.84;
+    canvasSafeDrawImage(octx, img, dx, dy, sz, sz);
+    octx.restore();
   });
 
-  return totalW;
+  if (!drawnAny) return 0;
+
+  // 1) Armonización de color con el verde pino del Acta (100 % nativo Canvas 2D compatible con iOS Safari)
+  octx.save();
+  octx.globalCompositeOperation = 'source-atop';
+  octx.fillStyle = 'rgba(13, 30, 24, 0.44)';
+  octx.fillRect(0, 0, compW, compH);
+  // Sutil brillo cálido champán en la parte superior para profundidad editorial
+  const sheenG = octx.createLinearGradient(0, 0, 0, compH);
+  sheenG.addColorStop(0, 'rgba(226, 192, 120, 0.12)');
+  sheenG.addColorStop(0.55, 'rgba(226, 192, 120, 0)');
+  octx.fillStyle = sheenG;
+  octx.fillRect(0, 0, compW, compH);
+  octx.restore();
+
+  // 2) Fundido vertical generoso inferior (nace del fondo sin corte brusco sobre la línea dorada)
+  const relBottom = Math.max(24, bottomLineY - compTopY);
+  const relTop = Math.max(0, topClipY - compTopY);
+  octx.save();
+  octx.globalCompositeOperation = 'destination-in';
+  const vFade = octx.createLinearGradient(0, relTop, 0, relBottom);
+  vFade.addColorStop(0, 'rgba(0,0,0,0.82)');
+  vFade.addColorStop(0.10, 'rgba(0,0,0,1)');
+  vFade.addColorStop(0.42, 'rgba(0,0,0,0.92)');
+  vFade.addColorStop(0.72, 'rgba(0,0,0,0.46)');
+  vFade.addColorStop(0.90, 'rgba(0,0,0,0.12)');
+  vFade.addColorStop(1, 'rgba(0,0,0,0)');
+  octx.fillStyle = vFade;
+  octx.fillRect(0, relTop, compW, relBottom - relTop);
+  octx.restore();
+
+  // 3) Fundido lateral suave por la izquierda para integrarlo con el espacio del título
+  octx.save();
+  octx.globalCompositeOperation = 'destination-in';
+  const hFade = octx.createLinearGradient(0, 0, compW, 0);
+  hFade.addColorStop(0, 'rgba(0,0,0,0.18)');
+  hFade.addColorStop(0.20, 'rgba(0,0,0,1)');
+  hFade.addColorStop(1, 'rgba(0,0,0,1)');
+  octx.fillStyle = hFade;
+  octx.fillRect(0, 0, compW, compH);
+  octx.restore();
+
+  // 4) Estampado atmosférico discreto dentro de la franja de cabecera (recortado limpio bajo la línea superior)
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(startX - padL, topClipY, compW + 12, Math.max(1, bottomLineY - topClipY));
+  ctx.clip();
+
+  // Bruma cálida casi imperceptible en la esquina (cero halos neón de colores)
+  const ambCx = startX + totalW * 0.56;
+  const ambCy = topClipY + (bottomLineY - topClipY) * 0.45;
+  const ambR = Math.max(totalW * 0.65, 110);
+  const amb = ctx.createRadialGradient(ambCx, ambCy, 10, ambCx, ambCy, ambR);
+  amb.addColorStop(0, 'rgba(226, 192, 120, 0.055)');
+  amb.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = amb;
+  ctx.fillRect(startX - padL, topClipY, compW + 12, bottomLineY - topClipY);
+
+  ctx.globalAlpha = 0.38;
+  canvasSafeDrawImage(ctx, off, startX - padL, compTopY, compW, compH);
+  ctx.restore();
+
+  return Math.round(totalW * 0.92);
 }
 
 function drawEditorialCanvasShell(ctx, W, H, mastheadH, { isDark = false, accent1 = '#227554', accent2 = '#D97706' } = {}) {
@@ -17966,7 +18010,7 @@ function buildActaDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark', p
     return list.slice(0, 5);
   })();
 
-  const squadW = drawActaHeaderCharacterSquad(ctx, W - padX, 172, daySquadEntries, playerAvatars, { maxCount: 5, maxHeight: 122 });
+  const squadW = drawActaHeaderCharacterSquad(ctx, W - padX, 172, daySquadEntries, playerAvatars, { maxCount: 5, maxHeight: 108, topClipY: 67 });
 
   // Título en Space Grotesk 800 a la izquierda, respetando el ancho del escuadrón
   ctx.save();
@@ -20678,7 +20722,7 @@ function buildActaBreakdownCardCanvas(match, { viewMode = 'round', iconImg = nul
 
   // Personajes personalizados de los jugadores en la zona derecha de la cabecera del Acta
   const bdSquadEntries = players.slice(0, 6).map((p) => ({ name: p.name, isWinner: Boolean(p.isWinner) }));
-  const bdSquadW = drawActaHeaderCharacterSquad(ctx, W - padX, showStory ? 176 : 188, bdSquadEntries, playerAvatars, { maxCount: 6, maxHeight: 122 });
+  const bdSquadW = drawActaHeaderCharacterSquad(ctx, W - padX, showStory ? 176 : 188, bdSquadEntries, playerAvatars, { maxCount: 6, maxHeight: 110, topClipY: 67 });
 
   ctx.save();
   const maxTitleW = Math.max(220, W - padX - titleX - bdSquadW - 24);
