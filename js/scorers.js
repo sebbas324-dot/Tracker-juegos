@@ -6553,7 +6553,7 @@ function renderFlamecraftModal(restoreY = null) {
 
 
 // -------------------------------------------------------------------------
-// MARCADOR EN VIVO: CASTLE COMBO v6.0 (TÁCTIL CON PROFUNDIDAD · NUMPAD 4×4 · STAR-GLYPH · ZERO CORTES)
+// MARCADOR EN VIVO: CASTLE COMBO v7.0 (CARTAS LIMPIAS · NUMPAD 3×4 · BOTÓN INTELIGENTE · MARGEN EN 3×3)
 // -------------------------------------------------------------------------
 const CASTLE_COMBO_TABS = [
   { id: 'grid',    label: 'Mesa 3×3' },
@@ -6637,6 +6637,7 @@ function openCastleComboScorer() {
       activeSlot: 0,
       slotOverwrite: true,
       tiebreakOpen: false,
+      lastActionSig: '',
       players: names.map((name) => makeEmptyCastleComboPlayer(name)),
     };
   } else {
@@ -6644,6 +6645,7 @@ function openCastleComboScorer() {
     castleComboState.activeIdx = Math.max(0, Math.min(names.length - 1, Number(castleComboState.activeIdx) || 0));
     castleComboState.activeSlot = Math.max(0, Math.min(8, Number(castleComboState.activeSlot) || 0));
     castleComboState.slotOverwrite = true;
+    castleComboState.lastActionSig = '';
     castleComboState.players = castleComboState.players.map((p, i) => normalizeCastleComboPlayer(p, names[i]));
   }
   renderCastleComboModal(0);
@@ -6656,7 +6658,7 @@ function applyCastleComboToDraft() {
     const c = calcs[idx];
     const notes = [];
     if (c.maxCard > 0) notes.push(`Máx: ${c.maxCard}`);
-    if (c.faceDownCount > 0) notes.push(`${c.faceDownCount} dorso`);
+    if (c.faceDownCount > 0) notes.push(`${c.faceDownCount} ${c.faceDownCount === 1 ? 'dorso' : 'dorsos'}`);
     if (c.gold > 0) notes.push(`Oro: ${c.gold}`);
     return {
       kind: 'castlecombo',
@@ -6700,36 +6702,138 @@ function applyCastleComboToDraft() {
   renderLogTab();
 }
 
-function getCastleComboNextBtnMeta() {
+function findNextUnfinishedCastleComboPlayerIdx() {
   const players = castleComboState.players;
-  const pIdx = castleComboState.activeIdx;
-  const pl = players[pIdx];
-  const sIdx = castleComboState.activeSlot;
-  const cur = calcCastleComboPlayer(pl);
-
-  if (sIdx === 8 || cur.filledCount >= 9) {
-    const otherUnfinished = players.findIndex((op, oi) => oi !== pIdx && calcCastleComboPlayer(op).filledCount < 9);
-    if (otherUnfinished >= 0) {
-      return {
-        mode: 'next-player',
-        targetIdx: otherUnfinished,
-        top: players[otherUnfinished].name.slice(0, 8),
-        sub: 'Siguiente →',
-        bg: '#047857',
-      };
-    }
-    if (cur.filledCount >= 9) {
-      return { mode: 'go-final', targetIdx: -1, top: 'Final', sub: 'Resumen →', bg: '#B45309' };
-    }
+  const n = players.length;
+  const curIdx = castleComboState.activeIdx;
+  for (let step = 1; step < n; step++) {
+    const cand = (curIdx + step) % n;
+    if (calcCastleComboPlayer(players[cand]).filledCount < 9) return cand;
   }
-  return { mode: 'next-slot', targetIdx: -1, top: 'Sig. →', sub: `${sIdx + 2} / 9`, bg: '#1E293B' };
+  return -1;
+}
+
+function buildCastleComboActions() {
+  const tabIdx = castleComboState.tabIdx;
+  if (tabIdx === 1) {
+    return {
+      sig: 'final',
+      actions: [
+        {
+          label: '← Mesa 3×3',
+          keepOpen: true,
+          onClick: () => {
+            castleComboState.tabIdx = 0;
+            tapHaptic(5);
+            renderCastleComboModal(0);
+          },
+        },
+        {
+          label: 'Pasar totales al registro',
+          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+          onClick: () => applyCastleComboToDraft(),
+        },
+      ],
+    };
+  }
+
+  const players = castleComboState.players;
+  const curPl = players[castleComboState.activeIdx];
+  const curCalc = calcCastleComboPlayer(curPl);
+  const allDone = players.every((p) => calcCastleComboPlayer(p).filledCount >= 9);
+  const nextUnfinished = findNextUnfinishedCastleComboPlayerIdx();
+
+  let primaryBtn;
+  let sig = '';
+
+  if (allDone) {
+    sig = 'all-done';
+    primaryBtn = {
+      label: 'Ver clasificación →',
+      className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white',
+      style: 'background:#1D4ED8;',
+      keepOpen: true,
+      onClick: () => {
+        castleComboState.tabIdx = 1;
+        tapHaptic(6);
+        renderCastleComboModal(0);
+      },
+    };
+  } else if (curCalc.filledCount >= 9 && nextUnfinished >= 0) {
+    const nextName = players[nextUnfinished].name;
+    sig = `next-p-ready-${nextUnfinished}-${nextName}`;
+    primaryBtn = {
+      label: `Siguiente: ${nextName} →`,
+      className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white',
+      style: 'background:#047857;',
+      keepOpen: true,
+      onClick: () => {
+        castleComboState.activeIdx = nextUnfinished;
+        const np = castleComboState.players[nextUnfinished];
+        const firstEmpty = np.grid.findIndex((v, idx) => !np.faceDown?.[idx] && (v === null || v === undefined));
+        castleComboState.activeSlot = firstEmpty >= 0 ? firstEmpty : 0;
+        castleComboState.slotOverwrite = true;
+        tapHaptic(6);
+        renderCastleComboModal(0);
+      },
+    };
+  } else if (nextUnfinished >= 0) {
+    const nextName = players[nextUnfinished].name;
+    sig = `next-p-pending-${nextUnfinished}-${nextName}`;
+    primaryBtn = {
+      label: `Siguiente: ${nextName} →`,
+      className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white',
+      style: 'background:#1D4ED8;',
+      keepOpen: true,
+      onClick: () => {
+        castleComboState.activeIdx = nextUnfinished;
+        const np = castleComboState.players[nextUnfinished];
+        const firstEmpty = np.grid.findIndex((v, idx) => !np.faceDown?.[idx] && (v === null || v === undefined));
+        castleComboState.activeSlot = firstEmpty >= 0 ? firstEmpty : 0;
+        castleComboState.slotOverwrite = true;
+        tapHaptic(6);
+        renderCastleComboModal(0);
+      },
+    };
+  } else {
+    // Último jugador incompleto: el botón principal guía a la siguiente casilla libre hasta completar 9/9
+    sig = `next-card-${curCalc.filledCount}`;
+    primaryBtn = {
+      label: `Siguiente carta (${curCalc.filledCount}/9) →`,
+      className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white',
+      style: 'background:#1D4ED8;',
+      keepOpen: true,
+      onClick: () => {
+        const bodyEl = document.getElementById('modal-body');
+        const p = castleComboState.players[castleComboState.activeIdx];
+        const sIdx = castleComboState.activeSlot;
+        if (sIdx < 8) {
+          castleComboState.activeSlot = sIdx + 1;
+        } else {
+          const firstEmpty = p.grid.findIndex((v, idx) => !p.faceDown?.[idx] && (v === null || v === undefined));
+          castleComboState.activeSlot = firstEmpty >= 0 ? firstEmpty : 0;
+        }
+        castleComboState.slotOverwrite = true;
+        tapHaptic(6);
+        syncCastleComboGridDom(bodyEl);
+      },
+    };
+  }
+
+  return {
+    sig,
+    actions: [
+      { label: 'Cerrar' },
+      primaryBtn,
+    ],
+  };
 }
 
 function getCastleComboTileSpec(val, isFaceDown, isAct, isMvp, slotIdx) {
-  const baseStyle = 'position:relative; height:44px; padding:4px; display:flex; align-items:center; justify-content:center; border-radius:10px; overflow:hidden; transition:all .14s ease;';
+  const baseStyle = 'position:relative; height:45px; padding:4px; display:flex; align-items:center; justify-content:center; border-radius:10px; overflow:hidden; transition:all .14s ease;';
   const isEmpty = !isFaceDown && (val === null || val === undefined);
 
-  // Casilla activa seleccionada: relleno azul real sólido -> contraste claro y tacto inmediato!
+  // Casilla seleccionada: azul real sólido con texto blanco
   if (isAct) {
     const cls = 'btn-tap text-white border border-transparent';
     const style = baseStyle + 'background:linear-gradient(145deg,#1D4ED8,#1E3A8A); box-shadow:0 3px 10px rgba(29,78,216,0.34), inset 0 1px 0 rgba(255,255,255,0.22);';
@@ -6737,7 +6841,7 @@ function getCastleComboTileSpec(val, isFaceDown, isAct, isMvp, slotIdx) {
     if (isFaceDown) {
       html = `<span class="inline-flex items-center justify-center gap-1" style="color:#FDE68A;">${ccIconSvg('facedown', 'w-3.5 h-3.5')}<span class="font-mono-num text-[10px] font-extrabold">Dorso</span></span>`;
     } else if (isEmpty) {
-      html = `<span class="font-mono-num text-[11px] font-bold" style="color:rgba(255,255,255,0.85);">Carta ${slotIdx + 1}</span>`;
+      html = `<span class="font-mono-num text-[11px] font-bold" style="color:rgba(255,255,255,0.86);">Carta ${slotIdx + 1}</span>`;
     } else {
       html = `
         ${isMvp ? `<span class="star-glyph text-amber-300 leading-none" style="position:absolute; top:3px; right:5px; font-size:10px;">★</span>` : ''}
@@ -6760,7 +6864,7 @@ function getCastleComboTileSpec(val, isFaceDown, isAct, isMvp, slotIdx) {
     return { cls, style, html };
   }
 
-  // Casilla vacía: ranura empotrada con número de orden discreto (1–9)
+  // Casilla vacía: ranura empotrada numerada (1–9)
   if (isEmpty) {
     const cls = 'btn-tap text-inkMuted dark:text-white/45 border';
     const style = baseStyle + 'background:rgba(15,23,42,0.03); border:1.25px dashed rgba(29,78,216,0.22);';
@@ -6768,27 +6872,21 @@ function getCastleComboTileSpec(val, isFaceDown, isAct, isMvp, slotIdx) {
     return { cls, style, html };
   }
 
-  // Mejor carta de la mesa (MVP): baño dorado cálido + filete superior oro + star-glyph redondeada!
+  // Mejor carta de la mesa (MVP): baño dorado limpio + estrella redondeada oficial (sin barra superior rara)
   if (isMvp) {
     const cls = 'btn-tap border';
-    const style = baseStyle + 'background:linear-gradient(180deg,#FFFBEB,#FEF3C7); border:1.5px solid #D97706; box-shadow:0 2px 0 rgba(180,83,9,0.28), 0 3px 6px rgba(180,83,9,0.10);';
+    const style = baseStyle + 'background:linear-gradient(180deg,#FFFBEB,#FEF3C7); border:1.5px solid #D97706; box-shadow:0 2px 0 rgba(180,83,9,0.24), 0 3px 6px rgba(180,83,9,0.09);';
     const html = `
-      <span style="position:absolute; top:0; left:0; right:0; height:3px; background:#D97706;"></span>
-      <span class="star-glyph text-amber-500 leading-none" style="position:absolute; top:5px; right:5px; font-size:10px;">★</span>
+      <span class="star-glyph text-amber-500 leading-none" style="position:absolute; top:4px; right:5px; font-size:10px;">★</span>
       <span class="font-display text-lg font-extrabold tabular-nums leading-none" style="color:#92400E;">${val}</span>
     `;
     return { cls, style, html };
   }
 
-  // Carta puntuada normal: carta con relieve inferior táctil y filete superior Castillo/Aldea!
-  const isCastleAccent = (Math.floor(slotIdx / 3) + (slotIdx % 3)) % 2 === 0;
-  const topBarCol = isCastleAccent ? 'rgba(29,78,216,0.55)' : 'rgba(180,83,9,0.48)';
+  // Carta puntuada normal: limpia y con relieve táctil inferior (sin barras de color arriba!)
   const cls = 'btn-tap bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border border-black/[0.08] dark:border-white/12';
   const style = baseStyle + 'box-shadow:0 2px 0 rgba(15,23,42,0.10), 0 3px 6px rgba(15,23,42,0.05);';
-  const html = `
-    <span style="position:absolute; top:0; left:0; right:0; height:2.5px; background:${topBarCol};"></span>
-    <span class="font-display text-lg font-extrabold tabular-nums leading-none">${val}</span>
-  `;
+  const html = `<span class="font-display text-lg font-extrabold tabular-nums leading-none">${val}</span>`;
   return { cls, style, html };
 }
 
@@ -6831,15 +6929,15 @@ function syncCastleComboGridDom(bodyEl) {
     btn.innerHTML = spec.html;
   }
 
-  const nextBtn = bodyEl.querySelector('[data-cc="smart-next"]');
-  if (nextBtn) {
-    const nm = getCastleComboNextBtnMeta();
-    nextBtn.style.background = nm.bg;
-    nextBtn.innerHTML = `<span class="font-display text-xs font-extrabold leading-tight">${esc(nm.top)}</span><span class="font-mono-num text-[9.5px] font-semibold leading-none mt-0.5" style="opacity:0.80;">${esc(nm.sub)}</span>`;
+  // Sincroniza el botón inferior en vivo cuando cambia el progreso (ej. al completar 9/9 -> Siguiente jugador / Ver clasificación!)
+  const built = buildCastleComboActions();
+  if (built.sig !== castleComboState.lastActionSig) {
+    castleComboState.lastActionSig = built.sig;
+    renderModalActionsBar(built.actions);
   }
 }
 
-function renderCastleComboCourtComparisonCardHtml(p, calc, isWinner, rankNum) {
+function renderCastleComboCourtComparisonCardHtml(p, calc, isWinner, rankNum, diffFromTop = 0) {
   const g = Array.isArray(p.grid) ? p.grid : [];
   const fd = Array.isArray(p.faceDown) ? p.faceDown : [];
   return `
@@ -6853,8 +6951,13 @@ function renderCastleComboCourtComparisonCardHtml(p, calc, isWinner, rankNum) {
             ? `<span class="star-glyph text-amber-500 leading-none shrink-0" style="font-size:12px;">★</span>`
             : `<span class="font-mono-num text-[9.5px] font-bold text-inkMuted dark:text-white/45 shrink-0">#${rankNum}</span>`}
         </div>
-        <span class="font-mono-num text-xs font-extrabold tabular-nums shrink-0 ${isWinner ? '' : 'text-ink dark:text-white'}"
-          style="${isWinner ? 'color:#B45309;' : ''}">${calc.total}</span>
+        <div class="inline-flex items-baseline gap-1 shrink-0">
+          ${!isWinner && diffFromTop > 0
+            ? `<span class="font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/45 tabular-nums">(−${diffFromTop})</span>`
+            : ''}
+          <span class="font-mono-num text-xs font-extrabold tabular-nums ${isWinner ? '' : 'text-ink dark:text-white'}"
+            style="${isWinner ? 'color:#B45309;' : ''}">${calc.total}</span>
+        </div>
       </div>
 
       <div class="rounded-xl border" style="background:linear-gradient(180deg,rgba(29,78,216,0.055),rgba(180,83,9,0.055)); border-color:rgba(29,78,216,0.13); display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding:5px;">
@@ -6870,7 +6973,7 @@ function renderCastleComboCourtComparisonCardHtml(p, calc, isWinner, rankNum) {
             return `<span class="font-mono-num text-inkMuted dark:text-white/45" style="height:26px; border-radius:6px; border:1px dashed rgba(29,78,216,0.16); background:rgba(15,23,42,0.02); opacity:0.55; font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center;">·</span>`;
           }
           if (isMvp) {
-            return `<span class="font-mono-num tabular-nums" style="position:relative; height:26px; border-radius:6px; background:linear-gradient(180deg,#FFFBEB,#FEF3C7); border:1.25px solid #D97706; box-shadow:0 1px 0 rgba(180,83,9,0.22); color:#92400E; font-size:11.5px; font-weight:800; display:flex; align-items:center; justify-content:center;">${v}</span>`;
+            return `<span class="font-mono-num tabular-nums" style="height:26px; border-radius:6px; background:linear-gradient(180deg,#FFFBEB,#FEF3C7); border:1.25px solid #D97706; box-shadow:0 1px 0 rgba(180,83,9,0.22); color:#92400E; font-size:11.5px; font-weight:800; display:flex; align-items:center; justify-content:center;">${v}</span>`;
           }
           return `<span class="font-mono-num tabular-nums bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border border-black/[0.08] dark:border-white/10" style="height:26px; border-radius:6px; box-shadow:0 1px 0 rgba(15,23,42,0.08); font-size:11.5px; font-weight:800; display:flex; align-items:center; justify-content:center;">${v}</span>`;
         }).join('')}
@@ -6939,13 +7042,12 @@ function renderCastleComboModal(restoreY = null) {
 
   let contentHtml = '';
   if (tabIdx === 0) {
-    const nextMeta = getCastleComboNextBtnMeta();
     const numKeyCls = 'btn-tap rounded-xl border bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-black/[0.08] dark:border-white/12 font-display text-base font-extrabold tabular-nums';
-    const keyStyle = 'height:36px; box-shadow:0 2px 0 rgba(15,23,42,0.08);';
+    const keyStyle = 'height:38px; box-shadow:0 2px 0 rgba(15,23,42,0.08);';
 
     contentHtml = `
       <div class="space-y-2.5 anim-in">
-        <!-- 1) MESA 3×3 TÁCTIL (CON RELIEVE, ACENTO CASTILLO/ALDEA Y LLAVES INTEGRADAS — CABE TODO SIN SCROLL!) -->
+        <!-- 1) MESA 3×3 TÁCTIL LIMPIA + LLAVES INTEGRADAS -->
         <div class="wiz-card" style="--p-col:${getPlayerColor(pl.name)};">
           <div style="padding:9px 11px;">
             <div class="flex items-center justify-between gap-2 pb-2">
@@ -6960,8 +7062,7 @@ function renderCastleComboModal(restoreY = null) {
                 style="background:rgba(29,78,216,0.10); color:#1D4ED8;">${cur.cardsPts} pts</span>
             </div>
 
-            <!-- Tapete sutil bicolor Castillo (azul) → Aldea (ámbar) con cartas en relieve -->
-            <div class="rounded-xl border" style="background:linear-gradient(160deg,rgba(29,78,216,0.065) 0%,rgba(180,83,9,0.065) 100%); border-color:rgba(29,78,216,0.15); padding:6px;">
+            <div class="rounded-xl border" style="background:linear-gradient(160deg,rgba(29,78,216,0.055) 0%,rgba(180,83,9,0.055) 100%); border-color:rgba(29,78,216,0.14); padding:6px;">
               <div class="grid grid-cols-3" style="gap:6px;">
                 ${pl.grid.map((v, sIdx) => {
                   const isFd = Boolean(pl.faceDown?.[sIdx]);
@@ -6994,38 +7095,33 @@ function renderCastleComboModal(restoreY = null) {
           </div>
         </div>
 
-        <!-- 2) TECLADO NUMÉRICO 4×4 COMPACTO ESTILO HARDWARE (SOLO 4 FILAS · TECLA ENTER ALTA · CERO SCROLL!) -->
+        <!-- 2) TECLADO SIMÉTRICO DE 3 COLUMNAS (SIN BORRAR · DORSO / 0 / SIG. EN LA ÚLTIMA FILA!) -->
         <div class="rounded-2xl bg-canvas dark:bg-surfaceDark border border-black/[0.07] dark:border-white/10" style="padding:7px;">
-          <div style="display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px;">
+          <div class="grid grid-cols-3" style="gap:6px;">
             <button type="button" data-cc="digit" data-val="1" class="${numKeyCls}" style="${keyStyle}">1</button>
             <button type="button" data-cc="digit" data-val="2" class="${numKeyCls}" style="${keyStyle}">2</button>
             <button type="button" data-cc="digit" data-val="3" class="${numKeyCls}" style="${keyStyle}">3</button>
-            <button type="button" data-cc="backspace" aria-label="Borrar"
-              class="btn-tap rounded-xl border bg-white dark:bg-surfaceDarkAlt text-inkMuted dark:text-white/75 border-black/[0.08] dark:border-white/12 font-mono-num text-sm font-extrabold"
-              style="${keyStyle} color:#E11D48;">⌫</button>
 
             <button type="button" data-cc="digit" data-val="4" class="${numKeyCls}" style="${keyStyle}">4</button>
             <button type="button" data-cc="digit" data-val="5" class="${numKeyCls}" style="${keyStyle}">5</button>
             <button type="button" data-cc="digit" data-val="6" class="${numKeyCls}" style="${keyStyle}">6</button>
-            <button type="button" data-cc="toggle-facedown" title="Marcar carta boca abajo (0 pts) y avanzar"
-              class="btn-tap rounded-xl border font-mono-num text-[10.5px] font-extrabold inline-flex items-center justify-center gap-1"
-              style="${keyStyle} background:rgba(180,83,9,0.10); border-color:rgba(180,83,9,0.30); color:#B45309;">
-              ${ccIconSvg('facedown', 'w-3.5 h-3.5')}
-              <span>Dorso</span>
-            </button>
 
             <button type="button" data-cc="digit" data-val="7" class="${numKeyCls}" style="${keyStyle}">7</button>
             <button type="button" data-cc="digit" data-val="8" class="${numKeyCls}" style="${keyStyle}">8</button>
             <button type="button" data-cc="digit" data-val="9" class="${numKeyCls}" style="${keyStyle}">9</button>
-            <button type="button" data-cc="smart-next"
-              class="btn-tap rounded-xl text-white shadow-xs"
-              style="grid-row:span 2 / span 2; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4px; background:${nextMeta.bg}; box-shadow:0 2px 6px rgba(15,23,42,0.18);">
-              <span class="font-display text-xs font-extrabold leading-tight">${esc(nextMeta.top)}</span>
-              <span class="font-mono-num text-[9.5px] font-semibold leading-none mt-0.5" style="opacity:0.80;">${esc(nextMeta.sub)}</span>
-            </button>
 
-            <button type="button" data-cc="digit" data-val="0" class="${numKeyCls}"
-              style="grid-column:span 3 / span 3; ${keyStyle}">0</button>
+            <button type="button" data-cc="toggle-facedown" title="Marcar carta boca abajo (0 pts) y avanzar"
+              class="btn-tap rounded-xl border font-mono-num text-[11px] font-extrabold inline-flex items-center justify-center gap-1"
+              style="${keyStyle} background:rgba(180,83,9,0.10); border-color:rgba(180,83,9,0.28); color:#B45309;">
+              ${ccIconSvg('facedown', 'w-3.5 h-3.5')}
+              <span>Dorso</span>
+            </button>
+            <button type="button" data-cc="digit" data-val="0" class="${numKeyCls}" style="${keyStyle}">0</button>
+            <button type="button" data-cc="next-slot" title="Ir a la siguiente carta"
+              class="btn-tap rounded-xl text-white font-display text-xs font-extrabold"
+              style="height:38px; background:#1E293B; box-shadow:0 2px 0 rgba(15,23,42,0.28);">
+              Sig. →
+            </button>
           </div>
         </div>
       </div>
@@ -7046,7 +7142,7 @@ function renderCastleComboModal(restoreY = null) {
 
     contentHtml = `
       <div class="space-y-3 anim-in">
-        <!-- 1) Clasificación limpia y sin textos cortados -->
+        <!-- 1) Clasificación limpia (sin margen flotando a la izquierda de los puntos!) -->
         <div class="wiz-board-card">
           <div class="wiz-board-head">
             <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.11em] text-inkMuted dark:text-white/55">Clasificación · Castle Combo</span>
@@ -7056,10 +7152,9 @@ function renderCastleComboModal(restoreY = null) {
             ${ranked.map((row, pos) => {
               const c = row.calc;
               const isWin = c.total === topTotal && c.gold === topGold && topTotal > 0;
-              const diff = topTotal - c.total;
               const statParts = [`Cartas ${c.cardsPts}`];
               if (c.keys > 0) statParts.push(`Llaves +${c.keys}`);
-              if (c.faceDownCount > 0) statParts.push(`${c.faceDownCount} dorso`);
+              if (c.faceDownCount > 0) statParts.push(`${c.faceDownCount} ${c.faceDownCount === 1 ? 'dorso' : 'dorsos'}`);
               if (c.gold > 0) statParts.push(`Oro ${c.gold}`);
               return `
                 <div class="wiz-board-row ${isWin ? 'is-leader' : ''}">
@@ -7075,17 +7170,14 @@ function renderCastleComboModal(restoreY = null) {
                       <div class="font-mono-num text-[10.5px] text-inkMuted dark:text-white/55 mt-0.5">${statParts.join(' · ')}</div>
                     </div>
                   </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    ${!isWin && diff > 0 ? `<span class="font-mono-num text-[10.5px] font-bold text-inkMuted dark:text-white/45">−${diff}</span>` : ''}
-                    <span class="wiz-board-total tabular-nums ${isWin ? 'is-leader' : ''}">${c.total}</span>
-                  </div>
+                  <span class="wiz-board-total tabular-nums shrink-0 ${isWin ? 'is-leader' : ''}">${c.total}</span>
                 </div>
               `;
             }).join('')}
           </div>
         </div>
 
-        <!-- 2) Comparativa visual de Mesas 3×3 (estrella oficial + "Llaves" completo!) -->
+        <!-- 2) Comparativa visual de Mesas 3×3 (margen en paréntesis justo a la izquierda de la puntuación!) -->
         <div class="space-y-2">
           <div class="flex items-center justify-between px-1">
             <span class="font-mono-num text-[10px] font-bold uppercase tracking-wider text-inkMuted dark:text-white/55">Comparativa de Mesas 3×3</span>
@@ -7097,7 +7189,8 @@ function renderCastleComboModal(restoreY = null) {
           <div style="display:grid; grid-template-columns:repeat(${compareCols},minmax(0,1fr)); gap:8px;">
             ${ranked.map((row, pos) => {
               const isWin = row.calc.total === topTotal && row.calc.gold === topGold && topTotal > 0;
-              return renderCastleComboCourtComparisonCardHtml(row.playerObj, row.calc, isWin, pos + 1);
+              const diff = Math.max(0, topTotal - row.calc.total);
+              return renderCastleComboCourtComparisonCardHtml(row.playerObj, row.calc, isWin, pos + 1, diff);
             }).join('')}
           </div>
         </div>
@@ -7138,36 +7231,8 @@ function renderCastleComboModal(restoreY = null) {
     `;
   }
 
-  const actions = [
-    {
-      label: tabIdx === 0 ? 'Cerrar' : '← Mesa 3×3',
-      keepOpen: tabIdx > 0,
-      onClick: () => {
-        if (tabIdx > 0) {
-          castleComboState.tabIdx = 0;
-          tapHaptic(5);
-          renderCastleComboModal(0);
-        }
-      },
-    },
-    tabIdx === 0
-      ? {
-          label: 'Ver clasificación →',
-          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white',
-          style: 'background:#1D4ED8;',
-          keepOpen: true,
-          onClick: () => {
-            castleComboState.tabIdx = 1;
-            tapHaptic(6);
-            renderCastleComboModal(0);
-          },
-        }
-      : {
-          label: 'Pasar totales al registro',
-          className: 'btn-tap flex-1 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
-          onClick: () => applyCastleComboToDraft(),
-        },
-  ];
+  const builtActions = buildCastleComboActions();
+  castleComboState.lastActionSig = builtActions.sig;
 
   openCalcModal({
     kind: 'castlecombo',
@@ -7176,7 +7241,7 @@ function renderCastleComboModal(restoreY = null) {
     title: 'Castle Combo',
     subtitle: tabIdx === 1 ? 'Comparativa de mesas y desempate' : `Mesa 3×3 · ${pl.name}`,
     bodyHtml: `<div>${dockHtml}${contentHtml}</div>`,
-    actions,
+    actions: builtActions.actions,
     onSwipeStep: (delta) => {
       const nextT = Math.max(0, Math.min(1, tabIdx + delta));
       if (nextT !== tabIdx) {
@@ -7235,46 +7300,31 @@ function renderCastleComboModal(restoreY = null) {
       }
       castleComboState.slotOverwrite = true;
       syncCastleComboGridDom(bodyEl);
-    } else if (act === 'backspace') {
-      if (p.faceDown[sIdx]) {
-        p.faceDown[sIdx] = false;
-        p.grid[sIdx] = null;
+    } else if (act === 'next-slot') {
+      if (sIdx < 8) {
+        castleComboState.activeSlot = sIdx + 1;
         castleComboState.slotOverwrite = true;
         syncCastleComboGridDom(bodyEl);
       } else {
-        const curV = p.grid[sIdx];
-        if (curV !== null && curV !== undefined) {
-          if (Number(curV) >= 10) {
-            p.grid[sIdx] = Math.floor(Number(curV) / 10);
-            castleComboState.slotOverwrite = false;
-          } else {
-            p.grid[sIdx] = null;
-            castleComboState.slotOverwrite = true;
-          }
+        const firstEmpty = p.grid.findIndex((v, idx) => !p.faceDown?.[idx] && (v === null || v === undefined));
+        if (firstEmpty >= 0) {
+          castleComboState.activeSlot = firstEmpty;
+          castleComboState.slotOverwrite = true;
           syncCastleComboGridDom(bodyEl);
-        }
-      }
-    } else if (act === 'smart-next') {
-      const nm = getCastleComboNextBtnMeta();
-      if (nm.mode === 'next-player' && nm.targetIdx >= 0) {
-        castleComboState.activeIdx = nm.targetIdx;
-        const nextPl = castleComboState.players[nm.targetIdx];
-        const firstEmpty = nextPl.grid.findIndex((v, idx) => !nextPl.faceDown?.[idx] && (v === null || v === undefined));
-        castleComboState.activeSlot = firstEmpty >= 0 ? firstEmpty : 0;
-        castleComboState.slotOverwrite = true;
-        renderCastleComboModal(0);
-      } else if (nm.mode === 'go-final') {
-        castleComboState.tabIdx = 1;
-        renderCastleComboModal(0);
-      } else {
-        if (sIdx < 8) {
-          castleComboState.activeSlot = sIdx + 1;
         } else {
-          const firstEmpty = p.grid.findIndex((v, idx) => !p.faceDown?.[idx] && (v === null || v === undefined));
-          castleComboState.activeSlot = firstEmpty >= 0 ? firstEmpty : 0;
+          const nextUnf = findNextUnfinishedCastleComboPlayerIdx();
+          if (nextUnf >= 0) {
+            castleComboState.activeIdx = nextUnf;
+            const np = castleComboState.players[nextUnf];
+            const fe = np.grid.findIndex((v, idx) => !np.faceDown?.[idx] && (v === null || v === undefined));
+            castleComboState.activeSlot = fe >= 0 ? fe : 0;
+            castleComboState.slotOverwrite = true;
+            renderCastleComboModal(0);
+          } else {
+            castleComboState.tabIdx = 1;
+            renderCastleComboModal(0);
+          }
         }
-        castleComboState.slotOverwrite = true;
-        syncCastleComboGridDom(bodyEl);
       }
     } else if (act === 'bump-keys') {
       const d = Number(el.dataset.delta) || 0;
