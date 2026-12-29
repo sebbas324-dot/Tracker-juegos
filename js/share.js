@@ -17541,6 +17541,30 @@ function drawActaCardBox(ctx, x, y, w, h, r, lp) {
   ctx.stroke();
 }
 
+// Iluminación dorada muy tenue para filas/celdas ganadoras con fundido suave en ambos lados (cero bordes duros)
+function drawActaWinnerGlow(ctx, x, y, w, h, { isDark = false, intensity = 1 } = {}) {
+  if (w <= 0 || h <= 0) return;
+  const k = Math.max(0.2, Number(intensity) || 1);
+  ctx.save();
+  const g = ctx.createLinearGradient(x, y, x + w, y);
+  if (isDark) {
+    g.addColorStop(0.00, 'rgba(251, 191, 36, 0)');
+    g.addColorStop(0.12, `rgba(251, 191, 36, ${(0.068 * k).toFixed(3)})`);
+    g.addColorStop(0.48, `rgba(251, 191, 36, ${(0.092 * k).toFixed(3)})`);
+    g.addColorStop(0.86, `rgba(251, 191, 36, ${(0.055 * k).toFixed(3)})`);
+    g.addColorStop(1.00, 'rgba(251, 191, 36, 0)');
+  } else {
+    g.addColorStop(0.00, 'rgba(226, 178, 68, 0)');
+    g.addColorStop(0.12, `rgba(226, 178, 68, ${(0.088 * k).toFixed(3)})`);
+    g.addColorStop(0.48, `rgba(226, 178, 68, ${(0.118 * k).toFixed(3)})`);
+    g.addColorStop(0.86, `rgba(226, 178, 68, ${(0.072 * k).toFixed(3)})`);
+    g.addColorStop(1.00, 'rgba(226, 178, 68, 0)');
+  }
+  ctx.fillStyle = g;
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
+}
+
 function drawActaBrandFooter(ctx, padX, innerW, footerY, leftText = '', lp, hasVioletDot = false) {
   ctx.fillStyle = lp.ruleSoft;
   ctx.fillRect(padX, footerY - 24, innerW, 1.2);
@@ -18221,6 +18245,9 @@ function buildActaDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark', p
           ctx.fillStyle = lp.ruleMicro;
           ctx.fillRect(mx, py, rEdge - mx, 1);
         }
+        if (pl.winner) {
+          drawActaWinnerGlow(ctx, mx - 20, py + 2, (rEdge + 14) - (mx - 20), 54, { isDark, intensity: 1 });
+        }
 
         // #1 / #2 / #3 centrado ópticamente en rowMid
         const rankTxt = pl.winner ? '#1' : (isPointsGame ? `#${pl.rank || (pIdx + 1)}` : '—');
@@ -18360,6 +18387,9 @@ function buildActaDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark', p
         if (pIdx > 0) {
           ctx.fillStyle = lp.ruleMicro;
           ctx.fillRect(rx + 20, py, rw - 36, 1);
+        }
+        if (pl.winner) {
+          drawActaWinnerGlow(ctx, rx + 10, py + 2, rw - 20, 40, { isDark, intensity: 0.95 });
         }
         ctx.save();
         ctx.textBaseline = 'middle';
@@ -18508,6 +18538,9 @@ function buildActaDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark', p
       const cx = padX + i * colW;
       const pCol = isDark ? getPlayerColorOnDark(t.name) : getPlayerColor(t.name);
       const isLeader = maxDayWins > 0 && t.wins === maxDayWins;
+      if (isLeader) {
+        drawActaWinnerGlow(ctx, cx + 4, colsTopY + 6, colW - 8, balanceColsH - 12, { isDark, intensity: 0.85 });
+      }
       if (i > 0) {
         ctx.fillStyle = lp.ruleSoft;
         ctx.fillRect(cx, colsTopY + 14, 1.2, balanceColsH - 28);
@@ -20791,8 +20824,7 @@ function buildActaBreakdownCardCanvas(match, { viewMode = 'round', iconImg = nul
     const pPerf = perf.byKey[normName(p.name)];
 
     if (p.isWinner) {
-      ctx.fillStyle = lp.surfaceWin;
-      ctx.fillRect(cx, cy, scW, scoreRowH);
+      drawActaWinnerGlow(ctx, cx + 4, cy + 5, scW - 8, scoreRowH - 10, { isDark, intensity: 0.90 });
     }
     if (c > 0) { ctx.fillStyle = lp.ruleSoft; ctx.fillRect(cx, cy, 1.2, scoreRowH); }
     if (r > 0) { ctx.fillStyle = lp.ruleSoft; ctx.fillRect(cx, cy, scW, 1.2); }
