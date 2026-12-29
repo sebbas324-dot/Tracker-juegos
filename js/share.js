@@ -17591,26 +17591,26 @@ async function loadActaPlayerAvatars(playerNames = []) {
   return map;
 }
 
-// Marca de agua atmosférica de personajes en cabecera (estilo The Crew: baja opacidad, sin halos neón y fundido suave)
-function drawActaHeaderCharacterSquad(ctx, rightEdgeX, bottomLineY, entries = [], avatarMap = {}, { maxCount = 5, maxHeight = 110, topClipY = 67 } = {}) {
+// Grabado atmosférico monocromo (duotono verde pino → salvia → champán oro, estilo The Crew, sin choques RGB)
+function drawActaHeaderCharacterSquad(ctx, rightEdgeX, bottomLineY, entries = [], avatarMap = {}, { maxCount = 5, maxHeight = 114, topClipY = 67 } = {}) {
   const list = (Array.isArray(entries) ? entries : []).slice(0, maxCount);
   if (list.length === 0) return 0;
 
-  const availH = Math.max(76, bottomLineY - topClipY);
+  const availH = Math.max(80, bottomLineY - topClipY);
   const n = list.length;
-  const baseTarget = n <= 3 ? 108 : (n === 4 ? 100 : (n === 5 ? 92 : 84));
-  const sz = Math.min(maxHeight, availH + 6, baseTarget);
-  const stepX = Math.round(sz * (n <= 3 ? 0.78 : (n === 4 ? 0.74 : 0.70)));
+  const baseTarget = n <= 3 ? 114 : (n === 4 ? 104 : (n === 5 ? 96 : 86));
+  const sz = Math.min(maxHeight, availH + 12, baseTarget);
+  const stepX = Math.round(sz * (n <= 3 ? 0.80 : (n === 4 ? 0.75 : 0.70)));
   const totalW = sz + (n - 1) * stepX;
-  const startX = rightEdgeX - totalW + 4;
-  const drawY = bottomLineY - Math.round(sz * 0.90);
+  const startX = rightEdgeX - totalW + 6;
+  const drawY = bottomLineY - Math.round(sz * 0.88);
 
-  // Composición única en lienzo auxiliar (2×) para evitar solapes translúcidos entre avatares
+  // Composición única en lienzo auxiliar (2×) para evitar solapes translúcidos
   const dpr = 2;
-  const padL = 8;
+  const padL = 10;
   const compW = totalW + padL;
-  const compH = Math.max(sz, bottomLineY - Math.min(drawY, topClipY));
   const compTopY = Math.min(drawY, topClipY);
+  const compH = Math.max(sz, bottomLineY - compTopY);
 
   const off = document.createElement('canvas');
   off.width = Math.max(1, Math.round(compW * dpr));
@@ -17630,70 +17630,83 @@ function drawActaHeaderCharacterSquad(ctx, rightEdgeX, bottomLineY, entries = []
     const dx = padL + entry.origIdx * stepX;
     const dy = drawY - compTopY;
     octx.save();
-    octx.globalAlpha = entry.isWinner ? 1.0 : 0.84;
+    octx.globalAlpha = entry.isWinner ? 1.0 : 0.86;
     canvasSafeDrawImage(octx, img, dx, dy, sz, sz);
     octx.restore();
   });
 
   if (!drawnAny) return 0;
 
-  // 1) Armonización de color con el verde pino del Acta (100 % nativo Canvas 2D compatible con iOS Safari)
-  octx.save();
-  octx.globalCompositeOperation = 'source-atop';
-  octx.fillStyle = 'rgba(13, 30, 24, 0.44)';
-  octx.fillRect(0, 0, compW, compH);
-  // Sutil brillo cálido champán en la parte superior para profundidad editorial
-  const sheenG = octx.createLinearGradient(0, 0, 0, compH);
-  sheenG.addColorStop(0, 'rgba(226, 192, 120, 0.12)');
-  sheenG.addColorStop(0.55, 'rgba(226, 192, 120, 0)');
-  octx.fillStyle = sheenG;
-  octx.fillRect(0, 0, compW, compH);
-  octx.restore();
+  // 1) Conversión duotono monocroma píxel a píxel: Pino (#0E221B) → Salvia (#7A8B7A) → Champán (#EFE2BE)
+  //    Elimina por completo los tonos marrones sucios y choques de color de los avatares RGB sobre verde pino
+  try {
+    const imgData = octx.getImageData(0, 0, off.width, off.height);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] === 0) continue;
+      const lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+      // Curva suave de contraste para conservar trazos, ojos y contornos nítidos
+      const t = Math.pow(Math.max(0, Math.min(1, lum)), 0.90);
+      let r, g, b;
+      if (t < 0.5) {
+        const k = t * 2;
+        r = 14 + (122 - 14) * k;
+        g = 34 + (139 - 34) * k;
+        b = 27 + (122 - 27) * k;
+      } else {
+        const k = (t - 0.5) * 2;
+        r = 122 + (239 - 122) * k;
+        g = 139 + (226 - 139) * k;
+        b = 122 + (190 - 122) * k;
+      }
+      d[i] = r;
+      d[i + 1] = g;
+      d[i + 2] = b;
+    }
+    octx.putImageData(imgData, 0, 0);
+  } catch (e) {
+    // Respaldo seguro si el lienzo no permitiera getImageData
+    octx.save();
+    octx.globalCompositeOperation = 'source-atop';
+    octx.fillStyle = 'rgba(20, 44, 34, 0.58)';
+    octx.fillRect(0, 0, compW, compH);
+    octx.restore();
+  }
 
-  // 2) Fundido vertical generoso inferior (nace del fondo sin corte brusco sobre la línea dorada)
+  // 2) Fundido vertical generoso inferior para que emerjan del fondo sin borde de corte
   const relBottom = Math.max(24, bottomLineY - compTopY);
   const relTop = Math.max(0, topClipY - compTopY);
   octx.save();
   octx.globalCompositeOperation = 'destination-in';
   const vFade = octx.createLinearGradient(0, relTop, 0, relBottom);
-  vFade.addColorStop(0, 'rgba(0,0,0,0.82)');
+  vFade.addColorStop(0, 'rgba(0,0,0,0.78)');
   vFade.addColorStop(0.10, 'rgba(0,0,0,1)');
-  vFade.addColorStop(0.42, 'rgba(0,0,0,0.92)');
-  vFade.addColorStop(0.72, 'rgba(0,0,0,0.46)');
-  vFade.addColorStop(0.90, 'rgba(0,0,0,0.12)');
+  vFade.addColorStop(0.45, 'rgba(0,0,0,0.92)');
+  vFade.addColorStop(0.75, 'rgba(0,0,0,0.42)');
+  vFade.addColorStop(0.92, 'rgba(0,0,0,0.10)');
   vFade.addColorStop(1, 'rgba(0,0,0,0)');
   octx.fillStyle = vFade;
   octx.fillRect(0, relTop, compW, relBottom - relTop);
   octx.restore();
 
-  // 3) Fundido lateral suave por la izquierda para integrarlo con el espacio del título
+  // 3) Fundido lateral suave por la izquierda hacia el título
   octx.save();
   octx.globalCompositeOperation = 'destination-in';
   const hFade = octx.createLinearGradient(0, 0, compW, 0);
-  hFade.addColorStop(0, 'rgba(0,0,0,0.18)');
-  hFade.addColorStop(0.20, 'rgba(0,0,0,1)');
+  hFade.addColorStop(0, 'rgba(0,0,0,0.14)');
+  hFade.addColorStop(0.22, 'rgba(0,0,0,1)');
   hFade.addColorStop(1, 'rgba(0,0,0,1)');
   octx.fillStyle = hFade;
   octx.fillRect(0, 0, compW, compH);
   octx.restore();
 
-  // 4) Estampado atmosférico discreto dentro de la franja de cabecera (recortado limpio bajo la línea superior)
+  // 4) Estampado limpio dentro de la franja de cabecera (recortado exacto entre línea superior y KPIs)
   ctx.save();
   ctx.beginPath();
   ctx.rect(startX - padL, topClipY, compW + 12, Math.max(1, bottomLineY - topClipY));
   ctx.clip();
 
-  // Bruma cálida casi imperceptible en la esquina (cero halos neón de colores)
-  const ambCx = startX + totalW * 0.56;
-  const ambCy = topClipY + (bottomLineY - topClipY) * 0.45;
-  const ambR = Math.max(totalW * 0.65, 110);
-  const amb = ctx.createRadialGradient(ambCx, ambCy, 10, ambCx, ambCy, ambR);
-  amb.addColorStop(0, 'rgba(226, 192, 120, 0.055)');
-  amb.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = amb;
-  ctx.fillRect(startX - padL, topClipY, compW + 12, bottomLineY - topClipY);
-
-  ctx.globalAlpha = 0.38;
+  ctx.globalAlpha = 0.34;
   canvasSafeDrawImage(ctx, off, startX - padL, compTopY, compW, compH);
   ctx.restore();
 
@@ -18010,7 +18023,7 @@ function buildActaDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark', p
     return list.slice(0, 5);
   })();
 
-  const squadW = drawActaHeaderCharacterSquad(ctx, W - padX, 172, daySquadEntries, playerAvatars, { maxCount: 5, maxHeight: 108, topClipY: 67 });
+  const squadW = drawActaHeaderCharacterSquad(ctx, W - padX, 172, daySquadEntries, playerAvatars, { maxCount: 5, maxHeight: 114, topClipY: 67 });
 
   // Título en Space Grotesk 800 a la izquierda, respetando el ancho del escuadrón
   ctx.save();
@@ -18204,17 +18217,9 @@ function buildActaDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark', p
         const pPerf = perf.byKey[normName(pl.name)] || { grade: 'B', marginTxt: '', barPct: 0.45 };
         const rowMid = py + 29; // Eje vertical óptico común de toda la fila
 
-        if (pIdx > 0 && !pl.winner && !players[pIdx - 1]?.winner) {
+        if (pIdx > 0) {
           ctx.fillStyle = lp.ruleMicro;
           ctx.fillRect(mx, py, rEdge - mx, 1);
-        }
-        if (pl.winner) {
-          canvasRoundRect(ctx, mx - 12, py + 3, (rEdge + 4) - (mx - 12), 52, 11);
-          ctx.fillStyle = lp.surfaceWin;
-          ctx.fill();
-          ctx.strokeStyle = isDark ? 'rgba(226,192,120,0.22)' : 'rgba(154,111,38,0.18)';
-          ctx.lineWidth = 1;
-          ctx.stroke();
         }
 
         // #1 / #2 / #3 centrado ópticamente en rowMid
@@ -18241,7 +18246,7 @@ function buildActaDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark', p
 
         const stampCx = rEdge - 22;
         const scoreRightX = stampCx - 38;
-        const barW = Math.max(210, scoreRightX - nmX - 96);
+        const barW = Math.max(200, scoreRightX - nmX - (showMargins ? 136 : 96));
         canvasDrawPlayerScoreBar(ctx, nmX, py + 36, barW, 5.5, {
           barPct: pPerf.barPct ?? 0.45,
           isNegative: Boolean(pPerf.isNegative),
@@ -18260,24 +18265,25 @@ function buildActaDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark', p
           distressIntensity: 0.74,
         });
 
-        // Puntuación + margen centrados ópticamente en rowMid
+        // Puntuación y margen en línea horizontal sobre rowMid: (+8) 32  /  (−8) 24
         const hasSc = pl.score !== null && pl.score !== undefined && pl.score !== '';
         if (hasSc) {
-          const shortMargin = showMargins && pPerf.marginTxt ? String(pPerf.marginTxt).replace(/\s*pts$/i, '') : '';
+          const rawMargin = showMargins && pPerf.marginTxt ? String(pPerf.marginTxt).replace(/\s*pts$/i, '').trim() : '';
+          const cleanMargin = rawMargin ? rawMargin.replace(/^-/, '−') : '';
           ctx.save();
           ctx.textAlign = 'right';
           ctx.textBaseline = 'middle';
-          if (shortMargin) {
-            ctx.font = pl.winner ? '800 23.5px "IBM Plex Mono", monospace' : '700 21.5px "IBM Plex Mono", monospace';
-            ctx.fillStyle = pl.winner ? lp.emText : lp.inkStrong;
-            ctx.fillText(String(pl.score), scoreRightX, py + 21.5);
-            ctx.font = '700 12px "IBM Plex Mono", monospace';
-            ctx.fillStyle = pl.winner ? lp.emText : (pPerf.grade === 'F' ? lp.rsText : lp.inkMuted);
-            ctx.fillText(shortMargin, scoreRightX, py + 40);
-          } else {
-            ctx.font = pl.winner ? '800 23.5px "IBM Plex Mono", monospace' : '700 21.5px "IBM Plex Mono", monospace';
-            ctx.fillStyle = pl.winner ? lp.emText : lp.inkStrong;
-            ctx.fillText(String(pl.score), scoreRightX, rowMid);
+          ctx.font = pl.winner ? '800 23.5px "IBM Plex Mono", monospace' : '700 21.5px "IBM Plex Mono", monospace';
+          ctx.fillStyle = pl.winner ? lp.emText : lp.inkStrong;
+          const scTxt = String(pl.score);
+          ctx.fillText(scTxt, scoreRightX, rowMid);
+          if (cleanMargin) {
+            const scW = ctx.measureText(scTxt).width;
+            ctx.font = '700 13px "IBM Plex Mono", monospace';
+            ctx.fillStyle = pl.winner
+              ? (isDark ? 'rgba(52,211,153,0.78)' : 'rgba(4,120,87,0.76)')
+              : (pPerf.grade === 'F' ? lp.rsText : lp.inkDim);
+            ctx.fillText(`(${cleanMargin})`, scoreRightX - scW - 9, rowMid + 1);
           }
           ctx.restore();
         }
@@ -18351,10 +18357,9 @@ function buildActaDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark', p
         const pCol = isDark ? getPlayerColorOnDark(pl.name) : getPlayerColor(pl.name);
         const pPerf = perf.byKey[normName(pl.name)] || { grade: 'B' };
         const cy = py + 21;
-        if (pl.winner) {
-          canvasRoundRect(ctx, rx + 12, py + 2, rw - 24, 38, 9);
-          ctx.fillStyle = lp.surfaceWin;
-          ctx.fill();
+        if (pIdx > 0) {
+          ctx.fillStyle = lp.ruleMicro;
+          ctx.fillRect(rx + 20, py, rw - 36, 1);
         }
         ctx.save();
         ctx.textBaseline = 'middle';
@@ -18503,10 +18508,6 @@ function buildActaDayLogCardCanvas(sessionData, iconMaps = {}, theme = 'dark', p
       const cx = padX + i * colW;
       const pCol = isDark ? getPlayerColorOnDark(t.name) : getPlayerColor(t.name);
       const isLeader = maxDayWins > 0 && t.wins === maxDayWins;
-      if (isLeader) {
-        ctx.fillStyle = lp.surfaceWin;
-        ctx.fillRect(cx, colsTopY + 1, colW, balanceColsH - 1);
-      }
       if (i > 0) {
         ctx.fillStyle = lp.ruleSoft;
         ctx.fillRect(cx, colsTopY + 14, 1.2, balanceColsH - 28);
@@ -20722,7 +20723,7 @@ function buildActaBreakdownCardCanvas(match, { viewMode = 'round', iconImg = nul
 
   // Personajes personalizados de los jugadores en la zona derecha de la cabecera del Acta
   const bdSquadEntries = players.slice(0, 6).map((p) => ({ name: p.name, isWinner: Boolean(p.isWinner) }));
-  const bdSquadW = drawActaHeaderCharacterSquad(ctx, W - padX, showStory ? 176 : 188, bdSquadEntries, playerAvatars, { maxCount: 6, maxHeight: 110, topClipY: 67 });
+  const bdSquadW = drawActaHeaderCharacterSquad(ctx, W - padX, showStory ? 176 : 188, bdSquadEntries, playerAvatars, { maxCount: 6, maxHeight: 114, topClipY: 67 });
 
   ctx.save();
   const maxTitleW = Math.max(220, W - padX - titleX - bdSquadW - 24);
