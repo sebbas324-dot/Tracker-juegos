@@ -667,15 +667,15 @@ function hydrateCalculatorFromDraft(kind) {
       activeIdx: 0,
       tabIdx: 0,
       activeSlot: 0,
+      slotOverwrite: true,
       tiebreakOpen: false,
       players: bd.map((b, i) => {
-        const gM = String(b.tieNote || '').match(/(\d+)/);
-        const r1 = findItem(b, 'Fila sup.');
-        const r2 = findItem(b, 'Fila media');
-        const r3 = findItem(b, 'Fila inf.');
+        const gM = String(b.tieNote || '').match(/oro\s*:\s*(\d+)/i) || String(b.tieNote || '').match(/(\d+)\s*oro/i);
+        const cardsAll = findItem(b, 'Cartas (3×3)') || (findItem(b, 'Fila sup.') + findItem(b, 'Fila media') + findItem(b, 'Fila inf.'));
         return {
           name: draft.players[i]?.name?.trim() || b.jugador || `Jugador ${i + 1}`,
-          grid: [r1, 0, 0, r2, 0, 0, r3, 0, 0],
+          grid: [cardsAll > 0 ? cardsAll : null, null, null, null, null, null, null, null, null],
+          faceDown: [false, false, false, false, false, false, false, false, false],
           keys: findItem(b, 'Llaves'),
           gold: gM ? Number(gM[1]) : 0,
         };
@@ -6553,17 +6553,28 @@ function renderFlamecraftModal(restoreY = null) {
 
 
 // -------------------------------------------------------------------------
-// MARCADOR EN VIVO: CASTLE COMBO v2.0 (CUADRÍCULA 3×3 COMPACTA + TECLADO NUMÉRICO + LLAVES + ORO)
+// MARCADOR EN VIVO: CASTLE COMBO v3.0 (TAPETE OSCURO 3×3 + TECLADO 4 COL. + DORSO + MINI-MESA FINAL)
 // -------------------------------------------------------------------------
 const CASTLE_COMBO_TABS = [
-  { id: 'grid',    label: 'Cuadrícula 3×3' },
+  { id: 'grid',    label: 'Mesa 3×3' },
   { id: 'summary', label: 'Final' },
 ];
+
+function ccIconSvg(kind, cls = 'w-4 h-4') {
+  const map = {
+    key: `<circle cx="8" cy="15" r="3.8" fill="#F59E0B" fill-opacity="0.22" stroke="#D97706" stroke-width="1.9"/><path d="M11 12.2 19.2 4M16.4 6.8l2.5 2.5M14.1 9.1l2.1 2.1" fill="none" stroke="#D97706" stroke-width="1.9" stroke-linecap="round"/>`,
+    gold: `<circle cx="12" cy="12" r="8.2" fill="#FACC15" fill-opacity="0.28" stroke="#B45309" stroke-width="1.85"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="#B45309" stroke-width="1.3" stroke-dasharray="2 1.8"/><path d="M12 9.2v5.6" stroke="#B45309" stroke-width="1.6" stroke-linecap="round"/>`,
+    facedown: `<rect x="4.5" y="3.5" width="15" height="17" rx="2.5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.75" stroke-dasharray="3 2"/><path d="M9 9l6 6M15 9l-6 6" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>`,
+    castle: `<path d="M4 20h16M6 20V9h12v11M5 9V5h2.5v2h2.2V5h4.6v2h2.2V5H19v4" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>`,
+  };
+  return `<svg class="${cls} shrink-0" viewBox="0 0 24 24" aria-hidden="true">${map[kind] || map.key}</svg>`;
+}
 
 function makeEmptyCastleComboPlayer(name) {
   return {
     name,
     grid: [null, null, null, null, null, null, null, null, null],
+    faceDown: [false, false, false, false, false, false, false, false, false],
     keys: 0,
     gold: 0,
   };
@@ -6580,6 +6591,9 @@ function normalizeCastleComboPlayer(raw, fallbackName) {
       return isNaN(n) ? null : Math.max(0, Math.min(99, n));
     });
   }
+  if (Array.isArray(raw.faceDown)) {
+    base.faceDown = Array.from({ length: 9 }, (_, idx) => Boolean(raw.faceDown[idx]));
+  }
   base.keys = Math.max(0, Math.min(40, Number(raw.keys) || 0));
   base.gold = Math.max(0, Math.min(99, Number(raw.gold) || 0));
   return base;
@@ -6587,16 +6601,31 @@ function normalizeCastleComboPlayer(raw, fallbackName) {
 
 function calcCastleComboPlayer(p) {
   const g = Array.isArray(p.grid) ? p.grid : [];
-  const valAt = (i) => (g[i] === null || g[i] === undefined ? 0 : Math.max(0, Number(g[i]) || 0));
-  const row1 = valAt(0) + valAt(1) + valAt(2);
-  const row2 = valAt(3) + valAt(4) + valAt(5);
-  const row3 = valAt(6) + valAt(7) + valAt(8);
-  const cardsPts = row1 + row2 + row3;
+  const fd = Array.isArray(p.faceDown) ? p.faceDown : [];
+  let cardsPts = 0;
+  let filledCount = 0;
+  let faceDownCount = 0;
+  let maxCard = 0;
+  let maxCardIdx = -1;
+
+  for (let i = 0; i < 9; i++) {
+    if (fd[i]) {
+      filledCount++;
+      faceDownCount++;
+    } else if (g[i] !== null && g[i] !== undefined) {
+      const val = Math.max(0, Number(g[i]) || 0);
+      cardsPts += val;
+      filledCount++;
+      if (val > maxCard) {
+        maxCard = val;
+        maxCardIdx = i;
+      }
+    }
+  }
   const keys = Math.max(0, Number(p.keys) || 0);
   const gold = Math.max(0, Number(p.gold) || 0);
-  const filledCount = g.filter((v) => v !== null && v !== undefined).length;
   const total = cardsPts + keys;
-  return { row1, row2, row3, cardsPts, keys, gold, filledCount, total };
+  return { cardsPts, keys, gold, filledCount, faceDownCount, maxCard, maxCardIdx, total };
 }
 
 function openCastleComboScorer() {
@@ -6626,17 +6655,19 @@ function applyCastleComboToDraft() {
   const calcs = castleComboState.players.map(calcCastleComboPlayer);
   draft.scoreBreakdown = castleComboState.players.map((p, idx) => {
     const c = calcs[idx];
+    const notes = [];
+    if (c.maxCard > 0) notes.push(`Máx: ${c.maxCard}`);
+    if (c.faceDownCount > 0) notes.push(`${c.faceDownCount} dorso`);
+    if (c.gold > 0) notes.push(`Oro: ${c.gold}`);
     return {
       kind: 'castlecombo',
       jugador: p.name,
       total: c.total,
       items: [
-        { l: 'Fila sup.', v: c.row1 },
-        { l: 'Fila media', v: c.row2 },
-        { l: 'Fila inf.', v: c.row3 },
+        { l: 'Cartas (3×3)', v: c.cardsPts },
         { l: 'Llaves', v: c.keys },
       ],
-      tieNote: c.gold > 0 ? `Oro sobrante: ${c.gold}` : '',
+      tieNote: notes.join(' · '),
     };
   });
 
@@ -6658,60 +6689,88 @@ function applyCastleComboToDraft() {
     } else {
       draft.manualWinnerOverride = false;
       syncAutoWinners();
-      showToast('Totales y cuadrícula de Castle Combo pasados', 'success');
+      showToast('Totales y mesa 3×3 de Castle Combo pasados', 'success');
     }
   } else {
     draft.manualWinnerOverride = false;
     syncAutoWinners();
-    showToast('Totales y cuadrícula de Castle Combo pasados', 'success');
+    showToast('Totales y mesa 3×3 de Castle Combo pasados', 'success');
   }
 
   saveDraftLocal();
   renderLogTab();
 }
 
-function getCastleComboCellVisual(val, isAct) {
-  const isNull = val === null || val === undefined;
-  const isZero = !isNull && Number(val) === 0;
-  const isPos  = !isNull && Number(val) > 0;
+function getCastleComboNextBtnMeta() {
+  const players = castleComboState.players;
+  const pIdx = castleComboState.activeIdx;
+  const pl = players[pIdx];
+  const sIdx = castleComboState.activeSlot;
+  const cur = calcCastleComboPlayer(pl);
+
+  if (sIdx === 8 || cur.filledCount >= 9) {
+    const otherUnfinished = players.findIndex((op, oi) => oi !== pIdx && calcCastleComboPlayer(op).filledCount < 9);
+    if (otherUnfinished >= 0) {
+      return {
+        mode: 'next-player',
+        targetIdx: otherUnfinished,
+        label: `${players[otherUnfinished].name.slice(0, 8)} →`,
+        bg: '#059669',
+      };
+    }
+    if (cur.filledCount >= 9) {
+      return { mode: 'go-final', targetIdx: -1, label: 'Final ★', bg: '#B45309' };
+    }
+  }
+  return { mode: 'next-slot', targetIdx: -1, label: 'Sig. →', bg: '#1D4ED8' };
+}
+
+function renderCastleComboTileInnerHtml(val, isFaceDown, isAct, isMvp) {
+  if (isFaceDown) {
+    return `
+      <span class="inline-flex items-center justify-center gap-1" style="color:${isAct ? '#FDE68A' : '#FDBA74'};">
+        ${ccIconSvg('facedown', 'w-3.5 h-3.5')}
+        <span class="font-mono-num text-[10px] font-extrabold uppercase tracking-wider">Dorso</span>
+      </span>
+      <span class="font-mono-num text-[9px] font-semibold mt-0.5 leading-none" style="color:rgba(255,255,255,0.52);">0 pts</span>
+    `;
+  }
+  const isEmpty = val === null || val === undefined;
+  if (isEmpty) {
+    return `
+      <span class="font-display text-base font-extrabold leading-none" style="color:${isAct ? '#FDE68A' : 'rgba(255,255,255,0.28)'};">${isAct ? '·' : '—'}</span>
+      <span class="font-mono-num text-[9px] font-semibold mt-0.5 leading-none" style="color:${isAct ? 'rgba(253,230,138,0.85)' : 'rgba(255,255,255,0.25)'};">${isAct ? 'escribe' : 'vacía'}</span>
+    `;
+  }
+  return `
+    <span class="inline-flex items-baseline justify-center leading-none" style="gap:2px;">
+      <span class="font-display text-lg font-extrabold tabular-nums" style="color:${isMvp ? '#92400E' : '#13203B'};">${val}</span>
+      ${isMvp ? `<span class="text-[10px] leading-none" style="color:#D97706;">★</span>` : ''}
+    </span>
+    <span class="font-mono-num text-[9px] font-bold mt-0.5 leading-none" style="color:${isMvp ? '#B45309' : '#64748B'};">pts</span>
+  `;
+}
+
+function getCastleComboTileStyle(val, isFaceDown, isAct, isMvp) {
+  const base = 'height:52px; padding:4px 4px; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:11px; transition:all .14s ease;';
+  if (isFaceDown) {
+    return base + (isAct
+      ? 'background:rgba(180,83,9,0.42); border:2px solid #FBBF24; box-shadow:0 0 0 3px rgba(251,191,36,0.26);'
+      : 'background:rgba(180,83,9,0.22); border:1.25px dashed rgba(251,191,36,0.45);');
+  }
+  const isEmpty = val === null || val === undefined;
+  if (isEmpty) {
+    return base + (isAct
+      ? 'background:rgba(29,78,216,0.34); border:2px solid #FBBF24; box-shadow:0 0 0 3px rgba(251,191,36,0.28);'
+      : 'background:rgba(255,255,255,0.06); border:1.25px dashed rgba(255,255,255,0.20);');
+  }
   if (isAct) {
-    return {
-      cls: 'btn-tap rounded-xl border text-center transition-all text-white border-transparent shadow-sm',
-      style: 'height:54px; padding:4px 6px; background:linear-gradient(135deg,#1D4ED8,#1E3A8A); box-shadow:0 3px 10px rgba(29,78,216,0.28);',
-      numTxt: isNull ? '—' : String(val),
-      numStyle: 'color:#FFFFFF;',
-      subTxt: isZero ? '0 · boca abajo' : (isPos ? 'pts' : 'toca nº'),
-      subStyle: 'color:rgba(255,255,255,0.78);',
-    };
+    return base + 'background:linear-gradient(180deg,#FFFDF7,#FEF3C7); border:2px solid #F59E0B; box-shadow:0 0 0 3px rgba(245,158,11,0.34), 0 4px 10px rgba(0,0,0,0.25);';
   }
-  if (isPos) {
-    return {
-      cls: 'btn-tap rounded-xl border text-center transition-all text-ink dark:text-white',
-      style: 'height:54px; padding:4px 6px; background:rgba(29,78,216,0.09); border-color:rgba(29,78,216,0.34);',
-      numTxt: String(val),
-      numStyle: '',
-      subTxt: 'pts',
-      subStyle: 'opacity:0.60;',
-    };
+  if (isMvp) {
+    return base + 'background:linear-gradient(180deg,#FFFBEB,#FDE68A); border:1.5px solid #F59E0B; box-shadow:0 2px 6px rgba(0,0,0,0.22);';
   }
-  if (isZero) {
-    return {
-      cls: 'btn-tap rounded-xl border text-center transition-all bg-canvas dark:bg-surfaceDark text-inkMuted dark:text-white/60 border-black/[0.08] dark:border-white/10',
-      style: 'height:54px; padding:4px 6px; border-style:dashed;',
-      numTxt: '0',
-      numStyle: 'opacity:0.70;',
-      subTxt: 'boca abajo',
-      subStyle: 'opacity:0.55;',
-    };
-  }
-  return {
-    cls: 'btn-tap rounded-xl border text-center transition-all bg-canvas dark:bg-surfaceDark text-inkMuted dark:text-white/45 border-black/[0.08] dark:border-white/10',
-    style: 'height:54px; padding:4px 6px;',
-    numTxt: '—',
-    numStyle: 'opacity:0.42;',
-    subTxt: '',
-    subStyle: 'opacity:0;',
-  };
+  return base + 'background:linear-gradient(180deg,#FFFFFF,#F3EFE6); border:1.25px solid rgba(255,255,255,0.75); box-shadow:0 2px 5px rgba(0,0,0,0.20);';
 }
 
 function syncCastleComboGridDom(bodyEl) {
@@ -6726,7 +6785,13 @@ function syncCastleComboGridDom(bodyEl) {
   syncWizLiveBoardDom(allCalcs.map((c) => c.total));
 
   const cardsBadge = bodyEl.querySelector('[data-cc-cards]');
-  if (cardsBadge) cardsBadge.textContent = `${cur.cardsPts} pts · ${cur.filledCount}/9`;
+  if (cardsBadge) cardsBadge.textContent = `${cur.cardsPts} pts`;
+  const progBadge = bodyEl.querySelector('[data-cc-prog]');
+  if (progBadge) {
+    progBadge.textContent = cur.filledCount >= 9 ? '✓ 9/9' : `${cur.filledCount}/9`;
+    progBadge.style.background = cur.filledCount >= 9 ? 'rgba(16,185,129,0.26)' : 'rgba(255,255,255,0.12)';
+    progBadge.style.color = cur.filledCount >= 9 ? '#6EE7B7' : 'rgba(255,255,255,0.82)';
+  }
 
   const keysValEl = bodyEl.querySelector('[data-cc-keys-val]');
   if (keysValEl) {
@@ -6734,25 +6799,48 @@ function syncCastleComboGridDom(bodyEl) {
     keysValEl.classList.toggle('is-set', pl.keys > 0);
   }
   const keysPtsEl = bodyEl.querySelector('[data-cc-keys-pts]');
-  if (keysPtsEl) keysPtsEl.textContent = pl.keys > 0 ? `+${pl.keys} pts` : '+1 pt c/u';
+  if (keysPtsEl) keysPtsEl.textContent = pl.keys > 0 ? `+${pl.keys} pts sumados` : '+1 pt por cada llave sin gastar';
 
   for (let i = 0; i < 9; i++) {
     const btn = bodyEl.querySelector(`[data-cc="select-slot"][data-slot="${i}"]`);
     if (!btn) continue;
-    const vis = getCastleComboCellVisual(pl.grid[i], i === sIdx);
-    btn.className = vis.cls;
-    btn.setAttribute('style', vis.style);
-    const numEl = btn.querySelector('[data-cc-slot-num]');
-    if (numEl) {
-      numEl.textContent = vis.numTxt;
-      numEl.setAttribute('style', vis.numStyle);
-    }
-    const subEl = btn.querySelector('[data-cc-slot-sub]');
-    if (subEl) {
-      subEl.textContent = vis.subTxt;
-      subEl.setAttribute('style', vis.subStyle);
-    }
+    const isFd = Boolean(pl.faceDown?.[i]);
+    const isMvp = !isFd && cur.maxCard > 0 && cur.maxCardIdx === i;
+    btn.setAttribute('style', getCastleComboTileStyle(pl.grid[i], isFd, i === sIdx, isMvp));
+    btn.innerHTML = renderCastleComboTileInnerHtml(pl.grid[i], isFd, i === sIdx, isMvp);
   }
+
+  const nextBtn = bodyEl.querySelector('[data-cc="smart-next"]');
+  if (nextBtn) {
+    const nm = getCastleComboNextBtnMeta();
+    nextBtn.textContent = nm.label;
+    nextBtn.style.background = nm.bg;
+  }
+}
+
+function renderCastleComboMiniGridHtml(p, calc) {
+  const g = Array.isArray(p.grid) ? p.grid : [];
+  const fd = Array.isArray(p.faceDown) ? p.faceDown : [];
+  return `
+    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:2.5px; width:64px; padding:3px; border-radius:7px; background:#162038; border:1px solid rgba(255,255,255,0.10);" aria-hidden="true">
+      ${Array.from({ length: 9 }, (_, i) => {
+        const isFd = Boolean(fd[i]);
+        const v = g[i];
+        const isEmpty = !isFd && (v === null || v === undefined);
+        const isMvp = !isFd && calc.maxCard > 0 && calc.maxCardIdx === i;
+        let bg = 'rgba(255,255,255,0.10)';
+        let col = 'rgba(255,255,255,0.35)';
+        let txt = '·';
+        if (isFd) { bg = 'rgba(180,83,9,0.45)'; col = '#FDBA74'; txt = '×'; }
+        else if (!isEmpty) {
+          bg = isMvp ? '#FDE68A' : '#F8FAFC';
+          col = isMvp ? '#92400E' : '#1E293B';
+          txt = String(v);
+        }
+        return `<span class="font-mono-num" style="height:14px; border-radius:3px; background:${bg}; color:${col}; font-size:8.5px; font-weight:800; display:flex; align-items:center; justify-content:center; line-height:1;">${txt}</span>`;
+      }).join('')}
+    </div>
+  `;
 }
 
 function renderCastleComboModal(restoreY = null) {
@@ -6808,57 +6896,84 @@ function renderCastleComboModal(restoreY = null) {
 
   let contentHtml = '';
   if (tabIdx === 0) {
-    const keyBtnCls = 'btn-tap rounded-xl border bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-black/[0.08] dark:border-white/12 font-display text-base font-extrabold tabular-nums';
+    const nextMeta = getCastleComboNextBtnMeta();
+    const numKeyCls = 'btn-tap rounded-xl border bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-black/[0.08] dark:border-white/12 font-display text-base font-extrabold tabular-nums';
+    const auxKeyCls = 'btn-tap rounded-xl border bg-canvas dark:bg-surfaceDark text-ink dark:text-white border-black/[0.08] dark:border-white/12 font-mono-num text-xs font-extrabold';
 
     contentHtml = `
       <div class="space-y-2.5 anim-in">
-        <!-- Tablero 3×3 + Teclado numérico directo (todo a la vista sin scroll!) -->
-        <div class="wiz-card" style="--p-col:${getPlayerColor(pl.name)};">
-          <div class="wiz-card-head">
+        <!-- 1) TAPETE MEDIEVAL OSCURO 3×3 (SEPARACIÓN VISUAL TOTAL RESPECTO AL TECLADO!) -->
+        <div class="rounded-2xl overflow-hidden" style="background:linear-gradient(155deg,#131D36 0%,#1B2A4A 54%,#261F2D 100%); border:1.5px solid rgba(245,198,92,0.30); box-shadow:0 8px 20px rgba(15,23,42,0.22); padding:10px 11px 11px;">
+          <div class="flex items-center justify-between gap-2 pb-2">
             <div class="flex items-center gap-2 min-w-0">
-              ${renderPlayerAvatarHtml(pl.name, 'w-6 h-6 text-[9px] shrink-0')}
-              <span class="font-display text-xs font-extrabold text-ink dark:text-white truncate">Mesa 3×3 · ${esc(pl.name)}</span>
+              ${renderPlayerAvatarHtml(pl.name, 'w-6 h-6 text-[9px] ring-1 ring-white/25 shrink-0')}
+              <span class="font-display text-xs font-extrabold text-white truncate">${esc(pl.name)}</span>
+              <span class="font-mono-num px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0" data-cc-prog
+                style="background:${cur.filledCount >= 9 ? 'rgba(16,185,129,0.26)' : 'rgba(255,255,255,0.12)'}; color:${cur.filledCount >= 9 ? '#6EE7B7' : 'rgba(255,255,255,0.82)'};">
+                ${cur.filledCount >= 9 ? '✓ 9/9' : `${cur.filledCount}/9`}
+              </span>
             </div>
-            <span class="font-mono-num text-[11px] font-extrabold shrink-0" style="color:#1D4ED8;" data-cc-cards>${cur.cardsPts} pts · ${cur.filledCount}/9</span>
+            <span class="font-mono-num text-xs font-extrabold shrink-0" style="color:#FDE68A;" data-cc-cards>${cur.cardsPts} pts</span>
           </div>
 
-          <div class="p-3 pt-2.5 space-y-2.5">
-            <!-- Cuadrícula 3×3 compacta -->
-            <div class="grid grid-cols-3 gap-1.5">
-              ${pl.grid.map((v, sIdx) => {
-                const vis = getCastleComboCellVisual(v, sIdx === slotIdx);
-                return `
-                  <button type="button" data-cc="select-slot" data-slot="${sIdx}"
-                    class="${vis.cls}" style="${vis.style}">
-                    <div class="font-display text-lg font-extrabold tabular-nums leading-none" data-cc-slot-num style="${vis.numStyle}">${vis.numTxt}</div>
-                    <div class="font-mono-num text-[9px] font-semibold mt-0.5 leading-none" data-cc-slot-sub style="${vis.subStyle}">${vis.subTxt}</div>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-
-            <!-- Teclado numérico directo estilo calculadora (cero scroll, admite 0 a 99 al instante!) -->
-            <div class="grid grid-cols-3 gap-1.5 pt-0.5">
-              ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `
-                <button type="button" data-cc="digit" data-val="${d}" class="${keyBtnCls}" style="height:40px;">${d}</button>
-              `).join('')}
-              <button type="button" data-cc="backspace" aria-label="Borrar"
-                class="btn-tap rounded-xl border bg-canvas dark:bg-surfaceDark text-inkMuted dark:text-white/75 border-black/[0.08] dark:border-white/10 font-mono-num text-sm font-extrabold"
-                style="height:40px;">⌫</button>
-              <button type="button" data-cc="digit" data-val="0" class="${keyBtnCls}" style="height:40px;">0</button>
-              <button type="button" data-cc="next-slot"
-                class="btn-tap rounded-xl text-white font-display text-xs font-extrabold shadow-xs"
-                style="height:40px; background:#1D4ED8;">Sig. →</button>
-            </div>
+          <div class="grid grid-cols-3" style="gap:7px;">
+            ${pl.grid.map((v, sIdx) => {
+              const isFd = Boolean(pl.faceDown?.[sIdx]);
+              const isMvp = !isFd && cur.maxCard > 0 && cur.maxCardIdx === sIdx;
+              return `
+                <button type="button" data-cc="select-slot" data-slot="${sIdx}" class="btn-tap"
+                  style="${getCastleComboTileStyle(v, isFd, sIdx === slotIdx, isMvp)}">
+                  ${renderCastleComboTileInnerHtml(v, isFd, sIdx === slotIdx, isMvp)}
+                </button>
+              `;
+            }).join('')}
           </div>
         </div>
 
-        <!-- Llaves sobrantes (+1 pt cada una) -->
-        <div class="wiz-card" style="--p-col:#B45309;">
-          <div class="wiz-card-row">
-            <div class="min-w-0 flex-1">
-              <div class="font-display text-xs font-extrabold text-ink dark:text-white">Llaves sobrantes</div>
-              <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5" data-cc-keys-pts>${pl.keys > 0 ? `+${pl.keys} pts` : '+1 pt c/u'}</div>
+        <!-- 2) CONSOLA TÁCTIL DE 4 COLUMNAS (NÚMEROS + ±1 + DORSO + AVANCE INTELIGENTE) -->
+        <div class="rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10" style="padding:9px;">
+          <div style="display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px;">
+            <button type="button" data-cc="digit" data-val="1" class="${numKeyCls}" style="height:37px;">1</button>
+            <button type="button" data-cc="digit" data-val="2" class="${numKeyCls}" style="height:37px;">2</button>
+            <button type="button" data-cc="digit" data-val="3" class="${numKeyCls}" style="height:37px;">3</button>
+            <button type="button" data-cc="backspace" aria-label="Borrar" class="${auxKeyCls}" style="height:37px; color:#E11D48;">⌫</button>
+
+            <button type="button" data-cc="digit" data-val="4" class="${numKeyCls}" style="height:37px;">4</button>
+            <button type="button" data-cc="digit" data-val="5" class="${numKeyCls}" style="height:37px;">5</button>
+            <button type="button" data-cc="digit" data-val="6" class="${numKeyCls}" style="height:37px;">6</button>
+            <button type="button" data-cc="nudge" data-delta="-1" aria-label="Restar 1" class="${auxKeyCls}" style="height:37px;">−1</button>
+
+            <button type="button" data-cc="digit" data-val="7" class="${numKeyCls}" style="height:37px;">7</button>
+            <button type="button" data-cc="digit" data-val="8" class="${numKeyCls}" style="height:37px;">8</button>
+            <button type="button" data-cc="digit" data-val="9" class="${numKeyCls}" style="height:37px;">9</button>
+            <button type="button" data-cc="nudge" data-delta="1" aria-label="Sumar 1" class="${auxKeyCls}" style="height:37px; color:#059669;">+1</button>
+
+            <button type="button" data-cc="toggle-facedown" title="Marcar carta boca abajo (0 pts) y avanzar"
+              class="btn-tap rounded-xl border font-mono-num text-[10.5px] font-extrabold inline-flex items-center justify-center gap-1"
+              style="height:37px; background:rgba(180,83,9,0.12); border-color:rgba(180,83,9,0.32); color:#B45309;">
+              ${ccIconSvg('facedown', 'w-3.5 h-3.5')}
+              <span>Dorso</span>
+            </button>
+            <button type="button" data-cc="digit" data-val="0" class="${numKeyCls}" style="height:37px;">0</button>
+            <button type="button" data-cc="smart-next"
+              class="btn-tap rounded-xl text-white font-display text-xs font-extrabold shadow-xs"
+              style="grid-column:span 2 / span 2; height:37px; background:${nextMeta.bg};">
+              ${esc(nextMeta.label)}
+            </button>
+          </div>
+        </div>
+
+        <!-- 3) LLAVES SOBRANTES (+1 PT CADA UNA) CON ICONO MEDIEVAL DORADO -->
+        <div class="wiz-card" style="--p-col:#D97706;">
+          <div class="wiz-card-row" style="padding:10px 13px;">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="calc-icon-badge shrink-0">${ccIconSvg('key', 'w-4 h-4')}</span>
+              <div class="min-w-0">
+                <div class="font-display text-xs font-extrabold text-ink dark:text-white leading-tight">Llaves sobrantes</div>
+                <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/55 mt-0.5 truncate" data-cc-keys-pts>
+                  ${pl.keys > 0 ? `+${pl.keys} pts sumados` : '+1 pt por cada llave sin gastar'}
+                </div>
+              </div>
             </div>
             <div class="wiz-stepper-v9 is-compact shrink-0">
               <button type="button" data-cc="bump-keys" data-delta="-1" class="btn-tap wiz-v9-btn" aria-label="Restar llave">−</button>
@@ -6874,6 +6989,7 @@ function renderCastleComboModal(restoreY = null) {
     const ranked = players.map((p, i) => ({
       idx: i,
       name: p.name,
+      playerObj: p,
       calc: allCalcs[i],
     })).sort((a, b) => (b.calc.total - a.calc.total) || (b.calc.gold - a.calc.gold) || a.name.localeCompare(b.name, 'es'));
 
@@ -6886,16 +7002,21 @@ function renderCastleComboModal(restoreY = null) {
       <div class="space-y-3 anim-in">
         <div class="wiz-board-card">
           <div class="wiz-board-head">
-            <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.11em] text-inkMuted dark:text-white/55">Clasificación Final · Castle Combo</span>
-            <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">Puntos</span>
+            <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.11em] text-inkMuted dark:text-white/55">Clasificación · Castle Combo</span>
+            <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">Mesa · Total</span>
           </div>
           <div class="wiz-board-list">
             ${ranked.map((row, pos) => {
               const c = row.calc;
               const isWin = c.total === topTotal && c.gold === topGold && topTotal > 0;
+              const statParts = [`Cartas ${c.cardsPts}`];
+              if (c.keys > 0) statParts.push(`Llaves +${c.keys}`);
+              if (c.maxCard > 0) statParts.push(`Máx ${c.maxCard}`);
+              if (c.faceDownCount > 0) statParts.push(`${c.faceDownCount} dorso`);
+              if (c.gold > 0) statParts.push(`Oro ${c.gold}`);
               return `
                 <div class="wiz-board-row ${isWin ? 'is-leader' : ''}">
-                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div class="flex items-center gap-2 min-w-0 flex-1">
                     <span class="wiz-board-rank">
                       ${isWin
                         ? `<span class="star-glyph text-[14px] text-amber-500 leading-none">★</span>`
@@ -6905,35 +7026,38 @@ function renderCastleComboModal(restoreY = null) {
                     <div class="min-w-0 flex-1">
                       <div class="font-display text-[14.5px] ${isWin ? 'font-extrabold text-ink dark:text-white' : 'font-bold text-ink/85 dark:text-white/85'} truncate leading-tight">${esc(row.name)}</div>
                       <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50 mt-0.5 truncate">
-                        F1:${c.row1} · F2:${c.row2} · F3:${c.row3} · Llav:${c.keys}${c.gold > 0 ? ` · Oro:${c.gold}` : ''}
+                        ${statParts.join(' · ')}
                       </div>
                       ${renderWizBreakdownBarHtml([
-                        { label: 'Fila sup.', val: c.row1, color: '#1D4ED8' },
-                        { label: 'Fila media', val: c.row2, color: '#0284C7' },
-                        { label: 'Fila inf.', val: c.row3, color: '#EA580C' },
+                        { label: 'Cartas (3×3)', val: c.cardsPts, color: '#1D4ED8' },
                         { label: 'Llaves', val: c.keys, color: '#D97706' },
                       ], maxScore)}
                     </div>
                   </div>
-                  <span class="wiz-board-total tabular-nums ${isWin ? 'is-leader' : ''}">${c.total}</span>
+                  <div class="flex items-center gap-2.5 shrink-0">
+                    ${renderCastleComboMiniGridHtml(row.playerObj, c)}
+                    <span class="wiz-board-total tabular-nums ${isWin ? 'is-leader' : ''}">${c.total}</span>
+                  </div>
                 </div>
               `;
             }).join('')}
           </div>
           <div class="wiz-board-legend font-mono-num">
-            <span><i style="background:#1D4ED8;"></i>Fila 1</span>
-            <span><i style="background:#0284C7;"></i>Fila 2</span>
-            <span><i style="background:#EA580C;"></i>Fila 3</span>
-            <span><i style="background:#D97706;"></i>Llaves</span>
+            <span><i style="background:#1D4ED8;"></i>Cartas 3×3</span>
+            <span><i style="background:#D97706;"></i>Llaves (+1)</span>
+            <span><i style="background:#FDE68A;"></i>Mejor carta</span>
           </div>
         </div>
 
         ${showTieBlock ? `
           <div class="wiz-card ${hasTopTie ? 'is-tie-card' : ''}" style="--p-col:#B45309;">
             <div class="wiz-card-head">
-              <div>
-                <div class="font-display text-xs font-bold text-ink dark:text-white">${hasTopTie ? 'Empate en cabeza · Oro sobrante' : 'Oro sobrante (desempate oficial)'}</div>
-                <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50">No suma puntos · desempata quien conserve más monedas de oro</div>
+              <div class="flex items-center gap-2 min-w-0">
+                ${ccIconSvg('gold', 'w-4 h-4')}
+                <div class="min-w-0">
+                  <div class="font-display text-xs font-bold text-ink dark:text-white">${hasTopTie ? 'Empate en cabeza · Oro sobrante' : 'Oro sobrante (desempate oficial)'}</div>
+                  <div class="font-mono-num text-[10px] text-inkMuted dark:text-white/50">No suma puntos · gana quien conserve más monedas</div>
+                </div>
               </div>
             </div>
             <div class="wiz-card-list">
@@ -6951,8 +7075,9 @@ function renderCastleComboModal(restoreY = null) {
           </div>
         ` : `
           <button type="button" data-cc="toggle-tiebreak"
-            class="btn-tap w-full py-2.5 px-3 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 text-[11px] font-bold text-inkMuted dark:text-white/60">
-            + Anotar oro sobrante (desempate opcional)
+            class="btn-tap w-full py-2.5 px-3 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/10 text-[11px] font-bold text-inkMuted dark:text-white/60 inline-flex items-center justify-center gap-1.5">
+            ${ccIconSvg('gold', 'w-3.5 h-3.5')}
+            <span>Anotar oro sobrante (desempate opcional)</span>
           </button>
         `}
       </div>
@@ -6961,7 +7086,7 @@ function renderCastleComboModal(restoreY = null) {
 
   const actions = [
     {
-      label: tabIdx === 0 ? 'Cerrar' : '← Cuadrícula 3×3',
+      label: tabIdx === 0 ? 'Cerrar' : '← Mesa 3×3',
       keepOpen: tabIdx > 0,
       onClick: () => {
         if (tabIdx > 0) {
@@ -6995,7 +7120,7 @@ function renderCastleComboModal(restoreY = null) {
     resetScroll: restoreY === 0,
     syncActions: true,
     title: 'Castle Combo',
-    subtitle: tabIdx === 1 ? 'Resumen final y desempate por oro' : `Cuadrícula 3×3 · ${pl.name}`,
+    subtitle: tabIdx === 1 ? 'Resumen final y desempate por oro' : `Mesa 3×3 · ${pl.name}`,
     bodyHtml: `<div>${dockHtml}${contentHtml}</div>`,
     actions,
     onSwipeStep: (delta) => {
@@ -7016,6 +7141,9 @@ function renderCastleComboModal(restoreY = null) {
     const act = el.dataset.cc;
     const p = castleComboState.players[castleComboState.activeIdx];
     const sIdx = castleComboState.activeSlot;
+    if (!Array.isArray(p.faceDown) || p.faceDown.length !== 9) {
+      p.faceDown = [false, false, false, false, false, false, false, false, false];
+    }
 
     if (act === 'tab') {
       castleComboState.tabIdx = Number(el.dataset.idx) || 0;
@@ -7023,7 +7151,7 @@ function renderCastleComboModal(restoreY = null) {
     } else if (act === 'player') {
       castleComboState.activeIdx = Number(el.dataset.idx) || 0;
       const nextPl = castleComboState.players[castleComboState.activeIdx];
-      const firstEmpty = nextPl.grid.findIndex((v) => v === null || v === undefined);
+      const firstEmpty = nextPl.grid.findIndex((v, idx) => !nextPl.faceDown?.[idx] && (v === null || v === undefined));
       castleComboState.activeSlot = firstEmpty >= 0 ? firstEmpty : 0;
       castleComboState.slotOverwrite = true;
       if (castleComboState.tabIdx === 1) castleComboState.tabIdx = 0;
@@ -7034,6 +7162,7 @@ function renderCastleComboModal(restoreY = null) {
       syncCastleComboGridDom(bodyEl);
     } else if (act === 'digit') {
       const d = Math.max(0, Math.min(9, Number(el.dataset.val) || 0));
+      p.faceDown[sIdx] = false;
       const curV = p.grid[sIdx];
       if (castleComboState.slotOverwrite || curV === null || curV === undefined) {
         p.grid[sIdx] = d;
@@ -7043,27 +7172,63 @@ function renderCastleComboModal(restoreY = null) {
         p.grid[sIdx] = (curV === 0 || combined > 99) ? d : combined;
       }
       syncCastleComboGridDom(bodyEl);
-    } else if (act === 'backspace') {
-      const curV = p.grid[sIdx];
-      if (curV !== null && curV !== undefined) {
-        if (Number(curV) >= 10) {
-          p.grid[sIdx] = Math.floor(Number(curV) / 10);
-          castleComboState.slotOverwrite = false;
-        } else {
-          p.grid[sIdx] = null;
-          castleComboState.slotOverwrite = true;
-        }
-        syncCastleComboGridDom(bodyEl);
-      }
-    } else if (act === 'next-slot') {
-      if (sIdx < 8) {
+    } else if (act === 'nudge') {
+      const delta = Number(el.dataset.delta) || 0;
+      p.faceDown[sIdx] = false;
+      const baseV = (p.grid[sIdx] === null || p.grid[sIdx] === undefined) ? 0 : Number(p.grid[sIdx]) || 0;
+      p.grid[sIdx] = Math.max(0, Math.min(99, baseV + delta));
+      castleComboState.slotOverwrite = true;
+      syncCastleComboGridDom(bodyEl);
+    } else if (act === 'toggle-facedown') {
+      const nextFd = !p.faceDown[sIdx];
+      p.faceDown[sIdx] = nextFd;
+      p.grid[sIdx] = nextFd ? 0 : null;
+      if (nextFd && sIdx < 8) {
         castleComboState.activeSlot = sIdx + 1;
-      } else {
-        const firstEmpty = p.grid.findIndex((v) => v === null || v === undefined);
-        castleComboState.activeSlot = firstEmpty >= 0 ? firstEmpty : 0;
       }
       castleComboState.slotOverwrite = true;
       syncCastleComboGridDom(bodyEl);
+    } else if (act === 'backspace') {
+      if (p.faceDown[sIdx]) {
+        p.faceDown[sIdx] = false;
+        p.grid[sIdx] = null;
+        castleComboState.slotOverwrite = true;
+        syncCastleComboGridDom(bodyEl);
+      } else {
+        const curV = p.grid[sIdx];
+        if (curV !== null && curV !== undefined) {
+          if (Number(curV) >= 10) {
+            p.grid[sIdx] = Math.floor(Number(curV) / 10);
+            castleComboState.slotOverwrite = false;
+          } else {
+            p.grid[sIdx] = null;
+            castleComboState.slotOverwrite = true;
+          }
+          syncCastleComboGridDom(bodyEl);
+        }
+      }
+    } else if (act === 'smart-next') {
+      const nm = getCastleComboNextBtnMeta();
+      if (nm.mode === 'next-player' && nm.targetIdx >= 0) {
+        castleComboState.activeIdx = nm.targetIdx;
+        const nextPl = castleComboState.players[nm.targetIdx];
+        const firstEmpty = nextPl.grid.findIndex((v, idx) => !nextPl.faceDown?.[idx] && (v === null || v === undefined));
+        castleComboState.activeSlot = firstEmpty >= 0 ? firstEmpty : 0;
+        castleComboState.slotOverwrite = true;
+        renderCastleComboModal(0);
+      } else if (nm.mode === 'go-final') {
+        castleComboState.tabIdx = 1;
+        renderCastleComboModal(0);
+      } else {
+        if (sIdx < 8) {
+          castleComboState.activeSlot = sIdx + 1;
+        } else {
+          const firstEmpty = p.grid.findIndex((v, idx) => !p.faceDown?.[idx] && (v === null || v === undefined));
+          castleComboState.activeSlot = firstEmpty >= 0 ? firstEmpty : 0;
+        }
+        castleComboState.slotOverwrite = true;
+        syncCastleComboGridDom(bodyEl);
+      }
     } else if (act === 'bump-keys') {
       const d = Number(el.dataset.delta) || 0;
       p.keys = Math.max(0, Math.min(40, (Number(p.keys) || 0) + d));
