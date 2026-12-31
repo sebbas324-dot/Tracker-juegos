@@ -12894,8 +12894,18 @@ function buildCollectionThemedCanvas(match, gameId, iconWhiteImg = null, theme =
   ctx.fillText(`Registrado en mesa el ${formatDisplayDate(match.date, match.createdAtMs)}`, inPadX, stampRowTop + 52);
   ctx.restore();
 
-  const stTop = isCoop ? (coopWon ? spec.stampTop : 'INTENTO GUARDADO') : spec.stampTop;
-  canvasDrawRubberStamp(ctx, W - inPadX - 116, stampRowTop + 40, stTop, spec.stampBot, {
+  let stTop = isCoop ? (coopWon ? spec.stampTop : 'INTENTO GUARDADO') : spec.stampTop;
+  let stBot = spec.stampBot;
+  const wtLow = String(match.meta?.winType || '').toLowerCase();
+  if (gameId === 'unstable_unicorns') {
+    if (/letra/.test(wtLow)) { stTop = '¡POR LETRAS!'; stBot = 'DESEMPATE DE MAZO'; }
+    else if (/mazo/.test(wtLow)) { stTop = '¡FIN DE MAZO!'; stBot = 'MAYOR ESTABLO'; }
+  } else if (gameId === 'sleeping_queens' && /12\s*reina/.test(wtLow)) {
+    stTop = '¡12 REINAS!'; stBot = 'CORTE COMPLETA';
+  } else if (gameId === 'got_five' && /último|ultimo|pie/.test(wtLow)) {
+    stTop = 'ÚLTIMO EN PIE'; stBot = 'MESA CONQUISTADA';
+  }
+  canvasDrawRubberStamp(ctx, W - inPadX - 116, stampRowTop + 40, stTop, stBot, {
     angleDeg: -5, color: pal.accent, bgAlpha: 0.12, width: 224,
   });
 
@@ -22711,6 +22721,502 @@ async function openShareBreakdownPngModal(matchId, initialViewMode = 'round') {
             viewMode = nextMode;
             renderPreview();
           }
+        }
+      };
+    }
+  };
+
+  renderPreview();
+}
+
+
+// =========================================================================
+// TARJETA DE CAMPEONATO / PODIO DEL TORNEO (2160px · PODIO ESCALONADO · CURVA · PREMIOS)
+// =========================================================================
+function buildTournamentPodiumCanvas(tState, theme = 'dark') {
+  const isDark = theme !== 'light';
+  const cfg = tState.config;
+  const st = tState.standings || [];
+  const rounds = tState.roundLog || [];
+  const awards = tState.awards || [];
+  const modeMeta = (typeof TOURNAMENT_MODE_META !== 'undefined' && TOURNAMENT_MODE_META[cfg.mode]) || { label: 'Copa de la Noche' };
+  const scoreMeta = (typeof TOURNAMENT_SCORING_META !== 'undefined' && TOURNAMENT_SCORING_META[cfg.scoring]) || { short: 'Copa' };
+  const unitLbl = cfg.scoring === 'wins' ? 'V' : 'pts';
+
+  const W = 1080;
+  const pad = 32;
+  const inX = 58;
+  const innerW = W - inX * 2; // 964
+
+  const isPodium3 = st.length >= 3 && tState.compPlays > 0;
+  const isDuel2 = st.length === 2 && tState.compPlays > 0;
+  const stageH = isPodium3 ? 336 : (isDuel2 ? 236 : 120);
+  const extraPlayers = isPodium3 ? st.slice(3, 8) : [];
+  const extraH = extraPlayers.length > 0 ? (extraPlayers.length * 46 + 18) : 0;
+  const hasCurve = tState.compPlays >= 2 && st.length >= 2;
+  const curveH = hasCurve ? 178 : 0;
+
+  const visibleRounds = rounds.slice(0, 10);
+  const roundCols = visibleRounds.length >= 4 ? 2 : 1;
+  const roundRows = Math.ceil(visibleRounds.length / roundCols);
+  const roundsH = 44 + roundRows * 52 + 12;
+  const awardsH = awards.length > 0 ? (40 + awards.length * 56 + 10) : 0;
+
+  const heroH = 198 + stageH;
+  const extraTop = heroH + (extraH ? 18 : 0);
+  const curveTop = extraTop + extraH + (hasCurve ? 18 : 0);
+  const roundsTop = curveTop + curveH + 20;
+  const awardsTop = roundsTop + roundsH + (awardsH ? 18 : 0);
+  const footerY = awardsTop + awardsH + 46;
+  const H = footerY + 36;
+
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
+
+  const pageBg = isDark ? '#070E0C' : '#F4F1E8';
+  const cardBg = isDark ? '#101C18' : '#FCFBF7';
+  const inkStrong = isDark ? '#F8FAFC' : '#141D1A';
+  const inkBody = isDark ? '#CBD5E1' : '#33423D';
+  const inkMuted = isDark ? '#94A3B8' : '#667570';
+  const goldCol = isDark ? '#FDE047' : '#A16207';
+  const ruleCol = isDark ? 'rgba(251,191,36,0.22)' : 'rgba(161,98,7,0.22)';
+
+  ctx.fillStyle = pageBg;
+  ctx.fillRect(0, 0, W, H);
+  drawEditorialPaperGrain(ctx, 0, 0, W, H, isDark);
+
+  // 1) CABECERA + ESCENARIO DEL PODIO A SANGRE (ARENA DE CAMPEONATO)
+  ctx.save();
+  const arenaG = ctx.createLinearGradient(0, 0, W, heroH);
+  arenaG.addColorStop(0, '#091511');
+  arenaG.addColorStop(0.55, '#11261F');
+  arenaG.addColorStop(1, '#1A1912');
+  ctx.fillStyle = arenaG;
+  ctx.fillRect(0, 0, W, heroH);
+
+  // Foco dorado sobre el centro del podio
+  const spotG = ctx.createRadialGradient(W / 2, 220, 20, W / 2, 240, 440);
+  spotG.addColorStop(0, 'rgba(251,191,36,0.26)');
+  spotG.addColorStop(0.55, 'rgba(16,185,129,0.09)');
+  spotG.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = spotG;
+  ctx.fillRect(0, 0, W, heroH);
+
+  // Filete superior de oro y esmeralda
+  const topRail = ctx.createLinearGradient(0, 0, W, 0);
+  topRail.addColorStop(0, '#10B981');
+  topRail.addColorStop(0.5, '#FDE047');
+  topRail.addColorStop(1, '#D97706');
+  ctx.fillStyle = topRail;
+  ctx.fillRect(0, 0, W, 6);
+
+  // Eyebrow y fecha
+  ctx.font = '800 13px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#FDE68A';
+  ctx.textAlign = 'left';
+  canvasFillTextOpticalCenter(ctx, `${modeMeta.label.toUpperCase()}  ·  ${scoreMeta.short.toUpperCase()}`, inX, 46);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(255,255,255,0.62)';
+  canvasFillTextOpticalCenter(ctx, `${String(tState.dateSpan || '').toUpperCase()} · ${tState.totalPlays}P · ${String(tState.durLabel).toUpperCase()}`, W - inX, 46);
+
+  ctx.fillStyle = 'rgba(251,191,36,0.22)';
+  ctx.fillRect(inX, 68, innerW, 1);
+
+  // Título centrado del campeonato
+  ctx.textAlign = 'center';
+  let tFont = 48;
+  while (tFont > 30) {
+    ctx.font = `800 ${tFont}px "Space Grotesk", "Manrope", sans-serif`;
+    if (ctx.measureText(cfg.name).width <= innerW - 40) break;
+    tFont -= 2;
+  }
+  ctx.fillStyle = '#FFFFFF';
+  canvasFillTextExactBoxCenter(ctx, cfg.name, W / 2, 118);
+
+  const subHeroTxt = tState.champion && !tState.isTie
+    ? `CAMPEÓN: ${tState.champion.name.toUpperCase()} · ${tState.champion.ptsFormatted} ${unitLbl.toUpperCase()} (${tState.champion.wins}V/${tState.champion.plays}P)`
+    : (tState.isTie ? 'EMPATE EN LO MÁS ALTO DEL PODIO' : `${tState.totalPlays} PARTIDAS DISPUTADAS`);
+  ctx.font = '700 13px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#FCD34D';
+  canvasFillTextExactBoxCenter(ctx, subHeroTxt, W / 2, 160, { ignoreAccentsY: true });
+  ctx.restore();
+
+  // Escenario del Podio (3+ jugadores) o Duelo (2 jugadores)
+  const stageTop = 192;
+  if (isPodium3) {
+    const p1 = st[0], p2 = st[1], p3 = st[2];
+    const baseLineY = heroH - 22;
+    const pedW = 264;
+    const gap = 22;
+    const specs = [
+      { pl: p2, rank: 2, cx: W / 2 - pedW - gap, h: 146, bg1: 'rgba(203,213,225,0.24)', bg2: 'rgba(100,116,139,0.10)', bd: 'rgba(226,232,240,0.44)', numCol: '#E2E8F0' },
+      { pl: p1, rank: 1, cx: W / 2,              h: 196, bg1: 'rgba(251,191,36,0.34)',  bg2: 'rgba(180,83,9,0.16)',   bd: 'rgba(253,224,71,0.72)',  numCol: '#FEF08A' },
+      { pl: p3, rank: 3, cx: W / 2 + pedW + gap, h: 118, bg1: 'rgba(217,119,6,0.24)',   bg2: 'rgba(120,53,15,0.10)',  bd: 'rgba(251,146,60,0.46)',  numCol: '#FDBA74' },
+    ];
+
+    specs.forEach((sp) => {
+      const px = sp.cx - pedW / 2;
+      const py = baseLineY - sp.h;
+      const pCol = getPlayerColorOnDark(sp.pl.name);
+      const avR = sp.rank === 1 ? 42 : 34;
+      const avY = py - avR - 12;
+
+      // Corona sobre el #1
+      if (sp.rank === 1) {
+        ctx.save();
+        ctx.fillStyle = '#FDE047';
+        const cyC = avY - avR - 14;
+        ctx.beginPath();
+        ctx.moveTo(sp.cx - 18, cyC + 8);
+        ctx.lineTo(sp.cx - 22, cyC - 7);
+        ctx.lineTo(sp.cx - 9, cyC);
+        ctx.lineTo(sp.cx, cyC - 12);
+        ctx.lineTo(sp.cx + 9, cyC);
+        ctx.lineTo(sp.cx + 22, cyC - 7);
+        ctx.lineTo(sp.cx + 18, cyC + 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Medallón avatar con iniciales
+      ctx.save();
+      ctx.beginPath(); ctx.arc(sp.cx, avY, avR + 4, 0, Math.PI * 2);
+      ctx.fillStyle = sp.rank === 1 ? 'rgba(253,224,71,0.30)' : 'rgba(255,255,255,0.12)';
+      ctx.fill();
+      ctx.beginPath(); ctx.arc(sp.cx, avY, avR, 0, Math.PI * 2);
+      ctx.fillStyle = pCol; ctx.fill();
+      ctx.strokeStyle = sp.rank === 1 ? '#FEF08A' : 'rgba(255,255,255,0.55)';
+      ctx.lineWidth = sp.rank === 1 ? 3 : 2; ctx.stroke();
+      ctx.font = `800 ${sp.rank === 1 ? 24 : 19}px "IBM Plex Mono", monospace`;
+      ctx.fillStyle = '#FFFFFF';
+      canvasFillTextExactBoxCenter(ctx, String(sp.pl.name || 'J').slice(0, 2).toUpperCase(), sp.cx, avY);
+      ctx.restore();
+
+      // Bloque de pedestal arquitectónico
+      ctx.save();
+      canvasRoundRect(ctx, px, py, pedW, sp.h, 16);
+      const pg = ctx.createLinearGradient(px, py, px, baseLineY);
+      pg.addColorStop(0, sp.bg1); pg.addColorStop(1, sp.bg2);
+      ctx.fillStyle = pg; ctx.fill();
+      ctx.strokeStyle = sp.bd; ctx.lineWidth = sp.rank === 1 ? 2 : 1.3; ctx.stroke();
+
+      ctx.font = '800 15px "IBM Plex Mono", monospace';
+      ctx.fillStyle = sp.numCol;
+      canvasFillTextExactBoxCenter(ctx, `#${sp.rank}`, sp.cx, py + 24);
+
+      ctx.font = `800 ${sp.rank === 1 ? 24 : 20}px "Space Grotesk", "Manrope", sans-serif`;
+      ctx.fillStyle = '#FFFFFF';
+      canvasFillTextExactBoxCenter(ctx, canvasTruncateText(ctx, sp.pl.name, pedW - 24), sp.cx, py + 54);
+
+      ctx.font = `800 ${sp.rank === 1 ? 30 : 24}px "IBM Plex Mono", monospace`;
+      ctx.fillStyle = sp.numCol;
+      canvasFillTextExactBoxCenter(ctx, `${sp.pl.ptsFormatted} ${unitLbl}`, sp.cx, py + (sp.rank === 1 ? 98 : 84));
+
+      ctx.font = '600 12.5px "IBM Plex Mono", monospace';
+      ctx.fillStyle = 'rgba(255,255,255,0.68)';
+      canvasFillTextExactBoxCenter(ctx, `${sp.pl.wins}V / ${sp.pl.plays}P · ${sp.pl.winRate}%`, sp.cx, baseLineY - 22);
+      ctx.restore();
+    });
+  } else if (isDuel2) {
+    const a = st[0], b = st[1];
+    const boxY = stageTop + 12;
+    const boxH = 194;
+    canvasRoundRect(ctx, inX, boxY, innerW, boxH, 18);
+    ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(251,191,36,0.34)'; ctx.lineWidth = 1.4; ctx.stroke();
+
+    const drawSide = (pl, cxS, isWin) => {
+      const pCol = getPlayerColorOnDark(pl.name);
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cxS, boxY + 62, 36, 0, Math.PI * 2);
+      ctx.fillStyle = pCol; ctx.fill();
+      ctx.strokeStyle = isWin ? '#FEF08A' : 'rgba(255,255,255,0.42)';
+      ctx.lineWidth = isWin ? 3 : 1.8; ctx.stroke();
+      ctx.font = '800 20px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FFFFFF';
+      canvasFillTextExactBoxCenter(ctx, String(pl.name).slice(0, 2).toUpperCase(), cxS, boxY + 62);
+      ctx.font = '800 24px "Space Grotesk", "Manrope", sans-serif'; ctx.fillStyle = '#FFFFFF';
+      canvasFillTextExactBoxCenter(ctx, canvasTruncateText(ctx, pl.name, 260), cxS, boxY + 122);
+      ctx.font = '800 20px "IBM Plex Mono", monospace'; ctx.fillStyle = isWin ? '#FDE047' : 'rgba(255,255,255,0.78)';
+      canvasFillTextExactBoxCenter(ctx, `${pl.ptsFormatted} ${unitLbl} · ${pl.wins}V`, cxS, boxY + 158);
+      ctx.restore();
+    };
+    drawSide(a, inX + 200, !tState.isTie);
+    drawSide(b, W - inX - 200, false);
+
+    ctx.save();
+    ctx.font = '800 54px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#FDE047';
+    canvasFillTextExactBoxCenter(ctx, `${a.wins} — ${b.wins}`, W / 2, boxY + 90);
+    ctx.font = '700 12px "IBM Plex Mono", monospace';
+    ctx.fillStyle = 'rgba(255,255,255,0.62)';
+    canvasFillTextExactBoxCenter(ctx, tState.isTie ? 'EMPATE FINAL' : 'MARCADOR DE VICTORIAS', W / 2, boxY + 136);
+    ctx.restore();
+  }
+
+  // Filete oro inferior de la arena
+  ctx.fillStyle = 'rgba(251,191,36,0.45)';
+  ctx.fillRect(0, heroH - 2, W, 2);
+
+  // 2) JUGADORES EXTRA (#4+)
+  if (extraPlayers.length > 0) {
+    canvasRoundRect(ctx, inX, extraTop, innerW, extraH, 14);
+    ctx.fillStyle = cardBg; ctx.fill();
+    ctx.strokeStyle = ruleCol; ctx.lineWidth = 1.2; ctx.stroke();
+    extraPlayers.forEach((pl, i) => {
+      const ry = extraTop + 9 + i * 46;
+      const midY = ry + 23;
+      if (i > 0) {
+        ctx.fillStyle = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(20,29,26,0.07)';
+        ctx.fillRect(inX + 18, ry, innerW - 36, 1);
+      }
+      ctx.save();
+      ctx.textAlign = 'left';
+      ctx.font = '800 14px "IBM Plex Mono", monospace'; ctx.fillStyle = inkMuted;
+      canvasFillTextOpticalCenter(ctx, `#${pl.rank}`, inX + 22, midY);
+      ctx.beginPath(); ctx.arc(inX + 66, midY, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = isDark ? getPlayerColorOnDark(pl.name) : getPlayerColor(pl.name); ctx.fill();
+      ctx.font = '700 17px "Space Grotesk", "Manrope", sans-serif'; ctx.fillStyle = inkStrong;
+      canvasFillTextOpticalCenter(ctx, pl.name, inX + 82, midY);
+      ctx.textAlign = 'right';
+      ctx.font = '800 16px "IBM Plex Mono", monospace'; ctx.fillStyle = inkStrong;
+      canvasFillTextOpticalCenter(ctx, `${pl.ptsFormatted} ${unitLbl} · ${pl.wins}V`, W - inX - 22, midY);
+      ctx.restore();
+    });
+  }
+
+  // 3) CURVA DE EVOLUCIÓN RONDA A RONDA
+  if (hasCurve) {
+    canvasRoundRect(ctx, inX, curveTop, innerW, curveH, 16);
+    ctx.fillStyle = isDark ? '#0D1915' : '#11211B'; ctx.fill();
+    ctx.strokeStyle = 'rgba(251,191,36,0.28)'; ctx.lineWidth = 1.2; ctx.stroke();
+
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.font = '800 11px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FDE68A';
+    canvasFillTextOpticalCenter(ctx, 'CURVA DEL TORNEO · PUNTOS ACUMULADOS', inX + 22, curveTop + 24);
+
+    const pL = inX + 34, pR = W - inX - 34, pT = curveTop + 46, pB = curveTop + curveH - 30;
+    const pW = pR - pL, pH = pB - pT;
+    const R = rounds.length;
+    const topS = st.slice(0, 6);
+    const maxV = Math.max(1, ...topS.flatMap((s) => s.cumTimeline));
+    const xAt = (step) => pL + (step / Math.max(1, R)) * pW;
+    const yAt = (v) => pB - (v / (maxV * 1.08)) * pH;
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pL, pB); ctx.lineTo(pR, pB); ctx.stroke();
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath(); ctx.moveTo(pL, pT + pH / 2); ctx.lineTo(pR, pT + pH / 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    [...topS].reverse().forEach((pl) => {
+      const isLead = pl.rank === 1 && !tState.isTie;
+      const col = getPlayerColorOnDark(pl.name);
+      ctx.beginPath();
+      pl.cumTimeline.forEach((v, step) => {
+        const px = xAt(step), py = yAt(v);
+        if (step === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      if (isLead) {
+        ctx.save();
+        ctx.strokeStyle = col + '44'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+        ctx.restore();
+      }
+      ctx.strokeStyle = col; ctx.lineWidth = isLead ? 3.5 : 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+      const lx = xAt(pl.cumTimeline.length - 1);
+      const ly = yAt(pl.cumTimeline[pl.cumTimeline.length - 1]);
+      ctx.beginPath(); ctx.arc(lx, ly, isLead ? 5.5 : 4, 0, Math.PI * 2);
+      ctx.fillStyle = col; ctx.fill();
+      ctx.strokeStyle = '#0D1915'; ctx.lineWidth = 1.6; ctx.stroke();
+    });
+
+    ctx.font = '700 10.5px "IBM Plex Mono", monospace'; ctx.fillStyle = 'rgba(255,255,255,0.52)';
+    for (let r = 1; r <= R; r++) {
+      ctx.textAlign = r === R ? 'right' : 'center';
+      canvasFillTextOpticalCenter(ctx, `R${r}`, xAt(r), curveTop + curveH - 13);
+    }
+    ctx.restore();
+  }
+
+  // 4) CARTELERA DE RONDAS JUGADAS
+  canvasRoundRect(ctx, inX, roundsTop, innerW, roundsH, 16);
+  ctx.fillStyle = cardBg; ctx.fill();
+  ctx.strokeStyle = ruleCol; ctx.lineWidth = 1.2; ctx.stroke();
+
+  ctx.save();
+  canvasRoundRect(ctx, inX, roundsTop, innerW, roundsH, 16);
+  ctx.clip();
+  ctx.fillStyle = isDark ? '#142620' : '#142620';
+  ctx.fillRect(inX, roundsTop, innerW, 38);
+  ctx.font = '800 11.5px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FDE68A'; ctx.textAlign = 'left';
+  canvasFillTextOpticalCenter(ctx, 'CARTELERA DE RONDAS · RESULTADOS', inX + 20, roundsTop + 19);
+  ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,0.72)';
+  canvasFillTextOpticalCenter(ctx, `${rounds.length} ${rounds.length === 1 ? 'PARTIDA' : 'PARTIDAS'}`, inX + innerW - 20, roundsTop + 19);
+  ctx.restore();
+
+  const colW = innerW / roundCols;
+  visibleRounds.forEach((rd, idx) => {
+    const r = Math.floor(idx / roundCols);
+    const c = idx % roundCols;
+    const rx = inX + c * colW;
+    const ry = roundsTop + 42 + r * 52;
+    const midY = ry + 26;
+    if (r > 0) {
+      ctx.fillStyle = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(20,29,26,0.07)';
+      ctx.fillRect(rx + 16, ry, colW - 32, 1);
+    }
+    if (c === 1) {
+      ctx.fillStyle = ruleCol;
+      ctx.fillRect(rx, ry + 8, 1, 36);
+    }
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.font = '800 12px "IBM Plex Mono", monospace'; ctx.fillStyle = goldCol;
+    canvasFillTextOpticalCenter(ctx, `R${rd.roundNum}`, rx + 20, midY);
+    ctx.beginPath(); ctx.arc(rx + 56, midY, 5, 0, Math.PI * 2);
+    ctx.fillStyle = rd.game.color; ctx.fill();
+    ctx.font = '700 15.5px "Space Grotesk", "Manrope", sans-serif'; ctx.fillStyle = inkStrong;
+    canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, rd.game.name, colW - 220), rx + 70, midY);
+    ctx.textAlign = 'right';
+    ctx.font = '700 13px "IBM Plex Mono", monospace';
+    ctx.fillStyle = rd.isCoop ? (rd.coopWon ? (isDark ? '#6EE7B7' : '#047857') : (isDark ? '#FDA4AF' : '#BE123C')) : (isDark ? '#FDE68A' : '#92400E');
+    const winTxt = rd.isCoop ? (rd.coopWon ? '✓ Superado' : '✕ Derrota') : `★ ${rd.winnerLabel}`;
+    canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, winTxt, 155), rx + colW - 20, midY);
+    ctx.restore();
+  });
+
+  // 5) PREMIOS DE LA NOCHE
+  if (awards.length > 0) {
+    canvasRoundRect(ctx, inX, awardsTop, innerW, awardsH, 16);
+    ctx.fillStyle = cardBg; ctx.fill();
+    ctx.strokeStyle = ruleCol; ctx.lineWidth = 1.2; ctx.stroke();
+
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.font = '800 11px "IBM Plex Mono", monospace'; ctx.fillStyle = goldCol;
+    canvasFillTextOpticalCenter(ctx, 'PREMIOS DE LA NOCHE', inX + 20, awardsTop + 22);
+    awards.forEach((aw, i) => {
+      const ay = awardsTop + 40 + i * 56;
+      const midY = ay + 24;
+      if (i > 0) {
+        ctx.fillStyle = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(20,29,26,0.07)';
+        ctx.fillRect(inX + 18, ay - 2, innerW - 36, 1);
+      }
+      ctx.beginPath(); ctx.arc(inX + 34, midY, 13, 0, Math.PI * 2);
+      ctx.fillStyle = isDark ? 'rgba(251,191,36,0.18)' : 'rgba(245,158,11,0.15)'; ctx.fill();
+      ctx.font = '800 13px "Manrope", sans-serif'; ctx.fillStyle = goldCol;
+      canvasFillTextExactBoxCenter(ctx, '★', inX + 34, midY);
+
+      ctx.textAlign = 'left';
+      ctx.font = '800 15px "Space Grotesk", "Manrope", sans-serif'; ctx.fillStyle = inkStrong;
+      canvasFillTextOpticalCenter(ctx, `${aw.title} · ${aw.holder}`, inX + 58, midY - 8);
+      ctx.font = '600 12.5px "Manrope", sans-serif'; ctx.fillStyle = inkMuted;
+      canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, aw.detail, innerW - 84), inX + 58, midY + 11);
+    });
+    ctx.restore();
+  }
+
+  // 6) PIE DE CAMPEONATO
+  ctx.fillStyle = ruleCol;
+  ctx.fillRect(inX, footerY - 22, innerW, 1.1);
+  ctx.save();
+  ctx.font = '700 11.5px "IBM Plex Mono", monospace'; ctx.fillStyle = inkMuted; ctx.textAlign = 'left';
+  canvasFillTextOpticalCenter(ctx, `LUDOTECA 3.0  ·  MODO TORNEO  ·  ${String(tState.dateSpan || '').toUpperCase()}`, inX, footerY);
+  ctx.restore();
+  canvasDrawBrandHex(ctx, W - inX - 15, footerY, 14, !isDark);
+
+  return canvas;
+}
+
+async function openShareTournamentPngModal(veladaId) {
+  if (!veladaId || typeof computeTournamentState !== 'function') return;
+  const tState = computeTournamentState(veladaId);
+  if (!tState || tState.totalPlays === 0) {
+    showToast('No hay partidas en este torneo', 'neutral');
+    return;
+  }
+  await ensureShareFontsReady();
+  let theme = getDefaultShareTheme();
+  let viewKind = 'podio'; // 'podio' | 'acta'
+  const safeName = slugifyShareFilename(tState.config.name, 'torneo');
+  const filename = `ludoteca_torneo_${safeName}.png`;
+
+  // Prepara assets para el modo Acta si el usuario cambia
+  const dayOpts = { kind: 'velada', veladaId: String(veladaId), name: tState.config.name };
+  const fullData = typeof buildSessionSummaryData === 'function' ? buildSessionSummaryData(dayOpts) : null;
+  const allMatches = fullData?.matches || tState.matches;
+  const whiteMap = {};
+  const colorMap = {};
+  const uniqueGames = [...new Map(allMatches.map((m) => [m.gameId, getGameById(m.gameId)])).values()];
+  const allNames = [];
+  allMatches.forEach((m) => (m.players || []).forEach((p) => { if (p?.name) allNames.push(p.name); }));
+  const [playerAvatars] = await Promise.all([
+    loadActaPlayerAvatars(allNames).catch(() => ({})),
+    ...uniqueGames.map(async (g) => {
+      const [wImg, cImg] = await Promise.all([
+        loadGameIconImage(g.icon, '#FFFFFF', 512).catch(() => null),
+        loadGameIconImage(g.icon, g.color || '#12241E', 512).catch(() => null),
+      ]);
+      whiteMap[g.icon] = wImg;
+      colorMap[g.icon] = cImg;
+    }),
+  ]);
+
+  const renderPreview = () => {
+    const canvas = viewKind === 'acta' && fullData
+      ? buildActaDayLogCardCanvas(fullData, { white: whiteMap, color: colorMap }, theme, playerAvatars)
+      : buildTournamentPodiumCanvas(tState, theme);
+    const previewUrl = canvas.toDataURL('image/png');
+
+    openModal({
+      title: 'Torneo (PNG)',
+      subtitle: `${tState.config.name} · ${tState.totalPlays} ${tState.totalPlays === 1 ? 'ronda' : 'rondas'}`,
+      bodyHtml: `
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 gap-1.5">
+            <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-black/[0.045] dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/10">
+              <button type="button" data-tp-view="podio" class="btn-tap py-1.5 rounded-xl text-xs font-extrabold ${viewKind === 'podio' ? 'bg-pine dark:bg-emeraldBrand text-white shadow-xs' : 'text-inkMuted dark:text-white/65'}">Podio</button>
+              <button type="button" data-tp-view="acta" class="btn-tap py-1.5 rounded-xl text-xs font-extrabold ${viewKind === 'acta' ? 'bg-pine dark:bg-emeraldBrand text-white shadow-xs' : 'text-inkMuted dark:text-white/65'}">Acta</button>
+            </div>
+            ${renderShareThemeToggleHtml(theme)}
+          </div>
+          <div class="share-png-frame ${theme === 'light' ? 'is-light' : ''}">
+            <img src="${previewUrl}" alt="Podio del torneo" class="w-full h-auto block" />
+          </div>
+          <p class="text-[11px] text-center text-inkMuted dark:text-white/55">
+            ${viewKind === 'podio' ? 'Lámina de Campeonato (2160px) · podio visual, evolución y premios de la noche.' : 'Acta de Torneo (2160px) · hoja completa de tanteo y sellos.'}
+          </p>
+        </div>
+      `,
+      actions: [
+        {
+          label: 'Descargar PNG',
+          keepOpen: true,
+          onClick: () => shareOrDownloadCanvasPng(canvas, filename, tState.config.name, true),
+        },
+        {
+          label: 'Compartir',
+          className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+          keepOpen: true,
+          onClick: () => shareOrDownloadCanvasPng(canvas, filename, `Ludoteca · ${tState.config.name}`, false),
+        },
+      ],
+    });
+
+    const bEl = document.getElementById('modal-body');
+    if (bEl) {
+      bEl.onclick = (e) => {
+        const vBtn = e.target.closest('[data-tp-view]');
+        if (vBtn) {
+          viewKind = vBtn.dataset.tpView === 'acta' ? 'acta' : 'podio';
+          renderPreview();
+          return;
+        }
+        const tBtn = e.target.closest('[data-share-theme]');
+        if (tBtn) {
+          theme = tBtn.dataset.shareTheme === 'light' ? 'light' : 'dark';
+          setDefaultShareTheme(theme);
+          renderPreview();
         }
       };
     }

@@ -151,7 +151,7 @@ const DEFAULT_GAMES = [
     defaultDuration: 30,
     extraType: 'none',
     winModeLabel: 'Forma de victoria',
-    winModes: ['7 unicornios', '6 unicornios (6+ jug.)'],
+    winModes: ['7 unicornios', '6 unicornios (6+ jug.)', 'Fin de mazo', 'Por letras'],
     allowCustomWinMode: true,
     tagline: 'Construye tu establo de unicornios',
   },
@@ -244,7 +244,7 @@ const DEFAULT_GAMES = [
     defaultDuration: 15,
     extraType: 'none',
     winModeLabel: 'Forma de victoria',
-    winModes: ['3 propiedades', '4 propiedades', '5 propiedades'],
+    winModes: ['3 sets', '4 sets', '5 sets'],
     allowCustomWinMode: true,
     tagline: 'Sets completos de propiedades',
   },
@@ -334,6 +334,9 @@ const DEFAULT_GAMES = [
     maxPlayers: 5,
     defaultDuration: 20,
     extraType: 'none',
+    winModeLabel: 'Forma de victoria',
+    winModes: ['¡Got Five!', 'Último en pie'],
+    allowCustomWinMode: true,
     tagline: 'Deducción de 5 números',
   },
   {
@@ -408,7 +411,7 @@ const DEFAULT_GAMES = [
     defaultDuration: 20,
     extraType: 'none',
     winModeLabel: 'Forma de victoria',
-    winModes: ['50 puntos', '5 reinas', '40 puntos', '4 reinas'],
+    winModes: ['50 puntos', '5 reinas', '40 puntos', '4 reinas', '12 Reinas (pts)'],
     allowCustomWinMode: true,
     tagline: 'Despierta reinas y suma puntos',
   },
@@ -691,7 +694,7 @@ const LEGACY_RULES_NOTES_V1 = {
   last_bullet: '• Admite modo PvP (2–5 jug.), Cooperativo y Solitario.\n• Recuerda seleccionar el modo arriba antes de guardar para que cuente en tus estadísticas PvP o Coop.',
   splendor_marvel: '• Fin de partida al llegar a 16+ pts teniendo al menos 1 carta de cada color y la ficha verde (Gema del Tiempo) para reclamar el Guantelete.\n• Desempate: ficha de Vengadores > menos cartas compradas.',
   azul_duel: '• Duelo para 2 con cúpulas, fichas de bonificación y ronda de 5 fases.\n• Recuerda que losetas sobrantes caen al suelo y restan puntos.\n• Desempate: más fichas de bonificación completadas.',
-  ttr_europa: '• Setup: 45 vagones, 3 estaciones, 4 cartas de vagón, 1 billete largo + 3 normales (quédate mínimo 2).\n• Cada estación sin usar vale +4 pts; ruta continua más larga = +10 pts.\n• Desempate: más billetes completados > más estaciones sin usar.',
+  ttr_europa: '• Setup: 45 vagones, 3 estaciones, 4 cartas de vagón, 1 billete largo + 3 normales (quédate mínimo 2).\n• Cada estación sin usar vale +4 pts; ruta continua más larga = +10 pts.\n• Desempate: más billetes completados > más estaciones sin usar > Expreso Europeo.',
   monopoly_deal: '• Setup: 5 cartas. En tu turno roba 2 y juega hasta 3 cartas.\n• Límite de mano: 7 cartas al terminar tu turno.\n• Gana el primero con 3 grupos completos de propiedades de distinto color.',
   skull_king: '• 10 rondas (de 1 a 10 cartas). Jerarquía: Sirena > Skull King > Piratas > Sirena.\n• Acertar apuesta: +20/baza (+bonus). Cero acertado: +10×ronda. Fallo: −10 por diferencia.',
   faraway: '• Mano constante de 3 cartas; se juegan 8 regiones de izquierda a derecha.\n• Si juegas un número mayor que el anterior, robas Santuario(s).\n• Puntuación inversa: voltea todas y revela de la 8 a la 1.',
@@ -708,7 +711,7 @@ const LEGACY_RULES_NOTES_V1 = {
 
 const DEFAULT_RULES_NOTES = {
   wyrmspan: [
-    '• Setup: 3 monedas, 1 huevo, 3 cartas de dragón y 3 de cueva; quédate 4 cartas en total (paga el resto con tus 3 recursos iniciales). Coloca 1 objetivo público por ronda (4 rondas).',
+    '• Setup: 6 monedas, 1 huevo, 3 cartas de dragón y 3 de cueva (quédate 4 en total) y elige 3 recursos cualesquiera. Coloca 1 objetivo público por ronda (4 rondas).',
     '• Turno: 1 acción: Excavar cueva (1 moneda + coste), Atraer dragón (1 moneda + recursos/huevos) o Explorar cueva (1 moneda; el 2.º uso cuesta +1 huevo y el 3.º +2 huevos; máx. 3 exploraciones por cueva/ronda).',
     '• Claves: Al pasar ya no actúas hasta la nueva ronda (recibes 6 monedas y 1 huevo cada ronda). Límite al fin de turno: máx. 9 recursos y 9 cartas.',
     '• Fin y Puntos: Tras la 4.ª ronda suma Gremio, dragones, habilidades de fin, objetivos, huevos (1), almacenados (1), solapadas (1), monedas (1) y cada 4 recursos sobrantes (1).',
@@ -755,7 +758,7 @@ const DEFAULT_RULES_NOTES = {
     '• Setup: En 2 jugadores retira las cartas marcadas para "2P". Todos empiezan con 1 Unicornio Bebé en su Establo y 5 cartas en mano.',
     '• Turno (4 fases): 1) Inicio de turno (efectos de tu Establo). 2) Roba 1 carta. 3) Acción: juega 1 carta de tu mano O roba otra carta. 4) Fin de turno: descarta hasta tener máximo 7 cartas.',
     '• Claves: Las cartas "Relincho" (Neigh) se juegan en cualquier momento para anular una carta rival (pueden encadenarse). Las Desventajas suelen jugarse en Establos enemigos.',
-    '• Victoria: Primer jugador con 7 unicornios en su Establo (2–5 jug.) o 6 unicornios (6–8 jug.). Si se acaba el mazo gana quien tenga más unicornios.',
+    '• Victoria: Primer jugador con 7 unicornios (2–5 jug.) o 6 (6–8 jug.). Si se agota el mazo gana quien tenga más unicornios; en empate, gana quien sume más letras en los nombres de sus unicornios (si persiste, pierden todos).',
   ].join('\n'),
   oceanos_de_papel: [
     '• Setup: Baraja el mazo y voltea 2 cartas formando las 2 pilas de descarte; todos empiezan sin cartas en mano.',
@@ -839,13 +842,13 @@ const DEFAULT_RULES_NOTES = {
     '• Setup: Mazo con copias igual a su valor (doce 12s, once 11s… hasta un 1 y un 0), modificadores (+2 a +10, ×2) y cartas de acción.',
     '• Turno: Por orden, cada jugador activo elige "Pedir" (roba carta) o "Plantarse" (asegura sus puntos y sale de la ronda).',
     '• Claves: Si robas un número que ya tienes delante haces BUST (0 pts en la ronda), salvo si tienes Segunda Oportunidad. Acciones: Congelar (planta a un jugador), Roba 3 (fuerza 3 robos), Segunda Oportunidad (salva 1 duplicado).',
-    '• Puntuación y Fin: 7 números distintos = fin inmediato de ronda y +15 pts extra. El ×2 multiplica solo tus cartas de número antes de sumar modificadores. Al superar 200 pts al fin de una ronda, gana quien tenga más puntos.',
+    '• Puntuación y Fin: 7 números distintos = fin inmediato de ronda y +15 pts extra. El ×2 multiplica solo tus cartas de número antes de sumar modificadores. Al superar 200 pts al fin de una ronda, gana quien tenga más puntos (empate: 1 ronda extra).',
   ].join('\n'),
   sleeping_queens: [
     '• Setup: 12 Reinas boca abajo en el centro y 5 cartas en mano por jugador.',
     '• Turno (1 acción y robas hasta 5 cartas): Rey (despiertas 1 Reina), Caballero (robas Reina rival salvo Dragón), Poción (duermes Reina rival salvo Varita), Bufón (revelas 1 carta: acción = repites turno; número = cuentas desde ti para despertar Reina), o descartar números (1 carta, pareja igual o suma válida ej. 2+3=5).',
     '• Claves: La Reina Rosa despierta otra Reina gratis. No puedes tener a la vez la Reina Gato y la Reina Perro (si sale la segunda, vuelve boca abajo).',
-    '• Victoria: 2–3 jugadores: 5 Reinas o 50 pts. 4–5 jugadores: 4 Reinas o 40 pts.',
+    '• Victoria: 2–3 jugadores: 5 Reinas o 50 pts. 4–5 jugadores: 4 Reinas o 40 pts. Si se despiertan las 12 Reinas antes, gana quien sume más puntos.',
   ].join('\n'),
   exploding_kittens: [
     '• Setup: Retira bombas y Defuse; reparte 7 cartas + 1 Defuse a cada jugador. Mete (N−1) Exploding Kittens y los Defuse sobrantes en el mazo y baraja.',
@@ -887,7 +890,7 @@ const DEFAULT_RULES_NOTES = {
     '• Setup: Elige el siguiente Reloj de la campaña (40 pruebas en 10 capítulos de 4 relojes). Baraja las 24 cartas (1–12 Sol y 1–12 Luna) y reparte 12 en total entre el equipo (6 c/u a 2p, 4 a 3p, 3 a 4p).',
     '• Debate previo: Leed las reglas especiales del Reloj y acordad vuestra estrategia ANTES de mirar las manos. En cuanto alguien mire sus cartas, queda prohibido hablar o hacer señas.',
     '• Colocación en silencio: Por turnos (sin orden fijo), colocad vuestras 12 cartas alrededor de los 6 segmentos del reloj. La mayoría van boca abajo, respetando el límite de cartas boca arriba según el número de jugadores.',
-    '• Resolución y Victoria: Al colocar la 12.ª carta, revelad los segmentos en orden horario desde el inicio. Para superar el Reloj, la suma de cada segmento debe ser creciente, nunca pasar de 24 y cumplir todas las condiciones del Reloj.',
+    '• Resolución y Victoria: Al colocar la 12.ª carta, revelad los segmentos en orden horario desde el inicio. Para superar el Reloj, la suma de cada segmento debe ser creciente, respetar el tope de 24 (salvo si aparece el símbolo ∞) y cumplir todas las condiciones del Reloj.',
   ].join('\n'),
   flamecraft: [
     '• Setup: 6 tiendas iniciales en la calle, 1 Dragón Artesano en cada una, 5 Artesanos visibles en el parque, 5 Encantamientos en exhibición. Cada jugador recibe 3 Artesanos, 2 Selectos (elige 1) y monedas según orden de turno.',
@@ -2087,6 +2090,7 @@ function createEmptyDraft(gameId = 'harmonies') {
     notes: '',
     veladaId: '',
     veladaName: '',
+    veladaConfig: null,
     // Extras por juego
     harmoniesSide: 'A',
     harmoniesSpirit: false,
@@ -3959,11 +3963,7 @@ function loadLocalData() {
     const rawVel = localStorage.getItem(KEYS.ACTIVE_VELADA);
     const parsedVel = rawVel ? JSON.parse(rawVel) : null;
     if (parsedVel && parsedVel.id && parsedVel.name) {
-      activeVelada = {
-        id: String(parsedVel.id),
-        name: String(parsedVel.name),
-        startedAtMs: Number(parsedVel.startedAtMs) || Date.now(),
-      };
+      activeVelada = normalizeTournamentConfig(parsedVel);
     } else {
       activeVelada = null;
     }
@@ -7174,4 +7174,528 @@ function updateHeaderSubtitle(tabName = uiState.activeTab) {
     shelf: `${typeof getOwnedGames === 'function' ? getOwnedGames().length : games.length} juegos en colección`,
   };
   el.textContent = subMap[tab] || 'Diario de Partidas';
+}
+
+
+// =========================================================================
+// MODO TORNEO (COPA LIBRE · GRAND PRIX · SERIE BO3/BO5) — MOTOR Y ESTILOS
+// =========================================================================
+const TOURNAMENT_MODE_META = {
+  cup:        { id: 'cup',        label: 'Copa Libre', short: 'Copa',       desc: 'Sin límite de rondas · tabla en vivo' },
+  grand_prix: { id: 'grand_prix', label: 'Grand Prix', short: 'Grand Prix', desc: 'Cartelera fija de 3, 4 o 5 juegos' },
+  series:     { id: 'series',     label: 'Serie',      short: 'Serie',      desc: 'Al mejor de 3 o 5 en un mismo juego' },
+};
+
+const TOURNAMENT_SCORING_META = {
+  copa: { id: 'copa', label: 'Puntos Copa', short: 'Copa',      desc: 'Peso del juego × (puesto + margen)' },
+  f1:   { id: 'f1',   label: 'Clásico F1',  short: '3/2/1',     desc: '3 pts al 1.º · 2 al 2.º · 1 al 3.º' },
+  wins: { id: 'wins', label: 'Victorias',   short: 'Victorias', desc: '+1 punto por cada partida ganada' },
+};
+
+function normalizeTournamentConfig(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const mode = (raw.mode === 'grand_prix' || raw.mode === 'series') ? raw.mode : 'cup';
+  const scoring = (raw.scoring === 'f1' || raw.scoring === 'wins') ? raw.scoring : (mode === 'series' ? 'wins' : 'copa');
+  const lineup = Array.isArray(raw.lineup) ? raw.lineup.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 6) : [];
+  const players = Array.isArray(raw.players)
+    ? [...new Set(raw.players.map((x) => String(x || '').trim()).filter(Boolean))].slice(0, 8)
+    : [];
+  const targetWins = mode === 'series' ? (Number(raw.targetWins) === 3 ? 3 : 2) : 0;
+  return {
+    id: String(raw.id || ('vel_' + Date.now().toString(36))),
+    name: String(raw.name || 'Copa de la Noche').trim() || 'Copa de la Noche',
+    startedAtMs: Number(raw.startedAtMs) || Date.now(),
+    mode,
+    scoring,
+    players,
+    lineup,
+    targetWins,
+    includeExternal: Boolean(raw.includeExternal),
+  };
+}
+
+function getCompactTournamentConfigForMatch(vel) {
+  if (!vel || !vel.id) return null;
+  const cfg = normalizeTournamentConfig(vel);
+  return {
+    mode: cfg.mode,
+    scoring: cfg.scoring,
+    ...(cfg.lineup.length > 0 ? { lineup: cfg.lineup } : {}),
+    ...(cfg.targetWins > 0 ? { targetWins: cfg.targetWins } : {}),
+  };
+}
+
+function computeTournamentMatchPoints(match, scoringMode = 'copa') {
+  const st = getMatchScoringType(match);
+  if (st === 'coop') return null;
+  const rawPlayers = Array.isArray(match.players) ? match.players : [];
+  const seen = new Set();
+  const participants = [];
+  rawPlayers.forEach((p, idx) => {
+    const clean = String(p.name || '').trim();
+    const k = normName(clean);
+    if (!k || seen.has(k)) return;
+    seen.add(k);
+    const hasScore = p.score !== null && p.score !== undefined && p.score !== '' && !isNaN(p.score);
+    participants.push({
+      key: k,
+      name: clean,
+      idx,
+      winner: Boolean(p.winner),
+      rank: Number(p.rank) || 0,
+      hasScore,
+      score: hasScore ? Number(p.score) : null,
+    });
+  });
+  const N = participants.length;
+  if (N < 2) return null;
+
+  const g = getGameById(match.gameId);
+  const lowestWins = Boolean(g.lowestWins);
+  const wInfo = typeof getGameWeightInfo === 'function' ? getGameWeightInfo(g) : { mult: 1.0, label: 'Medio' };
+  const weightMult = Number(wInfo?.mult) || 1.0;
+  const allScored = st === 'points' && participants.every((p) => p.hasScore);
+
+  // Determina puesto real (1..N) y ratio relativo en marcador
+  const placeMap = {};
+  const rankBaseMap = {};
+  const relMap = {};
+  const f1Table = N === 2 ? [3, 1] : (N === 3 ? [3, 2, 1] : [3, 2, 1, 0]);
+  const f1PtsMap = {};
+
+  if (allScored) {
+    const sorted = [...participants].sort((a, b) => (lowestWins ? (a.score - b.score) : (b.score - a.score)));
+    let i = 0;
+    while (i < N) {
+      let j = i;
+      while (j + 1 < N && sorted[j + 1].score === sorted[i].score) j += 1;
+      let sumBase = 0;
+      let sumF1 = 0;
+      for (let slot = i; slot <= j; slot++) {
+        sumBase += 3.0 * ((N - 1 - slot) / (N - 1));
+        sumF1 += (f1Table[slot] ?? 0);
+      }
+      const avgBase = sumBase / (j - i + 1);
+      const avgF1 = sumF1 / (j - i + 1);
+      for (let slot = i; slot <= j; slot++) {
+        placeMap[sorted[slot].key] = i + 1;
+        rankBaseMap[sorted[slot].key] = avgBase;
+        f1PtsMap[sorted[slot].key] = avgF1;
+      }
+      i = j + 1;
+    }
+    const scores = participants.map((p) => p.score);
+    const minS = Math.min(...scores);
+    const maxS = Math.max(...scores);
+    participants.forEach((p) => {
+      let rel = 1.0;
+      if (lowestWins) {
+        const shift = minS <= 0 ? (1 - minS) : 0;
+        rel = (p.score + shift) > 0 ? Math.max(0, Math.min(1, (minS + shift) / (p.score + shift))) : 1.0;
+      } else {
+        const shift = minS < 0 ? -minS : 0;
+        rel = (maxS + shift) > 0 ? Math.max(0, Math.min(1, (p.score + shift) / (maxS + shift))) : 1.0;
+      }
+      relMap[p.key] = rel;
+    });
+  } else {
+    participants.forEach((p) => {
+      if (p.winner) {
+        placeMap[p.key] = 1;
+        rankBaseMap[p.key] = 3.0;
+        relMap[p.key] = 1.0;
+        f1PtsMap[p.key] = 3.0;
+      } else {
+        const clampedR = p.rank >= 2 ? Math.min(N, p.rank) : 2;
+        placeMap[p.key] = clampedR;
+        rankBaseMap[p.key] = 0.0;
+        relMap[p.key] = 0.60;
+        f1PtsMap[p.key] = N === 2 ? 1.0 : (f1Table[clampedR - 1] ?? 0);
+      }
+    });
+  }
+
+  let closeFinish = null;
+  if (allScored && N >= 2) {
+    const sorted = [...participants].sort((a, b) => (lowestWins ? (a.score - b.score) : (b.score - a.score)));
+    const gap = Math.abs(sorted[0].score - sorted[1].score);
+    const refMax = Math.max(1, Math.abs(sorted[0].score));
+    const gapRatio = gap / refMax;
+    if (gap > 0 && gapRatio <= 0.14) {
+      closeFinish = {
+        matchId: match.id,
+        gameName: g.name,
+        winnerName: sorted[0].name,
+        secondName: sorted[1].name,
+        bestScore: sorted[0].score,
+        secondScore: sorted[1].score,
+        gap,
+        gapRatio,
+      };
+    }
+  }
+
+  const perPlayer = {};
+  participants.forEach((p) => {
+    const copaPts = weightMult * ((rankBaseMap[p.key] ?? 0) + (relMap[p.key] ?? 0.60));
+    const f1Pts = f1PtsMap[p.key] ?? 0;
+    const winPts = p.winner ? 1 : 0;
+    const pts = scoringMode === 'wins' ? winPts : (scoringMode === 'f1' ? f1Pts : copaPts);
+    perPlayer[p.key] = {
+      pts,
+      copaPts,
+      f1Pts,
+      winPts,
+      place: placeMap[p.key] || (p.winner ? 1 : N),
+      score: p.score,
+      winner: p.winner,
+      isScored: allScored,
+      rel: relMap[p.key] ?? 0.60,
+    };
+  });
+
+  return { perPlayer, allScored, closeFinish };
+}
+
+function formatTournamentPoints(val, scoringMode = 'copa') {
+  const n = Number(val) || 0;
+  if (scoringMode === 'wins') return String(Math.round(n));
+  if (scoringMode === 'f1') return Number.isInteger(n) ? String(n) : n.toFixed(1);
+  return n.toFixed(1);
+}
+
+function computeTournamentState(veladaId, opts = {}) {
+  if (!veladaId) return null;
+  const vIdStr = String(veladaId);
+  const isLive = Boolean(activeVelada && String(activeVelada.id) === vIdStr);
+  const rawMatches = (matchHistory || []).filter((m) => String(m.meta?.veladaId || '') === vIdStr);
+  const chrono = [...rawMatches].sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
+
+  // Resuelve configuración desde activeVelada (si está vivo) o desde el meta guardado en las partidas
+  let storedCfg = null;
+  for (let i = chrono.length - 1; i >= 0; i--) {
+    if (chrono[i].meta?.veladaConfig && typeof chrono[i].meta.veladaConfig === 'object') {
+      storedCfg = chrono[i].meta.veladaConfig;
+      break;
+    }
+  }
+  const baseObj = isLive
+    ? activeVelada
+    : {
+        id: vIdStr,
+        name: opts.name || chrono[0]?.meta?.veladaName || 'Torneo',
+        startedAtMs: chrono[0]?.createdAtMs || Date.now(),
+        ...(storedCfg || { mode: 'cup', scoring: 'copa', lineup: [], targetWins: 0 }),
+      };
+  const cfg = normalizeTournamentConfig(baseObj);
+  if (opts.name && !isLive) cfg.name = String(opts.name);
+
+  const playerMap = {};
+  const ensurePlayer = (name) => {
+    const clean = String(name || '').trim();
+    const k = normName(clean);
+    if (!k) return null;
+    if (!playerMap[k]) {
+      playerMap[k] = {
+        key: k,
+        name: clean,
+        plays: 0,
+        wins: 0,
+        pts: 0,
+        relSum: 0,
+        relCount: 0,
+        curStreak: 0,
+        bestStreak: 0,
+        cumTimeline: [0],
+        rankHistory: [],
+        rounds: [],
+      };
+    }
+    return playerMap[k];
+  };
+
+  // Incluye jugadores bloqueados al iniciar el torneo (incluso con 0 partidas aún)
+  (cfg.players || []).forEach((nm) => ensurePlayer(nm));
+  chrono.forEach((m) => (m.players || []).forEach((p) => ensurePlayer(p.name)));
+
+  const EPS = 0.005;
+  const sortRanked = (arr) => [...arr].sort((a, b) => {
+    if (Math.abs(b.pts - a.pts) > EPS) return b.pts - a.pts;
+    if (b.wins !== a.wins) return b.wins - a.wins;
+    const wrA = a.plays > 0 ? a.wins / a.plays : 0;
+    const wrB = b.plays > 0 ? b.wins / b.plays : 0;
+    if (Math.abs(wrB - wrA) > 0.001) return wrB - wrA;
+    return a.name.localeCompare(b.name, 'es');
+  });
+
+  const roundLog = [];
+  let compPlays = 0;
+  let coopPlays = 0;
+  let coopWins = 0;
+  let tightestMatch = null;
+  let totalMins = 0;
+  const allKeys = () => Object.keys(playerMap);
+
+  chrono.forEach((m, rIdx) => {
+    const g = getGameById(m.gameId);
+    totalMins += Number(m.duration) || 0;
+    const isCoop = getMatchScoringType(m) === 'coop';
+    const evalRes = isCoop ? null : computeTournamentMatchPoints(m, cfg.scoring);
+
+    if (isCoop) {
+      coopPlays += 1;
+      if (m.meta?.coopWon) coopWins += 1;
+    } else if (evalRes) {
+      compPlays += 1;
+      if (evalRes.closeFinish && (!tightestMatch || evalRes.closeFinish.gapRatio < tightestMatch.gapRatio)) {
+        tightestMatch = evalRes.closeFinish;
+      }
+      allKeys().forEach((k) => {
+        const st = playerMap[k];
+        const entry = evalRes.perPlayer[k];
+        if (entry) {
+          st.plays += 1;
+          if (entry.winner) {
+            st.wins += 1;
+            st.curStreak += 1;
+            if (st.curStreak > st.bestStreak) st.bestStreak = st.curStreak;
+          } else {
+            st.curStreak = 0;
+          }
+          st.pts += entry.pts;
+          if (entry.isScored) {
+            st.relSum += entry.rel;
+            st.relCount += 1;
+          }
+          st.rounds.push({ roundNum: rIdx + 1, matchId: m.id, gameId: m.gameId, gameName: g.name, pts: entry.pts, place: entry.place, winner: entry.winner, score: entry.score });
+        }
+        st.cumTimeline.push(Number(st.pts.toFixed(2)));
+      });
+
+      const snapRank = sortRanked(Object.values(playerMap));
+      snapRank.forEach((pl, idx) => {
+        playerMap[pl.key].rankHistory.push(idx + 1);
+      });
+    } else {
+      allKeys().forEach((k) => {
+        const st = playerMap[k];
+        st.cumTimeline.push(Number(st.pts.toFixed(2)));
+      });
+    }
+
+    const winners = (m.players || []).filter((p) => p.winner).map((p) => p.name);
+    roundLog.push({
+      roundNum: rIdx + 1,
+      match: m,
+      game: g,
+      isCoop,
+      coopWon: Boolean(m.meta?.coopWon),
+      winners,
+      winnerLabel: isCoop ? (m.meta?.coopWon ? 'Superado' : 'Derrota') : (winners.join(' & ') || m.winnerLabel || '—'),
+      topScore: m.topScore,
+      duration: Number(m.duration) || 0,
+    });
+  });
+
+  const standings = sortRanked(Object.values(playerMap)).map((p, idx) => {
+    const rh = p.rankHistory;
+    const prevRank = rh.length >= 2 ? rh[rh.length - 2] : (rh.length === 1 ? rh[0] : idx + 1);
+    const curRank = idx + 1;
+    return {
+      ...p,
+      rank: curRank,
+      rankDelta: rh.length >= 2 ? (prevRank - curRank) : 0, // >0 subió, <0 bajó
+      winRate: p.plays > 0 ? Math.round((p.wins / p.plays) * 100) : 0,
+      avgRelPct: p.relCount > 0 ? Math.round((p.relSum / p.relCount) * 100) : null,
+      ptsFormatted: formatTournamentPoints(p.pts, cfg.scoring),
+    };
+  });
+
+  // Estado del formato (Grand Prix / Serie / Copa Libre)
+  let nextGameId = '';
+  let isComplete = false;
+  let isMatchPoint = false;
+  let isDecider = false;
+  let progressLabel = `${chrono.length} ${chrono.length === 1 ? 'ronda' : 'rondas'}`;
+
+  if (cfg.mode === 'grand_prix' && cfg.lineup.length > 0) {
+    const totalR = cfg.lineup.length;
+    const playedR = chrono.length;
+    isComplete = playedR >= totalR;
+    nextGameId = !isComplete ? cfg.lineup[playedR] : '';
+    progressLabel = isComplete ? `Finalizado (${totalR}/${totalR})` : `Ronda ${playedR + 1} de ${totalR}`;
+  } else if (cfg.mode === 'series' && cfg.targetWins > 0) {
+    const maxW = standings.length > 0 ? Math.max(...standings.map((s) => s.wins)) : 0;
+    const atMatchPt = standings.filter((s) => s.wins === cfg.targetWins - 1);
+    isComplete = maxW >= cfg.targetWins;
+    isDecider = !isComplete && atMatchPt.length >= 2;
+    isMatchPoint = !isComplete && !isDecider && atMatchPt.length === 1;
+    nextGameId = !isComplete ? (cfg.lineup[0] || chrono[0]?.gameId || '') : '';
+    const boLabel = cfg.targetWins === 3 ? 'Bo5' : 'Bo3';
+    progressLabel = isComplete
+      ? `Serie ${boLabel} decidida`
+      : (isDecider ? `Serie ${boLabel} · ¡Decisiva!` : (isMatchPoint ? `Serie ${boLabel} · Punto de partido` : `Serie ${boLabel} · a ${cfg.targetWins}V`));
+  }
+
+  // Campeón / empate
+  let champion = null;
+  let isTie = false;
+  if (standings.length > 0 && compPlays > 0) {
+    const top = standings[0];
+    const tied = standings.filter((s) => Math.abs(s.pts - top.pts) <= EPS && s.wins === top.wins);
+    if (tied.length === 1) {
+      champion = top;
+    } else {
+      isTie = true;
+      champion = top;
+    }
+  }
+
+  // Premios automáticos de la noche (solo los que se hayan ganado de verdad con datos reales!)
+  const awards = [];
+  if (compPlays >= 2 && standings.length >= 2) {
+    // 1) Invicto
+    const unbeaten = standings.find((s) => s.plays >= 2 && s.wins === s.plays);
+    if (unbeaten) {
+      awards.push({
+        id: 'unbeaten',
+        tone: 'gold',
+        title: 'Invicto de la noche',
+        holder: unbeaten.name,
+        detail: `Pleno perfecto (${unbeaten.wins}V de ${unbeaten.plays}p)`,
+      });
+    }
+    // 2) Remontada de la noche
+    const comebackChamp = champion && !isTie && champion.rankHistory.length >= 2 && champion.rankHistory[0] > 1
+      ? champion
+      : standings.find((s) => s.rank <= 2 && s.rankHistory.length >= 2 && (s.rankHistory[0] - s.rank) >= 2);
+    if (comebackChamp && (!unbeaten || comebackChamp.key !== unbeaten.key)) {
+      awards.push({
+        id: 'comeback',
+        tone: 'violet',
+        title: 'Remontada de la noche',
+        holder: comebackChamp.name,
+        detail: `Arrancó #${comebackChamp.rankHistory[0]} y acabó #${comebackChamp.rank}`,
+      });
+    }
+    // 3) Final de infarto
+    if (tightestMatch) {
+      awards.push({
+        id: 'tight',
+        tone: 'ruby',
+        title: 'Final de infarto',
+        holder: tightestMatch.gameName,
+        detail: `${tightestMatch.winnerName} (${tightestMatch.bestScore}) vs ${tightestMatch.secondName} (${tightestMatch.secondScore}) · Δ ${tightestMatch.gap}p`,
+      });
+    }
+    // 4) Más regular (si hay margen en marcador y menos de 3 premios)
+    if (awards.length < 3) {
+      const scoredCands = standings.filter((s) => s.relCount >= 2 && s.avgRelPct !== null);
+      const steady = [...scoredCands].sort((a, b) => b.avgRelPct - a.avgRelPct)[0];
+      if (steady && !awards.some((a) => a.holder === steady.name)) {
+        awards.push({
+          id: 'steady',
+          tone: 'emerald',
+          title: 'Más regular en mesa',
+          holder: steady.name,
+          detail: `${steady.avgRelPct}% de rendimiento medio en marcador`,
+        });
+      }
+    }
+    // 5) Racha en fuego (fallback si aún caben premios)
+    if (awards.length < 3) {
+      const hot = [...standings].sort((a, b) => b.bestStreak - a.bestStreak)[0];
+      if (hot && hot.bestStreak >= 2 && !awards.some((a) => a.holder === hot.name)) {
+        awards.push({
+          id: 'streak',
+          tone: 'gold',
+          title: 'Racha en fuego',
+          holder: hot.name,
+          detail: `${hot.bestStreak} victorias consecutivas`,
+        });
+      }
+    }
+  }
+
+  return {
+    id: cfg.id,
+    config: cfg,
+    isLive,
+    matches: chrono,
+    roundLog,
+    standings,
+    champion,
+    isTie,
+    compPlays,
+    coopPlays,
+    coopWins,
+    totalPlays: chrono.length,
+    totalMins,
+    durLabel: formatSessionDuration(totalMins) || '—',
+    uniqueGamesCount: new Set(chrono.map((m) => m.gameId)).size,
+    nextGameId,
+    isComplete,
+    isMatchPoint,
+    isDecider,
+    progressLabel,
+    awards: awards.slice(0, 3),
+    dateSpan: typeof formatVeladaDateSpan === 'function' ? formatVeladaDateSpan(chrono) : (chrono[0] ? formatDisplayDate(chrono[0].date, chrono[0].createdAtMs) : 'Hoy'),
+  };
+}
+
+function ensureTournamentUiStyles() {
+  if (typeof document === 'undefined' || document.getElementById('ludo-tournament-css')) return;
+  const st = document.createElement('style');
+  st.id = 'ludo-tournament-css';
+  st.textContent = `
+    /* Modo Torneo — Banner en Vivo, Selector, Podio Escalonado y Premios */
+    .trn-live-card{position:relative;overflow:hidden;border-radius:18px;padding:11px 13px;background:radial-gradient(circle at 88% 18%,rgba(245,158,11,0.22) 0%,transparent 52%),linear-gradient(142deg,#0E1E19 0%,#152C24 58%,#1F241D 100%);border:1px solid rgba(251,191,36,0.34);box-shadow:0 8px 22px rgba(14,30,25,0.22);color:#FFFFFF}
+    .trn-mode-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:9px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;background:rgba(251,191,36,0.18);border:1px solid rgba(251,191,36,0.40);color:#FDE68A;flex-shrink:0}
+    .trn-mode-pill.is-alert{background:rgba(244,63,94,0.24);border-color:rgba(251,113,133,0.52);color:#FECDD3}
+    .trn-live-strip{display:flex;align-items:center;gap:6px;overflow-x:auto;padding-top:8px;margin-top:8px;border-top:1px solid rgba(255,255,255,0.10)}
+    .trn-live-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px 3px 6px;border-radius:999px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.10);font-size:10.5px;font-weight:700;color:rgba(255,255,255,0.90);white-space:nowrap;flex-shrink:0}
+    .trn-live-chip.is-lead{background:rgba(251,191,36,0.18);border-color:rgba(251,191,36,0.44);color:#FEF08A}
+    .trn-next-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:6px 9px;border-radius:11px;background:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.34)}
+
+    /* Modal Nuevo Torneo: selector de formato + cartelera Grand Prix */
+    .trn-fmt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .trn-fmt-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:9px 6px;border-radius:13px;border:1.5px solid rgba(15,23,28,0.09);background:#FFFFFF;color:#334155;text-align:center;transition:all 0.14s ease}
+    html.dark .trn-fmt-btn{background:#182420;border-color:rgba(255,255,255,0.10);color:rgba(255,255,255,0.75)}
+    .trn-fmt-btn.is-active{background:linear-gradient(150deg,#122921,#1B3E31);border-color:rgba(251,191,36,0.60);color:#FFFFFF;box-shadow:0 4px 12px rgba(18,41,33,0.22)}
+    .trn-lineup-slot{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:#FFFFFF;border:1px solid rgba(15,23,28,0.08)}
+    html.dark .trn-lineup-slot{background:#182420;border-color:rgba(255,255,255,0.09)}
+    .trn-lineup-slot.is-done{background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.28)}
+    .trn-lineup-slot.is-current{background:rgba(245,158,11,0.10);border-color:rgba(245,158,11,0.42)}
+
+    /* Ceremonia de Podio: Héroe + Pedestales 3D + Cara a Cara 2p */
+    .trn-ceremony-hero{position:relative;overflow:hidden;border-radius:22px;padding:16px 15px 14px;background:radial-gradient(circle at 50% 18%,rgba(251,191,36,0.24) 0%,rgba(16,185,129,0.10) 45%,transparent 72%),linear-gradient(162deg,#0B1613 0%,#12251E 56%,#1B1A14 100%);border:1px solid rgba(251,191,36,0.36);box-shadow:0 12px 28px rgba(11,22,19,0.30);color:#FFFFFF}
+    .trn-podium-stage{display:grid;grid-template-columns:1fr 1.16fr 1fr;gap:8px;align-items:end;padding-top:14px}
+    .trn-pedestal-col{display:flex;flex-direction:column;align-items:center;min-width:0}
+    .trn-pedestal-box{width:100%;border-radius:14px 14px 10px 10px;padding:10px 6px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border:1px solid rgba(255,255,255,0.14)}
+    .trn-pedestal-box.is-p1{min-height:92px;background:linear-gradient(180deg,rgba(251,191,36,0.28) 0%,rgba(180,83,9,0.16) 100%);border-color:rgba(253,224,71,0.52);box-shadow:0 0 22px rgba(251,191,36,0.22)}
+    .trn-pedestal-box.is-p2{min-height:70px;background:linear-gradient(180deg,rgba(203,213,225,0.18) 0%,rgba(100,116,139,0.10) 100%);border-color:rgba(226,232,240,0.32)}
+    .trn-pedestal-box.is-p3{min-height:56px;background:linear-gradient(180deg,rgba(217,119,6,0.18) 0%,rgba(120,53,15,0.10) 100%);border-color:rgba(251,146,60,0.34)}
+
+    /* Duelo 2 Jugadores (Cara a Cara) */
+    .trn-h2h-stage{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-top:12px;padding:12px 10px;border-radius:16px;background:rgba(255,255,255,0.055);border:1px solid rgba(251,191,36,0.22)}
+    .trn-h2h-side{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;gap:4px}
+    .trn-delta-up{color:#34D399;font-size:10px;font-weight:800}
+    .trn-delta-dn{color:#FB7185;font-size:10px;font-weight:800}
+
+    /* Premios de la Noche */
+    .trn-award-card{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:14px;background:#FFFFFF;border:1px solid rgba(15,23,28,0.08)}
+    html.dark .trn-award-card{background:#182420;border-color:rgba(255,255,255,0.09)}
+    .trn-award-ico{width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+    .trn-award-ico.is-gold{background:rgba(245,158,11,0.15);color:#B45309}
+    .trn-award-ico.is-violet{background:rgba(124,58,237,0.14);color:#6D28D9}
+    .trn-award-ico.is-ruby{background:rgba(225,29,72,0.13);color:#BE123C}
+    .trn-award-ico.is-emerald{background:rgba(16,185,129,0.14);color:#047857}
+    html.dark .trn-award-ico.is-gold{background:rgba(251,191,36,0.18);color:#FDE68A}
+    html.dark .trn-award-ico.is-violet{background:rgba(168,85,247,0.18);color:#D8B4FE}
+    html.dark .trn-award-ico.is-ruby{background:rgba(244,63,94,0.18);color:#FDA4AF}
+    html.dark .trn-award-ico.is-emerald{background:rgba(16,185,129,0.18);color:#6EE7B7}
+
+    .trn-evo-wrap{border-radius:15px;padding:10px 11px 8px;background:linear-gradient(180deg,#0E1815 0%,#12201C 100%);border:1px solid rgba(255,255,255,0.10)}
+  `;
+  document.head.appendChild(st);
 }

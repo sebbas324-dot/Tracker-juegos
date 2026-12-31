@@ -3871,7 +3871,7 @@ function renderGameExtrasHtml(game) {
         <div class="lmod-block">
           <span class="lmod-lbl">Motivo del bloqueo en Cap. ${toTT.chapter} (R${toTT.clock}) <span class="opacity-65 font-semibold normal-case tracking-normal">Opcional</span></span>
           <div class="lmod-seg" style="--seg-n:4;">
-            ${['Orden', '> 24', 'Sol/Luna', 'Regla'].map((rs) => `
+            ${['Orden', 'Tope 24', 'Sol/Luna', 'Regla'].map((rs) => `
               <button type="button" data-action="toggle-coop-opt" data-field="coopLossReason" data-val="${esc(rs)}"
                 class="btn-tap lmod-seg-btn ${reason === rs ? 'is-active' : ''}" style="--seg-col:#D04E36;">
                 ${esc(rs)}
@@ -4207,35 +4207,75 @@ function renderLogTab() {
   const isFavActiveGame = isGameFavoriteFor(game, activeShelfProf.key);
 
   const veladaBannerHtml = !draft.editingMatchId && activeVelada ? (() => {
-    const vMatches = matchHistory.filter((m) => m.meta?.veladaId === activeVelada.id);
-    const vMins = vMatches.reduce((s, m) => s + (Number(m.duration) || 0), 0);
-    const vDur = formatSessionDuration(vMins);
+    if (typeof ensureTournamentUiStyles === 'function') ensureTournamentUiStyles();
+    const tState = typeof computeTournamentState === 'function' ? computeTournamentState(activeVelada.id) : null;
+    const cfg = tState ? tState.config : activeVelada;
+    const modeMeta = (typeof TOURNAMENT_MODE_META !== 'undefined' && TOURNAMENT_MODE_META[cfg.mode]) || { short: 'Copa' };
+    const isUrgent = Boolean(tState && (tState.isDecider || tState.isMatchPoint));
+    const pillText = tState
+      ? (cfg.mode === 'grand_prix' && cfg.lineup.length > 0
+          ? `GP · R${Math.min(cfg.lineup.length, tState.totalPlays + 1)}/${cfg.lineup.length}`
+          : (cfg.mode === 'series'
+              ? (tState.isDecider ? 'Decisiva' : (tState.isMatchPoint ? 'Match Pt' : `Serie Bo${cfg.targetWins === 3 ? 5 : 3}`))
+              : 'Copa en vivo'))
+      : modeMeta.short;
+
+    const standingsStripHtml = tState && tState.standings.length > 0 && tState.compPlays > 0 ? `
+      <div class="trn-live-strip no-scrollbar" data-action="open-tournament-live" role="button" tabindex="0">
+        ${tState.standings.slice(0, 5).map((s, idx) => `
+          <span class="trn-live-chip ${idx === 0 && !tState.isTie ? 'is-lead' : ''}">
+            <span class="font-mono-num text-[9.5px] opacity-80">${idx === 0 ? '★' : `#${idx + 1}`}</span>
+            <span class="w-2 h-2 rounded-full shrink-0" style="background:${getPlayerColorOnDark(s.name)};"></span>
+            <span class="truncate max-w-[74px]">${esc(s.name)}</span>
+            <strong class="font-mono-num">${esc(s.ptsFormatted)}</strong>
+          </span>
+        `).join('')}
+      </div>
+    ` : '';
+
+    const showNextGamePrompt = Boolean(
+      tState && tState.nextGameId && !tState.isComplete && draft.gameId !== tState.nextGameId
+    );
+    const nextGameObj = showNextGamePrompt ? getGameById(tState.nextGameId) : null;
+
     return `
-      <div class="velada-live-banner">
+      <div class="trn-live-card">
         <div class="flex items-center justify-between gap-2 relative z-10">
-          <div class="flex items-center gap-2 min-w-0">
+          <button type="button" data-action="open-tournament-live" class="btn-tap flex items-center gap-2 min-w-0 flex-1 text-left">
             <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0"></span>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <span class="font-mono-num text-[9.5px] font-bold uppercase tracking-wider text-amber-300 shrink-0">Velada</span>
-                <span class="font-display text-xs font-bold text-white truncate">${esc(activeVelada.name)}</span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="trn-mode-pill font-mono-num ${isUrgent ? 'is-alert' : ''}">${esc(pillText)}</span>
+                <span class="font-display text-xs font-extrabold text-white truncate">${esc(cfg.name)}</span>
               </div>
-              <div class="text-[10.5px] text-white/65 truncate tabular-nums">
-                ${vMatches.length > 0 ? `${vMatches.length}p${vDur ? ` · ${vDur}` : ''}` : 'Auto-agrupando partidas'}${activeVelada.includeExternal ? ' · +Amigos' : ''}
+              <div class="text-[10.5px] truncate tabular-nums mt-0.5" style="color:rgba(255,255,255,0.68);">
+                ${tState && tState.totalPlays > 0 ? `${tState.totalPlays}p · ${tState.durLabel}` : (cfg.players?.length ? `Mesa fija: ${cfg.players.join(', ')}` : 'Toca para ver la tabla')}${cfg.includeExternal ? ' · +Amigos' : ''}
               </div>
             </div>
-          </div>
+          </button>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" data-action="edit-velada" data-velada-id="${esc(activeVelada.id)}"
+            <button type="button" data-action="open-tournament-live"
               class="btn-tap px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/18 border border-white/15 text-[10.5px] font-bold text-white">
-              Editar
+              Tabla
             </button>
             <button type="button" data-action="finish-velada"
               class="btn-tap px-2.5 py-1 rounded-lg bg-amber-400 text-[#142620] text-[10.5px] font-extrabold">
-              Finalizar
+              Podio
             </button>
           </div>
         </div>
+        ${standingsStripHtml}
+        ${nextGameObj ? `
+          <div class="trn-next-bar">
+            <span class="text-[10.5px] font-bold text-emerald-200 truncate">
+              Siguiente en cartel: <strong class="text-white">${esc(nextGameObj.name)}</strong>
+            </span>
+            <button type="button" data-action="launch-tournament-next" data-game-id="${esc(nextGameObj.id)}"
+              class="btn-tap px-2.5 py-1 rounded-lg bg-emeraldBrand text-white text-[10px] font-extrabold shrink-0">
+              Cargar →
+            </button>
+          </div>
+        ` : ''}
       </div>
     `;
   })() : '';
@@ -4286,9 +4326,9 @@ function renderLogTab() {
 
         <div class="log-quick-dock shrink-0">
           ${!activeVelada && !draft.editingMatchId ? `
-            <button type="button" data-action="start-velada" class="btn-tap log-dock-btn" title="Iniciar Velada">
-              <svg class="w-3.5 h-3.5 text-emeraldBrand dark:text-emerald-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-              <span>Velada</span>
+            <button type="button" data-action="start-velada" class="btn-tap log-dock-btn" title="Iniciar Modo Torneo / Copa en vivo">
+              <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+              <span>Torneo</span>
             </button>
             <span class="log-dock-sep" aria-hidden="true"></span>
           ` : ''}
@@ -4903,11 +4943,16 @@ function buildMatchExtra(game) {
   if (draft.editingMatchId) {
     if (draft.veladaId) {
       meta.veladaId = draft.veladaId;
-      meta.veladaName = draft.veladaName || 'Velada';
+      meta.veladaName = draft.veladaName || 'Torneo';
+      if (draft.veladaConfig) meta.veladaConfig = draft.veladaConfig;
     }
   } else if (activeVelada && activeVelada.id) {
     meta.veladaId = activeVelada.id;
     meta.veladaName = activeVelada.name;
+    const compactCfg = typeof getCompactTournamentConfigForMatch === 'function'
+      ? getCompactTournamentConfigForMatch(activeVelada)
+      : null;
+    if (compactCfg) meta.veladaConfig = compactCfg;
   }
 
   return { label: parts.join(' · '), meta };
@@ -5191,9 +5236,28 @@ async function saveDraftMatch() {
         if (typeof saveTimerLocal === 'function') saveTimerLocal();
         if (typeof ensureTimerTick === 'function') ensureTimerTick();
       }
-      draft = createEmptyDraft(keepGameId);
-      draft.players = keepNames.map((n) => ({ name: n, score: '', winner: false, tag: '' }));
-      applyCoopSmartDefaultsToDraft(getGameById(keepGameId));
+      let nextGameToLoad = keepGameId;
+      let nextPlayersList = keepNames;
+      let autoFinishTournamentId = '';
+      if (!isEditing && activeVelada && activeVelada.id && typeof computeTournamentState === 'function') {
+        const liveT = computeTournamentState(activeVelada.id);
+        if (liveT) {
+          if (Array.isArray(activeVelada.players) && activeVelada.players.length > 0) {
+            nextPlayersList = [...activeVelada.players];
+          }
+          if (liveT.isComplete && (liveT.config.mode === 'grand_prix' || liveT.config.mode === 'series')) {
+            autoFinishTournamentId = activeVelada.id;
+            activeVelada = null;
+            saveActiveVeladaLocal();
+          } else if (liveT.nextGameId) {
+            nextGameToLoad = liveT.nextGameId;
+          }
+        }
+      }
+
+      draft = createEmptyDraft(nextGameToLoad);
+      draft.players = nextPlayersList.map((n) => ({ name: n, score: '', winner: false, tag: '' }));
+      applyCoopSmartDefaultsToDraft(getGameById(nextGameToLoad));
       saveDraftLocal();
       renderSyncBadge();
       updateNavBadge();
@@ -5201,7 +5265,14 @@ async function saveDraftMatch() {
         switchTab('history', { resetScroll: true });
       } else {
         renderLogTab();
-        setTimeout(() => openPostMatchRecapModal(record, null, { isFreshSave: true }), 160);
+        if (autoFinishTournamentId && typeof openTournamentPodiumModal === 'function') {
+          setTimeout(() => openTournamentPodiumModal(autoFinishTournamentId, { isFreshFinish: true }), 180);
+        } else {
+          if (nextGameToLoad !== keepGameId) {
+            showToast(`Siguiente ronda: ${getGameById(nextGameToLoad).name}`, 'neutral');
+          }
+          setTimeout(() => openPostMatchRecapModal(record, null, { isFreshSave: true }), 160);
+        }
       }
     } else {
       renderLogTab();

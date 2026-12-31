@@ -946,11 +946,11 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "q": "¿Y si se acaba el mazo antes de que nadie llegue a 7 unicornios?",
-        "a": "La partida termina al instante: gana quien tenga **más Unicornios** en su Establo."
+        "a": "La partida termina al instante y gana quien tenga **más Unicornios** en su Establo. Si hay empate en unicornios, cada jugador empatado suma el total de **letras de los nombres** de los unicornios en su Establo (gana la suma mayor; si empatan hasta en letras, **¡pierden todos!**)."
       }
     ],
-    "end": "Gana al instante el primer jugador que reúna **7 Unicornios** en su Establo (**6** en partidas de 6–8 jugadores).",
-    "tiebreak": "Si el mazo se agota con empate en unicornios, suma el total de **letras** de los nombres de los unicornios en cada Establo.",
+    "end": "Gana al instante el primer jugador que reúna **7 Unicornios** en su Establo (**6** en partidas de 6–8 jugadores), o quien tenga **más Unicornios** si se agota el mazo de robo.",
+    "tiebreak": "Si el mazo se agota con empate en unicornios, gana quien sume más **letras** en los nombres de los unicornios de su Establo (si persiste el empate exacto en letras, ¡nadie gana!).",
     "scoringTab": "Cartas",
     "sleeves": [
       {
@@ -1343,8 +1343,8 @@ window.GAME_RULES_LIBRARY = {
         "a": "**No**, es un marcador de requisito, no una ficha gastable."
       }
     ],
-    "end": "En cuanto un jugador cumple las **3 condiciones del Guantelete**, se termina la ronda en curso para que todos tengan los mismos turnos.",
-    "tiebreak": "Más puntos totales > poseer la loseta ¡Vengadores Unidos! > menos cartas de personaje compradas.",
+    "end": "En cuanto un jugador cumple las **3 condiciones del Guantelete** (16+ pts, los 5 colores y la Gema Verde de N3), se completa la ronda. **Solo pueden ganar** los jugadores que hayan cumplido las 3 condiciones.",
+    "tiebreak": "Entre quienes cumplan las 3 condiciones del Guantelete: más puntos totales > poseer ¡Vengadores Unidos! > menos cartas de personaje compradas.",
     "setupTable": {
       "headers": [
         "Jugadores",
@@ -1697,7 +1697,7 @@ window.GAME_RULES_LIBRARY = {
     "turn": [
       "**Elegir región en secreto:** todos eligen **1 carta** de su mano boca abajo y las revelan a la vez.",
       "**Colocar en fila:** pon tu carta a la **derecha** de la anterior (construyendo una fila del 1 al 8).",
-      "**¿Ganas Santuario?:** si el número de tu carta es **MAYOR** que el de la carta inmediatamente anterior, robas **1 Santuario + 1 extra por cada símbolo de Mapa** ya visible en tus cartas/santuarios, eliges **1** y devuelves el resto al fondo.",
+      "**¿Ganas Santuario?:** en **orden ascendente** del número jugado, si tu carta es **MAYOR** que la anterior de tu fila, robas **1 Santuario + 1 extra por cada símbolo de Mapa** ya visible en tus cartas/santuarios, eliges **1** y devuelves el resto al fondo.",
       "**Reponer del mercado:** en orden **ascendente** del número jugado (el más bajo elige primero), cada jugador roba 1 Región del mercado (excepto en la Ronda 8)."
     ],
     "scoringTitle": "Cómo Funciona la Puntuación Inversa",
@@ -2435,7 +2435,7 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "k": "Frenada",
-        "v": "Motores < Frenos"
+        "v": "Motores ≤ Frenos"
       }
     ],
     "setup": [
@@ -2499,8 +2499,8 @@ window.GAME_RULES_LIBRARY = {
       },
       {
         "k": "4. Frenada segura",
-        "v": "Motores < Frenos",
-        "note": "La suma de los 2 dados de Motores debe ser MENOR que el marcador de Frenos"
+        "v": "Motores ≤ Frenos",
+        "note": "La suma de los 2 dados de Motores debe ser MENOR O IGUAL que el marcador de Frenos (2, 4 o 6)"
       }
     ],
     "faq": [
@@ -3779,27 +3779,31 @@ window.GAME_RULES_LIBRARY = {
         "note": "La suma de cada segmento debe ser igual o mayor que la del anterior en orden horario"
       },
       {
-        "k": "Tope máximo",
-        "v": "≤ 24 por seg.",
-        "note": "Ningún segmento del reloj puede superar los 24 puntos en total"
+        "k": "Tope de 24 (si aplica)",
+        "v": "≤ 24 (salvo ∞)",
+        "note": "Ningún segmento puede superar 24 puntos, SALVO si el Reloj o el segmento incluye el símbolo de infinito (∞), que elimina ese límite"
       },
       {
         "k": "Reglas del Reloj",
         "v": "Todas activas",
-        "note": "Deben cumplirse los símbolos, palos Sol/Luna o restricciones propias del escenario"
+        "note": "Deben cumplirse los símbolos, restricciones Sol/Luna y condiciones propias del escenario"
       }
     ],
     "faq": [
+      {
+        "q": "¿El límite de 24 puntos por segmento aplica en todos los relojes?",
+        "a": "**No.** El tope de 24 solo aplica cuando **no** hay símbolo de infinito (**∞**). Cuando aparece **∞**, ese límite desaparece y la suma puede superar 24 sin problema."
+      },
       {
         "q": "¿Podemos hablar si olvidamos una regla del Reloj a mitad de la ronda?",
         "a": "Solo para aclarar una **regla impresa** del Reloj de forma neutra, nunca para insinuar valores, palos o dónde debería jugar otro compañero."
       },
       {
         "q": "¿Qué ocurre si dos segmentos consecutivos suman exactamente lo mismo?",
-        "a": "Salvo que el Reloj indique lo contrario con orden estricto, una suma igual o superior mantiene la progresión válida mientras no pase de **24**."
+        "a": "Salvo que el Reloj exija orden estricto, una suma igual o superior mantiene la progresión válida mientras cumpla el tope de **24** (si no hay símbolo **∞**)."
       }
     ],
-    "end": "Al revelar el 6.º segmento: si todos los tramos respetan la progresión, no pasan de **24** y cumplen las reglas del Reloj, avanzáis al siguiente Reloj; si falla cualquiera, repetís el intento.",
+    "end": "Al revelar el 6.º segmento: si todos los tramos respetan la progresión creciente, cumplen el tope de **24** (salvo símbolo **∞**) y el resto de reglas del Reloj, avanzáis al siguiente; si falla cualquiera, repetís el intento.",
     "tiebreak": "Cooperativo puro: el equipo supera o repite el Reloj junto.",
     "setupTable": {
       "headers": [
