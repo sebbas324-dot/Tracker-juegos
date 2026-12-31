@@ -144,93 +144,687 @@ function syncUpdatedVeladaMatchesToSheets(changedMatches) {
 }
 
 function openStartVeladaModal() {
-  const presets = ['Noche de juegos', 'Tarde de mesa', 'Con amigos', 'Fin de semana', 'Maratón'];
-  const defaultName = `Velada · ${formatSessionDateLabel(todayISO(), { shortWeekday: true })}`;
-  const extCount = typeof getExternalGames === 'function' ? getExternalGames().length : 0;
+  if (typeof ensureTournamentUiStyles === 'function') ensureTournamentUiStyles();
+  const ownedGames = typeof getOwnedGames === 'function' ? getOwnedGames() : games;
+  const extGames = typeof getExternalGames === 'function' ? getExternalGames() : [];
+  const allSelectableGames = [...ownedGames, ...extGames];
+  const compGames = ownedGames.filter((g) => getEffectiveScoringType(g) !== 'coop');
+  const poolForDraw = compGames.length >= 3 ? compGames : ownedGames;
+
+  let mode = 'cup';        // 'cup' | 'grand_prix' | 'series'
+  let scoring = 'copa';    // 'copa' | 'f1' | 'wins'
+  let targetWins = 2;      // 2 (Bo3) | 3 (Bo5)
+  let gpSize = 4;          // 3 | 4 | 5
+  let seriesGameId = draft.gameId || (ownedGames[0]?.id || 'harmonies');
+  let customName = '';
   let includeExternal = false;
 
-  const bodyHtml = `
-    <div class="space-y-3.5">
-      <div>
-        <label for="start-velada-name" class="block text-xs font-bold text-ink dark:text-white mb-1.5">Nombre de la velada</label>
-        <input id="start-velada-name" type="text" maxlength="44" value="" placeholder="${esc(defaultName)}"
-          class="w-full h-11 input-pro rounded-xl px-3.5 text-sm font-semibold text-ink dark:text-white outline-none" />
-      </div>
+  // Jugadores iniciales desde la mesa actual o los 2 más frecuentes
+  const initPlayers = (draft.players || []).map((p) => String(p.name || '').trim()).filter(Boolean);
+  let lockedPlayers = initPlayers.length >= 2
+    ? [...new Set(initPlayers)].slice(0, 6)
+    : (frequentPlayers || []).filter((n) => {
+        const k = normName(n);
+        if (!k) return false;
+        if (typeof isProfileHidden === 'function' && isProfileHidden(k)) return false;
+        if (typeof isProfileDeleted === 'function' && isProfileDeleted(k)) return false;
+        return true;
+      }).slice(0, 2);
 
-      <div class="space-y-1.5">
-        <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Sugerencias rápidas</div>
-        <div class="flex flex-wrap gap-1.5">
-          ${presets.map((p) => `
-            <button type="button" data-sv-preset="${esc(p)}"
-              class="btn-tap px-2.5 py-1.5 rounded-xl bg-white dark:bg-surfaceDarkAlt border border-black/[0.08] dark:border-white/12 text-xs font-bold text-ink dark:text-white/85 hover:border-emeraldBrand">
-              ${esc(p)}
+  const drawRandomLineup = (count, nPlayers) => {
+    const fitting = poolForDraw.filter((g) => {
+      if (nPlayers < 2) return true;
+      return (Number(g.minPlayers) || 1) <= nPlayers && (Number(g.maxPlayers) || 8) >= nPlayers;
+    });
+    const src = fitting.length >= count ? [...fitting] : [...poolForDraw];
+    for (let i = src.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [src[i], src[j]] = [src[j], src[i]];
+    }
+    return src.slice(0, count).map((g) => g.id);
+  };
+
+  let lineup = drawRandomLineup(gpSize, lockedPlayers.length || 2);
+
+  const availPeople = [...new Set([
+    ...lockedPlayers,
+    ...(frequentPlayers || []).filter((n) => {
+      const k = normName(n);
+      if (!k) return false;
+      if (typeof isProfileHidden === 'function' && isProfileHidden(k)) return false;
+      if (typeof isProfileDeleted === 'function' && isProfileDeleted(k)) return false;
+      return true;
+    }),
+  ])].slice(0, 10);
+
+  const getSmartPlaceholder = () => {
+    if (mode === 'grand_prix') return `Grand Prix · ${gpSize} juegos`;
+    if (mode === 'series') return `Serie ${targetWins === 3 ? 'Bo5' : 'Bo3'} · ${getCompactGameNameById(seriesGameId)}`;
+    return `Copa · ${formatSessionDateLabel(todayISO(), { shortWeekday: true })}`;
+  };
+
+  const renderLauncher = () => {
+    const modesArr = [
+      { id: 'cup',        label: 'Copa Libre', sub: 'Rondas libres' },
+      { id: 'grand_prix', label: 'Grand Prix', sub: '3–5 juegos' },
+      { id: 'series',     label: 'Serie',      sub: 'Bo3 / Bo5' },
+    ];
+
+    const formatBlockHtml = mode === 'grand_prix' ? `
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Cartelera de juegos</span>
+          <div class="flex items-center gap-1.5">
+            ${[3, 4, 5].map((cnt) => `
+              <button type="button" data-st="gp-size" data-val="${cnt}"
+                class="btn-tap px-2 py-0.5 rounded-lg font-mono-num text-[10.5px] font-extrabold border ${gpSize === cnt ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent' : 'bg-white dark:bg-surfaceDarkAlt text-inkMuted dark:text-white/65 border-black/[0.08] dark:border-white/10'}">${cnt}J</button>
+            `).join('')}
+            <button type="button" data-st="draw-gp"
+              class="btn-tap px-2.5 py-0.5 rounded-lg bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-[10.5px] font-extrabold">
+              🎲 Sortear
+            </button>
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          ${lineup.slice(0, gpSize).map((gid, idx) => {
+            const g = getGameById(gid);
+            return `
+              <div class="trn-lineup-slot">
+                <span class="font-mono-num w-5 text-[10.5px] font-extrabold text-amber-700 dark:text-amber-300 shrink-0">R${idx + 1}</span>
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${g.color};"></span>
+                <select data-st-gp-slot="${idx}" class="flex-1 min-w-0 bg-transparent text-xs font-extrabold text-ink dark:text-white outline-none">
+                  ${allSelectableGames.map((opt) => `<option value="${esc(opt.id)}" ${opt.id === gid ? 'selected' : ''}>${esc(opt.name)}</option>`).join('')}
+                </select>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    ` : (mode === 'series' ? `
+      <div class="space-y-2.5">
+        <div class="grid grid-cols-2 gap-2">
+          ${[
+            { tw: 2, l: 'Mejor de 3 (Bo3)', sub: 'Gana el primero a 2V' },
+            { tw: 3, l: 'Mejor de 5 (Bo5)', sub: 'Gana el primero a 3V' },
+          ].map((opt) => `
+            <button type="button" data-st="series-tw" data-val="${opt.tw}"
+              class="btn-tap p-2.5 rounded-xl border text-left ${targetWins === opt.tw ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent' : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white border-black/[0.08] dark:border-white/10'}">
+              <div class="font-display text-xs font-extrabold leading-tight">${opt.l}</div>
+              <div class="text-[10px] opacity-75 mt-0.5">${opt.sub}</div>
             </button>
           `).join('')}
         </div>
+        <div class="trn-lineup-slot">
+          <span class="font-mono-num text-[10px] font-extrabold uppercase text-inkMuted dark:text-white/55 shrink-0">Juego</span>
+          <select id="st-series-game" class="flex-1 min-w-0 bg-transparent text-xs font-extrabold text-ink dark:text-white outline-none">
+            ${allSelectableGames.map((opt) => `<option value="${esc(opt.id)}" ${opt.id === seriesGameId ? 'selected' : ''}>${esc(opt.name)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+    ` : '');
+
+    const scoringHtml = mode !== 'series' ? `
+      <div class="space-y-1.5">
+        <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Sistema de puntuación</div>
+        <div class="grid grid-cols-3 gap-1.5">
+          ${['copa', 'f1', 'wins'].map((sid) => {
+            const sm = TOURNAMENT_SCORING_META[sid];
+            const act = scoring === sid;
+            return `
+              <button type="button" data-st="scoring" data-val="${sid}"
+                class="btn-tap py-2 px-1.5 rounded-xl text-center border ${act ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent' : 'bg-white dark:bg-surfaceDarkAlt text-inkMuted dark:text-white/75 border-black/[0.08] dark:border-white/10'}">
+                <div class="text-[11.5px] font-extrabold leading-tight">${esc(sm.short)}</div>
+                <div class="text-[9px] opacity-70 truncate mt-0.5">${sid === 'copa' ? 'Peso+margen' : (sid === 'f1' ? 'Por puesto' : '+1 por V')}</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    ` : '';
+
+    const bodyHtml = `
+      <div class="space-y-3.5">
+        <!-- 1) Formato de torneo -->
+        <div class="trn-fmt-grid">
+          ${modesArr.map((m) => `
+            <button type="button" data-st="mode" data-val="${m.id}"
+              class="btn-tap trn-fmt-btn ${mode === m.id ? 'is-active' : ''}">
+              <span class="font-display text-xs font-extrabold leading-tight">${m.label}</span>
+              <span class="font-mono-num text-[9.5px] opacity-75">${m.sub}</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <!-- 2) Nombre del torneo -->
+        <div>
+          <label for="start-velada-name" class="block text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55 mb-1">Nombre del torneo</label>
+          <input id="start-velada-name" type="text" maxlength="44" value="${esc(customName)}" placeholder="${esc(getSmartPlaceholder())}"
+            class="w-full h-10 input-pro rounded-xl px-3 text-sm font-semibold text-ink dark:text-white outline-none" />
+        </div>
+
+        <!-- 3) Opciones específicas del formato (Grand Prix / Serie) -->
+        ${formatBlockHtml}
+
+        <!-- 4) Mesa fija (se pre-rellena automáticamente en cada ronda) -->
+        ${availPeople.length > 0 ? `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Mesa fija</span>
+              <span class="font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/50">${lockedPlayers.length} ${lockedPlayers.length === 1 ? 'jugador' : 'jugadores'}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${availPeople.map((nm) => {
+                const isOn = lockedPlayers.some((x) => normName(x) === normName(nm));
+                return `
+                  <button type="button" data-st="toggle-player" data-val="${esc(nm)}"
+                    class="btn-tap inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full text-xs font-bold border ${isOn ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent' : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white/80 border-black/[0.08] dark:border-white/10'}">
+                    ${renderPlayerAvatarHtml(nm, 'w-5 h-5 text-[8.5px]')}
+                    <span>${esc(nm)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- 5) Sistema de puntuación -->
+        ${scoringHtml}
+
+        <!-- 6) Juegos de amigos -->
+        <button type="button" data-st="toggle-ext" aria-pressed="${includeExternal ? 'true' : 'false'}"
+          class="btn-tap velada-ext-switch w-full ${includeExternal ? 'is-on' : ''}">
+          <span class="min-w-0 flex-1 text-left">
+            <span class="block font-display text-xs font-extrabold text-ink dark:text-white">Incluir juegos de amigos</span>
+            <span class="block text-[10px] text-inkMuted dark:text-white/55 mt-0.5">
+              ${extGames.length > 0 ? `Activa los ${extGames.length} juegos externos durante el torneo` : 'Permite elegir juegos externos hasta finalizar'}
+            </span>
+          </span>
+          <span class="velada-switch-track shrink-0"><span class="velada-switch-thumb"></span></span>
+        </button>
+      </div>
+    `;
+
+    openModal({
+      title: 'Modo Torneo',
+      subtitle: 'Marcador en vivo, podio final y tarjeta de campeonato',
+      bodyHtml,
+      actions: [
+        { label: 'Cancelar' },
+        {
+          label: 'Iniciar Torneo →',
+          className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+          onClick: () => {
+            const inp = document.getElementById('start-velada-name');
+            const cleanName = (inp?.value ?? customName).trim() || getSmartPlaceholder();
+            const finalLineup = mode === 'grand_prix'
+              ? lineup.slice(0, gpSize)
+              : (mode === 'series' ? [seriesGameId] : []);
+
+            activeVelada = normalizeTournamentConfig({
+              id: 'vel_' + Date.now().toString(36),
+              name: cleanName,
+              startedAtMs: Date.now(),
+              mode,
+              scoring: mode === 'series' ? 'wins' : scoring,
+              players: [...lockedPlayers],
+              lineup: finalLineup,
+              targetWins: mode === 'series' ? targetWins : 0,
+              includeExternal,
+            });
+            saveActiveVeladaLocal();
+
+            // Pre-carga mesa fija y primer juego del torneo en Registrar
+            const firstGid = finalLineup[0] || draft.gameId;
+            if (firstGid && typeof selectDraftGame === 'function') {
+              selectDraftGame(firstGid, { cancelEdit: true });
+            }
+            if (lockedPlayers.length > 0) {
+              draft.players = lockedPlayers.map((n) => ({ name: n, score: '', winner: false, tag: '' }));
+              saveDraftLocal();
+            }
+            switchTab('log', { resetScroll: true });
+            showToast(`¡${cleanName} en marcha!`, 'success');
+          },
+        },
+      ],
+    });
+
+    const bEl = document.getElementById('modal-body');
+    const nameInp = document.getElementById('start-velada-name');
+    if (nameInp) nameInp.addEventListener('input', (e) => { customName = e.target.value; });
+
+    const serSel = document.getElementById('st-series-game');
+    if (serSel) {
+      serSel.addEventListener('change', (e) => {
+        seriesGameId = e.target.value || seriesGameId;
+        if (nameInp && !customName) nameInp.placeholder = getSmartPlaceholder();
+      });
+    }
+    bEl?.querySelectorAll('[data-st-gp-slot]').forEach((sel) => {
+      sel.addEventListener('change', (e) => {
+        const sIdx = Number(e.target.dataset.stGpSlot);
+        if (!isNaN(sIdx)) lineup[sIdx] = e.target.value;
+      });
+    });
+
+    if (bEl) {
+      bEl.onclick = (e) => {
+        const btn = e.target.closest('[data-st]');
+        if (!btn) return;
+        const act = btn.dataset.st;
+        if (nameInp) customName = nameInp.value;
+        if (act === 'mode') {
+          mode = btn.dataset.val || 'cup';
+          if (mode === 'grand_prix' && lineup.length < gpSize) {
+            lineup = drawRandomLineup(gpSize, lockedPlayers.length || 2);
+          }
+          renderLauncher();
+        } else if (act === 'gp-size') {
+          gpSize = Math.max(3, Math.min(5, Number(btn.dataset.val) || 4));
+          while (lineup.length < gpSize) {
+            const nextCand = poolForDraw.find((g) => !lineup.includes(g.id)) || poolForDraw[0];
+            if (nextCand) lineup.push(nextCand.id);
+            else break;
+          }
+          renderLauncher();
+        } else if (act === 'draw-gp') {
+          lineup = drawRandomLineup(gpSize, lockedPlayers.length || 2);
+          try { if (navigator.vibrate) navigator.vibrate(7); } catch (err) {}
+          renderLauncher();
+        } else if (act === 'series-tw') {
+          targetWins = Number(btn.dataset.val) === 3 ? 3 : 2;
+          renderLauncher();
+        } else if (act === 'scoring') {
+          scoring = btn.dataset.val || 'copa';
+          renderLauncher();
+        } else if (act === 'toggle-player') {
+          const nm = btn.dataset.val || '';
+          const i = lockedPlayers.findIndex((x) => normName(x) === normName(nm));
+          if (i >= 0) lockedPlayers.splice(i, 1);
+          else if (lockedPlayers.length < 8) lockedPlayers.push(nm);
+          renderLauncher();
+        } else if (act === 'toggle-ext') {
+          includeExternal = !includeExternal;
+          renderLauncher();
+        }
+      };
+    }
+  };
+
+  renderLauncher();
+}
+
+function buildTournamentEvolutionSvgHtml(tState) {
+  if (!tState || !Array.isArray(tState.standings) || tState.standings.length === 0 || tState.compPlays < 2) return '';
+  const R = tState.roundLog.length;
+  const W = 320, H = 82, padL = 14, padR = 14, padT = 12, padB = 20;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const series = tState.standings.slice(0, 6).map((s, idx) => ({
+    s,
+    isChamp: idx === 0 && !tState.isTie,
+    col: typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(s.name) : getPlayerColor(s.name),
+    vals: s.cumTimeline,
+  }));
+  const maxV = Math.max(1, ...series.flatMap((x) => x.vals));
+  const xAt = (step) => padL + (step / Math.max(1, R)) * plotW;
+  const yAt = (v) => padT + (1 - v / (maxV * 1.10)) * plotH;
+
+  const drawOrder = [...series].reverse();
+  return `
+    <div class="trn-evo-wrap space-y-1.5">
+      <div class="flex items-center justify-between gap-2 px-0.5">
+        <span class="font-mono-num text-[9.5px] font-extrabold uppercase tracking-wider text-white/60">Evolución ronda a ronda</span>
+        <span class="font-mono-num text-[9.5px] font-bold" style="color:rgba(252,211,77,0.84);">${esc((TOURNAMENT_SCORING_META[tState.config.scoring] || {}).short || 'Copa')}</span>
+      </div>
+      <svg class="w-full block" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="${padL}" y1="${(padT + plotH).toFixed(1)}" x2="${W - padR}" y2="${(padT + plotH).toFixed(1)}" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+        <line x1="${padL}" y1="${(padT + plotH / 2).toFixed(1)}" x2="${W - padR}" y2="${(padT + plotH / 2).toFixed(1)}" stroke="rgba(255,255,255,0.06)" stroke-width="1" stroke-dasharray="3 4"/>
+        ${drawOrder.map((sr) => {
+          const pts = sr.vals.map((v, step) => `${xAt(step).toFixed(1)},${yAt(v).toFixed(1)}`);
+          const lastX = xAt(sr.vals.length - 1).toFixed(1);
+          const lastY = yAt(sr.vals[sr.vals.length - 1]).toFixed(1);
+          return `
+            ${sr.isChamp ? `<polyline points="${pts.join(' ')}" fill="none" stroke="${sr.col}" stroke-opacity="0.26" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+            <polyline points="${pts.join(' ')}" fill="none" stroke="${sr.col}" stroke-opacity="${sr.isChamp ? '1' : '0.72'}" stroke-width="${sr.isChamp ? '2.4' : '1.6'}" stroke-linejoin="round" stroke-linecap="round"/>
+            <circle cx="${lastX}" cy="${lastY}" r="${sr.isChamp ? '3.4' : '2.3'}" fill="${sr.col}" stroke="#0E1815" stroke-width="1"/>
+          `;
+        }).join('')}
+        ${Array.from({ length: R }, (_, idx) => {
+          if (R > 6 && idx > 0 && idx < R - 1 && idx % 2 === 1) return '';
+          return `<text x="${xAt(idx + 1).toFixed(1)}" y="${H - 4}" text-anchor="${idx === R - 1 ? 'end' : 'middle'}" fill="rgba(255,255,255,0.48)" font-size="8.5" font-weight="700" font-family="IBM Plex Mono, monospace">R${idx + 1}</text>`;
+        }).join('')}
+      </svg>
+    </div>
+  `;
+}
+
+function openTournamentLiveModal() {
+  if (!activeVelada || typeof computeTournamentState !== 'function') return;
+  if (typeof ensureTournamentUiStyles === 'function') ensureTournamentUiStyles();
+  const tState = computeTournamentState(activeVelada.id);
+  if (!tState) return;
+  const cfg = tState.config;
+  const modeMeta = TOURNAMENT_MODE_META[cfg.mode] || TOURNAMENT_MODE_META.cup;
+  const scoreMeta = TOURNAMENT_SCORING_META[cfg.scoring] || TOURNAMENT_SCORING_META.copa;
+
+  const lineupHtml = cfg.mode === 'grand_prix' && cfg.lineup.length > 0 ? `
+    <div class="space-y-1.5">
+      <div class="px-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Cartelera Grand Prix</div>
+      ${cfg.lineup.map((gid, idx) => {
+        const g = getGameById(gid);
+        const played = tState.roundLog[idx] || null;
+        const isCurrent = !played && idx === tState.roundLog.length;
+        return `
+          <div class="trn-lineup-slot ${played ? 'is-done' : (isCurrent ? 'is-current' : '')}">
+            <span class="font-mono-num w-6 text-[10.5px] font-extrabold ${played ? 'text-emeraldBrand dark:text-emerald-300' : (isCurrent ? 'text-amber-700 dark:text-amber-300' : 'text-inkMuted dark:text-white/45')}">R${idx + 1}</span>
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${g.color};"></span>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(g.name)}</div>
+              ${played ? `<div class="text-[10px] font-semibold text-inkMuted dark:text-white/55 truncate">★ ${esc(played.winnerLabel)}</div>` : ''}
+            </div>
+            ${played
+              ? `<span class="font-mono-num text-[10px] font-extrabold text-emeraldBrand dark:text-emerald-300 shrink-0">✓</span>`
+              : `<button type="button" data-tl="load-game" data-game-id="${esc(gid)}" class="btn-tap px-2.5 py-1 rounded-lg ${isCurrent ? 'bg-amber-500 text-[#142620]' : 'bg-black/[0.06] dark:bg-white/10 text-ink dark:text-white'} text-[10px] font-extrabold shrink-0">${isCurrent ? 'Jugar →' : 'Cargar'}</button>`}
+          </div>
+        `;
+      }).join('')}
+    </div>
+  ` : '';
+
+  const standingsHtml = tState.standings.length > 0 ? `
+    <div class="space-y-1.5">
+      <div class="flex items-center justify-between px-0.5">
+        <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Clasificación en vivo</span>
+        <span class="font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/50">${esc(scoreMeta.label)}</span>
+      </div>
+      ${tState.standings.map((s, idx) => {
+        const pCol = getPlayerColor(s.name);
+        const deltaHtml = s.rankDelta > 0
+          ? `<span class="trn-delta-up font-mono-num">▲${s.rankDelta}</span>`
+          : (s.rankDelta < 0 ? `<span class="trn-delta-dn font-mono-num">▼${Math.abs(s.rankDelta)}</span>` : '');
+        return `
+          <div class="recap-player-card-v16 ${idx === 0 && tState.compPlays > 0 ? 'is-winner' : ''}" style="--row-col:${pCol};">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <span class="sess-rank-num font-mono-num ${idx === 0 && tState.compPlays > 0 ? 'is-top' : ''}">${idx === 0 && tState.compPlays > 0 ? '★' : `#${s.rank}`}</span>
+                ${renderPlayerAvatarHtml(s.name, 'w-8 h-8 text-[10px] shrink-0')}
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-display text-sm font-extrabold text-ink dark:text-white truncate">${esc(s.name)}</span>
+                    ${deltaHtml}
+                  </div>
+                  <div class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/55">${s.wins}V/${s.plays}P · ${s.winRate}%</div>
+                </div>
+              </div>
+              <span class="sess-copa-chip font-mono-num ${idx === 0 && tState.compPlays > 0 ? 'is-top' : ''}">
+                ${esc(s.ptsFormatted)}<span class="text-[9px] opacity-75 ml-0.5">${cfg.scoring === 'wins' ? 'V' : 'pts'}</span>
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  ` : `<div class="p-4 rounded-2xl bg-white dark:bg-surfaceDarkAlt border border-dashed border-black/10 dark:border-white/12 text-center text-xs text-inkMuted dark:text-white/60">Guarda la primera partida para abrir el marcador del torneo.</div>`;
+
+  const bodyHtml = `
+    <div class="space-y-3.5">
+      <div class="trn-live-card">
+        <div class="flex items-center justify-between gap-2">
+          <span class="trn-mode-pill font-mono-num">${esc(modeMeta.label)} · ${esc(tState.progressLabel)}</span>
+          <span class="font-mono-num text-[10px] font-bold text-white/70">${tState.totalPlays}p · ${esc(tState.durLabel)}</span>
+        </div>
+        <div class="font-display text-lg font-extrabold text-white mt-1.5 truncate">${esc(cfg.name)}</div>
+        ${cfg.mode === 'series' && tState.standings.length >= 2 ? `
+          <div class="trn-h2h-stage">
+            <div class="trn-h2h-side">
+              ${renderPlayerAvatarHtml(tState.standings[0].name, 'w-9 h-9 text-[10px] ring-2 ring-amber-300/60')}
+              <span class="text-xs font-extrabold text-white truncate" style="max-width:96px;">${esc(tState.standings[0].name)}</span>
+            </div>
+            <div class="text-center">
+              <div class="font-mono-num font-extrabold text-amber-300 tabular-nums leading-none" style="font-size:24px;">${tState.standings[0].wins} — ${tState.standings[1].wins}</div>
+              <div class="font-mono-num text-[9.5px] font-bold text-white/65 mt-1 uppercase">a ${cfg.targetWins} victorias</div>
+            </div>
+            <div class="trn-h2h-side">
+              ${renderPlayerAvatarHtml(tState.standings[1].name, 'w-9 h-9 text-[10px] ring-1 ring-white/25')}
+              <span class="text-xs font-extrabold text-white/90 truncate" style="max-width:96px;">${esc(tState.standings[1].name)}</span>
+            </div>
+          </div>
+        ` : ''}
       </div>
 
-      <button type="button" id="sv-ext-toggle" data-sv-toggle-ext="1" aria-pressed="false"
-        class="btn-tap velada-ext-switch w-full">
-        <span class="min-w-0 flex-1 text-left">
-          <span class="block font-display text-xs font-extrabold text-ink dark:text-white">Incluir juegos de amigos esta noche</span>
-          <span class="block text-[10.5px] text-inkMuted dark:text-white/55 mt-0.5">
-            ${extCount > 0 ? `Muestra los ${extCount} juegos externos en Registrar y ¿A qué jugar? hasta cerrar` : 'Activa juegos externos en Registrar y ruleta hasta cerrar la velada'}
-          </span>
-        </span>
-        <span id="sv-ext-knob" class="velada-switch-track shrink-0"><span class="velada-switch-thumb"></span></span>
-      </button>
-
-      <p class="text-[11px] text-inkMuted dark:text-white/60 leading-relaxed">
-        Todas las partidas que guardes a partir de ahora se agruparán automáticamente en esta velada (incluso si pasáis de medianoche) hasta que pulses <strong>Finalizar</strong>.
-      </p>
+      ${standingsHtml}
+      ${lineupHtml}
+      ${buildTournamentEvolutionSvgHtml(tState)}
     </div>
   `;
 
   openModal({
-    title: 'Iniciar Velada',
-    subtitle: 'Agrupa automáticamente las partidas de esta sesión',
+    title: 'Tabla en Directo',
+    subtitle: `${cfg.name} · ${tState.progressLabel}`,
     bodyHtml,
     actions: [
-      { label: 'Cancelar' },
       {
-        label: 'Iniciar velada',
-        className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+        label: 'Editar',
+        keepOpen: true,
         onClick: () => {
-          const inp = document.getElementById('start-velada-name');
-          const cleanName = (inp?.value || '').trim() || defaultName;
-          activeVelada = {
-            id: 'vel_' + Date.now().toString(36),
-            name: cleanName,
-            startedAtMs: Date.now(),
-            includeExternal: Boolean(includeExternal),
-          };
-          saveActiveVeladaLocal();
-          renderLogTab();
-          showToast(includeExternal ? `Velada iniciada (+ juegos de amigos)` : `Velada iniciada: ${cleanName}`, 'success');
+          pushCurrentModalToStack(() => openTournamentLiveModal());
+          openVeladaEditorModal(activeVelada.id);
         },
+      },
+      {
+        label: 'Finalizar y Podio',
+        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 text-[#142620]',
+        onClick: () => finishActiveVelada(),
+      },
+      { label: 'Cerrar' },
+    ],
+  });
+
+  const bEl = document.getElementById('modal-body');
+  if (bEl) {
+    bEl.onclick = (e) => {
+      const btn = e.target.closest('[data-tl="load-game"]');
+      if (!btn) return;
+      const gid = btn.dataset.gameId;
+      if (gid && typeof selectDraftGame === 'function') {
+        closeModal();
+        selectDraftGame(gid, { cancelEdit: true });
+        if (activeVelada && Array.isArray(activeVelada.players) && activeVelada.players.length > 0) {
+          draft.players = activeVelada.players.map((n) => ({ name: n, score: '', winner: false, tag: '' }));
+          saveDraftLocal();
+        }
+        switchTab('log', { resetScroll: true });
+        showToast(`Cargado: ${getGameById(gid).name}`, 'success');
+      }
+    };
+  }
+}
+
+function openTournamentPodiumModal(veladaId, { isFreshFinish = false } = {}) {
+  if (!veladaId || typeof computeTournamentState !== 'function') return;
+  if (typeof ensureTournamentUiStyles === 'function') ensureTournamentUiStyles();
+  const tState = computeTournamentState(veladaId);
+  if (!tState || tState.totalPlays === 0) {
+    showToast('Este torneo no tiene partidas todavía', 'neutral');
+    return;
+  }
+
+  const cfg = tState.config;
+  const modeMeta = TOURNAMENT_MODE_META[cfg.mode] || TOURNAMENT_MODE_META.cup;
+  const scoreMeta = TOURNAMENT_SCORING_META[cfg.scoring] || TOURNAMENT_SCORING_META.copa;
+  const st = tState.standings;
+  const unitLbl = cfg.scoring === 'wins' ? 'V' : 'pts';
+  const crownSvg = `<svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 18h18v2H3v-2Zm0-2L5 7l4.8 4.2L12 5l2.2 6.2L19 7l2 9H3Z"/></svg>`;
+
+  let stageHtml = '';
+  if (st.length >= 3 && tState.compPlays > 0) {
+    const p1 = st[0], p2 = st[1], p3 = st[2];
+    const renderPed = (pl, pos) => `
+      <div class="trn-pedestal-col">
+        ${pos === 1 ? `<div class="mb-1">${crownSvg}</div>` : `<div class="h-5"></div>`}
+        ${renderPlayerAvatarHtml(pl.name, pos === 1 ? 'w-12 h-12 text-xs ring-2 ring-amber-300 shadow-md mb-1.5' : 'w-9 h-9 text-[10px] ring-1 ring-white/30 mb-1.5')}
+        <div class="trn-pedestal-box is-p${pos}">
+          <div class="font-mono-num text-[10px] font-extrabold ${pos === 1 ? 'text-amber-300' : 'text-white/65'}">#${pos}</div>
+          <div class="font-display text-xs font-extrabold text-white truncate max-w-full px-1 mt-0.5">${esc(pl.name)}</div>
+          <div class="font-mono-num text-sm font-extrabold ${pos === 1 ? 'text-amber-200' : 'text-white/90'} tabular-nums leading-tight mt-0.5">${esc(pl.ptsFormatted)}<span class="text-[9px] opacity-75 ml-0.5">${unitLbl}</span></div>
+          <div class="font-mono-num text-[9px] text-white/60">${pl.wins}V/${pl.plays}P</div>
+        </div>
+      </div>
+    `;
+    stageHtml = `
+      <div class="trn-podium-stage">
+        ${renderPed(p2, 2)}
+        ${renderPed(p1, 1)}
+        ${renderPed(p3, 3)}
+      </div>
+    `;
+  } else if (st.length === 2 && tState.compPlays > 0) {
+    const a = st[0], b = st[1];
+    stageHtml = `
+      <div class="trn-h2h-stage">
+        <div class="trn-h2h-side">
+          ${!tState.isTie ? crownSvg : '<div class="h-4"></div>'}
+          ${renderPlayerAvatarHtml(a.name, 'w-12 h-12 text-xs ring-2 ring-amber-300/80')}
+          <div class="font-display text-sm font-extrabold text-white truncate" style="max-width:100px;">${esc(a.name)}</div>
+          <div class="font-mono-num text-xs font-extrabold text-amber-300">${esc(a.ptsFormatted)} ${unitLbl} · ${a.wins}V</div>
+        </div>
+        <div class="text-center px-1">
+          <div class="font-mono-num text-[10px] font-extrabold uppercase tracking-wider" style="color:rgba(253,230,138,0.80);">${tState.isTie ? 'EMPATE' : 'VS'}</div>
+          <div class="font-mono-num text-xl font-extrabold text-white tabular-nums mt-0.5">${a.wins}–${b.wins}</div>
+          <div class="font-mono-num text-[9px] text-white/55 mt-0.5">${tState.compPlays}p</div>
+        </div>
+        <div class="trn-h2h-side">
+          ${tState.isTie ? crownSvg : '<div class="h-4"></div>'}
+          ${renderPlayerAvatarHtml(b.name, 'w-10 h-10 text-[10.5px] ring-1 ring-white/30')}
+          <div class="font-display text-sm font-bold text-white/90 truncate" style="max-width:100px;">${esc(b.name)}</div>
+          <div class="font-mono-num text-xs font-bold text-white/75">${esc(b.ptsFormatted)} ${unitLbl} · ${b.wins}V</div>
+        </div>
+      </div>
+    `;
+  } else if (tState.coopPlays > 0) {
+    stageHtml = `
+      <div class="mt-3 p-3 rounded-2xl text-center" style="background:rgba(255,255,255,0.08); border:1px solid rgba(52,211,153,0.34);">
+        <div class="font-display text-base font-extrabold text-emerald-300">${tState.coopWins} de ${tState.coopPlays} misiones superadas</div>
+      </div>
+    `;
+  }
+
+  const extraRanksHtml = st.length > 3 ? `
+    <div class="space-y-1.5">
+      <div class="px-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Resto de la clasificación</div>
+      ${st.slice(3).map((pl) => `
+        <div class="recap-player-card-v16" style="--row-col:${getPlayerColor(pl.name)};">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="sess-rank-num font-mono-num">#${pl.rank}</span>
+              ${renderPlayerAvatarHtml(pl.name, 'w-7 h-7 text-[9.5px] shrink-0')}
+              <span class="font-display text-xs font-extrabold text-ink dark:text-white truncate">${esc(pl.name)}</span>
+            </div>
+            <span class="font-mono-num text-xs font-extrabold text-ink dark:text-white">${esc(pl.ptsFormatted)} ${unitLbl} <span class="text-[10px] opacity-60">(${pl.wins}V)</span></span>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  ` : '';
+
+  const awardsHtml = tState.awards.length > 0 ? `
+    <div class="space-y-1.5">
+      <div class="px-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Premios de la noche</div>
+      ${tState.awards.map((aw) => `
+        <div class="trn-award-card">
+          <span class="trn-award-ico is-${aw.tone}">
+            <span class="star-glyph text-sm leading-none">${aw.id === 'unbeaten' ? '★' : (aw.id === 'comeback' ? '⚡' : (aw.id === 'tight' ? '🔥' : '✦'))}</span>
+          </span>
+          <div class="min-w-0 flex-1">
+            <div class="font-display text-xs font-extrabold text-ink dark:text-white leading-tight">${esc(aw.title)} · <span class="text-emeraldBrand dark:text-emerald-300">${esc(aw.holder)}</span></div>
+            <div class="text-[10.5px] font-medium text-inkMuted dark:text-white/60 leading-snug mt-0.5">${esc(aw.detail)}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  ` : '';
+
+  const roundsHtml = `
+    <div class="space-y-1.5">
+      <div class="px-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Rondas jugadas (${tState.roundLog.length})</div>
+      ${tState.roundLog.map((rd) => `
+        <button type="button" data-tp-match="${esc(rd.match.id)}"
+          class="btn-tap w-full text-left trn-lineup-slot">
+          <span class="font-mono-num w-6 text-[10.5px] font-extrabold text-inkMuted dark:text-white/50 shrink-0">R${rd.roundNum}</span>
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${rd.game.color};"></span>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(rd.game.name)}</div>
+            <div class="text-[10.5px] font-medium text-inkMuted dark:text-white/60 truncate">${rd.isCoop ? (rd.coopWon ? '✓ Superado' : '✕ Derrota') : `★ ${esc(rd.winnerLabel)}`}</div>
+          </div>
+          ${rd.topScore !== null && rd.topScore !== undefined && rd.topScore !== '' ? `<span class="font-mono-num text-xs font-extrabold text-emeraldBrand dark:text-emerald-300 shrink-0">${rd.topScore}p</span>` : ''}
+        </button>
+      `).join('')}
+    </div>
+  `;
+
+  const bodyHtml = `
+    <div class="space-y-3.5">
+      <div class="trn-ceremony-hero cover-sheen">
+        <div class="ghs-hero-rail" style="background:linear-gradient(90deg,#F59E0B,#FEF08A,#10B981);"></div>
+        <div class="relative z-10">
+          <div class="flex items-center justify-between gap-2">
+            <span class="trn-mode-pill font-mono-num">${esc(modeMeta.label)} · ${esc(scoreMeta.short)}</span>
+            <span class="font-mono-num text-[10px] font-bold text-white/65">${tState.totalPlays}p · ${esc(tState.durLabel)}</span>
+          </div>
+          <div class="text-center mt-2">
+            <div class="font-display text-xl font-extrabold text-white leading-tight">${esc(cfg.name)}</div>
+            <div class="font-mono-num text-[10px] font-semibold mt-0.5" style="color:rgba(253,230,138,0.80);">${esc(tState.dateSpan)}</div>
+          </div>
+          ${stageHtml}
+        </div>
+      </div>
+
+      ${extraRanksHtml}
+      ${buildTournamentEvolutionSvgHtml(tState)}
+      ${awardsHtml}
+      ${roundsHtml}
+    </div>
+  `;
+
+  openModal({
+    title: isFreshFinish ? '¡Torneo finalizado!' : 'Podio del Torneo',
+    subtitle: `${cfg.name} · ${tState.totalPlays} ${tState.totalPlays === 1 ? 'ronda' : 'rondas'}`,
+    bodyHtml,
+    actions: [
+      {
+        label: 'PNG Podio',
+        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-ink dark:text-white',
+        keepOpen: true,
+        onClick: () => {
+          pushCurrentModalToStack(() => openTournamentPodiumModal(veladaId, { isFreshFinish: false }));
+          ensureShareAndRun('openShareTournamentPngModal', veladaId);
+        },
+      },
+      {
+        label: 'Listo',
+        className: 'btn-tap px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pine dark:bg-emeraldBrand text-white',
       },
     ],
   });
 
-  const bodyEl = document.getElementById('modal-body');
-  const inp = document.getElementById('start-velada-name');
-  if (inp) setTimeout(() => inp.focus(), 40);
-  bodyEl.onclick = (e) => {
-    const extBtn = e.target.closest('[data-sv-toggle-ext]');
-    if (extBtn) {
-      includeExternal = !includeExternal;
-      extBtn.classList.toggle('is-on', includeExternal);
-      extBtn.setAttribute('aria-pressed', includeExternal ? 'true' : 'false');
-      try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
-      return;
-    }
-    const btn = e.target.closest('[data-sv-preset]');
-    if (!btn) return;
-    if (inp) {
-      inp.value = btn.dataset.svPreset || '';
-      inp.focus();
-    }
-  };
+  if (isFreshFinish) {
+    try { if (navigator.vibrate) navigator.vibrate([16, 60, 26]); } catch (err) {}
+    if (typeof launchCelebrationSparkles === 'function') setTimeout(() => launchCelebrationSparkles(), 150);
+  }
+
+  const bEl = document.getElementById('modal-body');
+  if (bEl) {
+    bEl.onclick = (e) => {
+      const mBtn = e.target.closest('[data-tp-match]');
+      if (!mBtn) return;
+      const mid = mBtn.dataset.tpMatch;
+      if (mid && typeof openMatchRecapModalById === 'function') {
+        pushCurrentModalToStack(() => openTournamentPodiumModal(veladaId, { isFreshFinish: false }));
+        openMatchRecapModalById(mid);
+      }
+    };
+  }
 }
 
 function finishActiveVelada() {
@@ -240,30 +834,35 @@ function finishActiveVelada() {
   activeVelada = null;
   saveActiveVeladaLocal();
   renderActiveTab();
-  showToast(
-    count > 0
-      ? `Velada "${finished.name}" cerrada (${count} ${count === 1 ? 'partida' : 'partidas'})`
-      : `Velada "${finished.name}" finalizada`,
-    'success'
-  );
+  if (count > 0) {
+    setTimeout(() => openTournamentPodiumModal(finished.id, { isFreshFinish: true }), 100);
+  } else {
+    showToast(`Torneo "${finished.name}" cerrado sin partidas`, 'neutral');
+  }
 }
 
 function openVeladaEditorModal(existingVeladaId = null) {
+  if (typeof ensureTournamentUiStyles === 'function') ensureTournamentUiStyles();
   const isEdit = Boolean(existingVeladaId);
   const isEditingActive = Boolean(isEdit && activeVelada && activeVelada.id === existingVeladaId);
 
   const initialMatches = isEdit
     ? matchHistory.filter((m) => m.meta?.veladaId === existingVeladaId)
     : [];
+  const existingCfg = isEditingActive
+    ? activeVelada
+    : (initialMatches.find((m) => m.meta?.veladaConfig)?.meta?.veladaConfig || null);
+
   let veladaName = isEdit
-    ? (isEditingActive ? activeVelada.name : (initialMatches[0]?.meta?.veladaName || 'Velada'))
+    ? (isEditingActive ? activeVelada.name : (initialMatches[0]?.meta?.veladaName || 'Torneo'))
     : '';
+  let scoring = (existingCfg?.scoring === 'f1' || existingCfg?.scoring === 'wins') ? existingCfg.scoring : 'copa';
   const selectedIds = new Set(initialMatches.map((m) => m.id));
   let searchFilter = '';
 
-  const presets = ['Noche de juegos', 'Tarde de mesa', 'Con amigos', 'Fin de semana'];
+  const presets = ['Copa de la noche', 'Grand Prix', 'Con amigos', 'Fin de semana'];
 
-  // Días recientes con 2+ partidas sin velada (para seleccionar toda una noche en 1 toque)
+  // Días recientes con 2+ partidas sin torneo (para agrupar un día en 1 toque)
   const dayBucketsMap = new Map();
   matchHistory.forEach((m) => {
     if (m.meta?.veladaId && m.meta.veladaId !== existingVeladaId) return;
@@ -295,7 +894,7 @@ function openVeladaEditorModal(existingVeladaId = null) {
     return ordered.map((m) => {
       const g = getGameById(m.gameId);
       const checked = selectedIds.has(m.id);
-      const otherVelada = m.meta?.veladaId && m.meta.veladaId !== existingVeladaId ? (m.meta.veladaName || 'Otra velada') : '';
+      const otherVelada = m.meta?.veladaId && m.meta.veladaId !== existingVeladaId ? (m.meta.veladaName || 'Otro torneo') : '';
       const pNames = (m.players || []).map((p) => p.name).join(', ');
       return `
         <button type="button" data-ve="toggle-match" data-id="${esc(m.id)}"
@@ -322,11 +921,29 @@ function openVeladaEditorModal(existingVeladaId = null) {
   };
 
   const renderModal = () => {
+    const liveLauncherBannerHtml = (!isEdit && !activeVelada) ? `
+      <button type="button" data-ve="launch-live"
+        class="btn-tap trn-live-card w-full text-left flex items-center justify-between gap-2.5">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5">
+            <span class="trn-mode-pill font-mono-num">En vivo</span>
+            <span class="font-display text-xs font-extrabold text-white truncate">Iniciar Torneo en directo</span>
+          </div>
+          <div class="text-[10.5px] mt-0.5 truncate" style="color:rgba(255,255,255,0.72);">
+            Copa Libre, Grand Prix (3–5 juegos) o Serie Bo3/Bo5
+          </div>
+        </div>
+        <span class="px-2.5 py-1 rounded-lg bg-amber-400 text-[#142620] text-[10.5px] font-extrabold shrink-0">Abrir →</span>
+      </button>
+    ` : '';
+
     const bodyHtml = `
       <div class="space-y-3.5">
+        ${liveLauncherBannerHtml}
+
         <div>
-          <label for="ve-name-input" class="block text-xs font-bold text-ink dark:text-white mb-1.5">Nombre de la velada</label>
-          <input id="ve-name-input" type="text" maxlength="44" value="${esc(veladaName)}" placeholder="Ej. Noche en casa, Cumple de..."
+          <label for="ve-name-input" class="block text-xs font-bold text-ink dark:text-white mb-1.5">Nombre del torneo</label>
+          <input id="ve-name-input" type="text" maxlength="44" value="${esc(veladaName)}" placeholder="Ej. Copa de Navidad, Grand Prix..."
             class="w-full h-10 input-pro rounded-xl px-3 text-xs sm:text-sm font-semibold text-ink dark:text-white outline-none" />
         </div>
 
@@ -340,6 +957,23 @@ function openVeladaEditorModal(existingVeladaId = null) {
             `).join('')}
           </div>
         ` : ''}
+
+        <div class="space-y-1.5">
+          <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Sistema de puntuación</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            ${[
+              { id: 'copa', l: 'Puntos Copa', sub: 'Peso+margen' },
+              { id: 'f1',   l: '3 / 2 / 1',   sub: 'Por puesto' },
+              { id: 'wins', l: 'Victorias',   sub: '+1 por V' },
+            ].map((s) => `
+              <button type="button" data-ve="scoring" data-val="${s.id}"
+                class="btn-tap py-1.5 px-1.5 rounded-xl text-center border ${scoring === s.id ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent' : 'bg-white dark:bg-surfaceDarkAlt text-inkMuted dark:text-white/75 border-black/[0.08] dark:border-white/10'}">
+                <div class="text-[11px] font-extrabold leading-tight">${s.l}</div>
+                <div class="text-[9px] opacity-70">${s.sub}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
 
         ${quickDayPicks.length > 0 ? `
           <div class="space-y-1.5">
@@ -375,7 +1009,7 @@ function openVeladaEditorModal(existingVeladaId = null) {
               class="w-full h-9 input-pro rounded-xl px-3 text-xs text-ink dark:text-white outline-none" />
           ` : ''}
 
-          <div id="velada-match-list" class="space-y-1.5 max-h-[250px] overflow-y-auto pr-0.5">
+          <div id="velada-match-list" class="space-y-1.5 max-h-[220px] overflow-y-auto pr-0.5">
             ${buildChecklistHtml()}
           </div>
         </div>
@@ -393,6 +1027,7 @@ function openVeladaEditorModal(existingVeladaId = null) {
             if (m.meta?.veladaId === existingVeladaId) {
               delete m.meta.veladaId;
               delete m.meta.veladaName;
+              delete m.meta.veladaConfig;
               changed.push(m);
             }
           });
@@ -402,7 +1037,7 @@ function openVeladaEditorModal(existingVeladaId = null) {
           }
           syncUpdatedVeladaMatchesToSheets(changed);
           renderActiveTab();
-          showToast('Velada disuelta (las partidas se conservan)', 'neutral');
+          showToast('Torneo disuelto (las partidas se conservan)', 'neutral');
         },
       });
     } else {
@@ -410,17 +1045,23 @@ function openVeladaEditorModal(existingVeladaId = null) {
     }
 
     actions.push({
-      label: isEdit ? 'Guardar velada' : 'Crear velada',
+      label: isEdit ? 'Guardar torneo' : 'Crear torneo',
       className: 'btn-tap px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
       keepOpen: true,
       onClick: () => {
         const nameInp = document.getElementById('ve-name-input');
-        const finalName = (nameInp?.value ?? veladaName).trim() || 'Noche de juegos';
+        const finalName = (nameInp?.value ?? veladaName).trim() || 'Copa de la noche';
         if (!isEditingActive && selectedIds.size === 0) {
-          showToast('Selecciona al menos una partida para la velada', 'neutral');
+          showToast('Selecciona al menos una partida o inicia un Torneo en vivo', 'neutral');
           return;
         }
         const targetId = isEdit ? existingVeladaId : ('vel_' + Date.now().toString(36));
+        const finalCfg = {
+          mode: existingCfg?.mode || 'cup',
+          scoring,
+          ...(Array.isArray(existingCfg?.lineup) && existingCfg.lineup.length > 0 ? { lineup: existingCfg.lineup } : {}),
+          ...(existingCfg?.targetWins ? { targetWins: existingCfg.targetWins } : {}),
+        };
         const changed = [];
 
         matchHistory.forEach((m) => {
@@ -428,36 +1069,38 @@ function openVeladaEditorModal(existingVeladaId = null) {
           const shouldBeIn = selectedIds.has(m.id);
           if (shouldBeIn) {
             if (!m.meta || typeof m.meta !== 'object') m.meta = {};
-            if (m.meta.veladaId !== targetId || m.meta.veladaName !== finalName) {
-              m.meta.veladaId = targetId;
-              m.meta.veladaName = finalName;
-              changed.push(m);
-            }
+            m.meta.veladaId = targetId;
+            m.meta.veladaName = finalName;
+            m.meta.veladaConfig = finalCfg;
+            changed.push(m);
           } else if (wasInThis) {
             delete m.meta.veladaId;
             delete m.meta.veladaName;
+            delete m.meta.veladaConfig;
             changed.push(m);
           }
         });
 
         if (isEditingActive) {
           activeVelada.name = finalName;
+          activeVelada.scoring = scoring;
           saveActiveVeladaLocal();
         }
 
         syncUpdatedVeladaMatchesToSheets(changed);
         closeModal();
         renderActiveTab();
-        showToast(
-          isEdit ? `Velada "${finalName}" actualizada` : `Velada "${finalName}" creada (${selectedIds.size}p)`,
-          'success'
-        );
+        if (!isEdit && selectedIds.size >= 1 && typeof openTournamentPodiumModal === 'function') {
+          openTournamentPodiumModal(targetId, { isFreshFinish: true });
+        } else {
+          showToast(`Torneo "${finalName}" actualizado`, 'success');
+        }
       },
     });
 
     openModal({
-      title: isEdit ? 'Editar Velada' : 'Nueva Velada',
-      subtitle: 'Agrupa partidas bajo un mismo evento (incluso tras medianoche)',
+      title: isEdit ? 'Editar Torneo' : 'Torneo · Historial',
+      subtitle: isEdit ? 'Ajusta nombre, puntuación o partidas incluidas' : 'Inicia uno en vivo o agrupa partidas ya jugadas',
       bodyHtml,
       actions,
     });
@@ -466,9 +1109,7 @@ function openVeladaEditorModal(existingVeladaId = null) {
     const nameInp = document.getElementById('ve-name-input');
     const searchInp = document.getElementById('ve-search-input');
 
-    if (nameInp) {
-      nameInp.addEventListener('input', (e) => { veladaName = e.target.value; });
-    }
+    if (nameInp) nameInp.addEventListener('input', (e) => { veladaName = e.target.value; });
     if (searchInp) {
       searchInp.addEventListener('input', (e) => {
         searchFilter = e.target.value;
@@ -481,9 +1122,15 @@ function openVeladaEditorModal(existingVeladaId = null) {
       const btn = e.target.closest('[data-ve]');
       if (!btn) return;
       const act = btn.dataset.ve;
-      if (act === 'preset') {
+      if (nameInp) veladaName = nameInp.value;
+      if (act === 'launch-live') {
+        openStartVeladaModal();
+      } else if (act === 'preset') {
         veladaName = btn.dataset.val || '';
         if (nameInp) nameInp.value = veladaName;
+      } else if (act === 'scoring') {
+        scoring = btn.dataset.val || 'copa';
+        renderModal();
       } else if (act === 'pick-day') {
         const iso = btn.dataset.iso || '';
         const list = dayBucketsMap.get(iso) || [];
@@ -493,7 +1140,7 @@ function openVeladaEditorModal(existingVeladaId = null) {
           else selectedIds.add(m.id);
         });
         if (!veladaName.trim()) {
-          veladaName = `Velada · ${formatSessionDateLabel(iso, { shortWeekday: true })}`;
+          veladaName = `Copa · ${formatSessionDateLabel(iso, { shortWeekday: true })}`;
         }
         renderModal();
       } else if (act === 'toggle-match') {
@@ -1133,10 +1780,16 @@ function buildHistoryDynamicHtml(precomputedRatings = null) {
           <div class="velada-hdr-top">
             <button type="button" data-action="toggle-velada-collapse" data-velada-id="${esc(grp.id)}"
               class="btn-tap flex items-center gap-2 min-w-0 flex-1 text-left">
-              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-300/35 text-[9px] font-extrabold uppercase tracking-[0.12em] text-amber-200 shrink-0">
-                ${isLive ? `<span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>` : ''}
-                <span>Velada</span>
-              </span>
+              ${(() => {
+                const vc = grp.matches.find((x) => x.meta?.veladaConfig)?.meta?.veladaConfig;
+                const modeLbl = vc?.mode === 'grand_prix' ? 'Grand Prix' : (vc?.mode === 'series' ? `Serie Bo${vc.targetWins === 3 ? 5 : 3}` : 'Torneo');
+                return `
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-300/35 text-[9px] font-extrabold uppercase tracking-[0.11em] text-amber-200 shrink-0">
+                    ${isLive ? `<span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>` : ''}
+                    <span>${modeLbl}</span>
+                  </span>
+                `;
+              })()}
               <span class="font-display text-[14.5px] font-extrabold text-white truncate leading-tight">${esc(grp.name)}</span>
             </button>
 
@@ -1165,15 +1818,15 @@ function buildHistoryDynamicHtml(precomputedRatings = null) {
 
             <div class="flex items-center gap-1.5 shrink-0">
               ${mvpHtml}
-              ${grp.matches.length >= 2 ? `
-                <button type="button" data-action="open-session-summary" data-kind="velada" data-velada-id="${esc(grp.id)}" data-name="${esc(grp.name)}"
-                  class="btn-tap velada-summary-btn shrink-0" title="Resumen y top de la velada">
-                  Resumen
+              ${grp.matches.length >= 1 ? `
+                <button type="button" data-action="open-tournament-podium" data-velada-id="${esc(grp.id)}"
+                  class="btn-tap velada-summary-btn shrink-0" title="Abrir Podio y premios del torneo">
+                  Podio
                 </button>
               ` : ''}
-              <button type="button" data-action="share-day-log-png" data-kind="velada" data-velada-id="${esc(grp.id)}" data-name="${esc(grp.name)}"
+              <button type="button" data-action="share-tournament-png" data-velada-id="${esc(grp.id)}"
                 class="btn-tap w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/85 shrink-0"
-                title="Recuento de partidas de la velada (PNG)" aria-label="Recuento PNG de la velada">
+                title="Tarjeta PNG del Torneo (Podio / Acta)" aria-label="PNG del Torneo">
                 <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
               </button>
             </div>
@@ -1376,9 +2029,9 @@ function renderHistoryTab() {
           class="w-full pl-9 pr-3 card-pro focus:border-emeraldBrand text-ink dark:text-white outline-none" />
       </div>
       <button type="button" data-action="create-velada"
-        class="hist-v6-velada-btn btn-tap shrink-0" title="Agrupar partidas en una Velada">
-        <svg class="w-3.5 h-3.5 text-amber-500 dark:text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-        <span>Velada</span>
+        class="hist-v6-velada-btn btn-tap shrink-0" title="Agrupar partidas en un Torneo">
+        <svg class="w-3.5 h-3.5 text-amber-500 dark:text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        <span>Torneo</span>
         ${veladasCount > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[9.5px] font-extrabold tabular-nums leading-none">${veladasCount}</span>` : ''}
       </button>
       ${hasAnyGroups ? `
@@ -2323,6 +2976,27 @@ function openSessionSummaryModal(opts = {}) {
       subtitle: `${data.title}${data.subtitle && data.activeTableKey ? ` · ${data.subtitle}` : ''} · ${data.totalPlays} ${data.totalPlays === 1 ? 'partida' : 'partidas'}`,
       bodyHtml,
       actions: [
+        ...(data.kind === 'day' && data.totalPlays >= 2 ? [{
+          label: '🏆 Torneo',
+          className: 'btn-tap px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500/14 border border-amber-500/30 text-amber-800 dark:text-amber-200',
+          keepOpen: true,
+          onClick: () => {
+            const newId = 'vel_' + Date.now().toString(36);
+            const tName = `Copa · ${data.title}`;
+            const cfgObj = { mode: 'cup', scoring: 'copa' };
+            const changed = [];
+            data.matches.forEach((m) => {
+              if (!m.meta || typeof m.meta !== 'object') m.meta = {};
+              m.meta.veladaId = newId;
+              m.meta.veladaName = tName;
+              m.meta.veladaConfig = cfgObj;
+              changed.push(m);
+            });
+            syncUpdatedVeladaMatchesToSheets(changed);
+            renderActiveTab();
+            openTournamentPodiumModal(newId, { isFreshFinish: true });
+          },
+        }] : []),
         {
           label: 'Compartir PNG',
           className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-surfaceDarkAlt border border-black/[0.09] dark:border-white/15 text-ink dark:text-white',

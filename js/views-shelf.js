@@ -2113,7 +2113,7 @@ function ensureRulesLibraryLoaded() {
       };
       document.head.appendChild(sc);
     };
-    loadScript('./js/rules.js?v=304', './js/rules.js');
+    loadScript('./js/rules.js?v=305', './js/rules.js');
   });
   return _rulesLibraryPromise;
 }

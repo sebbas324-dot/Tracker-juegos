@@ -20,7 +20,8 @@ function startEditingMatch(matchId) {
 
   if (m.meta?.veladaId) {
     draft.veladaId = String(m.meta.veladaId);
-    draft.veladaName = String(m.meta.veladaName || 'Velada');
+    draft.veladaName = String(m.meta.veladaName || 'Torneo');
+    draft.veladaConfig = m.meta.veladaConfig ? JSON.parse(JSON.stringify(m.meta.veladaConfig)) : null;
   }
   if (m.meta?.playMode) draft.playMode = m.meta.playMode;
   if (m.meta?.boardSide) draft.harmoniesSide = m.meta.boardSide;
@@ -1147,6 +1148,35 @@ function bindGlobalEvents() {
       }
       case 'finish-velada': {
         finishActiveVelada();
+        break;
+      }
+      case 'open-tournament-live': {
+        if (typeof openTournamentLiveModal === 'function') openTournamentLiveModal();
+        break;
+      }
+      case 'open-tournament-podium': {
+        const vid = el.dataset.veladaId || '';
+        if (vid && typeof openTournamentPodiumModal === 'function') {
+          openTournamentPodiumModal(vid, { isFreshFinish: false });
+        }
+        break;
+      }
+      case 'launch-tournament-next': {
+        const gid = el.dataset.gameId || '';
+        if (gid && typeof selectDraftGame === 'function') {
+          selectDraftGame(gid, { cancelEdit: true });
+          if (activeVelada && Array.isArray(activeVelada.players) && activeVelada.players.length > 0) {
+            draft.players = activeVelada.players.map((n) => ({ name: n, score: '', winner: false, tag: '' }));
+            saveDraftLocal();
+          }
+          switchTab('log', { resetScroll: true });
+          showToast(`Cargado: ${getGameById(gid).name}`, 'success');
+        }
+        break;
+      }
+      case 'share-tournament-png': {
+        const vid = el.dataset.veladaId || '';
+        if (vid) ensureShareAndRun('openShareTournamentPngModal', vid);
         break;
       }
       case 'create-velada': {

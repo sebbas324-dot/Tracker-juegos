@@ -3065,6 +3065,32 @@ function ensureBundledGameCapabilities(g) {
     if (def.allowCustomWinMode) g.allowCustomWinMode = true;
     changed = true;
   }
+  if (g.id === 'unstable_unicorns' && (!Array.isArray(g.winModes) || !g.winModes.includes('Por letras'))) {
+    g.winModes = ['7 unicornios', '6 unicornios (6+ jug.)', 'Fin de mazo', 'Por letras'];
+    g.winModeLabel = 'Forma de victoria';
+    g.allowCustomWinMode = true;
+    changed = true;
+  }
+  if (g.id === 'sleeping_queens' && (!Array.isArray(g.winModes) || !g.winModes.includes('12 Reinas (pts)'))) {
+    g.winModes = ['50 puntos', '5 reinas', '40 puntos', '4 reinas', '12 Reinas (pts)'];
+    g.winModeLabel = 'Forma de victoria';
+    g.allowCustomWinMode = true;
+    changed = true;
+  }
+  if (g.id === 'monopoly_deal' && Array.isArray(g.winModes) && g.winModes.includes('3 propiedades')) {
+    g.winModes = ['3 sets', '4 sets', '5 sets'];
+    changed = true;
+  }
+  if (g.id === 'got_five' && (!Array.isArray(g.winModes) || g.winModes.length === 0)) {
+    g.winModes = ['¡Got Five!', 'Último en pie'];
+    g.winModeLabel = 'Forma de victoria';
+    g.allowCustomWinMode = true;
+    changed = true;
+  }
+  if (g.id === 'lotr_duel' && Array.isArray(g.winModes) && (g.winModes.includes('6 Pueblos') || g.winModes.includes('Mayoría de Regiones') || !g.winModes.includes('Dominio'))) {
+    g.winModes = ['Anillo / Monte', '6 Razas', '7 Regiones', 'Dominio'];
+    changed = true;
+  }
   return changed;
 }
 
@@ -3219,7 +3245,7 @@ function mergeSingleGameRecords(localG, remoteG, preferLocalOnTie = false) {
     merged.quickCalc = loc.quickCalc;
     localWonAny = true;
   }
-  if (ensureBundledGameCapabilities(merged) && !rem.quickCalc && merged.quickCalc) {
+  if (ensureBundledGameCapabilities(merged)) {
     localWonAny = true;
   }
   migrateGameRatingsToProfiles([merged]);
@@ -3794,6 +3820,32 @@ function migrateBundledGameDefaults(gameList) {
         changed = true;
       }
     }
+    if (g.id === 'unstable_unicorns') {
+      if (!Array.isArray(g.winModes) || !g.winModes.includes('Por letras')) {
+        g.winModes = ['7 unicornios', '6 unicornios (6+ jug.)', 'Fin de mazo', 'Por letras'];
+        g.winModeLabel = 'Forma de victoria';
+        g.allowCustomWinMode = true;
+        changed = true;
+      }
+    }
+    if (g.id === 'sleeping_queens') {
+      if (!Array.isArray(g.winModes) || !g.winModes.includes('12 Reinas (pts)')) {
+        g.winModes = ['50 puntos', '5 reinas', '40 puntos', '4 reinas', '12 Reinas (pts)'];
+        g.winModeLabel = 'Forma de victoria';
+        g.allowCustomWinMode = true;
+        changed = true;
+      }
+    }
+    if (g.id === 'monopoly_deal' && Array.isArray(g.winModes) && g.winModes.includes('3 propiedades')) {
+      g.winModes = ['3 sets', '4 sets', '5 sets'];
+      changed = true;
+    }
+    if (g.id === 'got_five' && (!Array.isArray(g.winModes) || g.winModes.length === 0)) {
+      g.winModes = ['¡Got Five!', 'Último en pie'];
+      g.winModeLabel = 'Forma de victoria';
+      g.allowCustomWinMode = true;
+      changed = true;
+    }
     if (g.id === 'ext_demo_crazy') {
       if (g.scoringType !== 'points') {
         g.scoringType = 'points';
@@ -3812,11 +3864,14 @@ function migrateBundledGameDefaults(gameList) {
     const legacyNotes = LEGACY_RULES_NOTES_V1[g.id] ? LEGACY_RULES_NOTES_V1[g.id].trim() : '';
     const isOldSkV2 = g.id === 'skull_king' && curNotes === LEGACY_SKULL_KING_V2;
     const isOldPandemic = g.id === 'pandemic' && curNotes.includes('(3 con 3 cubos, 3 con 2, 3 con 1)');
+    const isOldTakeTime24 = g.id === 'take_time' && curNotes.includes('nunca pasar de 24');
+    const isOldUuLetters = g.id === 'unstable_unicorns' && curNotes.includes('gana quien tenga más unicornios.') && !curNotes.includes('letras');
+    const isOldWyrmCoins = g.id === 'wyrmspan' && curNotes.includes('3 monedas, 1 huevo');
     const isOldSkyTeam = g.id === 'sky_team' && (
       curNotes.includes('coloca aproximación, altitud, frenos y flaps según el escenario')
       || curNotes.includes('suma de motores menor que el marcador de frenos.')
     );
-    if (g.rulesNotes === undefined || curNotes === '' || (legacyNotes && curNotes === legacyNotes) || isOldSkV2 || isOldPandemic || isOldSkyTeam) {
+    if (g.rulesNotes === undefined || curNotes === '' || (legacyNotes && curNotes === legacyNotes) || isOldSkV2 || isOldPandemic || isOldTakeTime24 || isOldUuLetters || isOldWyrmCoins || isOldSkyTeam) {
       g.rulesNotes = DEFAULT_RULES_NOTES[g.id];
       changed = true;
     }
