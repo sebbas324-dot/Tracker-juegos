@@ -743,9 +743,10 @@ function openGameHighscoresModal(gameId) {
                     : `<span class="tt-env-st font-mono-num">${doneCnt}/4</span>`));
           return `
             <button type="button" data-ghs="open-tt-atlas" data-clock-idx="${focusCl.idx}"
-              class="btn-tap tt-env-tile ${isSealed ? 'is-sealed' : ''}">
+              class="btn-tap tt-env-tile ${isSealed ? 'is-sealed' : ''} ${hasNext && !isSealed ? 'is-next-env' : ''}">
+              <span class="tt-env-flap" aria-hidden="true"></span>
               ${dialHtml}
-              <div class="min-w-0 flex-1 text-left">
+              <div class="min-w-0 flex-1 text-left relative z-10">
                 <div class="font-display text-xs font-extrabold text-ink dark:text-white leading-tight truncate">Capítulo ${ch.num}</div>
                 <div class="mt-1 flex items-center gap-1">${stBadge}</div>
               </div>
