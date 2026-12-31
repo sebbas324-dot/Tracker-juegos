@@ -1326,6 +1326,150 @@ const THE_CREW_MISSIONS_INFO = [
   /* M50 */ { tag: 'Noveno Planeta', desc: 'Misión final: jugador A gana bazas 1–4 y jugador B gana la última.' },
 ];
 
+
+// Cuaderno Horológico de Take Time (10 Capítulos / Sobres × 4 Relojes = 40 pruebas en silencio)
+const TAKE_TIME_CHAPTERS = [
+  { num: 1,  roman: 'I',    name: 'Despertar del Péndulo',  tier: 'Iniciación',  motif: 'sun',     col: '#D97706', glow: '#FBBF24' },
+  { num: 2,  roman: 'II',   name: 'Mareas de Cristal',      tier: 'Calibración', motif: 'moon',    col: '#0284C7', glow: '#38BDF8' },
+  { num: 3,  roman: 'III',  name: 'Engranajes del Alba',    tier: 'Sincronía',   motif: 'sun',     col: '#EA580C', glow: '#FB923C' },
+  { num: 4,  roman: 'IV',   name: 'Sombra del Meridiano',   tier: 'Equilibrio',  motif: 'eclipse', col: '#4F46E5', glow: '#818CF8' },
+  { num: 5,  roman: 'V',    name: 'Cámara de los Ecos',     tier: 'Silencio',    motif: 'moon',    col: '#0D9488', glow: '#2DD4BF' },
+  { num: 6,  roman: 'VI',   name: 'Danza de Sol y Luna',    tier: 'Dualidad',    motif: 'eclipse', col: '#B45309', glow: '#F59E0B' },
+  { num: 7,  roman: 'VII',  name: 'Laberinto de Cuarzo',    tier: 'Precisión',   motif: 'sun',     col: '#7C3AED', glow: '#A78BFA' },
+  { num: 8,  roman: 'VIII', name: 'Torre del Observatorio', tier: 'Maestría',    motif: 'moon',    col: '#1D4ED8', glow: '#60A5FA' },
+  { num: 9,  roman: 'IX',   name: 'Eclipse del Crepúsculo', tier: 'Tensión',     motif: 'eclipse', col: '#BE123C', glow: '#FB7185' },
+  { num: 10, roman: 'X',    name: 'El Gran Astrolabio',     tier: 'Gran Final',  motif: 'sun',     col: '#CA8A04', glow: '#FDE047' },
+];
+
+function getTakeTimeChapterMeta(chapterNum = 1) {
+  const n = Math.max(1, Math.min(10, Number(chapterNum) || 1));
+  return TAKE_TIME_CHAPTERS[n - 1] || TAKE_TIME_CHAPTERS[0];
+}
+
+function getTakeTimeSessionMetrics(meta = {}, won = true) {
+  const chFrom = Math.max(1, Math.min(10, Number(meta.fromChapter || meta.chapter) || 1));
+  const clFrom = Math.max(1, Math.min(4, Number(meta.fromClock || meta.clock) || 1));
+  const chToRaw = Math.max(1, Math.min(10, Number(meta.chapter) || chFrom));
+  const clToRaw = Math.max(1, Math.min(4, Number(meta.clock) || clFrom));
+  const fIdx = (chFrom - 1) * 4 + (clFrom - 1);
+  const tIdx = Math.max(fIdx, (chToRaw - 1) * 4 + (clToRaw - 1));
+  const fromTT = { chapter: Math.floor(fIdx / 4) + 1, clock: (fIdx % 4) + 1 };
+  const toTT = { chapter: Math.floor(tIdx / 4) + 1, clock: (tIdx % 4) + 1 };
+  const totalClocks = tIdx - fIdx + 1;
+  const clearedClocks = won ? totalClocks : Math.max(0, totalClocks - 1);
+  const pctDelta = Math.round((clearedClocks / 40) * 100);
+
+  // Mapa por reloj de fallos (compatible con clockLogs nuevo y attempts antiguo)
+  const clockFailsMap = {};
+  if (meta.clockLogs && typeof meta.clockLogs === 'object') {
+    Object.entries(meta.clockLogs).forEach(([k, v]) => {
+      const idx = Number(k);
+      const cnt = Math.max(0, Math.min(20, Number(v) || 0));
+      if (!isNaN(idx) && idx >= fIdx && idx <= tIdx && cnt > 0) {
+        clockFailsMap[idx] = cnt;
+      }
+    });
+  } else if (meta.attempts && Number(meta.attempts) > 1 && fIdx === tIdx) {
+    clockFailsMap[tIdx] = Math.max(1, Number(meta.attempts) - 1);
+  }
+
+  let totalFails = Object.values(clockFailsMap).reduce((a, b) => a + b, 0);
+  if (meta.fails !== undefined && meta.fails !== null && Number(meta.fails) > totalFails) {
+    totalFails = Math.max(0, Number(meta.fails) || 0);
+  }
+  if (!won && !clockFailsMap[tIdx]) {
+    clockFailsMap[tIdx] = 1;
+    totalFails = Math.max(1, totalFails);
+  }
+
+  const clocks = [];
+  let cleanClocks = 0;
+  let retriedClocks = 0;
+  for (let idx = fIdx; idx <= tIdx; idx++) {
+    const ch = Math.floor(idx / 4) + 1;
+    const cl = (idx % 4) + 1;
+    const isStuck = !won && idx === tIdx;
+    const fails = Number(clockFailsMap[idx]) || 0;
+    if (!isStuck) {
+      if (fails === 0) cleanClocks++;
+      else retriedClocks++;
+    }
+    clocks.push({ idx, chapter: ch, clock: cl, code: `C${ch}·R${cl}`, isStuck, fails });
+  }
+
+  return {
+    fIdx, tIdx, fromTT, toTT, totalClocks, clearedClocks, pctDelta,
+    clockFailsMap, totalFails, cleanClocks, retriedClocks, clocks,
+    lossReason: String(meta.lossReason || '').trim(),
+    chapterMeta: getTakeTimeChapterMeta(toTT.chapter),
+  };
+}
+
+function computeTakeTimeCampaignState(matchesList = null) {
+  const pool = (Array.isArray(matchesList) ? matchesList : (typeof matchHistory !== 'undefined' ? matchHistory : []))
+    .filter((m) => m && (m.gameId === 'take_time' || getGameById(m.gameId)?.extraType === 'take_time'));
+
+  // Orden cronológico antiguo -> reciente para que la última sesión prevalezca
+  const chrono = [...pool].sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
+  const byClock = Array.from({ length: 40 }, (_, idx) => ({
+    idx,
+    chapter: Math.floor(idx / 4) + 1,
+    clock: (idx % 4) + 1,
+    code: `C${Math.floor(idx / 4) + 1}·R${(idx % 4) + 1}`,
+    cleared: false,
+    stuck: false,
+    fails: 0,
+    lastMatchId: '',
+    lastDate: '',
+    lastCreatedAtMs: 0,
+    players: [],
+    lossReason: '',
+  }));
+
+  let totalSessionFails = 0;
+  chrono.forEach((m) => {
+    const meta = m.meta || {};
+    const won = meta.coopWon !== undefined ? Boolean(meta.coopWon) : (m.players || []).some((p) => p.winner);
+    const sm = getTakeTimeSessionMetrics(meta, won);
+    totalSessionFails += sm.totalFails;
+    sm.clocks.forEach((cl) => {
+      const slot = byClock[cl.idx];
+      if (!slot) return;
+      slot.fails += cl.fails;
+      slot.lastMatchId = m.id;
+      slot.lastDate = m.date || '';
+      slot.lastCreatedAtMs = Number(m.createdAtMs) || 0;
+      slot.players = (m.players || []).map((p) => p.name).filter(Boolean);
+      if (cl.isStuck) {
+        if (!slot.cleared) slot.stuck = true;
+        slot.lossReason = sm.lossReason;
+      } else {
+        slot.cleared = true;
+        slot.stuck = false;
+        slot.lossReason = '';
+      }
+    });
+  });
+
+  const clearedCount = byClock.filter((c) => c.cleared).length;
+  const chaptersCompleted = Array.from({ length: 10 }, (_, chIdx) =>
+    byClock.slice(chIdx * 4, chIdx * 4 + 4).every((c) => c.cleared)
+  ).filter(Boolean).length;
+  const firstUnclear = byClock.findIndex((c) => !c.cleared);
+  const nextIdx = firstUnclear >= 0 ? firstUnclear : 39;
+
+  return {
+    byClock,
+    clearedCount,
+    pct: Math.round((clearedCount / 40) * 100),
+    chaptersCompleted,
+    totalFails: totalSessionFails,
+    totalSessions: chrono.length,
+    nextIdx,
+    nextClock: byClock[nextIdx],
+  };
+}
+
 function getTheCrewMissionSector(missionNum) {
   const n = Math.max(1, Math.min(50, Number(missionNum) || 1));
   return THE_CREW_SECTORS.find((s) => n >= s.from && n <= s.to) || THE_CREW_SECTORS[0];
@@ -1939,6 +2083,7 @@ function createEmptyDraft(gameId = 'harmonies') {
     takeTimeFromClock: 1,
     takeTimeChapter: 1,
     takeTimeClock: 1,
+    takeTimeClockFails: {},
     coopAttempts: null,
     crewMissionFrom: 1,
     crewMissionTo: 1,

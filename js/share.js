@@ -1029,7 +1029,7 @@ function drawCanvasBackground(ctx, W, H, pal, accentHex1 = '#10B981', accentHex2
 //     THE CREW (Orbital) · PANDEMIC (CDC Global) · SKY TEAM (Cabina EFIS)
 // =========================================================================
 function isThemedCoopShareGame(g) {
-  return Boolean(g && (g.extraType === 'the_crew' || g.extraType === 'pandemic' || g.extraType === 'sky_team'));
+  return Boolean(g && (g.extraType === 'the_crew' || g.extraType === 'pandemic' || g.extraType === 'sky_team' || g.extraType === 'take_time'));
 }
 
 function getThemedDuelKind(g) {
@@ -16735,6 +16735,550 @@ function buildCastleComboCourtCanvas(match, iconWhiteImg = null, theme = 'dark')
   return canvas;
 }
 
+// =========================================================================
+// 1N. TAKE TIME — CARTA HOROLÓGICA / ASTROLABIO (SOL Y LUNA · 10 SOBRES · 40 RELOJES)
+//     · Estética única de relojería astronómica: pergamino cálido + latón oro (Claro)
+//       y observatorio nocturno + oro lunar (Oscuro), completamente distinta a The Crew y Pandemic.
+//     · Dibuja esfera astronómica de 6 segmentos (Sol/Luna), constelación de los 40 relojes,
+//       registro por reloj con fallos exactos y sello horológico de sincronía.
+// =========================================================================
+
+function drawTakeTimeSunMoonMedallion(ctx, cx, cy, r, { chapterRoman = 'I', clockNum = 1, won = true, isDark = false } = {}) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.34)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 5;
+
+  // Bisel exterior de latón antiguo
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  const bezelG = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  bezelG.addColorStop(0, '#FEF08A');
+  bezelG.addColorStop(0.45, '#D49A2A');
+  bezelG.addColorStop(1, '#855312');
+  ctx.fillStyle = bezelG;
+  ctx.fill();
+  ctx.restore();
+
+  // Esfera nocturna interior
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 5, 0, Math.PI * 2);
+  const faceG = ctx.createRadialGradient(cx, cy - r * 0.25, 4, cx, cy, r);
+  faceG.addColorStop(0, '#1B1936');
+  faceG.addColorStop(1, '#090B16');
+  ctx.fillStyle = faceG;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(253,230,138,0.55)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  // 12 marcas de hora
+  for (let i = 0; i < 12; i++) {
+    const a = (i * 30 * Math.PI) / 180;
+    const x1 = cx + Math.cos(a) * (r - 12);
+    const y1 = cy + Math.sin(a) * (r - 12);
+    const x2 = cx + Math.cos(a) * (r - 7.5);
+    const y2 = cy + Math.sin(a) * (r - 7.5);
+    ctx.strokeStyle = i % 3 === 0 ? '#FDE68A' : 'rgba(226,232,240,0.38)';
+    ctx.lineWidth = i % 3 === 0 ? 1.8 : 1.0;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+
+  // Sol arriba y Luna abajo
+  ctx.fillStyle = '#FBBF24';
+  ctx.beginPath(); ctx.arc(cx, cy - r * 0.44, 5.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#C7D2FE';
+  ctx.beginPath(); ctx.arc(cx, cy + r * 0.44, 5.4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0D1022';
+  ctx.beginPath(); ctx.arc(cx + 2.6, cy + r * 0.42, 4.4, 0, Math.PI * 2); ctx.fill();
+
+  // Capítulo en romano en el centro
+  ctx.font = `700 22px ${SHARE_FONT_CLAIM}`;
+  ctx.fillStyle = won ? '#FEF3C7' : '#FDA4AF';
+  canvasFillTextExactBoxCenter(ctx, `CAP. ${chapterRoman}`, cx, cy - 3);
+  ctx.font = '800 10.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#93C5FD';
+  canvasFillTextExactBoxCenter(ctx, `RELOJ ${clockNum}`, cx, cy + 16, { ignoreAccentsY: true });
+  ctx.restore();
+}
+
+function drawTakeTimeObservatoryPlate(ctx, x, y, w, h, sm, camp, won) {
+  ctx.save();
+  canvasRoundRect(ctx, x, y, w, h, 16);
+  const bg = ctx.createLinearGradient(x, y, x + w, y + h);
+  bg.addColorStop(0, '#090C18');
+  bg.addColorStop(0.45, '#131228');
+  bg.addColorStop(1, '#1D1518');
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.clip();
+
+  // Polvo estelar determinista
+  let seed = 402026;
+  for (let i = 0; i < 64; i++) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const sx = x + 16 + ((seed >>> 16) % Math.max(10, Math.floor(w - 32)));
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const sy = y + 14 + ((seed >>> 16) % Math.max(10, Math.floor(h - 28)));
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(253,230,138,0.42)' : 'rgba(199,210,254,0.34)';
+    ctx.beginPath(); ctx.arc(sx, sy, i % 9 === 0 ? 1.5 : 0.9, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // === MITAD IZQUIERDA: ESFERA ASTRONÓMICA DE 6 SEGMENTOS (SOL Y LUNA) ===
+  const cx = x + 178, cy = y + h / 2;
+  const rOut = 104, rIn = 38;
+  const dialAccent = !won ? '#FB7185' : (sm.totalFails === 0 ? '#34D399' : '#FBBF24');
+
+  const halo = ctx.createRadialGradient(cx, cy, 12, cx, cy, 134);
+  halo.addColorStop(0, !won ? 'rgba(244,63,94,0.22)' : 'rgba(251,191,36,0.20)');
+  halo.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(x, y, 360, h);
+
+  // Anillos de astrolabio exteriores
+  ctx.strokeStyle = 'rgba(229,185,92,0.28)';
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([4, 5]);
+  ctx.beginPath(); ctx.arc(cx, cy, rOut + 18, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(229,185,92,0.62)';
+  ctx.lineWidth = 2.0;
+  ctx.beginPath(); ctx.arc(cx, cy, rOut + 7, 0, Math.PI * 2); ctx.stroke();
+
+  const segRoms = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+  segRoms.forEach((rom, i) => {
+    const a0 = ((i * 60 - 90) * Math.PI) / 180;
+    const a1 = (((i + 1) * 60 - 90) * Math.PI) / 180;
+    const am = (((i + 0.5) * 60 - 90) * Math.PI) / 180;
+    const isSolar = i < 3;
+    const isFailSeg = !won && i === 5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rOut, a0, a1);
+    ctx.arc(cx, cy, rIn, a1, a0, true);
+    ctx.closePath();
+    ctx.fillStyle = isFailSeg
+      ? 'rgba(244,63,94,0.30)'
+      : (isSolar ? 'rgba(251,191,36,0.13)' : 'rgba(129,140,248,0.14)');
+    ctx.fill();
+    ctx.strokeStyle = isFailSeg
+      ? 'rgba(251,113,133,0.75)'
+      : (isSolar ? 'rgba(251,191,36,0.38)' : 'rgba(165,180,252,0.36)');
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+
+    const lx = cx + Math.cos(am) * 76;
+    const ly = cy + Math.sin(am) * 76;
+    ctx.font = '800 13px "IBM Plex Mono", monospace';
+    ctx.fillStyle = isFailSeg ? '#FDA4AF' : (isSolar ? '#FDE68A' : '#C7D2FE');
+    canvasFillTextExactBoxCenter(ctx, rom, lx, ly);
+  });
+
+  // Centro del reloj y manecillas
+  ctx.beginPath(); ctx.arc(cx, cy, rIn, 0, Math.PI * 2);
+  ctx.fillStyle = '#0A0D1A'; ctx.fill();
+  ctx.strokeStyle = dialAccent; ctx.lineWidth = 2.2; ctx.stroke();
+
+  const hAng = ((sm.toTT.chapter * 36 - 90) * Math.PI) / 180;
+  const mAng = ((sm.toTT.clock * 78 - 90) * Math.PI) / 180;
+  ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(hAng) * 52, cy + Math.sin(hAng) * 52); ctx.stroke();
+  ctx.strokeStyle = dialAccent; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(mAng) * 76, cy + Math.sin(mAng) * 76); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+  ctx.fillStyle = '#FFFBEB'; ctx.fill();
+  ctx.strokeStyle = dialAccent; ctx.lineWidth = 1.6; ctx.stroke();
+
+  // Sol arriba y Luna abajo del reloj
+  ctx.fillStyle = '#FBBF24';
+  ctx.beginPath(); ctx.arc(cx, cy - rOut - 18, 6.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#C7D2FE';
+  ctx.beginPath(); ctx.arc(cx, cy + rOut + 18, 6.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0B0E1A';
+  ctx.beginPath(); ctx.arc(cx + 3.2, cy + rOut + 16.5, 5.4, 0, Math.PI * 2); ctx.fill();
+
+  // === MITAD DERECHA: CONSTELACIÓN DE LOS 10 SOBRES (40 RELOJES) ===
+  const matX = x + 362;
+  const matW = w - 392;
+  ctx.font = '800 12.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#E5B95C';
+  ctx.textAlign = 'left';
+  canvasFillTextOpticalCenter(ctx, 'CONSTELACIÓN DE CAMPAÑA · 10 SOBRES (40 RELOJES)', matX, y + 32);
+
+  const sessionMap = new Map(sm.clocks.map((c) => [c.idx, c]));
+  const colW = (matW - 16) / 2;
+  const rowH = 42;
+  const startY = y + 54;
+
+  const chCatalog = typeof TAKE_TIME_CHAPTERS !== 'undefined' ? TAKE_TIME_CHAPTERS : [];
+  chCatalog.forEach((ch, idx) => {
+    const cCol = idx >= 5 ? 1 : 0;
+    const cRow = idx % 5;
+    const bx = matX + cCol * (colW + 16);
+    const by = startY + cRow * (rowH + 8);
+    const hasInSess = sm.clocks.some((c) => c.chapter === ch.num);
+
+    canvasRoundRect(ctx, bx, by, colW, rowH, 10);
+    ctx.fillStyle = hasInSess ? 'rgba(251,191,36,0.11)' : 'rgba(255,255,255,0.04)';
+    ctx.fill();
+    ctx.strokeStyle = hasInSess ? 'rgba(251,191,36,0.46)' : 'rgba(255,255,255,0.10)';
+    ctx.lineWidth = hasInSess ? 1.4 : 1.0;
+    ctx.stroke();
+
+    // Número romano del sobre
+    ctx.font = '800 13px "IBM Plex Mono", monospace';
+    ctx.fillStyle = hasInSess ? '#FDE68A' : 'rgba(203,213,225,0.68)';
+    ctx.textAlign = 'left';
+    canvasFillTextOpticalCenter(ctx, ch.roman, bx + 14, by + rowH / 2);
+
+    // 4 gemas de reloj
+    for (let r = 0; r < 4; r++) {
+      const lIdx = (ch.num - 1) * 4 + r;
+      const sc = sessionMap.get(lIdx);
+      const hist = camp && camp.byClock ? camp.byClock[lIdx] : null;
+      const gx = bx + colW - 152 + r * 38;
+      const gy = by + rowH / 2;
+
+      let fill = 'rgba(255,255,255,0.08)';
+      let stroke = 'rgba(148,163,184,0.28)';
+      let txtCol = 'rgba(148,163,184,0.52)';
+      let lbl = `R${r + 1}`;
+      if (sc) {
+        if (sc.isStuck) { fill = '#E11D48'; stroke = '#FFE4E6'; txtCol = '#FFFFFF'; lbl = '✕'; }
+        else if (sc.fails > 0) { fill = '#D97706'; stroke = '#FEF3C7'; txtCol = '#FFFFFF'; lbl = `${sc.fails}f`; }
+        else { fill = '#059669'; stroke = '#A7F3D0'; txtCol = '#FFFFFF'; lbl = '✓'; }
+      } else if (hist && hist.cleared) {
+        fill = 'rgba(56,189,248,0.28)';
+        stroke = 'rgba(186,230,253,0.65)';
+        txtCol = '#E0F2FE';
+        lbl = '✓';
+      }
+
+      ctx.beginPath(); ctx.arc(gx, gy, 13, 0, Math.PI * 2);
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.strokeStyle = stroke; ctx.lineWidth = sc ? 1.8 : 1.1; ctx.stroke();
+      ctx.font = '800 10.5px "IBM Plex Mono", monospace';
+      ctx.fillStyle = txtCol;
+      canvasFillTextExactBoxCenter(ctx, lbl, gx, gy);
+    }
+  });
+
+  // Leyenda inferior de la lámina horológica
+  const legY = y + h - 22;
+  const legItems = [
+    { col: '#059669', txt: 'SUPERADO AL 1.º' },
+    { col: '#D97706', txt: 'CON REINTENTO' },
+    { col: '#38BDF8', txt: 'CAMPAÑA PREVIA' },
+    { col: '#E11D48', txt: 'DETENIDOS' },
+  ];
+  let lx = matX;
+  legItems.forEach((li) => {
+    ctx.beginPath(); ctx.arc(lx + 5, legY, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = li.col; ctx.fill();
+    ctx.font = '700 10.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = 'rgba(203,213,225,0.78)';
+    ctx.textAlign = 'left';
+    canvasFillTextOpticalCenter(ctx, li.txt, lx + 14, legY);
+    lx += ctx.measureText(li.txt).width + 32;
+  });
+
+  ctx.restore();
+  canvasRoundRect(ctx, x, y, w, h, 16);
+  ctx.strokeStyle = 'rgba(229,185,92,0.34)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+function buildTakeTimeAstrolabeCanvas(match, iconWhiteImg = null, theme = 'dark', assets = null) {
+  const isDark = theme !== 'light';
+  const meta = match.meta || {};
+  const players = Array.isArray(match.players) ? match.players : [];
+  const won = meta.coopWon !== undefined ? Boolean(meta.coopWon) : players.some((p) => p.winner);
+  const perf = computeMatchPerformanceGrades(match);
+  const sm = typeof getTakeTimeSessionMetrics === 'function' ? getTakeTimeSessionMetrics(meta, won) : null;
+  const camp = typeof computeTakeTimeCampaignState === 'function' ? computeTakeTimeCampaignState() : null;
+  const chMeta = sm.chapterMeta;
+  const dStr = formatDisplayDate(match.date, match.createdAtMs).toUpperCase();
+  const isPerfect = won && sm.totalFails === 0;
+
+  const W = 1080;
+  const pad = 28;
+  const inX = 56;
+  const innerW = W - inX * 2; // 968
+
+  const visibleClocks = sm.clocks.slice(0, 10);
+  const clockRows = Math.ceil(visibleClocks.length / 2);
+  const plateH = 342;
+  const ledgerRowH = 42;
+  const ledgerH = 42 + clockRows * ledgerRowH + 14;
+  const teamH = 112;
+  const hasNote = Boolean((match.notes || '').trim());
+  const noteH = hasNote ? 48 : 0;
+
+  const topRuleY = 82;
+  const heroTop = 104;
+  const kpiTop = 264;
+  const kpiH = 82;
+  const plateTop = kpiTop + kpiH + 22;
+  const ledgerTop = plateTop + plateH + 22;
+  const teamTop = ledgerTop + ledgerH + 20;
+  const noteTop = teamTop + teamH + (hasNote ? 14 : 0);
+  const footerY = noteTop + noteH + 46;
+  const H = footerY + 34;
+
+  const { canvas, ctx } = createHiDpiShareCanvas(W, H);
+
+  // 1) Fondo pergamino horológico (Claro) o cielo de observatorio (Oscuro)
+  const pageBg = isDark ? '#090C18' : '#F4EFE1';
+  const cardBg = isDark ? '#111629' : '#FCF9F0';
+  const inkStrong = isDark ? '#F8FAFC' : '#161A2C';
+  const inkBody = isDark ? '#CBD5E1' : '#333A52';
+  const inkMuted = isDark ? '#94A3B8' : '#6A7185';
+  const goldInk = isDark ? '#FDE68A' : '#9E6814';
+  const ruleCol = isDark ? 'rgba(229,185,92,0.22)' : 'rgba(158,104,20,0.22)';
+
+  ctx.fillStyle = pageBg;
+  ctx.fillRect(0, 0, W, H);
+  drawEditorialPaperGrain(ctx, 0, 0, W, H, isDark);
+
+  // Doble marco horológico de latón
+  ctx.save();
+  canvasRoundRect(ctx, pad, pad, W - pad * 2, H - pad * 2, 18);
+  ctx.strokeStyle = isDark ? 'rgba(229,185,92,0.30)' : 'rgba(158,104,20,0.28)';
+  ctx.lineWidth = 2.0; ctx.stroke();
+  canvasRoundRect(ctx, pad + 7, pad + 7, W - (pad + 7) * 2, H - (pad + 7) * 2, 13);
+  ctx.strokeStyle = isDark ? 'rgba(165,180,252,0.16)' : 'rgba(22,26,44,0.14)';
+  ctx.lineWidth = 1.0; ctx.stroke();
+  ctx.restore();
+
+  // 2) Cabecera superior de archivo
+  ctx.save();
+  ctx.font = '800 12.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = goldInk;
+  ctx.textAlign = 'left';
+  canvasFillTextOpticalCenter(ctx, `OBSERVATORIO HOROLÓGICO  ·  SOBRE ${chMeta.roman} DE X`, inX, 60);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = inkMuted;
+  canvasFillTextOpticalCenter(ctx, `${dStr}${match.duration ? ` · ${match.duration} MIN` : ''} · TAKE TIME`, W - inX, 60);
+  ctx.restore();
+
+  ctx.fillStyle = ruleCol;
+  ctx.fillRect(inX, topRuleY, innerW, 1.4);
+
+  // 3) Título principal + Sello de evaluación + Medallón Sol & Luna
+  const mainTitle = sm.fIdx === sm.tIdx
+    ? `CAPÍTULO ${sm.toTT.chapter} · RELOJ ${sm.toTT.clock}`
+    : `RELOJES C${sm.fromTT.chapter}·R${sm.fromTT.clock} → C${sm.toTT.chapter}·R${sm.toTT.clock}`;
+  const subTitle = `${chMeta.name} · ${chMeta.tier}${!won && sm.lossReason ? ` · Bloqueo: ${sm.lossReason}` : ''}`;
+
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.font = `700 44px ${SHARE_FONT_CLAIM}`;
+  ctx.fillStyle = inkStrong;
+  canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, mainTitle, innerW - 290), inX, heroTop + 34);
+
+  ctx.font = `italic 500 18.5px ${SHARE_FONT_CLAIM}`;
+  ctx.fillStyle = inkBody;
+  canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, subTitle, innerW - 290), inX, heroTop + 76);
+
+  // Píldora de estado debajo del subtítulo
+  const stTxt = isPerfect
+    ? '✓ SINCRONÍA PERFECTA · 0 FALLOS'
+    : (won ? `✓ TRAMO SUPERADO · ${sm.totalFails} ${sm.totalFails === 1 ? 'FALLO' : 'FALLOS'}` : `✕ DETENIDOS EN C${sm.toTT.chapter}·R${sm.toTT.clock}`);
+  ctx.font = '800 12.5px "IBM Plex Mono", monospace';
+  const stW = Math.ceil(ctx.measureText(stTxt).width) + 26;
+  canvasRoundRect(ctx, inX, heroTop + 100, stW, 30, 8);
+  ctx.fillStyle = won ? (isDark ? 'rgba(16,185,129,0.18)' : 'rgba(5,150,105,0.12)') : (isDark ? 'rgba(244,63,94,0.20)' : 'rgba(225,29,72,0.12)');
+  ctx.fill();
+  ctx.strokeStyle = won ? (isDark ? 'rgba(52,211,153,0.45)' : 'rgba(5,150,105,0.34)') : (isDark ? 'rgba(251,113,133,0.45)' : 'rgba(225,29,72,0.34)');
+  ctx.lineWidth = 1.1; ctx.stroke();
+  ctx.fillStyle = won ? (isDark ? '#6EE7B7' : '#047857') : (isDark ? '#FDA4AF' : '#BE123C');
+  canvasFillTextOpticalCenter(ctx, stTxt, inX + 13, heroTop + 115);
+  ctx.restore();
+
+  // Sello circular de nota + Medallón Sol/Luna a la derecha
+  const teamGrade = perf.teamGrade || (isPerfect ? 'S+' : (won ? 'A' : 'C'));
+  canvasDrawInkGradeStamp(ctx, W - inX - 188, heroTop + 68, teamGrade, {
+    radius: 34,
+    angleDeg: -6,
+    isLight: !isDark,
+    seedKey: `tt_g_${match.id || dStr}`,
+    distressIntensity: 0.72,
+  });
+  drawTakeTimeSunMoonMedallion(ctx, W - inX - 66, heroTop + 68, 62, {
+    chapterRoman: chMeta.roman,
+    clockNum: sm.toTT.clock,
+    won,
+    isDark,
+  });
+
+  // 4) Banda de 4 KPIs horológicos
+  canvasRoundRect(ctx, inX, kpiTop, innerW, kpiH, 14);
+  ctx.fillStyle = cardBg; ctx.fill();
+  ctx.strokeStyle = ruleCol; ctx.lineWidth = 1.2; ctx.stroke();
+
+  const nextIdx = won ? Math.min(39, sm.tIdx + 1) : sm.tIdx;
+  const nextCode = won && sm.tIdx >= 39 ? '40/40' : `C${Math.floor(nextIdx / 4) + 1}·R${(nextIdx % 4) + 1}`;
+  const kpis = [
+    { lbl: '01 · AVANCE CAMPAÑA', val: `+${sm.pctDelta}%`, sub: `${camp ? camp.clearedCount : sm.clearedClocks} de 40 relojes`, col: isDark ? '#6EE7B7' : '#047857' },
+    { lbl: '02 · RELOJES SESIÓN', val: `${sm.clearedClocks}/${sm.totalClocks}`, sub: sm.totalClocks === 1 ? 'Prueba única' : 'En silencio', col: inkStrong },
+    { lbl: '03 · PRECISIÓN',      val: sm.totalFails === 0 ? '100%' : `${sm.totalFails}F`, sub: sm.totalFails === 0 ? 'Sin fallos' : 'Reintentos', col: sm.totalFails === 0 ? goldInk : (won ? (isDark ? '#FCD34D' : '#B45309') : (isDark ? '#FDA4AF' : '#BE123C')) },
+    { lbl: '04 · PRÓX. RELOJ',    val: nextCode, sub: won ? 'Siguiente reto' : 'Reintento', col: isDark ? '#93C5FD' : '#1D4ED8' },
+  ];
+  const kw = innerW / 4;
+  kpis.forEach((k, i) => {
+    const kx = inX + i * kw;
+    if (i > 0) {
+      ctx.fillStyle = ruleCol;
+      ctx.fillRect(kx, kpiTop + 14, 1, kpiH - 28);
+    }
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.font = '800 10px "IBM Plex Mono", monospace'; ctx.fillStyle = inkMuted;
+    canvasFillTextOpticalCenter(ctx, k.lbl, kx + 18, kpiTop + 20);
+    ctx.font = '800 24px "IBM Plex Mono", monospace'; ctx.fillStyle = k.col;
+    canvasFillTextOpticalCenter(ctx, k.val, kx + 18, kpiTop + 46);
+    ctx.font = '600 11.5px "Manrope", sans-serif'; ctx.fillStyle = inkMuted;
+    canvasFillTextOpticalCenter(ctx, k.sub, kx + 18, kpiTop + 68);
+    ctx.restore();
+  });
+
+  // 5) LÁMINA HOROLÓGICA (Esfera 6 segmentos + Constelación 40 relojes)
+  drawTakeTimeObservatoryPlate(ctx, inX, plateTop, innerW, plateH, sm, camp, won);
+
+  // 6) REGISTRO DE RELOJES DE LA SESIÓN (2 columnas limpias)
+  canvasRoundRect(ctx, inX, ledgerTop, innerW, ledgerH, 14);
+  ctx.fillStyle = cardBg; ctx.fill();
+  ctx.strokeStyle = ruleCol; ctx.lineWidth = 1.2; ctx.stroke();
+
+  ctx.save();
+  canvasRoundRect(ctx, inX, ledgerTop, innerW, ledgerH, 14);
+  ctx.clip();
+  ctx.fillStyle = isDark ? '#181E36' : '#1B2038';
+  ctx.fillRect(inX, ledgerTop, innerW, 38);
+  ctx.font = '800 11.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#FDE68A';
+  ctx.textAlign = 'left';
+  canvasFillTextOpticalCenter(ctx, 'REGISTRO DE RELOJES · CRÓNICA DE SINCRONÍA', inX + 20, ledgerTop + 19);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(226,232,240,0.78)';
+  canvasFillTextOpticalCenter(ctx, `${sm.clearedClocks}/${sm.totalClocks} SUPERADOS`, inX + innerW - 20, ledgerTop + 19);
+  ctx.restore();
+
+  const colW2 = innerW / 2;
+  visibleClocks.forEach((cl, idx) => {
+    const r = Math.floor(idx / 2);
+    const c = idx % 2;
+    const rx = inX + c * colW2;
+    const ry = ledgerTop + 42 + r * ledgerRowH;
+    const cMeta = getTakeTimeChapterMeta(cl.chapter);
+    if (r > 0) {
+      ctx.fillStyle = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(22,26,44,0.07)';
+      ctx.fillRect(rx + 16, ry, colW2 - 32, 1);
+    }
+    if (c === 1) {
+      ctx.fillStyle = ruleCol;
+      ctx.fillRect(rx, ry + 8, 1, ledgerRowH - 16);
+    }
+
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.font = '800 14px "IBM Plex Mono", monospace';
+    ctx.fillStyle = cl.isStuck ? (isDark ? '#FDA4AF' : '#BE123C') : goldInk;
+    canvasFillTextOpticalCenter(ctx, cl.code, rx + 20, ry + ledgerRowH / 2);
+
+    ctx.font = '600 14px "Manrope", sans-serif';
+    ctx.fillStyle = inkBody;
+    canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, cMeta.name, colW2 - 210), rx + 84, ry + ledgerRowH / 2);
+
+    const badgeTxt = cl.isStuck ? '✕ DETENIDOS' : (cl.fails > 0 ? `↻ ${cl.fails} ${cl.fails === 1 ? 'FALLO' : 'FALLOS'}` : '✓ 1.º INTENTO');
+    ctx.textAlign = 'right';
+    ctx.font = '800 11.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = cl.isStuck
+      ? (isDark ? '#FDA4AF' : '#BE123C')
+      : (cl.fails > 0 ? (isDark ? '#FCD34D' : '#B45309') : (isDark ? '#6EE7B7' : '#047857'));
+    canvasFillTextOpticalCenter(ctx, badgeTxt, rx + colW2 - 20, ry + ledgerRowH / 2);
+    ctx.restore();
+  });
+
+  // 7) EQUIPO DE RELOJEROS + SELLO OFICIAL
+  canvasRoundRect(ctx, inX, teamTop, innerW, teamH, 14);
+  ctx.fillStyle = cardBg; ctx.fill();
+  ctx.strokeStyle = ruleCol; ctx.lineWidth = 1.2; ctx.stroke();
+
+  ctx.save();
+  ctx.font = '800 10.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.textAlign = 'left';
+  canvasFillTextOpticalCenter(ctx, 'RELOJEROS EN SILENCIO', inX + 20, teamTop + 22);
+  ctx.restore();
+
+  const sealW = 228;
+  const pAreaW = innerW - sealW - 40;
+  const pVis = players.slice(0, 4);
+  const pChipW = pVis.length > 0 ? Math.min(210, (pAreaW - (pVis.length - 1) * 12) / pVis.length) : 180;
+  pVis.forEach((pl, idx) => {
+    const px = inX + 20 + idx * (pChipW + 12);
+    const py = teamTop + 40;
+    const pCol = isDark ? getPlayerColorOnDark(pl.name) : getPlayerColor(pl.name);
+    canvasRoundRect(ctx, px, py, pChipW, 54, 11);
+    ctx.fillStyle = isDark ? 'rgba(255,255,255,0.045)' : '#F4EFE1'; ctx.fill();
+    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(22,26,44,0.10)'; ctx.lineWidth = 1; ctx.stroke();
+
+    ctx.save();
+    ctx.beginPath(); ctx.arc(px + 22, py + 27, 11, 0, Math.PI * 2);
+    ctx.fillStyle = pCol; ctx.fill();
+    ctx.font = '800 11px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FFFFFF';
+    canvasFillTextExactBoxCenter(ctx, String(pl.name || 'J').slice(0, 2).toUpperCase(), px + 22, py + 27);
+    ctx.textAlign = 'left';
+    ctx.font = '700 16px "Space Grotesk", "Manrope", sans-serif'; ctx.fillStyle = inkStrong;
+    canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, pl.name, pChipW - 50), px + 42, py + 20);
+    ctx.font = '700 10px "IBM Plex Mono", monospace'; ctx.fillStyle = inkMuted;
+    canvasFillTextOpticalCenter(ctx, 'RELOJERO', px + 42, py + 38);
+    ctx.restore();
+  });
+
+  // Sello estampado a la derecha
+  canvasDrawRubberStamp(
+    ctx,
+    inX + innerW - 118,
+    teamTop + teamH / 2 + 2,
+    isPerfect ? 'SINCRONÍA 100%' : (won ? 'RELOJ SUPERADO' : 'RELOJ DETENIDO'),
+    `${sm.fromTT.chapter === sm.toTT.chapter ? `CAP. ${chMeta.roman}` : `C${sm.fromTT.chapter}–C${sm.toTT.chapter}`} · +${sm.pctDelta}%`,
+    {
+      angleDeg: -5,
+      color: won ? (isDark ? '#6EE7B7' : '#047857') : (isDark ? '#FDA4AF' : '#BE123C'),
+      bgAlpha: isDark ? 0.14 : 0.08,
+    }
+  );
+
+  // Nota opcional
+  if (hasNote) {
+    canvasRoundRect(ctx, inX, noteTop, innerW, noteH, 11);
+    ctx.fillStyle = cardBg; ctx.fill();
+    ctx.strokeStyle = ruleCol; ctx.lineWidth = 1; ctx.stroke();
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.font = `italic 600 15.5px ${SHARE_FONT_STORY_NUM}`;
+    ctx.fillStyle = inkBody;
+    canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, `“${String(match.notes).trim()}”`, innerW - 36), inX + 18, noteTop + noteH / 2);
+    ctx.restore();
+  }
+
+  // Pie limpio
+  ctx.fillStyle = ruleCol;
+  ctx.fillRect(inX, footerY - 22, innerW, 1.1);
+  ctx.save();
+  ctx.font = '700 11.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = inkMuted;
+  ctx.textAlign = 'left';
+  canvasFillTextOpticalCenter(ctx, `OBSERVATORIO HOROLÓGICO  ·  TAKE TIME  ·  ${dStr}`, inX, footerY);
+  ctx.restore();
+  canvasDrawBrandHex(ctx, W - inX - 15, footerY, 14, !isDark);
+
+  return canvas;
+}
+
 function buildMatchCardCanvas(match, iconImg = null, theme = 'dark', style = 'editorial', coopAssets = null) {
   // Modo Editorial unificado: TODOS los juegos comparten exactamente el mismo diseño editorial limpio (claro/oscuro)
   if (style === 'editorial') {
@@ -16745,6 +17289,7 @@ function buildMatchCardCanvas(match, iconImg = null, theme = 'dark', style = 'ed
   if (_gThemed?.extraType === 'the_crew') return buildTheCrewArchiveCanvas(match, iconImg, theme, coopAssets);
   if (_gThemed?.extraType === 'pandemic') return buildPandemicNewspaperCanvas(match, iconImg, theme, coopAssets);
   if (_gThemed?.extraType === 'sky_team') return buildSkyTeamBoardingPassCanvas(match, iconImg, theme, coopAssets);
+  if (_gThemed?.extraType === 'take_time') return buildTakeTimeAstrolabeCanvas(match, iconImg, theme, coopAssets);
   const _duelKind = getThemedDuelKind(_gThemed);
   if (_duelKind === 'claim') return buildClaimDecreeCanvas(match, iconImg, theme, coopAssets);
   if (_duelKind === 'splendor_duel') return buildSplendorDuelGuildCanvas(match, iconImg, theme, coopAssets);
@@ -19963,6 +20508,7 @@ async function openShareMatchPngModal(matchId) {
       if (g.extraType === 'the_crew') return 'Archivo NASA (2160px) · parche de misión, carta estelar y manifiesto.';
       if (g.extraType === 'pandemic') return 'Edición Periódico (2160px) · crónica de portada, mapa CDC y parte oficial.';
       if (g.extraType === 'sky_team') return 'Tarjeta de Embarque (2160px) · vuelo, cabina EFIS, sello y código de barras.';
+      if (g.extraType === 'take_time') return 'Carta Horológica (2160px) · esfera Sol/Luna, constelación de 40 relojes y crónica.';
       if (duelKind === 'claim') return 'Pergamino Real (2160px) · 5 banderas temáticas, crónica y sello de lacre.';
       if (duelKind === 'splendor_duel') return 'Patente Veneciana (2160px) · arco de terciopelo, gremios y punzón 24K.';
       if (duelKind === 'lotr_duel') return 'Mapa de Tierra Media (2160px) · cartografía a sangre, rosa de vientos y leyenda.';
@@ -19981,6 +20527,7 @@ async function openShareMatchPngModal(matchId) {
     const altModeLabel = (() => {
       if (g.extraType === 'pandemic') return 'Periódico';
       if (g.extraType === 'sky_team') return 'Embarque';
+      if (g.extraType === 'take_time') return 'Astrolabio';
       if (g.extraType === 'the_crew') return 'Archivo';
       if (duelKind === 'claim') return 'Decreto';
       if (duelKind === 'splendor_duel') return 'Corte';

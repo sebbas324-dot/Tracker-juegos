@@ -45,6 +45,14 @@ function startEditingMatch(matchId) {
     draft.takeTimeClock = Number(m.meta.clock) || 1;
     draft.takeTimeFromChapter = Number(m.meta.fromChapter || m.meta.chapter) || 1;
     draft.takeTimeFromClock = Number(m.meta.fromClock || m.meta.clock) || 1;
+    if (m.meta.clockLogs && typeof m.meta.clockLogs === 'object') {
+      draft.takeTimeClockFails = JSON.parse(JSON.stringify(m.meta.clockLogs));
+    } else if (m.meta.attempts && Number(m.meta.attempts) > 1 && draft.takeTimeFromChapter === draft.takeTimeChapter && draft.takeTimeFromClock === draft.takeTimeClock) {
+      const idx = (draft.takeTimeChapter - 1) * 4 + (draft.takeTimeClock - 1);
+      draft.takeTimeClockFails = { [idx]: Math.max(1, Number(m.meta.attempts) - 1) };
+    } else {
+      draft.takeTimeClockFails = {};
+    }
   }
   if (m.meta?.attempts) draft.coopAttempts = Number(m.meta.attempts);
   if (m.meta?.missionFrom) draft.crewMissionFrom = Number(m.meta.missionFrom) || 1;
@@ -829,6 +837,28 @@ function bindGlobalEvents() {
         }
         saveDraftLocal();
         renderLogTab();
+        break;
+      }
+      case 'cycle-taketime-clock-fail': {
+        const cIdx = Number(el.dataset.idx);
+        if (!Number.isNaN(cIdx) && cIdx >= 0 && cIdx <= 39) {
+          if (!draft.takeTimeClockFails || typeof draft.takeTimeClockFails !== 'object') {
+            draft.takeTimeClockFails = {};
+          }
+          const cur = Math.max(0, Number(draft.takeTimeClockFails[cIdx]) || 0);
+          const next = cur >= 4 ? 0 : cur + 1;
+          if (next === 0) delete draft.takeTimeClockFails[cIdx];
+          else draft.takeTimeClockFails[cIdx] = next;
+          try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+          saveDraftLocal();
+          renderLogTab();
+        }
+        break;
+      }
+      case 'open-taketime-atlas': {
+        if (typeof openTakeTimeAtlasModal === 'function') {
+          openTakeTimeAtlasModal({ focusClock: Number(el.dataset.clockIdx) });
+        }
         break;
       }
       case 'swap-sky-roles': {
@@ -1702,6 +1732,7 @@ function bindGlobalEvents() {
             draft.takeTimeFromClock = nTT.clock;
             draft.takeTimeChapter = nTT.chapter;
             draft.takeTimeClock = nTT.clock;
+            draft.takeTimeClockFails = {};
           }
           if (g.extraType === 'sky_team') {
             const pIdx = (m.players || []).findIndex((p) => normName(p.tag) === 'piloto');
