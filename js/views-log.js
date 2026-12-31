@@ -2098,213 +2098,456 @@ function renderTheCrewSpaceBgSvg({ players = [], isJarvis = false, isBitacora = 
 
 
 // =========================================================================
-// TAKE TIME — OBSERVATORIO HOROLÓGICO (SOL Y LUNA · ASTROLABIO 6 SEGMENTOS · ATLAS 40 RELOJES)
+// TAKE TIME v2.0 — OBSERVATORIO HOROLÓGICO (PERSONAJES RELOJEROS · ORRERY PANORÁMICO · TORRE 40 RELOJES)
 // =========================================================================
-function renderTakeTimeHeroBgSvg(won = true, chapterNum = 1, { isBitacora = false } = {}) {
-  const chMeta = typeof getTakeTimeChapterMeta === 'function'
-    ? getTakeTimeChapterMeta(chapterNum)
-    : { col: '#D97706', glow: '#FBBF24' };
+
+function buildHorologicalGearPath(cx, cy, rOuter, rInner, teeth = 14) {
+  const pts = [];
+  const step = (Math.PI * 2) / teeth;
+  for (let i = 0; i < teeth; i++) {
+    const a0 = i * step;
+    const a1 = a0 + step * 0.22;
+    const a2 = a0 + step * 0.34;
+    const a3 = a0 + step * 0.66;
+    const a4 = a0 + step * 0.78;
+    pts.push(`${(cx + Math.cos(a0) * rInner).toFixed(1)},${(cy + Math.sin(a0) * rInner).toFixed(1)}`);
+    pts.push(`${(cx + Math.cos(a1) * rInner).toFixed(1)},${(cy + Math.sin(a1) * rInner).toFixed(1)}`);
+    pts.push(`${(cx + Math.cos(a2) * rOuter).toFixed(1)},${(cy + Math.sin(a2) * rOuter).toFixed(1)}`);
+    pts.push(`${(cx + Math.cos(a3) * rOuter).toFixed(1)},${(cy + Math.sin(a3) * rOuter).toFixed(1)}`);
+    pts.push(`${(cx + Math.cos(a4) * rInner).toFixed(1)},${(cy + Math.sin(a4) * rInner).toFixed(1)}`);
+  }
+  return `M${pts.join(' L')} Z`;
+}
+
+function renderTakeTimeRoleSvg(roleKey = 'horologist', size = 40, extraCls = '') {
+  const rk = String(roleKey || 'horologist').toLowerCase();
+  const clsAttr = extraCls ? ` class="${extraCls}"` : '';
+  const wh = `width="${size}" height="${size}"${clsAttr}`;
+
+  if (rk === 'astronomer') {
+    return `<svg ${wh} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <path d="M35.5 7.2a5.4 5.4 0 1 1-7 0 4.3 4.3 0 1 0 7 0Z" fill="#FDE68A" opacity="0.95"/>
+      <path d="M22.5 23c0-6.2 4.1-10.8 9.5-10.8s9.5 4.6 9.5 10.8c0 4.5-2.6 8.2-6 9.4h-7c-3.4-1.2-6-4.9-6-9.4Z" fill="currentColor"/>
+      <path d="M21 18.5c2.8-3 6.8-4.5 11-4.5s8.2 1.5 11 4.5" stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round" opacity="0.88"/>
+      <path d="M11 58c1.4-12.4 8.8-20.6 21-20.6s19.6 8.2 21 20.6H11Z" fill="currentColor"/>
+      <path d="M22 39.2 32 48l10-8.8" stroke="#FDE68A" stroke-width="2" stroke-linejoin="round" opacity="0.85"/>
+      <circle cx="32" cy="49.5" r="5.2" stroke="#FFFFFF" stroke-width="1.8" opacity="0.9"/>
+      <ellipse cx="32" cy="49.5" rx="8.5" ry="2.4" transform="rotate(-18 32 49.5)" stroke="#FDE68A" stroke-width="1.4" opacity="0.9"/>
+      <circle cx="32" cy="49.5" r="1.6" fill="#FDE68A"/>
+    </svg>`;
+  }
+
+  if (rk === 'chronometrist') {
+    return `<svg ${wh} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <path d="M23.5 21.5c0-5.2 3.8-9.2 8.5-9.2s8.5 4 8.5 9.2c0 4.6-3.2 8.6-8.5 8.6s-8.5-4-8.5-8.6Z" fill="currentColor"/>
+      <circle cx="28" cy="21.5" r="3.4" fill="#0B0D18" fill-opacity="0.32" stroke="#FDE68A" stroke-width="1.8"/>
+      <circle cx="36" cy="21.5" r="3.4" fill="#0B0D18" fill-opacity="0.32" stroke="#FDE68A" stroke-width="1.8"/>
+      <path d="M31.4 21.5h1.2" stroke="#FDE68A" stroke-width="1.6"/>
+      <path d="M11 58c1.3-12.4 8.8-20.5 21-20.5s19.7 8.1 21 20.5H11Z" fill="currentColor"/>
+      <path d="M26 38 32 46.5 38 38" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" opacity="0.78"/>
+      <path d="M28 45.5h8M28 55.5h8M29 45.5c0 2.8 3 3.8 3 5s-3 2.2-3 5M35 45.5c0 2.8-3 3.8-3 5s3 2.2 3 5" stroke="#FDE68A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+  }
+
+  if (rk === 'alchemist') {
+    return `<svg ${wh} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <path d="M19.5 27c0-9.6 5.2-15.8 12.5-15.8S44.5 17.4 44.5 27c0 3.8-1.5 6.8-3.8 8.4H23.3C21 33.8 19.5 30.8 19.5 27Z" fill="currentColor"/>
+      <ellipse cx="32" cy="23.5" rx="7.2" ry="8.2" fill="#0B0D18" fill-opacity="0.34"/>
+      <circle cx="29" cy="22.5" r="1.4" fill="#FDE68A"/>
+      <circle cx="35" cy="22.5" r="1.4" fill="#FDE68A"/>
+      <path d="M10.5 58c1.4-12.5 9-20.5 21.5-20.5S52.1 45.5 53.5 58H10.5Z" fill="currentColor"/>
+      <circle cx="32" cy="49" r="5.6" fill="#0B0D18" fill-opacity="0.45" stroke="#FDE68A" stroke-width="1.9"/>
+      <path d="M32 41v2.2M32 54.8V57M24 49h2.2M37.8 49H40" stroke="#FDE68A" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  return `<svg ${wh} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <path d="M21 16.5c0-4.2 4.8-7 11-7s11 2.8 11 7H21Z" fill="currentColor"/>
+    <path d="M17.5 16.8h29" stroke="#FDE68A" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M24 18.5h16v4c0 4.8-3.2 8.8-8 8.8s-8-4-8-8.8v-4Z" fill="currentColor"/>
+    <circle cx="35.8" cy="22.2" r="4.1" fill="#FDE68A" fill-opacity="0.28" stroke="#FDE68A" stroke-width="2"/>
+    <circle cx="35.8" cy="22.2" r="1.5" fill="#FFFFFF" opacity="0.9"/>
+    <path d="M11 58c1.2-12.5 8.8-20.5 21-20.5s19.8 8 21 20.5H11Z" fill="currentColor"/>
+    <path d="M25.5 38 32 47.5 38.5 38" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" opacity="0.82"/>
+    <path d="M20 50.5c3.5 3 8.5 3.6 12 1.2" stroke="#FDE68A" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2.5 2.5"/>
+    <circle cx="38.5" cy="49.5" r="4.8" fill="#FDE68A" fill-opacity="0.22" stroke="#FDE68A" stroke-width="1.8"/>
+    <path d="M38.5 47v2.6l1.8 1.2" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function getTakeTimeMemberRoleKey(idx = 0) {
+  return ['horologist', 'astronomer', 'chronometrist', 'alchemist'][idx % 4] || 'horologist';
+}
+
+function getTakeTimeMemberRoleMeta(idx = 0) {
+  const catalog = [
+    { key: 'horologist',    label: 'Maestro Relojero', duty: 'Sincronía de manecillas' },
+    { key: 'astronomer',    label: 'Astrónoma',        duty: 'Equilibrio Sol y Luna' },
+    { key: 'chronometrist', label: 'Cronometrista',    duty: 'Orden de los 6 tramos' },
+    { key: 'alchemist',     label: 'Alquimista',       duty: 'Guardián del silencio' },
+  ];
+  return catalog[idx % catalog.length] || catalog[0];
+}
+
+function renderTakeTimeHeroBgSvg(won = true, players = [], { isBitacora = false } = {}) {
+  const pArr = Array.isArray(players) ? players : [];
+  const figs = pArr.length > 0
+    ? pArr.slice(0, 3).map((p, idx) => ({
+        role: getTakeTimeMemberRoleKey(idx),
+        col: typeof getPlayerColorOnDark === 'function' ? getPlayerColorOnDark(p.name) : (idx === 0 ? '#FDE68A' : '#C7D2FE'),
+      }))
+    : [
+        { role: 'horologist', col: '#FDE68A' },
+        { role: 'astronomer', col: '#C7D2FE' },
+      ];
+
   const ringCol = won ? 'rgba(251,191,36,0.22)' : 'rgba(251,113,133,0.24)';
-  const moonCol = won ? 'rgba(165,180,252,0.24)' : 'rgba(253,164,175,0.22)';
-  const cx = isBitacora ? 310 : 302;
-  const cy = isBitacora ? 84 : 88;
+  const gearBig = buildHorologicalGearPath(318, 52, 54, 47, 16);
+  const gearSmall = buildHorologicalGearPath(252, 118, 28, 23, 10);
+  const figSz = figs.length >= 3 ? 58 : 64;
 
-  // 12 marcas horarias alrededor del astrolabio de fondo
-  const ticks = Array.from({ length: 12 }, (_, i) => {
-    const a = (i * 30 * Math.PI) / 180;
-    const x1 = (cx + Math.cos(a) * 58).toFixed(1);
-    const y1 = (cy + Math.sin(a) * 58).toFixed(1);
-    const x2 = (cx + Math.cos(a) * (i % 3 === 0 ? 67 : 63)).toFixed(1);
-    const y2 = (cy + Math.sin(a) * (i % 3 === 0 ? 67 : 63)).toFixed(1);
-    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ringCol}" stroke-width="${i % 3 === 0 ? 1.8 : 1.0}" stroke-linecap="round"/>`;
-  }).join('');
-
-  // 6 radios de los segmentos del reloj
-  const segLines = Array.from({ length: 6 }, (_, i) => {
-    const a = ((i * 60 - 90) * Math.PI) / 180;
-    const x2 = (cx + Math.cos(a) * 52).toFixed(1);
-    const y2 = (cy + Math.sin(a) * 52).toFixed(1);
-    return `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>`;
-  }).join('');
+  const squadHtml = `
+    <div class="pand-squad-stage ${isBitacora ? 'is-bitacora' : ''}" aria-hidden="true">
+      ${figs.map((fg, idx) => `
+        <span class="pand-squad-fig" style="--r-col:${fg.col}; z-index:${10 - idx};">
+          ${renderTakeTimeRoleSvg(fg.role, figSz)}
+        </span>
+      `).join('')}
+    </div>
+  `;
 
   return `
     <div class="tt-obs-bg" aria-hidden="true">
       <svg class="w-full h-full" viewBox="0 0 360 190" preserveAspectRatio="xMaxYMid slice" fill="none">
-        <circle cx="${cx}" cy="${cy}" r="82" stroke="${ringCol}" stroke-width="1" stroke-dasharray="3 5"/>
-        <circle cx="${cx}" cy="${cy}" r="66" stroke="${ringCol}" stroke-width="1.35"/>
-        <circle cx="${cx}" cy="${cy}" r="52" stroke="${moonCol}" stroke-width="1" stroke-dasharray="2 3"/>
-        ${ticks}
-        ${segLines}
-        <!-- Sol naciente arriba del eje -->
-        <circle cx="${cx}" cy="${cy - 27}" r="9" fill="${chMeta.glow}" fill-opacity="0.24" stroke="${chMeta.glow}" stroke-opacity="0.55" stroke-width="1.1"/>
-        <!-- Luna creciente abajo del eje -->
-        <path d="M${cx + 4} ${cy + 20} A9 9 0 1 1 ${cx - 5} ${cy + 33} A6.8 6.8 0 1 0 ${cx + 4} ${cy + 20} Z" fill="#C7D2FE" fill-opacity="0.34"/>
-        <!-- Manecillas de latón -->
-        <line x1="${cx}" y1="${cy}" x2="${cx + 18}" y2="${cy - 24}" stroke="#FDE68A" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"/>
-        <line x1="${cx}" y1="${cy}" x2="${cx + 34}" y2="${cy + 10}" stroke="#E0E7FF" stroke-opacity="0.42" stroke-width="1.4" stroke-linecap="round"/>
-        <circle cx="${cx}" cy="${cy}" r="3.2" fill="#FDE68A" fill-opacity="0.72"/>
-        <!-- Destellos estelares sutiles -->
-        <circle cx="48" cy="24" r="1.2" fill="#FDE68A" fill-opacity="0.42"/>
-        <circle cx="148" cy="18" r="1.0" fill="#C7D2FE" fill-opacity="0.38"/>
-        <circle cx="210" cy="36" r="1.3" fill="#FDE68A" fill-opacity="0.46"/>
-        <circle cx="222" cy="148" r="1.1" fill="#C7D2FE" fill-opacity="0.34"/>
+        <path d="${gearBig}" fill="rgba(251,191,36,0.06)" stroke="${ringCol}" stroke-width="1"/>
+        <circle cx="318" cy="52" r="34" stroke="rgba(253,230,138,0.14)" stroke-width="1" stroke-dasharray="3 4"/>
+        <circle cx="318" cy="52" r="14" stroke="rgba(253,230,138,0.22)" stroke-width="1"/>
+        <path d="${gearSmall}" fill="rgba(165,180,252,0.05)" stroke="rgba(165,180,252,0.18)" stroke-width="0.9"/>
+        <circle cx="252" cy="118" r="10" stroke="rgba(165,180,252,0.16)" stroke-width="0.9"/>
+        <circle cx="298" cy="86" r="76" stroke="rgba(251,191,36,0.11)" stroke-width="0.9" stroke-dasharray="2 6"/>
+        <circle cx="52" cy="24" r="1.2" fill="#FDE68A" fill-opacity="0.46"/>
+        <circle cx="144" cy="18" r="1.0" fill="#E0E7FF" fill-opacity="0.42"/>
+        <circle cx="206" cy="34" r="1.3" fill="#FDE68A" fill-opacity="0.52"/>
+        <circle cx="238" cy="152" r="1.1" fill="#C7D2FE" fill-opacity="0.38"/>
       </svg>
+      ${squadHtml}
     </div>
   `;
 }
 
-// Astrolabio Interactivo del Expediente Take Time:
-// · Izquierda: Esfera astronómica de 6 segmentos (Sol arriba, Luna abajo, manecillas, estado del reloj enfocado)
-// · Derecha: Matriz de los 10 Sobres / 40 Relojes con el tramo de la sesión iluminado y reloj enfocado en vivo
-function renderTakeTimeAstrolabeSvg({ metrics, won = true, focusIdx = -1, campaignByClock = null } = {}) {
-  const uid = `tta_${Math.random().toString(36).slice(2, 7)}`;
-  const sm = metrics || { fIdx: 0, tIdx: 0, totalClocks: 1, clearedClocks: 1, totalFails: 0, clocks: [], lossReason: '', chapterMeta: getTakeTimeChapterMeta(1) };
-  const activeClock = (focusIdx >= sm.fIdx && focusIdx <= sm.tIdx)
+function renderTakeTimePanoramicOrrerySvg({ metrics, camp = null, won = true, focusIdx = -1 } = {}) {
+  const uid = `tto_${Math.random().toString(36).slice(2, 7)}`;
+  const sm = metrics || getTakeTimeSessionMetrics({}, won);
+  const actClock = (focusIdx >= sm.fIdx && focusIdx <= sm.tIdx)
     ? sm.clocks.find((c) => c.idx === focusIdx)
     : sm.clocks[sm.clocks.length - 1];
-  const actChMeta = getTakeTimeChapterMeta(activeClock ? activeClock.chapter : sm.toTT.chapter);
-  const actStuck = Boolean(activeClock && activeClock.isStuck);
-  const actFails = activeClock ? activeClock.fails : 0;
-  const actState = actStuck ? 'stuck' : (actFails > 0 ? 'retry' : 'clean');
+  const actCh = actClock ? actClock.chapter : sm.toTT.chapter;
+  const actCl = actClock ? actClock.clock : sm.toTT.clock;
+  const actMeta = getTakeTimeChapterMeta(actCh);
+  const actPhase = getTakeTimeClockPhase(actCl);
+  const actStuck = Boolean(actClock && actClock.isStuck);
+  const clearedTotal = camp ? camp.clearedCount : sm.clearedClocks;
+  const pctTotal = Math.round((clearedTotal / 40) * 100);
+  const nextIdx = won ? (sm.tIdx < 39 ? sm.tIdx + 1 : -1) : sm.tIdx;
+  const nextCode = nextIdx >= 0 ? `Cap. ${Math.floor(nextIdx / 4) + 1} (R${(nextIdx % 4) + 1})` : '40/40';
 
-  const dialAccent = actState === 'stuck' ? '#FB7185' : (actState === 'retry' ? '#FBBF24' : '#34D399');
-  const cx = 94, cy = 92;
+  const stars = [];
+  let seed = 741925;
+  for (let i = 0; i < 120; i++) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const sx = (16 + ((seed >>> 16) % 928)).toFixed(1);
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const sy = (14 + ((seed >>> 16) % 372)).toFixed(1);
+    const r = i % 17 === 0 ? 1.75 : (i % 5 === 0 ? 1.2 : 0.72);
+    const op = i % 6 === 0 ? 0.80 : (i % 3 === 0 ? 0.45 : 0.24);
+    const col = i % 3 === 0 ? '#FEF08A' : (i % 5 === 0 ? '#C7D2FE' : '#FFFFFF');
+    stars.push(`<circle cx="${sx}" cy="${sy}" r="${r}" fill="${col}" fill-opacity="${op}"/>`);
+    if (i % 26 === 0) {
+      stars.push(`<path d="M${sx} ${(Number(sy) - 5.2).toFixed(1)} L${sx} ${(Number(sy) + 5.2).toFixed(1)} M${(Number(sx) - 5.2).toFixed(1)} ${sy} L${(Number(sx) + 5.2).toFixed(1)} ${sy}" stroke="${col}" stroke-opacity="0.50" stroke-width="0.8"/>`);
+    }
+  }
 
-  // 6 segmentos del reloj real de Take Time (3 solares superiores + 3 lunares inferiores)
-  const segLabels = ['I', 'II', 'III', 'IV', 'V', 'VI'];
-  const segsSvg = segLabels.map((rom, i) => {
+  const gearL = buildHorologicalGearPath(158, 282, 86, 76, 18);
+  const gearC = buildHorologicalGearPath(480, 192, 132, 121, 24);
+  const gearR = buildHorologicalGearPath(806, 286, 78, 69, 16);
+  const gearMini = buildHorologicalGearPath(634, 110, 44, 38, 12);
+
+  const acx = 480, acy = 192;
+  const segRoms = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+  const centerSegsSvg = segRoms.map((rom, i) => {
     const a0 = ((i * 60 - 90) * Math.PI) / 180;
     const a1 = (((i + 1) * 60 - 90) * Math.PI) / 180;
     const am = (((i + 0.5) * 60 - 90) * Math.PI) / 180;
-    const rOut = 58, rIn = 22;
-    const x0o = (cx + Math.cos(a0) * rOut).toFixed(1), y0o = (cy + Math.sin(a0) * rOut).toFixed(1);
-    const x1o = (cx + Math.cos(a1) * rOut).toFixed(1), y1o = (cy + Math.sin(a1) * rOut).toFixed(1);
-    const x1i = (cx + Math.cos(a1) * rIn).toFixed(1),  y1i = (cy + Math.sin(a1) * rIn).toFixed(1);
-    const x0i = (cx + Math.cos(a0) * rIn).toFixed(1),  y0i = (cy + Math.sin(a0) * rIn).toFixed(1);
-    const lx = (cx + Math.cos(am) * 44).toFixed(1),    ly = (cy + Math.sin(am) * 44).toFixed(1);
+    const rO = 104, rI = 44;
+    const x0o = (acx + Math.cos(a0) * rO).toFixed(1), y0o = (acy + Math.sin(a0) * rO).toFixed(1);
+    const x1o = (acx + Math.cos(a1) * rO).toFixed(1), y1o = (acy + Math.sin(a1) * rO).toFixed(1);
+    const x1i = (acx + Math.cos(a1) * rI).toFixed(1), y1i = (acy + Math.sin(a1) * rI).toFixed(1);
+    const x0i = (acx + Math.cos(a0) * rI).toFixed(1), y0i = (acy + Math.sin(a0) * rI).toFixed(1);
+    const lx = (acx + Math.cos(am) * 76).toFixed(1), ly = (acy + Math.sin(am) * 76).toFixed(1);
     const isSolar = i < 3;
-    const isBrokenSeg = actStuck && i === 5;
-    const fill = isBrokenSeg
-      ? 'rgba(244,63,94,0.28)'
-      : (isSolar ? 'rgba(251,191,36,0.12)' : 'rgba(129,140,248,0.13)');
-    const stroke = isBrokenSeg
-      ? 'rgba(251,113,133,0.72)'
-      : (isSolar ? 'rgba(251,191,36,0.34)' : 'rgba(165,180,252,0.32)');
+    const isBroken = actStuck && i === 5;
+    const fill = isBroken ? 'rgba(244,63,94,0.22)' : (isSolar ? 'rgba(251,191,36,0.085)' : 'rgba(129,140,248,0.095)');
+    const stroke = isBroken ? 'rgba(251,113,133,0.58)' : (isSolar ? 'rgba(251,191,36,0.26)' : 'rgba(165,180,252,0.24)');
     return `
-      <path d="M${x0o},${y0o} A${rOut},${rOut} 0 0,1 ${x1o},${y1o} L${x1i},${y1i} A${rIn},${rIn} 0 0,0 ${x0i},${y0i} Z"
-        fill="${fill}" stroke="${stroke}" stroke-width="0.95"/>
-      <text x="${lx}" y="${(Number(ly) + 2.5).toFixed(1)}" text-anchor="middle"
-        fill="${isBrokenSeg ? '#FDA4AF' : (isSolar ? '#FDE68A' : '#C7D2FE')}"
-        font-size="7.2" font-weight="800" font-family="IBM Plex Mono, monospace">${rom}</text>
+      <path d="M${x0o},${y0o} A${rO},${rO} 0 0,1 ${x1o},${y1o} L${x1i},${y1i} A${rI},${rI} 0 0,0 ${x0i},${y0i} Z"
+        fill="${fill}" stroke="${stroke}" stroke-width="1"/>
+      <text x="${lx}" y="${(Number(ly) + 3.5).toFixed(1)}" text-anchor="middle"
+        fill="${isBroken ? 'rgba(253,164,175,0.78)' : (isSolar ? 'rgba(253,230,138,0.48)' : 'rgba(199,210,254,0.48)')}"
+        font-size="11" font-weight="800" font-family="IBM Plex Mono, monospace">${rom}</text>
     `;
   }).join('');
 
-  // Ángulos de manecillas según capítulo y reloj activo (cada reloj mueve la esfera!)
-  const cNum = activeClock ? activeClock.clock : 1;
-  const chNum = activeClock ? activeClock.chapter : 1;
-  const hourDeg = ((chNum * 36) - 90) * Math.PI / 180;
-  const minDeg = ((cNum * 78) - 90) * Math.PI / 180;
-  const hx = (cx + Math.cos(hourDeg) * 28).toFixed(1);
-  const hy = (cy + Math.sin(hourDeg) * 28).toFixed(1);
-  const mx = (cx + Math.cos(minDeg) * 44).toFixed(1);
-  const my = (cy + Math.sin(minDeg) * 44).toFixed(1);
+  const hAng = ((actCh * 36 - 90) * Math.PI) / 180;
+  const mAng = ((actCl * 78 - 90) * Math.PI) / 180;
+  const hx = (acx + Math.cos(hAng) * 58).toFixed(1), hy = (acy + Math.sin(hAng) * 58).toFixed(1);
+  const mx = (acx + Math.cos(mAng) * 86).toFixed(1), my = (acy + Math.sin(mAng) * 86).toFixed(1);
 
-  // Matriz derecha: 10 Capítulos (2 columnas × 5 filas) con 4 gemas de reloj cada uno!
-  const sessionByIdx = new Map(sm.clocks.map((c) => [c.idx, c]));
-  const matrixSvg = TAKE_TIME_CHAPTERS.map((ch, idx) => {
-    const col = idx >= 5 ? 1 : 0;
-    const row = idx % 5;
-    const rx = 186 + col * 93;
-    const ry = 31 + row * 26.5;
-    const hasSessionClock = sm.clocks.some((c) => c.chapter === ch.num);
-    const isActCh = activeClock && activeClock.chapter === ch.num;
+  const chCoords = [
+    [82,  218], [168, 152], [256, 232], [346, 134], [438, 266],
+    [526, 126], [616, 258], [704, 142], [792, 236], [882, 168],
+  ];
 
-    const dots = [1, 2, 3, 4].map((clNum, ci) => {
-      const lIdx = (ch.num - 1) * 4 + ci;
-      const sc = sessionByIdx.get(lIdx);
-      const hist = campaignByClock ? campaignByClock[lIdx] : null;
-      const dx = rx + 27 + ci * 14.5;
-      const dy = ry + 9.5;
-      const isFocused = activeClock && activeClock.idx === lIdx;
+  const buildChPath = (fromChIdx, toChIdx) => {
+    if (toChIdx <= fromChIdx) return '';
+    let d = `M ${chCoords[fromChIdx][0]} ${chCoords[fromChIdx][1]}`;
+    for (let i = fromChIdx; i < toChIdx; i++) {
+      const [x1, y1] = chCoords[i];
+      const [x2, y2] = chCoords[i + 1];
+      const cx1 = (x1 + (x2 - x1) * 0.5).toFixed(1);
+      d += ` C ${cx1} ${y1}, ${cx1} ${y2}, ${x2} ${y2}`;
+    }
+    return d;
+  };
 
-      let fill = 'rgba(255,255,255,0.08)';
-      let stroke = 'rgba(148,163,184,0.28)';
-      let r = 4.2;
-      if (sc) {
-        r = isFocused ? 5.2 : 4.6;
-        if (sc.isStuck) { fill = '#F43F5E'; stroke = '#FFE4E6'; }
-        else if (sc.fails > 0) { fill = '#F59E0B'; stroke = '#FEF3C7'; }
+  const fullTrackD = buildChPath(0, 9);
+  const firstSessChIdx = sm.fromTT.chapter - 1;
+  const lastSessChIdx = sm.toTT.chapter - 1;
+  const priorTrackD = firstSessChIdx > 0 ? buildChPath(0, firstSessChIdx) : '';
+  const sessTrackD = lastSessChIdx > firstSessChIdx ? buildChPath(firstSessChIdx, lastSessChIdx) : '';
+  const nextChIdx = nextIdx >= 0 ? Math.floor(nextIdx / 4) : -1;
+  const nextHopD = (nextChIdx > lastSessChIdx && nextChIdx <= 9) ? buildChPath(lastSessChIdx, nextChIdx) : '';
+
+  const sessionMap = new Map(sm.clocks.map((c) => [c.idx, c]));
+
+  const chaptersSvg = TAKE_TIME_CHAPTERS.map((ch, chIdx) => {
+    const [cx, cy] = chCoords[chIdx];
+    const isBoss10 = ch.num === 10;
+    const nodeR = isBoss10 ? 27 : 22;
+    const orbitR = isBoss10 ? 37 : 31;
+    const clocks4 = [0, 1, 2, 3].map((r) => {
+      const lIdx = chIdx * 4 + r;
+      return { lIdx, rNum: r + 1, sc: sessionMap.get(lIdx) || null, hist: camp && camp.byClock ? camp.byClock[lIdx] : null };
+    });
+    const hasSess = clocks4.some((x) => Boolean(x.sc));
+    const allCleared = clocks4.every((x) => (x.sc && !x.sc.isStuck) || (x.hist && x.hist.cleared));
+    const anyStuck = clocks4.some((x) => Boolean(x.sc && x.sc.isStuck));
+    const isFocusedCh = ch.num === actCh;
+
+    const satAngles = [-135, -45, 45, 135];
+    const satHtml = clocks4.map((item, sIdx) => {
+      const a = (satAngles[sIdx] * Math.PI) / 180;
+      const sx = (cx + Math.cos(a) * orbitR).toFixed(1);
+      const sy = (cy + Math.sin(a) * orbitR).toFixed(1);
+      const isFocGem = actClock && actClock.idx === item.lIdx;
+      const isNextGem = nextIdx === item.lIdx;
+      let fill = '#161B2E';
+      let stroke = 'rgba(148,163,184,0.34)';
+      let rad = 5.4;
+      if (item.sc) {
+        rad = isFocGem ? 7.2 : 6.2;
+        if (item.sc.isStuck) { fill = '#F43F5E'; stroke = '#FFE4E6'; }
+        else if (item.sc.fails > 0) { fill = '#F59E0B'; stroke = '#FEF3C7'; }
         else { fill = '#10B981'; stroke = '#D1FAE5'; }
-      } else if (hist && hist.cleared) {
-        fill = 'rgba(56,189,248,0.42)';
-        stroke = 'rgba(186,230,253,0.68)';
+      } else if (isNextGem) {
+        rad = 6.5; fill = '#38BDF8'; stroke = '#E0F2FE';
+      } else if (item.hist && item.hist.cleared) {
+        fill = '#0284C7'; stroke = '#BAE6FD';
       }
-
       return `
-        ${isFocused ? `<circle cx="${dx}" cy="${dy}" r="8.2" fill="none" stroke="${dialAccent}" stroke-width="1.2" class="pand-map-pulse"/>` : ''}
-        <circle cx="${dx}" cy="${dy}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${isFocused ? 1.4 : 0.9}"/>
+        ${isFocGem ? `<circle cx="${sx}" cy="${sy}" r="11.5" fill="none" stroke="${item.sc?.isStuck ? '#FB7185' : '#FDE047'}" stroke-width="1.4" stroke-dasharray="3 2.5"/>` : ''}
+        ${isNextGem && !isFocGem ? `<circle cx="${sx}" cy="${sy}" r="11" fill="rgba(56,189,248,0.20)" stroke="#38BDF8" stroke-width="1.2" stroke-dasharray="2.5 2.5"/>` : ''}
+        <circle cx="${sx}" cy="${sy}" r="${rad}" fill="${fill}" stroke="${stroke}" stroke-width="${item.sc || isNextGem ? 1.5 : 1}"/>
       `;
     }).join('');
 
+    const auraFill = anyStuck
+      ? 'rgba(244,63,94,0.24)'
+      : (hasSess ? 'rgba(251,191,36,0.24)' : (allCleared ? 'rgba(16,185,129,0.16)' : (isBoss10 ? 'rgba(250,204,21,0.14)' : 'rgba(148,163,184,0.06)')));
+    const medFill = anyStuck
+      ? `url(#${uid}_m_loss)`
+      : (hasSess ? `url(#${uid}_m_sess)` : (allCleared ? `url(#${uid}_m_done)` : (isBoss10 ? `url(#${uid}_m_boss)` : `url(#${uid}_m_idle)`)));
+    const medStroke = anyStuck
+      ? '#FDA4AF'
+      : (hasSess ? '#FDE68A' : (allCleared ? '#6EE7B7' : (isBoss10 ? '#FDE047' : 'rgba(148,163,184,0.36)')));
+
+    const labelAbove = cy > 205;
+    const lblY = labelAbove ? (cy - orbitR - 18) : (cy + orbitR + 22);
+
     return `
       <g>
-        <rect x="${rx}" y="${ry}" width="85" height="19" rx="5.5"
-          fill="${isActCh ? 'rgba(251,191,36,0.12)' : (hasSessionClock ? 'rgba(255,255,255,0.065)' : 'rgba(255,255,255,0.025)')}"
-          stroke="${isActCh ? 'rgba(251,191,36,0.52)' : (hasSessionClock ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.06)')}" stroke-width="0.9"/>
-        <text x="${rx + 12}" y="${ry + 12.2}" text-anchor="middle"
-          fill="${isActCh ? '#FDE68A' : (hasSessionClock ? '#E2E8F0' : 'rgba(148,163,184,0.58)')}"
-          font-size="6.8" font-weight="800" font-family="IBM Plex Mono, monospace">${ch.roman}</text>
-        ${dots}
+        <circle cx="${cx}" cy="${cy}" r="${orbitR + 8}" fill="${auraFill}"/>
+        <circle cx="${cx}" cy="${cy}" r="${orbitR}" fill="none" stroke="${hasSess ? 'rgba(253,230,138,0.42)' : 'rgba(148,163,184,0.18)'}" stroke-width="1.1" stroke-dasharray="${hasSess ? 'none' : '3 4'}"/>
+        ${isFocusedCh ? `<circle cx="${cx}" cy="${cy}" r="${nodeR + 5}" fill="none" stroke="#FDE047" stroke-width="1.4" stroke-opacity="0.72"/>` : ''}
+        <circle cx="${cx}" cy="${cy}" r="${nodeR}" fill="${medFill}" stroke="${medStroke}" stroke-width="${hasSess || isBoss10 ? 2.0 : 1.3}"/>
+        <text x="${cx}" y="${cy + 4.5}" text-anchor="middle" fill="${hasSess || allCleared || isBoss10 ? '#FFFFFF' : 'rgba(203,213,225,0.72)'}" font-size="${isBoss10 ? 15 : 13.5}" font-weight="800" font-family="IBM Plex Mono, monospace">${ch.roman}</text>
+        ${satHtml}
+        <text x="${cx}" y="${lblY}" text-anchor="middle" fill="${hasSess ? '#FDE68A' : (allCleared ? '#A7F3D0' : 'rgba(148,163,184,0.68)')}" font-size="8.6" font-weight="800" font-family="IBM Plex Mono, monospace" letter-spacing="0.6">${esc(ch.short.toUpperCase())}</text>
       </g>
     `;
   }).join('');
 
-  const clockCode = activeClock ? activeClock.code : `C${sm.toTT.chapter}·R${sm.toTT.clock}`;
-  const statusLine = actStuck
-    ? `${clockCode} · ${actChMeta.name} · Detenidos${sm.lossReason ? ` (${sm.lossReason})` : ''}`
-    : (actFails > 0
-        ? `${clockCode} · ${actChMeta.name} · Superado tras ${actFails} ${actFails === 1 ? 'fallo' : 'fallos'}`
-        : `${clockCode} · ${actChMeta.name} · Sincronía limpia al 1.º intento`);
+  const startPos = chCoords[firstSessChIdx];
+  const endPos = chCoords[lastSessChIdx];
+  const callouts = [];
+  callouts.push(`
+    <g transform="translate(${startPos[0]},${startPos[1] > 205 ? startPos[1] + 49 : startPos[1] - 48})">
+      <rect x="-26" y="-10" width="52" height="19" rx="5.5" fill="rgba(7,10,22,0.92)" stroke="rgba(52,211,153,0.75)" stroke-width="1.1"/>
+      <text x="0" y="2.8" text-anchor="middle" fill="#A7F3D0" font-size="9.5" font-weight="800" font-family="IBM Plex Mono, monospace">${sm.fromTT.chapter}.${sm.fromTT.clock}</text>
+    </g>
+  `);
+  if (sm.tIdx !== sm.fIdx) {
+    const endBoxY = endPos[1] > 205 ? endPos[1] + 49 : endPos[1] - 48;
+    const endBoxX = lastSessChIdx === firstSessChIdx ? Math.min(900, endPos[0] + 64) : endPos[0];
+    callouts.push(`
+      <g transform="translate(${endBoxX},${endBoxY})">
+        <rect x="-26" y="-10" width="52" height="19" rx="5.5" fill="${won ? 'rgba(120,53,15,0.92)' : 'rgba(136,19,55,0.92)'}" stroke="${won ? '#FDE68A' : '#FDA4AF'}" stroke-width="1.2"/>
+        <text x="0" y="2.8" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="800" font-family="IBM Plex Mono, monospace">${sm.toTT.chapter}.${sm.toTT.clock}</text>
+      </g>
+    `);
+  }
+  if (won && nextChIdx >= 0 && nextChIdx !== lastSessChIdx) {
+    const np = chCoords[nextChIdx];
+    const nBoxY = np[1] > 205 ? np[1] + 49 : np[1] - 48;
+    callouts.push(`
+      <g transform="translate(${np[0]},${nBoxY})">
+        <rect x="-36" y="-10" width="72" height="19" rx="5.5" fill="rgba(12,74,110,0.92)" stroke="#38BDF8" stroke-width="1.15"/>
+        <text x="0" y="2.8" text-anchor="middle" fill="#E0F2FE" font-size="9.2" font-weight="800" font-family="IBM Plex Mono, monospace">SIG · ${Math.floor(nextIdx / 4) + 1}.${(nextIdx % 4) + 1}</text>
+      </g>
+    `);
+  }
+
+  const stampTxt = won
+    ? (sm.totalFails === 0 ? `SINCRONÍA 100% · ${pctTotal}% CAMPAÑA` : `TRAMO SUPERADO · ${pctTotal}% CAMPAÑA`)
+    : `DETENIDOS EN ${sm.toTT.chapter}.${sm.toTT.clock} · ${pctTotal}%`;
+  const stampCol = won ? (sm.totalFails === 0 ? '#FEF08A' : '#6EE7B7') : '#FDA4AF';
+  const stampBg = won ? (sm.totalFails === 0 ? 'rgba(120,53,15,0.82)' : 'rgba(6,78,59,0.80)') : 'rgba(136,19,55,0.84)';
 
   return `
-    <div class="tt-astrolabe-box is-state-${actState}">
-      <svg class="w-full block" viewBox="0 0 380 174" fill="none" aria-label="Astrolabio Horológico Take Time">
-        <defs>
-          <radialGradient id="${uid}_glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="${dialAccent}" stop-opacity="0.22"/>
-            <stop offset="100%" stop-color="${dialAccent}" stop-opacity="0"/>
-          </radialGradient>
-        </defs>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" fill="none">
+      <defs>
+        <linearGradient id="${uid}_sky" x1="0" y1="0" x2="960" y2="400" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#1E130D"/>
+          <stop offset="28%" stop-color="#14132B"/>
+          <stop offset="68%" stop-color="#0C1226"/>
+          <stop offset="100%" stop-color="#070B18"/>
+        </linearGradient>
+        <radialGradient id="${uid}_solar" cx="0.02" cy="0.52" r="0.58">
+          <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.72"/>
+          <stop offset="28%" stop-color="#F59E0B" stop-opacity="0.34"/>
+          <stop offset="68%" stop-color="#B45309" stop-opacity="0.10"/>
+          <stop offset="100%" stop-color="#14132B" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="${uid}_lunar" cx="0.96" cy="0.34" r="0.52">
+          <stop offset="0%" stop-color="#C7D2FE" stop-opacity="0.32"/>
+          <stop offset="45%" stop-color="#6366F1" stop-opacity="0.14"/>
+          <stop offset="100%" stop-color="#070B18" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="${uid}_m_sess" cx="30%" cy="26%" r="72%">
+          <stop offset="0%" stop-color="#FDE68A"/>
+          <stop offset="48%" stop-color="#D97706"/>
+          <stop offset="100%" stop-color="#78350F"/>
+        </radialGradient>
+        <radialGradient id="${uid}_m_done" cx="30%" cy="26%" r="72%">
+          <stop offset="0%" stop-color="#6EE7B7"/>
+          <stop offset="52%" stop-color="#059669"/>
+          <stop offset="100%" stop-color="#064E3B"/>
+        </radialGradient>
+        <radialGradient id="${uid}_m_loss" cx="30%" cy="26%" r="72%">
+          <stop offset="0%" stop-color="#FDA4AF"/>
+          <stop offset="50%" stop-color="#E11D48"/>
+          <stop offset="100%" stop-color="#881337"/>
+        </radialGradient>
+        <radialGradient id="${uid}_m_boss" cx="30%" cy="26%" r="72%">
+          <stop offset="0%" stop-color="#FEF08A"/>
+          <stop offset="45%" stop-color="#CA8A04"/>
+          <stop offset="100%" stop-color="#422006"/>
+        </radialGradient>
+        <radialGradient id="${uid}_m_idle" cx="30%" cy="26%" r="72%">
+          <stop offset="0%" stop-color="#2A314D"/>
+          <stop offset="65%" stop-color="#14192E"/>
+          <stop offset="100%" stop-color="#090C18"/>
+        </radialGradient>
+      </defs>
 
-        <!-- Fondo estelar sutil -->
-        <circle cx="${cx}" cy="${cy}" r="78" fill="url(#${uid}_glow)"/>
-        <circle cx="${cx}" cy="${cy}" r="68" stroke="rgba(229,185,92,0.34)" stroke-width="1.1" stroke-dasharray="3 4"/>
-        <circle cx="${cx}" cy="${cy}" r="62" stroke="rgba(229,185,92,0.55)" stroke-width="1.35"/>
+      <rect width="960" height="400" fill="url(#${uid}_sky)"/>
+      <rect width="960" height="400" fill="url(#${uid}_solar)"/>
+      <rect width="960" height="400" fill="url(#${uid}_lunar)"/>
 
-        <!-- 6 Segmentos astronómicos (Sol arriba · Luna abajo) -->
-        ${segsSvg}
+      <g opacity="0.72">
+        <circle cx="-18" cy="210" r="56" fill="#FEF08A" fill-opacity="0.82"/>
+        ${Array.from({ length: 9 }, (_, i) => {
+          const a = ((-64 + i * 16) * Math.PI) / 180;
+          return `<line x1="${(-18 + Math.cos(a) * 62).toFixed(1)}" y1="${(210 + Math.sin(a) * 62).toFixed(1)}" x2="${(-18 + Math.cos(a) * 114).toFixed(1)}" y2="${(210 + Math.sin(a) * 114).toFixed(1)}" stroke="#FDE68A" stroke-opacity="0.24" stroke-width="1.4" stroke-linecap="round"/>`;
+        }).join('')}
+      </g>
 
-        <!-- Esfera central y manecillas -->
-        <circle cx="${cx}" cy="${cy}" r="22" fill="#0D1020" stroke="${dialAccent}" stroke-width="1.5"/>
-        <line x1="${cx}" y1="${cy}" x2="${hx}" y2="${hy}" stroke="#FDE68A" stroke-width="2.2" stroke-linecap="round"/>
-        <line x1="${cx}" y1="${cy}" x2="${mx}" y2="${my}" stroke="${dialAccent}" stroke-width="1.5" stroke-linecap="round"/>
-        <circle cx="${cx}" cy="${cy}" r="3.4" fill="#FFFBEB" stroke="${dialAccent}" stroke-width="1"/>
-        <text x="${cx}" y="${cy + 14.5}" text-anchor="middle" fill="#FDE68A" font-size="6.4" font-weight="800" font-family="IBM Plex Mono, monospace">${esc(clockCode)}</text>
+      <g opacity="0.82">
+        <circle cx="916" cy="74" r="32" fill="rgba(199,210,254,0.12)"/>
+        <path d="M926 52 A22 22 0 1 0 926 96 A16.5 16.5 0 1 1 926 52 Z" fill="#E0E7FF" fill-opacity="0.78"/>
+      </g>
 
-        <!-- Iconos Sol (arriba) y Luna (abajo) en el bisel -->
-        <circle cx="${cx}" cy="24" r="3.8" fill="#FBBF24" stroke="#FFFBEB" stroke-width="0.9"/>
-        <path d="M${cx + 2.5} 156.5 A4.6 4.6 0 1 1 ${cx - 2.5} 163.5 A3.5 3.5 0 1 0 ${cx + 2.5} 156.5 Z" fill="#C7D2FE"/>
+      ${stars.join('')}
 
-        <!-- Cabecera derecha: 10 Sobres / 40 Relojes -->
-        <text x="186" y="21" fill="rgba(229,185,92,0.88)" font-size="6.8" font-weight="800" font-family="IBM Plex Mono, monospace" letter-spacing="0.6">CAMPAÑA · 10 SOBRES (40 RELOJES)</text>
-        ${matrixSvg}
-      </svg>
-      <div class="tt-astrolabe-readout font-mono-num" data-tt-readout="1">${esc(statusLine)}</div>
-    </div>
+      <path d="${gearL}" fill="rgba(251,191,36,0.045)" stroke="rgba(251,191,36,0.16)" stroke-width="1.1"/>
+      <circle cx="158" cy="282" r="52" stroke="rgba(251,191,36,0.12)" stroke-width="1" stroke-dasharray="4 5"/>
+      <path d="${gearR}" fill="rgba(165,180,252,0.045)" stroke="rgba(165,180,252,0.15)" stroke-width="1.1"/>
+      <circle cx="806" cy="286" r="46" stroke="rgba(165,180,252,0.12)" stroke-width="1" stroke-dasharray="4 5"/>
+      <path d="${gearMini}" fill="rgba(253,230,138,0.04)" stroke="rgba(253,230,138,0.14)" stroke-width="1"/>
+
+      <path d="${gearC}" fill="rgba(251,191,36,0.035)" stroke="rgba(229,185,92,0.22)" stroke-width="1.2"/>
+      <circle cx="${acx}" cy="${acy}" r="112" stroke="rgba(229,185,92,0.34)" stroke-width="1.5"/>
+      ${centerSegsSvg}
+      <circle cx="${acx}" cy="${acy}" r="44" fill="rgba(9,12,24,0.82)" stroke="rgba(229,185,92,0.46)" stroke-width="1.5"/>
+      <line x1="${acx}" y1="${acy}" x2="${hx}" y2="${hy}" stroke="#FDE68A" stroke-opacity="0.72" stroke-width="3.2" stroke-linecap="round"/>
+      <line x1="${acx}" y1="${acy}" x2="${mx}" y2="${my}" stroke="${actStuck ? '#FB7185' : '#A5B4FC'}" stroke-opacity="0.75" stroke-width="2.1" stroke-linecap="round"/>
+      <circle cx="${acx}" cy="${acy}" r="5.5" fill="#FFFBEB" stroke="#D97706" stroke-width="1.6"/>
+      <text x="${acx}" y="${acy + 26}" text-anchor="middle" fill="rgba(253,230,138,0.86)" font-size="10" font-weight="800" font-family="IBM Plex Mono, monospace">${actCh}.${actCl}</text>
+
+      <path d="${fullTrackD}" fill="none" stroke="rgba(229,185,92,0.20)" stroke-width="2.2" stroke-dasharray="5 7" stroke-linecap="round"/>
+      ${priorTrackD ? `<path d="${priorTrackD}" fill="none" stroke="rgba(56,189,248,0.48)" stroke-width="2.8" stroke-linecap="round"/>` : ''}
+      ${sessTrackD ? `
+        <path d="${sessTrackD}" fill="none" stroke="${won ? 'rgba(251,191,36,0.28)' : 'rgba(244,63,94,0.28)'}" stroke-width="11" stroke-linecap="round"/>
+        <path d="${sessTrackD}" fill="none" stroke="${won ? '#FBBF24' : '#FB7185'}" stroke-width="3.2" stroke-linecap="round"/>
+      ` : ''}
+      ${nextHopD ? `<path d="${nextHopD}" fill="none" stroke="#38BDF8" stroke-width="2.4" stroke-dasharray="5 5" stroke-linecap="round"/>` : ''}
+
+      ${chaptersSvg}
+      ${callouts.join('')}
+
+      <g transform="translate(18,14)">
+        <rect x="0" y="0" width="310" height="24" rx="7" fill="rgba(7,10,22,0.86)" stroke="rgba(229,185,92,0.36)" stroke-width="1"/>
+        <circle cx="13" cy="12" r="3.6" fill="${won ? '#FBBF24' : '#FB7185'}"/>
+        <text x="24" y="15.5" fill="#FEF3C7" font-size="9.5" font-weight="800" font-family="IBM Plex Mono, monospace">SOBRE ${actMeta.roman} · ${esc(actMeta.name.toUpperCase())} · ${esc(actPhase.name.toUpperCase())}</text>
+      </g>
+
+      <g transform="translate(18,362)">
+        <rect x="0" y="0" width="372" height="24" rx="7" fill="rgba(7,10,22,0.86)" stroke="rgba(148,163,184,0.24)" stroke-width="1"/>
+        <circle cx="14" cy="12" r="3.8" fill="#10B981"/>
+        <text x="23" y="15.5" fill="#CBD5E1" font-size="9.2" font-weight="700" font-family="IBM Plex Mono, monospace">1.º INTENTO</text>
+        <circle cx="108" cy="12" r="3.8" fill="#F59E0B"/>
+        <text x="117" y="15.5" fill="#CBD5E1" font-size="9.2" font-weight="700" font-family="IBM Plex Mono, monospace">REINTENTO</text>
+        <circle cx="196" cy="12" r="3.8" fill="#38BDF8"/>
+        <text x="205" y="15.5" fill="#BAE6FD" font-size="9.2" font-weight="800" font-family="IBM Plex Mono, monospace">SIG: ${esc(nextCode.toUpperCase())}</text>
+      </g>
+
+      <g transform="translate(674,362)">
+        <rect x="0" y="0" width="268" height="24" rx="7" fill="${stampBg}" stroke="${stampCol}" stroke-opacity="0.54" stroke-width="1"/>
+        <text x="134" y="15.5" text-anchor="middle" fill="${stampCol}" font-size="9.5" font-weight="800" font-family="IBM Plex Mono, monospace">${esc(stampTxt)}</text>
+      </g>
+    </svg>
   `;
 }
 
-// Atlas Interactivo de los 40 Relojes (10 Sobres de Take Time)
 window.openTakeTimeAtlasModal = function openTakeTimeAtlasModal({ focusClock = null } = {}) {
   ensureCoopUiStyles();
   const camp = typeof computeTakeTimeCampaignState === 'function' ? computeTakeTimeCampaignState() : null;
@@ -2314,146 +2557,303 @@ window.openTakeTimeAtlasModal = function openTakeTimeAtlasModal({ focusClock = n
     ? Number(focusClock)
     : camp.nextIdx;
 
-  const renderAtlas = () => {
-    const slot = camp.byClock[selectedIdx] || camp.byClock[0];
+  const NODE_STEP = 68;
+  const GATE_GAP = 56;
+  const TOP_PAD = 42;
+  const xPattern = [28, 56, 72, 44];
+
+  const gateYs = [];
+  const nodePos = [];
+  let curY = TOP_PAD;
+  for (let ch = 0; ch < 10; ch++) {
+    gateYs.push(curY);
+    curY += GATE_GAP;
+    for (let r = 0; r < 4; r++) {
+      const idx = ch * 4 + r;
+      const xPct = xPattern[(ch * 2 + r) % xPattern.length];
+      nodePos.push({ idx, xPct, y: curY });
+      curY += NODE_STEP;
+    }
+    curY += 10;
+  }
+  const totalCanvasH = curY + 34;
+
+  const buildInspectorHtml = (idx) => {
+    const slot = camp.byClock[idx] || camp.byClock[0];
     const chMeta = getTakeTimeChapterMeta(slot.chapter);
+    const phase = getTakeTimeClockPhase(slot.clock);
+    const isNext = !slot.cleared && slot.idx === camp.nextIdx;
     const statusLabel = slot.cleared
-      ? (slot.fails === 0 ? 'Superado al 1.º intento' : `Superado (${slot.fails} ${slot.fails === 1 ? 'fallo previo' : 'fallos previos'})`)
-      : (slot.stuck ? `Atascados aquí${slot.lossReason ? ` · ${slot.lossReason}` : ''}` : (slot.idx === camp.nextIdx ? 'Próximo reloj de campaña' : 'Pendiente de abrir'));
+      ? (slot.fails === 0 ? '✓ Superado al 1.º' : `↻ Superado (${slot.fails} ${slot.fails === 1 ? 'fallo' : 'fallos'})`)
+      : (slot.stuck ? `✕ Atascados${slot.lossReason ? ` · ${slot.lossReason}` : ''}` : (isNext ? '◎ Próximo reloj' : 'Pendiente'));
     const statusTone = slot.cleared ? (slot.fails === 0 ? 'is-clean' : 'is-retry') : (slot.stuck ? 'is-stuck' : 'is-pending');
 
-    const envelopesHtml = TAKE_TIME_CHAPTERS.map((ch) => {
-      const clocks4 = camp.byClock.slice((ch.num - 1) * 4, ch.num * 4);
-      const doneCnt = clocks4.filter((c) => c.cleared).length;
-      const isSealed = doneCnt === 4;
-      const isActiveEnv = slot.chapter === ch.num;
-
-      return `
-        <div class="tt-env-card ${isSealed ? 'is-sealed' : ''} ${isActiveEnv ? 'is-active-env' : ''}" style="--env-col:${ch.col}; --env-glow:${ch.glow};">
-          <div class="tt-env-head">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="tt-env-num font-mono-num">${ch.roman}</span>
-              <span class="tt-env-name truncate">${esc(ch.name)}</span>
-            </div>
-            <span class="font-mono-num text-[9.5px] font-extrabold shrink-0 ${isSealed ? 'text-emeraldBrand dark:text-emerald-300' : 'text-inkMuted dark:text-white/50'}">${doneCnt}/4</span>
+    return `
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="font-display text-sm font-extrabold text-ink dark:text-white">Cap. ${slot.chapter} · Reloj ${slot.clock}</span>
+            <span class="font-mono-num px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold"
+              style="background:${phase.isSun ? 'rgba(245,158,11,0.14)' : 'rgba(99,102,241,0.14)'}; color:${phase.isSun ? '#B45309' : '#4F46E5'};">
+              ${phase.isSun ? '☀' : '☾'} ${esc(phase.name)}
+            </span>
           </div>
-          <div class="grid grid-cols-4 gap-1.5 mt-2">
-            ${clocks4.map((c) => {
-              const isSel = c.idx === selectedIdx;
-              const isNext = !c.cleared && c.idx === camp.nextIdx;
-              const cls = c.cleared
-                ? (c.fails === 0 ? 'is-clean' : 'is-retry')
-                : (c.stuck ? 'is-stuck' : (isNext ? 'is-next' : 'is-locked'));
-              const glyph = c.cleared ? (c.fails === 0 ? '✓' : `+${c.fails}`) : (c.stuck ? '✕' : (isNext ? '◎' : `R${c.clock}`));
-              return `
-                <button type="button" data-tta-pick="${c.idx}"
-                  class="btn-tap tt-atlas-dial font-mono-num ${cls} ${isSel ? 'is-selected' : ''}"
-                  title="Capítulo ${c.chapter} · Reloj ${c.clock}">
-                  <span class="tt-dial-code">R${c.clock}</span>
-                  <span class="tt-dial-st">${glyph}</span>
-                </button>
-              `;
-            }).join('')}
+          <div class="text-[11px] font-semibold text-inkMuted dark:text-white/60 truncate mt-0.5">
+            Sobre ${chMeta.roman} · ${esc(chMeta.name)} · ${esc(chMeta.tier)}
           </div>
         </div>
-      `;
-    }).join('');
-
-    const bodyHtml = `
-      <div class="space-y-3">
-        <!-- HUD del Observatorio -->
-        <div class="tt-atlas-hud">
-          <div class="flex items-center gap-3 min-w-0 flex-wrap">
-            <span class="tt-hud-metric"><strong class="text-amber-300">${camp.pct}%</strong> <span>${camp.clearedCount}/40 relojes</span></span>
-            <span class="tt-hud-metric"><strong class="text-emerald-300">${camp.chaptersCompleted}/10</strong> <span>sobres</span></span>
-            <span class="tt-hud-metric"><strong class="text-sky-200">${camp.totalFails}</strong> <span>fallos</span></span>
-          </div>
-          <button type="button" data-tta-jump-next="1" class="btn-tap tt-hud-next font-mono-num">
-            ◎ ${esc(camp.nextClock.code)}
-          </button>
-        </div>
-
-        <!-- 10 Sobres / Capítulos -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[300px] overflow-y-auto pr-0.5">
-          ${envelopesHtml}
-        </div>
-
-        <!-- Inspector del reloj seleccionado -->
-        <div class="tt-inspector">
-          <div class="flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="font-display text-sm font-extrabold text-ink dark:text-white">Cap. ${slot.chapter} · Reloj ${slot.clock}</span>
-                <span class="font-mono-num px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold" style="background:${chMeta.col}1A; color:${chMeta.col};">${esc(chMeta.tier)}</span>
-              </div>
-              <div class="text-[11px] font-semibold text-inkMuted dark:text-white/60 truncate mt-0.5">${esc(chMeta.name)}</div>
-            </div>
-            <span class="tt-insp-badge font-mono-num ${statusTone}">${esc(statusLabel)}</span>
-          </div>
-          ${slot.lastDate ? `
-            <div class="flex items-center justify-between gap-2 pt-2 mt-2 border-t border-black/[0.06] dark:border-white/[0.08] text-[10.5px] text-inkMuted dark:text-white/60">
-              <span class="truncate">${esc(formatDisplayDate(slot.lastDate, slot.lastCreatedAtMs))}${slot.players.length ? ` · ${esc(slot.players.join(', '))}` : ''}</span>
-              ${slot.lastMatchId ? `<button type="button" data-tta-open-match="${esc(slot.lastMatchId)}" class="btn-tap font-bold text-emeraldBrand dark:text-emerald-300 shrink-0">Expediente →</button>` : ''}
-            </div>
-          ` : ''}
-        </div>
+        <span class="tt-insp-badge font-mono-num ${statusTone}">${esc(statusLabel)}</span>
       </div>
+      ${slot.lastDate ? `
+        <div class="flex items-center justify-between gap-2 pt-2 mt-2 border-t border-black/[0.06] dark:border-white/[0.08] text-[10.5px] text-inkMuted dark:text-white/60">
+          <span class="truncate">${esc(formatDisplayDate(slot.lastDate, slot.lastCreatedAtMs))}${slot.players.length ? ` · ${esc(slot.players.join(', '))}` : ''}</span>
+          ${slot.lastMatchId ? `<button type="button" data-tta-open-match="${esc(slot.lastMatchId)}" class="btn-tap font-bold text-amber-700 dark:text-amber-300 shrink-0">Expediente →</button>` : ''}
+        </div>
+      ` : ''}
     `;
-
-    openModal({
-      title: 'Atlas Horológico · Take Time',
-      subtitle: '10 Sobres · 40 relojes en silencio',
-      bodyHtml,
-      actions: [
-        {
-          label: `Registrar ${slot.code}`,
-          className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
-          onClick: () => {
-            selectDraftGame('take_time', { cancelEdit: true });
-            draft.takeTimeFromChapter = slot.chapter;
-            draft.takeTimeFromClock = slot.clock;
-            draft.takeTimeChapter = slot.chapter;
-            draft.takeTimeClock = slot.clock;
-            draft.takeTimeClockFails = {};
-            draft.coopWon = true;
-            saveDraftLocal();
-            switchTab('log', { resetScroll: true });
-            showToast(`Listo para registrar ${slot.code}`, 'success');
-          },
-        },
-        { label: 'Cerrar' },
-      ],
-    });
-
-    const bEl = document.getElementById('modal-body');
-    if (bEl) {
-      bEl.onclick = (e) => {
-        const pick = e.target.closest('[data-tta-pick]');
-        if (pick) {
-          selectedIdx = Math.max(0, Math.min(39, Number(pick.dataset.ttaPick) || 0));
-          rbdHaptic(5);
-          renderAtlas();
-          return;
-        }
-        const jump = e.target.closest('[data-tta-jump-next]');
-        if (jump) {
-          selectedIdx = camp.nextIdx;
-          rbdHaptic(6);
-          renderAtlas();
-          return;
-        }
-        const openM = e.target.closest('[data-tta-open-match]');
-        if (openM) {
-          const mid = openM.dataset.ttaOpenMatch;
-          rbdHaptic(6);
-          pushCurrentModalToStack(() => openTakeTimeAtlasModal({ focusClock: selectedIdx }));
-          openHarmoniesBreakdownModal(mid);
-        }
-      };
-    }
   };
 
-  renderAtlas();
+  const toSvgX = (pct) => (pct / 100) * 340;
+  const pathSegsSvg = [];
+  for (let i = 0; i < 39; i++) {
+    const a = nodePos[i];
+    const b = nodePos[i + 1];
+    const x1 = toSvgX(a.xPct), y1 = a.y;
+    const x2 = toSvgX(b.xPct), y2 = b.y;
+    const midY = ((y1 + y2) / 2).toFixed(1);
+    const d = `M${x1.toFixed(1)},${y1} C${x1.toFixed(1)},${midY} ${x2.toFixed(1)},${midY} ${x2.toFixed(1)},${y2}`;
+    const cA = camp.byClock[i], cB = camp.byClock[i + 1];
+    const bothDone = cA.cleared && cB.cleared;
+    const leadsToNext = cA.cleared && b.idx === camp.nextIdx;
+    if (bothDone) {
+      pathSegsSvg.push(`<path d="${d}" fill="none" stroke="rgba(251,191,36,0.22)" stroke-width="8" stroke-linecap="round"/>`);
+      pathSegsSvg.push(`<path d="${d}" fill="none" stroke="#34D399" stroke-width="2.6" stroke-linecap="round"/>`);
+    } else if (leadsToNext) {
+      pathSegsSvg.push(`<path d="${d}" fill="none" stroke="#FBBF24" stroke-width="2.4" stroke-dasharray="5 5" class="cmap-active-line"/>`);
+    } else {
+      pathSegsSvg.push(`<path d="${d}" fill="none" stroke="rgba(229,185,92,0.18)" stroke-width="1.8" stroke-dasharray="4 6"/>`);
+    }
+  }
+
+  const bgGearsSvg = [
+    buildHorologicalGearPath(292, 180, 68, 60, 16),
+    buildHorologicalGearPath(46,  520, 62, 54, 14),
+    buildHorologicalGearPath(298, 920, 74, 66, 18),
+    buildHorologicalGearPath(54, 1340, 64, 56, 16),
+    buildHorologicalGearPath(290,1780, 70, 62, 16),
+    buildHorologicalGearPath(50, 2240, 66, 58, 16),
+    buildHorologicalGearPath(296,2680, 76, 68, 18),
+  ].map((gPath, gi) => `<path d="${gPath}" fill="${gi % 2 === 0 ? 'rgba(251,191,36,0.035)' : 'rgba(165,180,252,0.035)'}" stroke="${gi % 2 === 0 ? 'rgba(251,191,36,0.13)' : 'rgba(165,180,252,0.13)'}" stroke-width="1.1"/>`).join('');
+
+  const gatesHtml = TAKE_TIME_CHAPTERS.map((ch, chIdx) => {
+    const cl4 = camp.byClock.slice(chIdx * 4, chIdx * 4 + 4);
+    const doneCnt = cl4.filter((c) => c.cleared).length;
+    return `
+      <div class="cmap-sector-gate tt-tower-gate" data-tt-gate="${ch.num}" style="top:${gateYs[chIdx]}px; border-color:${doneCnt === 4 ? 'rgba(52,211,153,0.34)' : 'rgba(229,185,92,0.26)'};">
+        <div class="cmap-sector-left">
+          <div class="cmap-sector-title">
+            <span class="cmap-sec-dot" style="background:${ch.glow};"></span>
+            <span class="cmap-sector-name">Sobre ${ch.roman} · ${esc(ch.name)}</span>
+          </div>
+          <span class="cmap-sector-sub">${esc(ch.tier)}</span>
+        </div>
+        <span class="cmap-sector-cnt font-mono-num" style="${doneCnt === 4 ? 'background:rgba(16,185,129,0.24); color:#6EE7B7;' : ''}">${doneCnt}/4</span>
+      </div>
+    `;
+  }).join('');
+
+  const nodesHtml = nodePos.map(({ idx, xPct, y }) => {
+    const c = camp.byClock[idx];
+    const phase = getTakeTimeClockPhase(c.clock);
+    const isNext = !c.cleared && idx === camp.nextIdx;
+    const isBoss = idx === 39;
+    const isSel = idx === selectedIdx;
+    const stCls = c.cleared
+      ? (c.fails === 0 ? 'is-done-task' : 'is-tt-retry')
+      : (c.stuck ? 'is-stuck' : (isNext ? 'is-next is-tt-next' : (phase.isSun ? 'is-tt-sun-idle' : 'is-tt-moon-idle')));
+
+    const onRight = xPct < 50;
+    const callLeftStyle = onRight ? `left:calc(${xPct}% + 32px);` : `right:calc(${100 - xPct}% + 32px);`;
+    const callTone = c.cleared
+      ? (c.fails === 0 ? 'is-done-call' : 'is-tt-retry-call')
+      : (isNext ? 'is-next-call' : '');
+    const subLine = c.cleared
+      ? (c.fails === 0 ? `${phase.name} · 1.º intento` : `${phase.name} · ${c.fails} ${c.fails === 1 ? 'fallo' : 'fallos'}`)
+      : (c.stuck ? `${phase.name} · Atascados` : (isNext ? `${phase.name} · Siguiente` : phase.name));
+
+    return `
+      <button type="button" data-tta-pick="${idx}"
+        class="cmap-node tt-tower-node ${stCls} ${isBoss ? 'is-boss-50' : ''} ${isSel ? 'is-selected' : ''}"
+        style="left:${xPct}%; top:${y}px;" aria-label="Capítulo ${c.chapter}, Reloj ${c.clock}">
+        ${isNext ? `<span class="cmap-radar-ring"></span><span class="cmap-radar-ring-2"></span>` : ''}
+        <span class="cmap-node-num">R${c.clock}</span>
+        ${c.cleared
+          ? `<span class="cmap-mini-badge font-mono-num" style="${c.fails > 0 ? 'border-color:#FBBF24; color:#FDE68A;' : ''}">${c.fails === 0 ? '✓' : `${c.fails}f`}</span>`
+          : (c.stuck ? `<span class="cmap-mini-badge">✕</span>` : '')}
+      </button>
+      <button type="button" data-tta-pick="${idx}"
+        class="cmap-callout ${onRight ? 'is-right' : 'is-left'} ${callTone} ${isSel ? 'is-active-call' : ''}"
+        style="top:${y}px; ${callLeftStyle}">
+        <div class="cmap-call-top font-mono-num">
+          <span>Cap. ${c.chapter} · R${c.clock}</span>
+          <span class="cmap-call-tag ${isBoss ? 'is-boss' : (isNext ? 'is-next' : '')}">${isNext ? 'ACTUAL' : (phase.isSun ? '☀ SOL' : '☾ LUNA')}</span>
+        </div>
+        <div class="cmap-call-sub">${esc(subLine)}</div>
+      </button>
+    `;
+  }).join('');
+
+  const sectorNavHtml = TAKE_TIME_CHAPTERS.map((ch, chIdx) => {
+    const doneCnt = camp.byClock.slice(chIdx * 4, chIdx * 4 + 4).filter((c) => c.cleared).length;
+    const pct = Math.round((doneCnt / 4) * 100);
+    return `
+      <button type="button" data-tta-jump-ch="${ch.num}"
+        class="btn-tap cmap-sec-pill ${Math.floor(selectedIdx / 4) === chIdx ? 'is-inview' : ''}">
+        <span class="cmap-sec-pill-row font-mono-num">
+          <span class="cmap-sec-dot" style="background:${ch.glow};"></span>
+          <span>${ch.roman}</span>
+        </span>
+        <span class="cmap-sec-mini-bar"><span class="cmap-sec-mini-fill" style="width:${pct}%; background:${doneCnt === 4 ? '#10B981' : ch.glow};"></span></span>
+      </button>
+    `;
+  }).join('');
+
+  const nextCh = camp.nextClock.chapter;
+  const nextCl = camp.nextClock.clock;
+
+  const bodyHtml = `
+    <div class="cmap-shell">
+      <div class="tt-atlas-hud">
+        <div class="flex items-center gap-2.5 min-w-0 flex-wrap">
+          <span class="tt-hud-metric"><strong class="text-amber-300">${camp.pct}%</strong> <span>${camp.clearedCount}/40</span></span>
+          <span class="tt-hud-metric"><strong class="text-emerald-300">${camp.chaptersCompleted}/10</strong> <span>sobres</span></span>
+          <span class="tt-hud-metric"><strong class="text-sky-200">${camp.totalFails}F</strong></span>
+        </div>
+        <button type="button" data-tta-jump-next="1" class="btn-tap tt-hud-next font-mono-num">
+          ◎ Cap. ${nextCh} (R${nextCl})
+        </button>
+      </div>
+
+      <div class="cmap-sector-nav" style="grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px;">
+        ${sectorNavHtml}
+      </div>
+
+      <div id="tt-tower-viewport" class="cmap-viewport tt-tower-viewport">
+        <div class="cmap-canvas" style="height:${totalCanvasH}px;">
+          <svg class="cmap-svg-layer" viewBox="0 0 340 ${totalCanvasH}" preserveAspectRatio="none" aria-hidden="true">
+            ${bgGearsSvg}
+            ${pathSegsSvg.join('')}
+          </svg>
+          ${gatesHtml}
+          ${nodesHtml}
+        </div>
+      </div>
+
+      <div id="tt-tower-inspector" class="tt-inspector">
+        ${buildInspectorHtml(selectedIdx)}
+      </div>
+    </div>
+  `;
+
+  const syncPrimaryAction = () => {
+    const slot = camp.byClock[selectedIdx] || camp.byClock[0];
+    renderModalActionsBar([
+      {
+        label: `Registrar Cap. ${slot.chapter} (R${slot.clock})`,
+        className: 'btn-tap px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emeraldBrand text-white',
+        onClick: () => {
+          selectDraftGame('take_time', { cancelEdit: true });
+          draft.takeTimeFromChapter = slot.chapter;
+          draft.takeTimeFromClock = slot.clock;
+          draft.takeTimeChapter = slot.chapter;
+          draft.takeTimeClock = slot.clock;
+          draft.takeTimeClockFails = {};
+          draft.coopWon = true;
+          saveDraftLocal();
+          switchTab('log', { resetScroll: true });
+          showToast(`Listo para registrar Cap. ${slot.chapter} (R${slot.clock})`, 'success');
+        },
+      },
+      { label: 'Cerrar' },
+    ]);
+  };
+
+  openModal({
+    title: 'Torre Horológica · Take Time',
+    subtitle: '10 Sobres · 40 relojes en silencio',
+    bodyHtml,
+    actions: [],
+  });
+  syncPrimaryAction();
+
+  const scrollToClock = (idx, smooth = true) => {
+    const vp = document.getElementById('tt-tower-viewport');
+    const pos = nodePos[idx];
+    if (!vp || !pos) return;
+    const top = Math.max(0, pos.y - vp.clientHeight * 0.45);
+    vp.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+  };
+
+  requestAnimationFrame(() => scrollToClock(selectedIdx, false));
+
+  const bEl = document.getElementById('modal-body');
+  if (bEl) {
+    bEl.onclick = (e) => {
+      const pick = e.target.closest('[data-tta-pick]');
+      if (pick) {
+        selectedIdx = Math.max(0, Math.min(39, Number(pick.dataset.ttaPick) || 0));
+        bEl.querySelectorAll('.tt-tower-node.is-selected').forEach((el) => el.classList.remove('is-selected'));
+        bEl.querySelectorAll('.cmap-callout.is-active-call').forEach((el) => el.classList.remove('is-active-call'));
+        bEl.querySelectorAll(`[data-tta-pick="${selectedIdx}"]`).forEach((el) => {
+          if (el.classList.contains('tt-tower-node')) el.classList.add('is-selected');
+          else if (el.classList.contains('cmap-callout')) el.classList.add('is-active-call');
+        });
+        const activeCh = Math.floor(selectedIdx / 4) + 1;
+        bEl.querySelectorAll('[data-tta-jump-ch]').forEach((btn) => {
+          btn.classList.toggle('is-inview', Number(btn.dataset.ttaJumpCh) === activeCh);
+        });
+        const insp = document.getElementById('tt-tower-inspector');
+        if (insp) insp.innerHTML = buildInspectorHtml(selectedIdx);
+        syncPrimaryAction();
+        rbdHaptic(5);
+        return;
+      }
+      const jumpCh = e.target.closest('[data-tta-jump-ch]');
+      if (jumpCh) {
+        const chNum = Math.max(1, Math.min(10, Number(jumpCh.dataset.ttaJumpCh) || 1));
+        const vp = document.getElementById('tt-tower-viewport');
+        if (vp) vp.scrollTo({ top: Math.max(0, gateYs[chNum - 1] - 26), behavior: 'smooth' });
+        bEl.querySelectorAll('[data-tta-jump-ch]').forEach((btn) => {
+          btn.classList.toggle('is-inview', Number(btn.dataset.ttaJumpCh) === chNum);
+        });
+        rbdHaptic(5);
+        return;
+      }
+      const jumpNext = e.target.closest('[data-tta-jump-next]');
+      if (jumpNext) {
+        selectedIdx = camp.nextIdx;
+        bEl.querySelectorAll('.tt-tower-node.is-selected').forEach((el) => el.classList.remove('is-selected'));
+        bEl.querySelectorAll('.cmap-callout.is-active-call').forEach((el) => el.classList.remove('is-active-call'));
+        bEl.querySelectorAll(`[data-tta-pick="${selectedIdx}"]`).forEach((el) => {
+          if (el.classList.contains('tt-tower-node')) el.classList.add('is-selected');
+          else if (el.classList.contains('cmap-callout')) el.classList.add('is-active-call');
+        });
+        const insp = document.getElementById('tt-tower-inspector');
+        if (insp) insp.innerHTML = buildInspectorHtml(selectedIdx);
+        syncPrimaryAction();
+        scrollToClock(selectedIdx, true);
+        rbdHaptic(6);
+        return;
+      }
+      const openM = e.target.closest('[data-tta-open-match]');
+      if (openM) {
+        const mid = openM.dataset.ttaOpenMatch;
+        rbdHaptic(6);
+        pushCurrentModalToStack(() => openTakeTimeAtlasModal({ focusClock: selectedIdx }));
+        openHarmoniesBreakdownModal(mid);
+      }
+    };
+  }
 };
 
 function ensureLogModularUiStyles() {
@@ -3560,29 +3960,42 @@ function renderGameExtrasHtml(game) {
         <optgroup label="Sobre ${ch.roman} · ${esc(ch.name)}">
           ${[1, 2, 3, 4].map((r) => {
             const idx = (ch.num - 1) * 4 + (r - 1);
-            return `<option value="${idx}" ${idx === selectedIdx ? 'selected' : ''}>C${ch.num}·R${r} — Cap. ${ch.num}, Reloj ${r}</option>`;
+            const ph = typeof getTakeTimeClockPhase === 'function' ? getTakeTimeClockPhase(r) : { name: `R${r}` };
+            return `<option value="${idx}" ${idx === selectedIdx ? 'selected' : ''}>Cap. ${ch.num} · Reloj ${r} (${ph.name})</option>`;
           }).join('')}
         </optgroup>
       `).join('');
 
     let totalSessionFails = 0;
-    for (let i = fIdx; i <= tIdx; i++) totalSessionFails += Math.max(0, Number(failsMap[i]) || 0);
+    const byChapter = new Map();
+    for (let i = fIdx; i <= Math.min(tIdx, fIdx + 15); i++) {
+      const tt = linearIdxToTakeTime(i);
+      const fCnt = Math.max(0, Number(failsMap[i]) || 0);
+      totalSessionFails += fCnt;
+      if (!byChapter.has(tt.chapter)) byChapter.set(tt.chapter, []);
+      byChapter.get(tt.chapter).push({ idx: i, chapter: tt.chapter, clock: tt.clock, fCnt });
+    }
+    for (let i = fIdx + 16; i <= tIdx; i++) totalSessionFails += Math.max(0, Number(failsMap[i]) || 0);
 
-    // 1) Selector rápido de Tramo (toca C1·R1 para saltar directo a cualquier Capítulo/Reloj + botones ±1)
+    const rangeShortLbl = typeof formatTakeTimeRangeLabel === 'function'
+      ? formatTakeTimeRangeLabel(fromTT.chapter, fromTT.clock, toTT.chapter, toTT.clock, { style: 'short' })
+      : `Cap. ${fromTT.chapter}.${fromTT.clock}–${toTT.chapter}.${toTT.clock}`;
+
+    // 1) Selector rápido de Tramo (toca Cap. X · RX para saltar directo + botones ±1)
     blocks.push(`
       <div class="lmod-block">
         <span class="lmod-lbl">
-          <span>Tramo de relojes <span class="opacity-65 font-semibold normal-case tracking-normal">(toca C·R para saltar)</span></span>
+          <span>Tramo de campaña <span class="opacity-65 font-semibold normal-case tracking-normal">(toca para saltar)</span></span>
           <button type="button" data-action="open-taketime-atlas" data-clock-idx="${tIdx}"
             class="btn-tap font-mono-num text-[9.5px] font-extrabold text-amber-700 dark:text-amber-300">
-            Atlas 40 →
+            Torre 40 →
           </button>
         </span>
         <div class="lmod-range-line">
           <div class="lmod-stepper">
             <button type="button" data-action="step-taketime-from" data-delta="-1" class="btn-tap lmod-step-btn" aria-label="Reloj inicial anterior">−</button>
-            <span class="relative inline-flex items-center justify-center lmod-step-val font-mono-num" style="min-width:54px;">
-              <span>C${fromTT.chapter}·R${fromTT.clock}</span>
+            <span class="relative inline-flex items-center justify-center lmod-step-val font-mono-num" style="min-width:62px;">
+              <span>Cap.${fromTT.chapter} R${fromTT.clock}</span>
               <svg class="w-2.5 h-2.5 ml-0.5 opacity-50 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m6 9 6 6 6-6"/></svg>
               <select data-taketime-select="from" class="lmod-tag-select" aria-label="Elegir reloj inicial">${buildClockOptGroups(fIdx)}</select>
             </span>
@@ -3591,8 +4004,8 @@ function renderGameExtrasHtml(game) {
           <span class="lmod-range-arrow font-mono-num">→</span>
           <div class="lmod-stepper">
             <button type="button" data-action="step-taketime-to" data-delta="-1" class="btn-tap lmod-step-btn" aria-label="Reloj final anterior">−</button>
-            <span class="relative inline-flex items-center justify-center lmod-step-val font-mono-num" style="min-width:54px;">
-              <span>C${toTT.chapter}·R${toTT.clock}</span>
+            <span class="relative inline-flex items-center justify-center lmod-step-val font-mono-num" style="min-width:62px;">
+              <span>Cap.${toTT.chapter} R${toTT.clock}</span>
               <svg class="w-2.5 h-2.5 ml-0.5 opacity-50 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m6 9 6 6 6-6"/></svg>
               <select data-taketime-select="to" class="lmod-tag-select" aria-label="Elegir reloj final">${buildClockOptGroups(tIdx)}</select>
             </span>
@@ -3603,41 +4016,42 @@ function renderGameExtrasHtml(game) {
       </div>
     `);
 
-    // 2) Resultado sin ambigüedad (deja claro si se superó todo el tramo o si se atascó en el último reloj)
-    const winTxt = spanClocks > 1 ? `✓ Tramo superado (${spanClocks})` : `✓ C${toTT.chapter}·R${toTT.clock} superado`;
-    const lossTxt = `✕ Atascados en C${toTT.chapter}·R${toTT.clock}`;
+    // 2) Resultado sin ambigüedad con etiqueta natural
+    const winTxt = `✓ ${rangeShortLbl} superado`;
+    const lossTxt = `✕ Atascados en Cap. ${toTT.chapter} (R${toTT.clock})`;
     blocks.push(renderCoopResultToggleHtml({ winLabel: winTxt, lossLabel: lossTxt }));
 
-    // 3) Píldoras interactivas por reloj concreto (toca cualquier reloj para sumar fallos en ese reloj específico!)
-    const maxVisible = Math.min(spanClocks, 16);
+    // 3) Relojes agrupados por Capítulo (Cap. 1 -> R1 R2 R3 R4 · mucho más limpio!)
+    const groupedRowsHtml = Array.from(byChapter.entries()).map(([chNum, items]) => `
+      <div class="tt-ch-group-row">
+        <span class="tt-ch-tag font-mono-num">Cap. ${chNum}</span>
+        <div class="grid grid-cols-4 gap-1.5 flex-1">
+          ${items.map((it) => {
+            const isStuckLast = !draft.coopWon && it.idx === tIdx;
+            const stCls = isStuckLast ? 'is-stuck' : (it.fCnt > 0 ? 'is-retry' : 'is-clean');
+            const subTxt = isStuckLast
+              ? (it.fCnt > 0 ? `✕ ${it.fCnt >= 4 ? '4+' : it.fCnt}f` : '✕ fallo')
+              : (it.fCnt > 0 ? `↻ ${it.fCnt >= 4 ? '4+' : it.fCnt}f` : '✓ 1.º');
+            return `
+              <button type="button" data-action="cycle-taketime-clock-fail" data-idx="${it.idx}"
+                class="btn-tap tt-reg-pill font-mono-num ${stCls}"
+                title="Toca para registrar fallos en Cap. ${chNum}, Reloj ${it.clock}">
+                <span class="tt-reg-code">R${it.clock}</span>
+                <span class="tt-reg-st">${subTxt}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `).join('');
+
     blocks.push(`
       <div class="lmod-block">
         <span class="lmod-lbl">
           <span>Fallos por reloj <span class="opacity-65 font-semibold normal-case tracking-normal">(toca para anotar)</span></span>
           <span class="font-mono-num">${totalSessionFails > 0 ? `${totalSessionFails} ${totalSessionFails === 1 ? 'fallo' : 'fallos'}` : 'Sincronía limpia'}</span>
         </span>
-        <div class="grid grid-cols-4 gap-1.5">
-          ${Array.from({ length: maxVisible }, (_, i) => {
-            const idx = fIdx + i;
-            const tt = linearIdxToTakeTime(idx);
-            const isStuckLast = !draft.coopWon && idx === tIdx;
-            const fCnt = Math.max(0, Number(failsMap[idx]) || 0);
-            const stCls = isStuckLast
-              ? 'is-stuck'
-              : (fCnt > 0 ? 'is-retry' : 'is-clean');
-            const subTxt = isStuckLast
-              ? (fCnt > 0 ? `✕ ${fCnt >= 4 ? '4+' : fCnt}f` : '✕ fallo')
-              : (fCnt > 0 ? `↻ ${fCnt >= 4 ? '4+' : fCnt}f` : '✓ 1.º');
-            return `
-              <button type="button" data-action="cycle-taketime-clock-fail" data-idx="${idx}"
-                class="btn-tap tt-reg-pill font-mono-num ${stCls}"
-                title="Toca para registrar fallos en C${tt.chapter}·R${tt.clock}">
-                <span class="tt-reg-code">C${tt.chapter}·R${tt.clock}</span>
-                <span class="tt-reg-st">${subTxt}</span>
-              </button>
-            `;
-          }).join('')}
-        </div>
+        <div class="space-y-1.5">${groupedRowsHtml}</div>
         ${spanClocks > 16 ? `<div class="text-[10px] text-inkMuted dark:text-white/50 font-mono-num">+${spanClocks - 16} relojes adicionales en el tramo</div>` : ''}
       </div>
     `);
@@ -3645,7 +4059,7 @@ function renderGameExtrasHtml(game) {
     if (!draft.coopWon) {
       blocks.push(`
         <div class="lmod-block">
-          <span class="lmod-lbl">Motivo del bloqueo en C${toTT.chapter}·R${toTT.clock} <span class="opacity-65 font-semibold normal-case tracking-normal">Opcional</span></span>
+          <span class="lmod-lbl">Motivo del bloqueo en Cap. ${toTT.chapter} (R${toTT.clock}) <span class="opacity-65 font-semibold normal-case tracking-normal">Opcional</span></span>
           <div class="lmod-seg" style="--seg-n:4;">
             ${['Orden', '> 24', 'Sol/Luna', 'Regla'].map((rs) => `
               <button type="button" data-action="toggle-coop-opt" data-field="coopLossReason" data-val="${esc(rs)}"
@@ -4539,11 +4953,9 @@ function buildMatchExtra(game) {
     const tIdx = Math.max(fIdx, takeTimeToLinearIdx(draft.takeTimeChapter || 1, draft.takeTimeClock || 1));
     const fromTT = linearIdxToTakeTime(fIdx);
     const toTT = linearIdxToTakeTime(tIdx);
-    if (fIdx === tIdx) {
-      parts.push(`Cap. ${toTT.chapter} · Reloj ${toTT.clock}`);
-    } else {
-      parts.push(`C${fromTT.chapter}·R${fromTT.clock} → C${toTT.chapter}·R${toTT.clock}`);
-    }
+    parts.push(typeof formatTakeTimeRangeLabel === 'function'
+      ? formatTakeTimeRangeLabel(fromTT.chapter, fromTT.clock, toTT.chapter, toTT.clock, { style: 'short' })
+      : `Cap. ${fromTT.chapter}.${fromTT.clock}–${toTT.chapter}.${toTT.clock}`);
     meta.coopWon = draft.coopWon;
     meta.fromChapter = fromTT.chapter;
     meta.fromClock = fromTT.clock;
@@ -4820,8 +5232,10 @@ async function saveDraftMatch() {
       const tIdx = Math.max(fIdx, takeTimeToLinearIdx(draft.takeTimeChapter || 1, draft.takeTimeClock || 1));
       const fTT = linearIdxToTakeTime(fIdx);
       const tTT = linearIdxToTakeTime(tIdx);
-      const tag = fIdx === tIdx ? `Cap. ${tTT.chapter} · R${tTT.clock}` : `C${fTT.chapter}·R${fTT.clock}–C${tTT.chapter}·R${tTT.clock}`;
-      winnerLabel = draft.coopWon ? `¡Superado! (${tag})` : `Atascados en C${tTT.chapter}·R${tTT.clock}`;
+      const tag = typeof formatTakeTimeRangeLabel === 'function'
+        ? formatTakeTimeRangeLabel(fTT.chapter, fTT.clock, tTT.chapter, tTT.clock, { style: 'short' })
+        : `Cap. ${fTT.chapter}.${fTT.clock}–${tTT.chapter}.${tTT.clock}`;
+      winnerLabel = draft.coopWon ? `¡Superado! (${tag})` : `Atascados en Cap. ${tTT.chapter} (R${tTT.clock})`;
     } else if (game.extraType === 'themind') {
       winnerLabel = draft.coopWon ? `¡Victoria! (Nv. ${draft.coopLevel})` : `Derrota en Nv. ${draft.coopLevel}`;
     } else if (game.extraType === 'sky_team') {
@@ -7467,7 +7881,10 @@ function ensureCoopUiStyles() {
     html.dark .sky-ap-chip.is-done{background:rgba(16,185,129,0.16);border-color:rgba(52,211,153,0.34);color:#6EE7B7}
     .sky-ap-chip.is-selected{box-shadow:0 0 0 1.8px #38BDF8;border-color:#38BDF8}
   
-    /* Take Time — Observatorio Horológico (Estética propia Sol & Luna · Latón Antiguo · Medianoche) */
+    /* Take Time v2.0 — Observatorio Horológico + Torre Horológica */
+    .tt-ch-group-row{display:flex;align-items:center;gap:6px}
+    .tt-ch-tag{min-width:44px;font-size:10px;font-weight:800;color:#64748B;text-align:left;flex-shrink:0}
+    html.dark .tt-ch-tag{color:rgba(255,255,255,0.55)}
     .tt-reg-pill{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 4px;border-radius:11px;border:1px solid rgba(15,23,28,0.08);background:#F8FAFC;transition:all 0.14s ease}
     html.dark .tt-reg-pill{background:rgba(255,255,255,0.04);border-color:rgba(255,255,255,0.09)}
     .tt-reg-pill.is-clean{background:rgba(16,185,129,0.09);border-color:rgba(16,185,129,0.30);color:#047857}
@@ -7479,57 +7896,38 @@ function ensureCoopUiStyles() {
     .tt-reg-code{font-size:10.5px;font-weight:800;line-height:1.1}
     .tt-reg-st{font-size:9px;font-weight:700;opacity:0.86;line-height:1.1}
 
-    .cbd-hero.is-tt-observatory{background:radial-gradient(circle at 86% 24%,rgba(251,191,36,0.22) 0%,transparent 48%),radial-gradient(circle at 14% 88%,rgba(99,102,241,0.20) 0%,transparent 52%),linear-gradient(148deg,#0B0D18 0%,#16142B 54%,#241B15 100%) !important;border:1px solid rgba(229,185,92,0.28) !important;box-shadow:0 10px 26px rgba(11,13,24,0.30)}
+    .cbd-hero.is-tt-observatory{background:radial-gradient(circle at 86% 24%,rgba(251,191,36,0.20) 0%,transparent 48%),radial-gradient(circle at 14% 88%,rgba(99,102,241,0.20) 0%,transparent 52%),linear-gradient(148deg,#0B0D18 0%,#16142B 54%,#241B15 100%) !important;border:1px solid rgba(229,185,92,0.28) !important;box-shadow:0 10px 26px rgba(11,13,24,0.30)}
     .cbd-hero.is-tt-observatory.is-loss{background:radial-gradient(circle at 86% 24%,rgba(244,63,94,0.24) 0%,transparent 50%),radial-gradient(circle at 14% 88%,rgba(99,102,241,0.18) 0%,transparent 52%),linear-gradient(148deg,#160B12 0%,#261220 56%,#1E1418 100%) !important;border-color:rgba(251,113,133,0.30) !important}
     .cbd-hero.is-tt-observatory .ghs-kpi-cell{background:rgba(255,255,255,0.06);border-color:rgba(229,185,92,0.18);backdrop-filter:blur(4px)}
     .tt-obs-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
     .tt-hero-ico{background:rgba(251,191,36,0.14);border:1px solid rgba(253,230,138,0.36);color:#FDE68A}
 
-    .tt-astrolabe-box{border-radius:15px;overflow:hidden;background:radial-gradient(circle at 26% 50%,#1B1830 0%,#0B0D18 68%);border:1px solid rgba(229,185,92,0.28);box-shadow:inset 0 0 28px rgba(0,0,0,0.48)}
-    .tt-astrolabe-box.is-state-stuck{border-color:rgba(251,113,133,0.34)}
-    .tt-astrolabe-readout{background:rgba(7,9,18,0.86);border-top:1px solid rgba(229,185,92,0.16);padding:6px 10px;text-align:center;font-size:10px;font-weight:700;color:#FDE68A}
-    .tt-astrolabe-box.is-state-stuck .tt-astrolabe-readout{color:#FDA4AF}
-
+    .tt-orrery-frame{border-radius:15px;overflow:hidden;background:#090C18;border:1px solid rgba(229,185,92,0.30);box-shadow:inset 0 0 28px rgba(0,0,0,0.48)}
+    .tt-orrery-frame svg{display:block;width:100%;height:auto}
     .tt-atlas-btn{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;background:linear-gradient(135deg,#1E1B4B,#92400E);color:#FEF3C7;border:1px solid rgba(251,191,36,0.42);box-shadow:0 3px 10px rgba(146,64,14,0.24)}
     .tt-atlas-btn:active{transform:scale(0.95)}
     .tt-sess-node{border-radius:11px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid rgba(15,23,42,0.08);background:#F8FAFC;cursor:pointer;transition:transform 0.12s ease,border-color 0.14s ease,box-shadow 0.14s ease}
     .tt-sess-node:active{transform:scale(0.95)}
     html.dark .tt-sess-node{background:rgba(255,255,255,0.04);border-color:rgba(255,255,255,0.08)}
-    .tt-sess-node.is-clean{background:linear-gradient(180deg,rgba(16,185,129,0.11),rgba(217,119,6,0.06));border-color:rgba(16,185,129,0.32)}
-    html.dark .tt-sess-node.is-clean{background:linear-gradient(180deg,rgba(16,185,129,0.18),rgba(217,119,6,0.10));border-color:rgba(52,211,153,0.36)}
-    .tt-sess-node.is-retry{background:linear-gradient(180deg,rgba(245,158,11,0.14),rgba(217,119,6,0.07));border-color:rgba(217,119,6,0.38)}
+    .tt-sess-node.is-clean{background:linear-gradient(180deg,rgba(16,185,129,0.11),rgba(217,119,6,0.05));border-color:rgba(16,185,129,0.32)}
+    html.dark .tt-sess-node.is-clean{background:linear-gradient(180deg,rgba(16,185,129,0.18),rgba(217,119,6,0.08));border-color:rgba(52,211,153,0.36)}
+    .tt-sess-node.is-retry{background:linear-gradient(180deg,rgba(245,158,11,0.14),rgba(217,119,6,0.06));border-color:rgba(217,119,6,0.38)}
     html.dark .tt-sess-node.is-retry{background:linear-gradient(180deg,rgba(251,191,36,0.20),rgba(217,119,6,0.10));border-color:rgba(251,191,36,0.44)}
     .tt-sess-node.is-stuck{background:rgba(225,29,72,0.12);border-color:rgba(225,29,72,0.38)}
     html.dark .tt-sess-node.is-stuck{background:rgba(244,63,94,0.20);border-color:rgba(251,113,133,0.44)}
     .tt-sess-node.is-focused{box-shadow:0 0 0 2px #D97706 !important;border-color:#D97706 !important}
 
-    /* Atlas Interactivo 40 Relojes */
     .tt-atlas-hud{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:14px;background:linear-gradient(135deg,#0B0D18,#1B1630,#251B14);border:1px solid rgba(229,185,92,0.30);color:#FFFFFF}
     .tt-hud-metric{display:inline-flex;align-items:baseline;gap:3px;font-size:10px;font-weight:700;color:rgba(226,232,240,0.75)}
     .tt-hud-metric strong{font-family:"Space Grotesk","Manrope",sans-serif;font-size:13px;font-weight:800}
     .tt-hud-next{height:26px;padding:0 10px;border-radius:8px;font-size:10.5px;font-weight:800;background:linear-gradient(135deg,#D97706,#B45309);color:#FFFBEB;border:1px solid rgba(253,230,138,0.45);flex-shrink:0}
-    .tt-env-card{border-radius:14px;padding:9px 10px;background:#FFFFFF;border:1px solid rgba(15,23,28,0.08);transition:border-color 0.14s ease}
-    html.dark .tt-env-card{background:#182420;border-color:rgba(255,255,255,0.08)}
-    .tt-env-card.is-sealed{background:linear-gradient(180deg,rgba(16,185,129,0.06),transparent);border-color:rgba(16,185,129,0.28)}
-    .tt-env-card.is-active-env{border-color:var(--env-col,#D97706);box-shadow:0 0 0 1px color-mix(in srgb,var(--env-col,#D97706) 35%,transparent)}
-    .tt-env-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
-    .tt-env-num{width:22px;height:22px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:800;background:color-mix(in srgb,var(--env-col,#D97706) 15%,transparent);color:var(--env-col,#B45309);flex-shrink:0}
-    html.dark .tt-env-num{color:var(--env-glow,#FDE68A)}
-    .tt-env-name{font-size:11.5px;font-weight:800;color:#0F172A}
-    html.dark .tt-env-name{color:#F8FAFC}
-    .tt-atlas-dial{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px 2px;border-radius:9px;border:1px solid rgba(15,23,28,0.07);background:#F4F6F8;color:#64748B}
-    html.dark .tt-atlas-dial{background:rgba(255,255,255,0.04);border-color:rgba(255,255,255,0.07);color:rgba(255,255,255,0.52)}
-    .tt-atlas-dial.is-clean{background:rgba(16,185,129,0.14);border-color:rgba(16,185,129,0.34);color:#047857}
-    html.dark .tt-atlas-dial.is-clean{background:rgba(16,185,129,0.22);border-color:rgba(52,211,153,0.40);color:#6EE7B7}
-    .tt-atlas-dial.is-retry{background:rgba(245,158,11,0.16);border-color:rgba(217,119,6,0.40);color:#B45309}
-    html.dark .tt-atlas-dial.is-retry{background:rgba(251,191,36,0.22);border-color:rgba(251,191,36,0.44);color:#FCD34D}
-    .tt-atlas-dial.is-stuck{background:rgba(225,29,72,0.15);border-color:rgba(225,29,72,0.40);color:#BE123C}
-    html.dark .tt-atlas-dial.is-stuck{background:rgba(244,63,94,0.22);border-color:rgba(251,113,133,0.44);color:#FDA4AF}
-    .tt-atlas-dial.is-next{background:rgba(79,70,229,0.12);border:1.5px dashed rgba(79,70,229,0.55);color:#4338CA}
-    html.dark .tt-atlas-dial.is-next{background:rgba(129,140,248,0.18);border:1.5px dashed rgba(165,180,252,0.62);color:#C7D2FE}
-    .tt-atlas-dial.is-selected{box-shadow:0 0 0 2px #D97706 !important}
-    .tt-dial-code{font-size:9px;font-weight:700;opacity:0.74;line-height:1}
-    .tt-dial-st{font-size:10.5px;font-weight:800;line-height:1.15;margin-top:1px}
+    .tt-tower-viewport{background:linear-gradient(180deg,#1A120D 0%,#12132A 24%,#0C1226 52%,#141028 78%,#1A130D 100%) !important;border-color:rgba(229,185,92,0.28) !important}
+    .tt-tower-node.is-tt-retry{background:radial-gradient(circle at 28% 24%,#FDE68A 0%,#D97706 44%,#92400E 80%,#451A03 100%);border-color:rgba(254,243,199,0.90);color:#FFFFFF;box-shadow:0 0 18px rgba(245,158,11,0.52),inset 0 2px 5px rgba(255,255,255,0.36)}
+    .tt-tower-node.is-tt-next{background:radial-gradient(circle at 28% 24%,#FEF08A 0%,#D97706 42%,#1E3A8A 82%,#0F172A 100%) !important;border-color:#FEF3C7 !important;box-shadow:0 0 26px rgba(251,191,36,0.76) !important}
+    .tt-tower-node.is-tt-sun-idle{background:radial-gradient(circle at 30% 26%,#3B2D1F 0%,#1E1714 66%,#0E0B0A 100%);border-color:rgba(251,191,36,0.30);color:rgba(253,230,138,0.68)}
+    .tt-tower-node.is-tt-moon-idle{background:radial-gradient(circle at 30% 26%,#242848 0%,#12152B 66%,#080A16 100%);border-color:rgba(165,180,252,0.30);color:rgba(199,210,254,0.68)}
+    .cmap-callout.is-tt-retry-call{background:rgba(120,53,15,0.42);border-color:rgba(251,191,36,0.46)}
+    .cmap-callout.is-tt-retry-call::before{background:rgba(251,191,36,0.62)}
     .tt-inspector{border-radius:15px;padding:10px 12px;background:#FFFFFF;border:1px solid rgba(15,23,28,0.08)}
     html.dark .tt-inspector{background:#182420;border-color:rgba(255,255,255,0.09)}
     .tt-insp-badge{padding:3px 8px;border-radius:8px;font-size:10px;font-weight:800;flex-shrink:0}
@@ -7680,21 +8078,21 @@ function renderCoopBreakdownModalBody(m, g) {
     const chMeta = sm.chapterMeta;
     const isPerfect = won && sm.totalFails === 0;
 
-    heroMain = sm.fIdx === sm.tIdx
-      ? `Cap. ${sm.toTT.chapter} · Reloj ${sm.toTT.clock}`
-      : `C${sm.fromTT.chapter}·R${sm.fromTT.clock} → C${sm.toTT.chapter}·R${sm.toTT.clock}`;
+    heroMain = typeof formatTakeTimeRangeLabel === 'function'
+      ? formatTakeTimeRangeLabel(sm.fromTT.chapter, sm.fromTT.clock, sm.toTT.chapter, sm.toTT.clock, { style: 'title' })
+      : `Capítulo ${sm.toTT.chapter} · Reloj ${sm.toTT.clock}`;
     heroSub = won
       ? `Sobre ${chMeta.roman} · ${chMeta.name}`
-      : `Detenidos en C${sm.toTT.chapter}·R${sm.toTT.clock}${sm.lossReason ? ` · ${sm.lossReason}` : ''}`;
+      : `Detenidos en Cap. ${sm.toTT.chapter} (R${sm.toTT.clock})${sm.lossReason ? ` · ${sm.lossReason}` : ''}`;
 
     const statusBadgeTxt = isPerfect
       ? 'Sincronía perfecta'
-      : (won ? 'Tramo superado' : `Detenidos C${sm.toTT.chapter}·R${sm.toTT.clock}`);
+      : (won ? 'Tramo superado' : `Detenidos ${sm.toTT.chapter}.${sm.toTT.clock}`);
 
     customHeroHtml = `
       <div class="cbd-hero is-tt-observatory ${won ? '' : 'is-loss'} cover-sheen" style="--g-col:${chMeta.col}; --g-col2:${chMeta.glow};">
         <div class="ghs-hero-rail" style="background:linear-gradient(90deg,#F59E0B,#818CF8,${won ? '#34D399' : '#FB7185'});"></div>
-        ${renderTakeTimeHeroBgSvg(won, sm.toTT.chapter)}
+        ${renderTakeTimeHeroBgSvg(won, players)}
         <div class="relative z-10 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.12em] text-amber-200/80 truncate">${esc(dStr)}${m.duration ? ` · ${m.duration}m` : ''}</span>
@@ -7731,41 +8129,54 @@ function renderCoopBreakdownModalBody(m, g) {
     `;
 
     const focusInit = sm.tIdx;
+    const groupedSess = new Map();
+    sm.clocks.slice(0, 16).forEach((cl) => {
+      if (!groupedSess.has(cl.chapter)) groupedSess.set(cl.chapter, []);
+      groupedSess.get(cl.chapter).push(cl);
+    });
+
     detailCardHtml = `
       <div class="cbd-card space-y-2.5">
         <div class="cbd-sec-lbl font-mono-num" style="margin-bottom:0;">
           <span>Observatorio Horológico</span>
           <button type="button" data-cbd-open-tt-atlas="${sm.tIdx}" class="btn-tap tt-atlas-btn">
             ${gameIconSvg('clock', 'w-3 h-3')}
-            <span>Atlas 40</span>
+            <span>Torre 40</span>
           </button>
         </div>
 
-        <div data-tt-mount="1">
-          ${renderTakeTimeAstrolabeSvg({ metrics: sm, won, focusIdx: focusInit, campaignByClock: camp ? camp.byClock : null })}
+        <div class="tt-orrery-frame" data-tt-mount="1">
+          ${renderTakeTimePanoramicOrrerySvg({ metrics: sm, camp, won, focusIdx: focusInit })}
         </div>
 
-        <!-- Nodos clicables de los relojes de esta sesión -->
-        <div class="grid grid-cols-4 gap-1.5">
-          ${sm.clocks.slice(0, 16).map((cl) => {
-            const stCls = cl.isStuck ? 'is-stuck' : (cl.fails > 0 ? 'is-retry' : 'is-clean');
-            const subTxt = cl.isStuck ? '✕ fallo' : (cl.fails > 0 ? `↻ ${cl.fails}f` : '✓ 1.º');
-            const isFoc = cl.idx === focusInit;
-            return `
-              <button type="button" data-tt-clock-focus="${cl.idx}"
-                class="tt-sess-node font-mono-num ${stCls} ${isFoc ? 'is-focused' : ''}">
-                <span class="text-[11px] font-extrabold text-ink dark:text-white leading-tight">${cl.code}</span>
-                <span class="text-[9px] font-bold leading-tight ${cl.isStuck ? 'text-coralBrand' : (cl.fails > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-emeraldBrand dark:text-emerald-300')}">${subTxt}</span>
-              </button>
-            `;
-          }).join('')}
+        <!-- Relojes de esta sesión agrupados limpiamente por Capítulo -->
+        <div class="space-y-1.5">
+          ${Array.from(groupedSess.entries()).map(([chNum, items]) => `
+            <div class="tt-ch-group-row">
+              <span class="tt-ch-tag font-mono-num">Cap. ${chNum}</span>
+              <div class="grid grid-cols-4 gap-1.5 flex-1">
+                ${items.map((cl) => {
+                  const stCls = cl.isStuck ? 'is-stuck' : (cl.fails > 0 ? 'is-retry' : 'is-clean');
+                  const subTxt = cl.isStuck ? '✕ fallo' : (cl.fails > 0 ? `↻ ${cl.fails}f` : '✓ 1.º');
+                  const isFoc = cl.idx === focusInit;
+                  return `
+                    <button type="button" data-tt-clock-focus="${cl.idx}"
+                      class="tt-sess-node font-mono-num ${stCls} ${isFoc ? 'is-focused' : ''}">
+                      <span class="text-[11px] font-extrabold text-ink dark:text-white leading-tight">R${cl.clock}</span>
+                      <span class="text-[9px] font-bold leading-tight ${cl.isStuck ? 'text-coralBrand' : (cl.fails > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-emeraldBrand dark:text-emerald-300')}">${subTxt}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `).join('')}
         </div>
 
         <div class="pt-1 border-t border-black/[0.06] dark:border-white/[0.07] flex items-center justify-between gap-2 flex-wrap">
           <span class="font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/55">
-            ${sm.cleanClocks > 0 ? `${sm.cleanClocks} al 1.º` : ''}${sm.cleanClocks > 0 && sm.retriedClocks > 0 ? ' · ' : ''}${sm.retriedClocks > 0 ? `${sm.retriedClocks} con reintento` : ''}${!won ? `${(sm.cleanClocks + sm.retriedClocks) > 0 ? ' · ' : ''}Bloqueo en ${sm.clocks[sm.clocks.length - 1].code}` : ''}
+            ${sm.cleanClocks > 0 ? `${sm.cleanClocks} al 1.º` : ''}${sm.cleanClocks > 0 && sm.retriedClocks > 0 ? ' · ' : ''}${sm.retriedClocks > 0 ? `${sm.retriedClocks} con reintento` : ''}${!won ? `${(sm.cleanClocks + sm.retriedClocks) > 0 ? ' · ' : ''}Bloqueo en Cap. ${sm.toTT.chapter} (R${sm.toTT.clock})` : ''}
           </span>
-          <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">Toca un reloj para inspeccionar</span>
+          <span class="font-mono-num text-[10px] font-semibold text-inkMuted dark:text-white/45">Toca un reloj para enfocar</span>
         </div>
       </div>
     `;
@@ -8057,8 +8468,41 @@ function renderCoopBreakdownModalBody(m, g) {
   const isPandGame = g.extraType === 'pandemic';
   const isSkyGame = g.extraType === 'sky_team';
   const isCrewGame = g.extraType === 'the_crew';
+  const isTakeTimeGame = g.extraType === 'take_time';
   const pandHasAnyRole = isPandGame && players.some((p) => Boolean((p.tag || '').trim()));
-  const playersHtml = isCrewGame ? (() => {
+  let playersHtml = isTakeTimeGame ? (() => {
+    const ttEntries = players.map((p, idx) => {
+      const rm = getTakeTimeMemberRoleMeta(idx);
+      const pCol = typeof getPlayerColor === 'function' ? getPlayerColor(p.name) : '#D97706';
+      return { name: p.name, roleKey: rm.key, roleLbl: rm.label, dutyTxt: rm.duty, col: pCol };
+    });
+    const hasOddTail = ttEntries.length > 1 && ttEntries.length % 2 === 1;
+    return `
+      <div class="cbd-card space-y-2.5">
+        <div class="cbd-sec-lbl font-mono-num" style="margin-bottom:0;">
+          <span>Relojeros en silencio</span>
+          <span>${ttEntries.length} ${ttEntries.length === 1 ? 'relojero' : 'relojeros'}</span>
+        </div>
+        <div class="pand-dossier-grid ${ttEntries.length === 1 ? 'is-single' : ''}">
+          ${ttEntries.map((te, idx) => {
+            const spanFull = hasOddTail && idx === ttEntries.length - 1;
+            return `
+              <div class="pand-dossier-card ${spanFull ? 'is-span-full' : ''}" style="--r-col:${te.col};">
+                <span class="pand-portrait" aria-hidden="true">${renderTakeTimeRoleSvg(te.roleKey, 38)}</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-xs font-extrabold text-ink dark:text-white leading-tight truncate">${esc(te.name)}</span>
+                  <span class="block font-mono-num text-[9.5px] font-extrabold leading-tight mt-0.5" style="color:${te.col};">${esc(te.roleLbl)}</span>
+                  <span class="block text-[9px] font-semibold text-inkMuted dark:text-white/60 leading-tight mt-0.5 truncate">${esc(te.dutyTxt)}</span>
+                </span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        ${m.notes ? `<div class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.07] text-xs italic text-inkMuted dark:text-white/65">“${esc(m.notes)}”</div>` : ''}
+      </div>
+    `;
+  })() : '';
+  if (!playersHtml) playersHtml = isCrewGame ? (() => {
     const crewEntries = [
       ...players.map((p, idx) => {
         const roleKey = getTheCrewMemberRoleKey(idx, false);
@@ -8280,7 +8724,7 @@ function openHarmoniesBreakdownModal(matchId, initialViewMode = 'round') {
           return;
         }
         const ttFocusBtn = e.target.closest('[data-tt-clock-focus]');
-        if (ttFocusBtn && typeof renderTakeTimeAstrolabeSvg === 'function') {
+        if (ttFocusBtn && typeof renderTakeTimePanoramicOrrerySvg === 'function') {
           const fIdxFocus = Number(ttFocusBtn.dataset.ttClockFocus);
           const mount = bEl.querySelector('[data-tt-mount]');
           if (mount && !isNaN(fIdxFocus)) {
@@ -8290,7 +8734,7 @@ function openHarmoniesBreakdownModal(matchId, initialViewMode = 'round') {
             const mWon = mMeta.coopWon !== undefined ? Boolean(mMeta.coopWon) : (m.players || []).some((p) => p.winner);
             const smNow = getTakeTimeSessionMetrics(mMeta, mWon);
             const campNow = typeof computeTakeTimeCampaignState === 'function' ? computeTakeTimeCampaignState() : null;
-            mount.innerHTML = renderTakeTimeAstrolabeSvg({ metrics: smNow, won: mWon, focusIdx: fIdxFocus, campaignByClock: campNow ? campNow.byClock : null });
+            mount.innerHTML = renderTakeTimePanoramicOrrerySvg({ metrics: smNow, camp: campNow, won: mWon, focusIdx: fIdxFocus });
             rbdHaptic(5);
           }
           return;

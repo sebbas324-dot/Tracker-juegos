@@ -511,8 +511,33 @@ function openVeladaEditorModal(existingVeladaId = null) {
   renderModal();
 }
 
-function formatHistoryExtraHtml(extraLabel, { stripCoopOutcome = false, compact = false } = {}) {
-  const raw = String(extraLabel || '').trim();
+function normalizeTakeTimeLegacyExtraText(rawText, matchObj = null) {
+  const g = matchObj ? getGameById(matchObj.gameId) : null;
+  const isTT = Boolean(g && g.extraType === 'take_time') || /C\d+\s*·\s*R\d+/i.test(String(rawText || ''));
+  if (!isTT) return String(rawText || '').trim();
+  if (matchObj && matchObj.meta && matchObj.meta.chapter && typeof formatTakeTimeRangeLabel === 'function') {
+    const meta = matchObj.meta;
+    const won = meta.coopWon !== undefined ? Boolean(meta.coopWon) : (matchObj.players || []).some((p) => p.winner);
+    const sm = typeof getTakeTimeSessionMetrics === 'function' ? getTakeTimeSessionMetrics(meta, won) : null;
+    if (sm) {
+      const rangeLbl = formatTakeTimeRangeLabel(sm.fromTT.chapter, sm.fromTT.clock, sm.toTT.chapter, sm.toTT.clock, { style: 'short' });
+      const parts = [rangeLbl];
+      if (sm.totalFails > 0) parts.push(`${sm.totalFails} ${sm.totalFails === 1 ? 'fallo' : 'fallos'}`);
+      if (!won && sm.lossReason) parts.push(sm.lossReason);
+      return parts.join(' · ');
+    }
+  }
+  return String(rawText || '').trim()
+    .replace(/C(\d+)\s*·\s*R(\d+)\s*(?:→|–|-)\s*C(\d+)\s*·\s*R(\d+)/gi, (_, fc, fr, tc, tr) =>
+      typeof formatTakeTimeRangeLabel === 'function'
+        ? formatTakeTimeRangeLabel(fc, fr, tc, tr, { style: 'short' })
+        : `Cap. ${fc}.${fr}–${tc}.${tr}`
+    )
+    .replace(/C(\d+)\s*·\s*R(\d+)/gi, 'Cap. $1 (R$2)');
+}
+
+function formatHistoryExtraHtml(extraLabel, { stripCoopOutcome = false, compact = false, matchObj = null } = {}) {
+  const raw = normalizeTakeTimeLegacyExtraText(extraLabel, matchObj);
   if (!raw) return '';
   let parts = raw.split(/\s*·\s*/).filter(Boolean);
   if (stripCoopOutcome) {
@@ -544,7 +569,8 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
     ? `hist-match-nested ${isExpanded ? 'is-expanded' : ''}`
     : `card-pro hist-match-card ${isExpanded ? 'is-expanded' : ''}`;
 
-  const rawExtraParts = String(m.extraLabel || '')
+  const normalizedExtraLabel = normalizeTakeTimeLegacyExtraText(m.extraLabel, m);
+  const rawExtraParts = String(normalizedExtraLabel || '')
     .split(/\s*·\s*/)
     .map((s) => s.trim())
     .filter((s) => s && (!isCoop || !/^(superado|derrota)$/i.test(s)));
@@ -557,7 +583,7 @@ function renderHistoryMatchCardHtml(m, globalRatings, { nestedInGroup = false, h
   const dateMeta = !hideDate
     ? `${dispDateStr}${m.duration ? ` · ${m.duration}m` : ''}`
     : (m.duration ? `${m.duration}m` : '');
-  const extraHtml = formatHistoryExtraHtml(m.extraLabel, { stripCoopOutcome: isCoop, compact: needsCompactMeta });
+  const extraHtml = formatHistoryExtraHtml(normalizedExtraLabel, { stripCoopOutcome: isCoop, compact: needsCompactMeta, matchObj: m });
 
   // Cuerpo de resultados: Acta deportiva limpia (filas hairline alineadas, cero pastillas flotantes)
   let resultsHtml = '';
@@ -869,7 +895,7 @@ function buildHistoryDynamicHtml(precomputedRatings = null) {
       const subParts = [formatDisplayDate(m.date, m.createdAtMs)];
       if (rInfo?.weightLabel) subParts.push(rInfo.weightLabel);
       if (rInfo?.marginTag && rInfo.marginTag !== oppTxt) subParts.push(rInfo.marginTag);
-      else if (!rInfo?.marginTag && m.extraLabel) subParts.push(m.extraLabel);
+      else if (!rInfo?.marginTag && m.extraLabel) subParts.push(normalizeTakeTimeLegacyExtraText(m.extraLabel, m));
       subParts.push(oppTxt);
 
       return `

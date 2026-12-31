@@ -1329,17 +1329,61 @@ const THE_CREW_MISSIONS_INFO = [
 
 // Cuaderno Horológico de Take Time (10 Capítulos / Sobres × 4 Relojes = 40 pruebas en silencio)
 const TAKE_TIME_CHAPTERS = [
-  { num: 1,  roman: 'I',    name: 'Despertar del Péndulo',  tier: 'Iniciación',  motif: 'sun',     col: '#D97706', glow: '#FBBF24' },
-  { num: 2,  roman: 'II',   name: 'Mareas de Cristal',      tier: 'Calibración', motif: 'moon',    col: '#0284C7', glow: '#38BDF8' },
-  { num: 3,  roman: 'III',  name: 'Engranajes del Alba',    tier: 'Sincronía',   motif: 'sun',     col: '#EA580C', glow: '#FB923C' },
-  { num: 4,  roman: 'IV',   name: 'Sombra del Meridiano',   tier: 'Equilibrio',  motif: 'eclipse', col: '#4F46E5', glow: '#818CF8' },
-  { num: 5,  roman: 'V',    name: 'Cámara de los Ecos',     tier: 'Silencio',    motif: 'moon',    col: '#0D9488', glow: '#2DD4BF' },
-  { num: 6,  roman: 'VI',   name: 'Danza de Sol y Luna',    tier: 'Dualidad',    motif: 'eclipse', col: '#B45309', glow: '#F59E0B' },
-  { num: 7,  roman: 'VII',  name: 'Laberinto de Cuarzo',    tier: 'Precisión',   motif: 'sun',     col: '#7C3AED', glow: '#A78BFA' },
-  { num: 8,  roman: 'VIII', name: 'Torre del Observatorio', tier: 'Maestría',    motif: 'moon',    col: '#1D4ED8', glow: '#60A5FA' },
-  { num: 9,  roman: 'IX',   name: 'Eclipse del Crepúsculo', tier: 'Tensión',     motif: 'eclipse', col: '#BE123C', glow: '#FB7185' },
-  { num: 10, roman: 'X',    name: 'El Gran Astrolabio',     tier: 'Gran Final',  motif: 'sun',     col: '#CA8A04', glow: '#FDE047' },
+  { num: 1,  roman: 'I',    name: 'Despertar del Péndulo',  short: 'Péndulo',     tier: 'Iniciación',  motif: 'sun',     col: '#D97706', glow: '#FBBF24' },
+  { num: 2,  roman: 'II',   name: 'Mareas de Cristal',      short: 'Cristal',     tier: 'Calibración', motif: 'moon',    col: '#0284C7', glow: '#38BDF8' },
+  { num: 3,  roman: 'III',  name: 'Engranajes del Alba',    short: 'Alba',        tier: 'Sincronía',   motif: 'sun',     col: '#EA580C', glow: '#FB923C' },
+  { num: 4,  roman: 'IV',   name: 'Sombra del Meridiano',   short: 'Meridiano',   tier: 'Equilibrio',  motif: 'eclipse', col: '#4F46E5', glow: '#818CF8' },
+  { num: 5,  roman: 'V',    name: 'Cámara de los Ecos',     short: 'Ecos',        tier: 'Silencio',    motif: 'moon',    col: '#0D9488', glow: '#2DD4BF' },
+  { num: 6,  roman: 'VI',   name: 'Danza de Sol y Luna',    short: 'Sol y Luna',  tier: 'Dualidad',    motif: 'eclipse', col: '#B45309', glow: '#F59E0B' },
+  { num: 7,  roman: 'VII',  name: 'Laberinto de Cuarzo',    short: 'Cuarzo',      tier: 'Precisión',   motif: 'sun',     col: '#7C3AED', glow: '#A78BFA' },
+  { num: 8,  roman: 'VIII', name: 'Torre del Observatorio', short: 'Observat.',   tier: 'Maestría',    motif: 'moon',    col: '#1D4ED8', glow: '#60A5FA' },
+  { num: 9,  roman: 'IX',   name: 'Eclipse del Crepúsculo', short: 'Crepúsculo',  tier: 'Tensión',     motif: 'eclipse', col: '#BE123C', glow: '#FB7185' },
+  { num: 10, roman: 'X',    name: 'El Gran Astrolabio',     short: 'Astrolabio',  tier: 'Gran Final',  motif: 'sun',     col: '#CA8A04', glow: '#FDE047' },
 ];
+
+const TAKE_TIME_CLOCK_PHASES = [
+  { num: 1, name: 'Alba',       isSun: true,  col: '#FBBF24' },
+  { num: 2, name: 'Cenit',      isSun: true,  col: '#F59E0B' },
+  { num: 3, name: 'Ocaso',      isSun: false, col: '#818CF8' },
+  { num: 4, name: 'Medianoche', isSun: false, col: '#A5B4FC' },
+];
+
+function getTakeTimeClockPhase(clockNum = 1) {
+  const n = Math.max(1, Math.min(4, Number(clockNum) || 1));
+  return TAKE_TIME_CLOCK_PHASES[n - 1] || TAKE_TIME_CLOCK_PHASES[0];
+}
+
+// Etiqueta limpia y natural para Take Time (cero "C1 · R1 → C2 · R4" rotos!)
+function formatTakeTimeRangeLabel(fromCh, fromCl, toCh, toCl, { style = 'short' } = {}) {
+  const fc = Math.max(1, Math.min(10, Number(fromCh) || 1));
+  const fr = Math.max(1, Math.min(4, Number(fromCl) || 1));
+  const tc = Math.max(1, Math.min(10, Number(toCh) || fc));
+  const tr = Math.max(1, Math.min(4, Number(toCl) || fr));
+
+  if (fc === tc && fr === tr) {
+    if (style === 'title') return `Capítulo ${tc} · Reloj ${tr}`;
+    if (style === 'dot') return `${tc}.${tr}`;
+    return `Cap. ${tc} (R${tr})`;
+  }
+  if (fc === tc) {
+    if (fr === 1 && tr === 4) {
+      if (style === 'title') return `Capítulo ${tc} completo`;
+      if (style === 'dot') return `Cap. ${tc}`;
+      return `Cap. ${tc} completo`;
+    }
+    if (style === 'title') return `Capítulo ${tc} · Relojes ${fr}–${tr}`;
+    if (style === 'dot') return `${tc}.${fr}–${tc}.${tr}`;
+    return `Cap. ${tc} (R${fr}–R${tr})`;
+  }
+  if (fr === 1 && tr === 4) {
+    if (style === 'title') return `Capítulos ${fc} → ${tc}`;
+    if (style === 'dot') return `Caps. ${fc}–${tc}`;
+    return `Caps. ${fc}–${tc}`;
+  }
+  if (style === 'title') return `Relojes ${fc}.${fr} → ${tc}.${tr}`;
+  if (style === 'dot') return `${fc}.${fr} → ${tc}.${tr}`;
+  return `Cap. ${fc}.${fr}–${tc}.${tr}`;
+}
 
 function getTakeTimeChapterMeta(chapterNum = 1) {
   const n = Math.max(1, Math.min(10, Number(chapterNum) || 1));
@@ -1394,7 +1438,7 @@ function getTakeTimeSessionMetrics(meta = {}, won = true) {
       if (fails === 0) cleanClocks++;
       else retriedClocks++;
     }
-    clocks.push({ idx, chapter: ch, clock: cl, code: `C${ch}·R${cl}`, isStuck, fails });
+    clocks.push({ idx, chapter: ch, clock: cl, code: `${ch}.${cl}`, isStuck, fails });
   }
 
   return {
@@ -1415,7 +1459,7 @@ function computeTakeTimeCampaignState(matchesList = null) {
     idx,
     chapter: Math.floor(idx / 4) + 1,
     clock: (idx % 4) + 1,
-    code: `C${Math.floor(idx / 4) + 1}·R${(idx % 4) + 1}`,
+    code: `${Math.floor(idx / 4) + 1}.${(idx % 4) + 1}`,
     cleared: false,
     stuck: false,
     fails: 0,
