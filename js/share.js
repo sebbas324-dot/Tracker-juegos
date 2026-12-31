@@ -16940,13 +16940,14 @@ function drawTakeTimeGrandPocketWatch(ctx, cx, cy, R, { sm, camp, won, isDark })
     }
   }
 
-  // 4) 6 SEGMENTOS ROTADOS 30° (Sol centrado en 12h, Luna en 6h -> cero líneas cruzando los astros!)
+  // 4) 6 SEGMENTOS ROTADOS 30°: los 6 romanos I–VI siempre visibles, con Sol (12h) y Luna (6h) limpios debajo!
   const segRoms = ['I', 'II', 'III', 'IV', 'V', 'VI'];
   segRoms.forEach((rom, i) => {
     const a0 = ((i * 60 - 120) * Math.PI) / 180;
     const a1 = (((i + 1) * 60 - 120) * Math.PI) / 180;
     const am = (((i + 0.5) * 60 - 120) * Math.PI) / 180;
     const isSolarHalf = (i === 0 || i === 1 || i === 5);
+    const isTopOrBot = (i === 0 || i === 3);
     const isFailSeg = !won && i === 3;
     ctx.beginPath();
     ctx.arc(cx, cy, rSegOut, a0, a1);
@@ -16961,13 +16962,12 @@ function drawTakeTimeGrandPocketWatch(ctx, cx, cy, R, { sm, camp, won, isDark })
       : (isSolarHalf ? 'rgba(245,208,118,0.36)' : 'rgba(165,180,252,0.28)');
     ctx.lineWidth = 1.4; ctx.stroke();
 
-    if (i !== 0 && i !== 3) {
-      const lx = cx + Math.cos(am) * (rSegIn + (rSegOut - rSegIn) * 0.62);
-      const ly = cy + Math.sin(am) * (rSegIn + (rSegOut - rSegIn) * 0.62);
-      ctx.font = `700 15px ${SHARE_FONT_CLAIM}`;
-      ctx.fillStyle = isSolarHalf ? 'rgba(254,240,138,0.62)' : 'rgba(199,210,254,0.58)';
-      canvasFillTextExactBoxCenter(ctx, rom, lx, ly);
-    }
+    const rLbl = isTopOrBot ? (rSegOut - 18) : (rSegIn + (rSegOut - rSegIn) * 0.64);
+    const lx = cx + Math.cos(am) * rLbl;
+    const ly = cy + Math.sin(am) * rLbl;
+    ctx.font = `700 14.5px ${SHARE_FONT_CLAIM}`;
+    ctx.fillStyle = isSolarHalf ? 'rgba(254,240,138,0.82)' : 'rgba(199,210,254,0.76)';
+    canvasFillTextExactBoxCenter(ctx, rom, lx, ly);
   });
 
   // Guilloché solar sutil
@@ -16980,32 +16980,32 @@ function drawTakeTimeGrandPocketWatch(ctx, cx, cy, R, { sm, camp, won, isDark })
     ctx.stroke();
   }
 
-  // Sol esculpido en el segmento cenital (12 en punto, limpio)
-  const sunY = cy - rSegIn - (rSegOut - rSegIn) * 0.52;
+  // Sol esculpido bajo el numeral I (limpio y sin solapes)
+  const sunY = cy - rSegIn - 32;
   ctx.fillStyle = 'rgba(251,191,36,0.18)';
-  ctx.beginPath(); ctx.arc(cx, sunY, 22, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, sunY, 17, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#FDE047';
-  ctx.beginPath(); ctx.arc(cx, sunY, 10.5, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#FEF9C3'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(cx, sunY, 8.2, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#FEF9C3'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
   for (let k = 0; k < 12; k++) {
     const a = (k * 30 * Math.PI) / 180;
-    const r2 = k % 2 === 0 ? 20 : 16.5;
+    const r2 = k % 2 === 0 ? 15.5 : 13;
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * 13.5, sunY + Math.sin(a) * 13.5);
+    ctx.moveTo(cx + Math.cos(a) * 10.6, sunY + Math.sin(a) * 10.6);
     ctx.lineTo(cx + Math.cos(a) * r2, sunY + Math.sin(a) * r2);
     ctx.stroke();
   }
 
-  // Luna creciente y estrellas en el segmento nadir (6 en punto, limpio)
-  const moonY = cy + rSegIn + (rSegOut - rSegIn) * 0.52;
+  // Luna creciente sobre el numeral IV (limpia y sin solapes)
+  const moonY = cy + rSegIn + 32;
   ctx.fillStyle = 'rgba(165,180,252,0.14)';
-  ctx.beginPath(); ctx.arc(cx, moonY, 22, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, moonY, 17, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#E0E7FF';
-  ctx.beginPath(); ctx.arc(cx, moonY, 12.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, moonY, 10.2, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#151734';
-  ctx.beginPath(); ctx.arc(cx + 5.8, moonY - 2.0, 10.5, 0, Math.PI * 2); ctx.fill();
-  drawTakeTimeCornerStar(ctx, cx - 22, moonY - 5, 4.2, '#C7D2FE');
-  drawTakeTimeCornerStar(ctx, cx + 21, moonY + 5, 3.6, '#FDE68A');
+  ctx.beginPath(); ctx.arc(cx + 4.8, moonY - 1.6, 8.6, 0, Math.PI * 2); ctx.fill();
+  drawTakeTimeCornerStar(ctx, cx - 18, moonY - 4, 3.6, '#C7D2FE');
+  drawTakeTimeCornerStar(ctx, cx + 17, moonY + 4, 3.2, '#FDE68A');
 
   // 5) MANECILLAS BREGUET ESCULPIDAS
   // Horaria dorada con aro solar calado
@@ -17041,12 +17041,12 @@ function drawTakeTimeGrandPocketWatch(ctx, cx, cy, R, { sm, camp, won, isDark })
   ctx.beginPath(); ctx.arc(cx, cy, rSegIn - 5, 0, Math.PI * 2);
   ctx.strokeStyle = 'rgba(245,208,118,0.28)'; ctx.lineWidth = 1.0; ctx.stroke();
 
-  ctx.font = `700 22px ${SHARE_FONT_CLAIM}`;
+  ctx.font = `700 ${sm.toTT.chapter >= 10 ? 15.5 : 17.5}px ${SHARE_FONT_CLAIM}`;
   ctx.fillStyle = '#FEF3C7';
-  canvasFillTextExactBoxCenter(ctx, `Cap. ${sm.toTT.chapter}`, cx, cy - 10);
-  ctx.font = '800 12.5px "IBM Plex Mono", monospace';
+  canvasFillTextExactBoxCenter(ctx, `Cap. ${sm.toTT.chapter}`, cx, cy - 9);
+  ctx.font = '800 10.5px "IBM Plex Mono", monospace';
   ctx.fillStyle = dialAccent;
-  canvasFillTextExactBoxCenter(ctx, `RELOJ ${sm.toTT.clock}`, cx, cy + 16, { ignoreAccentsY: true });
+  canvasFillTextExactBoxCenter(ctx, `RELOJ ${sm.toTT.clock}`, cx, cy + 12.5, { ignoreAccentsY: true });
 
   // 6) Reflejo curvo de cristal abombado en arco superior izquierdo
   ctx.beginPath();

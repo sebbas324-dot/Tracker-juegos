@@ -726,32 +726,16 @@ function openGameHighscoresModal(gameId) {
 
         const envelopes2x5Html = (typeof TAKE_TIME_CHAPTERS !== 'undefined' ? TAKE_TIME_CHAPTERS : Array.from({ length: 10 }, (_, k) => ({ num: k + 1, roman: String(k + 1) }))).map((ch, chIdx) => {
           const clocks4 = camp ? camp.byClock.slice(chIdx * 4, chIdx * 4 + 4) : [];
-          const doneCnt = clocks4.filter((c) => c.cleared).length;
-          const hasStuck = clocks4.some((c) => c.stuck);
-          const isSealed = doneCnt === 4;
-          const hasNext = clocks4.some((c) => !c.cleared && c.idx === camp?.nextIdx);
           const focusCl = clocks4.find((c) => !c.cleared) || clocks4[3] || { idx: chIdx * 4 };
-          const dialHtml = typeof renderTakeTimeQuarterClockSvg === 'function'
-            ? renderTakeTimeQuarterClockSvg(clocks4, ch.roman, { size: 40, nextClockIdx: camp ? camp.nextIdx : 0 })
-            : '';
-          const stBadge = isSealed
-            ? `<span class="tt-env-st is-done font-mono-num">✓ 4/4</span>`
-            : (hasStuck
-                ? `<span class="tt-env-st is-stuck font-mono-num">✕ ${doneCnt}/4</span>`
-                : (hasNext
-                    ? `<span class="tt-env-st is-next font-mono-num">${doneCnt}/4</span>`
-                    : `<span class="tt-env-st font-mono-num">${doneCnt}/4</span>`));
-          return `
-            <button type="button" data-ghs="open-tt-atlas" data-clock-idx="${focusCl.idx}"
-              class="btn-tap tt-env-tile ${isSealed ? 'is-sealed' : ''} ${hasNext && !isSealed ? 'is-next-env' : ''}">
-              <span class="tt-env-flap" aria-hidden="true"></span>
-              ${dialHtml}
-              <div class="min-w-0 flex-1 text-left relative z-10">
-                <div class="font-display text-xs font-extrabold text-ink dark:text-white leading-tight truncate">Capítulo ${ch.num}</div>
-                <div class="mt-1 flex items-center gap-1">${stBadge}</div>
-              </div>
-            </button>
-          `;
+          if (typeof renderTakeTimeEnvelopeTileHtml === 'function') {
+            return renderTakeTimeEnvelopeTileHtml(ch, clocks4, {
+              isSelected: false,
+              nextClockIdx: camp ? camp.nextIdx : 0,
+              highlightIdx: -1,
+              dataAttrs: `data-ghs="open-tt-atlas" data-clock-idx="${focusCl.idx}"`,
+            });
+          }
+          return '';
         }).join('');
 
         campaignVisualHtml = `

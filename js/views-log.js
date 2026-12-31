@@ -2284,12 +2284,12 @@ function renderTakeTimePocketWatchSvg({ metrics, camp = null, won = true, focusI
     }
   }
 
-  // 4) 6 SEGMENTOS ROTADOS 30°: Segmento superior centrado en las 12 (SOL) e inferior en las 6 (LUNA)
-  //    -> NINGUNA línea divisoria corta el Sol ni la Luna!
+  // 4) 6 SEGMENTOS ROTADOS 30°: los 6 romanos I–VI siempre visibles en el anillo exterior (r=68.5 / 63),
+  //    con el Sol (12h) y la Luna (6h) centrados en el interior (r=44.5) sin tapar ningún número!
   const segRoms = ['I', 'II', 'III', 'IV', 'V', 'VI'];
   const rSegO = 79, rSegI = 28;
   const segsSvg = segRoms.map((rom, i) => {
-    const a0 = ((i * 60 - 120) * Math.PI) / 180; // i=0: -120..-60 (12h SOL!), i=3: 60..120 (6h LUNA!)
+    const a0 = ((i * 60 - 120) * Math.PI) / 180;
     const a1 = (((i + 1) * 60 - 120) * Math.PI) / 180;
     const am = (((i + 0.5) * 60 - 120) * Math.PI) / 180;
     const x0o = (cx + Math.cos(a0) * rSegO).toFixed(1), y0o = (cy + Math.sin(a0) * rSegO).toFixed(1);
@@ -2297,9 +2297,8 @@ function renderTakeTimePocketWatchSvg({ metrics, camp = null, won = true, focusI
     const x1i = (cx + Math.cos(a1) * rSegI).toFixed(1), y1i = (cy + Math.sin(a1) * rSegI).toFixed(1);
     const x0i = (cx + Math.cos(a0) * rSegI).toFixed(1), y0i = (cy + Math.sin(a0) * rSegI).toFixed(1);
 
-    const isSolarHalf = (i === 0 || i === 1 || i === 5); // Top 3 segments: 10h, 12h, 2h!
-    const isTopZenith = i === 0;
-    const isBotNadir = i === 3;
+    const isSolarHalf = (i === 0 || i === 1 || i === 5);
+    const isTopOrBot = (i === 0 || i === 3);
     const isFailSeg = actStuck && i === 3;
 
     const fill = isFailSeg
@@ -2309,12 +2308,10 @@ function renderTakeTimePocketWatchSvg({ metrics, camp = null, won = true, focusI
       ? 'rgba(251,113,133,0.72)'
       : (isSolarHalf ? 'rgba(245,208,118,0.34)' : 'rgba(165,180,252,0.26)');
 
-    // En 12h y 6h va el Sol/Luna; en los 4 laterales van discretos marcadores romanos de segmento
-    const lx = (cx + Math.cos(am) * 58).toFixed(1);
-    const ly = (cy + Math.sin(am) * 58 + 3).toFixed(1);
-    const lblHtml = (!isTopZenith && !isBotNadir)
-      ? `<text x="${lx}" y="${ly}" text-anchor="middle" fill="${isSolarHalf ? 'rgba(254,240,138,0.58)' : 'rgba(199,210,254,0.54)'}" font-size="8" font-weight="700" font-family="Georgia, serif">${rom}</text>`
-      : '';
+    const rLbl = isTopOrBot ? 68.5 : 63;
+    const lx = (cx + Math.cos(am) * rLbl).toFixed(1);
+    const ly = (cy + Math.sin(am) * rLbl + 2.8).toFixed(1);
+    const lblHtml = `<text x="${lx}" y="${ly}" text-anchor="middle" fill="${isSolarHalf ? 'rgba(254,240,138,0.80)' : 'rgba(199,210,254,0.74)'}" font-size="7.8" font-weight="700" font-family="Georgia, serif">${rom}</text>`;
 
     return `
       <path d="M${x0o},${y0o} A${rSegO},${rSegO} 0 0,1 ${x1o},${y1o} L${x1i},${y1i} A${rSegI},${rSegI} 0 0,0 ${x0i},${y0i} Z"
@@ -2384,24 +2381,23 @@ function renderTakeTimePocketWatchSvg({ metrics, camp = null, won = true, focusI
       ${segsSvg}
       ${guillocheRays}
 
-      <!-- Sol esculpido en las 12 en punto -->
+      <!-- Sol esculpido bajo el numeral I (r=44.5 -> espacio limpio entre cabujón y numeral I) -->
       <g>
-        <circle cx="${cx}" cy="${cy - 54}" r="11" fill="rgba(251,191,36,0.16)"/>
-        <circle cx="${cx}" cy="${cy - 54}" r="5.6" fill="#FDE047" stroke="#FEF9C3" stroke-width="0.8"/>
+        <circle cx="${cx}" cy="${cy - 44.5}" r="9" fill="rgba(251,191,36,0.16)"/>
+        <circle cx="${cx}" cy="${cy - 44.5}" r="4.3" fill="#FDE047" stroke="#FEF9C3" stroke-width="0.7"/>
         ${Array.from({ length: 12 }, (_, k) => {
           const a = (k * 30 * Math.PI) / 180;
-          const r2 = k % 2 === 0 ? 10.6 : 8.8;
-          return `<line x1="${(cx + Math.cos(a) * 7.2).toFixed(1)}" y1="${(cy - 54 + Math.sin(a) * 7.2).toFixed(1)}" x2="${(cx + Math.cos(a) * r2).toFixed(1)}" y2="${(cy - 54 + Math.sin(a) * r2).toFixed(1)}" stroke="#FDE68A" stroke-width="${k % 2 === 0 ? 1.15 : 0.8}" stroke-linecap="round"/>`;
+          const r2 = k % 2 === 0 ? 8.3 : 6.9;
+          return `<line x1="${(cx + Math.cos(a) * 5.6).toFixed(1)}" y1="${(cy - 44.5 + Math.sin(a) * 5.6).toFixed(1)}" x2="${(cx + Math.cos(a) * r2).toFixed(1)}" y2="${(cy - 44.5 + Math.sin(a) * r2).toFixed(1)}" stroke="#FDE68A" stroke-width="${k % 2 === 0 ? 1.0 : 0.7}" stroke-linecap="round"/>`;
         }).join('')}
       </g>
 
-      <!-- Luna creciente y estrellas en las 6 en punto -->
+      <!-- Luna creciente sobre el numeral IV (r=44.5 -> espacio limpio entre cabujón y numeral IV) -->
       <g>
-        <circle cx="${cx}" cy="${cy + 55}" r="11" fill="rgba(165,180,252,0.12)"/>
-        <path d="M${cx + 3.5} ${cy + 47.5} A7.6 7.6 0 1 0 ${cx + 3.5} ${cy + 62.5} A5.8 5.8 0 1 1 ${cx + 3.5} ${cy + 47.5} Z" fill="#E0E7FF"/>
-        <circle cx="${cx - 12}" cy="${cy + 51}" r="1.1" fill="#C7D2FE"/>
-        <circle cx="${cx + 12}" cy="${cy + 57}" r="1.0" fill="#FDE68A" opacity="0.8"/>
-        <circle cx="${cx - 8}" cy="${cy + 63}" r="0.8" fill="#E0E7FF" opacity="0.7"/>
+        <circle cx="${cx}" cy="${cy + 44.5}" r="8.8" fill="rgba(165,180,252,0.12)"/>
+        <path d="M${cx + 2.8} ${cy + 38.6} A5.9 5.9 0 1 0 ${cx + 2.8} ${cy + 50.4} A4.5 4.5 0 1 1 ${cx + 2.8} ${cy + 38.6} Z" fill="#E0E7FF"/>
+        <circle cx="${cx - 10}" cy="${cy + 42}" r="0.95" fill="#C7D2FE"/>
+        <circle cx="${cx + 10}" cy="${cy + 46.5}" r="0.9" fill="#FDE68A" opacity="0.8"/>
       </g>
 
       <!-- Manecilla horaria Breguet (dorada con aro solar calado) -->
@@ -2410,17 +2406,17 @@ function renderTakeTimePocketWatchSvg({ metrics, camp = null, won = true, focusI
         <circle cx="0" cy="-34" r="4.2" fill="#0B0D1C" stroke="#FEF08A" stroke-width="1.5"/>
       </g>
 
-      <!-- Manecilla minutera celestial (plateada/esmeralda con contrapeso creciente) -->
+      <!-- Manecilla minutera celestial (con contrapeso) -->
       <g transform="translate(${cx},${cy}) rotate(${mRot.toFixed(1)})">
         <path d="M-1.4 18 L-1.1 -62 L0 -80 L1.1 -62 L1.4 18 Z" fill="${dialAccent}" opacity="0.96"/>
         <circle cx="0" cy="18" r="3.2" fill="${dialAccent}"/>
       </g>
 
-      <!-- Cabujón central esmaltado (nítido, elegante, sin estética smartwatch!) -->
+      <!-- Cabujón central esmaltado con tipografía proporcionada y aire holgado -->
       <circle cx="${cx}" cy="${cy}" r="26.5" fill="#0B0E1D" stroke="url(#${uid}_brass)" stroke-width="2.0"/>
       <circle cx="${cx}" cy="${cy}" r="23.2" fill="none" stroke="rgba(245,208,118,0.28)" stroke-width="0.8"/>
-      <text x="${cx}" y="${cy - 2.5}" text-anchor="middle" fill="#FEF3C7" font-size="11.5" font-weight="700" font-family="Georgia, serif">Cap. ${actCh}</text>
-      <text x="${cx}" y="${cy + 11.5}" text-anchor="middle" fill="${dialAccent}" font-size="8.8" font-weight="800" font-family="IBM Plex Mono, monospace">RELOJ ${actCl}</text>
+      <text x="${cx}" y="${cy - 2.5}" text-anchor="middle" fill="#FEF3C7" font-size="${actCh >= 10 ? '8.4' : '9.4'}" font-weight="700" font-family="Georgia, serif">Cap. ${actCh}</text>
+      <text x="${cx}" y="${cy + 8.5}" text-anchor="middle" fill="${dialAccent}" font-size="6.8" font-weight="800" letter-spacing="0.4" font-family="IBM Plex Mono, monospace">RELOJ ${actCl}</text>
 
       <!-- Reflejo de cristal abombado en arco superior izquierdo -->
       <path d="M40 94 A98 98 0 0 1 196 66 Q128 84 40 94 Z" fill="url(#${uid}_glass)" pointer-events="none"/>
@@ -2429,7 +2425,66 @@ function renderTakeTimePocketWatchSvg({ metrics, camp = null, won = true, focusI
 }
 
 // =========================================================================
-// MODAL DE LOS 10 SOBRES LACRADOS (CUADRÍCULA 2×5 + INSPECTOR HOROLÓGICO OSCURO)
+// SOBRES HOROLÓGICOS LACRADOS (VECTORIALES, SIN SOLAPES) — USADO EN 10 SOBRES Y BITÁCORA
+// =========================================================================
+function renderTakeTimeEnvelopeTileHtml(ch, clocks4 = [], { isSelected = false, nextClockIdx = -1, highlightIdx = -1, dataAttrs = '' } = {}) {
+  const doneCnt = clocks4.filter((c) => c && c.cleared).length;
+  const hasStuck = clocks4.some((c) => c && c.stuck);
+  const isSealed = doneCnt === 4;
+  const hasNext = !isSealed && clocks4.some((c) => c && !c.cleared && c.idx === nextClockIdx);
+
+  const stateCls = isSealed
+    ? 'is-sealed'
+    : (hasStuck ? 'is-stuck-env' : (hasNext ? 'is-next-env' : 'is-unopened'));
+
+  const isDarkCard = isSealed || hasNext || hasStuck;
+  const flapFill = isSealed
+    ? 'rgba(245,208,118,0.12)'
+    : (hasNext
+        ? 'rgba(245,208,118,0.14)'
+        : (hasStuck ? 'rgba(251,113,133,0.14)' : 'rgba(158,104,20,0.08)'));
+  const flapLine = isSealed
+    ? 'rgba(245,208,118,0.44)'
+    : (hasNext
+        ? 'rgba(245,208,118,0.52)'
+        : (hasStuck ? 'rgba(251,113,133,0.46)' : 'rgba(158,104,20,0.26)'));
+  const sealFill = isSealed
+    ? '#D49A2A'
+    : (hasNext ? '#D97706' : (hasStuck ? '#E11D48' : 'rgba(158,104,20,0.34)'));
+  const sealRing = isSealed
+    ? '#FEF08A'
+    : (hasNext ? '#FDE68A' : (hasStuck ? '#FDA4AF' : 'rgba(158,104,20,0.48)'));
+
+  const stBadge = isSealed
+    ? `<span class="tt-env-st is-done font-mono-num">✓ 4/4</span>`
+    : (hasStuck
+        ? `<span class="tt-env-st is-stuck font-mono-num">✕ ${doneCnt}/4</span>`
+        : (hasNext
+            ? `<span class="tt-env-st is-next font-mono-num">◎ ${doneCnt}/4</span>`
+            : `<span class="tt-env-st font-mono-num">${doneCnt}/4</span>`));
+
+  return `
+    <button type="button" ${dataAttrs}
+      class="btn-tap tt-env-tile ${stateCls} ${isSelected ? 'is-selected' : ''}">
+      <svg class="tt-env-flap-svg" viewBox="0 0 180 20" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,0 L180,0 L90,15.5 Z" fill="${flapFill}"/>
+        <path d="M0,0.5 L90,15.5 L180,0.5" fill="none" stroke="${flapLine}" stroke-width="1.15"/>
+        <circle cx="90" cy="14" r="4.2" fill="${sealFill}" stroke="${sealRing}" stroke-width="1.05"/>
+        <circle cx="90" cy="14" r="1.4" fill="${isDarkCard ? '#FFFBEB' : 'rgba(255,255,255,0.75)'}"/>
+      </svg>
+      <div class="tt-env-body">
+        ${renderTakeTimeQuarterClockSvg(clocks4, ch.roman, { size: 39, nextClockIdx, highlightIdx })}
+        <div class="min-w-0 flex-1 text-left">
+          <div class="font-display text-xs font-extrabold leading-tight truncate ${isDarkCard ? 'text-white' : 'text-ink dark:text-white'}">Capítulo ${ch.num}</div>
+          <div class="mt-1 flex items-center gap-1">${stBadge}</div>
+        </div>
+      </div>
+    </button>
+  `;
+}
+
+// =========================================================================
+// MODAL DE LOS 10 SOBRES LACRADOS (CUADRÍCULA 2×5 + CONSOLA HOROLÓGICA OSCURA)
 // =========================================================================
 window.openTakeTimeAtlasModal = function openTakeTimeAtlasModal({ focusClock = null, matchesPool = null, scopeLabel = '' } = {}) {
   ensureCoopUiStyles();
@@ -2449,31 +2504,13 @@ window.openTakeTimeAtlasModal = function openTakeTimeAtlasModal({ focusClock = n
 
     const envelopesHtml = TAKE_TIME_CHAPTERS.map((ch, chIdx) => {
       const clocks4 = camp.byClock.slice(chIdx * 4, chIdx * 4 + 4);
-      const doneCnt = clocks4.filter((c) => c.cleared).length;
-      const hasStuck = clocks4.some((c) => c.stuck);
-      const isSealed = doneCnt === 4;
       const isSelectedCh = ch.num === selChapter;
-      const hasNext = clocks4.some((c) => !c.cleared && c.idx === camp.nextIdx);
-
-      const stBadge = isSealed
-        ? `<span class="tt-env-st is-done font-mono-num">✓ 4/4</span>`
-        : (hasStuck
-            ? `<span class="tt-env-st is-stuck font-mono-num">✕ ${doneCnt}/4</span>`
-            : (hasNext
-                ? `<span class="tt-env-st is-next font-mono-num">${doneCnt}/4</span>`
-                : `<span class="tt-env-st font-mono-num">${doneCnt}/4</span>`));
-
-      return `
-        <button type="button" data-tta-ch="${ch.num}"
-          class="btn-tap tt-env-tile ${isSealed ? 'is-sealed' : ''} ${hasNext && !isSealed ? 'is-next-env' : ''} ${isSelectedCh ? 'is-selected' : ''}">
-          <span class="tt-env-flap" aria-hidden="true"></span>
-          ${renderTakeTimeQuarterClockSvg(clocks4, ch.roman, { size: 42, nextClockIdx: camp.nextIdx, highlightIdx: isSelectedCh ? selectedIdx : -1 })}
-          <div class="min-w-0 flex-1 text-left relative z-10">
-            <div class="font-display text-xs font-extrabold text-ink dark:text-white leading-tight truncate">Capítulo ${ch.num}</div>
-            <div class="mt-1 flex items-center gap-1">${stBadge}</div>
-          </div>
-        </button>
-      `;
+      return renderTakeTimeEnvelopeTileHtml(ch, clocks4, {
+        isSelected: isSelectedCh,
+        nextClockIdx: camp.nextIdx,
+        highlightIdx: isSelectedCh ? selectedIdx : -1,
+        dataAttrs: `data-tta-ch="${ch.num}"`,
+      });
     }).join('');
 
     const selStatusTxt = selSlot.cleared
@@ -2494,7 +2531,7 @@ window.openTakeTimeAtlasModal = function openTakeTimeAtlasModal({ focusClock = n
           </button>
         </div>
 
-        <!-- 10 Sobres físicos en cuadrícula 2×5 con pliegue de sobre + mini-reloj de 4 cuartos -->
+        <!-- 10 Sobres lacrados en cuadrícula 2×5 (pliegue vectorial limpio encima del contenido) -->
         <div class="grid grid-cols-2 gap-2">
           ${envelopesHtml}
         </div>
@@ -2506,7 +2543,7 @@ window.openTakeTimeAtlasModal = function openTakeTimeAtlasModal({ focusClock = n
               ${renderTakeTimeQuarterClockSvg(chClocks4, getTakeTimeChapterMeta(selChapter).roman, { size: 32, nextClockIdx: camp.nextIdx, highlightIdx: selectedIdx })}
               <div class="min-w-0">
                 <div class="font-display text-sm font-extrabold text-white leading-tight truncate">Capítulo ${selChapter} · Reloj ${selSlot.clock}</div>
-                <div class="font-mono-num text-[9.5px] font-semibold text-amber-200/70">Sobre ${getTakeTimeChapterMeta(selChapter).roman} de X</div>
+                <div class="font-mono-num text-[9.5px] font-semibold" style="color:rgba(245,208,118,0.82);">Sobre ${getTakeTimeChapterMeta(selChapter).roman} de X</div>
               </div>
             </div>
             <span class="tt-insp-badge-dark font-mono-num ${selStatusTone}">${esc(selStatusTxt)}</span>
@@ -2529,7 +2566,7 @@ window.openTakeTimeAtlasModal = function openTakeTimeAtlasModal({ focusClock = n
           </div>
 
           ${selSlot.lastDate ? `
-            <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10 text-[10.5px] text-white/70">
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10 text-[10.5px]" style="color:rgba(226,232,240,0.78);">
               <span class="truncate">${esc(formatDisplayDate(selSlot.lastDate, selSlot.lastCreatedAtMs))}${selSlot.players.length ? ` · ${esc(selSlot.players.join(', '))}` : ''}</span>
               ${selSlot.lastMatchId ? `<button type="button" data-tta-open-match="${esc(selSlot.lastMatchId)}" class="btn-tap font-bold text-amber-300 shrink-0">Expediente →</button>` : ''}
             </div>
@@ -7685,28 +7722,27 @@ function ensureCoopUiStyles() {
     html.dark .tt-sess-node.is-stuck{background:rgba(244,63,94,0.20);border-color:rgba(251,113,133,0.44)}
     .tt-sess-node.is-focused{box-shadow:0 0 0 2px #D49A2A !important;border-color:#D49A2A !important}
 
-    /* 10 Sobres físicos con pliegue de sobre + Consola de inspección oscura */
+    /* 10 Sobres lacrados con pliegue SVG dedicado encima del contenido (cero solapes + contraste real!) */
     .tt-envelopes-hud{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:14px;background:linear-gradient(135deg,#0B0D1C,#181933,#231B16);border:1px solid rgba(212,154,42,0.30);color:#FFFFFF}
     .tt-hud-metric{display:inline-flex;align-items:baseline;gap:3px;font-size:10px;font-weight:700;color:rgba(226,232,240,0.78)}
     .tt-hud-metric strong{font-family:"Space Grotesk","Manrope",sans-serif;font-size:13.5px;font-weight:800}
     .tt-hud-next{height:26px;padding:0 10px;border-radius:8px;font-size:10px;font-weight:800;background:linear-gradient(135deg,#D49A2A,#9A6815);color:#FFFBEB;border:1px solid rgba(254,240,138,0.45);flex-shrink:0}
-    .tt-env-tile{position:relative;overflow:hidden;display:flex;align-items:center;gap:8px;padding:8px 9px 7px;border-radius:14px;background:linear-gradient(180deg,#FFFDF7 0%,#F9F5EB 100%);border:1px solid rgba(158,104,20,0.16);box-shadow:0 1px 3px rgba(15,23,42,0.04);transition:all 0.14s ease}
-    html.dark .tt-env-tile{background:linear-gradient(180deg,#1B2424 0%,#151C1D 100%);border-color:rgba(245,208,118,0.14)}
-    .tt-env-flap{position:absolute;top:0;left:0;right:0;height:14px;pointer-events:none;background:linear-gradient(168deg,rgba(158,104,20,0.09) 48%,transparent 51%),linear-gradient(192deg,rgba(158,104,20,0.09) 48%,transparent 51%)}
-    html.dark .tt-env-flap{background:linear-gradient(168deg,rgba(245,208,118,0.08) 48%,transparent 51%),linear-gradient(192deg,rgba(245,208,118,0.08) 48%,transparent 51%)}
-    .tt-env-tile.is-sealed{background:linear-gradient(160deg,#F2FBF6 0%,#FAF5E4 100%);border-color:rgba(16,185,129,0.34)}
-    html.dark .tt-env-tile.is-sealed{background:linear-gradient(160deg,rgba(16,185,129,0.13) 0%,rgba(212,154,42,0.10) 100%);border-color:rgba(52,211,153,0.36)}
-    .tt-env-tile.is-next-env{border-color:rgba(212,154,42,0.48);box-shadow:0 2px 8px rgba(212,154,42,0.12)}
-    .tt-env-tile.is-selected{border-color:#D49A2A !important;box-shadow:0 0 0 2px rgba(212,154,42,0.32) !important}
-    .tt-env-st{display:inline-flex;align-items:center;padding:1.5px 6px;border-radius:6px;font-size:9.5px;font-weight:800;background:rgba(15,23,28,0.055);color:#64748B}
-    html.dark .tt-env-st{background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.55)}
-    .tt-env-st.is-done{background:rgba(16,185,129,0.14);color:#047857}
-    html.dark .tt-env-st.is-done{background:rgba(16,185,129,0.22);color:#6EE7B7}
-    .tt-env-st.is-stuck{background:rgba(225,29,72,0.13);color:#BE123C}
-    html.dark .tt-env-st.is-stuck{background:rgba(244,63,94,0.22);color:#FDA4AF}
-    .tt-env-st.is-next{background:rgba(212,154,42,0.18);color:#9A6815}
-    html.dark .tt-env-st.is-next{background:rgba(245,208,118,0.18);color:#FEF08A}
+    .tt-env-tile{position:relative;overflow:hidden;display:flex;flex-direction:column;border-radius:15px;padding:0;background:linear-gradient(180deg,#FFFDF7 0%,#F5EEE0 100%);border:1px solid rgba(158,104,20,0.22);box-shadow:0 2px 6px rgba(15,23,42,0.05);transition:transform 0.12s ease,border-color 0.15s ease,box-shadow 0.15s ease}
+    .tt-env-tile:active{transform:scale(0.97)}
+    html.dark .tt-env-tile{background:linear-gradient(180deg,#1A2224 0%,#141A1C 100%);border-color:rgba(245,208,118,0.16)}
+    .tt-env-flap-svg{display:block;width:100%;height:17px;flex-shrink:0;pointer-events:none}
+    .tt-env-body{display:flex;align-items:center;gap:8px;padding:3px 9px 9px 9px;width:100%;min-width:0}
 
+    .tt-env-tile.is-sealed{background:linear-gradient(148deg,#0B211A 0%,#123127 58%,#1D281D 100%);border-color:rgba(212,154,42,0.52);box-shadow:0 4px 12px rgba(6,78,59,0.22)}
+    .tt-env-tile.is-next-env{background:linear-gradient(148deg,#11142D 0%,#1B1B3C 56%,#271E16 100%);border-color:rgba(245,208,118,0.56);box-shadow:0 4px 12px rgba(17,20,45,0.24)}
+    .tt-env-tile.is-stuck-env{background:linear-gradient(148deg,#220C15 0%,#30111D 60%,#1D121A 100%);border-color:rgba(251,113,133,0.48);box-shadow:0 4px 12px rgba(136,19,55,0.22)}
+    .tt-env-tile.is-selected{border-color:#F5D076 !important;box-shadow:0 0 0 2.5px rgba(212,154,42,0.48),0 6px 14px rgba(15,23,42,0.16) !important}
+
+    .tt-env-st{display:inline-flex;align-items:center;padding:1.5px 6px;border-radius:6px;font-size:9.5px;font-weight:800;background:rgba(15,23,28,0.06);color:#64748B}
+    html.dark .tt-env-st{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.62)}
+    .tt-env-st.is-done{background:rgba(16,185,129,0.24);color:#6EE7B7;border:1px solid rgba(52,211,153,0.34)}
+    .tt-env-st.is-stuck{background:rgba(244,63,94,0.24);color:#FDA4AF;border:1px solid rgba(251,113,133,0.36)}
+    .tt-env-st.is-next{background:rgba(245,158,11,0.24);color:#FEF08A;border:1px solid rgba(245,208,118,0.42)}
     .tt-inspector-dark{border-radius:16px;padding:11px 12px;background:linear-gradient(155deg,#0B0D1C 0%,#15172E 62%,#1D1816 100%);border:1px solid rgba(212,154,42,0.30);box-shadow:0 8px 20px rgba(11,13,28,0.24)}
     .tt-insp-badge-dark{padding:3px 8px;border-radius:8px;font-size:9.5px;font-weight:800;flex-shrink:0}
     .tt-insp-badge-dark.is-clean{background:rgba(16,185,129,0.20);color:#6EE7B7;border:1px solid rgba(52,211,153,0.34)}
@@ -7883,13 +7919,13 @@ function renderCoopBreakdownModalBody(m, g) {
         <div class="ghs-hero-rail" style="background:linear-gradient(90deg,#D49A2A,#FEF08A,#818CF8);"></div>
         <div class="relative z-10 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.11em] text-amber-200/75 truncate">${esc(dStr)}${m.duration ? ` · ${m.duration}m` : ''}</span>
+            <span class="font-mono-num text-[10px] font-bold uppercase tracking-[0.11em] truncate" style="color:rgba(254,240,138,0.78);">${esc(dStr)}${m.duration ? ` · ${m.duration}m` : ''}</span>
             <span class="cbd-status-pill font-mono-num ${isPerfect ? 'is-omega' : (won ? 'is-win' : 'is-loss')}">${won ? `${LMOD_SVG_CHECK}<span>${esc(statusBadgeTxt)}</span>` : `${LMOD_SVG_CROSS}<span>${esc(statusBadgeTxt)}</span>`}</span>
           </div>
 
           <div class="text-center">
             <div class="font-display text-lg font-extrabold text-white leading-tight">${esc(heroMain)}</div>
-            <div class="font-mono-num text-[10px] font-semibold text-amber-100/68 mt-0.5">
+            <div class="font-mono-num text-[10px] font-semibold mt-0.5" style="color:rgba(254,243,199,0.72);">
               ${sm.clearedClocks} ${sm.clearedClocks === 1 ? 'reloj superado' : 'relojes superados'}${sm.totalFails > 0 ? ` · ${sm.totalFails} ${sm.totalFails === 1 ? 'fallo' : 'fallos'}` : ' · 0 fallos'}
             </div>
           </div>
