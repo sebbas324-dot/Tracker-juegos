@@ -711,63 +711,62 @@ function openGameHighscoresModal(gameId) {
           </div>
         `;
       } else if (g.extraType === 'take_time') {
-        const matrix = Array.from({ length: 10 }, () => [0, 0, 0, 0]);
-        chronoDesc.forEach((m) => {
-          if (!m.meta?.chapter) return;
-          const fIdx = typeof takeTimeToLinearIdx === 'function'
-            ? takeTimeToLinearIdx(m.meta.fromChapter || m.meta.chapter, m.meta.fromClock || m.meta.clock || 1)
-            : ((Number(m.meta.chapter) - 1) * 4 + ((Number(m.meta.clock) || 1) - 1));
-          const tIdx = typeof takeTimeToLinearIdx === 'function'
-            ? Math.max(fIdx, takeTimeToLinearIdx(m.meta.chapter, m.meta.clock || 1))
-            : fIdx;
-          const won = (m.players || []).some((p) => p.winner);
-          for (let idx = fIdx; idx <= tIdx; idx++) {
-            const c = Math.floor(idx / 4);
-            const r = idx % 4;
-            const isCleared = won || idx < tIdx;
-            if (isCleared) matrix[c][r] = 2;
-            else if (matrix[c][r] === 0) matrix[c][r] = 1;
-          }
-        });
-        let cleared = 0;
-        let nextCh = 0;
-        let nextCl = 0;
-        for (let c = 0; c < 10; c++) {
-          for (let r = 0; r < 4; r++) {
-            if (matrix[c][r] === 2) cleared += 1;
-            else if (!nextCh) { nextCh = c + 1; nextCl = r + 1; }
-          }
-        }
-        const pct = Math.round((cleared / 40) * 100);
+        const camp = typeof computeTakeTimeCampaignState === 'function'
+          ? computeTakeTimeCampaignState(chronoDesc)
+          : null;
+        const cleared = camp ? camp.clearedCount : 0;
+        const pct = camp ? camp.pct : 0;
+        const nextCh = camp ? camp.nextClock.chapter : 1;
+        const nextCl = camp ? camp.nextClock.clock : 1;
+        const allDone = cleared >= 40;
+
         kpi1 = { lbl: 'Relojes', val: `${pct}%`, sub: `${cleared} / 40`, cls: 'text-emerald-300' };
         kpi2 = { lbl: 'Éxito', val: `${winRate}%`, sub: `${wins}V / ${chronoDesc.length - wins}D`, cls: 'text-white' };
-        kpi3 = { lbl: nextCh ? 'Siguiente' : 'Estado', val: nextCh ? `C${nextCh}·R${nextCl}` : '40/40', sub: '10 capítulos', cls: 'text-amber-300' };
+        kpi3 = { lbl: allDone ? 'Estado' : 'Siguiente', val: allDone ? '40/40' : `Cap. ${nextCh}`, sub: allDone ? '10 sobres' : `Reloj ${nextCl}`, cls: 'text-amber-300' };
+
+        const envelopes2x5Html = (typeof TAKE_TIME_CHAPTERS !== 'undefined' ? TAKE_TIME_CHAPTERS : Array.from({ length: 10 }, (_, k) => ({ num: k + 1, roman: String(k + 1) }))).map((ch, chIdx) => {
+          const clocks4 = camp ? camp.byClock.slice(chIdx * 4, chIdx * 4 + 4) : [];
+          const doneCnt = clocks4.filter((c) => c.cleared).length;
+          const hasStuck = clocks4.some((c) => c.stuck);
+          const isSealed = doneCnt === 4;
+          const hasNext = clocks4.some((c) => !c.cleared && c.idx === camp?.nextIdx);
+          const focusCl = clocks4.find((c) => !c.cleared) || clocks4[3] || { idx: chIdx * 4 };
+          const dialHtml = typeof renderTakeTimeQuarterClockSvg === 'function'
+            ? renderTakeTimeQuarterClockSvg(clocks4, ch.roman, { size: 40, nextClockIdx: camp ? camp.nextIdx : 0 })
+            : '';
+          const stBadge = isSealed
+            ? `<span class="tt-env-st is-done font-mono-num">✓ 4/4</span>`
+            : (hasStuck
+                ? `<span class="tt-env-st is-stuck font-mono-num">✕ ${doneCnt}/4</span>`
+                : (hasNext
+                    ? `<span class="tt-env-st is-next font-mono-num">${doneCnt}/4</span>`
+                    : `<span class="tt-env-st font-mono-num">${doneCnt}/4</span>`));
+          return `
+            <button type="button" data-ghs="open-tt-atlas" data-clock-idx="${focusCl.idx}"
+              class="btn-tap tt-env-tile ${isSealed ? 'is-sealed' : ''}">
+              ${dialHtml}
+              <div class="min-w-0 flex-1 text-left">
+                <div class="font-display text-xs font-extrabold text-ink dark:text-white leading-tight truncate">Capítulo ${ch.num}</div>
+                <div class="mt-1 flex items-center gap-1">${stBadge}</div>
+              </div>
+            </button>
+          `;
+        }).join('');
 
         campaignVisualHtml = `
           <div class="cbd-card space-y-2.5">
-            <div class="cbd-sec-lbl font-mono-num">
-              <span>Progreso · 10 capítulos</span>
-              <span class="text-emeraldBrand dark:text-emerald-300">${cleared}/40 (${pct}%)</span>
+            <div class="cbd-sec-lbl font-mono-num" style="margin-bottom:2px;">
+              <span>10 Sobres · ${cleared}/40 (${pct}%)</span>
+              <button type="button" data-ghs="open-tt-atlas" data-clock-idx="${camp ? camp.nextIdx : 0}" class="btn-tap tt-sobres-btn">
+                ${gameIconSvg('clock', 'w-3 h-3')}
+                <span>10 Sobres</span>
+              </button>
             </div>
             <div class="cbd-prog-track">
-              <div class="cbd-prog-fill" style="width:${pct}%; background:linear-gradient(90deg,#1E3A5F,#10B981);"></div>
+              <div class="cbd-prog-fill" style="width:${pct}%; background:linear-gradient(90deg,#D49A2A,#10B981);"></div>
             </div>
-            <div class="tt-chap-grid">
-              ${matrix.map((clocks, ci) => {
-                const isDoneChap = clocks.every((v) => v === 2);
-                return `
-                  <div class="tt-chap-row ${isDoneChap ? 'is-complete' : ''}">
-                    <span class="font-mono-num text-[10.5px] font-extrabold text-ink dark:text-white/85 shrink-0">Cap.${ci + 1}</span>
-                    <div class="flex items-center gap-1">
-                      ${clocks.map((st, ri) => {
-                        const isNext = (ci + 1) === nextCh && (ri + 1) === nextCl;
-                        const cls = st === 2 ? 'is-done' : (st === 1 ? 'is-stuck' : (isNext ? 'is-next' : ''));
-                        return `<span class="tt-clock-dot font-mono-num ${cls}">${ri + 1}</span>`;
-                      }).join('')}
-                    </div>
-                  </div>
-                `;
-              }).join('')}
+            <div class="grid grid-cols-2 gap-2">
+              ${envelopes2x5Html}
             </div>
           </div>
         `;
@@ -1096,6 +1095,7 @@ function openGameHighscoresModal(gameId) {
       const isCrewBitacora = g.extraType === 'the_crew';
       const isPandBitacora = g.extraType === 'pandemic';
       const isSkyBitacora = g.extraType === 'sky_team';
+      const isTakeTimeBitacora = g.extraType === 'take_time';
       const pandTopRoles = isPandBitacora
         ? (() => {
             const cnt = {};
@@ -1106,12 +1106,12 @@ function openGameHighscoresModal(gameId) {
             return Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([r]) => r);
           })()
         : [];
-      const themedHeroCls = isCrewBitacora ? 'is-crew-space' : (isPandBitacora ? 'is-pand-cdc' : (isSkyBitacora ? 'is-sky-cockpit' : ''));
+      const themedHeroCls = isCrewBitacora ? 'is-crew-space' : (isPandBitacora ? 'is-pand-cdc' : (isSkyBitacora ? 'is-sky-cockpit' : (isTakeTimeBitacora ? 'is-tt-bitacora' : '')));
       const themedHeroRail = isCrewBitacora
         ? 'linear-gradient(90deg,#38BDF8,#6366F1,#34D399)'
         : (isPandBitacora
             ? 'linear-gradient(90deg,#0EA5E9,#10B981,#F59E0B)'
-            : (isSkyBitacora ? 'linear-gradient(90deg,#38BDF8,#0284C7,#F59E0B)' : `linear-gradient(90deg, ${g.color}, ${g.color2 || g.color})`));
+            : (isSkyBitacora ? 'linear-gradient(90deg,#38BDF8,#0284C7,#F59E0B)' : (isTakeTimeBitacora ? 'linear-gradient(90deg,#D49A2A,#FEF08A,#818CF8)' : `linear-gradient(90deg, ${g.color}, ${g.color2 || g.color})`)));
       const crewHeroPlayers = isCrewBitacora
         ? (() => {
             const cnt = {};
@@ -1129,10 +1129,12 @@ function openGameHighscoresModal(gameId) {
             ? renderPandemicCdcHeroBgSvg(pandTopRoles, 'win', { isBitacora: true })
             : (isSkyBitacora && typeof renderSkyTeamHeroBgSvg === 'function'
                 ? renderSkyTeamHeroBgSvg(true, { isBitacora: true })
-                : `<div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>`));
-      const themedIcoCls = isCrewBitacora ? 'crew-hero-ico' : ((isPandBitacora || isSkyBitacora) ? 'pand-hero-ico' : 'bg-white/14 border border-white/20 text-white');
-      const themedEyeCls = (isCrewBitacora || isPandBitacora || isSkyBitacora) ? 'crew-hero-eye' : 'text-emerald-300';
-      const themedEyeTxt = isCrewBitacora ? 'Bitácora Orbital' : (isPandBitacora ? 'Centro de Control CDC' : (isSkyBitacora ? 'Torre de Control' : 'Bitácora del Equipo'));
+                : (isTakeTimeBitacora && typeof renderTakeTimeBitacoraBgSvg === 'function'
+                    ? renderTakeTimeBitacoraBgSvg()
+                    : `<div class="cover-watermark">${gameIconSvg(g.icon, 'w-24 h-24')}</div>`)));
+      const themedIcoCls = isCrewBitacora ? 'crew-hero-ico' : ((isPandBitacora || isSkyBitacora) ? 'pand-hero-ico' : (isTakeTimeBitacora ? 'tt-hero-ico' : 'bg-white/14 border border-white/20 text-white'));
+      const themedEyeCls = (isCrewBitacora || isPandBitacora || isSkyBitacora) ? 'crew-hero-eye' : (isTakeTimeBitacora ? 'text-amber-300' : 'text-emerald-300');
+      const themedEyeTxt = isCrewBitacora ? 'Bitácora Orbital' : (isPandBitacora ? 'Centro de Control CDC' : (isSkyBitacora ? 'Torre de Control' : (isTakeTimeBitacora ? 'Cuaderno Horológico' : 'Bitácora del Equipo')));
 
       const bodyHtml = `
         <div class="space-y-3.5">
@@ -1179,7 +1181,7 @@ function openGameHighscoresModal(gameId) {
             ${chronoDesc.slice(0, visibleLimit).map((m) => {
               const won = (m.players || []).some((p) => p.winner);
               const dStr = formatDisplayDate(m.date, m.createdAtMs);
-              const detailTxt = m.extraLabel || m.meta?.playMode || '';
+              const detailTxt = (typeof normalizeTakeTimeLegacyExtraText === 'function' && g.extraType === 'take_time') ? normalizeTakeTimeLegacyExtraText(m.extraLabel, m) : (m.extraLabel || m.meta?.playMode || '');
               const canOpenExp = typeof hasMatchBreakdown === 'function' && hasMatchBreakdown(m);
               return `
                 <button type="button" data-ghs="${canOpenExp ? 'open-coop-bd' : 'open-recap'}" data-match-id="${esc(m.id)}"
@@ -1280,6 +1282,14 @@ function openGameHighscoresModal(gameId) {
           if (act === 'scope') {
             useSyncScope = el.dataset.val === 'scope';
             renderHall();
+          } else if (act === 'open-tt-atlas' && typeof openTakeTimeAtlasModal === 'function') {
+            const fc = Number(el.dataset.clockIdx);
+            pushCurrentModalToStack(() => openGameHighscoresModal(g.id));
+            openTakeTimeAtlasModal({
+              focusClock: isNaN(fc) ? null : fc,
+              matchesPool: chronoDesc,
+              scopeLabel: useSyncScope && hasSyncScope ? scopeRes.label : '',
+            });
           } else if (act === 'open-crew-map') {
             const focusM = Number(el.dataset.mission) || 0;
             pushCurrentModalToStack(() => openGameHighscoresModal(g.id));

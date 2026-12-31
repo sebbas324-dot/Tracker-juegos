@@ -1327,33 +1327,26 @@ const THE_CREW_MISSIONS_INFO = [
 ];
 
 
-// Cuaderno Horológico de Take Time (10 Capítulos / Sobres × 4 Relojes = 40 pruebas en silencio)
+// Cuaderno Horológico de Take Time (10 Sobres / Capítulos × 4 Relojes = 40 relojes en silencio)
 const TAKE_TIME_CHAPTERS = [
-  { num: 1,  roman: 'I',    name: 'Despertar del Péndulo',  short: 'Péndulo',     tier: 'Iniciación',  motif: 'sun',     col: '#D97706', glow: '#FBBF24' },
-  { num: 2,  roman: 'II',   name: 'Mareas de Cristal',      short: 'Cristal',     tier: 'Calibración', motif: 'moon',    col: '#0284C7', glow: '#38BDF8' },
-  { num: 3,  roman: 'III',  name: 'Engranajes del Alba',    short: 'Alba',        tier: 'Sincronía',   motif: 'sun',     col: '#EA580C', glow: '#FB923C' },
-  { num: 4,  roman: 'IV',   name: 'Sombra del Meridiano',   short: 'Meridiano',   tier: 'Equilibrio',  motif: 'eclipse', col: '#4F46E5', glow: '#818CF8' },
-  { num: 5,  roman: 'V',    name: 'Cámara de los Ecos',     short: 'Ecos',        tier: 'Silencio',    motif: 'moon',    col: '#0D9488', glow: '#2DD4BF' },
-  { num: 6,  roman: 'VI',   name: 'Danza de Sol y Luna',    short: 'Sol y Luna',  tier: 'Dualidad',    motif: 'eclipse', col: '#B45309', glow: '#F59E0B' },
-  { num: 7,  roman: 'VII',  name: 'Laberinto de Cuarzo',    short: 'Cuarzo',      tier: 'Precisión',   motif: 'sun',     col: '#7C3AED', glow: '#A78BFA' },
-  { num: 8,  roman: 'VIII', name: 'Torre del Observatorio', short: 'Observat.',   tier: 'Maestría',    motif: 'moon',    col: '#1D4ED8', glow: '#60A5FA' },
-  { num: 9,  roman: 'IX',   name: 'Eclipse del Crepúsculo', short: 'Crepúsculo',  tier: 'Tensión',     motif: 'eclipse', col: '#BE123C', glow: '#FB7185' },
-  { num: 10, roman: 'X',    name: 'El Gran Astrolabio',     short: 'Astrolabio',  tier: 'Gran Final',  motif: 'sun',     col: '#CA8A04', glow: '#FDE047' },
+  { num: 1,  roman: 'I',    label: 'Capítulo 1',  col: '#D49A2A', glow: '#F5D076' },
+  { num: 2,  roman: 'II',   label: 'Capítulo 2',  col: '#3B82F6', glow: '#93C5FD' },
+  { num: 3,  roman: 'III',  label: 'Capítulo 3',  col: '#D97706', glow: '#FBBF24' },
+  { num: 4,  roman: 'IV',   label: 'Capítulo 4',  col: '#6366F1', glow: '#A5B4FC' },
+  { num: 5,  roman: 'V',    label: 'Capítulo 5',  col: '#0D9488', glow: '#5EEAD4' },
+  { num: 6,  roman: 'VI',   label: 'Capítulo 6',  col: '#B45309', glow: '#FCD34D' },
+  { num: 7,  roman: 'VII',  label: 'Capítulo 7',  col: '#7C3AED', glow: '#C4B5FD' },
+  { num: 8,  roman: 'VIII', label: 'Capítulo 8',  col: '#2563EB', glow: '#93C5FD' },
+  { num: 9,  roman: 'IX',   label: 'Capítulo 9',  col: '#BE123C', glow: '#FDA4AF' },
+  { num: 10, roman: 'X',    label: 'Capítulo 10', col: '#CA8A04', glow: '#FEF08A' },
 ];
 
-const TAKE_TIME_CLOCK_PHASES = [
-  { num: 1, name: 'Alba',       isSun: true,  col: '#FBBF24' },
-  { num: 2, name: 'Cenit',      isSun: true,  col: '#F59E0B' },
-  { num: 3, name: 'Ocaso',      isSun: false, col: '#818CF8' },
-  { num: 4, name: 'Medianoche', isSun: false, col: '#A5B4FC' },
-];
-
-function getTakeTimeClockPhase(clockNum = 1) {
-  const n = Math.max(1, Math.min(4, Number(clockNum) || 1));
-  return TAKE_TIME_CLOCK_PHASES[n - 1] || TAKE_TIME_CLOCK_PHASES[0];
+function getTakeTimeChapterMeta(chapterNum = 1) {
+  const n = Math.max(1, Math.min(10, Number(chapterNum) || 1));
+  return TAKE_TIME_CHAPTERS[n - 1] || TAKE_TIME_CHAPTERS[0];
 }
 
-// Etiqueta limpia y natural para Take Time (cero "C1 · R1 → C2 · R4" rotos!)
+// Formato limpio y natural para Take Time (cero "C1 · R1 → C2 · R4" cortados)
 function formatTakeTimeRangeLabel(fromCh, fromCl, toCh, toCl, { style = 'short' } = {}) {
   const fc = Math.max(1, Math.min(10, Number(fromCh) || 1));
   const fr = Math.max(1, Math.min(4, Number(fromCl) || 1));
@@ -1380,14 +1373,9 @@ function formatTakeTimeRangeLabel(fromCh, fromCl, toCh, toCl, { style = 'short' 
     if (style === 'dot') return `Caps. ${fc}–${tc}`;
     return `Caps. ${fc}–${tc}`;
   }
-  if (style === 'title') return `Relojes ${fc}.${fr} → ${tc}.${tr}`;
+  if (style === 'title') return `Cap. ${fc} (R${fr}) → Cap. ${tc} (R${tr})`;
   if (style === 'dot') return `${fc}.${fr} → ${tc}.${tr}`;
   return `Cap. ${fc}.${fr}–${tc}.${tr}`;
-}
-
-function getTakeTimeChapterMeta(chapterNum = 1) {
-  const n = Math.max(1, Math.min(10, Number(chapterNum) || 1));
-  return TAKE_TIME_CHAPTERS[n - 1] || TAKE_TIME_CHAPTERS[0];
 }
 
 function getTakeTimeSessionMetrics(meta = {}, won = true) {
@@ -1403,7 +1391,6 @@ function getTakeTimeSessionMetrics(meta = {}, won = true) {
   const clearedClocks = won ? totalClocks : Math.max(0, totalClocks - 1);
   const pctDelta = Math.round((clearedClocks / 40) * 100);
 
-  // Mapa por reloj de fallos (compatible con clockLogs nuevo y attempts antiguo)
   const clockFailsMap = {};
   if (meta.clockLogs && typeof meta.clockLogs === 'object') {
     Object.entries(meta.clockLogs).forEach(([k, v]) => {
@@ -1453,7 +1440,6 @@ function computeTakeTimeCampaignState(matchesList = null) {
   const pool = (Array.isArray(matchesList) ? matchesList : (typeof matchHistory !== 'undefined' ? matchHistory : []))
     .filter((m) => m && (m.gameId === 'take_time' || getGameById(m.gameId)?.extraType === 'take_time'));
 
-  // Orden cronológico antiguo -> reciente para que la última sesión prevalezca
   const chrono = [...pool].sort((a, b) => matchChronoKey(a).localeCompare(matchChronoKey(b)));
   const byClock = Array.from({ length: 40 }, (_, idx) => ({
     idx,

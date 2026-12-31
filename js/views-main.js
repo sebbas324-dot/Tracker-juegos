@@ -845,8 +845,14 @@ function bindGlobalEvents() {
           if (!draft.takeTimeClockFails || typeof draft.takeTimeClockFails !== 'object') {
             draft.takeTimeClockFails = {};
           }
-          const cur = Math.max(0, Number(draft.takeTimeClockFails[cIdx]) || 0);
-          const next = cur >= 4 ? 0 : cur + 1;
+          const endIdx = takeTimeToLinearIdx(draft.takeTimeChapter || 1, draft.takeTimeClock || 1);
+          const isStuckLast = !draft.coopWon && cIdx === endIdx;
+          const cur = isStuckLast
+            ? Math.max(1, Number(draft.takeTimeClockFails[cIdx]) || 1)
+            : Math.max(0, Number(draft.takeTimeClockFails[cIdx]) || 0);
+          const next = isStuckLast
+            ? (cur >= 4 ? 1 : cur + 1)
+            : (cur >= 4 ? 0 : cur + 1);
           if (next === 0) delete draft.takeTimeClockFails[cIdx];
           else draft.takeTimeClockFails[cIdx] = next;
           try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
