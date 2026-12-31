@@ -1,5 +1,5 @@
-// Ludoteca — Service Worker Offline v3.0
-const CACHE_NAME = 'ludoteca-static-v3-0';
+// Ludoteca — Service Worker Offline v3.2
+const CACHE_NAME = 'ludoteca-static-v3-2';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -29,7 +29,7 @@ self.addEventListener('install', (event) => {
     const cache = await caches.open(CACHE_NAME);
     await Promise.allSettled(
       PRECACHE_URLS.map((url) =>
-        fetch(url, { mode: url.startsWith('http') ? 'no-cors' : 'same-origin', cache: 'no-cache' })
+        fetch(url, { mode: url.startsWith('http') ? 'no-cors' : 'same-origin', cache: 'reload' })
           .then((res) => cache.put(url, res))
           .catch(() => {})
       )
@@ -77,7 +77,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
-        const fresh = await fetch(req, { cache: 'no-cache' });
+        const fresh = await fetch(req, { cache: 'reload' });
         if (fresh && fresh.status === 200) {
           cache.put(req, fresh.clone());
         }
