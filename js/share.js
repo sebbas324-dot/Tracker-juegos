@@ -12776,12 +12776,20 @@ function buildCollectionThemedCanvas(match, gameId, iconWhiteImg = null, theme =
   ctx.save(); ctx.textAlign = 'center';
   ctx.font = '800 11.5px "IBM Plex Mono", monospace'; ctx.fillStyle = pal.accent2;
   let effKicker = spec.kicker;
+  let displayExtra = String(match.extraLabel || '').trim();
   if (gameId === 'unstable_unicorns') {
     const wtUu = String(match.meta?.winType || '').toLowerCase();
-    if (/letra/.test(wtUu)) effKicker = 'DESEMPATE POR LETRAS · MAZO AGOTADO';
-    else if (/mazo/.test(wtUu)) effKicker = 'FIN DE MAZO · MAYOR ESTABLO';
+    const mLet = displayExtra.match(/(\d+(?:[–-]\d+)*\s*letras)/i);
+    const mUnic = displayExtra.match(/(\d+(?:[–-]\d+)*\s*unic\.?)/i);
+    if (/letra/.test(wtUu)) {
+      effKicker = 'DESEMPATE POR LETRAS · MAZO AGOTADO';
+      displayExtra = mLet ? mLet[1] : '';
+    } else if (/mazo/.test(wtUu)) {
+      effKicker = 'FIN DE MAZO · MAYOR ESTABLO';
+      displayExtra = mUnic ? mUnic[1] : '';
+    }
   }
-  const extraPill = match.extraLabel ? `${effKicker}  ·  ${String(match.extraLabel).toUpperCase()}` : effKicker;
+  const extraPill = displayExtra ? `${effKicker}  ·  ${displayExtra.toUpperCase()}` : effKicker;
   ctx.fillText(canvasTruncateText(ctx, extraPill, innerW - 40), W / 2, hdrY + 38);
 
   canvasFitRoyalText(ctx, winDisp, 700, 56, 30, spec.fontDisp, innerW - 110);

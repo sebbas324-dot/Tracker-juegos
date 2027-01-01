@@ -5032,24 +5032,7 @@ function buildMatchExtra(game) {
     parts.push(playMode);
   }
 
-  if (winType) {
-    meta.winType = winType;
-    const prefix = (game.winModeLabel || '').toLowerCase().includes('objetivo') ? 'Objetivo' : 'Victoria';
-    parts.push(`${prefix}: ${winType}`);
-  }
-
-  if (game.id === 'claim' && Array.isArray(draft.claimFactions) && draft.claimFactions.length > 0) {
-    const validF = typeof CLAIM_FACTION_OPTIONS !== 'undefined'
-      ? CLAIM_FACTION_OPTIONS.map((f) => f.id)
-      : ['goblins', 'knights', 'undead', 'dwarves', 'doppelganger'];
-    const cleanFacs = [...new Set(draft.claimFactions)].filter((id) => validF.includes(id));
-    if (cleanFacs.length > 0) meta.claimFactions = cleanFacs;
-  }
-
-  if ((game.id === 'splendor_duel' || game.extraType === 'splendor') && draft.splendorGemColor && /color/i.test(String(winType || ''))) {
-    meta.splendorGemColor = String(draft.splendorGemColor);
-  }
-
+  let uuCustomLabel = '';
   if (game.id === 'unstable_unicorns' && (/mazo|letra/i.test(String(winType || '')))) {
     const isLet = /letra/i.test(String(winType || ''));
     const uMap = (draft.uuUnicorns && typeof draft.uuUnicorns === 'object') ? draft.uuUnicorns : {};
@@ -5068,13 +5051,33 @@ function buildMatchExtra(game) {
       const ordered = [...uuEntries].sort((a, b) => (b.winner ? 1 : 0) - (a.winner ? 1 : 0));
       const uNums = ordered.map((x) => x.unicorns).filter((v) => v !== null);
       const lNums = ordered.map((x) => x.letters).filter((v) => v !== null);
-      const summaryBits = [];
-      if (isLet && lNums.length >= 2) summaryBits.push(`${lNums.join('–')} letras`);
-      else if (isLet && lNums.length === 1) summaryBits.push(`${lNums[0]} letras`);
-      if (uNums.length >= 2) summaryBits.push(`${uNums.join('–')} unic.`);
-      else if (uNums.length === 1) summaryBits.push(`${uNums[0]} unic.`);
-      if (summaryBits.length > 0) parts.push(summaryBits.join(' · '));
+      if (isLet && lNums.length >= 2) uuCustomLabel = `${lNums.join('–')} letras`;
+      else if (isLet && lNums.length === 1) uuCustomLabel = `${lNums[0]} letras`;
+      else if (!isLet && uNums.length >= 2) uuCustomLabel = `Fin de mazo · ${uNums.join('–')} unic.`;
+      else if (!isLet && uNums.length === 1) uuCustomLabel = `Fin de mazo · ${uNums[0]} unic.`;
     }
+  }
+
+  if (winType) {
+    meta.winType = winType;
+    if (uuCustomLabel) {
+      parts.push(uuCustomLabel);
+    } else {
+      const prefix = (game.winModeLabel || '').toLowerCase().includes('objetivo') ? 'Objetivo' : 'Victoria';
+      parts.push(`${prefix}: ${winType}`);
+    }
+  }
+
+  if (game.id === 'claim' && Array.isArray(draft.claimFactions) && draft.claimFactions.length > 0) {
+    const validF = typeof CLAIM_FACTION_OPTIONS !== 'undefined'
+      ? CLAIM_FACTION_OPTIONS.map((f) => f.id)
+      : ['goblins', 'knights', 'undead', 'dwarves', 'doppelganger'];
+    const cleanFacs = [...new Set(draft.claimFactions)].filter((id) => validF.includes(id));
+    if (cleanFacs.length > 0) meta.claimFactions = cleanFacs;
+  }
+
+  if ((game.id === 'splendor_duel' || game.extraType === 'splendor') && draft.splendorGemColor && /color/i.test(String(winType || ''))) {
+    meta.splendorGemColor = String(draft.splendorGemColor);
   }
 
   if (!meta.breakdown && Array.isArray(draft.scoreBreakdown) && draft.scoreBreakdown.length > 0) {
@@ -6024,7 +6027,7 @@ function openPostMatchRecapModal(record, initialRecap = null, opts = {}) {
     const metaParts = [
       formatDisplayDate(record.date, record.createdAtMs),
       record.duration ? `${record.duration} min` : '',
-      record.extraLabel || '',
+      (typeof normalizeTakeTimeLegacyExtraText === 'function' ? normalizeTakeTimeLegacyExtraText(record.extraLabel, record) : (record.extraLabel || '')),
     ].filter(Boolean);
 
     const bodyHtml = `

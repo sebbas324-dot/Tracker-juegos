@@ -1264,9 +1264,16 @@ function openVeladaEditorModal(existingVeladaId = null) {
 }
 
 function normalizeTakeTimeLegacyExtraText(rawText, matchObj = null) {
+  const rawStr = String(rawText || '').trim();
   const g = matchObj ? getGameById(matchObj.gameId) : null;
-  const isTT = Boolean(g && g.extraType === 'take_time') || /C\d+\s*·\s*R\d+/i.test(String(rawText || ''));
-  if (!isTT) return String(rawText || '').trim();
+  if (g && g.id === 'unstable_unicorns' && rawStr) {
+    const mLet = rawStr.match(/(\d+(?:[–-]\d+)*\s*letras)/i);
+    if (mLet) return mLet[1];
+    const mDeck = rawStr.match(/Fin de mazo\s*·\s*(\d+(?:[–-]\d+)*\s*unic\.?)/i);
+    if (mDeck) return `Fin de mazo · ${mDeck[1]}`;
+  }
+  const isTT = Boolean(g && g.extraType === 'take_time') || /C\d+\s*·\s*R\d+/i.test(rawStr);
+  if (!isTT) return rawStr;
   if (matchObj && matchObj.meta && matchObj.meta.chapter && typeof formatTakeTimeRangeLabel === 'function') {
     const meta = matchObj.meta;
     const won = meta.coopWon !== undefined ? Boolean(meta.coopWon) : (matchObj.players || []).some((p) => p.winner);
