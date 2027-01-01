@@ -2795,17 +2795,30 @@ function ensureLogModularUiStyles() {
     .tt-fails-drawer{margin-top:6px;padding:8px;border-radius:12px;background:#F4F6F5;border:1px solid rgba(15,23,28,0.07)}
     html.dark .tt-fails-drawer{background:rgba(255,255,255,0.03);border-color:rgba(255,255,255,0.07)}
 
-    /* Unstable Unicorns — Casillas inline integradas en la propia fila del jugador (cero cajas extra!) */
-    .log-uu-inline{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}
-    .log-uu-cell{display:inline-flex;align-items:center;gap:2px;height:34px;padding:0 7px;border-radius:10px;background:#F4F3EF;border:1px solid rgba(15,23,28,0.09);transition:border-color 0.14s ease,background-color 0.14s ease}
-    .log-uu-cell:focus-within{background:#FFFFFF;border-color:#A21CAF;box-shadow:0 0 0 2px rgba(162,28,175,0.12)}
-    html.dark .log-uu-cell{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.11)}
-    html.dark .log-uu-cell:focus-within{background:#182420;border-color:#E879F9}
-    .log-uu-cell input{width:24px;background:transparent;text-align:center;font-size:12.5px;font-weight:800;color:#111827;outline:none}
-    .log-uu-cell.is-let input{width:32px}
+    /* Unstable Unicorns — Casillas inline integradas (números geométricos + tinte lila en let.) */
+    .log-uu-inline{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
+    .log-uu-cell{display:inline-flex;align-items:center;gap:3px;height:36px;padding:0 8px;border-radius:11px;background:#F6F7F8;border:1px solid rgba(15,23,28,0.085);transition:border-color 0.14s ease,background-color 0.14s ease,box-shadow 0.14s ease}
+    .log-uu-cell:focus-within{background:#FFFFFF;border-color:rgba(34,117,84,0.50);box-shadow:0 0 0 2px rgba(34,117,84,0.10)}
+    html.dark .log-uu-cell{background:rgba(255,255,255,0.055);border-color:rgba(255,255,255,0.10)}
+    html.dark .log-uu-cell:focus-within{background:#1A2422;border-color:rgba(52,211,153,0.52);box-shadow:0 0 0 2px rgba(52,211,153,0.12)}
+    .log-uu-cell.is-let{background:rgba(217,70,239,0.075);border-color:rgba(217,70,239,0.28)}
+    .log-uu-cell.is-let:focus-within{background:#FFF9FF;border-color:#A21CAF;box-shadow:0 0 0 2px rgba(162,28,175,0.12)}
+    html.dark .log-uu-cell.is-let{background:rgba(232,121,249,0.11);border-color:rgba(232,121,249,0.32)}
+    html.dark .log-uu-cell.is-let:focus-within{background:rgba(232,121,249,0.16);border-color:#E879F9;box-shadow:0 0 0 2px rgba(232,121,249,0.14)}
+    .log-uu-cell input{width:24px;background:transparent;text-align:center;font-family:var(--font-ui)!important;font-size:15px;font-weight:800;color:#12241E;outline:none}
+    .log-uu-cell.is-let input{width:34px;color:#86198F}
+    .log-uu-cell input::placeholder{color:rgba(100,116,139,0.50);font-weight:700}
+    .log-uu-cell.is-let input::placeholder{color:rgba(162,28,175,0.45)}
     html.dark .log-uu-cell input{color:#FFFFFF}
-    .log-uu-cell span{font-size:9px;font-weight:700;color:#64748B;user-select:none}
+    html.dark .log-uu-cell.is-let input{color:#F5D0FE}
+    .log-uu-cell span{font-size:9.5px;font-weight:700;color:#64748B;user-select:none}
+    .log-uu-cell.is-let span{color:#A21CAF;opacity:0.82}
     html.dark .log-uu-cell span{color:rgba(255,255,255,0.48)}
+    html.dark .log-uu-cell.is-let span{color:#F0ABFC}
+    .log-ledger-row.is-winner .log-uu-cell:not(.is-let){background:#FFFDF7;border-color:rgba(217,119,6,0.34)}
+    .log-ledger-row.is-winner .log-uu-cell:not(.is-let) input{color:#92400E}
+    html.dark .log-ledger-row.is-winner .log-uu-cell:not(.is-let){background:rgba(251,191,36,0.09);border-color:rgba(251,191,36,0.36)}
+    html.dark .log-ledger-row.is-winner .log-uu-cell:not(.is-let) input{color:#FDE68A}
   `;
   document.head.appendChild(st);
 }
