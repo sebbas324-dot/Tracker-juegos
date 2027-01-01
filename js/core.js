@@ -1990,6 +1990,7 @@ let uiState = {
   timerOpen: false,
   logDurOpen: false,
   logNotesOpen: false,
+  ttFailsExpanded: false,
   expandedMatchId: null,
   heatmapView: 'month', // 'month' | 'year'
   heatmapMonthKey: '', // 'YYYY-MM'
@@ -7770,7 +7771,7 @@ function computeTournamentState(veladaId, opts = {}) {
     isDecider,
     progressLabel,
     awards: awards.slice(0, 3),
-    dateSpan: typeof formatVeladaDateSpan === 'function' ? formatVeladaDateSpan(chrono) : (chrono[0] ? formatDisplayDate(chrono[0].date, chrono[0].createdAtMs) : 'Hoy'),
+    dateSpan: (typeof formatVeladaDateSpan === 'function' ? formatVeladaDateSpan(chrono) : (chrono[0] ? formatDisplayDate(chrono[0].date, chrono[0].createdAtMs) : 'Hoy')).replace(/^Hoy\s*·\s*/i, ''),
   };
 }
 
@@ -7798,35 +7799,70 @@ function ensureTournamentUiStyles() {
     .trn-lineup-slot.is-done{background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.28)}
     .trn-lineup-slot.is-current{background:rgba(245,158,11,0.10);border-color:rgba(245,158,11,0.42)}
 
-    /* Ceremonia de Podio: Héroe + Pedestales 3D + Cara a Cara 2p */
-    .trn-ceremony-hero{position:relative;overflow:hidden;border-radius:22px;padding:16px 15px 14px;background:radial-gradient(circle at 50% 18%,rgba(251,191,36,0.24) 0%,rgba(16,185,129,0.10) 45%,transparent 72%),linear-gradient(162deg,#0B1613 0%,#12251E 56%,#1B1A14 100%);border:1px solid rgba(251,191,36,0.36);box-shadow:0 12px 28px rgba(11,22,19,0.30);color:#FFFFFF}
-    .trn-podium-stage{display:grid;grid-template-columns:1fr 1.16fr 1fr;gap:8px;align-items:end;padding-top:14px}
-    .trn-pedestal-col{display:flex;flex-direction:column;align-items:center;min-width:0}
-    .trn-pedestal-box{width:100%;border-radius:14px 14px 10px 10px;padding:10px 6px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border:1px solid rgba(255,255,255,0.14)}
-    .trn-pedestal-box.is-p1{min-height:92px;background:linear-gradient(180deg,rgba(251,191,36,0.28) 0%,rgba(180,83,9,0.16) 100%);border-color:rgba(253,224,71,0.52);box-shadow:0 0 22px rgba(251,191,36,0.22)}
-    .trn-pedestal-box.is-p2{min-height:70px;background:linear-gradient(180deg,rgba(203,213,225,0.18) 0%,rgba(100,116,139,0.10) 100%);border-color:rgba(226,232,240,0.32)}
-    .trn-pedestal-box.is-p3{min-height:56px;background:linear-gradient(180deg,rgba(217,119,6,0.18) 0%,rgba(120,53,15,0.10) 100%);border-color:rgba(251,146,60,0.34)}
+    /* Ceremonia de Podio v2 — Arena de Campeonato Esculpida */
+    .trn-ceremony-hero{position:relative;overflow:hidden;border-radius:24px;padding:16px 15px 15px;background:radial-gradient(circle at 50% 10%,rgba(251,191,36,0.30) 0%,rgba(16,185,129,0.12) 44%,transparent 72%),radial-gradient(circle at 12% 88%,rgba(16,185,129,0.14) 0%,transparent 48%),radial-gradient(circle at 88% 88%,rgba(245,158,11,0.16) 0%,transparent 48%),linear-gradient(164deg,#07120E 0%,#0E221B 52%,#1B1810 100%);border:1px solid rgba(251,191,36,0.42);box-shadow:0 14px 34px rgba(7,18,14,0.38),inset 0 1px 0 rgba(254,240,138,0.20);color:#FFFFFF}
+    .trn-arena-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+    .trn-champ-banner{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;background:linear-gradient(135deg,rgba(251,191,36,0.22),rgba(217,119,6,0.14));border:1px solid rgba(253,224,71,0.48);color:#FEF08A;font-size:10px;font-weight:800;letter-spacing:0.09em;text-transform:uppercase;box-shadow:0 4px 14px rgba(245,158,11,0.18)}
 
-    /* Duelo 2 Jugadores (Cara a Cara) */
-    .trn-h2h-stage{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-top:12px;padding:12px 10px;border-radius:16px;background:rgba(255,255,255,0.055);border:1px solid rgba(251,191,36,0.22)}
+    /* Podio Arquitectónico 3+ jugadores */
+    .trn-podium-stage{display:grid;grid-template-columns:1fr 1.18fr 1fr;gap:8px;align-items:end;padding-top:16px}
+    .trn-pedestal-col{display:flex;flex-direction:column;align-items:center;min-width:0}
+    .trn-ped-av-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;margin-bottom:7px}
+    .trn-ped-av-wrap.is-champ::before{content:'';position:absolute;inset:-6px;border-radius:999px;background:radial-gradient(circle,rgba(253,224,71,0.45) 0%,transparent 70%);z-index:0}
+    .trn-pedestal-box{position:relative;overflow:hidden;width:100%;border-radius:16px 16px 10px 10px;padding:11px 6px 9px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border:1px solid rgba(255,255,255,0.14)}
+    .trn-pedestal-box::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+    .trn-pedestal-box.is-p1{min-height:106px;background:linear-gradient(180deg,rgba(251,191,36,0.32) 0%,rgba(146,64,14,0.18) 100%);border-color:rgba(253,224,71,0.58);box-shadow:0 0 26px rgba(251,191,36,0.22),inset 0 1px 0 rgba(255,255,255,0.25)}
+    .trn-pedestal-box.is-p1::before{background:linear-gradient(90deg,#D97706,#FEF08A,#D97706)}
+    .trn-pedestal-box.is-p2{min-height:80px;background:linear-gradient(180deg,rgba(203,213,225,0.22) 0%,rgba(71,85,105,0.12) 100%);border-color:rgba(226,232,240,0.36)}
+    .trn-pedestal-box.is-p2::before{background:linear-gradient(90deg,#64748B,#E2E8F0,#64748B)}
+    .trn-pedestal-box.is-p3{min-height:66px;background:linear-gradient(180deg,rgba(217,119,6,0.22) 0%,rgba(120,53,15,0.12) 100%);border-color:rgba(251,146,60,0.38)}
+    .trn-pedestal-box.is-p3::before{background:linear-gradient(90deg,#9A3412,#FDBA74,#9A3412)}
+    .trn-ped-wm{position:absolute;top:-6px;right:4px;font-family:"Space Grotesk","Manrope",sans-serif;font-size:44px;font-weight:800;line-height:1;opacity:0.08;color:#FFFFFF;pointer-events:none}
+
+    /* Final Cara a Cara (2 Jugadores) — Escenario de Campeonato */
+    .trn-final-stage{position:relative;overflow:hidden;margin-top:12px;padding:14px 12px 12px;border-radius:18px;background:radial-gradient(circle at 22% 38%,color-mix(in srgb,var(--col-a,#34D399) 24%,transparent) 0%,transparent 52%),radial-gradient(circle at 78% 38%,color-mix(in srgb,var(--col-b,#60A5FA) 22%,transparent) 0%,transparent 52%),rgba(5,12,10,0.52);border:1px solid rgba(251,191,36,0.28);box-shadow:inset 0 1px 0 rgba(255,255,255,0.08)}
+    .trn-h2h-stage{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
     .trn-h2h-side{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;gap:4px}
+    .trn-score-plaque{padding:8px 14px;border-radius:14px;background:rgba(255,255,255,0.07);border:1px solid rgba(251,191,36,0.32);box-shadow:0 6px 18px rgba(0,0,0,0.26);text-align:center}
+    .trn-score-big{font-size:26px;font-weight:800;line-height:1;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:6px;color:#FFFFFF}
+    .trn-series-pips{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:10px}
+    .trn-pip{width:22px;height:6px;border-radius:999px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.14)}
+    .trn-pip.is-filled{border-color:rgba(255,255,255,0.45);box-shadow:0 0 8px var(--pip-col,#FBBF24)}
+    .trn-dom-bar{display:flex;height:6px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,0.10);margin-top:10px;gap:2px}
+    .trn-dom-seg{height:100%;border-radius:999px}
+
+    /* Carril de 3 KPIs dentro de la Arena */
+    .trn-arena-rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;padding-top:10px;border-top:1px solid rgba(251,191,36,0.18)}
+    .trn-arena-stat{text-align:center;padding:0 4px;min-width:0}
+    .trn-arena-stat + .trn-arena-stat{border-left:1px solid rgba(255,255,255,0.10)}
+    .trn-arena-lbl{font-size:8.5px;font-weight:800;letter-spacing:0.11em;text-transform:uppercase;color:rgba(226,232,240,0.58)}
+    .trn-arena-val{font-size:13.5px;font-weight:800;color:#FFFFFF;line-height:1.2;margin-top:2px}
+    .trn-arena-sub{font-size:9px;font-weight:600;color:rgba(226,232,240,0.62);margin-top:1px}
+
     .trn-delta-up{color:#34D399;font-size:10px;font-weight:800}
     .trn-delta-dn{color:#FB7185;font-size:10px;font-weight:800}
 
-    /* Premios de la Noche */
-    .trn-award-card{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:14px;background:#FFFFFF;border:1px solid rgba(15,23,28,0.08)}
-    html.dark .trn-award-card{background:#182420;border-color:rgba(255,255,255,0.09)}
-    .trn-award-ico{width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
-    .trn-award-ico.is-gold{background:rgba(245,158,11,0.15);color:#B45309}
-    .trn-award-ico.is-violet{background:rgba(124,58,237,0.14);color:#6D28D9}
-    .trn-award-ico.is-ruby{background:rgba(225,29,72,0.13);color:#BE123C}
-    .trn-award-ico.is-emerald{background:rgba(16,185,129,0.14);color:#047857}
-    html.dark .trn-award-ico.is-gold{background:rgba(251,191,36,0.18);color:#FDE68A}
-    html.dark .trn-award-ico.is-violet{background:rgba(168,85,247,0.18);color:#D8B4FE}
-    html.dark .trn-award-ico.is-ruby{background:rgba(244,63,94,0.18);color:#FDA4AF}
-    html.dark .trn-award-ico.is-emerald{background:rgba(16,185,129,0.18);color:#6EE7B7}
+    /* Premios de la Noche — Placas Coleccionables */
+    .trn-award-card{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:15px;background:#FFFFFF;border:1px solid rgba(15,23,28,0.08);box-shadow:0 2px 8px rgba(15,23,28,0.04)}
+    html.dark .trn-award-card{background:#182420;border-color:rgba(255,255,255,0.09);box-shadow:none}
+    .trn-award-card::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--aw-col,#F59E0B)}
+    .trn-award-ico{width:34px;height:34px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,0.30)}
+    .trn-award-ico.is-gold{background:linear-gradient(145deg,rgba(251,191,36,0.24),rgba(217,119,6,0.14));color:#B45309;border:1px solid rgba(245,158,11,0.32)}
+    .trn-award-ico.is-violet{background:linear-gradient(145deg,rgba(168,85,247,0.22),rgba(109,40,217,0.12));color:#6D28D9;border:1px solid rgba(139,92,246,0.30)}
+    .trn-award-ico.is-ruby{background:linear-gradient(145deg,rgba(244,63,94,0.20),rgba(190,18,60,0.12));color:#BE123C;border:1px solid rgba(244,63,94,0.28)}
+    .trn-award-ico.is-emerald{background:linear-gradient(145deg,rgba(16,185,129,0.20),rgba(4,120,87,0.12));color:#047857;border:1px solid rgba(16,185,129,0.30)}
+    html.dark .trn-award-ico.is-gold{background:rgba(251,191,36,0.18);color:#FDE68A;border-color:rgba(251,191,36,0.36)}
+    html.dark .trn-award-ico.is-violet{background:rgba(168,85,247,0.18);color:#D8B4FE;border-color:rgba(192,132,252,0.36)}
+    html.dark .trn-award-ico.is-ruby{background:rgba(244,63,94,0.18);color:#FDA4AF;border-color:rgba(251,113,133,0.36)}
+    html.dark .trn-award-ico.is-emerald{background:rgba(16,185,129,0.18);color:#6EE7B7;border-color:rgba(52,211,153,0.36)}
 
-    .trn-evo-wrap{border-radius:15px;padding:10px 11px 8px;background:linear-gradient(180deg,#0E1815 0%,#12201C 100%);border:1px solid rgba(255,255,255,0.10)}
+    /* Tarjetas de Ronda en Podio */
+    .trn-round-card{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:14px;background:#FFFFFF;border:1px solid rgba(15,23,28,0.08);transition:transform 0.12s ease,border-color 0.14s ease}
+    .trn-round-card:active{transform:scale(0.985)}
+    html.dark .trn-round-card{background:#182420;border-color:rgba(255,255,255,0.09)}
+    .trn-round-badge{width:28px;height:28px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;flex-shrink:0}
+
+    .trn-evo-wrap{border-radius:16px;padding:11px 12px 9px;background:linear-gradient(180deg,#0A1512 0%,#10201B 100%);border:1px solid rgba(251,191,36,0.18)}
     .trn-fmt-ico{width:28px;height:28px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:rgba(15,23,28,0.055);color:#475569;margin-bottom:3px;transition:all 0.14s ease}
     html.dark .trn-fmt-ico{background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.72)}
     .trn-fmt-btn.is-active .trn-fmt-ico{background:rgba(251,191,36,0.20);color:#FDE68A}

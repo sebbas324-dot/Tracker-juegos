@@ -22767,7 +22767,7 @@ function buildTournamentPodiumCanvas(tState, theme = 'dark', playerAvatars = nul
   const stageH = isPodium3 ? 336 : (isDuel2 ? 236 : 120);
   const extraPlayers = isPodium3 ? st.slice(3, 8) : [];
   const extraH = extraPlayers.length > 0 ? (extraPlayers.length * 46 + 18) : 0;
-  const hasCurve = tState.compPlays >= 2 && st.length >= 2;
+  const hasCurve = tState.compPlays >= 3 && st.length >= 2;
   const curveH = hasCurve ? 178 : 0;
 
   const visibleRounds = rounds.slice(0, 10);
@@ -22815,6 +22815,21 @@ function buildTournamentPodiumCanvas(tState, theme = 'dark', playerAvatars = nul
   ctx.fillStyle = spotG;
   ctx.fillRect(0, 0, W, heroH);
 
+  ctx.save();
+  ctx.strokeStyle = 'rgba(253,224,71,0.09)';
+  ctx.lineWidth = 1.6;
+  for (let rIdx = -3; rIdx <= 3; rIdx++) {
+    const ang = (-90 + rIdx * 22) * (Math.PI / 180);
+    ctx.beginPath();
+    ctx.moveTo(W / 2, 195);
+    ctx.lineTo(W / 2 + Math.cos(ang) * 420, 195 + Math.sin(ang) * 420);
+    ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(W / 2, 236, 130, 0, Math.PI * 2);
+  ctx.setLineDash([5, 8]); ctx.strokeStyle = 'rgba(253,224,71,0.12)'; ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
   // Filete superior de oro y esmeralda
   const topRail = ctx.createLinearGradient(0, 0, W, 0);
   topRail.addColorStop(0, '#10B981');
@@ -22846,8 +22861,11 @@ function buildTournamentPodiumCanvas(tState, theme = 'dark', playerAvatars = nul
   ctx.fillStyle = '#FFFFFF';
   canvasFillTextExactBoxCenter(ctx, cfg.name, W / 2, 118);
 
+  const isWinsSc = cfg.scoring === 'wins';
   const subHeroTxt = tState.champion && !tState.isTie
-    ? `CAMPEÓN: ${tState.champion.name.toUpperCase()} · ${tState.champion.ptsFormatted} ${unitLbl.toUpperCase()} (${tState.champion.wins}V/${tState.champion.plays}P)`
+    ? (isWinsSc
+        ? `CAMPEÓN: ${tState.champion.name.toUpperCase()} · ${tState.champion.wins} DE ${tState.champion.plays} RONDAS (${tState.champion.winRate}%)`
+        : `CAMPEÓN: ${tState.champion.name.toUpperCase()} · ${tState.champion.ptsFormatted} PTS (${tState.champion.wins}V/${tState.champion.plays}P)`)
     : (tState.isTie ? 'EMPATE EN LO MÁS ALTO DEL PODIO' : `${tState.totalPlays} PARTIDAS DISPUTADAS`);
   ctx.font = '700 13px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#FCD34D';
@@ -22968,20 +22986,35 @@ function buildTournamentPodiumCanvas(tState, theme = 'dark', playerAvatars = nul
       ctx.lineWidth = isWin ? 3 : 1.8; ctx.stroke();
       ctx.font = '800 24px "Space Grotesk", "Manrope", sans-serif'; ctx.fillStyle = '#FFFFFF';
       canvasFillTextExactBoxCenter(ctx, canvasTruncateText(ctx, pl.name, 260), cxS, boxY + 122);
-      ctx.font = '800 20px "IBM Plex Mono", monospace'; ctx.fillStyle = isWin ? '#FDE047' : 'rgba(255,255,255,0.78)';
-      canvasFillTextExactBoxCenter(ctx, `${pl.ptsFormatted} ${unitLbl} · ${pl.wins}V`, cxS, boxY + 158);
+      ctx.font = '800 18px "IBM Plex Mono", monospace'; ctx.fillStyle = isWin ? '#FDE047' : 'rgba(255,255,255,0.78)';
+      const plSub = isWinsSc ? `${pl.winRate}% ÉXITO` : `${pl.ptsFormatted} PTS · ${pl.wins}V`;
+      canvasFillTextExactBoxCenter(ctx, plSub, cxS, boxY + 152);
       ctx.restore();
     };
     drawSide(a, inX + 200, !tState.isTie);
     drawSide(b, W - inX - 200, false);
 
     ctx.save();
-    ctx.font = '800 54px "IBM Plex Mono", monospace';
+    ctx.font = '800 56px "IBM Plex Mono", monospace';
     ctx.fillStyle = '#FDE047';
-    canvasFillTextExactBoxCenter(ctx, `${a.wins} — ${b.wins}`, W / 2, boxY + 90);
-    ctx.font = '700 12px "IBM Plex Mono", monospace';
-    ctx.fillStyle = 'rgba(255,255,255,0.62)';
-    canvasFillTextExactBoxCenter(ctx, tState.isTie ? 'EMPATE FINAL' : 'MARCADOR DE VICTORIAS', W / 2, boxY + 136);
+    canvasFillTextExactBoxCenter(ctx, `${a.wins} — ${b.wins}`, W / 2, boxY + 84);
+    ctx.font = '700 11.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = 'rgba(255,255,255,0.64)';
+    canvasFillTextExactBoxCenter(ctx, tState.isTie ? 'EMPATE FINAL' : (cfg.mode === 'series' ? `SERIE BO${cfg.targetWins === 3 ? 5 : 3}` : 'MARCADOR FINAL'), W / 2, boxY + 128);
+
+    const barX = inX + 46, barW = innerW - 92, barY = boxY + boxH - 18;
+    const totD = Math.max(1, a.wins + b.wins);
+    const wLeft = Math.round((a.wins / totD) * barW);
+    canvasRoundRect(ctx, barX, barY, barW, 7, 3.5);
+    ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fill();
+    if (wLeft > 0) {
+      canvasRoundRect(ctx, barX, barY, wLeft, 7, 3.5);
+      ctx.fillStyle = getPlayerColorOnDark(a.name); ctx.fill();
+    }
+    if (barW - wLeft > 0) {
+      canvasRoundRect(ctx, barX + wLeft + 3, barY, Math.max(0, barW - wLeft - 3), 7, 3.5);
+      ctx.fillStyle = getPlayerColorOnDark(b.name); ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -23112,8 +23145,12 @@ function buildTournamentPodiumCanvas(tState, theme = 'dark', playerAvatars = nul
     ctx.textAlign = 'right';
     ctx.font = '700 13px "IBM Plex Mono", monospace';
     ctx.fillStyle = rd.isCoop ? (rd.coopWon ? (isDark ? '#6EE7B7' : '#047857') : (isDark ? '#FDA4AF' : '#BE123C')) : (isDark ? '#FDE68A' : '#92400E');
-    const winTxt = rd.isCoop ? (rd.coopWon ? '✓ Superado' : '✕ Derrota') : `★ ${rd.winnerLabel}`;
-    canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, winTxt, 155), rx + colW - 20, midY);
+    const scPls = !rd.isCoop && getMatchScoringType(rd.match) === 'points'
+      ? (rd.match.players || []).filter((p) => p.score !== null && p.score !== undefined && p.score !== '' && !isNaN(p.score))
+      : [];
+    const scBit = scPls.length === 2 ? ` · ${scPls[0].score}–${scPls[1].score}` : (rd.topScore !== null && rd.topScore !== undefined && rd.topScore !== '' ? ` · ${rd.topScore}p` : '');
+    const winTxt = rd.isCoop ? (rd.coopWon ? '✓ Superado' : '✕ Derrota') : `★ ${rd.winnerLabel}${scBit}`;
+    canvasFillTextOpticalCenter(ctx, canvasTruncateText(ctx, winTxt, 210), rx + colW - 20, midY);
     ctx.restore();
   });
 

@@ -2778,33 +2778,34 @@ function ensureLogModularUiStyles() {
     .log-tele-pill.is-date{flex:0 0 auto !important;min-width:max-content !important}
     .log-tele-mini{flex-shrink:0 !important;padding:0 8px !important}
 
-    /* Take Time — Píldoras por reloj en Registrar (cargadas desde el primer render!) */
+    /* Take Time — Controles nativos en Registrar (neutros y compactos, a juego con The Crew) */
     .tt-ch-group-row{display:flex;align-items:center;gap:6px}
-    .tt-ch-tag{min-width:44px;font-size:10px;font-weight:800;color:#64748B;text-align:left;flex-shrink:0}
-    html.dark .tt-ch-tag{color:rgba(255,255,255,0.55)}
-    .tt-reg-pill{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 4px;border-radius:11px;border:1px solid rgba(15,23,28,0.08);background:#F8FAFC;transition:all 0.14s ease}
-    html.dark .tt-reg-pill{background:rgba(255,255,255,0.04);border-color:rgba(255,255,255,0.09)}
-    .tt-reg-pill.is-clean{background:rgba(16,185,129,0.09);border-color:rgba(16,185,129,0.30);color:#047857}
-    html.dark .tt-reg-pill.is-clean{background:rgba(16,185,129,0.16);border-color:rgba(52,211,153,0.34);color:#6EE7B7}
-    .tt-reg-pill.is-retry{background:rgba(245,158,11,0.12);border-color:rgba(217,119,6,0.38);color:#B45309}
-    html.dark .tt-reg-pill.is-retry{background:rgba(251,191,36,0.18);border-color:rgba(251,191,36,0.42);color:#FCD34D}
-    .tt-reg-pill.is-stuck{background:rgba(225,29,72,0.12);border-color:rgba(225,29,72,0.42);color:#BE123C}
-    html.dark .tt-reg-pill.is-stuck{background:rgba(244,63,94,0.22);border-color:rgba(251,113,133,0.46);color:#FDA4AF}
+    .tt-ch-tag{min-width:40px;font-size:10px;font-weight:700;color:#64748B;text-align:left;flex-shrink:0}
+    html.dark .tt-ch-tag{color:rgba(255,255,255,0.50)}
+    .tt-reg-pill{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 4px;border-radius:10px;border:1px solid rgba(15,23,28,0.08);background:#FFFFFF;color:#475569;transition:all 0.14s ease}
+    html.dark .tt-reg-pill{background:rgba(255,255,255,0.045);border-color:rgba(255,255,255,0.09);color:rgba(255,255,255,0.72)}
+    .tt-reg-pill.is-clean{background:#F8F9F8;border-color:rgba(15,23,28,0.08);color:#475569}
+    html.dark .tt-reg-pill.is-clean{background:rgba(255,255,255,0.04);border-color:rgba(255,255,255,0.08);color:rgba(255,255,255,0.72)}
+    .tt-reg-pill.is-retry{background:rgba(245,158,11,0.12);border-color:rgba(217,119,6,0.36);color:#B45309}
+    html.dark .tt-reg-pill.is-retry{background:rgba(251,191,36,0.16);border-color:rgba(251,191,36,0.40);color:#FCD34D}
+    .tt-reg-pill.is-stuck{background:rgba(225,29,72,0.11);border-color:rgba(225,29,72,0.38);color:#BE123C}
+    html.dark .tt-reg-pill.is-stuck{background:rgba(244,63,94,0.20);border-color:rgba(251,113,133,0.42);color:#FDA4AF}
     .tt-reg-code{font-size:10.5px;font-weight:800;line-height:1.1}
-    .tt-reg-st{font-size:9px;font-weight:700;opacity:0.86;line-height:1.1}
+    .tt-reg-st{font-size:8.5px;font-weight:700;opacity:0.78;line-height:1.1}
+    .tt-fails-drawer{margin-top:6px;padding:8px;border-radius:12px;background:#F4F6F5;border:1px solid rgba(15,23,28,0.07)}
+    html.dark .tt-fails-drawer{background:rgba(255,255,255,0.03);border-color:rgba(255,255,255,0.07)}
 
-    /* Unstable Unicorns — Panel compacto de Unicornios y Letras */
-    .uu-tb-box{display:flex;flex-direction:column;gap:6px;padding:9px 10px;border-radius:13px;background:rgba(217,70,239,0.06);border:1px solid rgba(217,70,239,0.22)}
-    html.dark .uu-tb-box{background:rgba(217,70,239,0.10);border-color:rgba(232,121,249,0.26)}
-    .uu-tb-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-    .uu-tb-inputs{display:flex;align-items:center;gap:6px;flex-shrink:0}
-    .uu-tb-field{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 7px;border-radius:9px;background:#FFFFFF;border:1px solid rgba(15,23,28,0.10)}
-    html.dark .uu-tb-field{background:#182420;border-color:rgba(255,255,255,0.12)}
-    .uu-tb-field input{width:34px;background:transparent;text-align:center;font-size:12px;font-weight:800;color:#0F172A;outline:none}
-    html.dark .uu-tb-field input{color:#FFFFFF}
-    .uu-tb-field.is-letters input{width:40px}
-    .uu-tb-unit{font-size:9.5px;font-weight:800;color:#A21CAF;white-space:nowrap}
-    html.dark .uu-tb-unit{color:#F0ABFC}
+    /* Unstable Unicorns — Casillas inline integradas en la propia fila del jugador (cero cajas extra!) */
+    .log-uu-inline{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}
+    .log-uu-cell{display:inline-flex;align-items:center;gap:2px;height:34px;padding:0 7px;border-radius:10px;background:#F4F3EF;border:1px solid rgba(15,23,28,0.09);transition:border-color 0.14s ease,background-color 0.14s ease}
+    .log-uu-cell:focus-within{background:#FFFFFF;border-color:#A21CAF;box-shadow:0 0 0 2px rgba(162,28,175,0.12)}
+    html.dark .log-uu-cell{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.11)}
+    html.dark .log-uu-cell:focus-within{background:#182420;border-color:#E879F9}
+    .log-uu-cell input{width:24px;background:transparent;text-align:center;font-size:12.5px;font-weight:800;color:#111827;outline:none}
+    .log-uu-cell.is-let input{width:32px}
+    html.dark .log-uu-cell input{color:#FFFFFF}
+    .log-uu-cell span{font-size:9px;font-weight:700;color:#64748B;user-select:none}
+    html.dark .log-uu-cell span{color:rgba(255,255,255,0.48)}
   `;
   document.head.appendChild(st);
 }
@@ -3434,49 +3435,6 @@ function renderWinModeInlineHtml(game) {
     `;
   }
 
-  const isUuDeckMode = game.id === 'unstable_unicorns' && /mazo/i.test(String(activeWm || ''));
-  const isUuLettersMode = game.id === 'unstable_unicorns' && /letra/i.test(String(activeWm || ''));
-  const uuCountsHtml = (isUuDeckMode || isUuLettersMode) ? (() => {
-    const uMap = (draft.uuUnicorns && typeof draft.uuUnicorns === 'object') ? draft.uuUnicorns : {};
-    const lMap = (draft.uuLetters && typeof draft.uuLetters === 'object') ? draft.uuLetters : {};
-    return `
-      <div class="lmod-block pt-1.5">
-        <span class="lmod-lbl">
-          <span>${isUuLettersMode ? 'Establo y letras por jugador' : 'Unicornios por establo'}</span>
-          <span class="opacity-65 font-semibold normal-case tracking-normal">Opcional</span>
-        </span>
-        <div class="uu-tb-box">
-          ${(draft.players || []).map((pl, idx) => {
-            const pName = (pl.name || '').trim() || `Jugador ${idx + 1}`;
-            const pCol = (pl.name || '').trim() ? getPlayerColor(pl.name) : '#94A3B8';
-            const uVal = uMap[idx] !== undefined && uMap[idx] !== null ? String(uMap[idx]) : '';
-            const lVal = lMap[idx] !== undefined && lMap[idx] !== null ? String(lMap[idx]) : '';
-            return `
-              <div class="uu-tb-row">
-                <span class="flex items-center gap-2 min-w-0 flex-1">
-                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${pCol};"></span>
-                  <span class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(pName)}</span>
-                </span>
-                <div class="uu-tb-inputs">
-                  <label class="uu-tb-field" title="Unicornios en el establo">
-                    <input type="number" inputmode="numeric" min="0" max="20" data-uu-unicorns="${idx}" value="${esc(uVal)}" placeholder="—" aria-label="Unicornios de ${esc(pName)}" />
-                    <span class="uu-tb-unit font-mono-num">unic.</span>
-                  </label>
-                  ${isUuLettersMode ? `
-                    <label class="uu-tb-field is-letters" title="Total de letras de los nombres de sus unicornios">
-                      <input type="number" inputmode="numeric" min="0" max="999" data-uu-letters="${idx}" value="${esc(lVal)}" placeholder="—" aria-label="Letras de ${esc(pName)}" />
-                      <span class="uu-tb-unit font-mono-num">letras</span>
-                    </label>
-                  ` : ''}
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </div>
-    `;
-  })() : '';
-
   return `
     <div class="lmod-block">
       <span class="lmod-lbl">${esc(heading)}</span>
@@ -3509,7 +3467,6 @@ function renderWinModeInlineHtml(game) {
     </div>
     ${splendorGemHtml}
     ${claimFactionsHtml}
-    ${uuCountsHtml}
   `;
 }
 
@@ -3826,12 +3783,14 @@ function renderGameExtrasHtml(game) {
     }).join('');
 
     let totalSessionFails = 0;
+    let retriedClockCount = 0;
     const byChapter = new Map();
     for (let i = fIdx; i <= tIdx; i++) {
       const isStuckLast = !draft.coopWon && i === tIdx;
       const rawF = Math.max(0, Number(failsMap[i]) || 0);
       const effF = isStuckLast ? Math.max(1, rawF) : rawF;
       totalSessionFails += effF;
+      if (effF > 0) retriedClockCount += 1;
       if (i < fIdx + 16) {
         const tt = linearIdxToTakeTime(i);
         if (!byChapter.has(tt.chapter)) byChapter.set(tt.chapter, []);
@@ -3839,24 +3798,16 @@ function renderGameExtrasHtml(game) {
       }
     }
 
-    const rangeShortLbl = typeof formatTakeTimeRangeLabel === 'function'
-      ? formatTakeTimeRangeLabel(fromTT.chapter, fromTT.clock, toTT.chapter, toTT.clock, { style: 'short' })
-      : `Cap. ${fromTT.chapter}.${fromTT.clock}–${toTT.chapter}.${toTT.clock}`;
-
-    // 1) Selector rápido de Tramo (toca Cap. X R Y para saltar a cualquier sobre/reloj)
     blocks.push(`
       <div class="lmod-block">
         <span class="lmod-lbl">
-          <span>Tramo de campaña <span class="opacity-65 font-semibold normal-case tracking-normal">(toca para saltar)</span></span>
-          <button type="button" data-action="open-taketime-atlas" data-clock-idx="${tIdx}"
-            class="btn-tap font-mono-num text-[9.5px] font-extrabold text-amber-700 dark:text-amber-300">
-            10 Sobres →
-          </button>
+          <span>Tramo de campaña</span>
+          ${spanClocks > 1 ? `<span class="lmod-span-badge font-mono-num">${spanClocks} relojes</span>` : `<span class="opacity-65 font-semibold normal-case tracking-normal">Cap. 1–10</span>`}
         </span>
         <div class="lmod-range-line">
           <div class="lmod-stepper">
             <button type="button" data-action="step-taketime-from" data-delta="-1" class="btn-tap lmod-step-btn" aria-label="Reloj inicial anterior">−</button>
-            <span class="relative inline-flex items-center justify-center lmod-step-val font-mono-num" style="min-width:64px;">
+            <span class="relative inline-flex items-center justify-center lmod-step-val font-mono-num" style="min-width:62px;">
               <span>Cap.${fromTT.chapter} R${fromTT.clock}</span>
               <svg class="w-2.5 h-2.5 ml-0.5 opacity-50 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m6 9 6 6 6-6"/></svg>
               <select data-taketime-select="from" class="lmod-tag-select" aria-label="Elegir reloj inicial">${buildClockOptGroups(fIdx)}</select>
@@ -3866,62 +3817,97 @@ function renderGameExtrasHtml(game) {
           <span class="lmod-range-arrow font-mono-num">→</span>
           <div class="lmod-stepper">
             <button type="button" data-action="step-taketime-to" data-delta="-1" class="btn-tap lmod-step-btn" aria-label="Reloj final anterior">−</button>
-            <span class="relative inline-flex items-center justify-center lmod-step-val font-mono-num" style="min-width:64px;">
+            <span class="relative inline-flex items-center justify-center lmod-step-val font-mono-num" style="min-width:62px;">
               <span>Cap.${toTT.chapter} R${toTT.clock}</span>
               <svg class="w-2.5 h-2.5 ml-0.5 opacity-50 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m6 9 6 6 6-6"/></svg>
               <select data-taketime-select="to" class="lmod-tag-select" aria-label="Elegir reloj final">${buildClockOptGroups(tIdx)}</select>
             </span>
             <button type="button" data-action="step-taketime-to" data-delta="1" class="btn-tap lmod-step-btn" aria-label="Reloj final siguiente">+</button>
           </div>
-          ${spanClocks > 1 ? `<span class="lmod-span-badge font-mono-num">${spanClocks} rel.</span>` : ''}
         </div>
       </div>
     `);
 
-    // 2) Resultado limpio y proporcionado (cero textos apretados!)
     const winTxt = spanClocks > 1 ? '✓ Tramo superado' : '✓ Superado';
     const lossTxt = spanClocks === 1
       ? '✕ Atascados'
       : (fromTT.chapter === toTT.chapter ? `✕ Parados · R${toTT.clock}` : `✕ Parados · ${toTT.chapter}.${toTT.clock}`);
     blocks.push(renderCoopResultToggleHtml({ winLabel: winTxt, lossLabel: lossTxt }));
 
-    // 3) Fallos por reloj agrupados por Capítulo
-    const groupedRowsHtml = Array.from(byChapter.entries()).map(([chNum, items]) => `
-      <div class="tt-ch-group-row">
-        <span class="tt-ch-tag font-mono-num">Cap. ${chNum}</span>
-        <div class="grid grid-cols-4 gap-1.5 flex-1">
-          ${items.map((it) => {
-            const stCls = it.isStuckLast ? 'is-stuck' : (it.effF > 0 ? 'is-retry' : 'is-clean');
-            const subTxt = it.isStuckLast
-              ? `✕ ${it.effF >= 4 ? '4+' : it.effF}f`
-              : (it.effF > 0 ? `↻ ${it.effF >= 4 ? '4+' : it.effF}f` : '✓ 1.º');
-            return `
-              <button type="button" data-action="cycle-taketime-clock-fail" data-idx="${it.idx}"
-                class="btn-tap tt-reg-pill font-mono-num ${stCls}"
-                title="Toca para anotar fallos en Cap. ${chNum}, Reloj ${it.clock}">
-                <span class="tt-reg-code">R${it.clock}</span>
-                <span class="tt-reg-st">${subTxt}</span>
-              </button>
-            `;
-          }).join('')}
+    if (spanClocks === 1) {
+      const fSingle = totalSessionFails;
+      blocks.push(`
+        <div class="lmod-row-2">
+          <div class="lmod-block">
+            <span class="lmod-lbl">Fallos en este reloj</span>
+            <div class="lmod-stepper">
+              <button type="button" data-action="step-taketime-single-fail" data-idx="${tIdx}" data-delta="-1" class="btn-tap lmod-step-btn">−</button>
+              <span class="lmod-step-val font-mono-num" style="min-width:64px;">${fSingle > 0 ? `${fSingle} ${fSingle === 1 ? 'fallo' : 'fallos'}` : '0 fallos'}</span>
+              <button type="button" data-action="step-taketime-single-fail" data-idx="${tIdx}" data-delta="1" class="btn-tap lmod-step-btn">+</button>
+            </div>
+          </div>
+          <button type="button" data-action="open-taketime-atlas" data-clock-idx="${tIdx}"
+            class="btn-tap lmod-chip" style="min-height:38px;">
+            ${gameIconSvg('clock', 'w-3.5 h-3.5 shrink-0 opacity-75')}
+            <span>10 Sobres →</span>
+          </button>
         </div>
-      </div>
-    `).join('');
+      `);
+    } else {
+      const isDrawerOpen = Boolean(uiState.ttFailsExpanded);
+      const failsBtnLbl = totalSessionFails > 0
+        ? `${totalSessionFails} ${totalSessionFails === 1 ? 'fallo' : 'fallos'} (${retriedClockCount} rel.)`
+        : 'Anotar fallos (0)';
+      const groupedRowsHtml = isDrawerOpen ? Array.from(byChapter.entries()).map(([chNum, items]) => `
+        <div class="tt-ch-group-row">
+          <span class="tt-ch-tag font-mono-num">Cap. ${chNum}</span>
+          <div class="grid grid-cols-4 gap-1.5 flex-1">
+            ${items.map((it) => {
+              const stCls = it.isStuckLast ? 'is-stuck' : (it.effF > 0 ? 'is-retry' : 'is-clean');
+              const subTxt = it.isStuckLast
+                ? `✕ ${it.effF >= 4 ? '4+' : it.effF}f`
+                : (it.effF > 0 ? `↻ ${it.effF >= 4 ? '4+' : it.effF}f` : '1.º');
+              return `
+                <button type="button" data-action="cycle-taketime-clock-fail" data-idx="${it.idx}"
+                  class="btn-tap tt-reg-pill font-mono-num ${stCls}"
+                  title="Toca para anotar fallos en Cap. ${chNum}, Reloj ${it.clock}">
+                  <span class="tt-reg-code">R${it.clock}</span>
+                  <span class="tt-reg-st">${subTxt}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('') : '';
 
-    const failsSummaryTxt = totalSessionFails > 0
-      ? `${totalSessionFails} ${totalSessionFails === 1 ? 'fallo' : 'fallos'}`
-      : 'Sincronía limpia';
-
-    blocks.push(`
-      <div class="lmod-block">
-        <span class="lmod-lbl">
-          <span>Fallos por reloj <span class="opacity-65 font-semibold normal-case tracking-normal">(toca para anotar)</span></span>
-          <span class="font-mono-num ${!draft.coopWon ? 'lmod-txt-rose' : ''}">${failsSummaryTxt}</span>
-        </span>
-        <div class="space-y-1.5">${groupedRowsHtml}</div>
-        ${spanClocks > 16 ? `<div class="text-[10px] text-inkMuted dark:text-white/50 font-mono-num">+${spanClocks - 16} relojes adicionales en el tramo</div>` : ''}
-      </div>
-    `);
+      blocks.push(`
+        <div class="lmod-block">
+          <div class="lmod-row-2">
+            <button type="button" data-action="toggle-taketime-fails-drawer"
+              class="btn-tap lmod-chip ${totalSessionFails > 0 ? 'is-active' : ''}"
+              style="${totalSessionFails > 0 ? `--chip-col:${!draft.coopWon ? '#D04E36' : '#B45309'};` : ''}">
+              <span class="truncate">${failsBtnLbl}</span>
+              <svg class="w-3 h-3 opacity-70 shrink-0 transition-transform" style="transform:rotate(${isDrawerOpen ? '180deg' : '0deg'});" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <button type="button" data-action="open-taketime-atlas" data-clock-idx="${tIdx}"
+              class="btn-tap lmod-chip">
+              ${gameIconSvg('clock', 'w-3.5 h-3.5 shrink-0 opacity-75')}
+              <span>10 Sobres →</span>
+            </button>
+          </div>
+          ${isDrawerOpen ? `
+            <div class="tt-fails-drawer space-y-1.5 anim-in">
+              <div class="font-mono-num text-[9.5px] font-bold text-inkMuted dark:text-white/50 flex items-center justify-between">
+                <span>Toca un reloj para sumar fallos</span>
+                <span>${totalSessionFails > 0 ? `${totalSessionFails} total` : 'Limpio'}</span>
+              </div>
+              ${groupedRowsHtml}
+              ${spanClocks > 16 ? `<div class="text-[10px] text-inkMuted dark:text-white/50 font-mono-num pt-0.5">Mostrando los primeros 16 relojes del tramo</div>` : ''}
+            </div>
+          ` : ''}
+        </div>
+      `);
+    }
 
     if (!draft.coopWon) {
       blocks.push(`
@@ -4142,6 +4128,11 @@ function renderLogTab() {
     const pandRoleCol = validPandRole && typeof getPlayerTagColor === 'function' ? getPlayerTagColor(validPandRole, 'pandemic') : '';
     const validTfmCorp = showTfmCorp && tfmCorpsCatalog.includes(pl.tag) ? pl.tag : '';
     const tfmCorpCol = validTfmCorp && typeof getPlayerTagColor === 'function' ? getPlayerTagColor(validTfmCorp, 'tfm') : '';
+    const uuActiveWm = game.id === 'unstable_unicorns' ? getEffectiveWinMode(game) : '';
+    const showUuDeck = game.id === 'unstable_unicorns' && /mazo/i.test(String(uuActiveWm || ''));
+    const showUuLetters = game.id === 'unstable_unicorns' && /letra/i.test(String(uuActiveWm || ''));
+    const uuUVal = (draft.uuUnicorns && draft.uuUnicorns[idx] !== undefined && draft.uuUnicorns[idx] !== null) ? String(draft.uuUnicorns[idx]) : '';
+    const uuLVal = (draft.uuLetters && draft.uuLetters[idx] !== undefined && draft.uuLetters[idx] !== null) ? String(draft.uuLetters[idx]) : '';
 
     return `
       <div class="log-ledger-row ${isWinRow ? 'is-winner' : ''} ${hasFilledName ? 'has-player' : ''} ${showTfmCorp ? 'is-tfm-row' : ''}"
@@ -4185,6 +4176,21 @@ function renderLogTab() {
             <input type="number" inputmode="decimal" data-player-score="${idx}" value="${esc(pl.score)}"
               placeholder="0"
               class="log-score-input tabular-nums" aria-label="Puntos de Jugador ${idx + 1}" />
+          ` : ''}
+
+          ${(showUuDeck || showUuLetters) ? `
+            <div class="log-uu-inline">
+              <label class="log-uu-cell" title="Unicornios en el establo">
+                <input type="number" inputmode="numeric" min="0" max="20" data-uu-unicorns="${idx}" value="${esc(uuUVal)}" placeholder="—" class="tabular-nums" aria-label="Unicornios de Jugador ${idx + 1}" />
+                <span class="font-mono-num">u.</span>
+              </label>
+              ${showUuLetters ? `
+                <label class="log-uu-cell is-let" title="Total de letras de los nombres de sus unicornios">
+                  <input type="number" inputmode="numeric" min="0" max="999" data-uu-letters="${idx}" value="${esc(uuLVal)}" placeholder="—" class="tabular-nums" aria-label="Letras de Jugador ${idx + 1}" />
+                  <span class="font-mono-num">let.</span>
+                </label>
+              ` : ''}
+            </div>
           ` : ''}
 
           ${isSkyTeam && idx < 2 ? `

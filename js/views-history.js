@@ -746,6 +746,44 @@ function openTournamentLiveModal() {
   }
 }
 
+function renderTournamentArenaBgSvg() {
+  return `
+    <div class="trn-arena-bg" aria-hidden="true">
+      <svg class="w-full h-full" viewBox="0 0 360 280" preserveAspectRatio="xMidYMin slice" fill="none">
+        <g opacity="0.11" stroke="#FDE047" stroke-width="1">
+          <line x1="180" y1="68" x2="26" y2="10"/>
+          <line x1="180" y1="68" x2="88" y2="0"/>
+          <line x1="180" y1="68" x2="272" y2="0"/>
+          <line x1="180" y1="68" x2="334" y2="10"/>
+          <line x1="180" y1="68" x2="10" y2="92"/>
+          <line x1="180" y1="68" x2="350" y2="92"/>
+        </g>
+        <g opacity="0.13" transform="translate(180 78)">
+          <circle cx="0" cy="0" r="58" stroke="#FDE047" stroke-width="1" stroke-dasharray="3 5"/>
+          <path d="M-24 -26 H24 V-6 C24 10 13 22 0 25 C-13 22 -24 10 -24 -6 Z" fill="#FBBF24" fill-opacity="0.28" stroke="#FEF08A" stroke-width="1.4"/>
+          <path d="M-24 -20 H-36 C-36 -4 -29 5 -18 8 M24 -20 H36 C36 -4 29 5 18 8" stroke="#FEF08A" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M0 25 V40 M-18 42 H18" stroke="#FEF08A" stroke-width="2" stroke-linecap="round"/>
+          <path d="M-44 26 C-56 8 -54 -16 -38 -32" stroke="#34D399" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M44 26 C56 8 54 -16 38 -32" stroke="#34D399" stroke-width="1.5" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </div>
+  `;
+}
+
+function getTournamentAwardIconSvg(awardId) {
+  if (awardId === 'unbeaten') {
+    return `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 18h18v2H3v-2Zm0-2L5 7l4.8 4.2L12 5l2.2 6.2L19 7l2 9H3Z"/></svg>`;
+  }
+  if (awardId === 'comeback') {
+    return `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.2h6.3L9.8 22l9.7-11.8h-6.4L13 2Z"/></svg>`;
+  }
+  if (awardId === 'tight') {
+    return `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.2 22c-4.5 0-7.7-3.2-7.7-7.6 0-2.7 1.2-5.1 3-7 .3-.3.8-.1.8.3 0 1 .4 1.9 1.1 2.5.4-3 2.1-5.8 4.8-8.3.3-.3.9-.1.9.4 0 2.1 1 3.9 2.3 5.5 1.4 1.8 2.4 3.9 2.4 6.6 0 4.4-3.2 7.6-7.6 7.6Z"/></svg>`;
+  }
+  return `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
+}
+
 function openTournamentPodiumModal(veladaId, { isFreshFinish = false } = {}) {
   if (!veladaId || typeof computeTournamentState !== 'function') return;
   if (typeof ensureTournamentUiStyles === 'function') ensureTournamentUiStyles();
@@ -759,24 +797,53 @@ function openTournamentPodiumModal(veladaId, { isFreshFinish = false } = {}) {
   const modeMeta = TOURNAMENT_MODE_META[cfg.mode] || TOURNAMENT_MODE_META.cup;
   const scoreMeta = TOURNAMENT_SCORING_META[cfg.scoring] || TOURNAMENT_SCORING_META.copa;
   const st = tState.standings;
-  const unitLbl = cfg.scoring === 'wins' ? 'V' : 'pts';
+  const isWinsScoring = cfg.scoring === 'wins';
   const crownSvg = `<svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 18h18v2H3v-2Zm0-2L5 7l4.8 4.2L12 5l2.2 6.2L19 7l2 9H3Z"/></svg>`;
+  const trophyMiniSvg = `<svg class="w-3 h-3 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`;
+
+  const champBannerTxt = tState.champion && !tState.isTie
+    ? `Campeón · ${tState.champion.name}`
+    : (tState.isTie ? 'Empate en la cumbre' : (tState.coopPlays > 0 ? 'Resultado del equipo' : modeMeta.label));
+
+  let totalScoreSumA = 0, totalScoreSumB = 0, scoredRoundsCount = 0;
+  if (st.length === 2) {
+    tState.matches.forEach((m) => {
+      if (getMatchScoringType(m) !== 'points') return;
+      const pA = (m.players || []).find((p) => normName(p.name) === st[0].key);
+      const pB = (m.players || []).find((p) => normName(p.name) === st[1].key);
+      if (pA && pB && pA.score !== null && pA.score !== '' && !isNaN(pA.score) && pB.score !== null && pB.score !== '' && !isNaN(pB.score)) {
+        totalScoreSumA += Number(pA.score);
+        totalScoreSumB += Number(pB.score);
+        scoredRoundsCount += 1;
+      }
+    });
+  }
 
   let stageHtml = '';
+  let railStatsHtml = '';
+
   if (st.length >= 3 && tState.compPlays > 0) {
     const p1 = st[0], p2 = st[1], p3 = st[2];
-    const renderPed = (pl, pos) => `
-      <div class="trn-pedestal-col">
-        ${pos === 1 ? `<div class="mb-1">${crownSvg}</div>` : `<div class="h-5"></div>`}
-        ${renderPlayerAvatarHtml(pl.name, pos === 1 ? 'w-12 h-12 text-xs ring-2 ring-amber-300 shadow-md mb-1.5' : 'w-9 h-9 text-[10px] ring-1 ring-white/30 mb-1.5')}
-        <div class="trn-pedestal-box is-p${pos}">
-          <div class="font-mono-num text-[10px] font-extrabold ${pos === 1 ? 'text-amber-300' : 'text-white/65'}">#${pos}</div>
-          <div class="font-display text-xs font-extrabold text-white truncate max-w-full px-1 mt-0.5">${esc(pl.name)}</div>
-          <div class="font-mono-num text-sm font-extrabold ${pos === 1 ? 'text-amber-200' : 'text-white/90'} tabular-nums leading-tight mt-0.5">${esc(pl.ptsFormatted)}<span class="text-[9px] opacity-75 ml-0.5">${unitLbl}</span></div>
-          <div class="font-mono-num text-[9px] text-white/60">${pl.wins}V/${pl.plays}P</div>
+    const renderPed = (pl, pos) => {
+      const mainVal = isWinsScoring ? `${pl.wins}` : pl.ptsFormatted;
+      const mainUnit = isWinsScoring ? (pl.wins === 1 ? 'vic.' : 'vics.') : 'pts';
+      const subLine = isWinsScoring ? `${pl.winRate}% éxito` : `${pl.wins}V/${pl.plays}P`;
+      return `
+        <div class="trn-pedestal-col">
+          ${pos === 1 ? `<div class="mb-1">${crownSvg}</div>` : `<div class="h-5"></div>`}
+          <span class="trn-ped-av-wrap ${pos === 1 ? 'is-champ' : ''}">
+            ${renderPlayerAvatarHtml(pl.name, pos === 1 ? 'w-12 h-12 text-xs ring-2 ring-amber-300 shadow-md relative z-10' : 'w-9 h-9 text-[10px] ring-1 ring-white/30 relative z-10')}
+          </span>
+          <div class="trn-pedestal-box is-p${pos}">
+            <span class="trn-ped-wm" aria-hidden="true">${pos}</span>
+            <div class="font-mono-num text-[9.5px] font-extrabold ${pos === 1 ? 'text-amber-300' : 'text-white/65'} relative z-10">#${pos}</div>
+            <div class="font-display text-xs font-extrabold text-white truncate max-w-full px-1 mt-0.5 relative z-10">${esc(pl.name)}</div>
+            <div class="font-mono-num text-sm font-extrabold ${pos === 1 ? 'text-amber-200' : 'text-white/90'} tabular-nums leading-tight mt-0.5 relative z-10">${esc(mainVal)}<span class="text-[8.5px] opacity-75 ml-0.5">${mainUnit}</span></div>
+            <div class="font-mono-num text-[9px] text-white/60 relative z-10 mt-0.5">${subLine}</div>
+          </div>
         </div>
-      </div>
-    `;
+      `;
+    };
     stageHtml = `
       <div class="trn-podium-stage">
         ${renderPed(p2, 2)}
@@ -784,33 +851,117 @@ function openTournamentPodiumModal(veladaId, { isFreshFinish = false } = {}) {
         ${renderPed(p3, 3)}
       </div>
     `;
+    const gap12 = Math.max(0, Number(p1.pts) - Number(p2.pts));
+    const gapTxt = isWinsScoring ? `+${Math.round(gap12)}V` : `+${formatTournamentPoints(gap12, cfg.scoring)}`;
+    railStatsHtml = `
+      <div class="trn-arena-rail">
+        <div class="trn-arena-stat">
+          <div class="trn-arena-lbl font-mono-num">Ventaja #1</div>
+          <div class="trn-arena-val text-amber-300 font-mono-num">${gap12 === 0 ? 'Empate' : gapTxt}</div>
+          <div class="trn-arena-sub font-mono-num">sobre ${esc(p2.name)}</div>
+        </div>
+        <div class="trn-arena-stat">
+          <div class="trn-arena-lbl font-mono-num">Rondas</div>
+          <div class="trn-arena-val font-mono-num">${tState.totalPlays}</div>
+          <div class="trn-arena-sub font-mono-num">${tState.uniqueGamesCount} ${tState.uniqueGamesCount === 1 ? 'juego' : 'juegos'}</div>
+        </div>
+        <div class="trn-arena-stat">
+          <div class="trn-arena-lbl font-mono-num">En mesa</div>
+          <div class="trn-arena-val text-emerald-300 font-mono-num">${esc(tState.durLabel)}</div>
+          <div class="trn-arena-sub font-mono-num">${st.length} jugadores</div>
+        </div>
+      </div>
+    `;
   } else if (st.length === 2 && tState.compPlays > 0) {
     const a = st[0], b = st[1];
+    const colA = getPlayerColorOnDark(a.name);
+    const colB = getPlayerColorOnDark(b.name);
+    const totalW = Math.max(1, a.wins + b.wins);
+    const pctA = Math.round((a.wins / totalW) * 100);
+    const pctB = 100 - pctA;
+
+    const subA = isWinsScoring ? `${a.winRate}% éxito` : `${a.ptsFormatted} pts`;
+    const subB = isWinsScoring ? `${b.winRate}% éxito` : `${b.ptsFormatted} pts`;
+
+    const pipsHtml = cfg.mode === 'series' && cfg.targetWins > 0 ? (() => {
+      const totalSlots = cfg.targetWins * 2 - 1;
+      return `
+        <div class="trn-series-pips" aria-label="Progreso de la serie">
+          ${Array.from({ length: totalSlots }, (_, idx) => {
+            const rd = tState.roundLog[idx];
+            if (!rd) return `<span class="trn-pip"></span>`;
+            const wKey = rd.winners[0] ? normName(rd.winners[0]) : '';
+            const pCol = wKey === a.key ? colA : (wKey === b.key ? colB : '#FBBF24');
+            return `<span class="trn-pip is-filled" style="background:${pCol}; --pip-col:${pCol};"></span>`;
+          }).join('')}
+        </div>
+      `;
+    })() : '';
+
     stageHtml = `
-      <div class="trn-h2h-stage">
-        <div class="trn-h2h-side">
-          ${!tState.isTie ? crownSvg : '<div class="h-4"></div>'}
-          ${renderPlayerAvatarHtml(a.name, 'w-12 h-12 text-xs ring-2 ring-amber-300/80')}
-          <div class="font-display text-sm font-extrabold text-white truncate" style="max-width:100px;">${esc(a.name)}</div>
-          <div class="font-mono-num text-xs font-extrabold text-amber-300">${esc(a.ptsFormatted)} ${unitLbl} · ${a.wins}V</div>
+      <div class="trn-final-stage" style="--col-a:${colA}; --col-b:${colB};">
+        <div class="trn-h2h-stage">
+          <div class="trn-h2h-side">
+            ${!tState.isTie ? `<div class="mb-0.5">${crownSvg}</div>` : '<div class="h-4"></div>'}
+            <span class="trn-ped-av-wrap ${!tState.isTie ? 'is-champ' : ''}" style="margin-bottom:2px;">
+              ${renderPlayerAvatarHtml(a.name, 'w-14 h-14 text-sm ring-2 ring-amber-300 relative z-10 shadow-md')}
+            </span>
+            <div class="font-display text-sm font-extrabold text-white truncate" style="max-width:104px;">${esc(a.name)}</div>
+            <div class="font-mono-num text-[10.5px] font-bold" style="color:${colA};">${esc(subA)}</div>
+          </div>
+
+          <div class="trn-score-plaque">
+            <div class="font-mono-num text-[9px] font-extrabold uppercase tracking-wider" style="color:rgba(253,230,138,0.82);">${tState.isTie ? 'EMPATE' : (cfg.mode === 'series' ? `SERIE BO${cfg.targetWins === 3 ? 5 : 3}` : 'FINAL')}</div>
+            <div class="trn-score-big font-display tabular-nums">
+              <span style="color:${colA};">${a.wins}</span>
+              <span class="text-white/35 text-base">–</span>
+              <span style="color:${colB};">${b.wins}</span>
+            </div>
+            <div class="font-mono-num text-[9px] text-white/55 mt-1">${tState.compPlays} ${tState.compPlays === 1 ? 'ronda' : 'rondas'}</div>
+          </div>
+
+          <div class="trn-h2h-side">
+            ${tState.isTie ? `<div class="mb-0.5">${crownSvg}</div>` : '<div class="h-4"></div>'}
+            <span class="trn-ped-av-wrap" style="margin-bottom:2px;">
+              ${renderPlayerAvatarHtml(b.name, 'w-12 h-12 text-xs ring-1 ring-white/30 relative z-10')}
+            </span>
+            <div class="font-display text-sm font-bold text-white/85 truncate" style="max-width:104px;">${esc(b.name)}</div>
+            <div class="font-mono-num text-[10.5px] font-semibold text-white/65">${esc(subB)}</div>
+          </div>
         </div>
-        <div class="text-center px-1">
-          <div class="font-mono-num text-[10px] font-extrabold uppercase tracking-wider" style="color:rgba(253,230,138,0.80);">${tState.isTie ? 'EMPATE' : 'VS'}</div>
-          <div class="font-mono-num text-xl font-extrabold text-white tabular-nums mt-0.5">${a.wins}–${b.wins}</div>
-          <div class="font-mono-num text-[9px] text-white/55 mt-0.5">${tState.compPlays}p</div>
+
+        ${pipsHtml}
+
+        <div class="trn-dom-bar" aria-hidden="true">
+          ${pctA > 0 ? `<span class="trn-dom-seg" style="width:${pctA}%; background:${colA};"></span>` : ''}
+          ${pctB > 0 ? `<span class="trn-dom-seg" style="width:${pctB}%; background:${colB};"></span>` : ''}
         </div>
-        <div class="trn-h2h-side">
-          ${tState.isTie ? crownSvg : '<div class="h-4"></div>'}
-          ${renderPlayerAvatarHtml(b.name, 'w-10 h-10 text-[10.5px] ring-1 ring-white/30')}
-          <div class="font-display text-sm font-bold text-white/90 truncate" style="max-width:100px;">${esc(b.name)}</div>
-          <div class="font-mono-num text-xs font-bold text-white/75">${esc(b.ptsFormatted)} ${unitLbl} · ${b.wins}V</div>
+      </div>
+    `;
+
+    railStatsHtml = `
+      <div class="trn-arena-rail">
+        <div class="trn-arena-stat">
+          <div class="trn-arena-lbl font-mono-num">${scoredRoundsCount > 0 ? 'Puntos totales' : 'Dominio'}</div>
+          <div class="trn-arena-val text-amber-300 font-mono-num">${scoredRoundsCount > 0 ? `${totalScoreSumA}–${totalScoreSumB}` : `${pctA}%`}</div>
+          <div class="trn-arena-sub font-mono-num">${scoredRoundsCount > 0 ? `en ${scoredRoundsCount}p` : esc(a.name)}</div>
+        </div>
+        <div class="trn-arena-stat">
+          <div class="trn-arena-lbl font-mono-num">Rondas</div>
+          <div class="trn-arena-val font-mono-num">${tState.totalPlays}</div>
+          <div class="trn-arena-sub font-mono-num">${tState.uniqueGamesCount === 1 ? esc(getCompactGameNameById(tState.matches[0]?.gameId)) : `${tState.uniqueGamesCount} juegos`}</div>
+        </div>
+        <div class="trn-arena-stat">
+          <div class="trn-arena-lbl font-mono-num">En mesa</div>
+          <div class="trn-arena-val text-emerald-300 font-mono-num">${esc(tState.durLabel)}</div>
+          <div class="trn-arena-sub font-mono-num">${esc(tState.dateSpan)}</div>
         </div>
       </div>
     `;
   } else if (tState.coopPlays > 0) {
     stageHtml = `
-      <div class="mt-3 p-3 rounded-2xl text-center" style="background:rgba(255,255,255,0.08); border:1px solid rgba(52,211,153,0.34);">
-        <div class="font-display text-base font-extrabold text-emerald-300">${tState.coopWins} de ${tState.coopPlays} misiones superadas</div>
+      <div class="mt-3 p-3.5 rounded-2xl text-center" style="background:rgba(255,255,255,0.08); border:1px solid rgba(52,211,153,0.34);">
+        <div class="font-display text-lg font-extrabold text-emerald-300">${tState.coopWins} de ${tState.coopPlays} misiones superadas</div>
       </div>
     `;
   }
@@ -826,20 +977,23 @@ function openTournamentPodiumModal(veladaId, { isFreshFinish = false } = {}) {
               ${renderPlayerAvatarHtml(pl.name, 'w-7 h-7 text-[9.5px] shrink-0')}
               <span class="font-display text-xs font-extrabold text-ink dark:text-white truncate">${esc(pl.name)}</span>
             </div>
-            <span class="font-mono-num text-xs font-extrabold text-ink dark:text-white">${esc(pl.ptsFormatted)} ${unitLbl} <span class="text-[10px] opacity-60">(${pl.wins}V)</span></span>
+            <span class="font-mono-num text-xs font-extrabold text-ink dark:text-white">${isWinsScoring ? `${pl.wins}V` : `${esc(pl.ptsFormatted)} pts <span class="text-[10px] opacity-60">(${pl.wins}V)</span>`}</span>
           </div>
         </div>
       `).join('')}
     </div>
   ` : '';
 
+  const evoHtml = tState.compPlays >= 3 ? buildTournamentEvolutionSvgHtml(tState) : '';
+
+  const awardToneColors = { gold: '#F59E0B', violet: '#8B5CF6', ruby: '#E11D48', emerald: '#10B981' };
   const awardsHtml = tState.awards.length > 0 ? `
     <div class="space-y-1.5">
       <div class="px-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Premios de la noche</div>
       ${tState.awards.map((aw) => `
-        <div class="trn-award-card">
+        <div class="trn-award-card" style="--aw-col:${awardToneColors[aw.tone] || '#F59E0B'};">
           <span class="trn-award-ico is-${aw.tone}">
-            <span class="star-glyph text-sm leading-none">${aw.id === 'unbeaten' ? '★' : (aw.id === 'comeback' ? '⚡' : (aw.id === 'tight' ? '🔥' : '✦'))}</span>
+            ${getTournamentAwardIconSvg(aw.id)}
           </span>
           <div class="min-w-0 flex-1">
             <div class="font-display text-xs font-extrabold text-ink dark:text-white leading-tight">${esc(aw.title)} · <span class="text-emeraldBrand dark:text-emerald-300">${esc(aw.holder)}</span></div>
@@ -852,19 +1006,32 @@ function openTournamentPodiumModal(veladaId, { isFreshFinish = false } = {}) {
 
   const roundsHtml = `
     <div class="space-y-1.5">
-      <div class="px-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Rondas jugadas (${tState.roundLog.length})</div>
-      ${tState.roundLog.map((rd) => `
-        <button type="button" data-tp-match="${esc(rd.match.id)}"
-          class="btn-tap w-full text-left trn-lineup-slot">
-          <span class="font-mono-num w-6 text-[10.5px] font-extrabold text-inkMuted dark:text-white/50 shrink-0">R${rd.roundNum}</span>
-          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${rd.game.color};"></span>
-          <div class="min-w-0 flex-1">
-            <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(rd.game.name)}</div>
-            <div class="text-[10.5px] font-medium text-inkMuted dark:text-white/60 truncate">${rd.isCoop ? (rd.coopWon ? '✓ Superado' : '✕ Derrota') : `★ ${esc(rd.winnerLabel)}`}</div>
-          </div>
-          ${rd.topScore !== null && rd.topScore !== undefined && rd.topScore !== '' ? `<span class="font-mono-num text-xs font-extrabold text-emeraldBrand dark:text-emerald-300 shrink-0">${rd.topScore}p</span>` : ''}
-        </button>
-      `).join('')}
+      <div class="px-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Crónica de rondas (${tState.roundLog.length})</div>
+      ${tState.roundLog.map((rd) => {
+        const mPls = Array.isArray(rd.match.players) ? rd.match.players : [];
+        const scoredPls = !rd.isCoop && getMatchScoringType(rd.match) === 'points'
+          ? mPls.filter((p) => p.score !== null && p.score !== undefined && p.score !== '' && !isNaN(p.score))
+          : [];
+        const scoreLine = scoredPls.length === 2
+          ? `${scoredPls[0].score}–${scoredPls[1].score}`
+          : (rd.topScore !== null && rd.topScore !== undefined && rd.topScore !== '' ? `${rd.topScore}p` : '');
+        const winFirst = rd.winners[0] || '';
+        const winCol = winFirst ? getPlayerColor(winFirst) : rd.game.color;
+        return `
+          <button type="button" data-tp-match="${esc(rd.match.id)}"
+            class="btn-tap w-full text-left trn-round-card">
+            <span class="trn-round-badge font-mono-num" style="background:${rd.game.color}1C; color:${rd.game.color};">R${rd.roundNum}</span>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(rd.game.name)}</div>
+              <div class="flex items-center gap-1.5 text-[10.5px] font-semibold text-inkMuted dark:text-white/60 mt-0.5 truncate">
+                ${!rd.isCoop && winFirst ? `<span class="w-2 h-2 rounded-full shrink-0" style="background:${winCol};"></span>` : ''}
+                <span class="truncate">${rd.isCoop ? (rd.coopWon ? '✓ Superado' : '✕ Derrota') : esc(rd.winnerLabel)}</span>
+              </div>
+            </div>
+            ${scoreLine ? `<span class="font-mono-num text-xs font-extrabold text-ink dark:text-white px-2 py-0.5 rounded-lg bg-black/[0.045] dark:bg-white/[0.07] shrink-0">${esc(scoreLine)}</span>` : ''}
+          </button>
+        `;
+      }).join('')}
     </div>
   `;
 
@@ -872,21 +1039,26 @@ function openTournamentPodiumModal(veladaId, { isFreshFinish = false } = {}) {
     <div class="space-y-3.5">
       <div class="trn-ceremony-hero cover-sheen">
         <div class="ghs-hero-rail" style="background:linear-gradient(90deg,#F59E0B,#FEF08A,#10B981);"></div>
+        ${renderTournamentArenaBgSvg()}
         <div class="relative z-10">
           <div class="flex items-center justify-between gap-2">
             <span class="trn-mode-pill font-mono-num">${esc(modeMeta.label)} · ${esc(scoreMeta.short)}</span>
-            <span class="font-mono-num text-[10px] font-bold text-white/65">${tState.totalPlays}p · ${esc(tState.durLabel)}</span>
+            <span class="font-mono-num text-[10px] font-bold text-white/65">${esc(tState.dateSpan)}</span>
           </div>
-          <div class="text-center mt-2">
+          <div class="text-center mt-2.5 space-y-1.5">
+            <div class="trn-champ-banner font-mono-num">
+              ${trophyMiniSvg}
+              <span>${esc(champBannerTxt)}</span>
+            </div>
             <div class="font-display text-xl font-extrabold text-white leading-tight">${esc(cfg.name)}</div>
-            <div class="font-mono-num text-[10px] font-semibold mt-0.5" style="color:rgba(253,230,138,0.80);">${esc(tState.dateSpan)}</div>
           </div>
           ${stageHtml}
+          ${railStatsHtml}
         </div>
       </div>
 
       ${extraRanksHtml}
-      ${buildTournamentEvolutionSvgHtml(tState)}
+      ${evoHtml}
       ${awardsHtml}
       ${roundsHtml}
     </div>

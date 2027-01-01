@@ -874,6 +874,30 @@ function bindGlobalEvents() {
         }
         break;
       }
+      case 'toggle-taketime-fails-drawer': {
+        uiState.ttFailsExpanded = !uiState.ttFailsExpanded;
+        try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+        renderLogTab();
+        break;
+      }
+      case 'step-taketime-single-fail': {
+        const d = Number(el.dataset.delta) || 0;
+        const idx = Number(el.dataset.idx);
+        if (!Number.isNaN(idx) && idx >= 0 && idx <= 39) {
+          if (!draft.takeTimeClockFails || typeof draft.takeTimeClockFails !== 'object') {
+            draft.takeTimeClockFails = {};
+          }
+          const minF = !draft.coopWon ? 1 : 0;
+          const cur = Math.max(minF, Number(draft.takeTimeClockFails[idx]) || 0);
+          const next = Math.max(minF, Math.min(20, cur + d));
+          if (next === 0) delete draft.takeTimeClockFails[idx];
+          else draft.takeTimeClockFails[idx] = next;
+          try { if (navigator.vibrate) navigator.vibrate(5); } catch (err) {}
+          saveDraftLocal();
+          renderLogTab();
+        }
+        break;
+      }
       case 'open-taketime-atlas': {
         if (typeof openTakeTimeAtlasModal === 'function') {
           openTakeTimeAtlasModal({ focusClock: Number(el.dataset.clockIdx) });
