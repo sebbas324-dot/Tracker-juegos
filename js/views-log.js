@@ -4150,12 +4150,15 @@ function renderLogTab() {
     return `
       <div class="log-ledger-row ${isWinRow ? 'is-winner' : ''} ${hasFilledName ? 'has-player' : ''} ${showTfmCorp ? 'is-tfm-row' : ''}"
         data-ledger-row="${idx}" style="${hasFilledName ? `--pl-accent:${plAccentCol};` : ''}">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5">
           ${!isCoop ? `
             <button type="button" data-action="toggle-player-winner" data-idx="${idx}"
               title="${game.allowMultiWinner ? 'Marcar ganadores del bando (puedes elegir varios)' : 'Marcar como ganador'}"
               class="btn-tap log-win-toggle ${isWinRow ? 'is-winner' : ''}">
-              ${gameIconSvg('crown', 'w-3.5 h-3.5')}
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path class="log-crown-body" d="M11.56 3.55a.5.5 0 0 1 .88 0l2.86 5.42a1 1 0 0 0 1.52.29l4.18-3.48a.5.5 0 0 1 .8.52l-2.74 9.96a1 1 0 0 1-.96.74H5.9a1 1 0 0 1-.96-.74L2.2 6.3a.5.5 0 0 1 .8-.52l4.18 3.48a1 1 0 0 0 1.52-.29Z"/>
+                <path d="M5.2 20.5h13.6"/>
+              </svg>
             </button>
           ` : `
             <span class="log-coop-idx font-mono-num">${idx + 1}</span>
@@ -4487,8 +4490,8 @@ function renderLogTab() {
       <!-- Bloque de Jugadores y Marcador -->
       <div class="log-sheet-section is-players-sheet">
         <div class="log-players-hdr flex items-center justify-between gap-2 mb-2">
-          <span class="font-mono-num text-[10px] font-semibold uppercase tracking-[0.11em] text-inkMuted dark:text-white/50 whitespace-nowrap truncate">
-            ${isCoop ? 'Equipo' : 'Marcador'} · ${draft.players.length}P${effScoring === 'winner_only' ? (game.allowMultiWinner ? ' · 👑 Bandos' : ' · 👑') : ''}
+          <span class="inline-flex items-center gap-1.5 font-mono-num text-[10px] font-semibold uppercase tracking-[0.11em] text-inkMuted dark:text-white/50 whitespace-nowrap truncate">
+            <span>${isCoop ? 'Equipo' : 'Marcador'} · ${draft.players.length}P</span>${effScoring === 'winner_only' ? `<span style="opacity:0.48;">·</span><svg class="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.56 3.55a.5.5 0 0 1 .88 0l2.86 5.42a1 1 0 0 0 1.52.29l4.18-3.48a.5.5 0 0 1 .8.52l-2.74 9.96a1 1 0 0 1-.96.74H5.9a1 1 0 0 1-.96-.74L2.2 6.3a.5.5 0 0 1 .8-.52l4.18 3.48a1 1 0 0 0 1.52-.29Z"/><path d="M5.2 20.5h13.6" fill="none" stroke-width="1.9"/></svg>${game.allowMultiWinner ? `<span>Bandos</span>` : ''}` : ''}
           </span>
           <div class="flex items-center gap-1.5">
             ${isSkyTeam && draft.players.length >= 2 ? `
