@@ -261,16 +261,21 @@ function _computeRatingSystemCore(matches, options = {}) {
     const isFourMermaids = isFourMermaidsMatch(m);
     const isSpecialNonPointsWin = isFourMermaids;
     const specialWinLabel = isFourMermaids ? '4 Sirenas' : '';
+    const winModeInfo = (!isSpecialNonPointsWin && typeof getWinModeMarginInfo === 'function')
+      ? getWinModeMarginInfo(m, g)
+      : { mult: 1.0, tag: '', isTight: false, isTiebreak: false, copaLoserRel: 0.60, masteryDamp: 0 };
 
     participants.forEach((p) => ensurePlayer(p.name));
 
     const beforeMap = {};
     const rawDeltaMap = {};
     const marginSamples = {};
+    const usedWinModeTag = {};
     participants.forEach((p) => {
       beforeMap[p.key] = stateByKey[p.key].points;
       rawDeltaMap[p.key] = 0;
       marginSamples[p.key] = [];
+      usedWinModeTag[p.key] = '';
     });
 
     for (let i = 0; i < N; i++) {
@@ -283,17 +288,38 @@ function _computeRatingSystemCore(matches, options = {}) {
         // Si uno ganó explícitamente (incluye 4 Sirenas, 10 coronas, desempates manuales), su victoria manda siempre
         if (pi.winner !== pj.winner) {
           sI = pi.winner ? 1 : 0;
-          if (isPoints && !isSpecialNonPointsWin && pi.score !== null && pj.score !== null && pi.score !== pj.score) {
-            const scoreAgrees = isLowestWins
-              ? (pi.winner ? pi.score < pj.score : pj.score < pi.score)
-              : (pi.winner ? pi.score > pj.score : pj.score > pi.score);
-            if (scoreAgrees) {
-              const diff = Math.abs(pi.score - pj.score);
-              const ref = Math.max(Math.abs(pi.score), Math.abs(pj.score), 10);
-              const relDiff = Math.min(1, diff / ref);
-              marginMult = 0.75 + 0.50 * Math.min(1, relDiff / 0.40);
+          let appliedNumericMargin = false;
+          if (isPoints && !isSpecialNonPointsWin && pi.score !== null && pj.score !== null) {
+            if (pi.score !== pj.score) {
+              const scoreAgrees = isLowestWins
+                ? (pi.winner ? pi.score < pj.score : pj.score < pi.score)
+                : (pi.winner ? pi.score > pj.score : pj.score > pi.score);
+              if (scoreAgrees) {
+                const diff = Math.abs(pi.score - pj.score);
+                const ref = Math.max(Math.abs(pi.score), Math.abs(pj.score), 10);
+                const relDiff = Math.min(1, diff / ref);
+                marginMult = 0.75 + 0.50 * Math.min(1, relDiff / 0.40);
+                marginSamples[pi.key].push(marginMult);
+                marginSamples[pj.key].push(marginMult);
+                appliedNumericMargin = true;
+              }
+            } else {
+              // Empate exacto de puntuación resuelto por desempate técnico
+              marginMult = winModeInfo.isTiebreak ? winModeInfo.mult : 0.65;
               marginSamples[pi.key].push(marginMult);
               marginSamples[pj.key].push(marginMult);
+              usedWinModeTag[pi.key] = winModeInfo.tag || 'Desempate';
+              usedWinModeTag[pj.key] = winModeInfo.tag || 'Desempate';
+              appliedNumericMargin = true;
+            }
+          }
+          if (!appliedNumericMargin && !isSpecialNonPointsWin && winModeInfo.mult !== 1.0) {
+            marginMult = winModeInfo.mult;
+            marginSamples[pi.key].push(marginMult);
+            marginSamples[pj.key].push(marginMult);
+            if (winModeInfo.tag) {
+              usedWinModeTag[pi.key] = winModeInfo.tag;
+              usedWinModeTag[pj.key] = winModeInfo.tag;
             }
           }
         } else if (isPoints && !isSpecialNonPointsWin && pi.score !== null && pj.score !== null && pi.score !== pj.score) {
@@ -378,8 +404,11 @@ function _computeRatingSystemCore(matches, options = {}) {
       let marginTag = '';
       if (specialWinLabel) {
         marginTag = specialWinLabel;
+      } else if (usedWinModeTag[p.key]) {
+        marginTag = usedWinModeTag[p.key];
       } else if (marginSamples[p.key].length > 0) {
-        if (avgMargin <= 0.84) marginTag = 'Por la mínima';
+        if (avgMargin <= 0.70) marginTag = 'Desempate';
+        else if (avgMargin <= 0.84) marginTag = 'Por la mínima';
         else if (avgMargin >= 1.15) marginTag = 'Margen amplio';
       }
       if (!marginTag && N >= 3) marginTag = `Mesa de ${N}`;
@@ -1627,7 +1656,10 @@ function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false
       .filter((p) => p.score !== null)
       .map((p) => p.score)
       .sort((a, b) => (isLowestWins ? a - b : b - a));
-    let isTightMatch = false;
+    const winModeInfoM = (!isSpecialWin && typeof getWinModeMarginInfo === 'function')
+      ? getWinModeMarginInfo(m, g)
+      : { mult: 1.0, tag: '', isTight: false, isTiebreak: false, masteryDamp: 0 };
+    let isTightMatch = Boolean(winModeInfoM.isTight);
     if (isPoints && !isSpecialWin && numericScores.length >= 2) {
       const top1 = numericScores[0];
       const top2 = numericScores[1];
@@ -1728,6 +1760,9 @@ function _computeMasterySystemCore(matches, { gameId = 'all', isSeasonal = false
             st.singleGameBest = p.score;
           }
         }
+      } else if (!isSpecialWin && winModeInfoM.masteryDamp) {
+        if (isWin) marginLift = -winModeInfoM.masteryDamp;
+        else if (isLoss) marginLift = winModeInfoM.masteryDamp;
       }
 
       const domMatch = clamp(50 + (adjBeat - 0.5) * 96 + marginLift, 8, 104);
@@ -2401,8 +2436,8 @@ function openRatingInfoModal(initialTab = 'elo') {
               <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5"><strong>Ligero (×0.75)</strong> · <strong>Medio (×1.0)</strong> · <strong>Estrategia (×1.35)</strong>. Ganar un euro pesado premia más que un filler rápido.</p>
             </div>
             <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
-              <div class="font-extrabold text-ink dark:text-white">3. Margen de puntuación (×0.75 a ×1.25)</div>
-              <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5">Perder por 1 punto amortigua la caída; ganar holgado premia más (también al anotar coronas u objetivos numéricos). En 4 Sirenas o juegos sin puntos, el margen es neutro (×1.0).</p>
+              <div class="font-extrabold text-ink dark:text-white">3. Margen y forma de victoria (×0.65 a ×1.25)</div>
+              <p class="text-[11px] text-inkMuted dark:text-white/60 mt-0.5">Perder por 1 punto amortigua la caída (×0.75) y ganar holgado premia más (hasta ×1.25). En juegos sin puntos y empates exactos también influye cómo se decidió: <strong>Desempate técnico</strong> (×0.65, ej. por letras), <strong>final ajustado / fin de mazo</strong> (×0.85), estándar (×1.0) o <strong>victoria contundente</strong> (hasta ×1.15, ej. 5–0 en Claim).</p>
             </div>
             <div class="p-3 rounded-2xl bg-canvas/85 dark:bg-surfaceDarkAlt border border-black/[0.06] dark:border-white/10">
               <div class="font-extrabold text-ink dark:text-white">4. Mesas de 3+ jugadores y exclusiones</div>
@@ -6478,6 +6513,9 @@ function computePairwiseEloBetweenPlayers(targetMatchIdsSet, keyA, keyB, sourceM
     const isPoints = scoringType === 'points';
     const isLowestWins = Boolean(g.lowestWins);
     const isSpecial = isFourMermaidsMatch(m);
+    const winModeInfoP = (!isSpecial && typeof getWinModeMarginInfo === 'function')
+      ? getWinModeMarginInfo(m, g)
+      : { mult: 1.0, isTiebreak: false };
 
     const beforeMap = {};
     const deltaMap = {};
@@ -6496,14 +6534,24 @@ function computePairwiseEloBetweenPlayers(targetMatchIdsSet, keyA, keyB, sourceM
 
         if (pi.winner !== pj.winner) {
           sI = pi.winner ? 1 : 0;
-          if (isPoints && !isSpecial && pi.score !== null && pj.score !== null && pi.score !== pj.score) {
-            const agrees = isLowestWins
-              ? (pi.winner ? pi.score < pj.score : pj.score < pi.score)
-              : (pi.winner ? pi.score > pj.score : pj.score > pi.score);
-            if (agrees) {
-              const relDiff = Math.min(1, Math.abs(pi.score - pj.score) / Math.max(Math.abs(pi.score), Math.abs(pj.score), 10));
-              marginMult = 0.75 + 0.50 * Math.min(1, relDiff / 0.40);
+          let appliedNumeric = false;
+          if (isPoints && !isSpecial && pi.score !== null && pj.score !== null) {
+            if (pi.score !== pj.score) {
+              const agrees = isLowestWins
+                ? (pi.winner ? pi.score < pj.score : pj.score < pi.score)
+                : (pi.winner ? pi.score > pj.score : pj.score > pi.score);
+              if (agrees) {
+                const relDiff = Math.min(1, Math.abs(pi.score - pj.score) / Math.max(Math.abs(pi.score), Math.abs(pj.score), 10));
+                marginMult = 0.75 + 0.50 * Math.min(1, relDiff / 0.40);
+                appliedNumeric = true;
+              }
+            } else {
+              marginMult = winModeInfoP.isTiebreak ? winModeInfoP.mult : 0.65;
+              appliedNumeric = true;
             }
+          }
+          if (!appliedNumeric && !isSpecial && winModeInfoP.mult !== 1.0) {
+            marginMult = winModeInfoP.mult;
           }
         } else if (isPoints && !isSpecial && pi.score !== null && pj.score !== null && pi.score !== pj.score) {
           sI = (isLowestWins ? pi.score < pj.score : pi.score > pj.score) ? 1 : 0;

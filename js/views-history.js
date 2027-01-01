@@ -2411,6 +2411,8 @@ function computeMatchCopaPoints(match) {
       relBonusMap[p.key] = rel;
     });
   } else {
+    const wmInfo = typeof getWinModeMarginInfo === 'function' ? getWinModeMarginInfo(match, g) : null;
+    const loserRel = (wmInfo && typeof wmInfo.copaLoserRel === 'number') ? wmInfo.copaLoserRel : 0.60;
     const winners = participants.filter((p) => p.winner);
     const losers = participants.filter((p) => !p.winner);
     const distinctLoserRanks = new Set(losers.map((p) => p.rank).filter((r) => r >= 2));
@@ -2423,11 +2425,11 @@ function computeMatchCopaPoints(match) {
       } else if (hasDistinctLoserRanks && winners.length > 0 && p.rank >= 2) {
         const clampedR = Math.max(2, Math.min(N, p.rank));
         rankBaseMap[p.key] = 3.0 * ((N - clampedR) / (N - 1));
-        relBonusMap[p.key] = 0.60;
+        relBonusMap[p.key] = loserRel;
         placeMap[p.key] = clampedR;
       } else {
         rankBaseMap[p.key] = 0.0;
-        relBonusMap[p.key] = 0.60;
+        relBonusMap[p.key] = loserRel;
         placeMap[p.key] = 2;
       }
     });

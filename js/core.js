@@ -7286,6 +7286,69 @@ function getCompactTournamentConfigForMatch(vel) {
   };
 }
 
+
+// Factor de margen y desempate por forma de victoria (winner_only y desempates técnicos)
+function getWinModeMarginInfo(match, gameObj = null) {
+  const neutral = { mult: 1.0, tag: '', isTight: false, isTiebreak: false, copaLoserRel: 0.60, masteryDamp: 0 };
+  if (!match) return neutral;
+  const g = gameObj || (typeof getGameById === 'function' ? getGameById(match.gameId) : null);
+  const gid = String(match.gameId || g?.id || '').trim();
+  const wt = String(match.meta?.winType || '').trim();
+  const wtLow = wt.toLowerCase();
+
+  // 1) Desempates técnicos (×0.65 Elo · bono Copa 0.85 al rival · cuenta como clutch)
+  if (gid === 'unstable_unicorns' && /letra/.test(wtLow)) {
+    return { mult: 0.65, tag: 'Por letras', isTight: true, isTiebreak: true, copaLoserRel: 0.85, masteryDamp: 6 };
+  }
+  if (/desempate/.test(wtLow)) {
+    return { mult: 0.65, tag: 'Desempate', isTight: true, isTiebreak: true, copaLoserRel: 0.85, masteryDamp: 6 };
+  }
+
+  // 2) Finales ajustados / por desgaste o mayoría final (×0.80–×0.90)
+  if (gid === 'unstable_unicorns' && /mazo/.test(wtLow)) {
+    const bdPls = Array.isArray(match.meta?.uuBreakdown?.players) ? match.meta.uuBreakdown.players : [];
+    const wEntry = bdPls.find((x) => x && x.winner && x.unicorns !== null && x.unicorns !== undefined && !isNaN(x.unicorns));
+    const lEntries = bdPls.filter((x) => x && !x.winner && x.unicorns !== null && x.unicorns !== undefined && !isNaN(x.unicorns));
+    if (wEntry && lEntries.length > 0) {
+      const topLoserU = Math.max(...lEntries.map((x) => Number(x.unicorns)));
+      const gap = Number(wEntry.unicorns) - topLoserU;
+      if (gap <= 1) {
+        return { mult: 0.80, tag: 'Fin de mazo (+1)', isTight: true, isTiebreak: false, copaLoserRel: 0.78, masteryDamp: 4 };
+      }
+      return { mult: 0.90, tag: 'Fin de mazo', isTight: false, isTiebreak: false, copaLoserRel: 0.68, masteryDamp: 2 };
+    }
+    return { mult: 0.85, tag: 'Fin de mazo', isTight: true, isTiebreak: false, copaLoserRel: 0.72, masteryDamp: 3 };
+  }
+  if (gid === 'lotr_duel' && /dominio|mayor[ií]a/.test(wtLow)) {
+    return { mult: 0.85, tag: 'Dominio Cap. 3', isTight: true, isTiebreak: false, copaLoserRel: 0.72, masteryDamp: 3 };
+  }
+  if (gid === 'claim' && /^3\s*faccion/.test(wtLow)) {
+    return { mult: 0.85, tag: 'Ajustada (3–2)', isTight: true, isTiebreak: false, copaLoserRel: 0.74, masteryDamp: 3 };
+  }
+  if (gid === 'got_five' && /[uú]ltimo|pie/.test(wtLow)) {
+    return { mult: 0.85, tag: 'Último en pie', isTight: true, isTiebreak: false, copaLoserRel: 0.72, masteryDamp: 3 };
+  }
+  if (gid === 'jaipur' && /2\s*[–-]\s*1/.test(wtLow)) {
+    return { mult: 0.85, tag: 'Ajustada (2–1)', isTight: true, isTiebreak: false, copaLoserRel: 0.74, masteryDamp: 3 };
+  }
+
+  // 3) Victorias contundentes en juegos sin puntos (×1.10–×1.15)
+  if (gid === 'claim' && /^5\s*faccion/.test(wtLow)) {
+    return { mult: 1.15, tag: 'Pleno (5–0)', isTight: false, isTiebreak: false, copaLoserRel: 0.42, masteryDamp: -5 };
+  }
+  if (gid === 'claim' && /^4\s*faccion/.test(wtLow)) {
+    return { mult: 1.10, tag: 'Sólida (4–1)', isTight: false, isTiebreak: false, copaLoserRel: 0.50, masteryDamp: -3 };
+  }
+  if (gid === 'trio' && /siete|7/.test(wtLow)) {
+    return { mult: 1.15, tag: 'Trío de 7s', isTight: false, isTiebreak: false, copaLoserRel: 0.45, masteryDamp: -4 };
+  }
+  if (gid === 'jaipur' && /2\s*[–-]\s*0/.test(wtLow)) {
+    return { mult: 1.12, tag: 'Sólida (2–0)', isTight: false, isTiebreak: false, copaLoserRel: 0.48, masteryDamp: -4 };
+  }
+
+  return neutral;
+}
+
 function computeTournamentMatchPoints(match, scoringMode = 'copa') {
   const st = getMatchScoringType(match);
   if (st === 'coop') return null;
@@ -7360,6 +7423,8 @@ function computeTournamentMatchPoints(match, scoringMode = 'copa') {
       relMap[p.key] = rel;
     });
   } else {
+    const wmInfo = typeof getWinModeMarginInfo === 'function' ? getWinModeMarginInfo(match, g) : null;
+    const loserRel = (wmInfo && typeof wmInfo.copaLoserRel === 'number') ? wmInfo.copaLoserRel : 0.60;
     participants.forEach((p) => {
       if (p.winner) {
         placeMap[p.key] = 1;
@@ -7370,7 +7435,7 @@ function computeTournamentMatchPoints(match, scoringMode = 'copa') {
         const clampedR = p.rank >= 2 ? Math.min(N, p.rank) : 2;
         placeMap[p.key] = clampedR;
         rankBaseMap[p.key] = 0.0;
-        relMap[p.key] = 0.60;
+        relMap[p.key] = loserRel;
         f1PtsMap[p.key] = N === 2 ? 1.0 : (f1Table[clampedR - 1] ?? 0);
       }
     });
