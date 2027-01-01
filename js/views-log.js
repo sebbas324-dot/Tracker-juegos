@@ -2792,6 +2792,19 @@ function ensureLogModularUiStyles() {
     html.dark .tt-reg-pill.is-stuck{background:rgba(244,63,94,0.22);border-color:rgba(251,113,133,0.46);color:#FDA4AF}
     .tt-reg-code{font-size:10.5px;font-weight:800;line-height:1.1}
     .tt-reg-st{font-size:9px;font-weight:700;opacity:0.86;line-height:1.1}
+
+    /* Unstable Unicorns — Panel compacto de Unicornios y Letras */
+    .uu-tb-box{display:flex;flex-direction:column;gap:6px;padding:9px 10px;border-radius:13px;background:rgba(217,70,239,0.06);border:1px solid rgba(217,70,239,0.22)}
+    html.dark .uu-tb-box{background:rgba(217,70,239,0.10);border-color:rgba(232,121,249,0.26)}
+    .uu-tb-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .uu-tb-inputs{display:flex;align-items:center;gap:6px;flex-shrink:0}
+    .uu-tb-field{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 7px;border-radius:9px;background:#FFFFFF;border:1px solid rgba(15,23,28,0.10)}
+    html.dark .uu-tb-field{background:#182420;border-color:rgba(255,255,255,0.12)}
+    .uu-tb-field input{width:34px;background:transparent;text-align:center;font-size:12px;font-weight:800;color:#0F172A;outline:none}
+    html.dark .uu-tb-field input{color:#FFFFFF}
+    .uu-tb-field.is-letters input{width:40px}
+    .uu-tb-unit{font-size:9.5px;font-weight:800;color:#A21CAF;white-space:nowrap}
+    html.dark .uu-tb-unit{color:#F0ABFC}
   `;
   document.head.appendChild(st);
 }
@@ -3421,6 +3434,49 @@ function renderWinModeInlineHtml(game) {
     `;
   }
 
+  const isUuDeckMode = game.id === 'unstable_unicorns' && /mazo/i.test(String(activeWm || ''));
+  const isUuLettersMode = game.id === 'unstable_unicorns' && /letra/i.test(String(activeWm || ''));
+  const uuCountsHtml = (isUuDeckMode || isUuLettersMode) ? (() => {
+    const uMap = (draft.uuUnicorns && typeof draft.uuUnicorns === 'object') ? draft.uuUnicorns : {};
+    const lMap = (draft.uuLetters && typeof draft.uuLetters === 'object') ? draft.uuLetters : {};
+    return `
+      <div class="lmod-block pt-1.5">
+        <span class="lmod-lbl">
+          <span>${isUuLettersMode ? 'Establo y letras por jugador' : 'Unicornios por establo'}</span>
+          <span class="opacity-65 font-semibold normal-case tracking-normal">Opcional</span>
+        </span>
+        <div class="uu-tb-box">
+          ${(draft.players || []).map((pl, idx) => {
+            const pName = (pl.name || '').trim() || `Jugador ${idx + 1}`;
+            const pCol = (pl.name || '').trim() ? getPlayerColor(pl.name) : '#94A3B8';
+            const uVal = uMap[idx] !== undefined && uMap[idx] !== null ? String(uMap[idx]) : '';
+            const lVal = lMap[idx] !== undefined && lMap[idx] !== null ? String(lMap[idx]) : '';
+            return `
+              <div class="uu-tb-row">
+                <span class="flex items-center gap-2 min-w-0 flex-1">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${pCol};"></span>
+                  <span class="text-xs font-extrabold text-ink dark:text-white truncate">${esc(pName)}</span>
+                </span>
+                <div class="uu-tb-inputs">
+                  <label class="uu-tb-field" title="Unicornios en el establo">
+                    <input type="number" inputmode="numeric" min="0" max="20" data-uu-unicorns="${idx}" value="${esc(uVal)}" placeholder="—" aria-label="Unicornios de ${esc(pName)}" />
+                    <span class="uu-tb-unit font-mono-num">unic.</span>
+                  </label>
+                  ${isUuLettersMode ? `
+                    <label class="uu-tb-field is-letters" title="Total de letras de los nombres de sus unicornios">
+                      <input type="number" inputmode="numeric" min="0" max="999" data-uu-letters="${idx}" value="${esc(lVal)}" placeholder="—" aria-label="Letras de ${esc(pName)}" />
+                      <span class="uu-tb-unit font-mono-num">letras</span>
+                    </label>
+                  ` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  })() : '';
+
   return `
     <div class="lmod-block">
       <span class="lmod-lbl">${esc(heading)}</span>
@@ -3453,6 +3509,7 @@ function renderWinModeInlineHtml(game) {
     </div>
     ${splendorGemHtml}
     ${claimFactionsHtml}
+    ${uuCountsHtml}
   `;
 }
 
@@ -4217,8 +4274,19 @@ function renderLogTab() {
           ? `GP · R${Math.min(cfg.lineup.length, tState.totalPlays + 1)}/${cfg.lineup.length}`
           : (cfg.mode === 'series'
               ? (tState.isDecider ? 'Decisiva' : (tState.isMatchPoint ? 'Match Pt' : `Serie Bo${cfg.targetWins === 3 ? 5 : 3}`))
-              : 'Copa en vivo'))
+              : (cfg.targetRounds > 0 ? `Copa · R${Math.min(cfg.targetRounds, tState.totalPlays + 1)}/${cfg.targetRounds}` : 'Copa en vivo')))
       : modeMeta.short;
+    const progressPct = (() => {
+      if (!tState) return 0;
+      if (cfg.mode === 'grand_prix' && cfg.lineup.length > 0) return Math.min(100, Math.round((tState.totalPlays / cfg.lineup.length) * 100));
+      if (cfg.mode === 'cup' && cfg.targetRounds > 0) return Math.min(100, Math.round((tState.totalPlays / cfg.targetRounds) * 100));
+      if (cfg.mode === 'series' && cfg.targetWins > 0) {
+        const topW = tState.standings[0]?.wins || 0;
+        return Math.min(100, Math.round((topW / cfg.targetWins) * 100));
+      }
+      return 0;
+    })();
+    const showProgBar = (cfg.mode === 'grand_prix' && cfg.lineup.length > 0) || (cfg.mode === 'cup' && cfg.targetRounds > 0) || (cfg.mode === 'series' && cfg.targetWins > 0);
 
     const standingsStripHtml = tState && tState.standings.length > 0 && tState.compPlays > 0 ? `
       <div class="trn-live-strip no-scrollbar" data-action="open-tournament-live" role="button" tabindex="0">
@@ -4264,6 +4332,7 @@ function renderLogTab() {
             </button>
           </div>
         </div>
+        ${showProgBar ? `<div class="trn-live-prog-track"><div class="trn-live-prog-fill" style="width:${Math.max(6, progressPct)}%;"></div></div>` : ''}
         ${standingsStripHtml}
         ${nextGameObj ? `
           <div class="trn-next-bar">
@@ -4736,6 +4805,54 @@ function bindLogInputs() {
     });
   });
 
+  const syncUuAutoWinner = () => {
+    if (draft.gameId !== 'unstable_unicorns') return;
+    const activeWm = getEffectiveWinMode(getGameById('unstable_unicorns'));
+    const isLet = /letra/i.test(String(activeWm || ''));
+    const srcMap = isLet ? (draft.uuLetters || {}) : (draft.uuUnicorns || {});
+    const vals = (draft.players || []).map((_, i) => {
+      const v = srcMap[i];
+      return (v !== undefined && v !== null && String(v).trim() !== '' && !isNaN(Number(v))) ? Number(v) : null;
+    });
+    const valid = vals.filter((v) => v !== null);
+    if (valid.length < 2 || draft.manualWinnerOverride) return;
+    const maxV = Math.max(...valid);
+    const topIdxs = vals.map((v, i) => (v === maxV ? i : -1)).filter((i) => i >= 0);
+    if (topIdxs.length === 1) {
+      draft.players.forEach((p, i) => { p.winner = i === topIdxs[0]; });
+      draft.players.forEach((p, i) => {
+        const btn = document.querySelector(`[data-action="toggle-player-winner"][data-idx="${i}"]`);
+        if (btn) btn.classList.toggle('is-winner', Boolean(p.winner));
+        const rowEl = document.querySelector(`[data-ledger-row="${i}"]`);
+        if (rowEl) rowEl.classList.toggle('is-winner', Boolean(p.winner));
+      });
+    }
+  };
+
+  document.querySelectorAll('[data-uu-unicorns]').forEach((inp) => {
+    inp.addEventListener('input', (e) => {
+      const idx = Number(e.target.dataset.uuUnicorns);
+      if (!draft.uuUnicorns || typeof draft.uuUnicorns !== 'object') draft.uuUnicorns = {};
+      const val = String(e.target.value || '').trim();
+      if (val === '') delete draft.uuUnicorns[idx];
+      else draft.uuUnicorns[idx] = val;
+      syncUuAutoWinner();
+      saveDraftLocal();
+    });
+  });
+
+  document.querySelectorAll('[data-uu-letters]').forEach((inp) => {
+    inp.addEventListener('input', (e) => {
+      const idx = Number(e.target.dataset.uuLetters);
+      if (!draft.uuLetters || typeof draft.uuLetters !== 'object') draft.uuLetters = {};
+      const val = String(e.target.value || '').trim();
+      if (val === '') delete draft.uuLetters[idx];
+      else draft.uuLetters[idx] = val;
+      syncUuAutoWinner();
+      saveDraftLocal();
+    });
+  });
+
   document.querySelectorAll('[data-player-tag-select]').forEach((sel) => {
     sel.addEventListener('change', (e) => {
       const idx = Number(e.target.dataset.playerTagSelect);
@@ -4933,6 +5050,33 @@ function buildMatchExtra(game) {
     meta.splendorGemColor = String(draft.splendorGemColor);
   }
 
+  if (game.id === 'unstable_unicorns' && (/mazo|letra/i.test(String(winType || '')))) {
+    const isLet = /letra/i.test(String(winType || ''));
+    const uMap = (draft.uuUnicorns && typeof draft.uuUnicorns === 'object') ? draft.uuUnicorns : {};
+    const lMap = (draft.uuLetters && typeof draft.uuLetters === 'object') ? draft.uuLetters : {};
+    const uuEntries = (draft.players || []).map((pl, idx) => {
+      const uRaw = uMap[idx];
+      const lRaw = lMap[idx];
+      const unicorns = (uRaw !== undefined && uRaw !== null && String(uRaw).trim() !== '' && !isNaN(Number(uRaw))) ? Math.max(0, Math.round(Number(uRaw))) : null;
+      const letters = (isLet && lRaw !== undefined && lRaw !== null && String(lRaw).trim() !== '' && !isNaN(Number(lRaw))) ? Math.max(0, Math.round(Number(lRaw))) : null;
+      return { name: (pl.name || '').trim() || `Jugador ${idx + 1}`, unicorns, letters, winner: Boolean(pl.winner) };
+    });
+    const hasAnyU = uuEntries.some((x) => x.unicorns !== null);
+    const hasAnyL = uuEntries.some((x) => x.letters !== null);
+    if (hasAnyU || hasAnyL) {
+      meta.uuBreakdown = { mode: isLet ? 'letters' : 'deck', players: uuEntries };
+      const ordered = [...uuEntries].sort((a, b) => (b.winner ? 1 : 0) - (a.winner ? 1 : 0));
+      const uNums = ordered.map((x) => x.unicorns).filter((v) => v !== null);
+      const lNums = ordered.map((x) => x.letters).filter((v) => v !== null);
+      const summaryBits = [];
+      if (isLet && lNums.length >= 2) summaryBits.push(`${lNums.join('–')} letras`);
+      else if (isLet && lNums.length === 1) summaryBits.push(`${lNums[0]} letras`);
+      if (uNums.length >= 2) summaryBits.push(`${uNums.join('–')} unic.`);
+      else if (uNums.length === 1) summaryBits.push(`${uNums[0]} unic.`);
+      if (summaryBits.length > 0) parts.push(summaryBits.join(' · '));
+    }
+  }
+
   if (!meta.breakdown && Array.isArray(draft.scoreBreakdown) && draft.scoreBreakdown.length > 0) {
     meta.breakdown = draft.scoreBreakdown;
   }
@@ -5052,11 +5196,25 @@ async function saveDraftMatch() {
       }
       const fIdxLotr = Number(draft.lotrFellowshipIdx) === 1 ? 1 : 0;
       const isLotrSave = game.extraType === 'lotr_duel' || game.id === 'lotr_duel';
+      const uuWmSave = game.id === 'unstable_unicorns' ? getResolvedWinModeText(game) : '';
+      const isUuDeckOrLet = game.id === 'unstable_unicorns' && /mazo|letra/i.test(String(uuWmSave || ''));
+      const isUuLetSave = game.id === 'unstable_unicorns' && /letra/i.test(String(uuWmSave || ''));
       cleanedPlayers.forEach((p, idx) => {
         p.winner = idx === firstWinnerIdx;
         p.rank = idx === firstWinnerIdx ? 1 : 2;
         if (isLotrSave && idx < 2) {
           p.tag = idx === fIdxLotr ? 'Comunidad' : 'Sauron';
+        } else if (isUuDeckOrLet) {
+          const uRaw = draft.uuUnicorns?.[idx];
+          const lRaw = draft.uuLetters?.[idx];
+          const tParts = [];
+          if (uRaw !== undefined && uRaw !== null && String(uRaw).trim() !== '' && !isNaN(Number(uRaw))) {
+            tParts.push(`${Math.max(0, Math.round(Number(uRaw)))} unic.`);
+          }
+          if (isUuLetSave && lRaw !== undefined && lRaw !== null && String(lRaw).trim() !== '' && !isNaN(Number(lRaw))) {
+            tParts.push(`${Math.max(0, Math.round(Number(lRaw)))} letras`);
+          }
+          if (tParts.length > 0) p.tag = tParts.join(' · ');
         }
       });
       cleanedPlayers.sort((a, b) => (b.winner ? 1 : 0) - (a.winner ? 1 : 0));
@@ -5245,7 +5403,7 @@ async function saveDraftMatch() {
           if (Array.isArray(activeVelada.players) && activeVelada.players.length > 0) {
             nextPlayersList = [...activeVelada.players];
           }
-          if (liveT.isComplete && (liveT.config.mode === 'grand_prix' || liveT.config.mode === 'series')) {
+          if (liveT.isComplete && (liveT.config.mode === 'grand_prix' || liveT.config.mode === 'series' || (liveT.config.mode === 'cup' && liveT.config.targetRounds > 0))) {
             autoFinishTournamentId = activeVelada.id;
             activeVelada = null;
             saveActiveVeladaLocal();

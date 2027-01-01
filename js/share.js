@@ -12775,7 +12775,13 @@ function buildCollectionThemedCanvas(match, gameId, iconWhiteImg = null, theme =
 
   ctx.save(); ctx.textAlign = 'center';
   ctx.font = '800 11.5px "IBM Plex Mono", monospace'; ctx.fillStyle = pal.accent2;
-  const extraPill = match.extraLabel ? `${spec.kicker}  ·  ${String(match.extraLabel).toUpperCase()}` : spec.kicker;
+  let effKicker = spec.kicker;
+  if (gameId === 'unstable_unicorns') {
+    const wtUu = String(match.meta?.winType || '').toLowerCase();
+    if (/letra/.test(wtUu)) effKicker = 'DESEMPATE POR LETRAS · MAZO AGOTADO';
+    else if (/mazo/.test(wtUu)) effKicker = 'FIN DE MAZO · MAYOR ESTABLO';
+  }
+  const extraPill = match.extraLabel ? `${effKicker}  ·  ${String(match.extraLabel).toUpperCase()}` : effKicker;
   ctx.fillText(canvasTruncateText(ctx, extraPill, innerW - 40), W / 2, hdrY + 38);
 
   canvasFitRoyalText(ctx, winDisp, 700, 56, 30, spec.fontDisp, innerW - 110);
@@ -22733,7 +22739,7 @@ async function openShareBreakdownPngModal(matchId, initialViewMode = 'round') {
 // =========================================================================
 // TARJETA DE CAMPEONATO / PODIO DEL TORNEO (2160px · PODIO ESCALONADO · CURVA · PREMIOS)
 // =========================================================================
-function buildTournamentPodiumCanvas(tState, theme = 'dark') {
+function buildTournamentPodiumCanvas(tState, theme = 'dark', playerAvatars = null) {
   const isDark = theme !== 'light';
   const cfg = tState.config;
   const st = tState.standings || [];
@@ -22878,18 +22884,27 @@ function buildTournamentPodiumCanvas(tState, theme = 'dark') {
         ctx.restore();
       }
 
-      // Medallón avatar con iniciales
+      // Medallón avatar real (retrato SVG si existe, o iniciales)
+      const avImg = playerAvatars?.[normName(sp.pl.name)] || null;
       ctx.save();
       ctx.beginPath(); ctx.arc(sp.cx, avY, avR + 4, 0, Math.PI * 2);
       ctx.fillStyle = sp.rank === 1 ? 'rgba(253,224,71,0.30)' : 'rgba(255,255,255,0.12)';
       ctx.fill();
       ctx.beginPath(); ctx.arc(sp.cx, avY, avR, 0, Math.PI * 2);
-      ctx.fillStyle = pCol; ctx.fill();
+      ctx.fillStyle = avImg ? '#0E1C17' : pCol; ctx.fill();
+      if (avImg) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(sp.cx, avY, avR - 1, 0, Math.PI * 2); ctx.clip();
+        canvasSafeDrawImage(ctx, avImg, sp.cx - avR, avY - avR * 0.92, avR * 2, avR * 2);
+        ctx.restore();
+      } else {
+        ctx.font = `800 ${sp.rank === 1 ? 24 : 19}px "IBM Plex Mono", monospace`;
+        ctx.fillStyle = '#FFFFFF';
+        canvasFillTextExactBoxCenter(ctx, String(sp.pl.name || 'J').slice(0, 2).toUpperCase(), sp.cx, avY);
+      }
+      ctx.beginPath(); ctx.arc(sp.cx, avY, avR, 0, Math.PI * 2);
       ctx.strokeStyle = sp.rank === 1 ? '#FEF08A' : 'rgba(255,255,255,0.55)';
       ctx.lineWidth = sp.rank === 1 ? 3 : 2; ctx.stroke();
-      ctx.font = `800 ${sp.rank === 1 ? 24 : 19}px "IBM Plex Mono", monospace`;
-      ctx.fillStyle = '#FFFFFF';
-      canvasFillTextExactBoxCenter(ctx, String(sp.pl.name || 'J').slice(0, 2).toUpperCase(), sp.cx, avY);
       ctx.restore();
 
       // Bloque de pedestal arquitectónico
@@ -22927,13 +22942,22 @@ function buildTournamentPodiumCanvas(tState, theme = 'dark') {
 
     const drawSide = (pl, cxS, isWin) => {
       const pCol = getPlayerColorOnDark(pl.name);
+      const avImg = playerAvatars?.[normName(pl.name)] || null;
       ctx.save();
       ctx.beginPath(); ctx.arc(cxS, boxY + 62, 36, 0, Math.PI * 2);
-      ctx.fillStyle = pCol; ctx.fill();
+      ctx.fillStyle = avImg ? '#0E1C17' : pCol; ctx.fill();
+      if (avImg) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(cxS, boxY + 62, 35, 0, Math.PI * 2); ctx.clip();
+        canvasSafeDrawImage(ctx, avImg, cxS - 36, boxY + 62 - 33, 72, 72);
+        ctx.restore();
+      } else {
+        ctx.font = '800 20px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FFFFFF';
+        canvasFillTextExactBoxCenter(ctx, String(pl.name).slice(0, 2).toUpperCase(), cxS, boxY + 62);
+      }
+      ctx.beginPath(); ctx.arc(cxS, boxY + 62, 36, 0, Math.PI * 2);
       ctx.strokeStyle = isWin ? '#FEF08A' : 'rgba(255,255,255,0.42)';
       ctx.lineWidth = isWin ? 3 : 1.8; ctx.stroke();
-      ctx.font = '800 20px "IBM Plex Mono", monospace'; ctx.fillStyle = '#FFFFFF';
-      canvasFillTextExactBoxCenter(ctx, String(pl.name).slice(0, 2).toUpperCase(), cxS, boxY + 62);
       ctx.font = '800 24px "Space Grotesk", "Manrope", sans-serif'; ctx.fillStyle = '#FFFFFF';
       canvasFillTextExactBoxCenter(ctx, canvasTruncateText(ctx, pl.name, 260), cxS, boxY + 122);
       ctx.font = '800 20px "IBM Plex Mono", monospace'; ctx.fillStyle = isWin ? '#FDE047' : 'rgba(255,255,255,0.78)';
@@ -23165,7 +23189,7 @@ async function openShareTournamentPngModal(veladaId) {
   const renderPreview = () => {
     const canvas = viewKind === 'acta' && fullData
       ? buildActaDayLogCardCanvas(fullData, { white: whiteMap, color: colorMap }, theme, playerAvatars)
-      : buildTournamentPodiumCanvas(tState, theme);
+      : buildTournamentPodiumCanvas(tState, theme, playerAvatars);
     const previewUrl = canvas.toDataURL('image/png');
 
     openModal({

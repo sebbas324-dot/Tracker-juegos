@@ -116,6 +116,18 @@ function startEditingMatch(matchId) {
   if (m.meta?.splendorGemColor) {
     draft.splendorGemColor = String(m.meta.splendorGemColor);
   }
+  if (m.meta?.uuBreakdown && Array.isArray(m.meta.uuBreakdown.players)) {
+    draft.uuUnicorns = {};
+    draft.uuLetters = {};
+    const mPls = Array.isArray(m.players) ? m.players : [];
+    mPls.forEach((p, idx) => {
+      const hit = m.meta.uuBreakdown.players.find((x) => normName(x.name) === normName(p.name));
+      if (hit) {
+        if (hit.unicorns !== null && hit.unicorns !== undefined && hit.unicorns !== '') draft.uuUnicorns[idx] = String(hit.unicorns);
+        if (hit.letters !== null && hit.letters !== undefined && hit.letters !== '') draft.uuLetters[idx] = String(hit.letters);
+      }
+    });
+  }
 
   if (Array.isArray(m.players) && m.players.length > 0) {
     draft.players = m.players.map((p) => ({

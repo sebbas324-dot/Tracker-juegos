@@ -2107,6 +2107,8 @@ function createEmptyDraft(gameId = 'harmonies') {
     customWinMode: '',
     claimFactions: [],
     splendorGemColor: '',
+    uuUnicorns: {},
+    uuLetters: {},
     playMode: '',
     coopWon: true,
     coopLevel: 8,
@@ -7256,6 +7258,8 @@ function normalizeTournamentConfig(raw) {
     ? [...new Set(raw.players.map((x) => String(x || '').trim()).filter(Boolean))].slice(0, 8)
     : [];
   const targetWins = mode === 'series' ? (Number(raw.targetWins) === 3 ? 3 : 2) : 0;
+  const rawTr = Number(raw.targetRounds) || 0;
+  const targetRounds = mode === 'cup' && (rawTr === 3 || rawTr === 5) ? rawTr : 0;
   return {
     id: String(raw.id || ('vel_' + Date.now().toString(36))),
     name: String(raw.name || 'Copa de la Noche').trim() || 'Copa de la Noche',
@@ -7265,6 +7269,7 @@ function normalizeTournamentConfig(raw) {
     players,
     lineup,
     targetWins,
+    targetRounds,
     includeExternal: Boolean(raw.includeExternal),
   };
 }
@@ -7277,6 +7282,7 @@ function getCompactTournamentConfigForMatch(vel) {
     scoring: cfg.scoring,
     ...(cfg.lineup.length > 0 ? { lineup: cfg.lineup } : {}),
     ...(cfg.targetWins > 0 ? { targetWins: cfg.targetWins } : {}),
+    ...(cfg.targetRounds > 0 ? { targetRounds: cfg.targetRounds } : {}),
   };
 }
 
@@ -7579,6 +7585,11 @@ function computeTournamentState(veladaId, opts = {}) {
     isComplete = playedR >= totalR;
     nextGameId = !isComplete ? cfg.lineup[playedR] : '';
     progressLabel = isComplete ? `Finalizado (${totalR}/${totalR})` : `Ronda ${playedR + 1} de ${totalR}`;
+  } else if (cfg.mode === 'cup' && cfg.targetRounds > 0) {
+    const totalR = cfg.targetRounds;
+    const playedR = chrono.length;
+    isComplete = playedR >= totalR;
+    progressLabel = isComplete ? `Finalizado (${totalR}/${totalR})` : `Ronda ${playedR + 1} de ${totalR}`;
   } else if (cfg.mode === 'series' && cfg.targetWins > 0) {
     const maxW = standings.length > 0 ? Math.max(...standings.map((s) => s.wins)) : 0;
     const atMatchPt = standings.filter((s) => s.wins === cfg.targetWins - 1);
@@ -7751,6 +7762,15 @@ function ensureTournamentUiStyles() {
     html.dark .trn-award-ico.is-emerald{background:rgba(16,185,129,0.18);color:#6EE7B7}
 
     .trn-evo-wrap{border-radius:15px;padding:10px 11px 8px;background:linear-gradient(180deg,#0E1815 0%,#12201C 100%);border:1px solid rgba(255,255,255,0.10)}
+    .trn-fmt-ico{width:28px;height:28px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:rgba(15,23,28,0.055);color:#475569;margin-bottom:3px;transition:all 0.14s ease}
+    html.dark .trn-fmt-ico{background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.72)}
+    .trn-fmt-btn.is-active .trn-fmt-ico{background:rgba(251,191,36,0.20);color:#FDE68A}
+    .trn-scoring-hint{padding:7px 10px;border-radius:10px;font-size:10.5px;font-weight:600;line-height:1.35;color:#475569;background:rgba(15,23,28,0.04);border:1px solid rgba(15,23,28,0.06)}
+    html.dark .trn-scoring-hint{color:rgba(255,255,255,0.68);background:rgba(255,255,255,0.045);border-color:rgba(255,255,255,0.08)}
+    .trn-live-prog-track{height:4px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;margin-top:7px}
+    .trn-live-prog-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#F59E0B,#34D399);transition:width 0.3s ease}
+    .trn-guest-btn{padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;border:1px dashed rgba(15,23,28,0.20);color:#64748B;background:transparent}
+    html.dark .trn-guest-btn{border-color:rgba(255,255,255,0.22);color:rgba(255,255,255,0.68)}
   `;
   document.head.appendChild(st);
 }

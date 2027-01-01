@@ -151,15 +151,17 @@ function openStartVeladaModal() {
   const compGames = ownedGames.filter((g) => getEffectiveScoringType(g) !== 'coop');
   const poolForDraw = compGames.length >= 3 ? compGames : ownedGames;
 
-  let mode = 'cup';        // 'cup' | 'grand_prix' | 'series'
-  let scoring = 'copa';    // 'copa' | 'f1' | 'wins'
-  let targetWins = 2;      // 2 (Bo3) | 3 (Bo5)
-  let gpSize = 4;          // 3 | 4 | 5
+  let mode = 'cup';
+  let scoring = 'copa';
+  let targetWins = 2;
+  let cupTargetRounds = 0;
+  let gpSize = 4;
   let seriesGameId = draft.gameId || (ownedGames[0]?.id || 'harmonies');
   let customName = '';
   let includeExternal = false;
+  let guestInputOpen = false;
+  let guestDraft = '';
 
-  // Jugadores iniciales desde la mesa actual o los 2 más frecuentes
   const initPlayers = (draft.players || []).map((p) => String(p.name || '').trim()).filter(Boolean);
   let lockedPlayers = initPlayers.length >= 2
     ? [...new Set(initPlayers)].slice(0, 6)
@@ -170,6 +172,8 @@ function openStartVeladaModal() {
         if (typeof isProfileDeleted === 'function' && isProfileDeleted(k)) return false;
         return true;
       }).slice(0, 2);
+
+  const customAddedGuests = [];
 
   const drawRandomLineup = (count, nPlayers) => {
     const fitting = poolForDraw.filter((g) => {
@@ -186,8 +190,9 @@ function openStartVeladaModal() {
 
   let lineup = drawRandomLineup(gpSize, lockedPlayers.length || 2);
 
-  const availPeople = [...new Set([
+  const getAvailPeople = () => [...new Set([
     ...lockedPlayers,
+    ...customAddedGuests,
     ...(frequentPlayers || []).filter((n) => {
       const k = normName(n);
       if (!k) return false;
@@ -195,25 +200,65 @@ function openStartVeladaModal() {
       if (typeof isProfileDeleted === 'function' && isProfileDeleted(k)) return false;
       return true;
     }),
-  ])].slice(0, 10);
+  ])].slice(0, 12);
+
+  const getCleanDateShort = () => {
+    const lbl = formatSessionDateLabel(todayISO(), { shortWeekday: true });
+    return lbl.replace(/^Hoy\s*·\s*/i, '').trim() || lbl;
+  };
 
   const getSmartPlaceholder = () => {
     if (mode === 'grand_prix') return `Grand Prix · ${gpSize} juegos`;
     if (mode === 'series') return `Serie ${targetWins === 3 ? 'Bo5' : 'Bo3'} · ${getCompactGameNameById(seriesGameId)}`;
-    return `Copa · ${formatSessionDateLabel(todayISO(), { shortWeekday: true })}`;
+    return cupTargetRounds > 0 ? `Copa ${cupTargetRounds} rondas · ${getCleanDateShort()}` : `Copa · ${getCleanDateShort()}`;
+  };
+
+  const fmtIcons = {
+    cup: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`,
+    grand_prix: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
+    series: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/></svg>`,
+  };
+
+  const scoringHints = {
+    copa: 'Pondera peso del juego (×0.75 / ×1.0 / ×1.35) y margen en marcador. Ideal para mezclar fillers y juegos largos.',
+    f1: 'Reparte puntos fijos por posición en cada ronda (3 al 1.º, 2 al 2.º, 1 al 3.º; en 2p: 3 vs 1).',
+    wins: 'Simple y directo: +1 punto por cada partida ganada sin importar el juego ni los puntos.',
   };
 
   const renderLauncher = () => {
+    const availPeople = getAvailPeople();
     const modesArr = [
       { id: 'cup',        label: 'Copa Libre', sub: 'Rondas libres' },
       { id: 'grand_prix', label: 'Grand Prix', sub: '3–5 juegos' },
       { id: 'series',     label: 'Serie',      sub: 'Bo3 / Bo5' },
     ];
 
-    const formatBlockHtml = mode === 'grand_prix' ? `
+    const gpTotalMins = mode === 'grand_prix'
+      ? lineup.slice(0, gpSize).reduce((sum, gid) => sum + (Number(getGameById(gid)?.defaultDuration) || 30), 0)
+      : 0;
+    const gpDurStr = formatSessionDuration(gpTotalMins);
+
+    const formatBlockHtml = mode === 'cup' ? `
+      <div class="space-y-1.5">
+        <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Duración de la copa</div>
+        <div class="grid grid-cols-3 gap-1.5">
+          ${[
+            { v: 0, l: 'Sin límite', sub: 'Cierre manual' },
+            { v: 3, l: '3 rondas',   sub: 'Podio al 3.º' },
+            { v: 5, l: '5 rondas',   sub: 'Podio al 5.º' },
+          ].map((opt) => `
+            <button type="button" data-st="cup-rounds" data-val="${opt.v}"
+              class="btn-tap py-1.5 px-1.5 rounded-xl text-center border ${cupTargetRounds === opt.v ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent' : 'bg-white dark:bg-surfaceDarkAlt text-inkMuted dark:text-white/75 border-black/[0.08] dark:border-white/10'}">
+              <div class="text-[11px] font-extrabold leading-tight">${opt.l}</div>
+              <div class="text-[9px] opacity-70 mt-0.5">${opt.sub}</div>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    ` : (mode === 'grand_prix' ? `
       <div class="space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Cartelera de juegos</span>
+          <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Cartelera ${gpDurStr ? `· ~${gpDurStr}` : ''}</span>
           <div class="flex items-center gap-1.5">
             ${[3, 4, 5].map((cnt) => `
               <button type="button" data-st="gp-size" data-val="${cnt}"
@@ -235,12 +280,16 @@ function openStartVeladaModal() {
                 <select data-st-gp-slot="${idx}" class="flex-1 min-w-0 bg-transparent text-xs font-extrabold text-ink dark:text-white outline-none">
                   ${allSelectableGames.map((opt) => `<option value="${esc(opt.id)}" ${opt.id === gid ? 'selected' : ''}>${esc(opt.name)}</option>`).join('')}
                 </select>
+                <button type="button" data-st="reroll-slot" data-idx="${idx}"
+                  class="btn-tap w-6 h-6 rounded-lg bg-black/[0.045] dark:bg-white/[0.08] flex items-center justify-center text-[11px] shrink-0" title="Cambiar este juego al azar">
+                  🎲
+                </button>
               </div>
             `;
           }).join('')}
         </div>
       </div>
-    ` : (mode === 'series' ? `
+    ` : `
       <div class="space-y-2.5">
         <div class="grid grid-cols-2 gap-2">
           ${[
@@ -261,7 +310,7 @@ function openStartVeladaModal() {
           </select>
         </div>
       </div>
-    ` : '');
+    `);
 
     const scoringHtml = mode !== 'series' ? `
       <div class="space-y-1.5">
@@ -279,58 +328,68 @@ function openStartVeladaModal() {
             `;
           }).join('')}
         </div>
+        <div class="trn-scoring-hint">${esc(scoringHints[scoring] || '')}</div>
       </div>
     ` : '';
 
     const bodyHtml = `
       <div class="space-y-3.5">
-        <!-- 1) Formato de torneo -->
         <div class="trn-fmt-grid">
           ${modesArr.map((m) => `
             <button type="button" data-st="mode" data-val="${m.id}"
               class="btn-tap trn-fmt-btn ${mode === m.id ? 'is-active' : ''}">
+              <span class="trn-fmt-ico" aria-hidden="true">${fmtIcons[m.id]}</span>
               <span class="font-display text-xs font-extrabold leading-tight">${m.label}</span>
               <span class="font-mono-num text-[9.5px] opacity-75">${m.sub}</span>
             </button>
           `).join('')}
         </div>
 
-        <!-- 2) Nombre del torneo -->
         <div>
           <label for="start-velada-name" class="block text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55 mb-1">Nombre del torneo</label>
           <input id="start-velada-name" type="text" maxlength="44" value="${esc(customName)}" placeholder="${esc(getSmartPlaceholder())}"
             class="w-full h-10 input-pro rounded-xl px-3 text-sm font-semibold text-ink dark:text-white outline-none" />
         </div>
 
-        <!-- 3) Opciones específicas del formato (Grand Prix / Serie) -->
         ${formatBlockHtml}
 
-        <!-- 4) Mesa fija (se pre-rellena automáticamente en cada ronda) -->
-        ${availPeople.length > 0 ? `
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Mesa fija</span>
-              <span class="font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/50">${lockedPlayers.length} ${lockedPlayers.length === 1 ? 'jugador' : 'jugadores'}</span>
-            </div>
-            <div class="flex flex-wrap gap-1.5">
-              ${availPeople.map((nm) => {
-                const isOn = lockedPlayers.some((x) => normName(x) === normName(nm));
-                return `
-                  <button type="button" data-st="toggle-player" data-val="${esc(nm)}"
-                    class="btn-tap inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full text-xs font-bold border ${isOn ? 'bg-pine dark:bg-emeraldBrand text-white border-transparent' : 'bg-white dark:bg-surfaceDarkAlt text-ink dark:text-white/80 border-black/[0.08] dark:border-white/10'}">
-                    ${renderPlayerAvatarHtml(nm, 'w-5 h-5 text-[8.5px]')}
-                    <span>${esc(nm)}</span>
-                  </button>
-                `;
-              }).join('')}
-            </div>
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-inkMuted dark:text-white/55">Mesa fija</span>
+            <span class="font-mono-num text-[10px] font-bold text-inkMuted dark:text-white/50">${lockedPlayers.length} ${lockedPlayers.length === 1 ? 'jugador' : 'jugadores'}</span>
           </div>
-        ` : ''}
+          <div class="flex flex-wrap gap-1.5">
+            ${availPeople.map((nm) => {
+              const isOn = lockedPlayers.some((x) => normName(x) === normName(nm));
+              const pCol = getPlayerColor(nm);
+              const pColDark = getPlayerColorOnDark(nm);
+              return `
+                <button type="button" data-st="toggle-player" data-val="${esc(nm)}"
+                  class="profile-chip is-tinted btn-tap ${isOn ? 'is-active' : ''}"
+                  style="--chip-col:${pCol}; --chip-col-dark:${pColDark};">
+                  ${renderPlayerAvatarHtml(nm, 'w-5 h-5 text-[8.5px] ring-1 ring-white/25')}
+                  <span>${esc(nm)}</span>
+                </button>
+              `;
+            }).join('')}
+            <button type="button" data-st="toggle-guest" class="btn-tap trn-guest-btn">
+              ${guestInputOpen ? '✕' : '+ Invitado'}
+            </button>
+          </div>
+          ${guestInputOpen ? `
+            <div class="flex items-center gap-1.5 pt-0.5">
+              <input id="st-guest-input" type="text" maxlength="20" value="${esc(guestDraft)}" placeholder="Nombre del jugador..."
+                class="flex-1 h-9 input-pro rounded-xl px-3 text-xs font-semibold text-ink dark:text-white outline-none" />
+              <button type="button" data-st="add-guest"
+                class="btn-tap h-9 px-3 rounded-xl bg-emeraldBrand text-white text-xs font-extrabold shrink-0">
+                Añadir
+              </button>
+            </div>
+          ` : ''}
+        </div>
 
-        <!-- 5) Sistema de puntuación -->
         ${scoringHtml}
 
-        <!-- 6) Juegos de amigos -->
         <button type="button" data-st="toggle-ext" aria-pressed="${includeExternal ? 'true' : 'false'}"
           class="btn-tap velada-ext-switch w-full ${includeExternal ? 'is-on' : ''}">
           <span class="min-w-0 flex-1 text-left">
@@ -369,11 +428,11 @@ function openStartVeladaModal() {
               players: [...lockedPlayers],
               lineup: finalLineup,
               targetWins: mode === 'series' ? targetWins : 0,
+              targetRounds: mode === 'cup' ? cupTargetRounds : 0,
               includeExternal,
             });
             saveActiveVeladaLocal();
 
-            // Pre-carga mesa fija y primer juego del torneo en Registrar
             const firstGid = finalLineup[0] || draft.gameId;
             if (firstGid && typeof selectDraftGame === 'function') {
               selectDraftGame(firstGid, { cancelEdit: true });
@@ -393,6 +452,18 @@ function openStartVeladaModal() {
     const nameInp = document.getElementById('start-velada-name');
     if (nameInp) nameInp.addEventListener('input', (e) => { customName = e.target.value; });
 
+    const guestInp = document.getElementById('st-guest-input');
+    if (guestInp) {
+      guestInp.addEventListener('input', (e) => { guestDraft = e.target.value; });
+      guestInp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          bEl?.querySelector('[data-st="add-guest"]')?.click();
+        }
+      });
+      setTimeout(() => guestInp.focus(), 30);
+    }
+
     const serSel = document.getElementById('st-series-game');
     if (serSel) {
       serSel.addEventListener('change', (e) => {
@@ -403,7 +474,10 @@ function openStartVeladaModal() {
     bEl?.querySelectorAll('[data-st-gp-slot]').forEach((sel) => {
       sel.addEventListener('change', (e) => {
         const sIdx = Number(e.target.dataset.stGpSlot);
-        if (!isNaN(sIdx)) lineup[sIdx] = e.target.value;
+        if (!isNaN(sIdx)) {
+          lineup[sIdx] = e.target.value;
+          renderLauncher();
+        }
       });
     });
 
@@ -419,6 +493,9 @@ function openStartVeladaModal() {
             lineup = drawRandomLineup(gpSize, lockedPlayers.length || 2);
           }
           renderLauncher();
+        } else if (act === 'cup-rounds') {
+          cupTargetRounds = Number(btn.dataset.val) || 0;
+          renderLauncher();
         } else if (act === 'gp-size') {
           gpSize = Math.max(3, Math.min(5, Number(btn.dataset.val) || 4));
           while (lineup.length < gpSize) {
@@ -431,6 +508,20 @@ function openStartVeladaModal() {
           lineup = drawRandomLineup(gpSize, lockedPlayers.length || 2);
           try { if (navigator.vibrate) navigator.vibrate(7); } catch (err) {}
           renderLauncher();
+        } else if (act === 'reroll-slot') {
+          const sIdx = Number(btn.dataset.idx);
+          if (!isNaN(sIdx)) {
+            const used = new Set(lineup.slice(0, gpSize));
+            const nP = lockedPlayers.length || 2;
+            const cands = poolForDraw.filter((g) => !used.has(g.id) && (Number(g.minPlayers) || 1) <= nP && (Number(g.maxPlayers) || 8) >= nP);
+            const fallback = poolForDraw.filter((g) => !used.has(g.id));
+            const pickPool = cands.length > 0 ? cands : fallback;
+            if (pickPool.length > 0) {
+              lineup[sIdx] = pickPool[Math.floor(Math.random() * pickPool.length)].id;
+              try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+              renderLauncher();
+            }
+          }
         } else if (act === 'series-tw') {
           targetWins = Number(btn.dataset.val) === 3 ? 3 : 2;
           renderLauncher();
@@ -443,6 +534,20 @@ function openStartVeladaModal() {
           if (i >= 0) lockedPlayers.splice(i, 1);
           else if (lockedPlayers.length < 8) lockedPlayers.push(nm);
           renderLauncher();
+        } else if (act === 'toggle-guest') {
+          guestInputOpen = !guestInputOpen;
+          guestDraft = '';
+          renderLauncher();
+        } else if (act === 'add-guest') {
+          const cleanG = (guestInp?.value ?? guestDraft).trim();
+          if (cleanG) {
+            if (!customAddedGuests.some((x) => normName(x) === normName(cleanG))) customAddedGuests.push(cleanG);
+            if (!lockedPlayers.some((x) => normName(x) === normName(cleanG)) && lockedPlayers.length < 8) lockedPlayers.push(cleanG);
+            guestDraft = '';
+            guestInputOpen = false;
+            try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) {}
+            renderLauncher();
+          }
         } else if (act === 'toggle-ext') {
           includeExternal = !includeExternal;
           renderLauncher();
